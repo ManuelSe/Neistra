@@ -8130,3 +8130,85 @@ preserve observed stage facts without rewriting historical pending receipts or t
 runtime tag. Normal terminal documentation may integrate evidence after release;
 post-integration branch-cleanup readback belongs in the delivery asset/canonical
 issue reply rather than another runtime release or recursive receipt commit.
+
+## D-200 — Project-wide filters use bounded acquisition and row-scoped authority
+
+Date: 2026-11-18. Technical planning refinement for child #162 under parent #11's
+existing authorization. The [child plan](plans/issue-162-live-property-entry-filters.md)
+is the detailed contract. Seven early specialist consultations inform this decision;
+they are not final implementation assessments or runtime/performance evidence.
+This checkpoint changes documentation only. Preserve all earlier accepted decisions.
+
+One project-visit matrix above responsive mounts owns compact current outcomes and
+one projection for browser rows, order, counts and outside-result inspection hints.
+It does not own molecular truth or recompute chemistry. Capture exact committed
+current/original artifacts, entry/instance/membership, method/library/policy and
+per-row epochs. Opaque visits reject project ABA; draft/predicate generations cannot
+change source authority. Keep one current record and at most fourteen cells per
+current entry, without raw artifact bytes or historical response graphs.
+
+Use READ-first reuse and one stable rotating bulk consumer, separate from active
+sidebar priority. Identical same-sequence/body renewals preserve a wave's generation
+and failure latch. Replace only at wave completion or a real source/dependency change;
+PUT is complete replacement, not page append. Release idle/stopped/departed ownership
+and await acknowledgement/expiry after uncertain release rather than leaking leases.
+Preserve the existing request, atom, verified-byte, worker, consumer, demand and cache
+bounds. Maximum reports pinned by 200 entries can exceed cache capacity; legal
+current/original artifact pairs can exceed verification capacity even as singletons.
+Select wave/admission constants only after actual delivered-prerequisite measurements,
+including foreign pins, retirement overlap and sidebar headroom.
+
+Only qualified matching READs publish numbers. Consumer responses supply progress
+and valid typed facts followed by READ. Canonical D-198 physical facts synchronously
+retire all matching aliases; only a matching READ started after the newest failure
+may recover. Per-row epochs preserve healthy B alongside failed A. Neither transport
+failure nor whole-batch semantic 409 is per-row physical evidence. Refresh the actual
+DTO once and use bounded isolation when needed. Add only an optional nonphysical
+`read_constraint` code `verification_batch_bytes` at the existing source-verification
+capacity branch; split its deferred rows finitely, retain successful prefixes and
+terminate an unfittable singleton as Unavailable. Do not parse prose, split generic
+503/worker/chemistry failures or relax limits.
+
+Extract existing report/row/physical qualification and exact comparisons for reuse
+by Session, profiles and matrix; do not create a third validator or numeric engine.
+Align finite/domain/range checks to the existing backend policy, including safe
+integer counts/charge and fraction sp3 in [0, 1]. Reject a malformed incoming row
+whole while retaining independent previously READ-qualified cells when their source
+remains current. Accepted coherent terminal outcomes supersede affected cells.
+Never merge incompatible hashes or model/charge headers. Coverage readiness is not
+numeric success; independently valid observed counts/atomic charge can survive an
+unavailable model, while contradictory ready graph values invalidate the report.
+
+Filter bucket order is known name/type or qualified numeric failure → Excluded;
+otherwise terminal required value or extra-domain failure → Unavailable; otherwise
+required missing work → Pending; otherwise Matching. These disjoint counts cover
+all current entries. An incompatible domain alone is not numeric false. Preserve
+the named profile's separate overall domain-first verdict. Teague's domain requires
+`contains_formally_charged_atoms === false`, never net-zero/falsy inference. Keep the
+applied profile's nonempty dependency set for domain-only filtering. Per-value
+qualification is mandatory; an extra profile-domain condition remains removable.
+
+Keep raw synchronized name text separate from derived current-display-name comma-OR
+terms. Current-name-only matching intentionally changes old filename-inclusive
+semantics; provisional 0.40.0 is a pre-1.0 minor, not a purely additive claim. Preserve
+independent type/sort and scientific state on scoped clear. New ranges start disabled
+and empty; enabling requires a finite bound. Invalid drafts retain the last applied
+predicate. Preset browse, Apply, Reset and removable extra domain remain distinct.
+Metadata supplies presentation scale, never implicit bounds. Use labelled native
+Min/Max ranges with full numeric alternatives and registry units, bounded editor
+scrolling, preserved focus/caret and usable results at narrow/zoomed sizes.
+
+Stop updates preserves qualified facts/criteria and marks unfinished cancellation
+Unavailable with Update stopped. Name/range/sort changes do not resume it; Retry or
+a genuinely new molecular source can. Pure predicate changes add zero causal
+READ/demand/allocation/job work while existing background polling may continue.
+Preserve the existing strict targets under D-148: feedback/cache ≤ 100 ms,
+cold ≤ 2 s and bulk active ≤ 5 s. Measure actual 100/1000-entry acquisition, cache,
+DOM and interaction behavior before choosing rendering/admission optimizations.
+Preserve group, drag/drop, keyboard/range
+selection and inspection. Existing hierarchy virtualization does not cover entries.
+
+The parent dependency graph, serial order, exclusions, one active Goal and protected
+release/closeout gates remain unchanged. Reconcile actual released #159/#160 and the
+serial #161 integration before final #162 qualification. Prepared local runners and
+consultations do not establish executed performance, seven final verdicts or delivery.
