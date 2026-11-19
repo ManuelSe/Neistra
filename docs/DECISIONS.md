@@ -9590,3 +9590,41 @@ qualification follow. The existing complete 43-command candidate PASS remains so
 all seven final assessments must explicitly cover the corrected documentation
 candidate before push. Exact merged-master qualification and verified release remain
 mandatory. See the [raw count correction](assets/ligand-properties/c3-renewal-count-checkpoint.json).
+
+
+## D-202 — Preserve operation semantics while retiring general tool presentation
+
+2026-11-19, child163 C0 planning only. Seven source-grounded consultations refine
+its existing authorized capability audit while #159 qualification runs elsewhere.
+Use one secondary Selection tools surface and More editing within the existing
+Edit owner; dedicated ligand information replaces the right Inspector after actual
+prerequisites. Keep specialized viewer controllers and156/157 homes. Do not retain
+hidden Inspector/Tools fallbacks, invent164/165 destinations or remove stored data.
+
+Preserve distinct zero-inclusive general-query and positive seed-union expansion
+contracts, including full hidden/filtered scope, modes and orphan behavior. Retain
+all legacy XYZ, explicit-bond/movable-torsion, H, cleanup-method and protein/pH
+operations unless equivalence is separately established. Refuse unavailable required
+coordinates/full query results, never placeholder-zero coincidence or partial success.
+Empty explicit selected scope must not become whole-entry cleanup/removal.
+
+Capture exact project visit/revision/artifact/operand and command parameters before
+asynchronous work. Publish canonical results only to the captured project through
+existing monotone boundaries; presentation/focus require current visit ownership.
+Legacy ligand/protein edit endpoints lack modern attempt receipts. Close, Abort,
+missing receipt and unchanged refresh do not prove nonapplication. Keep dispatch
+families intact, preserve bounded App-owned uncertainty and require explicit captured
+project/history review; no fabricated receipt or automatic replay. Any receipt
+extension requires separate typed/transaction/compatibility qualification.
+
+Keep new tool visits transient and reuse size/collapse storage. Rehome reading anchors
+to information content rather than old Inspector DOM. Establish an actual delivered
+predecessor baseline and finite operation-loading concurrency before C1 loader code;
+static uncapped loading/clone/A×S risks justify no unmeasured speedup, arbitrary cutoff
+or method change. Preserve D148, scientific precision, deadlines and exclusions.
+
+This is technical preparation, not implementation or final review. Actual #161/#162
+integration, complete retained/integrated acceptance, final all-seven same-candidate
+assessments, candidate/exact-master gates and verified releases/parent closeout remain.
+See the [scoped plan](plans/issue-163-ligand-workflow-integration.md) and
+[consultation evidence](assets/ligand-program/precode163-technical-plan.json).

@@ -3,14 +3,18 @@
 ## Current milestone
 
 Parent #11 remains active through all eight required children and verified closeout.
-#156–#158 are released and closed. #159 prepares 0.37.0: its complete candidate5
-qualification passes at `e47de3dd`; final same-candidate specialist review, protected
-merge, fresh exact-master qualification and verified publication remain.
+#156–#158 are released and closed. #159 prepares 0.37.0: complete candidate5
+qualification passes at `e47de3dd`, all seven final assessments pass `c169aa9f`,
+and [PR #177](https://github.com/ManuelSe/Neistra/pull/177) merges normally at
+`26e7cc1b` with the identical complete tree. Its fresh exact-master run passes
+all fifteen pre-browser commands; the full 640-case browser suite is running.
+Release verification and child closeout remain pending.
 
 #160 has local profile/query preparation at `0f54385c`; #161 has local sidebar and
 native-navigation preparation at `a6f48892`. Their actual released dependencies,
 full qualification and delivery remain pending. #162 has an authorized technical
-plan; #163 remains planned. Serial release order and parent exclusions are unchanged.
+plan; #163 has a local C0 technical refinement from seven early consultations.
+No #163 application code is implemented. Serial releases and exclusions are unchanged.
 
 ## Completed work
 
@@ -66,8 +70,9 @@ Eight separately verified forensic assets remain publication-pending; see the
 [index](assets/ligand-properties/c3-separate-forensic-assets.json). Early exploratory
 SHM revision gaps and unproven historical pre-SQL ordering remain explicit. The
 optional expanded strict E2E compiler check retains four pre-existing diagnostics
-and is not passing; the established application typecheck passes. No final seven-role
-approval, implementation push, merged-master gate or 0.37.0 release is claimed yet.
+and is not passing; the established application typecheck passes. #159 final seven-role
+assessments, push and normal merge are verified; its complete exact-master gate and
+0.37.0 release remain pending. #163 consultations are planning-only evidence.
 
 ## Blockers
 
@@ -75,7 +80,8 @@ No external blocker. Final review and release qualification remain required work
 
 ## Next action
 
-Freeze the evidence/docs candidate with unchanged qualifying sources, obtain all
-seven final assessments, then complete normal protected delivery and the fresh,
-unspent `c4-master1` qualification before publishing. Continue #160–#163 and parent
-closeout under the existing single Goal.
+Complete the same original `c4-master1` run, terminal source/log/cleanup/raw evidence
+and verified 0.37.0 publication/closeout. Continue #160–#163 and parent closeout under
+the existing single Goal. #163's [technical preparation](assets/ligand-program/precode163-technical-plan.json)
+preserves legacy task/target/recovery/scientific contracts; implementation still
+requires actual delivered prerequisites and an actual-predecessor loading baseline.
