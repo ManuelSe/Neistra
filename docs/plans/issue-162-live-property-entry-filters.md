@@ -494,3 +494,59 @@ The [C1 checkpoint](../assets/entry-filters/c1-foundation-checkpoint.json) binds
 source and verification identities. This is a local passing checkpoint only:
 all-seven final feature review, native/performance evidence, released161/public039
 reconciliation, full gates, PR/merge/release and closeout remain unfulfilled.
+
+
+### C2 actual-contract entry — 2026-11-25
+
+Read-only architecture and performance consultations inspect local39947e9a and
+actual delivered038 API/cache/source-verification behavior. D-200 records the
+concrete owner/lifecycle and finite recovery boundaries. Begin with the optional
+capacity scheduling hint and pure matrix lifecycle controls. Proposed responsibilities
+are matrix.ts, matrixAcquisition.ts and useProjectPropertyMatrix.ts; these names
+are design boundaries, not implemented behavior at this record.
+
+The capacity seam preserves original status/reason/source_failure and adds only
+optional typed read_constraint: verification_batch_bytes when the existing aggregate
+verification operation reports capacity=True. Validate/preserve it at shared row
+qualification; reject malformed or contradictory rows without losing healthy
+independent rows. No resource-limit, endpoint, chemistry, version or durable-schema change.
+
+No fixed wave size is accepted. Account for effective all14descriptor coverage,
+cache pinning, sidebar/foreign headroom and unknown artifact bytes. Independent
+serial renewal must not wait behind foreground READ progress. Existing1000entry
+evidence uses five consumers and cannot certify this rotating owner. Pure owner
+acceptance includes actual visit ABA, held READ/PUT, row-local physical retirement,
+post-failure READ recovery, Stop/Retry, uncertain release/expiry, exact hinted
+subdivision, finite409isolation and zero acquisition changes from predicates.
+Actual acquisition/UI, measured admission, native workflows and all final gates
+remain unimplemented or unqualified. Independent preparation preserves161's frozen
+qualification sources and environment; release order remains161→162→163.
+
+
+### Local C2 authority checkpoint — 2026-11-25
+
+The optional typed capacity hint is implemented exclusively at the existing
+aggregate verification-capacity branch. Shared row qualification rejects malformed
+or contradictory hints. A shared cohort compatibility predicate and compact
+coverage adapter preserve scientific rules and exact terminal outcomes.
+
+The pure ProjectPropertyMatrix distinguishes READ and consumer captures, guards
+opaque visits/current sources/row epochs/failure tokens, retires physical facts
+before healthy-row acceptance and keeps local acquisition state out of scientific
+coverage. Stop pauses all existing rows; only a changed molecular source or explicit
+Retry reopens the appropriate work. It is not yet a transport or UI integration.
+
+Current verification passes46matrix/compact controls,130focused Python cases,
+2119frontend cases/147files, lint, typing and build. Independent architecture and
+scientific scoped reviews pass after a concrete availability-notification correction.
+Three subscriber regressions fail before the correction and pass afterward;
+retained capacity tests confirm a hint cannot recover physically retired numbers.
+The [authority checkpoint](../assets/entry-filters/c2-matrix-authority-checkpoint.json)
+binds all10changed source bodies and raw verification evidence. Earlier failed
+checks remain retained without changing their status.
+
+C2's complete accessible vertical workflow remains open: actual workspace/cache
+ABA observation, rotating lease/serial renewal, finite hint and409recovery, measured
+admission, filter controls/native workflows, actual released161 integration and
+all final feature/release gates are still required. No fixed wave, speedup or
+strict-host result is established by this local checkpoint.

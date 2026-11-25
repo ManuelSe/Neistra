@@ -10190,3 +10190,51 @@ currentness and the singleton's recovery policy remain outside this extraction.
 Pure filter contracts consume guarded compact facts; acquisition, capacity hints,
 UI and measured bounds follow later. No new chemistry, durable schema or competing
 validator is introduced.
+
+
+D-200 C2 owner and capacity seam, 2026-11-25: actual-contract architecture and
+performance consultations confirm one App-lifetime matrix with opaque project
+visits, per-row source/physical-failure epochs and READ-start captures. Rotate on
+actual workspace transitions, including batched A→B→A. Synchronously mask against
+current DTO identities. Canonical physical retirement precedes individual healthy
+row publication. Consumer results cannot publish numbers. Keep criteria separate
+from scientific current cells and predicate changes outside acquisition identity.
+
+Use one stable rotating bulk wave and one serial consumer slot across visits,
+with independent renewal and acknowledgement/expiry after uncertain release.
+Split only validated typed verification-byte hints; preserve every healthy row,
+including a later row that benefits from operation-local artifact reuse. Semantic
+batch409 permits one actual DTO refresh and finite isolation, not physical damage
+inference. The optional read_constraint code is emitted only at the existing
+aggregate source-verification capacity branch and carries scheduling authority only.
+Preserve status/reason/physical-source semantics and all production limits.
+
+No wave size is qualified. At maximum128KiB envelopes,200distinct reports need25MiB,
+exceeding the16MiB cache before sidebar/retiring/foreign pins. Effective requests
+can include all14installation-category descriptors; entry DTOs provide no reliable
+artifact-byte budget. Keep admission parameterized for deterministic owner tests,
+then measure actual100/1000entry cold/warm/partial/foreign-pressure workflows before
+choosing policy. Existing five-consumer bulk evidence does not certify this owner.
+D-148 targets and explicit portable-versus-strict-host limitations remain unchanged.
+
+
+D-200 row-local Stop and compact authority: Stop closes acquisition eligibility
+for every existing row, including currently complete rows, while retaining their
+qualified values. New molecular input reopens only that changed row; criteria,
+dependency and method-metadata edits cannot resume unchanged paused rows. Explicit
+Retry reopens work and begins with READ. Known physical failures still retire
+matching facts while paused. Local pending/Stop/transport outcomes remain separate
+from exact producer descriptor outcomes. Compact coverage retains cohort headers
+and at most14original terminal descriptor outcomes, reusing shared validation and
+merging through a private transient report adapter; no reconstructed report becomes
+a producer artifact, source proof or public provenance claim.
+
+D-200 availability publication: independent source/runtime control finds the pure
+owner can mask an unknown DTO/registry without notifying subscribers. Record
+known/unknown-context availability as owner state, invalidate snapshot and advance
+acquisition revision once in each direction. Preserve previously qualified cells
+through temporary uncertainty, but expose none until current context reconciles.
+Separate opaque visit mutation from notification so getSnapshot cannot flush
+listeners during rendering. Three independent subscriber controls fail before
+correction and pass afterward. Transport and actual workspace/cache subscriptions
+remain required before claiming an integrated workflow.

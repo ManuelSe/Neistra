@@ -146,6 +146,12 @@ export function qualifyPropertyRow(value: unknown, basis: PropertyQualificationB
   }
   const qualified = value.report === null ? null : qualifyDescriptorReport(value.report, basis.registry);
   if (qualified && !qualified.ok) return qualified;
+  const constraint = value.read_constraint;
+  if (constraint !== undefined && constraint !== null && (!record(constraint) || Object.keys(constraint).length !== 1
+    || constraint.code !== "verification_batch_bytes" || value.status !== "unavailable" || value.report !== null
+    || (value.source_failure !== undefined && value.source_failure !== null))) {
+    return failure("property_read_constraint_invalid");
+  }
   if (value.status === "ready" && basis.descriptorIds.some(id => !qualified?.ok || !qualified.report.coverage.includes(id))) {
     return failure("property_ready_coverage_missing");
   }
@@ -153,7 +159,9 @@ export function qualifyPropertyRow(value: unknown, basis: PropertyQualificationB
   try { physicalFailure = physicalFailureFact(value, basis); }
   catch { return failure("property_physical_source_qualification_failed"); }
   const current: PropertyCurrent = { source: basis.source, binding_key: value.binding_key, status: value.status as PropertyCurrent["status"],
-    report: qualified?.ok ? qualified.report : null, reason: value.reason, progress: value.progress };
+    report: qualified?.ok ? qualified.report : null, reason: value.reason, progress: value.progress,
+    ...(constraint === null ? { read_constraint: null } : constraint === undefined ? {}
+      : { read_constraint: Object.freeze({ code: "verification_batch_bytes" as const }) }) };
   return { ok: true, current: Object.freeze(current), physicalFailure };
 }
 
@@ -185,14 +193,20 @@ export function qualifyPropertyAggregate(value: unknown, bases: readonly Propert
   return { ok: true, rows: Object.freeze(bases.map((basis, index) => qualifyPropertyRow(joined.get(index), basis))) };
 }
 
+/** Compatibility of already qualified reports, independent of current ownership. */
+export function sameDescriptorReportCohort(left: DescriptorReport, right: DescriptorReport): boolean {
+  return left.input_hash === right.input_hash && left.implementation_version === right.implementation_version
+    && left.policy_version === right.policy_version && left.library_version === right.library_version
+    && left.model_status === right.model_status && left.model_reason === right.model_reason
+    && left.contains_formally_charged_atoms === right.contains_formally_charged_atoms;
+}
+
 /** Coverage from distinct physical/model cohorts must never be assembled. */
 export function mergeDescriptorReports(previous: unknown, next: unknown, registry: DescriptorRegistry): ReportQualification {
   const incoming = qualifyDescriptorReport(next, registry);
   if (!incoming.ok) return incoming;
   const before = qualifyDescriptorReport(previous, registry);
-  if (!before.ok || before.report.input_hash !== incoming.report.input_hash
-    || before.report.model_status !== incoming.report.model_status || before.report.model_reason !== incoming.report.model_reason
-    || before.report.contains_formally_charged_atoms !== incoming.report.contains_formally_charged_atoms) return incoming;
+  if (!before.ok || !sameDescriptorReportCohort(before.report, incoming.report)) return incoming;
   const latest = new Map(before.values);
   for (const [id, value] of incoming.values) latest.set(id, value);
   const values = [...registry.definitions].sort((left, right) => left.order - right.order)

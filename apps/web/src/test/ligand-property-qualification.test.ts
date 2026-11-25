@@ -3,7 +3,7 @@ import metadata from "../../../../tests/fixtures/profiles/registry.json";
 import boundaries from "../../../../tests/fixtures/profiles/boundaries.json";
 import { compareNumber, type NumericOperator } from "../ligandProperties/comparison";
 import { capturePropertyBasis, decodePropertySourceFailure, mergeDescriptorReports, qualifyDescriptorReport,
-  qualifyPropertyAggregate, qualifyPropertyRow, validPropertySource } from "../ligandProperties/qualification";
+  qualifyPropertyAggregate, qualifyPropertyRow, sameDescriptorReportCohort, validPropertySource } from "../ligandProperties/qualification";
 import type { DescriptorRegistry, DescriptorReport, PropertyCurrent, PropertySourceFailure } from "../ligandProperties/types";
 import { parseProfileRegistry } from "../ligandProfiles/validate";
 import { propertyResult, propertyTarget } from "./ligand-properties-fixtures";
@@ -229,7 +229,73 @@ describe("canonical physical facts only", () => {
   });
 });
 
+describe("optional read scheduling constraints", () => {
+  const deferred = (entry = "entry-a") => ({ ...row(entry), status: "unavailable" as const, report: null,
+    reason: "Aggregate property source verification byte budget reached; read fewer entries.", progress: 0,
+    source_failure: null, read_constraint: { code: "verification_batch_bytes" as const } });
+  it("preserves the exact optional hint without granting report, physical or owner authority", () => {
+    const incoming = deferred(), result = qualifyPropertyRow(incoming, basis()); expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.current.read_constraint).toEqual({ code: "verification_batch_bytes" });
+    expect(Object.isFrozen(result.current.read_constraint)).toBe(true);
+    expect(result.current.reason).toBe(incoming.reason); expect(result.current.status).toBe("unavailable");
+    expect(result.current.progress).toBe(0); expect(result.current.report).toBeNull(); expect(result.physicalFailure).toBeNull();
+    expect(result.current).not.toHaveProperty("isCurrent");
+    expect(decodePropertySourceFailure(incoming, basis())).toBeNull();
+  });
+  it("keeps absent and null hints backwards compatible without interpreting prose", () => {
+    for (const constraint of [undefined, null]) {
+      const incoming = { ...deferred(), read_constraint: constraint }, result = qualifyPropertyRow(incoming, basis());
+      expect(result.ok).toBe(true);
+      if (!result.ok) throw new Error(result.reason);
+      expect(result.current.read_constraint).toBe(constraint); expect(result.physicalFailure).toBeNull();
+      if (constraint === undefined) expect(result.current).not.toHaveProperty("read_constraint");
+    }
+  });
+  for (const hint of [{}, { code: "503" }, { code: "verification_batch_bytes", bytes: 1 }, "verification_batch_bytes", true, []]) {
+    it(`rejects an unknown hint shape ${JSON.stringify(hint)} as a whole row`, () => {
+      const incoming = { ...deferred(), read_constraint: hint };
+      expect(qualifyPropertyRow(incoming, basis())).toEqual({ ok: false, reason: "property_read_constraint_invalid" });
+      expect(() => decodePropertySourceFailure(incoming, basis())).toThrow();
+    });
+  }
+  for (const status of ["ready", "pending", "failed", "cancelled"] as const) it(`rejects a hint on ${status} rows`, () => {
+    const incoming = { ...deferred(), status, report: status === "ready" ? row().report : null };
+    expect(qualifyPropertyRow(incoming, basis()).ok).toBe(false);
+  });
+  it("rejects a hint paired with any numeric report or physical failure fact", () => {
+    const report = { ...deferred(), report: row().report };
+    const physicalFact = { ...deferred(), source_failure: physical().source_failure };
+    for (const incoming of [report, physicalFact]) {
+      expect(qualifyPropertyRow(incoming, basis()).ok).toBe(false);
+      expect(() => decodePropertySourceFailure(incoming, basis())).toThrow();
+    }
+  });
+  for (const malformed of [false, true]) it(`retains the healthy prefix beside a ${malformed ? "malformed" : "deferred"} hint row`, () => {
+    const healthy = row(), postponed = { ...deferred("entry-b"), read_constraint: { code: malformed ? "other" : "verification_batch_bytes" } };
+    const result = qualifyPropertyAggregate({ project_id: "project-1", entries: [postponed, healthy] }, [basis(), basis("entry-b")]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(result.reason);
+    const first = result.rows[0]; expect(first.ok).toBe(true);
+    if (first.ok) expect(first.current.report?.values.map(outcome => outcome.value)).toEqual([3, 46.069, 20.23]);
+    expect(result.rows[1].ok).toBe(!malformed);
+    if (result.rows[1].ok) { expect(result.rows[1].physicalFailure).toBeNull(); expect(result.rows[1].current.report).toBeNull(); }
+  });
+});
+
 describe("compatible scientific coverage cohorts", () => {
+  for (const [field, replacement] of [["input_hash", "b".repeat(64)], ["implementation_version", "different"], ["policy_version", "different"],
+    ["library_version", "different"], ["model_status", "unavailable"], ["model_reason", "unknown_bonds"], ["contains_formally_charged_atoms", true]] as const) {
+    it(`requires identical ${field} in the shared compatibility predicate`, () => {
+      const left = report(), right = report(); Object.assign(right, { [field]: replacement });
+      expect(sameDescriptorReportCohort(left, right)).toBe(false);
+    });
+  }
+  it("shares a cohort across coverage, timestamp and provenance changes without establishing currentness", () => {
+    const left = report(), right = subset(["heavy_atom_count"]);
+    right.created_at = "2026-11-26T00:00:00Z"; right.provenance = [];
+    expect(sameDescriptorReportCohort(left, right)).toBe(true);
+  });
   it("merges independent compatible coverage in registry order and preserves provenance", () => {
     const a = subset(["molecular_weight"]), b = subset(["hbd"]); b.provenance = ["other_qualified_fact"];
     const result = mergeDescriptorReports(a, b, registry); expect(result.ok).toBe(true);
