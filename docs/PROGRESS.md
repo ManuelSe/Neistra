@@ -22,9 +22,9 @@ limits remain binding. Seven early consultations establish planning input only.
 
 ## Verification performed
 
-Verify the integrated scientific/application/configuration/qualification source map
-byte-for-byte against actual master, all authoritative versions, documentation
-links, whitespace and conflict removal before committing this checkpoint. Reused
+The integrated 1,183 scientific/application/configuration/qualification source
+bodies match actual master byte-for-byte. All five authoritative versions, local
+documentation links, whitespace and conflict removal verify. Reused
 038release evidence establishes delivered prerequisites; this checkpoint introduces
 no new application behavior and claims no new runtime or performance test pass.
 

@@ -1,0 +1,30 @@
+{
+  "recorded_utc": "2026-11-25T13:28:52.694169+00:00",
+  "checkpoint": "Owned162 released-prerequisite reconciliation; no filter implementation",
+  "integration_commit": "7932bc7b67cea75bc516cc46d537fee9275ba17d",
+  "prior_own_head": "67e04cc5bdba9b07077667946f48ab62095b3ff1",
+  "actual_master": "5da5d465a8b19b5c0441721fd9ea0b2b0a92870c",
+  "actual_released_runtime": "c6f3e283ef3f6bed4a00c6dfe3fef36bf5bc3f82",
+  "annotated_tag": "7e535c06e19d833d3e4accd63d3963a10dc4a348",
+  "versions": {
+    "pyproject": "0.38.0",
+    "uv_root": "0.38.0",
+    "api": "0.38.0",
+    "archive": "0.38.0",
+    "web": "0.38.0"
+  },
+  "actual_source_count": 1183,
+  "source_map_sha256": "3eff80e7594c59f7ae8ee8573ed64d4161701a6ad0c0c80fe64bad85fd3ac5a4",
+  "all_source_bodies_equal_actual_master": true,
+  "only_documentation_conflicts_resolved": true,
+  "incoming_decisions_and_own_D200_preserved_verbatim": true,
+  "both_filter_refinements_preserved_verbatim": true,
+  "PRODUCT_SPEC_globalPLAN_unchanged": true,
+  "local_links_and_whitespace": true,
+  "no_application_or_scientific_implementation": true,
+  "no_new_runtime_or_performance_qualification": true,
+  "serial_delivery": "161 then162 then163; actual released161 integration/public039baseline beforefinal162gates",
+  "isolated_161_qualification_untouched": true,
+  "evidence": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-released-prerequisites-integration1",
+  "setup_attempt_retained": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-released-prerequisites-integration1/setup-failure.json"
+}
