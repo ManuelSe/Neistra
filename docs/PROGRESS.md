@@ -2,77 +2,51 @@
 
 ## Current milestone
 
-Parent [#11](https://github.com/ManuelSe/Neistra/issues/11) remains active for exactly
-#156–#163 through verified release and parent closeout, using the existing single
-durable Goal. Plans are **Authorized within agreed scope; not individually reviewed**.
-The dependency graph and exclusions are unchanged. Serial delivery remains
-#158 → #159 → #160 → #161 → #162 → #163 after delivered #156/#157.
-
-This checkout is the owned #162 documentation branch
-`feat/issue-162-live-property-entry-filters`, based on freshly verified master
-`b038e4e6cdb30cf4a296ca4dcd218a7ab5ced881`. Its application remains released 0.35.0.
-The current milestone is a technical C0 refinement, not #162 implementation.
+Parent #11 remains active for exactly #156–#163 through verified releases and parent
+closeout under one durable Goal. #156–#160 are delivered. This owned162checkout
+reconciles its accepted technical plan with those actual prerequisites. No162
+application implementation or release is claimed.
 
 ## Completed work
 
-#156 is delivered in [v0.34.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.34.0).
-#157 is released and explicitly closed in
-[v0.35.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.35.0) through
-[PR #170](https://github.com/ManuelSe/Neistra/pull/170). Its
-[canonical reply](https://github.com/ManuelSe/Neistra/issues/157#issuecomment-6944161610)
-records terminal delivery; [publication](assets/viewer-measurements/c6-publication.json)
-and [readback](assets/viewer-measurements/c6-publication-verification.json) preserve
-verified release evidence. Historical progress remains available in Git history.
+The branch feat/issue-162-live-property-entry-filters integrates actual terminal
+master5da5d465, releasedruntimec6f3e283, annotated7e535c06 and v0.38.0. All five
+versions remain0.38.0 and databasehead0017. Preserve incoming accepted decisions,
+the shared pre-code refinement and the complete D-200 matrix/filter contract.
+Three documentation conflicts are resolved without application source changes.
 
-The [#162 plan](plans/issue-162-live-property-entry-filters.md) now specifies one
-project-visit matrix, stable rotating bulk demand, per-row source authority, shared
-qualification, exact disjoint counts, draft/preset/clear/Stop behavior and measured
-100/1000-entry acceptance. D-200 records the rationale. All seven specialists supplied
-early planning consultation; none is represented as final #162 implementation approval.
-
-#158 qualification/release continues in its separate owned checkout. #159–#161 have
-local preparation and scoped validation, not delivered prerequisite releases.
-The #159 ALL8 performance qualification remains unexecuted. The first #161 C2
-native attempt failed its test axis-count expectation; its evidence is retained and
-the test oracle correction is in preparation, with no C2 pass claimed. #163 remains planned. This checkpoint neither supersedes their evidence
-nor pools their passing checks into a final program gate.
+The filter plan retains one project-visit matrix, row-scoped current authority,
+bounded stable rotating acquisition, exact disjoint counts and shared qualification.
+Name/range/preset/Stop/Retry semantics, scientific uncertainty and all production
+limits remain binding. Seven early consultations establish planning input only.
 
 ## Verification performed
 
-Documentation scope, append-only accepted decisions, whitespace, neutral added
-terminology and local Markdown-link checks pass. Before/after source inventories
-match all 931 baseline identities. PRODUCT_SPEC, global PLAN, helpers,
-application/configuration/dependencies and all five authoritative version sources
-retain exact hashes. The five application versions remain 0.35.0.
-Private C0 evidence records exact hashes, actual command exits and setup failures.
-No application tests, services, native browser runs or performance qualification are
-claimed for this documentation-only checkpoint. The complete #157 release evidence
-remains the source for its historical runtime qualification.
+Verify the integrated scientific/application/configuration/qualification source map
+byte-for-byte against actual master, all authoritative versions, documentation
+links, whitespace and conflict removal before committing this checkpoint. Reused
+038release evidence establishes delivered prerequisites; this checkpoint introduces
+no new application behavior and claims no new runtime or performance test pass.
+
+#161 continues separately at local42b8139f:50sidebar/2069frontend checks pass, all
+seven whole-source assessments pass, and its full43-command candidate gate is live.
+It remains unreleased. Its tracked sources and environments stay frozen.
 
 ## Known limitations
 
-No #162 runtime code exists. Its API/backend source observations came from local
-prerequisite preparation, which must be reconciled with actual delivered contracts.
-Wave sizes, admission margins, entry rendering and latency remain measurement-dependent;
-existing component-hierarchy virtualization does not bound project-entry DOM.
-Accepted strict targets remain feedback/cache ≤ 100 ms, cold ≤ 2 s and bulk active
-≤ 5 s under D-148; this C0 checkpoint does not claim they were executed or met.
-Current-name-only comma-OR search deliberately changes filename-inclusive behavior;
-provisional pre-1.0 minor 0.40.0 must be reassessed at actual release preparation.
-Original artifacts, scientific authority and the global product/implementation plans
-remain unchanged. Existing scientific and portable-host limitations still apply.
+No162UI, matrix acquisition, API hint, rendering optimization or benchmark exists.
+Admissible waves and100/1000-entry limits require actual measurement. Prepare162
+independently while preserving161qualification; actual released161 and its public
+039baseline precede final162integration/gates/release. #163 remains planned.
 
 ## Blockers
 
-No external blocker to scoped C0 documentation. Actual prerequisite release and serial
-integration precede final #162 gates. Seven early consultations do not satisfy the
-required all-seven final same-candidate review, protected merge, exact merged-master
-qualification, release verification or explicit issue closeout.
+No external blocker to prerequisite reconciliation. Preserve original checkouts,
+stores, evidence, branch ownership and all parent exclusions.
 
 ## Next action
 
-Review this scoped C0 refinement, then let the primary agent commit its coherent
-passing documentation state. Continue #158 release, then #159, #160 and #161 in the
-accepted order. Reconcile those delivered contracts before #162 final integration;
-implement C1 under the refined plan with focused validation and specialist involvement.
-Keep #11 and its Goal active through #163's integrated acceptance and parent closeout.
+Complete the source-preserving integration checkpoint, then begin the bounded C1
+typed projection/shared-qualification work under the accepted plan with current
+specialist involvement. Preserve serial161→162→163 release order and complete
+all7final reviews, exactmerged qualification, publication and parent closeout.

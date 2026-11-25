@@ -308,9 +308,65 @@ that marker is transient client state, not part of this response or archive data
 Deploy matching client/server versions for the required response identity.
 
 The projection is read-only. Neistra exposes no component rename,
-reclassification, individual-style, individual-visibility, ligand-designation,
-or subset-export endpoint. `/api/v1` remains the transport prefix; project/archive
-schema 2 and current Alembic head 0015 remain unchanged by projection identity.
+reclassification, individual-style, individual-visibility or subset-export endpoint.
+Exact ligand designation has its own entry-owned command below; projection reads do
+not designate a ligand. `/api/v1` remains the transport prefix. Current project/archive
+schema is 3, viewer schema is 2 and Alembic head is 0016.
+
+## Exact ligand designation
+
+Each `EntryRead.ligand_designation` is a typed `LigandDesignationV1`: status
+`unresolved | selection_required | not_applicable | cleared | resolved | stale`,
+assessed source artifact, durable instance UUID, complete canonical atom membership,
+automatic/manual origin and assessment provenance. Candidate keys identify current
+inventory choices; they are separate from durable instance UUIDs. Navigation, atom
+selection, camera and visibility never author this field.
+
+| Route under `/api/v1` | Contract |
+| --- | --- |
+| `GET /projects/{project}/entries/{entry}/ligand-candidates` | Current-source-qualified bounded inventory page (`offset`, `limit`, maximum 48; UI pages use 12), exact location/membership, qualified composition or unavailable reasons, provenance and warnings. |
+| `PUT /projects/{project}/entries/{entry}/ligand-designation` | Revision-locked Use or Clear: `expected_revision`, `expected_artifact_id`, and either `candidate_key` with `expected_input_hash`, or `clear: true`. Ordinary reversible project command. |
+| `POST /projects/{project}/ligand-designations/resolve` | Revision-locked controlled legacy assessment of distinct `entry_ids` (maximum 200). Preserves existing command/redo positions and completes only untouched unresolved migrated defaults. |
+| `GET /projects/{project}/entries/{entry}/ligand-candidates/{candidate}/depiction` | Current-source-qualified disposable 2D result: `ready`, `unavailable` or `busy`, with reason and qualified composition/provenance. Ready output references a verified immutable SVG artifact. |
+
+Exactly one fully qualified eligible candidate with no unresolved potentially eligible
+boundary permits automatic designation. Multiple candidates require explicit choice;
+water/true monoatomic ions are excluded under the documented policy. Uncertain
+chemistry does not fabricate formula, charge or mass. Known element identities can
+qualify heavy-site counts independently; unknown is null and known zero remains zero.
+Missing or ambiguous designated membership becomes stale with recovery guidance,
+without silently choosing another instance. Clear persists and suppresses reassignment.
+
+Each candidate also exposes derived `occurrence_count` (positive integer or null),
+`occurrence_basis` and `occurrence_reason`. A known count has exactly one basis and
+no reason: `qualified_representation_v1` counts matching strictly qualified graph
+representations across the complete current entry; `verified_source_entity_v1`
+counts complete instances of one verified original source entity. Source identity
+does not assert current chemical equality. An unavailable count has no basis and an
+explicit reason, never zero or a guessed one. Page size, instance ordinals, other
+entries and symmetry expansion do not contribute to a total. Unknown potential
+matches prevent exact chemical totals; independently verified source totals may
+remain available. Counts never change designation eligibility or persisted state.
+
+Counting shares the two drawing work slots, with single-flight same-input admission
+and no queue. A miss can return `occurrence_work_busy`; an admitted counting batch
+uses a cooperative two-second budget. Input limits are 1,024 potential instances,
+8,192 candidate sites and 1,024 sites per candidate. The process-local immutable
+summary cache retains at most 64 entries, 256 KiB per entry and 8 MiB of encoded
+key/value bytes; these are not Python-heap or process-memory limits. Cache hits
+still verify current normalized and original inputs. Busy/time refusals are not
+retained. One page-level Retry counts action refetches metadata without changing
+the exact choice, drawings, canonical selection or project revision. These limits
+do not bound existing whole-original preparation or interrupt a library call.
+
+Candidate pages and drawings are read-only to molecular content; choosing a ligand
+does not prepare it. Cache bindings include exact source and implementation policy;
+coordinate-only reuse requires matching qualified chemical input. Drawing admission
+retains at most 1,024 content records / 128 MiB, 4,096 source bindings, 512 KiB per
+SVG, and 1,024 admitted layout atoms. Capacity returns an explicit unavailable/busy
+result rather than inventing a drawing. Originals remain immutable. See
+[scientific limits](SCIENTIFIC_LIMITATIONS.md#exact-ligand-designation-and-disposable-depictions-158)
+and [migration/rollback](DEVELOPMENT.md#upgrading-exact-ligand-designation-0016).
 
 ## Selection Contract
 
@@ -1171,3 +1227,75 @@ these are operational controls rather than all-host timing or instantaneous memo
 bounds. A refusal discards the entire result. Cleanup retains admission until owned
 reads/child termination and staging removal settle; cleanup failure closes admission.
 See D-167/D-168 and [measurement workflow](MEASUREMENTS.md).
+
+
+## Live ligand properties
+
+These routes implement the #159 development workflow; final release qualification
+is pending. See [Live ligand properties](LIGAND_PROPERTIES.md) for the user workflow,
+scientific definitions and operational limits. They use the existing `/api/v1`
+prefix and do not expose descriptor execution as an ordinary user-submitted job.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/v1/ligand-properties/registry` | Fourteen ordered definitions, units, methods, plotting domains and implementation/policy/library identities. |
+| `GET` | `/api/v1/workspace/ligand-property-preferences` | Installation-wide enabled/default categories and revision. |
+| `PUT` | `/api/v1/workspace/ligand-property-preferences` | Save categories using `expected_revision`. |
+| `POST` | `/api/v1/projects/{project_id}/ligand-properties/read` | Verify/project current cached outcomes; does not allocate a consumer or submit chemistry work. |
+| `POST` | `/api/v1/projects/{project_id}/ligand-properties/consumers` | Allocate an empty server-issued consumer lease. |
+| `PUT` | `/api/v1/projects/{project_id}/ligand-properties/consumers/{consumer_id}` | Submit or renew exact input/coverage demand, with sequence and optional active-entry priority. |
+| `DELETE` | `/api/v1/projects/{project_id}/ligand-properties/consumers/{consumer_id}?sequence=N` | Release that consumer with an advancing sequence. |
+
+Preference updates contain `expected_revision` and unique `enabled_categories`
+from `composition`, `polarity`, `lipophilicity`, `flexibility`. Empty is valid;
+all four are the defaults. A stale revision returns 409
+`property_preference_revision_conflict`. Preferences do not belong to a project
+and are not exported as project settings.
+
+Read payloads contain `entries` and `descriptor_ids`. Each entry supplies its
+`entry_id`, exact current `source_artifact_id`, persisted UUID `instance_id`, and
+positive/sorted/unique canonical `atom_ids`. Use identities from current project
+and designation responses, never a viewer ID or candidate-card key. Entries must
+be distinct. Unknown/duplicate descriptor IDs or malformed membership fail validation.
+Coverage follows registry order and is the union of explicitly requested descriptors
+and saved category requirements; it can exceed the explicit request.
+
+Each returned row contains `source`, `binding_key`, `status`, optional `report`,
+`reason`, optional `source_failure`, and progress 0–100. Status is `pending`, `ready`,
+`unavailable`, `cancelled` or `failed`. A report has exact ordered `coverage` and
+one `ready` finite value, `unavailable` reason, or `error` reason per descriptor.
+A row with complete coverage can be `ready` while some descriptors are unavailable;
+that is partial scientific success. A `pending` row may include already qualified
+coverage while missing descriptors are scheduled. Empty effective coverage yields
+`unavailable` / `no_properties_requested`.
+
+Reads validate actual current/original bytes and sealed source-to-report proofs.
+They may retire corrupt derived bindings without changing project history or dirty
+state. Optional `source_failure` carries an exact
+`{project_id, entry_id, current_artifact_id, original_artifact_id}` identity,
+`source_verification: current | original`, and `reason: artifact_unavailable`.
+It represents a physical source failure, not a generic worker/chemistry/capacity/
+transport failure. Clients must match its full identity and role; absence or invalid
+provenance cannot be replaced by parsing free text or treating every 409 as a physical
+failure. Candidate recovery alone does not restore numerical authority: use a fresh
+matching property read.
+
+Allocation returns `consumer_id`, sequence 0 and `expires_at`. Consumer updates add
+sequence 1–9,007,199,254,740,991 and optional `active_entry_id`, which must be among
+the requested entries. The same sequence can only renew identical demand; a higher
+otherwise-identical sequence explicitly retries. Priority-only changes preserve
+execution generation/failures. Releasing active demand must advance the sequence;
+a late older update cannot resurrect it. Leases last 60 seconds, with limits of 64 live
+consumers, 256 retained consumer records and 4,096 aggregate demanded entries. Unknown
+or expired ownership returns 409 `property_consumer_expired`; conflicting/replaced
+sequence input returns 409 `property_consumer_conflict`. Consumer-capacity and cache
+exceptions use 503
+`property_capacity_unavailable` / `property_cache_unavailable`; callers must surface
+them without treating them as molecular corruption.
+
+Aggregate admission is 200 entries, 16,384 atom IDs per source and 65,536 total; at most 14
+known descriptor IDs. Current and required original source verification share a 64 MiB
+operation budget, also capped at 64 MiB per artifact. Reading fewer entries can resolve
+that per-row `unavailable` aggregate byte refusal, which can accompany HTTP 200.
+This transport bound does not enlarge the calculation kernel's 1,024-atom/4,096-bond supported domain. Worker batching/cache/resource bounds
+and unsupported-model behavior are documented separately in the property guide.

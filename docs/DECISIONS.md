@@ -7714,6 +7714,142 @@ Durable designation uses exact canonical membership/origin and an explicit clear
 
 Keep the existing inspector until final163; audit and relocate every retained selection/measurement/contact/editing capability.163 expressly supersedes only saved-selection UI and standalone numerical-transform controls, preserving data/services/history. Update product specification then; do not rewrite historical global plan. Full scientific/current release gates, all-seven same-candidate specialist agent assessments, remote protections/reviews and exact merged qualification remain binding. Parent closure and Goalcompletion require all eight delivered plus final integration/release/closeout evidence.
 
+### D-165 independent158preparation — durable intent and explicit old-reader refusal
+
+Prepare independent158in an isolated branch/worktree while156long qualification remains frozen; publish/integrate in the agreed serial order with every final gate intact. No required dependency or exclusion changes.
+
+Choose first-class typed entry-owned designation with a stable intent UUID plus complete canonical membership/current assessed source; keep candidate keys, chemistry hashes and ordinary navigation separate. Source-qualified original mappings govern automatic inventory resolution; guessed connectivity/metadata cannot establish it. Exact selectable membership does not imply reliable depiction chemistry.
+
+Existing checkpoint version markers do not protect older direct writers: actual-source disposable probes demonstrated loss of unknown checkpoint state on oldsave.0016will rename the root project table to an explicit versioned physical name and move project/checkpoint/archive state to3, preserving historical validators. This provides a real old-reader refusal boundary before export/reconstruction; downgrade refuses any nondefault designation across current/checkpoint/history state. The child contract defines tests before accepting this migration. No live store or historical migration is changed by planning.
+
+### D-165 legacy default completion and depiction admission
+
+Automatic legacy designation completion is idempotent system enrichment, separate from undoable user intent commands. A locked revisioned POST changes only exact unresolved migrated defaults and records source/resolver/assessment provenance; preserve all existing history/checkpoint/redo records. Capture legacy creation and molecular snapshots before replay so repeated Undo/Redo restores exact intent. Import automatic assignment remains inside its entry-create command; manual choice and Clear remain reversible. Do not grow the200command budget or discard redo merely by opening a project.
+
+Bound retained depiction content by count, individual/aggregate bytes and atomic admission, preserving existing content at capacity. Source-binding metadata may rotate; content rows are retained so eviction cannot create unbounded orphan drawings. Refuse new drawing publication explicitly before any artifact write when capacity is exhausted. No broad artifact deletion or change to original uploads is authorized.
+
+## D-166 — Source lineage, scientific qualification and recoverable failures
+
+Date: 2026-11-16. Applies to the authorized #158 slice within parent #11.
+
+Molecular instance lineage is separate from current chemistry qualification.
+Verify raw mmCIF source tables and any present nonpolymer scheme against the
+preserved original. Reconstruct original canonical/source-index/residue/chain
+bindings from that original; editable labels, element and bond values do not
+replace those identities. An absent legacy receipt may be recovered by exact
+original proof with explicit provenance; a present contradictory receipt must
+fail closed. Bind the original digest or its absence into inventory identity.
+
+Known-covalent new clusters must belong to one anchored original instance and its
+canonical residue/chain partition. Keep valid polymer ownership nonpotential.
+Ambiguous ownership and undeclared or inconsistent raw classes stay unsupported
+potential inputs, suppressing automatic selection of another candidate. Before/
+after known-connectivity checks retire intent after a proven split or merge;
+missing source bonds do not become guessed connectivity. Water and monoatomic-ion
+exclusions use qualified physical composition where needed, preserving implicit-H
+multiatom ions. Molecular formula, mass and charge remain unavailable without
+qualified chemistry; an observed atom-charge sum is not a qualified card value.
+
+Failure of an optional original-file integrity check during a valid canonical
+edit retires the designation assessment to stale/unresolved with its current
+source and recovery reason. It does not block unrelated valid canonical editing.
+Preserve assigned intent and exact Undo/Redo snapshots. Canonical-input integrity
+failures still block publication; explicit candidate/depiction reads still reject
+unverified artifacts. Shared exception types live outside publication services to
+avoid a service import cycle and retain historical import aliases.
+
+Recovery feedback belongs to a captured context visit, including same-artifact
+choice changes and A→B→A. Known failed input checks retire cached composition and
+drawings and block Use until a successful matching-input recheck. They never clear
+intent or rewrite history. Explain original-file failures and source conflicts in
+compact warnings; reimport creates a new entry, so guidance must say to choose that
+new entry. Clear, cancellation, focus and the existing import flow remain intact.
+
+The schema3 fence needs an explicit qualification protocol: actual older-source
+refusal of current live stores and both archive suffixes without mutation,
+independently older-authored positive fixtures migrated forward with exact new
+defaults, and reopening current editing/designation state. Preserve all positive
+fixtures, corruption/stale/allocator controls, full synthetic reader stores and raw
+observations. Diagnostic v0.33 source checks are not final qualification against
+the later released predecessor. Do not mislabel safe-refusal results as successful
+older-writer retention.
+
+Measured optional-column fallback allocation was quadratic despite bounded lookup
+patterns. Resolve missing coordinate columns once and avoid eager row-sized
+scheme defaults. Independent work counters show 4,000,000 discarded slots at 1,000
+scheme rows become zero, without changing mapping semantics. Keep workload-specific
+cache observations and portable correctness separate from strict-host latency
+claims; do not expand this correction into unrelated optimization.
+
+### D-166 future descriptor/profile qualification refinement
+
+Before #159/#160 implementation, pin descriptor options, disposable hydrogen
+normalization and source-domain facts. Independent toolkit probes demonstrate
+explicit-H-sensitive Strict rotor counts and includeSandP-sensitive TPSA. Required
+and feasible named optional profile variants use exact sourced operators and
+explicit calculator adaptations. The optional lead-library range uses a disclosed
+conservative charged-graph domain gate; it must not neutralize input, pretend to
+classify permanent charge, or require new pKa jobs. Source research refines the
+child plans; it does not claim those dependent features are implemented.
+
+### D-166 future sidebar/filter ownership clarification
+
+Read-only pre-code assessments refine #161/#162 without changing dependencies or
+claiming implementation. One exact current basis joins independently completing
+composition, depiction and analysis outputs; producer-specific inventory/graph
+hashes are not interchangeable. Sidebar preview unavailability is a presentation
+overlay and must not invalidate the committed aggregate data used by filters.
+Deliberately inspected entries remain accessible when filtered out; never retarget
+the first matching row.
+
+Own name/property/type/sort state above responsive browser mounts and keep filtering
+a reversible projection. Qualified preset application includes source-domain
+conditions and exact operators, not numeric ranges alone. Manual numeric changes
+retain a visible domain until explicitly removed. Count known failures as excluded,
+otherwise terminal unavailability before pending work, with disjoint counts over
+all entries. Scoped resets preserve independent type/sort and molecular state.
+The child plans record these decisions and required tests; proposed aggregate
+page sizes still require measurement against delivered #159/#160 before adoption.
+
+### D-166 corrective source audit — representation, water and visit ownership
+
+Independent complete-source review found reachable exact-original query/dummy
+qualification, isotope-water exclusions, historical water-label overrides and an
+old-visit legacy-resolution error. Apply one concrete-molecule guard after either
+recovery or reconstruction, before input hashing, composition or depiction. Keep
+exact selectable membership independent and preserve source-proven isotope,
+radical, stereo and H semantics.
+
+Qualified water uses atomic-number composition and full H accounting with zero
+formal charge; isotope information is retained. A compatible established PDB/mmCIF
+water boundary can remain source-assigned without qualified molecular values.
+Verified current nonwater wins over historical classification, while raw nonpolymer
+ownership defeats name-only water heuristics. Preserve conservative unresolved
+states and existing unsupported reasons; no global classification override is added.
+
+Advance resolver/chemistry and matching client keys to v2 so previous derived
+bindings cannot bypass corrected qualification. Drawing policy and database/schema
+remain unchanged. Preserve explicit intent, original bytes and retained cache rows;
+do not add broad garbage collection or a live-state migration for pre-release keys.
+Legacy completion captures its open visit for error feedback, preserving global
+serialization, bounded priority batches and final scheduling after retired requests.
+
+### D-166 clarification — independent nuclear counts and image recovery
+
+Known canonical element identities qualify heavy-site counts independently of
+molecular bond/charge chemistry. Any undefined/dummy element makes the complete
+count unavailable, preserving null versus known zero. Explicit D/T counting aliases
+are hydrogen only and never rewrite source isotope facts. Retire previous derived
+inventory keys through resolver/client v3; keep chemistry v2 and drawing v1.
+
+Depiction metadata success does not establish successful image download/decoding.
+Own recovery by exact source visit and image attempt; use a fresh same-artifact URL
+and remount for Retry, leaving metadata, choice and canonical state intact. A polite
+per-instance status reports failure and requested retry outcome only for the actual
+current attempt. Old/failed loads cannot claim recovery, and initial successes stay
+silent. Distinct-molecule native controls establish independent URLs; repeated exact
+occurrences intentionally share an artifact/browser request.
+
 ### D-165 C1 clarification — local inspection ownership and truthful target choices
 
 Keep atom-hover subscription/render state in a narrow viewer-information child. A loaded100,000-atom component probe confirmed that pointer publications in the parent invalidate query-result-array memoization and repeat full-source derivation; the corrected component performs no full-source mapping or network read over20distinct warm targets. This is measured work reduction, not a strict-host latency claim. Source/artifact/settings/renderer qualification remains synchronous in the child.
@@ -8131,6 +8267,1823 @@ runtime tag. Normal terminal documentation may integrate evidence after release;
 post-integration branch-cleanup readback belongs in the delivery asset/canonical
 issue reply rather than another runtime release or recursive receipt commit.
 
+
+## D-175 — Integrate durable ligand ownership with released measurement guards
+
+Date: 2026-11-17. Child #158 integration against actual terminal master `b038e4e6`
+and preceding released runtime `7542d1a1` / v0.35.0, after verified #157 closeout.
+This preserves the authorized scope, scientific methods and existing source facts.
+
+Keep D-165/D-166 alongside D-167–D-174; neither branch supersedes the other's
+accepted decisions. Retain the synchronous numerical-preview ref, measurement
+session, native batch/contact lifecycle, generic captured command context and
+monotonic per-project cache. Ligand choice and quiet legacy recognition need their
+own monotonically retired visit/preview/source authority. Render-only pause state
+and an effect-updated selection epoch cannot establish retirement across same-turn
+preview entry/Cancel or workspace A→B→A. Consulted architecture before integrating.
+
+Capture exact current project/revision, visit, entry/current/original source and
+candidate/input identity. Qualify before asynchronous mutation preflight effects and
+again at dispatch; extend guards through legacy conflict reread and its sole retry.
+Separate dispatch admission from completion feedback so a request's own busy/revision
+change does not reject valid success. Late acknowledgements may update only their
+own monotonic cache; retired/superseded UI continuations cannot close another chooser,
+move focus or announce success/error. Opening the chooser stops measurement picking
+while retaining its draft and ordinary canonical selection.
+
+Use actual 0.35 sources for compatibility, retain all 42 predecessor responsibilities
+including seven ordered-measurement phases, then add meaningful schema3/designation
+checks. Safe refusal is distinct from old-writer retention. Preserve every existing
+scientific/history/archive oracle, failed attempt, deadline and exclusion. All five
+versions advance to 0.36.0, with explicit 0016/project/archive3 serialization and
+default-only rollback notices; dependencies remain pinned. Current integration is
+not a qualified candidate or readiness claim. Focused and complete fresh gates and
+all-seven final same-candidate assessments must follow.
+
+
+D-175 integrated native recovery correction: first Escape closes ligand choices
+and restores its launcher. On narrow layouts a second Escape belongs to the
+focused Inspector drawer and must preserve the stopped measurement draft. The
+initial combined native run exposed both handlers acting on that event, which
+closed Measurements and cleared its targets/name. The pinned dismissal listener
+runs during document capture, so drawer bubble propagation alone is insufficient.
+Measurements must prevent its own default dismissal, then defer Stop/Close when
+the Escape target belongs to another dialog. The focused drawer consumes its own
+close. Keep existing tool/canvas and nested measurement chooser recovery intact.
+Independent UX assessment establishes this acceptance; implementation and fresh
+native qualification follow. The failed traces remain distinct from the root's
+corrected desktop whitespace oracle and unattributed preparation navigation event.
+
+
+D-175 correction verification: ownership/StrictMode scoped checks pass120cases;
+Escape correction passes158cases/nine suites, full frontend lint/types and independent
+UX reassessment. A fresh18-case native run passes both profiles/themes, real zoom,
+320px/image recovery, exact ligand choice and ordered measurement acquisition. Both
+Escapes preserve the stopped named ordered draft and canonical selection; originals
+and persisted designation remain unchanged by cancellation. All994source hashes stay
+fixed; build, child and observed enclosing exit0. C3's checked packet retains failed
+and passing evidence separately. Final full gates and all-seven review still follow.
+
+
+## D-176 — Qualified entry-wide occurrence counts outside durable intent
+
+Date: 2026-11-17. Full review of #158 found that an instance ordinal and pagination
+do not meet the accepted occurrence-count requirement. Independent UX, theory and
+architecture confirmed the gap. Intentionally stop candidate1 before further gates;
+its eight passes, partial Python log, explicit SIGTERM cause and observed enclosing
+143 remain failed/partial evidence. All994current/931actual0.35sources were unchanged.
+No passing segment substitutes for the next complete fresh candidate gate.
+
+Expose nullable `occurrence_count`, explicit `occurrence_basis` and structured
+`occurrence_reason` on derived candidate metadata. These never enter designation
+intent, commands, project/history/archive state or renderer ownership. Individual
+instances remain independently selectable; counts do not change automatic eligibility.
+Count within the complete current entry, never across entries, visible pages,
+conformers or symmetry/assembly expansion. Unknown is not zero or an assumed one.
+
+The `qualified_representation_v1` basis uses strictly qualified graph representations.
+On a disposable copy, clear original atom maps and conformers, then use canonical
+isomeric CXSMILES with explicit H/bond notation and radical extension. Qualified
+total attached H is preserved: equivalent bracket/implicit notation does not create
+different identities. Keep explicit H graph nodes, isotope, charge, radicals and
+supported stereo; add/remove no H and perform no neutralization, tautomerization or
+desalting. Enhanced/nonordinary stereo, structural groups, query/dummy and unsupported
+bond semantics remain unavailable. Names, atom/source IDs, coordinates, formula,
+mass, depiction bytes and the existing identity-bearing chemical input hash are not
+equivalence keys. A proposed H-bookkeeping map encoding was rejected before adoption.
+
+The `verified_source_entity_v1` basis counts complete current occurrences assigned
+to the same verified immutable source entity. It is source identity, not current
+chemical equality, including after chemical edits. Require existing source mapping
+qualification; preserve its limitations, including unsupported multiple nonpolymer
+residues within one asymmetry. The counting helper adds no further asymmetry-only
+uniqueness rule. Never infer entity identity from mutable residue labels. Unknown
+potential instances invalidate complete chemical totals; independently proved source
+counts may remain known. No partial chemical totals or unlabelled lower bounds.
+
+Share one verified source assessment and one prepared chemistry context through
+inventory resolution, count construction and visible metadata, including water/ion
+classification. The existing resolver accepts optional prepared inputs; default
+callers retain their prior behavior. A separate count-policy key leaves membership,
+chemical-input and depiction policies unchanged.
+
+Retain only finalized immutable summaries in a bounded process-local LRU. Verify
+normalized/original inputs before lookup. The key includes resolved managed store,
+complete inventory identity, source format/record index, resolver/chemistry/count
+policies, toolkit and resource settings. Record index is required because recovery
+consumes it separately from the inventory digest. Matching coordinate-only inputs
+may reuse counts. Retain no native molecules, preparation contexts or builder
+closures. No database migration, artifact deletion or persistent job is introduced.
+
+Cold counting shares the existing two depiction work slots, without a work queue;
+same-key misses are single-flight. Cache hits need no work slot. Cleanup releases
+admission and in-flight ownership on every exit. Retention is bounded by exact
+encoded key/value bytes, not a claim of Python heap or RSS limits. Oversized summaries
+may serve their current valid response without retention. Deterministic input-limit
+results may be retained; transient busy/time refusals are not permanently cached.
+Current provisional admission is1,024potential instances/8,192candidate sites/1,024
+sites per candidate, a cooperatively polled2second counting budget, and64summaries/
+256KiBper summary/8MiBencoded retention. Final prototype/API measurements must qualify
+these defaults before adoption; polling is not a hard per-library-call deadline.
+
+Cards show the server-declared entry scope and basis, or concise unavailability with
+a secondary reason. Preview and failed input checks retire counts. Count/depiction
+failure does not disable an independently exact selectable instance. One page-level
+Retry counts action uses the existing metadata refetch, with synchronous duplicate
+admission and captured context/page/source/preview feedback/focus. Transient results
+retry on reopen; stable immutable metadata retains its lifetime. No polling loop or
+implied background queue. Preserve current focus/choice/depiction and retire old
+A→B→A continuations. Actual native recovery, performance adoption and final complete
+gates/all-seven assessment still follow the focused corrections.
+
+
+D-176 measured adoption: retain the proposed 1,024-instance / 8,192-site /
+1,024-site-per-candidate admission, cooperative two-second budget and 64-entry /
+256-KiB-per-entry / 8-MiB encoded cache bounds. The frozen eight production files
+pass 24 fresh core samples, 18 actual ASGI samples, six additional verified-source
+samples and retention/admission probes. On this portable host, 1,000 repeated
+three-site instances take 0.599–0.608 seconds in the count index and 0.747–0.753
+seconds in cold API reads; 1,000 varied six-site instances take 1.345–1.379 and
+1.557–1.572 seconds respectively. Verified source totals of 1,000 require no
+chemical signatures. Warm pages rebuild neither index nor signatures, but still
+perform existing source preparation and visible metadata qualification.
+
+Candidate/site excess refuses before chemical qualification; the 58,870-site
+complex explicitly reports its atom limit. Cache hits work while both slots are
+occupied; misses start no builder. The retention probe ends at 62 summaries /
+8,346,192 encoded bytes, approximately 17.1 MB of recursively counted Python
+objects and zero retained native molecules. An initial process high-water reading
+of approximately 956 MiB did not reproduce in a separately sampled fresh child
+(approximately 139 MiB); both observations remain retained and the cause is
+unestablished. No Python-heap/RSS ceiling, every-host latency, TCP/browser timing
+or hard per-library-call deadline is inferred. This is scoped policy evidence;
+complete release gates and all-seven final review remain required.
+
+
+D-175 additional complete-review findings (2026-11-17): candidate2 was intentionally
+stopped during Python, before any source edit, after eight passing steps. Independent
+UI review and primary inspection found the narrow dialog header/Close clipped away
+in a previously passing screenshot. A stronger actual-app native oracle reproduces
+the failure on both profiles: outer scrollTop133, header top−124 versus panel top8.
+The prior oracle checked only panel/footer bounds. Make the modal frame non-scrollable
+with `overflow: clip` and contain absolute accessibility content within the relatively
+positioned scrolling body. Both focused native cases then pass, including header/Close
+containment and zero outer scroll. This establishes the actual outer scrolling symptom
+and correction; the isolated accessibility-content probe is supporting structural
+evidence, not a claim that every application focus event was individually traced.
+
+Architecture independently reproduced another P2 using a schema-valid changed Clear
+acknowledgement with actual dirty flags and timestamps: the correct monotonic project
+cache update remounts a newly opened chooser through its designation-dependent React
+key, replacing deliberate footer focus with the heading. The earlier revision-only
+held acknowledgements did not exercise this path. Preserve the chooser mount for its
+explicit source/open visit while keeping designation-sensitive async ownership. Retain
+the shared designation-aware metadata query and failure channel; same-source/same-page
+previous data may bridge a designation refetch only when its previous query succeeded.
+Known failed inputs must not be resurrected from retained data. Use stays disabled
+until the actual new-key check succeeds. Keep page/draft/focus where inputs remain
+qualified, retire old Retry/RAF feedback on designation changes, and accept legitimate
+ACKs into their project cache. Changed Use/Clear and held-refetch/error-recovery
+regressions plus fresh integrated/native qualification follow before candidate3.
+
+All partial candidate2 logs, intentional signal/owned-process evidence and actual
+enclosing26838exit143 remain preserved. No partial pass is pooled into a future gate.
+
+
+D-175 correction readback: the pinned query observer retains its last query with
+defined data. A successful A followed by a no-data failed B can otherwise supply A
+as a placeholder for pending C. The source owner now retains a local qualification
+fence across designation keys and chooser close/reopen. Matching errors withhold
+cached/placeholder metadata; matching actual nonmanual successful reads restore it.
+Keep shared query consumers and permit a real read retained by the summary to recover
+across dialog visits. The failed assertion that demanded continued refusal after such
+a genuine post-failure read was corrected as a test oracle, with raw attempts retained.
+No global registry, scientific policy, migration or App/MeasurementTool change is added.
+
+Final focused checks pass187cases/nine suites, full lint/types and enclosing31288exit0.
+Full frontend1304/122suites and build pass. Two new native-test oracle errors were
+diagnosed directly: the modal intentionally aria-hides the background root despite
+the legitimate Change button being present, and SQLite readback omits the UTC suffix
+on newly UTC-written modified_at fields. Observe the existing background DOM without
+interacting with inert controls; normalize only the optional trailingZ on those UTC
+fields, retaining all six fractional digits and every other project value. Preserve
+all active-modal focus/DOM/radio, cancellation, revision and original-byte assertions.
+After four targeted actual-server ACK cases pass, a fresh26-case native run passes
+all profiles/themes/zoom/narrow/Axe/recovery/measurement checks with zero failures,
+flakes, retries or skips; all1,003sources stay unchanged, actual enclosing59094exit0.
+The unrelated frontend/build proof is reused only after verifying the sole changed
+source is the new native oracle. All failed/full partial attempts remain separate.
+Complete fresh gates and final same-candidate all-seven assessment remain mandatory.
+
+
+## D-177 — Isolate pytest fixture stores from qualification databases
+
+Date:2026-11-17. Freshcandidate3 at ac4786d1 completes2,844Python cases but fails132
+historical migration cases; all failures belong to one migration module. Actual
+source maps remain1,003current/931preceding unchanged and the enclosing exit is1.
+The Python step injected the qualification database through canonical NEISTRA
+settings. Those correctly override the migration fixture's legacy temporary-store
+aliases, so Alembic targeted the qualification store while the fixture opened its
+untouched temporary store. The captured precedence warnings and missing database
+errors establish this path. Production precedence and migration behavior are correct.
+
+The pytest phase must inherit only the runner's sanitized module/tool settings,
+without a per-step shared database binding. Existing per-step removal of all five
+canonical/legacy/database aliases remains; dedicated Alembic, versions, CLI and
+actual-reader phases keep their explicit isolated stores. Preserve all42commands,
+reader directions, migration logic, historical assertions, exclusions and deadlines.
+
+A real unchanged migration case fails with the injected settings and passes with
+them sanitized; all133historical migration cases then pass unchanged. A recipe
+regression fails before correction and passes afterward, including a real child
+under hostile inherited aliases. All17recipe cases, scopedRuff and syntax checks
+pass. Only the generator and its existing environment-guard test change. Earlier
+application/native evidence remains valid for byte-identical application sources;
+no partial Python totals are pooled into qualification. A freshcandidate4 must run
+the complete gate. Retain all failed candidate3 logs, actual stores and provenance.
+
+The evidence ZIP retains every real pytest-workspace payload. Internal `*current`
+convenience links are recorded with validated within-owner targets rather than
+archived or followed as filesystem links. Original workspaces/links stay intact;
+generic release packaging continues to reject arbitrary symlinks.
+
+
+## D-178 — Separate descriptor scientific identity from current source binding
+
+Date:2026-11-17. Required #159 preparation retains the approved descriptor catalog
+and strict normalized-source interpretation. A dedicated disposable descriptor
+kernel owns ordinary-terminal-H normalization, explicit toolkit method/options and
+independent value/error outcomes. Preserve unsupported isotope/radical/nonterminal-H
+and stereo facts; return unavailable model outputs while retaining independently
+known counts/charge. Carbon-free fractionsp3 is undefined and unavailable.
+
+Descriptor content identity covers qualified graph/H/stereo/protection/inference
+semantics plus implementation/options/library, excluding coordinates/display data.
+The depiction hash alone is insufficient. Separate freshly proved current entry,
+instance, membership and immutable-source bindings from reusable scientific content.
+This enables coordinate-only reuse without stale publication. Preview/current
+retirement, original preservation, unknown-not-zero, serial release and actual
+preceding-reader qualification remain mandatory. The detailed method conventions
+and independent oracles are recorded in #159's authorized plan before code.
+
+
+## D-179 — Keep automatic descriptor execution privately owned
+
+Date:2026-11-17. #159 reuses the existing allowlisted spawned job worker with
+server-owned purpose and private0017 execution/source captures. Derived executions
+have no ordinary JobInput/JobResultArtifact relationships and never update user
+entry job links/results or project history/dirty state. Parameters/provenance alone
+cannot confer ownership. Imports default to ordinary purpose and have no private
+association. Positively associated cache work is excluded from current archives/
+ordinary job projections; actual predecessor tests must prove harmless empty-input
+unknown-plugin shells survive older-writer deletion/archive operations.
+
+A dedicated descriptor cache root permits narrow digest-verified corruption repair
+and bounded cleanup without touching originals/shared user artifacts. Scientific
+content and current bindings remain separate; publication rechecks current ownership
+under existing project locking. Latest consumer demands materialize only the next
+bounded batch, with measured active/user/bulk fairness and shared cancellation.
+Project/archive3 remains: canonical input/designation reconstruct derived state;
+installation preferences do not travel in archives and nondefault downgrade refuses.
+
+
+D179 refinement during #159 implementation: server-issued consumer IDs close the
+late-update/pruned-tombstone gap. Unknown/pruned IDs cannot recreate demand via
+PUT; bounded sequence records enforce release-before-update ordering. Allocation
+shares current-source/generation ownership and must not restart cancelled input.
+Use one bounded reallocation on owner expiry, with explicit failure afterward;
+retain independent immediate-replay and post-pruning negative controls.
+
+
+## D-180 — Bind descriptor evidence jointly to stereochemical sites
+
+Date:2026-11-17. Independent #159 review reproduces tetrahedral/E–Z inference-site
+collisions when a global stereochemical signature is separate from boolean-stereo
+evidence topology. Use exact validated native/current mapping and fresh absolute
+R/S/r/s/E/Z labels jointly in the evidence graph, with bounded CIP assignment,
+neighbor-frame validation and fail-closed incomplete labels. Preserve case-sensitive
+pseudoasymmetry and supported-domain distinctions; a bookkeeping graph never enters
+chemical interpretation/calculation. Policycip-v2 retires the prior local candidate
+identity. Retain independent placement/renumbering/symmetry and refusal controls;
+initial passing tests do not override the actual counterexamples.
+
+
+## D-181 — Control descriptor preparation and qualify coordinate reuse
+
+Date:2026-11-17. All strict descriptor preparation/CIP/canonicalization belongs in
+the existing resource-controlled child, once. A separate conservative raw-input
+fingerprint may omit only validated coordinate arrays for the current graph-only
+catalog, retaining every other source/semantic field, membership/original identity
+and fixed method identity. It is a proof lookup, not scientific content identity.
+A bounded index can reference only the fingerprint/report association sealed inside
+the verified exclusively owned child-produced cache envelope. Missing/corrupt proof
+requires requalification; fresh current binding remains mandatory. Parent source
+reads/JSON work are genuinely bounded and separately measured.
+
+Consumer ordering sequence differs from semantic execution generation: unchanged
+same-sequence heartbeat renews only lease; priority-only changes preserve generation,
+failures and fairness age; semantic changes, Retry and release/resume retire captured
+authority. Identical higher-sequence payload explicitly means Retry. Keep canonical
+entry/coverage order and shared-subset publication, with independent stale-work tests.
+
+
+## D-182 — Own active property work above remountable presentation
+
+Date:2026-11-17. A property-specific App owner observes exact inspected scientific
+input/method and preview/navigation epochs synchronously. Equal DTOs, names,
+visibility, unrelated sources and project revisions do not retire it. Keep the
+connection above the presenter and preserve ABA/StrictMode/true-unmount fences.
+A single active-target consumer persists when the inspector closes: the parent's
+required automatic refresh must not depend on reopening it after a mobile edit.
+Project/target retirement and explicit cancellation retain their scoped teardown;
+no duplicate invisible work owner is added. This supersedes the earlier pane-close
+release suggestion within #159's planning refinement.
+
+Pending preference saves use Close, with truthful continuing-save feedback; Cancel
+remains for an unsubmitted draft. Captured visit ownership prevents late save
+acknowledgements from closing, refocusing or resetting a replacement options visit.
+
+
+## D-183 — Verify current source authority and retain bounded alias proofs
+
+Date:2026-11-17. Independent architecture review finds that a previously installed
+binding cannot establish current authority from source IDs/key and a readable
+scientific report alone. Every foreground current-result read must verify bounded
+current/original bytes, exact stored source/key and fresh conservative raw-input
+fingerprint membership in that report's sealed envelope. Per-operation memoization
+may share verified artifact reads and JSON/proof work; no native chemistry runs in
+the coordinator. A proof locator is a scheduling/reuse index, not authority.
+Child publication likewise verifies exact source/proof association for each binding
+under the existing project lock and generation/source compare-and-set contract.
+
+Rolling truncation of per-report alias proofs can revoke still-current bindings
+and provoke repeated qualification for nonscientific aliases. Replace the provisional
+32-proof rolling policy with admission of at most1,024 proofs, still subject to the
+existing128KiB envelope and16MiB aggregate encoded bounds. This is a finite upper
+limit, not a measured promise that1,024 fit. Refuse a new request explicitly before
+mutating existing proofs when capacity is exhausted. Pin live-demand content against
+capacity eviction with bounded lease/release ownership; integrity invalidation and
+repair remain possible. No hot recalculation loop or deletion of valid old proof.
+
+Worker metadata may prioritize which bounded batch of pending/active sources to
+verify; it must never publish ready results or install bindings from scheduling
+hints. Foreground reads always verify, so auditing every covered bulk source on
+every worker tick is unnecessary. Preserve fairness and explicit bounded-I/O failure.
+Actual33-alias progress, small-cap refusal, pinned-full, tampered binding/report and
+missing/corrupt original/current source regressions precede acceptance. Independent
+architecture reassessment and actual large-workload qualification remain required.
+
+
+## D-184 — Qualify private derived state with the actual preceding schema-3 writer
+
+Date:2026-11-17. Independent architecture consultation defines #159's additive
+compatibility boundary before reader-tool implementation. Migration0017 introduces
+private derived execution/cache/preferences; project/archive schema remains3. The
+actual released0.36 predecessor must be qualified, never a source-emulating adapter.
+Its Alembic refusal of unknown0017 is distinct from successful compatible API/archive
+reads and writes. Current readers must migrate predecessor0016 and reconstruct
+private derived state without changing originals or ordinary user job/output data.
+
+Add a standard-library coordinator with produce-current, old-write and reopen-current
+actor phases in separately owned stores. Each actor binds real version/head, module
+locations/hashes and actual tagged source receipt. Pending-without-execution,
+claimed-but-not-started, genuinely started, completed, cancelled and interrupted
+states have precise process facts: a persisted running row alone is not a live child.
+Never copy a live PID/start-token/process-group identity into another store and invoke
+recovery there. Live restart/deletion uses one explicitly owned execution store and
+positive identity checks. Retain SQL/file snapshots and every actual test store.
+
+Actual predecessor actions cover read/save, ordinary job creation, entry deletion/
+Undo, project deletion where supported, and export/import/reexport with both suffixes.
+Empty-input unknown-plugin shells may survive; private relationships must never
+become ordinary artifact references. Label actual-old ORM probes accurately when no
+public endpoint exists. Current reopen verifies exact canonical/history/original/
+user-output retention, preference ownership, stale binding retirement, archive-ID
+remapping/reconstruction and restart/reaping. Forged markers or imported execution
+IDs never confer private execution/publication/cleanup authority. Imported nonterminal
+history remains failed history rather than a restored executable process.
+
+Preserve every existing rich/connectivity/editing/ordered-measurement responsibility.
+Explicitly replace prior schema3-versus2 archive-refusal labels with shared-schema3
+positive compatibility and separate unknown-migration refusal. One additional
+coordinator command makes the proposed complete gate43commands; summary/source
+inventory/typechecking/recursive packaging must require all three actor reports and
+retained stores. Tool preparation does not establish preceding qualification: resolve
+and verify the real0.36tag and source receipt only after #158 release.
+
+
+## D-185 — Commit cache references before retiring valid owned files
+
+Date:2026-11-17. During D-183 correction, source review finds that unlinking valid
+cache victims before SQL commit can leave rolled-back rows pointing to deleted
+bytes after a later admission failure. Plan capacity/victims before mutation.
+Create valid owned files and install references inside the existing store-wide
+SQLite BEGIN IMMEDIATE publication lock. Queue replaced/pruned valid paths locally;
+commit successful publication before any retirement, then reacquire that writer
+lock, requery exact references and unlink only still-unreferenced owned candidates.
+Rollback discards retirement intent and preserves old valid bytes. Newly created
+unreferenced blobs may await bounded startup cleanup rather than unsafe rollback
+unlinking. The contract relies on serialization, not a single-publisher assumption.
+
+API corruption repair/unlink must also serialize and recheck: a stale bad read
+cannot unlink a newly repaired file. Cleanup failure after a successful publication
+must not convert that success into failed demand/job state; retain a bounded owned
+orphan for recovery. No session-global hooks, new table or generic GC framework.
+Independent architecture consultation accepts this narrow lifecycle correction;
+rollback/admission/re-adoption/stale-repair/postcommit-cleanup regressions and
+independent implementation reassessment remain required. Originals/user artifacts
+remain outside the descriptor cache's ownership and cleanup authority.
+
+
+## D-187 — Fence binding retirement and cached coverage by current authority
+
+Date:2026-11-17. Independent architecture review of backend correction2 reproduces
+late source A failure deleting an already-published B binding: retirement deletes by
+entry ID alone. Conditional retirement must compare the actually observed binding/
+source stamp, protecting replacement and ABA rebindings. Before delayed worker
+failure publication, refresh authoritative source and captured consumer generations
+under the existing publication lock. Retired ownership cannot delete bindings or
+attach failures to replacement demand. A stale foreground read may report its own
+failure without invalidating newer authority. Apply the same CAS to invalid-binding
+cleanup. Held A→B and A→B→A failures must preserve newer binding/value/failure state.
+The original warm-byte verification and sealed-association correction remains valid;
+its146passing checks and exact source receipts stay retained as historical evidence.
+
+Independent UX review also reproduces coverage-sensitive caching resurrecting known
+bad source data. Cache all14values, request a two-descriptor subset, hold/reject its
+read with a source conflict, then restore the original mask: exact-request-only
+failure keys expose the older14-value report again before successful requalification.
+Even without failure, narrowing coverage initially hides valid existing values.
+
+Keep request/generation identity coverage-sensitive, but reuse scientific values and
+fence source qualification by exact project/entry/current+original source/instance/
+membership/implementation/policy/library. Immediately show matching cached requested
+values; only missing coverage remains pending. A source failure fences every coverage
+variant of that input until an actual successful current read requalifies it.
+Cancellation precedence, ABA/preview/StrictMode ownership and finite retention remain;
+fence eviction cannot expose older retained values. No source hash is self-certified
+from report values. Add held full→subset, subset→superset partial, failed-mask change,
+successful recovery and mismatched identity/method regressions. Renew affected focused
+and full frontend validation plus independent review before first159native workflow.
+D-186 is reserved by isolated160planning; this decision keeps the shared ID unique.
+
+
+D-187 implementation refinement: independent architecture accepts a non-null private
+binding incarnation UUID in unpublished0017 and its model. Mint a fresh nonce on each
+actual installation/replacement; idempotent verification leaves it unchanged. Capture
+entry/source-key/input-hash/incarnation immutably before verification; observed-absent
+bindings grant no deletion authority. Conditional SQL retirement checks that complete
+stamp and affected rows, never recapturing the latest binding as old authority.
+Retain initially captured owner generations, serialized source/failure rechecks and
+D-185 transaction/file ordering; reuse an existing writer transaction without nested
+BEGIN, intermediate commits or rollback to acquire locks. No public binding key,
+scientific digest/policy, project/archive format or version change follows. Use fresh
+owned test stores; preserve historical unpublished0017 stores unchanged. Controls
+cover equal-timestamp Retry/ABA, absent→present, invalid cleanup, rollback incarnation
+and already-held writer transactions, preserving newer binding and failure maps.
+
+
+D-187 source-contract assessment: independent architecture traces every supported
+original-artifact producer and public update whitelist. An original pointer is
+established/restored with its entry identity; duplication/archive/job-result paths
+create new identities, and supported edits replace only current artifacts. No public
+same-entry original replacement is established. The frontend still isolates its
+observed original exactly and the backend verifies original bytes in its source key/
+proof. Therefore no additional original-ID echo/precondition is required by current
+supported behavior. A future command permitting same-entry original replacement must
+extend conditional property-source ownership before relying on this immutability.
+Forged SQL/history is not described as an existing replacement endpoint.
+
+
+## D-188 — Count productive coordinator turns in job fairness
+
+Date:2026-11-17. Independent performance and architecture review identifies a
+consequential scheduler gap: materialize() returning True represents actual warm
+binding or failure progress, yet JobWorker returns before incrementing either
+fairness counter. An isolated exact-production-method probe retains5warm turns
+with ordinary claim only on6, and143warm turns with claim only on144; both counters
+remainzero. This is branch proof, not a1000-source runtime measurement.
+
+Count every productive derived turn, boolean progress or returned child job, in
+both existing streaks before returning. Preserve False/None as no-work and retain
+the existing ordinary opportunity after four productive derived turns and existing
+active/bulk fairness policy. Qualify actual warm aliases with an ordinary queued
+job, mixed warm/cold and cache-failure progress; preserve the existing cold-child
+fairness test. Work-order evidence must count coordinator turns, including warm
+progress, rather than infer fairness solely from spawned-child counts. No new job
+type, scientific method, scheduling deadline or timing target is introduced.
+
+The performance harness must prove exact new-source App READY before mobile
+presentation reopening. Separate command/ACK-to-network-ready and deliberate
+open-to-cached-DOM timing. Hidden-at-start DOM retirement is unobserved, never a
+measured zero; retain raw visibility facts and observable desktop/immediate-owner
+controls. Active-priority evidence must establish accepted exact-source overlap
+and bounded actual scheduling order, not only an optional wall-time threshold.
+
+
+## D-191 — Keep browser qualification clocks in their browser realm
+
+The first actual native property measurement stops during setup before browser
+API transport. The performance harness imports a Node clock and uses the unqualified
+name inside browser-serialized callbacks; the installed transform emits a Node-only
+module alias into the browser. Captured init source throws before original fetch.
+Independent architecture replay confirms zero original calls; explicitly qualifying
+the browser-global clock permits forwarding once. Audit finds fourteen references
+across five of the twenty-one serialized callback bodies, including nested observers.
+
+Correct those browser callbacks to globalThis.performance.now(), keeping Node-side
+clock measurements in Node. Browser timestamps remain compared within their realm;
+do not subtract them from Node timestamps. Preserve every cohort, workload, deadline,
+request/source/READY/retirement assertion and trace/resource bound. Retain the actual
+transformed before/after callback proof and an all-callback outer-capture audit, then
+run fresh source-bound native measurement. No scientific method, API, worker policy
+or application behavior changes are implied by this harness correction.
+
+The owned exploratory run is INTERRUPTED_SETUP, not a completed timeout or measured
+case. Its corepack child ends by SIGINT(-2); supervising runner exits1 on its explicit
+leftover-service assertion. Positively matched detached API/worker/web groups are
+then stopped and all ports/PIDs cleared. Preserve both interruption and cleanup
+recovery facts, raw/live traces, exact source maps and store. No browser report is
+invented after interruption. The five-process API functional proof remains separate;
+all eight native performance cases and final qualification are still required.
+
+
+## D-192 — Qualify editable performance fixtures without warming measured chemistry
+
+Actual corrected native probe2 completes five cold-context prefixes, then its first
+chemical edit returns a current terminal-ready response with chemistry unavailable.
+The stored edited graph has no explicit H and all-zero coordinates; automatic
+reconciliation skips two degenerate sites. Independent theory and implementation
+assessments confirm the strict hydrogen_semantics_unavailable refusal is correct.
+Do not weaken current/model-qualified/all-fourteen-ready or interpret this sample
+as a refresh-latency defect. Retain the failed run and partial prefix observations.
+
+Use the existing generated-coordinate import option ONLY for the44editable targets:
+twenty paired samples per profile and four active entries across the bulk cases.
+Keep five nonediting cold prefixes, cancellation-only fixtures and both1,000-entry
+graph-only cohorts unchanged. Preserve submitted SMILES bytes, intended heavy graph,
+charge/microstate, exact C→N/Undo commands, counts, scheduling and deadlines. Existing
+AddHs/seeded embedding/cleanup is disclosed representation setup, not protonation or
+complete preparation. Valid orientation/source/unoptimized-geometry warnings remain.
+
+Before the measured trigger, qualify each editable canonical fixture through finite
+coordinates/nondegenerate affected vectors across conformers and a disposable,
+nonpublishing production-editor/kernel control. Canonical H semantics must qualify
+without immutable-original recovery, before and after the trial edit. Assert all14
+outcomes ready, complete reconciliation with no skipped/unprocessed sites, intended
+carbon decrement/heavy membership and unchanged originals/input objects. Never call
+API descriptor calculations or publish trial edits/Undo into the measured cache.
+Use only bounded isolated objects/processes and record preflight/setup separately.
+
+Independent generated desktop/mobile/bulk representative controls pass with
+original_bytes=None, while the zero-coordinate negative control remains unavailable,
+actual70958exit0. This supports the method, not all44runtime fixtures or completed
+performance qualification. Actual edit→current starts at the existing trusted trigger
+and includes acknowledgement, automatic work and publication. No Refresh/reopen/read
+may initiate the measured update. Full corrected cases and all-eight qualification
+remain required, with requests/jobs/RSS/trace/cap/cleanup evidence retained.
+
+
+## D-194 — Freeze idealized editable benchmark originals without changing production embedding
+
+The fresh D-192 native probe3 fails during production generated-coordinate import of C62, after five cold prefixes and13paired samples throughC58. Independent frozen adapter reproduction confirms a deterministic setup refusal, not an automatic-refresh failure. Preserve that complete failed attempt and all earlier inputs/stores. Do not cap sizes, substitute easier graphs, retry production seeds, relax strict chemistry or change the production importer.
+
+For qualification setup ONLY, explicitly supersede D-192's identical uploaded-SMILES representation/filename condition. Freeze44coordinate-bearing MOL/SDF originals for the EXACT44intended heavy graphs and retain each original intendedSMILES in a source manifest. This comprises20desktopalkanes and20mobileethers at10,14,…,86heavy atoms, plus four distinct43-heavy bulk-active graphs:C41NC,C41OC,C41NO,C41OO. The last is a peroxide; equal atom counts do not establish identical graphs. New frozen upload bytes are the immutable originals and require SHA/size/source checks. Cold five-prefix, cancellation-only and all1,000-entry graph inputs remain unchanged.
+
+Scientific-theory consultation accepts one deterministic idealized-chain generator for these explicitly bounded linear, acyclic, ordinary neutral C/N/O single-bond graphs. Preserve heavy ordering/connectivity; use existing approximate covalent_length values and internal angle acos(-1/3), assign finite conformer, then pinned explicit-H AddHs(addCoords=True). Serialize once and freeze. No stochastic fallback/adaptive retry/hidden optimization/new dependency. Coordinates are idealized and unoptimized, not low-energy conformers, pH inference or preparation predictions.
+
+Before runtime use, independently qualify ALL44serialized artifacts through the production adapter: exact heavy graph/element order/bonds/charges/isotopes/radicals/H inventory/no introduced stereochemical assignment; finite coordinates and nondegenerate affected vectors across all conformers; strict14descriptors with original recovery disabled before/after real disposable production C→N; complete H reconciliation and unchanged other heavy membership; exact restoration using actual inverse/history semantics where applicable. Retain generator/settings/library/source identities and the explicitO–Ocase. Runtime preflight still binds actual committed current/original artifact bytes and exact membership; preserve raw warnings and reject disagreement.
+
+Generation/import/preflight are disclosed setup before App demand/trusted measured trigger, never changed-input descriptor-cache warming. Retain20pairedsamples per profile, allfourbulkactivecases, exact realedit/Undo/source/READY/work-order/resource assertions, timing clocks/deadlines and portable-only policy. Existing measured trigger includes acknowledgement, automatic work and publication. Code/method review, all44offline controls and fresh runtime execution are separate requirements; this decision establishes no performance pass or release readiness.
+
+## D-186 — Share sourced profiles through one synchronous evaluation engine
+
+Date:2026-11-17. Before #160 implementation, theory confirms the already accepted
+seven source-qualified adaptations and two investigated unavailable variants.
+Reference research supports explicit named criteria, operators and mismatch details;
+a compact selector/status and expandable criteria/details in the existing property
+region is the chosen original workflow. Full sidebar, radar rendering and entry
+filter UI remain #161/#162. No arbitrary expression editor or additional science job.
+
+Independent architecture consultation selects one production TypeScript generic
+evaluator and a versioned Python registry/API. Python validates data references,
+composite DAGs and descriptor mappings, and may provide independent offline boundary
+fixtures; there is no present server consumer requiring a duplicate runtime numeric
+evaluator. Thresholds live once in the shared registry, never in component literals.
+Composites reference shared constraints/profiles. Required descriptor dependencies
+augment #159 consumer demand without mutating saved category preferences. Selection
+is transient; no new project schema, cache, job platform or migration is introduced.
+
+Only a #159 current-binding-qualified owner view may supply current evaluations:
+exact source/binding/scientific-input/method/library/policy and owner epoch must match.
+A generic DescriptorReport or expected_hash copied from that report establishes no
+publication authority. Retired/preview/mismatched inputs withhold incompatible values
+synchronously. Preserve current partial violations separately from missing/pending/
+error and require every required qualified input for a positive overall result.
+Teague's operational charge-presence fact must be strictlyfalse; source-domain
+unavailability precedes numerical compliance, even with net chargezero.
+
+Use unrounded exact operators and limits, no epsilon. Scientific numeric validation
+is distinct from plotting domains: valid out-of-radar-range values remain values,
+with genuine threshold outcomes. Ordered polarity/size/lipophilicity/flexibility axes,
+normalization, clipping and missing-axis policy are shared display metadata rather
+than evaluation changes or a polygon score. Exact/adjacent float boundaries,
+integer±1, malformed/nonfinite/boolean values, stale/version mismatches, partial
+coverage, composites, domain refusal and dependency ownership require tests.
+
+Isolated domain preparation pins exact frozen unreleased #159 kernel and frontend
+type sources with private hashes. These copies are not a delivered prerequisite.
+Integrate actual verified #159 delivery master and reconcile every copied source
+before final #160 qualification, review or publication. Publication remains serial.
+
+
+## D-190 — Preserve the focused inspector task across derived-content layout changes
+
+Actual160native3 retains the same focused, hittable query input but moves it upward
+108.4375CSSpx when expanded profile criteria and property methods replace pending
+reasons with current report content. Its inner scrollTop remains1675. Independent
+UI and UX trace assessments confirm a reading-position regression, independently
+reproduced after settled animation frames; do not relax the existing≤1px oracle.
+
+Keep all scientific warnings, natural-height disclosures, control identity and the
+single existing inspector scroll owner. A small presentation boundary INSIDE the
+functional Properties renderer receives each session-driven content publication.
+React's documented getSnapshotBeforeUpdate captures the actual focused legacy
+control and its owner-relative offset immediately before DOM publication; the
+matching componentDidUpdate compensates only that same inner owner for a residual
+offset change. A wrapper only above the subscribing component cannot observe its
+local rerenders; ordinary layout-effect cleanup is not a reliable pre-mutation
+snapshot. See https://react.dev/reference/react/Component#getSnapshotBeforeUpdate.
+
+Independent architecture consultation accepts this bounded precommit approach.
+Guard current connected control/focus, unchanged section/nearest scroll owner,
+semantic project/entry/task visit and explicit task-navigation token. The token is
+presentation metadata, never scientific state or a React remount key. Deliberate
+scrolling and navigation remain authoritative; capture the latest actual position
+at publication and do not override a changed owner/task in the commit. No focus(),
+scrollIntoView, window scrolling, observer, animation-frame loop, restored controls,
+new scrollbox, height cap, suppressed warning or descriptor scheduling change.
+Qualify positive/negative guard cases, actual source retirement and warning updates,
+explicit scrolling, both themes, narrow layouts and verified100%/200% browser zoom.
+
+The separate native4 preview failure is a test-oracle mistake: closing the editor
+legitimately cancels placement. Trace shows properties resume before the test's
+same-entry select. Keep the actual editor/proposal open while inspecting; mobile
+Inspector opening preserves the editor/workspace. Corrected actual native5 passes
+all16main cases in both themes and desktop/mobile, actual97537exit0 with1,071source
+hashes fixed, including preview Cancel/Apply/exactUndoRedo and metadata recovery.
+This does not pool into the still-failed access qualification or authorize readiness.
+
+
+## D-195 — A source failure retires earlier inventory checks across presenters
+
+Independent installed-query/component controls reveal a consequential source-failure
+race in158candidate246efa and the identical159/160controls, plus161's new shared
+owner: an older successful page-zero response held in transport can arrive after a
+newer page integrity failure and restore cached cards/composition/image without a
+new source check. Preserve the independent failed controls and interrupted158C10;
+passing earlier checks or a later presenter change do not qualify this behavior.
+
+A known failure must synchronously withhold the exact-source inventory across its
+header, chooser, pages and responsive visits. Only a genuine matching check begun
+after that failure may restore qualification. Late arrival time and manual cache
+writes do not establish requalification. Retain failure knowledge through presenter
+unmounts; do not reconstruct recovery from success timestamps changed manually.
+A bounded start/failure-generation barrier or verified cancellation of all earlier
+in-flight exact-source checks may implement this contract. Choose through actual
+installed-query probes before code, then retain permanent negative/recovery tests.
+Keep unrelated project/entry/artifact work independent, one shared qualification
+object and existing two-active/24-queued drawing admission. No scientific value
+cache, chemistry method, predictor, schema, source-file mutation or new dependency.
+
+The161header additionally requires its resolved designation's non-null source
+artifact to equal the authoritative current entry artifact. Agreement between two
+stale designation copies is insufficient. Preserve exact instance/membership and
+distinct inventory/chemistry/descriptor hashes; candidate key is not a durable
+instance ID. Missing/unqualified facts remain withheld with recovery.
+
+Correct earliest158first and propagate the qualified policy through159/160/161.
+Verify held earlier-page responses, source failure, close/reopen and responsive
+unmount, manual writes, genuine fresh Retry, another failure during Retry, shared
+pages, source/project changes and unaffected independent consumers. Keep all old
+scientific assertions, workloads, timing bounds and warnings. Run appropriate fresh
+candidate/full gates and same-candidate seven-role reviews; this correction is not
+permission to pool partial runs or claim a release before exact-master qualification.
+
+
+## D-196 — Terminalize refused private startup ownership without unconfirmed signals
+
+The new161native1 first identity/profile case passes, but its next project remains
+pending through120seconds despite fast successful reads and renewed leases. The
+retained source is unchanged. Independent offline controls of159's actual worker,
+child and copied database prove a sufficient new159failure mechanism: registration
+refusal can reap a child while leaving its job RUNNING, and that orphan blocks later
+derived admission. Early cancellation can precede the ownership ACK. The exact
+native1branch remains an inference; post-shutdown reaped/PID fields do not prove
+when reaping occurred. This path is absent in158; its fresh qualification continues.
+
+Keep candidate process-group identity separate from signal authority. Grant group
+signals only after positive record_process ownership registration. A refused or
+unconfirmed child is cleaned up through its positively owned process handle and
+joins, never through unconfirmed killpg. Recheck the captured current attempt and
+liveness before spawn and before coordinator_ready; do not grant calculation
+permission to work already known to be retired. Preserve cancellation grace and
+wall-time bounds and serialize ownership ACK before later control messages.
+
+Before treating startup refusal as terminal/reaped, refresh under the existing
+serialized database writer boundary and match captured job ID, worker ID, private
+execution ID and parameters. Only that still-owned RUNNING attempt may transition:
+use existing cancelled for real cancellation/owner retirement, or explicit startup
+failed when still wanted. Do not clobber terminal/deleted/reassigned attempts; bind
+reaping to the captured execution identity. Reuse captured-generation failure
+fencing; one startup error must not fail unrelated current demands.
+
+This is a necessary159lifecycle correction propagated to160/161, not a new chemistry
+method, schema, scientific cache, scheduling policy, fairness or resource-budget
+change. Do not raise deadlines, suppress failures, publish late outputs or restore
+historical numbers. Regression evidence must cover early stop/ACK ordering, absent
+unconfirmed group signals, truthful active startup failure, existing terminal and
+reassigned states, durable terminalization plus next admission, and real process
+cleanup/recovery. Preserve the original failed native store and all observations.
+
+The preceding corrected159selected browser probe4 passes one desktop case with
+five cold starts and20paired real edits, actual7395exit0, all1110/49method identities
+fixed and cleanup verified. This does not qualify all8cases or the forthcoming
+worker correction. Portable cold-edit median2057.95ms/p952242.60ms exceeds the
+unchanged2000ms target under disclosed concurrent work; do not claim that target or
+controlled-host performance has passed. Measure current corrected source before
+performance acceptance; preserve the existing targets and D148 policy.
+
+
+## D-197 — Bound inventory failure facts with conservative requalification
+
+Independent installed-query controls of D-195 show that 1,000 failed sources,
+with or without genuine recovery before query removal, leave 1,000 retained
+owner records after all queries are gone. Unrecovered records also retain full
+error objects. The module-lifetime QueryClient outlives presenters, so query
+collection alone cannot bound this separate map. Candidate11 is explicitly
+interrupted for this confirmed resource defect; its partial checks are not a
+complete qualification and remain retained independently.
+
+Keep at most128 source qualification records and64KiB of source-key UTF-8 bytes.
+These are local metadata-retention limits, not limits on entries, molecule size,
+candidate eligibility or chemistry work. On eviction, retain one sticky owner-
+lifetime fact that an unknown source requires a genuine check. An absent source
+must then remain blocked until a matching successful request qualifies it; manual
+cache writes and old responses cannot admit or qualify records. Retained unrelated
+records keep their qualification, and eviction never cancels unrelated work.
+
+Allocate a fresh opaque token for each admitted source record and each subsequent
+failure. At actual query-fetch start, retain only that token in a weak query map.
+Only matching nonmanual success with the still-current token may recover a record.
+Eviction/recreation and deactivate/reactivate must never reset token authority.
+Keep cancellation scoped to the exact project/entry/current/original source, after
+installing the new failure token. Preserve weak historical-error acknowledgements
+so successful recovery is not undone by reactivation or manual cache publications.
+
+Retain only fixed recovery classifications: source conflict, artifact unavailable
+or integrity failure, and retry required. Full response errors, warnings, reports,
+stack traces and cause graphs remain with existing query/API owners. Preserve the
+presenter's specific current/original-file recovery wording. Use one QueryClient-
+owned instance across application/presenter remounts; a new owner for an existing
+client would lose conservative forgetting. An oversized source key is declined
+conservatively rather than stored beyond the byte budget.
+
+This introduces no scientific cache, method, request retry loop, resource/deadline
+relaxation or schema change. The bounded tradeoff is an occasional genuine check
+after qualification metadata is evicted. Verify thousands of failed/recovered/
+removed sources against both bounds, absent original error references, manual
+writes after eviction, old success across recreation, failure during Retry,
+reactivation, source isolation and unchanged chooser/StrictMode recovery. Obtain
+independent architecture/performance reassessment before the next full candidate
+qualification, then all seven same-candidate assessments and the complete gates.
+
+
+## D-198 — Retire numerical source authority on verified source failure
+
+Independent production-hook/session/component controls demonstrate that candidate
+source-integrity, missing-artifact and source-conflict failures withhold formula
+and drawing but leave cached properties labelled current. In161the same condition
+leaves a complete passing profile and radar. This is an earliest159frontend
+source-publication defect, not a demonstrated chemistry or numerical-value error.
+Transport failure, unrelated source and qualification-metadata eviction controls
+preserve independently qualified numbers; those conditions must remain distinct.
+
+The canonical inventory owner emits a typed exact-source verification-failure fact
+only for structure_artifact_conflict, artifact_integrity_error and artifact_not_found.
+Carry project/entry/current/original artifact identity, a fresh opaque failure token
+and fixed classification. Install the candidate barrier first, emit before query
+cancellation/React notifications, and retain no original errors or unbounded history.
+Do not use generic inventory blocked status/revision as numerical authority.
+
+One App-lifetime subscription forwards that fact into the existing property session,
+independent of presenter visibility. Invalidate every matching source-bound client
+binding and coverage alias, clear matching request projections, stop only matching
+active work via existing generation/abort/release, and retire the matching current
+PropertyInputOwner capture before notification. Tag existing bounded records with
+typed source identity rather than parsing opaque cache keys. Captured profile
+isCurrent checks must become false immediately. Preserve explicit Cancel and
+unrelated work, intent, original bytes and Undo ownership.
+
+Candidate success never restores numerical authority. Recover only through a fresh
+matching source-verified property READ begun after the latest failure, under the
+existing report/source/binding/method guards. Older held reads/demands cannot cross
+the failure generation. Keep the backend semantic report/proof cache, so verified
+warm reuse does not require new calculation. Reuse connection/retry behavior with
+no automatic retry loop; other supported exact-source producers enter this typed
+boundary through their existing owners rather than a global HTTP interceptor.
+
+This is a frontend authority correction with no migration, scientific method,
+backend cache policy, scheduler/resource/deadline change or broader delivery scope.
+Verify all three failures across coverage aliases/profile/radar/table, candidate-
+only recovery rejection, old held responses, another failure during fresh READ,
+fresh warm recovery, captured-profile retirement, transport/unrelated/eviction
+independence, hidden/mobile/remount/A→B→A/Cancel/Undo/source-replacement ownership
+and repeated bounded failures. Long performance execution remains held until the
+corrected source is independently reassessed and freshly qualified.
+
+
+### D-198 refinement — distinguish molecular source failures from drawing artifacts
+
+Independent architecture review reproduces a remaining current-authority failure:
+a committed exact-source depiction query reporting409structure_artifact_conflict
+leaves cached numerical authority live. The existing depiction service verifies
+current and original molecular inputs and a separate derived SVG; its generic
+artifact error codes alone cannot distinguish those reads. Source integrity and
+missing-input failures must therefore carry narrowly assigned typed provenance.
+
+Preserve existing HTTP status and error code. A local ligand-source exception
+records current/original input role and the original failure classification only
+around known molecular input reads in _load_inputs/_cached. The API adds optional
+source_verification=current|original; derived SVG reads remain untagged. The
+frontend validates this optional enum, with a null default for existing callers.
+The canonical owner decodes the committed, supported-policy depiction query's
+exact project/entry/current/original identity. Source conflicts and provenance-
+qualified artifact failures enter the existing barrier and numerical-retirement
+boundary before cancellation/publication. Transport, malformed/legacy/preview
+keys and untagged drawing errors do not acquire molecular failure authority.
+Candidate behavior remains compatible. Neither depiction nor candidate success
+restores numerical authority; only a fresh validated property READ may recover.
+
+This completes the already accepted D-198 producer boundary without changing
+chemistry, cache policy, schemas, scheduling, budgets or delivery dependencies.
+Architecture and scientific implementation assessed the seam before code. Verify
+real cached/cold current/original integrity/missing failures, distinct derived SVG
+failures, public error compatibility, precise query identity, old in-flight work
+and fresh warm recovery. Keep the first failed channel proof and original frozen
+candidate intact; renew affected independent assessments before propagation.
+
+
+### D-198 producer closure — shared current facts before numerical consumers
+
+Independent actual application controls reproduce a source-qualification defect:
+Use can report a molecular integrity or missing-artifact failure while cached
+composition/drawing remain visible and Use stays enabled. The corresponding159
+path also retains numerical authority. This violates D-166/D-195 even though the
+failed operation leaves durable intent unchanged. The old1007-source candidate,
+all raw controls and its active C12 qualification remain untouched. An isolated
+fix/issue-158-source-producer-qualification tree owns this correction under the
+same approved158plan; it is not a separate release or permission to push early.
+
+Audit the closed four-producer ligand-service boundary: candidates and depiction
+use their query owners; designate and legacy resolve report failure inside their
+actual captured API operation, before generic command/toast/helper feedback gates.
+Expose a bounded explicit canonical-owner source-failure entry point, reusing the
+existing barrier, cancellation and notification path. Preserve128records/64KiB,
+weak request-start guards and current-only successful candidate requalification.
+Depiction success never qualifies candidate facts.159's numerical bridge consumes
+these facts separately; it still requires a fresh property READ for recovery.
+
+Known current/original molecular reads carry optional typed source_verification
+and source_identity={project_id,entry_id,current_artifact_id,original_artifact_id},
+captured as primitives before the actual read. Preserve existing HTTP status/code/
+message. Include normalized-source StructureArtifactConflict failures as well as
+integrity/missing-artifact failures. Derived SVG reads remain untagged. The _entry
+expected-current mismatch receives a typed current tag without inventing an old-
+current/new-original tuple. Its single-target operation can use its own captured
+four-field input. A later expected_input_hash mismatch is semantic rejection, stays
+untagged and does not invalidate independent scientific facts.
+
+The client distinguishes absent, valid and invalid supplied identity; malformed
+provided provenance cannot become absent fallback authority. Batch resolve accepts
+only proof matching its captured project, requested member and all four immutable
+source fields, even for a one-entry batch. Never invalidate every batch input.
+Single-target operations use the captured exact source and valid producer evidence.
+Delayed source facts apply independently of UI feedback ownership to matching
+cached source only; a different source B remains untouched. Returning to the same
+immutable A requires verification after the latest observed failure. Clear/no-op
+fabricates no read proof; successful assignment/clear follows existing identity/
+history. Transport, revision/context errors, semantic candidate rejection and
+untagged derived drawing errors do not become molecular-source failures.
+
+Architecture and scientific implementation assessed this boundary before code.
+Verify actual158composition/drawing/Use retirement, actual159numerical/captured-
+authority retirement, exact batch isolation, API provenance validation, held reads,
+closed/switched contexts, Clear/semantic/transport/derived positives, bounded
+retention and successful current candidate recheck. Preserve all failed proofs.
+Complete focused/static/web checks and all-seven same-final-candidate assessments;
+then run a fresh full158candidate/exact-master gate before publication. C12's
+unchanged automated results are historical, not approval of the known defect.
+
+
+D-198 single-Use compatibility clarification: inspection of the designation write,
+entry.ligand patch application, history trimming and project DTO construction finds
+no artifact reads outside the captured target's _inputs. Therefore legacy untagged
+artifact_integrity_error409/artifact_not_found404 on the actual single-target Use
+API promise are valid source evidence for that captured input. Enable this narrow
+fallback only when selecting a candidate. Clear has no input read and gains no such
+fallback; batch resolution always requires full typed exact identity. Untagged
+structure_artifact_conflict remains ambiguous with candidate-hash rejection and
+cannot grant mutation authority. A supplied malformed or mismatching identity
+always prevents fallback. This preserves the original source-failure regression
+while retaining explicit producer and immutable-source ownership.
+
+
+### D-198 property-result producer — preserve explicit physical verification facts
+
+A separate159integration negative uses six actual current/original corruption,
+missing-file and missing-metadata READ results. They return HTTP200/status=failed
+with no report; the property session retires numbers but leaves canonical candidate
+facts qualified. Preserve the source-bound negative assessment72841d050ca371a1778aa461610eec39a683f07b9eab6ae08d0476fabf77ea95.
+This producer belongs159, not the earliest158ligand-service correction.
+
+Before159integration, carry a narrow optional physical-source fact from existing
+PropertySourceVerification snapshot/read failure branches into the existing current
+result row. Capture project/entry/current/original primitive IDs before publication
+locks/rechecks or ORM refresh, and preserve provenance in operation-local failure
+memoization. Never infer physical failure from free-text reason, generic failed/
+unavailable status, worker/chemistry/capacity errors or generic structure409; the
+latter also covers valid-source designation/instance/membership changes.
+
+Install a narrow session-to-canonical-owner publication port synchronously above
+presentation. After existing active request/read-generation/ownership and exact
+source guards, validate all four fields and non-null role evidence, publish one
+fact through the canonical barrier/event retirement path, and return immediately.
+That response's own authority has retired; it cannot then publish, poll or demand.
+The inventory-to-session retirement path must not re-emit a physical fact. Apply
+the same provenance validation to source-verified demand rows while retaining the
+fresh-property-READ recovery fence. No new broker, error history, retry loop or
+scientific method is introduced.
+
+Candidate and numerical recovery remain independent: candidate success alone
+cannot restore numbers, and numeric success cannot silently qualify composition/
+drawing. Verify six actual physical failures, unsupported/worker/capacity/transport/
+designation positives, one-event retirement across aliases, held A/B/Undo/Retry/
+newer-failure ownership, hidden/remounted consumers and unrelated/Cancel/original-
+bytes/history/bounded retention. Architecture and scientific implementation have
+assessed the method before code; actual159implementation and reassessment remain
+pending the earliest158shared-source correction.
+
+
+### D-196 continuation — isolate private-cache recovery and close pre-launch refusals
+
+Date: 2026-11-18. Early complete #159 code review of049173da identifies two concrete
+failure-recovery gaps within the existing captured-attempt contract. This refinement
+adds no scientific method, schema, service, dependency or resource-limit change.
+
+Descriptor-cache construction or orphan cleanup can raise OSError in worker startup.
+Catch only OSError and PropertyCacheError around that exclusive housekeeping stage,
+roll back its transaction and retain the warning. Positive process recovery, job
+recovery, ownership checks and database errors remain outside that catch. A private
+cache outage must not stop otherwise valid ordinary user work.
+
+Capture immutable PropertyAttempt ownership before implementation-version refusal or
+input materialization. On a pre-launch refusal, release the failing caller transaction
+before opening another session, or use the same writer seam. Refresh the exact claim
+under the writer lock and require child_pid=None, child_start_token=None and
+group_confirmed=False before never-started finalization. Reuse existing truthful
+failed-versus-retired cancellation classification. After a terminalizer commit,
+reacquire the writer lock and recheck ownership, those three metadata fields and
+terminal status before marking reaped and pruning. Already terminal matching claims
+keep their status; queued/running claims are not falsely reaped.
+
+Missing, deleted, replacement, foreign or positively registered captures cannot gain
+never-started authority from a job ID or a missing local process object. Preserve
+existing verified recovery for those cases; do not hide a reaping failure. Keep old
+startup regressions and D-194 fixtures unchanged, and add independent startup-I/O,
+pre-load/version refusal, bounded-retention and ownership-race oracles.
+
+This is the accepted bounded correction design, not execution evidence. The owned
+#159 patch remains unverified until focused tests and applicable checks run after
+#158's active exact-master qualification. Refresh source-bound performance preparations
+before any future workload; do not rewrite old maps or borrow their passes for new
+worker bytes. Final released prerequisites, full gates and all seven final assessments
+remain mandatory.
+
+
+### D-196 correction verification — 2026-11-18
+
+After the exact #158 host qualification finished, the original worker class loaded
+in a test-only child reproduces three real negative assertions: cache-path
+NotADirectoryError escapes startup, and input/version refusal leaves each captured
+execution unreaped. Zero setup errors occur. The corrected two-file candidate
+passes33 new cases and171 existing affected cases with zero skips/errors. Global
+Ruff passes. The extra whole-repository format probe reports105 unchanged baseline
+files; retain that failed attempt without bulk formatting. An unchanged-source
+continuation passes owned formatting, mypy274 and diff checks.
+
+Independent architecture execution assessment closes both original P2s, including
+retention beyond32terminal captures, actual0017 downgrade, ordinary-job preservation,
+retirement/replacement and positively registered process metadata. This is scoped
+correction acceptance, not all-seven final feature approval. The new1123-source map
+keeps1121other prior bodies exact; old startup cases and D-194 fixture paths stay
+unchanged. Preserve old maps/ALL8prep7 as stale HOLD inputs and refresh guards before
+future workloads. The public c2-prelaunch-recovery checkpoint/ZIP retain all799owned
+regular files,106inert aliases,409empty directories, raw attempts and stores without
+SQL inspection. Primary full-union/source readback passes. No scientific method,
+version, schema, capacity or performance-target change follows from this correction.
+
+
+### Published predecessor decision union — 2026-11-18
+
+The following accepted predecessor decisions are preserved verbatim alongside the
+current property-result producer and recovery decisions. Runtime v0.36.0 is published;
+its anonymous evidence verification and terminal delivery closeout remain pending.
+
+## D-189 — Coalesce job progress refreshes without discarding in-flight state
+
+Date:2026-11-17. Fresh158candidate8 passes every pre-browser phase but fails the
+existing demonstration-job running/cancel lifecycle. The correct100step/50ms job
+runs5.23seconds; HTTP lists report it running during the assertion while decoded
+DOM snapshots retain the previous failed job until completion. JobsPanel and API
+client are unchanged from the accepted base. Exact exclusive native causation is
+not established by that trace alone.
+
+Independent actual-component/installed-QueryClient proof reproduces a reachable
+refresh starvation defect: repeated WebSocket invalidations logically cancel four
+held successful running responses, leaving five list requests and no running DOM.
+A counterfactual coalescing control publishes running state through one request.
+The query functions do not consume AbortSignal, so HTTP200 does not prove cache
+publication. Permanent held-list and held-events regressions each fail before the
+correction with five requests instead of one.
+
+Pass cancelRefetch:false to both progress-notification invalidations. Allow an
+existing list/event refresh to finish; preserve polling fallback, explicit Retry,
+project/job query ownership, selected detail tab/focus, cancellation confirmation
+and terminal/error handling. No control, job duration, retry or deadline changes.
+Qualify current running/log publication during held progress events, retained
+cancellation behavior, project transitions and the unchanged actual native lifecycle.
+The reference assessment supports responsive status/progress and deliberate cancel;
+it prescribes no particular query implementation or new workflow.
+
+
+D-189 cancellation publication refinement: a separate controlled regression proves
+that an already held pre-cancel list response can restore running after the API has
+confirmed terminal cancellation. Coalescing ordinary progress must not weaken a
+successful explicit intent. On cancel success, logically cancel the older list
+refresh for the returned job's own project before publishing the acknowledged job
+into that same cache. Retain the exact stale-response negative control and normal
+error/confirmation behavior. This is a query publication barrier, not an additional
+server cancellation or a changed job lifecycle.
+
+
+D-189 acknowledgement ordering refinement: the running-job cancel API can acknowledge
+running with cancellation_requested=true. Independent actual-component proof shows
+that this older acknowledgement can arrive after a GET has already published a
+terminal cancelled result, then regress cache/DOM to running. Preserve already
+observed terminal state for the same job against a nonterminal acknowledgement,
+including across the targeted query-cancellation barrier; qualify cancelled,
+completed and failed outcomes. Keep normal acknowledged payload updates for live
+jobs and avoid a generic revision protocol or additional server commands.
+
+## D-198 — Qualify ligand source failures across read and write producers
+
+Independent actual application controls reproduce a source-qualification defect:
+Use can report a molecular integrity or missing-artifact failure while cached
+composition/drawing remain visible and Use stays enabled. The corresponding159
+path also retains numerical authority. This violates D-166/D-195 even though the
+failed operation leaves durable intent unchanged. The old1007-source candidate,
+all raw controls and its active C12 qualification remain untouched. An isolated
+fix/issue-158-source-producer-qualification tree owns this correction under the
+same approved158plan; it is not a separate release or permission to push early.
+
+Audit the closed four-producer ligand-service boundary: candidates and depiction
+use their query owners; designate and legacy resolve report failure inside their
+actual captured API operation, before generic command/toast/helper feedback gates.
+Expose a bounded explicit canonical-owner source-failure entry point, reusing the
+existing barrier, cancellation and notification path. Preserve128records/64KiB,
+weak request-start guards and current-only successful candidate requalification.
+Depiction success never qualifies candidate facts.159's numerical bridge consumes
+these facts separately; it still requires a fresh property READ for recovery.
+
+Known current/original molecular reads carry optional typed source_verification
+and source_identity={project_id,entry_id,current_artifact_id,original_artifact_id},
+captured as primitives before the actual read. Preserve existing HTTP status/code/
+message. Include normalized-source StructureArtifactConflict failures as well as
+integrity/missing-artifact failures. Derived SVG reads remain untagged. The _entry
+expected-current mismatch receives a typed current tag without inventing an old-
+current/new-original tuple. Its single-target operation can use its own captured
+four-field input. A later expected_input_hash mismatch is semantic rejection, stays
+untagged and does not invalidate independent scientific facts.
+
+The client distinguishes absent, valid and invalid supplied identity; malformed
+provided provenance cannot become absent fallback authority. Batch resolve accepts
+only proof matching its captured project, requested member and all four immutable
+source fields, even for a one-entry batch. Never invalidate every batch input.
+Single-target operations use the captured exact source and valid producer evidence.
+Delayed source facts apply independently of UI feedback ownership to matching
+cached source only; a different source B remains untouched. Returning to the same
+immutable A requires verification after the latest observed failure. Clear/no-op
+fabricates no read proof; successful assignment/clear follows existing identity/
+history. Transport, revision/context errors, semantic candidate rejection and
+untagged derived drawing errors do not become molecular-source failures.
+
+Architecture and scientific implementation assessed this boundary before code.
+Verify actual158composition/drawing/Use retirement, actual159numerical/captured-
+authority retirement, exact batch isolation, API provenance validation, held reads,
+closed/switched contexts, Clear/semantic/transport/derived positives, bounded
+retention and successful current candidate recheck. Preserve all failed proofs.
+Complete focused/static/web checks and all-seven same-final-candidate assessments;
+then run a fresh full158candidate/exact-master gate before publication. C12's
+unchanged automated results are historical, not approval of the known defect.
+
+
+D-198 single-Use compatibility clarification: inspection of the designation write,
+entry.ligand patch application, history trimming and project DTO construction finds
+no artifact reads outside the captured target's _inputs. Therefore legacy untagged
+artifact_integrity_error409/artifact_not_found404 on the actual single-target Use
+API promise are valid source evidence for that captured input. Enable this narrow
+fallback only when selecting a candidate. Clear has no input read and gains no such
+fallback; batch resolution always requires full typed exact identity. Untagged
+structure_artifact_conflict remains ambiguous with candidate-hash rejection and
+cannot grant mutation authority. A supplied malformed or mismatching identity
+always prevents fallback. This preserves the original source-failure regression
+while retaining explicit producer and immutable-source ownership.
+
+
+### D-194 diagnostic addendum — retain browser clock origins
+
+The historical cold-edit latency evidence lacks a browser `performance.timeOrigin`,
+so it cannot establish an exact correspondence between browser-relative observations
+and worker wall-clock events. Preserve that historical miss and every existing
+fixture, measured trigger, start/stop expression, target and deadline. Add only
+explicit diagnostic clock origins and calibration records outside the measured
+intervals to the benchmark evidence. Tag records with their actual document clock
+basis; navigation must not silently mix origins. Keep any wall-clock calibration
+uncertainty visible rather than assuming synchronized clocks.
+
+This changes one benchmark method file and requires a fresh declared source/method
+binding and current execution. It does not change numerical inputs, production
+chemistry, scheduling, polling, benchmark boundaries or acceptance. Existing
+application-ready observations retain their meaning. A worker `bind_return` event
+precedes database commit; a successful `turn_end` may bound publication, but neither
+proves the exact time an unseen browser response could have completed. Record
+request counts and real work before considering a polling optimization. No speedup,
+strict reference-host pass or counterfactual claim follows from instrumentation.
+
+
+## D-201 — Keep inspector projection observation linear without narrowing source scope
+
+A retained diagnostic at source `8d24605` covers the complete active click-to-READY
+window, although its global trace-buffer guard makes the overall diagnostic fail.
+Keep that distinction and the prior interrupted diagnostic. Source, cleanup,
+raw DB/WAL/SHM copies and resource guards pass. The bounded window contains
+6,306 ms of sampled React render/commit/dispatch work; 930 ms belongs to existing
+browser-test snapshots and 85 ms to the existing benchmark script. These are
+sample-weighted phase attributions, not exclusive CPU or uninstrumented speedups.
+Current-source READ/demand server spans are approximately 28/36 ms while renderer
+response handling arrives later. Do not label the full fetch await span server CPU.
+
+The installed query library tracks every accessed result property across all
+observers. The inspector's whole-project projection loop therefore repeats that
+work quadratically, and two entry lookups also scan the complete entry array.
+Use one index from the current immutable entry list and memoized options for the
+same full relevant-entry set. Preserve project/artifact keys, query functions,
+cancellation, retry and complete-projection qualification. Explicitly subscribe to
+exactly data, isError and isPlaceholderData, the result fields consumed here. Any
+future additional result-field read must revisit this notification list. A failed
+refetch with retained data must still retire the projection; recovery and a complete
+replacement for a coordinate seed must still notify.
+
+Read-only performance and architecture consultations support this narrow correction.
+Do not reduce hidden/selected eligibility, add a new source cache, alter chemistry,
+shorten polling, change production limits or redesign entry rows from these results.
+The independent installed-library resource regression reproduces 5,005,000 tracked
+property calls and 1,002,000 ID reads for 1,000 hidden eligible entries before correction,
+then 0 and 2,000 respectively with all 1,000 queries still observed. Significant
+lifecycle tests and focused/static checks pass; initial test-only lint errors are
+corrected and retained. This demonstrates bounded work, not a five-second browser
+claim. Fresh unchanged ALL8 and complete candidate/exact-master qualification,
+all-seven same-final-candidate review and protected release remain mandatory.
+
+The [attribution](assets/ligand-properties/c3-desktop-profile-analysis.json) and
+[correction evidence](assets/ligand-properties/c3-inspector-correction-checkpoint.json)
+record precise subjects and limits. The complete raw diagnostics exceed the Git
+file bound and remain one private, verified 190,937,608-byte packet for the planned
+v0.37.0 separate forensic asset. Its metadata does not claim remote publication.
+
+### D-194 qualification refinement — maintain bulk leases independently of progress
+
+Actual native9 at 0f843c17 exits 1 with three passing desktop cases, one failed distinct
+bulk case and four unrun mobile cases. The failed same-sequence heartbeat begins
+27.443 ms after the server's returned expiry. Five sequential aggregate reads and
+2,978 expectation steps separate renewal attempts by 60.303 seconds. Production
+correctly enforces its 60-second lease; the nominal 20-second test-maintenance check
+is delayed by foreground progress. Those facts do not independently assign the
+remaining elapsed time to assertion CPU, tracing or shared-host contention.
+
+Use one independently scheduled, globally serial test-maintenance lane. Renew the
+same five 200-entry owners with unchanged payloads and sequence 1 when 20 seconds due.
+Do not accumulate catch-up operations, overlap renewals, retry, reallocate or extend
+leases. Capture response status/body/timing and returned expiry before checking
+success. Preserve the first failure and stop scheduling. Teardown stops and awaits
+the in-flight request before sequence 2 releases, then preserves observer/partial
+evidence even when renewal or release fails. Genuine expiry remains a failure.
+
+The eight workload cases, scientific assertions, work/resource/fairness proofs,
+absolute targets and original deadlines remain. Independent fake-time controls
+include an expired unmaintained 60-second control during 125 seconds of held foreground
+work while all five maintained leases remain valid. Scoped architecture and
+performance assessments support the correction; focused 8 tests and static checks
+pass. This changes the benchmark method: declare the new helper dependency and
+renewal/response-logging overhead, preserve native9 as failed evidence and rerun all
+eight cases. Do not relabel the failed run or infer a browser speedup.
+
+The complete failed-run raw packet is retained privately as a separate planned
+release asset, with all 3,225 original file bodies, five empty directories, CRC/hash
+checks and recursive validation. No scientific, production, API, TTL, schema,
+dependency or version change follows from this test correction. Packaging separately
+requires real scoped sidecars and the actual approved plan; final ALL8 success proof
+must remain absent until an actual successful complete run and packet are verified.
+
+### D-194 qualification refinement — complete batch predicates with bounded reporting
+
+Native10 at 060c0fa0 also fails its distinct bulk heartbeat: actual runner 1,
+three desktop passes, one failure and four unrun mobile cases. The globally serial
+renewal lane is active, but four preceding requests occupy approximately 51.17 seconds
+after the affected owner's earlier response. The next request begins approximately
+6.896 seconds after the returned expiry. Production correctly rejects it. The
+independent timer alone does not solve the observed head-of-line delay.
+
+Closed evidence records 48,641 matcher steps and 88 synchronous 200-row validation blocks
+totalling 193.355 seconds. The longest block lasts 7.879 seconds for 801 matcher steps;
+late response-receive spans overlap these blocks. The identified test worker records
+42.98 CPU seconds over a 66.459-second window. This establishes repeated test reporting
+as a concrete bottleneck, without assigning every network/server or function cost.
+
+Preserve ordered source equality once per response. Replace the four repeated
+per-row matcher sites with complete pure predicates and one empty-error-list matcher
+per batch. Inspect every status and, for each ready row, qualified report status,
+exactly 14 values and every value ready and finite. Pending rows may retain null or
+partial reports; finite zero/negative values remain valid. Keep all counts, input
+hashes, bindings, fairness/resource proofs, targets, deadlines and the existing
+20-second serial maintenance lane. Do not sample or add another execution process.
+
+The independent prior pointwise oracle and new collector reject 641 predicate fault
+batches and 4 source/order faults. Controls cover all 200 row positions and all 14
+value positions, report boundaries and valid mixed states. Data matcher calls are 801→2 for
+200 ready rows; this is a deterministic reporting bound, not a browser speedup.
+16 focused tests and applicable static checks pass. Scoped architecture/performance
+assessments cover the exact three corrected files. Scientific/production/API/lease
+bytes remain unchanged. Declare the new 51-subject benchmark method and rerun all
+eight original workloads. Preserve native10's failure and original transport error
+with its independent process-identity recovery; do not normalize either into PASS.
+
+### D-194 current qualification result — corrected complete eight-case method
+
+Native11 at 995e80f8 completes all eight original workloads in one attempt with actual
+runner exit 0 and no skips, failures, flakes or retries. All 1,130 sources and 51 declared
+method subjects remain exact. Mandatory scientific/source/work/request/fairness/resource,
+cleanup and raw-preservation proofs pass; closed analysis and independent scoped performance
+assessment agree. The successful 41,422,460-byte complete packet is independently verified.
+
+Retain every absolute target miss under D-148: 32/40 cold edits exceed 2 seconds,
+both desktop active-bulk cases exceed 5 seconds, and 21/84 command-feedback observations
+exceed 100 ms. Matching-cache values require no new jobs and finish within 74.5 ms;
+cancellation feedback is at most 22 ms. The 105 renewal calls preserve 28,801,010 response
+bytes and their overhead remains measured. No strict-host certification, unchanged-method
+comparison or causal application speedup follows. No additional optimization is required
+by the scoped performance assessment; complete candidate/master release gates and final
+same-candidate seven-specialist review remain binding.
+
+### D-174 verifier refinement — preserve declared empty directories and interrupted gates
+
+Final child159 review finds that two valid immutable checkpoint packets carry
+explicit declared empty-directory ZIP entries. Treat those entries as part of the
+manifest's exact archive contract. Accept only unique canonical safe declarations
+matched by zero-byte directory members; preserve exact regular-file unions, hashes,
+sizes, CRCs and recursive/project checks. Refuse unsafe/undeclared/nonempty/mislabelled
+entries and file/directory ancestry collisions. Never rewrite prior packets to fit
+the verifier. 89 controls and all ten preceding immutable checkpoint packets pass; typed receipt
+dictionary guards resolve two direct-helper type errors without weakening return types.
+
+The first complete candidate attempt is intentionally interrupted after 15 passing
+commands for this known tooling correction. Preserve its actual runner241/browser-15,
+partial native work, complete logs, original source maps/ZIPs, raw stores and cleanup
+proof in a separate lossless forensic asset. Do not count it as a product failure or
+qualified gate. A fresh complete candidate and exact-master gate remain required.
+
+Only the artifact helper and its unit tests change; none of the 51 benchmark subjects
+or scientific/application inputs change. Independent performance assessment permits
+unaffected native11 evidence reuse at its original source identity with an explicit
+later tooling delta and honest new full-source digest. It does not permit relabelling
+the old run or skipping the fresh whole release gates/final seven-role reconfirmation.
+
+
+### D-201 qualification continuation — uniquely identify workflow notices
+
+2026-11-18: the complete candidate2native run exposes a lifecycle test locator
+collision: the recovery/checkpoint notices and truthful Properties empty state
+share the status role. Preserve production accessibility behavior. Scope exactly
+the two workflow assertions by their expected notice text, retaining role, strict
+uniqueness, all subsequent Undo/Redo/save/reopen checks and deadlines. An independent
+75-call status-locator audit finds no other equivalent unscoped workspace assertion.
+The extra report error is only the existing maximum-failure stop, not another defect.
+
+The complete lifecycle file passes5cases in both browser profiles with one existing
+authored mobile exclusion, no failure/flake/retry and1,130unchanged selected sources.
+Scoped architecture/performance assessments PASS. All461runtime bodies and51native11
+method subjects remain exact; preserve that measurement's original995e/b2d49identity
+and the explicit later helper/test delta. No extra standalone performance workload
+is justified solely by these two selectors. Complete fresh candidate3/master1gates
+and final all-seven acceptance remain mandatory. Preserve every failed candidate2
+input separately; it never becomes qualified by the focused correction.
+
+
+### D-201 qualification continuation — drain held test-owned requests
+
+2026-11-18: candidate3 completes 415 native cases, including all eight descriptor
+performance cases, then fails when a second minimization proposal interception is
+still fetching during context teardown. Native trace evidence places every product,
+scientific, layout and accessibility assertion plus the final screenshot before
+teardown; it does not independently establish which application event initiated
+the later request. Preserve normal production polling and error behavior.
+
+In exactly the three existing held-route fixtures, release the hold and await
+`page.unrouteAll({ behavior: "wait" })` before returning. The pinned handler contract
+drains active callbacks without suppressing errors. Retain all fetch/status/JSON/
+fulfill checks, other test bytes, deadlines and workloads. The complete file passes
+12 cases in both configured projects, no skips/failures/flakes/retries. Scoped
+architecture/performance assessments pass. Expanded strict E2E diagnostics remain
+four pre-existing errors, exactly equal before/after; record this as not passing,
+without changing the established application typecheck boundary or adding suppression.
+
+Preserve failed candidate3 and both exact source snapshots independently. Its
+131,840,156-byte separate forensic packet verifies all 5,511 original files, four
+raw DB/WAL/SHM bodies and 59 recursive ZIPs. All 461 runtime and 51 benchmark bodies
+remain native11-exact; reuse its original source identity without a new latency
+claim. A fresh complete candidate4, exact master1 and final seven-role acceptance
+remain required. No failed or focused run establishes full qualification.
+
+
+### D-201 qualification continuation — retain explicit property keyboard stops
+
+2026-11-19: candidate4 records 476 native passes, including all eight descriptor
+performance and twelve minimization-controls cases, before a mobile keyboard test
+expects a direct Entry → Selection transition. The actual screenshot and source show
+two legitimate intervening controls: Property options and the native Methods and
+limits summary. Preserve both controls in the keyboard path; do not alter product
+focus order or hide scientific-method access to satisfy an old test.
+
+Add only scoped control locators, loaded-control readiness and real Tab/focus
+assertions through those two controls before the original Selection assertion.
+Retain every original assertion, deadline, exclusion, desktop branch and performance
+case. The complete file passes five cases with one unchanged authored mobile
+performance exclusion, no failures/flakes/retries. Scoped architecture, performance
+and UX assessments pass; native evidence resolves the initial omission of the native
+summary from a preliminary recommendation. A bounded audit finds no other equivalent
+adjacency assumption among the twelve literal Tab calls.
+
+Preserve failed candidate4 separately: 35,094 original files, four raw DB/WAL/SHM
+bodies, both exact source snapshots and 76 nested ZIPs verify in the 675,409,215-byte
+packet. All 461 runtime and 51 benchmark subjects remain native11-exact; preserve its
+original identity and timing limitations. Complete candidate5/exact-master gates
+and final same-candidate seven-role acceptance remain mandatory.
+
+
+### D-194 qualification erratum — count retained heartbeat renewals exactly
+
+2026-11-19: final independent performance review identifies an arithmetic error in
+release prose. The unchanged native11 raw records and closed analysis contain
+15 + 30 + 15 + 35 = 95 successful same-sequence heartbeat renewals, not the earlier
+105. Their correctly reported full UTF-8 response-body total remains 28,801,010 bytes.
+All renewals have HTTP 200, sequence 1 and 200 entries. The four bulk fixture cohorts
+record 135 consumer updates: 20 allocations, 20 initial demands and 95 heartbeats; separate
+App active-consumer traffic is outside that count.
+
+Correct current progress/release text and append this erratum and the child-plan
+correction without rewriting accepted historical text, raw packets or analysis.
+No scientific/application/test/tool/method body changes, new timings or new runtime
+qualification follow. The existing complete 43-command candidate PASS remains source-valid;
+all seven final assessments must explicitly cover the corrected documentation
+candidate before push. Exact merged-master qualification and verified release remain
+mandatory. See the [raw count correction](assets/ligand-properties/c3-renewal-count-checkpoint.json).
+
+
+### D-201 qualification continuation — publish complete observer snapshots
+
+2026-11-19: exact merged-master1 fails on a null observer job-baseline read. Preserve
+its complete failed evidence and partial workload. The direct JSON publisher exposes
+a reproducible truncate/write window; the historical swallowed exception is unknown.
+Use observer-only atomic sibling publication, explicit startup/missing/error semantics,
+the actual qualifying poll snapshot and valid-observation warm/reaping checks.
+Regress old-or-new complete publication and visible failures without stale/empty
+fallback. Preserve scientific workloads, timing definitions, budgets, sampling cadence,
+deadlines and exclusions. Correct through a dedicated normal PR, with a new declared
+benchmark method, fresh ALL8 analysis, complete candidate qualification, all-seven
+same-candidate review and a fresh exact merged gate. Native11/candidate5 retain their
+historical identities and timing limitations; no speedup is claimed.
+
+
+### D-201 corrective qualification — preserve distinct native12 evidence
+
+2026-11-19: the snapshot correction qualifies in a fresh original eight-case campaign
+at C1 `7da9913b`: one attempt each, no skips/failures/flakes/retries. The 52 benchmark method
+subjects and 1,133 source files are explicit; the observer basis has 789 subjects. All 461 production
+bodies, other 156 scientific bodies and the producer's normalized scientific code
+remain exact. Historical native11/51 and candidate5 identities remain separate.
+
+Preserve the entire closed run, source capsules, three raw copy triplets, all eight
+original observer trees and analysis. Independent numerical/work/resource/clock
+review and full SHA/CRC/recursive/original-union verification pass. Report actual
+ninety renewals/26,903,516 UTF-8 response bytes; never carry historical 95 into native12.
+Keep 32/40 cold,2/4 bulk and24/84 feedback target misses, hidden retirement uncertainty
+and discrete resource limits explicit. No causal speedup or strict-host certification
+follows this instrumentation correction. Full candidate/all-seven/normal merge/fresh
+merged qualification and verified release remain mandatory.
+
+
+### D-201 qualification continuation — separate helpers from closed context scripts
+
+2026-11-19: c5-candidate1 stops in the Python suite because a catalogue test treats
+all published Python-text evidence as exactly six qualifying helpers. Preserve the
+actual 3,597 passes / one failure, unrun browser/later stages and complete original
+forensic evidence before correction. Keep the six release-helper names as an
+independent literal allowlist across four tool directories. Validate every published
+script syntactically and require additional context scripts to remain unselected.
+Closed analyzers may be retained without becoming runtime qualification tools.
+
+The catalogue-only unit-test change alters the full selected source map but no
+scientific/runtime, method52 or observer789 body. Preserve native12's original
+complete source map separately and declare the exact unit-test digest delta in new
+pins and evidence. Focused 89-test/style/type passes do not qualify the failed run.
+Fresh complete candidate and exact merged gates and all-seven same-candidate final
+acceptance remain mandatory; no thresholds, workloads or exclusions change.
+
+
+### D-201 qualification continuation — transfer and verify prerequisite inputs
+
+2026-11-19: c5-candidate2 passes forty commands, including all 565 native passes and
+the exact 75 released exclusions, then stops before the editing-reader actors because
+the recipe's isolated-root substitution references an ignored receipt that was not
+transferred. Preserve the failed campaign and its two unrun commands; do not resume
+or relabel it as a complete gate. Positive cleanup and seventeen raw original/copy
+pairs precede diagnostic inspection. Complete preservation includes every public run
+output, workspace, transport, eight original observer trees, source capsules and
+the failed first retention-format attempt. Portable and independent primary checks
+pass for the 185,748,045-byte packet and all 6,709 original files.
+
+Only after that verification, transfer the original root-independent receipt byte
+for byte. Keep historical preparation records unchanged and record transfer provenance
+separately. Check both candidate and merged recipes' required static inputs before
+long campaigns; distinguish generated outputs. Invoke the unchanged read-only
+predecessor contract to bind the annotated tag, ancestry and all 1,013 extracted
+bodies without starting application actors or SQL. Independent architecture confirms
+zero remaining missing static inputs. Both complete reader suites then pass in a
+fresh focused workspace, retaining all six actor phases and 42 raw-store pairs.
+
+No application/scientific/method/dependency/version source changes. The full selected
+map stays at 1,133 bodies with the already declared catalogue-unit delta from original
+native12. Following the existing failure-retention policy, keep large failed native
+and report payloads at their original paths under two exact local exclusions only
+after full retention verification; commit their metadata and smaller original public
+records. The eleventh separate forensic asset remains publication-pending. A fresh
+complete 43-command candidate3, all-seven final review, normal corrective merge and
+fresh exact merged qualification remain mandatory before release.
+
+
+### D-201 qualification continuation — await complete editor control readiness
+
+2026-11-19: c5-candidate3 passes fifteen commands, then fails the existing editor
+keyboard test. Preserve the original failure: 200 native passes, one failure,
+four actual runtime skips and 435 fail-fast unrun cases; all 320 mobile cases and
+27 later recipe commands remain unrun. Its complete 1,377,294,877-byte separate
+packet retains 41,093 originals, 26 empty directories, four original observer
+trees, four raw-store pairs, both source capsules and every failure attachment.
+Portable and independent primary whole-body/metadata/CRC/union checks pass before
+any source correction. No diagnostic SQL is opened. Keep the extra fixture-step
+console message separate from the actual focus assertion; no causal claim follows.
+
+The actual trace enumerates fourteen enabled/visible controls while current target
+chemistry is loading. When loading completes, eleven more buttons become enabled;
+the same positional locator changes from a summary to an oxygen replacement
+button between focus and its assertion. The trace does not independently record
+the final active element and does not establish broader application focus failure.
+After clicking Atoms, await the exact nitrogen replacement control enabled for
+the selected-carbon fixture, then retain the entire original enumeration, focus,
+viewport/hit-test, accessibility, theme, zoom and workflow assertions. No sleeps,
+retries, deadline increases or application focus changes are justified.
+
+This three-line test-only correction is outside all 52 benchmark-method and 789
+observer subjects. New full-source bindings explicitly declare both exact deltas
+from original native12: the earlier catalogue unit test and this zoom test;
+all 1,131 other bodies remain unchanged. Preserve the original native12 map and
+all failed campaign identities. Focused checks, complete fresh qualification,
+all-seven final acceptance, normal corrective merge and fresh exact merged
+qualification remain separate requirements. Twelve forensic assets remain
+publication-pending; complete asset/checksum verification remains mandatory.
+
+The complete focused159,287,047-byte packet exceeds the repository's per-part
+budget. Preserve it unchanged and publish three complete-member ZIP parts under
+the existing80MiB estimate/95MiB actual policy. Require a disjoint exact member
+union, every original body/metadata record and reconstruction of the entire
+canonical ZIP byte for byte. A standalone context consumer uses only public
+parts/receipt/script and fresh output; pin its four audited executable sources
+before running the original portable verifier. Both reconstructions and the
+post-publication89-test catalogue check pass. Record Python3.12.3/zlib1.3 as the
+qualified compressed-byte runtime; do not claim arbitrary-runtime reproduction.
+This context script remains explicitly unselected by the runtime-source contract.
+No source/method/science, deadline, exclusion or release requirement is reduced.
+
+### D-201 qualification continuation — complete candidate4 and separate companions
+
+2026-11-19: the original fresh c5-candidate4 completes all43 commands at B1 with
+actual wait0. Keep that HEAD frozen through positive cleanup, all59 actual raw
+database/sidecar copies, both source capsules, complete workspace/transport and
+all8 original observer trees. Portable checks and an independently implemented
+whole original/body/metadata/CRC/union/Git-disk-capsule/trace readback pass before
+the development freeze ends. Every original campaign evidence root stays closed.
+
+Keep the76,385,129-byte retained-state packet and9,636,580-byte source companion
+separate: the former contains all6,977 workspace/transport/observer originals;
+the latter contains the complete seven-file sealed source capture and both
+current/actual036 capsules. Keep official gate parts separately bound, and publish
+the complete independent-reader and analysis contexts as qualified supplements.
+The complete analysis history includes two adapter-preparation/schema corrections;
+no native campaign is rerun or promoted and no thirteenth forensic asset follows.
+The twelve failed/diagnostic assets retain their original publication obligations.
+
+Preserve actual current-run timing misses and unavailable measurements. Current
+cold39/40,cache20/40,feedback46/84 andbulk4/4 miss their latency targets. C4's10,023
+case-observer samples do not supply wrapper CPU/RSS/load or complete browser/GPU
+accounting; do not borrow historical native12 samples. Hidden mobile retirement
+latencies remain unavailable, neverzero. Portable correctness and hard bounds pass;
+the accepted D148 strict-host policy and every numerical/workload limit remain.
+
+The evidence/docs checkpoint may reuse the complete B1 gate only with explicit
+full selected-source equivalence and unchanged qualifying helpers/methods. Record
+its actual qualifying identity; do not relabel it as the later review commit.
+Require all seven final assessments on one common final candidate and a fresh
+complete actual merged-master campaign before immutable release/closeout.
+
+Use the existing c3-prefixed qualified-context discovery for these new public
+companions and metadata. Keep the completed c5-candidate4 campaign-prefix
+inventory unchanged; do not let later analysis/checkpoint files enter that frozen
+gate-package union. Only public names change: all packet bodies and source/helper
+identities remain exact. The existing release-context collector then includes
+every companion without a qualification-source change or another native run.
+
+### D-196 downstream recovery continuation — verified profile preparation
+
+2026-11-18: propagate the exact accepted159worker correction into160without changing
+profile definitions, evaluator/dependency behavior, scientific methods, schema or
+resource bounds. Catch private-cache OSError only inside its housekeeping seam;
+pre-launch input/version refusals capture immutable ownership and terminalize/reap
+only a rechecked exact association with affirmative never-started process metadata.
+Replacement, foreign, deleted and positively registered captures keep their existing
+verified recovery authority.
+
+Only job_worker.py changes and one independent33-case regression file is added to
+the1197-source preparation. All1196other source bodies remain exact. Destination
+checks pass33new+171affected cases and Ruff/ownedformat/mypy280. Three unchanged
+private migration cases bind ROOT/alembic/current0017 to this destination, with
+collection-time proof and a same-case160location supplement; the initial missing-
+file collection failure is retained. This is scoped local checkpoint acceptance,
+not a full-feature/all-seven/performance qualification. Preserve old guards as
+stale HOLD and integrate actual released159before final delivery. The lossless
+source/recovery packet retains all1831regular input files without SQL processing;
+installed node_modules remains an explicit inert dependency alias, not a bundled
+source or omitted owned evidence tree.
+
+
+### D-201 downstream inspector preparation — preserve complete query ownership
+
+2026-11-18: before released159integration, reuse its exact inspector query-scaling
+correction in160. One immutable-project entry index replaces repeated linear
+searches. Memoized query options preserve every eligible hidden/selected entry and
+artifact key; explicit data/isError/isPlaceholderData notifications retain complete
+projection qualification and retained-data failure retirement. Do not narrow query
+scope or change the visit/task/scroll suffix, profile dependencies or source guards.
+
+Architecture and performance assessed the method before the bounded two-path edit
+and independently reviewed its resulting diff/evidence. The original100/1000-entry
+resource assertion fails as expected; the corrected regression and two ownership
+controls pass, as do122affected cases and web lint/types/build. Preserve raw red and
+green logs, launcher-only failures and source inventories in the scoped evidence
+packet. This passes local preparation only: actual released159integration, profile
+qualification and all-seven same-final-candidate acceptance remain mandatory. No
+additional standalone native workload is required solely for this identical
+correction; no production latency improvement is inferred from mocked work counts.
+
+
+## D-203 — Qualify consecutive property releases on the same database schema
+
+2026-11-20, #160, before new compatibility implementation. The actually released
+v0.37.0 prerequisite uses schema 0017; planned v0.38.0 profiles add no durable
+schema. A preceding migration refusal cannot prove positive same-schema writer
+compatibility. Keep literal/default `private-derived-shared-schema-v1` and its
+0017/0016 refusal and offline controls unchanged. Add the explicitly selected,
+allowlisted `private-derived-same-schema-v2` for current/previous 0017, through
+recipe, actor authorization, summaries, package and profile helper catalogue.
+Do not infer protocol or worker source from version strings, roots or capabilities.
+
+The [accepted contract](assets/ligand-profiles/c3-same-schema-acceptance.json)
+retains the exact earlier planning input and independent architecture/scientific
+implementation PASS identities. Actual v0.37.0 tag/merge/release/closeout are now
+verified. Actual #160 predecessor extraction, actor/schema proofs and integration
+remain pending; no new runtime result is claimed by this decision.
+
+Before preceding-code API writes, prove actual preceding upgrade exit 0 at 0017,
+unchanged schema, logical rows, artifacts and originals. Keep all 17 migration
+bodies exact. Use its genuine purpose-aware ORM/API for ordinary jobs; separately
+retain the omitted-column server-default regression. Ordinary jobs stay ordinary;
+private derived work stays absent from ordinary API/archive projections. Forged
+markers grant no authority. Preserve history, metadata, preferences, corruption,
+stale/recovery, cancellation, deletion/Undo and archive remapping behavior.
+
+Exercise pending, captured, started, completed, cancelled, corrupt, stale, forged
+and project-deleted families genuinely produced by BOTH current and preceding
+sources, with both archive suffixes and all three directional phases. Keep actual
+nonready states nonready; never prewarm fixtures solely to fabricate value vectors.
+Use exact ten-descriptor coverage, including logP and strict rotors; preserve saved
+composition/polarity preferences and the separate source-qualified charge-presence
+fact. Compare genuine available producer vectors and independently specified
+fixture goldens; floats retain absolute 1e-10/relative 0, integers retain exact types,
+and profile operators retain exact boundaries without epsilon. Unsupported edited
+chemistry keeps qualified known counts and per-value unavailable reasons.
+
+Select an explicit authorized current/previous worker slot and verify exact source,
+interpreter/module hashes, method/library/policy BEFORE early worker return or an
+interruption claim. The existing process-group checkpoint precedes plugin loading;
+it proves an owned spawned descriptor child, not native calculation entry. Report
+only actually observed stages and actually matching producer-vector comparisons.
+
+The six profile-specific qualification helpers require an independent literal
+five-directory/six-name catalogue. Historical helpers and v1 contracts remain.
+Registry reads remain storage-free; profile selection stays transient and resets
+on reload/remapping. No scientific method, descriptor, dependency, migration,
+workload, deadline or performance policy change is introduced. Full candidate and
+actual-merge gates and all seven final specialist reviews still apply.
+
+
+### D-194 #160 clarification — generation provenance and current qualification
+
+2026-11-20, before provenance-guard changes. Independent performance and theory
+assessments confirm original manifest SHA-256
+`7826731f86f04fe9b22a56fa35a5755885da041979cfc9938c315b1777a01421`
+and every original SDF byte remain exact. Nine of ten repository generation pins
+match current source. The qualification observer helper changed from
+`dac492eb8a681f31acca9067bdd7b5711fe0d982002a9b2b52ebbd35c69fcb4a`
+(exact body at `049173da69cebd7264abc26a0028aa4d9d3f9938`) to already released
+`f5d416101faa4a9bd91307f765d8ccb54db770e9223eeee7e7aa3eaf4b80f4fb`.
+The complete diff adds atomic observer publication and changes two observation
+writes; fixture_trial/preflight/source_inventory/fixture_manifest ASTs are equal.
+No chemistry or generation change is established.
+
+The old guard conflates historical generation and current qualification identities.
+Preserve all originals and historical receipts, and bind a separate current
+qualification receipt to the frozen manifest, all 44 bodies, actual scientific
+source/library/settings identities and only that reviewed observer evolution.
+Unlisted drift must refuse. A changed qualification driver records its current
+identity explicitly and must not claim equality to its original self-pin. Require
+fresh all-44 production adapter/editor/kernel/H/history controls with graph/charge/
+H/stereo/original restoration, valid coordinates and fourteen descriptor outcomes,
+including the O–O fixture. Altered fixture bytes, an unapproved scientific source
+and an unlisted observer hash must fail before qualification. This is source-bound
+requalification, not regeneration, blanket repinning or historical relabelling.
+
+
+## D-204 — Measure selected-profile overhead separately from property calculation
+
+2026-11-20, before new profile measurement code. The existing frozen property
+benchmark measures no selected profile, so it cannot certify selection/dependency/
+evaluation overhead. Preserve its 20-pair/four-1,000-entry definitions, deadlines,
+limits, source history and exclusions. Add the bounded desktop/mobile workload
+specified in the #160 plan: five genuinely classified first selections, 20 warm
+same-dependency switches, one composite expansion, three edit/history reevaluations
+and one bounded metadata-failure/recovery control per browser.
+
+Use a separate fresh owned store to establish cold coverage, not browser context
+freshness or shared-cache deletion. Keep raw browser-clock observations, request/
+allocation/job deltas, exact current scientific/profile identity and unavailable
+measurements. Warm same-dependency switching creates no jobs/consumer allocations;
+profile requirements do not mutate saved display categories. Current-source truth
+and bounded work are mandatory; D-148 absolute latency remains opt-in. Preserve
+existing representative 100 ms/2 s targets without treating portable misses as strict
+host certification. No extra bulk profile campaign is justified for one active
+ligand unless measured evidence exposes a scaling concern.
+
+
+D-194 implementation boundary: use a separate profile fixture-qualification entrypoint
+that calls the unchanged production-adapter/editor/kernel/history controls. Keep
+both the original generator/qualifier and all 52 inherited benchmark subjects exact;
+do not override legacy source_identities or monkey-patch its refusal. The new driver
+validates the complete frozen manifest/44 bodies and the exact reviewed observer
+hash transition before any scientific work, records its own current body identity,
+and rechecks every input after the run. This separates current qualification from
+original generation without introducing a new chemical method.
+
+### D-204 qualification correction — separate numerical and source-context oracles
+
+The unchanged independent fixture preflight deliberately disables original-file
+recovery. Production input identity includes qualification provenance and may use
+the preserved uploaded SDF, so equal numerical vectors can correctly have different
+input hashes. Keep both reports and hashes: verify numerical/status agreement against
+the independent no-recovery oracle, and require exact source-context hash, provenance
+and method equality against the captured canonical/original bytes. Never overwrite
+the independent hash or drop identity validation. A dedicated test-only adapter
+reuses the unchanged preflight captures. After edit, Undo and Redo, verify the actual
+published canonical structure; a simplified disposable edit is not publication
+authority. Run that read-only check after the browser-observed READY timestamp so
+it cannot inflate automatic-current latency; presenter reopening remains separate.
+
+A trusted control event alone does not prove visible feedback. Qualify the matching
+visible control or status and preserve unavailable timing when hidden. Released
+consumer records may remain until expiry; require no live owned demand while
+preserving the existing global retention bounds. These are harness corrections,
+not changes to production chemistry, deadlines, workloads or timing targets.
+
+### D-203 qualification addendum — use the published actual-predecessor baseline
+
+The actual v0.37.0 merged gate was published in its release package; its complete
+browser report was not committed as a standalone file. A lookup in the earlier
+designation release's directory cannot establish that predecessor's exclusions.
+Retain the byte-exact original summary and compressed browser report with a pinned
+provenance receipt linking the public asset, nested master-gate archive and manifests
+to the exact member bodies and released commit. Check identity, hashes and complete
+browser outcomes before starting the expensive gate. Freeze these three data inputs
+separately from the literal six-helper catalogue and retain them in gate/release
+packages. Compare exact excluded test identities, including rejection of a changed
+list with an unchanged count. Historical helpers and reports remain unchanged.
+
+
+### D-205 — Own delayed compact-panel initial focus
+
+A failed actual-merged #160 campaign reached Choose keyboard activation before
+any candidate, depiction or image request. Its trace did not record the focus
+callback itself. A deterministic real-App regression then proved that the existing
+unconditional opening animation frame can replace deliberate Choose focus with
+Entry focus, including after a replacement drawer visit. The trace and controlled
+reproduction remain distinct evidence.
+
+Bind deferred initial focus to the captured connected drawer and opening focus.
+Do not schedule it when focus is already inside. Before focusing, require the same
+current drawer and unchanged opening focus, allowing body fallback only when the
+original focused node disappeared. Cancel the frame on panel, responsive-mode or
+component lifecycle retirement. Keep ordinary first-control initialization and
+nested-dialog ownership. This is a focus correction within the accepted workflow;
+it adds no molecular state, query authority, persistence, dependency or method.
+The existing close-trigger return path is outside this opening-frame correction.
+
+The real-App controls, complete frontend checks and unchanged native image-recovery
+cases verify this scoped correction. They do not replace the fresh complete
+candidate and actual-merged campaigns, final seven-role assessments or publication.
+
+### D-206 — Retain failed merged campaigns through separate immutable indexes
+
+Keep the existing candidate3 forensic index, inventory and nine asset identities
+unchanged. Retain the failed `c4-master1` campaign through a separate version-1
+index/inventory and eight owned ignored ZIP parts, each strictly below 80 MiB.
+Together the two indexes bind 17 distinct ZIPs; check uniqueness across both
+indexes and verify every checksum sidecar, since per-index verification does not
+establish combined-release completeness.
+
+Extend only the accepted C4 run-label classes to candidate and master with numeric
+ordinals. Controls must exercise actual master-labelled recipe/gate/log paths and
+reject altered provenance, wrong run classes/campaigns and malformed ordinals.
+Preserve literal recipe, gate and lossless-log bodies and historical source
+capsules. Use original failed bodies or explicit historical Git blobs, never a
+corrected working tree as historical source authority. Exact part union supplements
+complete original-tree inventories, positive closure and raw-copy evidence.
+
+The main release bundle retains both small index/inventory/record sets; all large
+parts are separate assets. Verify local and anonymous bodies independently for each
+index and the combined release inventory before closeout. Preserve containment:
+old parts may be verified under their original owned root, and new parts under the
+corrective root; do not relax bounds or introduce symlinks. Neither forensic index
+qualifies its failed campaign or permits tagging an unqualified merged commit.
+
+### D-207 — Record narrowly identified noncampaign process exceptions
+
+The candidate5 retention guard encountered four same-user desktop service instances
+whose process environments deny inspection. Do not ignore unknown unreadable
+processes or disturb unrelated services. For these four instances only, pin boot ID,
+PID, UID, start ticks, PPID, SID, command-line identity and cgroup. Convert boot time
+and clock ticks to verify that they predate the parent program. Always check runner
+PID, owned session and readable campaign tokens before considering an exception.
+Allow only an environment permission denial for an exact pinned instance; identity
+drift, unknown denials and unreadable identity fields refuse. Recheck before and
+after capture, hash the exact proof bytes parsed, require unchanged proof identity,
+retain the literal proof/tooling and persist both closure receipts.
+
+This is an explicit operational ownership exception for four preprogram desktop
+instances, not proof of their unseen environment contents. Report the exempted
+inspections and limitation. Focused negative controls reject altered boot, identity,
+age, unknown denied instances, owned runner PID and between-pass proof changes;
+the session check is additionally source-reviewed. Positive capture and independent
+archive readback follow those controls. No primary diagnostic SQL or qualification
+command change is introduced. Application sources and acceptance remain unchanged.
+
 ## D-200 — Project-wide filters use bounded acquisition and row-scoped authority
 
 Date: 2026-11-18. Technical planning refinement for child #162 under parent #11's
@@ -8212,3 +10165,14 @@ The parent dependency graph, serial order, exclusions, one active Goal and prote
 release/closeout gates remain unchanged. Reconcile actual released #159/#160 and the
 serial #161 integration before final #162 qualification. Prepared local runners and
 consultations do not establish executed performance, seven final verdicts or delivery.
+
+
+D-200 delivered-prerequisite reconciliation, 2026-11-25: integrate actual terminal
+master5da5d465 (releasedruntimec6f3e283,v0.38.0) into the owned162preparation branch.
+Preserve incoming accepted decisions and the entire prior filter technical contract.
+Only documentation conflicts require resolution; application/scientific/configuration
+source bodies must remain exactly the delivered baseline. Independent preparation
+is permitted by the parent during long qualification, while final162integration
+and release still follow actual released161. Keep its live qualification checkout,
+processes, sources and environments untouched. No matrix/API/resource policy is
+implemented or redefined by this reconciliation.
