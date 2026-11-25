@@ -627,3 +627,47 @@ The checkpoint records preparation only: no App/transport/filter UI is wired, no
 admission or polling policy is qualified, no actual161/public039 prerequisite is
 claimed, and no final feature gate, PR or release exists. Versions remain0.38.0;
 backend science, dependencies and schema0017 are unchanged by this checkpoint.
+
+
+### C2 — Standalone acquisition-controller checkpoint, 2026-11-25
+
+Against b778e266dd775958eff078640d5c7f46dfa98f01, two new files implement and
+exercise ProjectPropertyAcquisition. It owns one retained lease across immutable
+matrix/refresh bindings, serial READ-first progression and individual attempt
+ledgers. Stable waves preserve completed members and qualified partial coverage.
+Only matrix-qualified deferred subsets and exact typed source conflicts enter
+finite subdivision; healthy rows and unrelated waves remain independent. Consumer
+responses cannot publish numbers or recover a physical latch. No App/UI integration,
+production admission or polling default is included.
+
+Read-only architecture review finds an accepted demand can commit while its PUT
+acknowledgement remains held. The new regression fails against the original source:
+READ publication waits indefinitely. Initializing the READ deadline at actual PUT
+dispatch fixes that defect; renewal retains an earlier due time. A qualified READ
+can now reach READY before the held acknowledgement, whose late completion cannot
+overwrite it or allocate a duplicate consumer.
+
+The original focused run records 36 passes/two failures caused by positional response
+fixtures assigning a later root's response to the active wave's poll. Actual body
+traces are preserved; body-specific fixtures retain the same reuse/isolation
+acceptance. Launcher exit127 attempts are recorded separately. The meaningful
+held-PUT red, corrected controls and complete raw histories remain available.
+
+Fixed-source validation passes 183 focused cases across four files, including
+40 controller cases, then 2,275 frontend cases across 150 files, typing, production
+build and project lint. All 409 frontend/configuration source hashes match before
+and after integration. The
+[controller checkpoint](../assets/entry-filters/c2-acquisition-controller-checkpoint.json)
+binds both source bodies, exact commands/log hashes, review provenance, failures
+and a small evidence ZIP with a per-member SHA/size manifest.
+
+The actual scoped software-architecture assessment passes the corrected controller
+and independently reads back the integrated receipt. Its primary-recorded provenance
+is explicit; it is neither all-seven final review nor human/GitHub approval. No
+backend/native/performance gate is claimed by this checkpoint. Existing resource
+limits, shared scientific methods, versions0.38.0 and schema0017 are unchanged.
+
+Remaining work is App binding, measured admission/polling and accessible filter
+controls/native workflows, followed by actual released161/public039 integration,
+complete qualification, all seven same-candidate verdicts and normal protected
+publication/closeout. The parent Goal, order and exclusions remain unchanged.

@@ -10318,3 +10318,20 @@ never completes a READ attempt. Own READ or consumer physical retirement carries
 only its guarded post-retirement scheduling token, allowing the controller to end
 that attempt without an automatic READ/PUT/failure loop. External retirement may
 create one new READ opportunity; Retry or a new source can explicitly reopen work.
+
+
+D-200 controller lifetime: construct one App-lifetime acquisition controller with
+one internally retained lease. Bind the matrix together with its immutable,
+QueryClient-specific actual project-refresh operation. Binding changes retire
+READs, subscriptions, queues, timers and desired waves synchronously, while keeping
+that same lease and its uncertainty/quarantine. The controller does not own the
+matrix or inventory lifecycle. This avoids callback-wrapper duplication and
+prevents a retired refresh from publishing through a replacement cache owner.
+
+Ordinary demand faults settle only their exact dispatched missing work and permit
+healthy later groups to progress. Known allocation noncommit may suppress repeated
+POSTs within the same acquisition epoch; a new meaningful binding/project/work
+cause gets a finite opportunity. Ambiguous allocation quarantine remains owned by
+the retained adapter across every binding and Retry. Consumed READ tickets cannot
+be reused for local failure feedback. Canonical transport comparison accounts for
+registry versus lexical ordering without weakening source-ABA attempt fences.

@@ -1,0 +1,78 @@
+{
+  "recorded_utc": "2026-11-25T17:16:35.487324+00:00",
+  "issue": 162,
+  "comparison_base": "b778e266dd775958eff078640d5c7f46dfa98f01",
+  "scope": "Standalone guarded acquisition controller and focused deterministic controls; App/UI unwired local checkpoint",
+  "source_hashes": {
+    "apps/web/src/entryFilters/acquisition.ts": "712b2cd7f75077c07930a3c57326103db776b14ce431f85b927b8041cc8825e0",
+    "apps/web/src/test/entry-filter-acquisition.test.ts": "622793b073a736656bbd81608bdb03528ed79bfdb08e0e1867c503e1509c8a68"
+  },
+  "evidence": {
+    "path": "docs/assets/entry-filters/c2-acquisition-controller-evidence.zip",
+    "bytes": 95028,
+    "sha256": "c0ea5375c263956d14aefd8767b775040054ab199c781b321f20a7b609145529",
+    "members": 47,
+    "manifest": "manifest.json",
+    "manifest_sha256": "35b8fa4e7adfe06d5ef2e989025ae6dca4d14ed8408301b6dbf401ba5e73e52f",
+    "readback": "Exact union, per-member SHA256/size and ZIP CRC PASS"
+  },
+  "receipts": {
+    "focused": {
+      "member": "verification/validated-receipt1.json",
+      "sha256": "7796aa18f195bc50f42011b93cf42a0696fd935fd8bcb51cb2b43e8b73092251"
+    },
+    "integrated": {
+      "member": "verification/integrated-receipt1.json",
+      "sha256": "7fbded143335a53485b834dc0a630d02a5c8108313ba0a9ec47a4219a542c338"
+    },
+    "scoped_architecture": {
+      "member": "verification/architecture-assessment-record.json",
+      "sha256": "3a17bf99a6a3d142810e4d1b0bd25381a0efd46c3eb2bfb4957584c97dfaeba1",
+      "provenance": "Primary-authored record of actual communicated read-only assessment; not a reviewer-authored file"
+    }
+  },
+  "validation": {
+    "focused": 183,
+    "focused_files": 4,
+    "controller_cases": 40,
+    "frontend": 2275,
+    "frontend_files": 150,
+    "types_exit": 0,
+    "project_lint_exit": 0,
+    "build_exit": 0,
+    "final_skipped": 0,
+    "source_map_files": 409,
+    "before_map_sha256": "77c3e8ebb183b6a4b8936b33f35803a93a1396db73a18e45d80cfe2b9ce47350",
+    "after_map_sha256": "77c3e8ebb183b6a4b8936b33f35803a93a1396db73a18e45d80cfe2b9ce47350",
+    "source_unchanged": true
+  },
+  "retained_history": {
+    "launcher_failures": "Three exit127 launcher failures, separately classified",
+    "original_focused": "36passed/2positional-fixture failures",
+    "meaningful_red": "Held accepted-PUT acknowledgement blocks qualified READY publication before dispatch-deadline correction;1failed with38intentionally filtered",
+    "corrected_control": "1passed with38intentionally filtered; full final runs have0skips",
+    "body_trace_diagnostics": "Two retained failures identify positional response assignment; final fixtures drive by exact request body",
+    "renewal_control": "Earlier READ deadline is not postponed by a renewal whose acknowledgement remains held"
+  },
+  "scoped_specialists": {
+    "software_architecture": {
+      "verdict": "PASS",
+      "scope": "Corrected controller/source boundaries and focused evidence, followed by actual integrated receipt readback",
+      "reviewer_reran_validation": false
+    }
+  },
+  "local_self_review": {
+    "scope": "Complete intended diff/new files against comparison base, accepted plan and unchanged D-200 contract",
+    "consequential_findings_remaining": []
+  },
+  "final_all7_gate_complete": false,
+  "versions": "0.38.0 unchanged; no actual released161/public039 claim",
+  "schema": "0017 unchanged",
+  "runtime_python_dependencies_changed": false,
+  "remaining": [
+    "App binding and UI integration",
+    "Measured admission/polling policy and native workflows",
+    "Actual released161/public039 integration",
+    "Full qualification/all-seven final same-candidate assessments/protected publication and closeout"
+  ]
+}
