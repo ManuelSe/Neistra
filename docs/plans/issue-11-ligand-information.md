@@ -169,3 +169,17 @@ Integrate into the original158feature branch and run fresh fullC13/exact-master;
 no implementation push or publication has occurred. The next159integration also
 needs typed verifier/result source facts; its performance preparations stay HOLD.
 Remaining required children, release order and all exclusions are unchanged.
+
+
+162 independent preparation after69f1c312: real workspace/cache bridge and harness
+are implemented, unvalidated and unwired. Bounded scheduling-owner interfaces are
+being prepared after architecture consultation. Keep161performance resources
+isolated; run162checks after that campaign terminates. Actual released161/public039
+integration, acquisition, measured admission, UI, complete gates and release remain.
+163 stays plan-only; the required children, dependency order and exclusions persist.
+
+
+162 bridge/scheduling preparation now has actual211focused/2,235web/type/lint/build
+passes and independent bounded architecture/scientific PASS. The implementation
+remains local and unwired; controller, measurements, UI and all final gates follow
+actual161delivery. Scope, dependency order and all exclusions remain unchanged.

@@ -583,3 +583,47 @@ valid because their API/schema source is unchanged. The
 binds raw checks, original failures, source bodies and actual scoped assessments.
 This remains preparatory: the acquisition controller, real workspace/cache bridge,
 measured admission and filter UI still need implementation and final qualification.
+
+
+### C2 — Real bridge and scheduling preparation, not yet qualified
+
+The69f1c312 checkpoint remains the last passing integrated source. Two new files
+implement the real workspace/cache bridge and its QueryClient/Zustand harness.
+No App/filter controls or transport are wired. Validation is deliberately pending
+while the isolated161performance campaign runs; no new test pass is claimed.
+
+Further architecture consultation records the bounded scheduling seams in D-200:
+qualified pending/READ-terminal dispositions, per-row attempt identities, guarded
+post-retirement tokens and terminal singleton byte-hint handling. These prevent
+whole-project restart, physical-failure self-pumping and unguarded ticket reuse.
+Scientific qualification remains shared and unchanged. The implementation worker
+owns only matrix.ts and its existing test file for this preparation; bridge files
+remain frozen. Fixed-source validation and independent assessment follow before
+any readiness claim. No admission or polling constant has been qualified.
+
+
+Scheduling refinement: required coverage, not producer-wide completion, determines
+whether a qualified READ attempt needs further work. Preserve partial cells and
+terminal per-descriptor outcomes. Consumer progress requires a fresh READ and
+never qualifies numbers. Guarded post-retirement tokens from either own READ or
+consumer facts prevent self-pumping without introducing a recovery bus. These
+interfaces remain preparation until fixed-source checks and review are complete.
+
+
+### C2 — Passing canonical bridge and scheduling checkpoint
+
+The four-file candidate passes211focused cases,2,235web cases/149files, typing,
+lint and build. Actual independent architecture and scientific reassessments pass
+the corrected bounded scope. The initial fixture contradiction and six lint errors
+remain retained, as do four meaningful review controls before correction.
+
+All coherent nonphysical consumer statuses now signal a fresh READ rather than
+scientific settlement. Singleton capacity uses its qualified producer reason.
+Guarded row-attempt identities and partial required coverage preserve scientific
+authority and prevent global reacquisition. The bridge observes actual canonical
+cache/store transitions, and teardown preserves the shared inventory owner.
+
+The checkpoint records preparation only: no App/transport/filter UI is wired, no
+admission or polling policy is qualified, no actual161/public039 prerequisite is
+claimed, and no final feature gate, PR or release exists. Versions remain0.38.0;
+backend science, dependencies and schema0017 are unchanged by this checkpoint.

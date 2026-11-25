@@ -10272,3 +10272,49 @@ different: existing project checks and cascading consumer deletion prove absence
 It permits allocation noncommit or terminal known-consumer retirement. Generic404
 and ambiguous transport responses retain uncertainty. Independent deletion controls
 fail before this bounded exception and pass afterward.
+
+
+D-200 matrix acquisition preparation: a real workspace/cache bridge subscribes
+to synchronous active-project transitions and exact canonical project/registry
+cache events, including batched ABA and removal. Its lifetime owns only matrix
+subscriptions and connection; the shared inventory owner remains active for other
+consumers. Dependencies are owned canonical content, committed before reconciliation.
+The bridge and its real QueryClient/store harness are implemented but unvalidated.
+
+Independent architecture consultation identifies the minimum scheduling boundary.
+Filter facts alone cannot tell a physically blocked row with a qualified pending
+READ from terminal unavailability. Expose only qualified current scheduling
+dispositions from the existing matrix second phase, plus opaque per-row attempt
+identity. These are not numeric facts or recovery authority. Preserve the shared
+qualifier: ready reports incomplete for their captured request remain malformed.
+A valid older smaller request can still contribute qualified cells after current
+dependencies grow; scheduling must respect the newer attempt and frozen wave body.
+
+Own physical-failure publication can rotate a row's attempt. Return its exact
+post-retirement attempt only while the same source, method, dependencies, visit
+and work remain current; a synchronous retarget must not terminalize replacement
+work. The future controller consumes that attempt before asynchronously reconciling,
+preventing an automatic physical-failure READ loop. A qualified singleton READ
+byte hint settles missing requested work locally and terminally during its guarded
+apply. Larger deferred subsets split finitely, preserving all healthy prefix and
+suffix results. No unguarded setter or consumed-ticket reuse is introduced.
+
+The planned controller owns serial READ progression and one stable rotating wave,
+while the retained lease owns independent renewal and mutation serialization.
+Admission and polling remain required injected policies until actual measurement;
+hard request/atom bounds do not prove byte or cache fitness. Do not recreate an
+occupied or quarantined lease on a matrix/client binding change. Typed semantic
+source409 permits one actual project refresh per originating attempt, then finite
+isolation; generic faults and consumer protocol errors do not grant that recovery.
+This preparation changes no method, schema, resource limit or positive-recovery bus.
+
+
+D-200 required-coverage scheduling: a qualified READ report may already cover
+every current requested descriptor while the producer still reports pending work
+for additional installation categories. That required coverage can end this matrix
+attempt; do not demand or poll solely for unrelated extras. Pending without a
+report or with missing required coverage remains schedulable. Consumer readiness
+never completes a READ attempt. Own READ or consumer physical retirement carries
+only its guarded post-retirement scheduling token, allowing the controller to end
+that attempt without an automatic READ/PUT/failure loop. External retirement may
+create one new READ opportunity; Retry or a new source can explicitly reopen work.

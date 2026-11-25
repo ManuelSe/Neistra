@@ -21,6 +21,12 @@ export interface MatrixCapture {
   readonly entries: readonly PropertySource[];
   readonly descriptorIds: readonly string[];
 }
+export interface MatrixAcquisitionCandidate {
+  readonly entryId: string;
+  readonly atomCount: number;
+  /** Opaque scheduling identity, independent of scientific READ publication. */
+  readonly attempt: object;
+}
 export interface MatrixApplyResult {
   readonly envelopeRejected: boolean;
   readonly accepted: readonly string[];
@@ -28,6 +34,11 @@ export interface MatrixApplyResult {
   readonly malformed: readonly string[];
   readonly retired: readonly string[];
   readonly deferred: readonly string[];
+  /** Scheduling only: consumer readiness also requests a fresh READ, never numeric completion. */
+  readonly pending: readonly string[];
+  readonly readTerminal: readonly string[];
+  /** Exact post-retirement attempts, so an own physical failure cannot immediately reacquire itself. */
+  readonly retiredAttempts: readonly MatrixAcquisitionCandidate[];
 }
 export interface MatrixSnapshot {
   readonly projectId: string | null;
@@ -48,6 +59,7 @@ interface Row {
   readonly basis: RowBasis;
   readonly method: string;
   readonly epoch: object;
+  attempt: object;
   failure: object;
   paused: boolean;
   coverage: CompactPropertyCoverage | null;
@@ -69,7 +81,7 @@ interface Authority {
 const token = () => Object.freeze({});
 const stoppedReason = "Update stopped";
 const emptyResult = (envelopeRejected = false): MatrixApplyResult => ({ envelopeRejected,
-  accepted: [], stale: [], malformed: [], retired: [], deferred: [] });
+  accepted: [], stale: [], malformed: [], retired: [], deferred: [], pending: [], readTerminal: [], retiredAttempts: [] });
 
 function methodKey(registry: DescriptorRegistry): string {
   return JSON.stringify([registry.implementation_version, registry.policy_version, registry.library_version,
@@ -137,10 +149,13 @@ export class ProjectPropertyMatrix {
     this.refresh(); this.flush();
   };
   activate = () => {
-    if (!this.enabled) { this.enabled = true; this.connection = token(); }
+    if (!this.enabled) { this.enabled = true; this.connection = token(); this.changed(true); }
     this.reconcile();
   };
-  deactivate = () => { this.enabled = false; this.connection = token(); this.work = token(); };
+  deactivate = () => {
+    this.enabled = false; this.connection = token(); this.work = token();
+    for (const row of this.rows.values()) row.attempt = token();
+  };
 
   private refresh(): MatrixContext {
     const context = this.readContext();
@@ -154,6 +169,7 @@ export class ProjectPropertyMatrix {
     if (requested.size !== descriptors.length) throw new Error("Unknown matrix descriptor dependency.");
     if (method !== this.method || JSON.stringify(descriptors) !== JSON.stringify(this.descriptors)) {
       this.method = method; this.descriptors = Object.freeze(descriptors); this.changed(true);
+      for (const row of this.rows.values()) row.attempt = token();
     }
     const currentIds = new Set<string>();
     for (const entry of context.project.entries) {
@@ -164,7 +180,7 @@ export class ProjectPropertyMatrix {
       const sameSource = !!previous && sameBasis(previous.basis, basis);
       const sameArtifacts = !!previous && previous.basis.currentArtifactId === basis.currentArtifactId
         && previous.basis.originalArtifactId === basis.originalArtifactId;
-      this.rows.set(entry.id, { entryId: entry.id, basis, method, epoch: token(),
+      this.rows.set(entry.id, { entryId: entry.id, basis, method, epoch: token(), attempt: token(),
         failure: sameArtifacts ? previous.failure : token(), physicalBlock: sameArtifacts ? previous.physicalBlock : null,
         paused: sameSource ? previous.paused : false, coverage: null, local: new Map(),
       });
@@ -210,11 +226,13 @@ export class ProjectPropertyMatrix {
   }
 
   /** Admission remains a separate, measured policy; these are current eligible rows only. */
-  acquisitionCandidates(): readonly { readonly entryId: string; readonly atomCount: number }[] {
+  acquisitionCandidates(): readonly MatrixAcquisitionCandidate[] {
     const context = this.refresh();
     if (!this.enabled || !context.project || context.project.id !== this.projectId || !context.registry || !this.descriptors.length) return [];
-    return [...this.rows.values()].filter(row => row.basis.source && !row.paused).map(row => ({
-      entryId: row.entryId, atomCount: row.basis.source!.atom_ids.length }));
+    return Object.freeze([...this.rows.values()].filter(row => row.basis.source && !row.paused).map(row => this.candidate(row)));
+  }
+  private candidate(row: Row): MatrixAcquisitionCandidate {
+    return Object.freeze({ entryId: row.entryId, atomCount: row.basis.source!.atom_ids.length, attempt: row.attempt });
   }
   capture(kind: MatrixCapture["kind"], entryIds: readonly string[]): MatrixCapture | null {
     const context = this.refresh(), registry = context.registry;
@@ -247,6 +265,7 @@ export class ProjectPropertyMatrix {
     for (const row of this.rows.values()) {
       if (!sameVerifiedArtifactSource({ projectId: this.projectId!, entryId: row.entryId,
         currentArtifactId: row.basis.currentArtifactId, originalArtifactId: row.basis.originalArtifactId }, failure.source)) continue;
+      if (row.failure !== failure.token) row.attempt = token();
       row.failure = failure.token; row.coverage = null; row.local.clear();
       row.physicalBlock = failure.reason;
       this.changed(true);
@@ -261,11 +280,14 @@ export class ProjectPropertyMatrix {
     const qualified = qualifyPropertyAggregate(response, authority.rows.map(row => row.basis));
     if (!qualified.ok) { this.failRows(authority, "Property response could not be qualified."); return emptyResult(true); }
     const accepted: string[] = [], stale: string[] = [], malformed: string[] = [], retired: string[] = [], deferred: string[] = [];
+    const pending: string[] = [], readTerminal: string[] = [], retiredAttempts: MatrixAcquisitionCandidate[] = [];
+    const retiredRows = new Set<string>();
     // Publish every current physical fact before accepting any independently healthy row.
     qualified.rows.forEach((result, index) => {
       const captured = authority.rows[index];
       if (result.ok && result.physicalFailure && this.current(authority, captured)) {
         const row = this.current(authority, captured)!;
+        const descriptors = this.descriptors;
         try { this.publishPhysicalFailure(result.physicalFailure); }
         finally {
           // The canonical bridge normally supplies its token synchronously. A
@@ -273,20 +295,41 @@ export class ProjectPropertyMatrix {
           if (this.current(authority, captured) === row) this.invalidateSource({ ...result.physicalFailure, token: token() });
         }
         retired.push(captured.entryId);
+        retiredRows.add(captured.entryId);
+        const context = this.refresh();
+        // A synchronous canonical callback may have replaced the source, visit,
+        // dependencies or work. Never terminally settle that replacement's attempt.
+        if (this.enabled && context.project?.id === this.projectId && context.registry
+          && authority.visit === this.visit && authority.connection === this.connection && authority.work === this.work
+          && this.rows.get(captured.entryId) === row && !row.paused && row.basis.source
+          && this.descriptors === descriptors && row.physicalBlock) retiredAttempts.push(this.candidate(row));
       }
     });
     qualified.rows.forEach((result, index) => {
+      if (retiredRows.has(authority.rows[index].entryId)) return;
       const captured = authority.rows[index], row = this.current(authority, captured);
       if (!row || (result.ok && result.physicalFailure)) { stale.push(captured.entryId); return; }
       if (!result.ok) { malformed.push(captured.entryId); this.failRow(row, captured, "Property response could not be qualified."); return; }
       const current = result.current;
       if (current.read_constraint) {
+        if (capture.kind === "read" && authority.rows.length === 1) {
+          // This exact consumed READ cannot be subdivided further. Settle local
+          // missing cells only; a hint cannot clear scientific coverage or a physical latch.
+          this.failRow(row, captured, current.reason || "Source verification could not complete for this ligand.");
+          const settled = new Set([...(row.coverage?.values.map(value => value.descriptor_id) ?? []), ...captured.basis.descriptorIds]);
+          if (this.descriptors.some(id => !settled.has(id))) pending.push(captured.entryId);
+          else readTerminal.push(captured.entryId);
+          accepted.push(captured.entryId);
+          return;
+        }
         deferred.push(captured.entryId);
         this.failRow(row, captured, "Source verification requires a smaller batch.", "pending");
         return;
       }
       if (capture.kind === "consumer") {
-        // A consumer can report readiness but cannot create cells or recover failures.
+        // Every coherent consumer outcome needs a READ before scientific settlement.
+        // Its terminal status cannot create cells, recover failures or complete this attempt.
+        pending.push(captured.entryId);
         this.changed(); accepted.push(captured.entryId); return;
       }
       if (current.report && (current.status === "ready" || current.status === "pending")) {
@@ -306,11 +349,18 @@ export class ProjectPropertyMatrix {
         for (const id of captured.basis.descriptorIds) row.local.set(id, { state: "unavailable",
           reason: current.reason ?? "Required properties unavailable." });
       }
+      const settled = new Set(row.coverage?.values.map(value => value.descriptor_id));
+      if (current.status !== "ready" && current.status !== "pending") {
+        for (const id of captured.basis.descriptorIds) settled.add(id);
+      }
+      if ((current.status === "pending" && !current.report) || this.descriptors.some(id => !settled.has(id))) pending.push(captured.entryId);
+      else readTerminal.push(captured.entryId);
       accepted.push(captured.entryId); this.changed();
     });
     this.flush();
     return Object.freeze({ envelopeRejected: false, accepted: Object.freeze(accepted), stale: Object.freeze(stale),
-      malformed: Object.freeze(malformed), retired: Object.freeze(retired), deferred: Object.freeze(deferred) });
+      malformed: Object.freeze(malformed), retired: Object.freeze(retired), deferred: Object.freeze(deferred),
+      pending: Object.freeze(pending), readTerminal: Object.freeze(readTerminal), retiredAttempts: Object.freeze(retiredAttempts) });
   }
   private failRow(row: Row, captured: CapturedRow, reason: string, state: "pending" | "unavailable" = "unavailable") {
     const covered = new Set(row.coverage?.values.map(value => value.descriptor_id));
@@ -331,13 +381,13 @@ export class ProjectPropertyMatrix {
   }
   stop = () => {
     this.refresh(); this.work = token();
-    for (const row of this.rows.values()) row.paused = true;
+    for (const row of this.rows.values()) { row.paused = true; row.attempt = token(); }
     this.changed(true); this.flush();
   };
   retry = () => {
     this.refresh(); this.work = token();
     for (const row of this.rows.values()) {
-      row.paused = false; row.local.clear();
+      row.paused = false; row.local.clear(); row.attempt = token();
     }
     this.changed(true); this.flush();
   };

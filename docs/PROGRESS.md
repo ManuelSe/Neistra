@@ -5,8 +5,8 @@
 Parent #11 continues through all eight required children. #156–#160 are delivered.
 #161 is running its fresh complete qualification in its frozen separate checkout.
 This owned #162 branch has a local C1 foundation and tested C2 matrix-authority
-checkpoint plus a standalone bulk lease adapter. The acquisition controller and
-filter UI remain unimplemented. #163 is planned.
+checkpoint plus a standalone bulk lease adapter. The real workspace/cache bridge
+and harness plus scheduling-only owner seams now pass a bounded checkpoint. The acquisition controller and filter UI remain unimplemented. #163 is planned.
 No #162 feature readiness, merge or release is claimed.
 
 ## Completed work
@@ -43,15 +43,24 @@ higher-sequence release fences. Deleted-project recovery uses exact typed absenc
 proof; ambiguous allocation quarantines automatic allocation until session/reload
 recovery. Allocation alone creates no chemistry demand.
 
-Latest integrated checks pass2,185frontend cases/148files, typing, lint and build.
+The last committed69f1c312 checkpoint passes2,185frontend cases/148files, typing,
+lint and build. These results do not qualify the subsequent unvalidated bridge
+or scheduling-seam changes.
 Owner/projection/compact controls pass85cases; lease controls pass46. Meaningful
 negative runs retain11descriptor failures and3deleted-project failures before
 correction. Actual scoped scientific/architecture reassessments pass; final all-seven
 feature approval remains incomplete. Earlier130Python cases remain source-valid.
 
+The bridge/scheduling checkpoint passes211focused cases,2,235frontend cases across
+149files, typing, lint and build on the same four source hashes. Initial validation
+preserves one contradictory fixture failure and six typing-lint findings. Four
+meaningful controls reproduce missing consumer READ signals and lost capacity reason
+before correction. Corrected independent architecture and scientific assessments
+pass this bounded scope. The App, controller and UI remain unimplemented.
+
 ## Known limitations
 
-The owner is not yet wired to real workspace/cache transitions or transport. The
+The validated bridge is not yet wired into App. Transport is unimplemented. The
 acquisition controller, bounded hint/409 recovery, measured admission,
 filter UI and native workflows remain. No fixed wave size or performance claim is
 qualified. Actual released161/public039 reconciliation precedes final162integration,
@@ -66,7 +75,8 @@ processes and environment. Delivery order remains161→162→163.
 
 ## Next action
 
-Commit the passing lease/uncertainty checkpoint, then integrate acquisition with
-the real workspace/cache bridge and bounded hint/409 recovery.
+Implement acquisition and bounded hint/409 recovery above the validated bridge
+with injected, unqualified admission and polling policies. Keep one retained lease
+and consume exact row-attempt outcomes; preserve161qualification resources.
 Measure admission before choosing constants; complete the accessible filter UI,
 full gates and protected release/closeout in dependency order.

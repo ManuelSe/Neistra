@@ -377,8 +377,9 @@ describe("project matrix retention and acquisition intent", () => {
     const h = setup(); ready(h);
     const old = capture(h, ["a"]), oldResult = response(h, old);
     const bad = capture(h, ["a"]); h.matrix.apply(bad, physicalFailure(h, bad));
-    const deferred = capture(h, ["a"]), result = response(h, deferred, "unavailable");
-    result.entries[0].read_constraint = { code: "verification_batch_bytes" };
+    const deferred = capture(h), result = response(h, deferred);
+    result.entries[0] = { ...result.entries[0], status: "unavailable", report: null, reason: "Capacity.",
+      read_constraint: { code: "verification_batch_bytes" } };
     expect(h.matrix.apply(deferred, result).deferred).toEqual(["a"]);
     expect(number(h)).toBeUndefined(); expect(number(h, "b")).toBe(46.069);
     expect(h.matrix.apply(old, oldResult).stale).toEqual(["a"]);
@@ -396,5 +397,242 @@ describe("project matrix retention and acquisition intent", () => {
     const big = setup(large);
     expect(big.matrix.capture("read", large.slice(0, 4).map(item => item.id))).not.toBeNull();
     expect(big.matrix.capture("read", large.map(item => item.id))).toBeNull();
+  });
+});
+
+function attempts(h: Harness): ReadonlyMap<string, object> {
+  return new Map(h.matrix.acquisitionCandidates().map(candidate => [candidate.entryId, candidate.attempt]));
+}
+function hinted(h: Harness, ticket: MatrixCapture, id = "a"): PropertyAggregate {
+  const result = response(h, ticket), row = result.entries.find(item => item.source.entry_id === id)!;
+  row.status = "unavailable"; row.report = null; row.reason = "Capacity.";
+  row.read_constraint = { code: "verification_batch_bytes" };
+  return result;
+}
+
+describe("project matrix guarded acquisition seams", () => {
+  it("issues immutable row attempt tokens independent of successful READ publication and presentation changes", () => {
+    const h = setup(), before = attempts(h);
+    const candidate = h.matrix.acquisitionCandidates()[0];
+    expect(Object.isFrozen(candidate)).toBe(true); expect(Object.isFrozen(candidate.attempt)).toBe(true);
+    ready(h);
+    h.set({ descriptorIds: ["molecular_weight", "molecular_weight"], project: { ...h.context().project!, entries: h.context().project!.entries
+      .map(item => ({ ...item, name: "Renamed", visible: false, locked: true })) } });
+    h.matrix.reconcile();
+    expect(attempts(h).get("a")).toBe(before.get("a")); expect(attempts(h).get("b")).toBe(before.get("b"));
+    h.matrix.fail(capture(h), "Transport interrupted.");
+    expect(attempts(h).get("a")).toBe(before.get("a"));
+  });
+
+  it("rotates only A for an A source change, source ABA and canonical physical failure", () => {
+    const h = setup(), before = attempts(h);
+    h.replace("a", "changed-a");
+    const changed = attempts(h);
+    expect(changed.get("a")).not.toBe(before.get("a")); expect(changed.get("b")).toBe(before.get("b"));
+    h.replace("a", "artifact-a");
+    const restored = attempts(h);
+    expect(restored.get("a")).not.toBe(before.get("a")); expect(restored.get("a")).not.toBe(changed.get("a"));
+    expect(restored.get("b")).toBe(before.get("b"));
+    h.matrix.invalidateSource({ token: Object.freeze({}), reason: "artifact_unavailable", source: {
+      projectId: "project-1", entryId: "a", currentArtifactId: "artifact-a", originalArtifactId: "original-a" } });
+    expect(attempts(h).get("a")).not.toBe(restored.get("a")); expect(attempts(h).get("b")).toBe(before.get("b"));
+  });
+
+  it("rotates row attempts for dependencies and methods but preserves equal dependency sets", () => {
+    const h = setup(), before = attempts(h);
+    h.set({ descriptorIds: ["molecular_weight", "tpsa"] });
+    const expanded = attempts(h);
+    for (const id of ["a", "b"]) expect(expanded.get(id)).not.toBe(before.get(id));
+    h.set({ descriptorIds: ["tpsa", "molecular_weight", "tpsa"] });
+    for (const id of ["a", "b"]) expect(attempts(h).get(id)).toBe(expanded.get(id));
+    h.set({ registry: { ...propertyRegistry, definitions: propertyRegistry.definitions.map(item => ({ ...item, method: `${item.method} updated` })) } });
+    for (const id of ["a", "b"]) expect(attempts(h).get(id)).not.toBe(expanded.get(id));
+  });
+
+  it.each(["membership", "original"] as const)("rotates only the changed row for %s identity", change => {
+    const h = setup(), before = attempts(h);
+    h.set({ project: { ...h.context().project!, entries: h.context().project!.entries.map(item => item.id === "a"
+      ? change === "original" ? { ...item, original_artifact_id: "changed-original" }
+        : { ...item, ligand_designation: { ...item.ligand_designation, atom_ids: [1, 2] } } : item) } });
+    expect(attempts(h).get("a")).not.toBe(before.get("a")); expect(attempts(h).get("b")).toBe(before.get("b"));
+  });
+
+  it("rotates connection, Stop/Retry and project visit attempts without erasing qualified values", () => {
+    const h = setup(); ready(h);
+    const before = attempts(h);
+    h.matrix.deactivate(); expect(h.matrix.acquisitionCandidates()).toEqual([]);
+    h.matrix.activate();
+    const activated = attempts(h);
+    expect(activated.get("a")).not.toBe(before.get("a")); expect(number(h)).toBe(46.069);
+    h.matrix.stop(); expect(h.matrix.acquisitionCandidates()).toEqual([]);
+    h.matrix.retry();
+    const retried = attempts(h);
+    expect(retried.get("a")).not.toBe(activated.get("a")); expect(number(h)).toBe(46.069);
+    h.matrix.observeProjectTransition("project-b"); h.matrix.observeProjectTransition("project-1");
+    expect(attempts(h).get("a")).not.toBe(retried.get("a"));
+  });
+
+  it.each(["read", "consumer"] as const)("returns the exact guarded post-retirement %s attempt without classifying retirement as stale", kind => {
+    const h = setup(), before = attempts(h), ticket = capture(h, ["a", "b"], kind);
+    const applied = h.matrix.apply(ticket, physicalFailure(h, ticket));
+    expect(applied.retired).toEqual(["a"]); expect(applied.stale).toEqual([]);
+    expect(applied.retiredAttempts).toHaveLength(1);
+    expect(applied.retiredAttempts[0]).toEqual(h.matrix.acquisitionCandidates().find(row => row.entryId === "a"));
+    expect(applied.retiredAttempts[0].attempt).not.toBe(before.get("a"));
+    expect(attempts(h).get("b")).toBe(before.get("b"));
+    expect(applied.pending).toEqual(kind === "consumer" ? ["b"] : []);
+    expect(applied.readTerminal).toEqual(kind === "read" ? ["b"] : []);
+    expect(facts(h)).toMatchObject({ state: "unavailable", reason: "artifact_unavailable" });
+  });
+
+  it("does not terminalize a source synchronously replaced by the retirement publisher, preserving healthy B", () => {
+    const h = setup(), ticket = capture(h), before = attempts(h);
+    h.beforePhysical.push(() => { h.replace("a", "replacement-a"); h.matrix.reconcile(); });
+    const applied = h.matrix.apply(ticket, physicalFailure(h, ticket));
+    expect(applied.retired).toEqual(["a"]); expect(applied.retiredAttempts).toEqual([]);
+    expect(applied.accepted).toEqual(["b"]); expect(applied.readTerminal).toEqual(["b"]);
+    expect(attempts(h).get("a")).not.toBe(before.get("a")); expect(attempts(h).get("b")).toBe(before.get("b"));
+    expect(facts(h).state).toBe("unverified"); expect(number(h, "b")).toBe(46.069);
+  });
+
+  it.each(["dependencies", "method", "retry", "stop", "visit", "connection"] as const)("does not terminalize an attempt after synchronous publisher %s changes", change => {
+    const h = setup(), ticket = capture(h);
+    h.beforePhysical.push(() => {
+      if (change === "dependencies") h.set({ descriptorIds: ["molecular_weight", "tpsa"] });
+      if (change === "method") h.set({ registry: { ...propertyRegistry, definitions: propertyRegistry.definitions.map(item => ({ ...item, method: "Changed" })) } });
+      if (change === "retry") h.matrix.retry();
+      if (change === "stop") h.matrix.stop();
+      if (change === "visit") { h.matrix.observeProjectTransition("project-b"); h.matrix.observeProjectTransition("project-1"); }
+      if (change === "connection") { h.matrix.deactivate(); h.matrix.activate(); }
+      h.matrix.reconcile();
+    });
+    const applied = h.matrix.apply(ticket, physicalFailure(h, ticket));
+    expect(applied.retired).toEqual(["a"]); expect(applied.retiredAttempts).toEqual([]);
+    expect(applied.stale).not.toContain("a");
+    expect(applied.readTerminal).not.toContain("a"); expect(applied.pending).not.toContain("a");
+  });
+
+  it("signals pending for valid old MW-only ready work after current dependencies expand", () => {
+    const h = setup(), ticket = capture(h), before = attempts(h), result = response(h, ticket);
+    h.set({ descriptorIds: ["molecular_weight", "tpsa"] }); h.matrix.reconcile();
+    const applied = h.matrix.apply(ticket, result);
+    expect(applied.accepted).toEqual(["a", "b"]); expect(applied.pending).toEqual(["a", "b"]);
+    expect(applied.readTerminal).toEqual([]); expect(number(h)).toBe(46.069);
+    expect(filteredBucket(h, numericCriteria("tpsa"))).toBe("pending");
+    expect(attempts(h).get("a")).not.toBe(before.get("a"));
+  });
+
+  it("keeps an actually incomplete ready report malformed for its captured basis", () => {
+    const h = setup(); h.set({ descriptorIds: ["molecular_weight", "tpsa"] });
+    const ticket = capture(h), result = response(h, ticket);
+    result.entries[0].report!.coverage = ["molecular_weight"];
+    result.entries[0].report!.values = result.entries[0].report!.values.filter(value => value.descriptor_id === "molecular_weight");
+    const applied = h.matrix.apply(ticket, result);
+    expect(applied.malformed).toEqual(["a"]); expect(applied.pending).toEqual([]); expect(applied.readTerminal).toEqual(["b"]);
+    expect(number(h)).toBeUndefined();
+  });
+
+  it("settles a pending READ report when requested MW is complete despite extra producer work", () => {
+    const h = setup(), ticket = capture(h), result = response(h, ticket);
+    for (const row of result.entries) row.status = "pending";
+    const applied = h.matrix.apply(ticket, result);
+    expect(applied.readTerminal).toEqual(["a", "b"]); expect(applied.pending).toEqual([]);
+    expect(number(h)).toBe(46.069);
+  });
+
+  it("uses merged terminal required coverage, including unavailable scientific outcomes", () => {
+    const h = setup(); ready(h); h.set({ descriptorIds: ["molecular_weight", "tpsa"] });
+    const ticket = capture(h), result = response(h, ticket);
+    for (const row of result.entries) {
+      row.status = "pending"; row.report!.coverage = ["tpsa"];
+      row.report!.values = [{ descriptor_id: "tpsa", status: "unavailable", value: null, reason: "Unsupported model." }];
+    }
+    const applied = h.matrix.apply(ticket, result);
+    expect(applied.readTerminal).toEqual(["a", "b"]); expect(applied.pending).toEqual([]);
+    expect(number(h)).toBe(46.069); expect(filteredBucket(h, numericCriteria("tpsa"))).toBe("unavailable");
+  });
+
+  it("keeps pending/null as a scheduling signal despite retained values or a physical latch", () => {
+    const h = setup(); ready(h);
+    const bad = capture(h, ["a"]); h.matrix.apply(bad, physicalFailure(h, bad));
+    const ticket = capture(h), applied = h.matrix.apply(ticket, response(h, ticket, "pending"));
+    expect(applied.pending).toEqual(["a", "b"]); expect(applied.readTerminal).toEqual([]);
+    expect(facts(h)).toMatchObject({ state: "unavailable", reason: "artifact_unavailable" });
+    expect(number(h, "b")).toBe(46.069);
+  });
+
+  it.each(["ready", "pending"] as const)("treats consumer %s only as a fresh READ signal", status => {
+    const h = setup(), ticket = capture(h, ["a", "b"], "consumer"), result = response(h, ticket);
+    for (const row of result.entries) row.status = status;
+    const applied = h.matrix.apply(ticket, result);
+    expect(applied.pending).toEqual(["a", "b"]); expect(applied.readTerminal).toEqual([]);
+    expect(number(h)).toBeUndefined(); expect(facts(h).state).toBe("unverified");
+  });
+
+  it.each(["failed", "unavailable", "cancelled"] as const)("verifies consumer %s with a fresh READ before scientific settlement", status => {
+    const h = setup(), ticket = capture(h, ["a"], "consumer");
+    const applied = h.matrix.apply(ticket, response(h, ticket, status));
+    expect(applied.pending).toEqual(["a"]); expect(applied.readTerminal).toEqual([]);
+    expect(number(h)).toBeUndefined(); expect(facts(h).state).toBe("unverified");
+    const read = capture(h, ["a"]), verified = h.matrix.apply(read, response(h, read, status));
+    expect(verified.pending).toEqual([]); expect(verified.readTerminal).toEqual(["a"]);
+    expect(number(h)).toBeUndefined();
+    expect(filteredBucket(h, numericCriteria("molecular_weight"))).toBe("unavailable");
+  });
+
+  it("settles coherent terminal READ outcomes without inventing scientific cells", () => {
+    const h = setup(), ticket = capture(h), applied = h.matrix.apply(ticket, response(h, ticket, "failed"));
+    expect(applied.readTerminal).toEqual(["a", "b"]); expect(applied.pending).toEqual([]);
+    expect(facts(h).state).toBe("unverified"); expect(number(h)).toBeUndefined();
+    expect(filteredBucket(h, numericCriteria("molecular_weight"))).toBe("unavailable");
+  });
+
+  it("settles a singleton READ hint locally during its consumed apply while retaining qualified cells", () => {
+    const h = setup(); ready(h, ["a"]); h.set({ descriptorIds: ["molecular_weight", "tpsa"] });
+    const ticket = capture(h, ["a"]), result = hinted(h, ticket), before = attempts(h).get("a");
+    const applied = h.matrix.apply(ticket, result);
+    expect(applied.readTerminal).toEqual(["a"]); expect(applied.deferred).toEqual([]); expect(applied.pending).toEqual([]);
+    expect(number(h)).toBe(46.069); expect(filteredBucket(h, numericCriteria("tpsa"))).toBe("unavailable");
+    const current = facts(h);
+    if (current.state !== "current") throw new Error("Expected retained qualified cells.");
+    expect(current.cells.get("tpsa")).toEqual({ state: "unavailable", reason: "Capacity." });
+    expect(attempts(h).get("a")).toBe(before);
+    expect(h.matrix.apply(ticket, result).envelopeRejected).toBe(true);
+    expect(number(h)).toBe(46.069);
+  });
+
+  it("a singleton hint cannot recover a physical latch or grant a new numeric value", () => {
+    const h = setup(); ready(h);
+    const bad = capture(h, ["a"]); h.matrix.apply(bad, physicalFailure(h, bad));
+    const ticket = capture(h, ["a"]), applied = h.matrix.apply(ticket, hinted(h, ticket));
+    expect(applied.readTerminal).toEqual(["a"]); expect(applied.deferred).toEqual([]);
+    expect(facts(h)).toMatchObject({ state: "unavailable", reason: "artifact_unavailable" });
+    expect(number(h)).toBeUndefined(); expect(number(h, "b")).toBe(46.069);
+  });
+
+  it("does not settle a newer dependency through an older singleton hinted READ", () => {
+    const h = setup(), ticket = capture(h, ["a"]), result = hinted(h, ticket);
+    h.set({ descriptorIds: ["molecular_weight", "tpsa"] }); h.matrix.reconcile();
+    const applied = h.matrix.apply(ticket, result);
+    expect(applied.readTerminal).toEqual([]); expect(applied.pending).toEqual(["a"]);
+    expect(filteredBucket(h, numericCriteria("molecular_weight"))).toBe("unavailable");
+    expect(filteredBucket(h, numericCriteria("tpsa"))).toBe("pending");
+  });
+
+  it("defers larger hinted READs and singleton consumer hints without terminalizing them", () => {
+    const h = setup(), ticket = capture(h), applied = h.matrix.apply(ticket, hinted(h, ticket));
+    expect(applied.deferred).toEqual(["a"]); expect(applied.readTerminal).toEqual(["b"]);
+    const consumer = capture(h, ["a"], "consumer"), consumerResult = h.matrix.apply(consumer, hinted(h, consumer));
+    expect(consumerResult.deferred).toEqual(["a"]); expect(consumerResult.readTerminal).toEqual([]);
+    expect(consumerResult.pending).toEqual([]);
+  });
+
+  it.each(["stale", "malformed", "forged", "replayed"] as const)("never derives a singleton settlement from %s authority", control => {
+    const h = setup(), ticket = capture(h, ["a"]), result = hinted(h, ticket);
+    if (control === "stale") h.replace("a", "changed-a");
+    if (control === "malformed") result.entries[0].read_constraint = { code: "unknown" } as never;
+    if (control === "replayed") h.matrix.apply(ticket, response(h, ticket));
+    const applied = h.matrix.apply(control === "forged" ? { ...ticket } : ticket, result);
+    expect(applied.readTerminal).toEqual([]); expect(applied.pending).toEqual([]); expect(applied.retiredAttempts).toEqual([]);
   });
 });
