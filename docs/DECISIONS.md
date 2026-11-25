@@ -10176,3 +10176,17 @@ is permitted by the parent during long qualification, while final162integration
 and release still follow actual released161. Keep its live qualification checkout,
 processes, sources and environments untouched. No matrix/API/resource policy is
 implemented or redefined by this reconciliation.
+
+
+D-200 C1 actual-contract clarification, 2026-11-25: fresh science/architecture
+inspection confirms Session and profiles currently validate different subsets of
+report consistency. Consolidate their union, align nonnegative descriptor domains
+with the backend, and retain frontend safe integers as a representation safeguard.
+Share exact comparison and reject malformed aggregate identities/rows. Coverage
+merging requires compatible method/model/charge headers, not only a shared hash.
+Correct nominal fixtures that violate those real contracts while retaining negative
+controls and a physically valid out-of-display-domain clipping oracle. Owner
+currentness and the singleton's recovery policy remain outside this extraction.
+Pure filter contracts consume guarded compact facts; acquisition, capacity hints,
+UI and measured bounds follow later. No new chemistry, durable schema or competing
+validator is introduced.

@@ -2,51 +2,53 @@
 
 ## Current milestone
 
-Parent #11 remains active for exactly #156–#163 through verified releases and parent
-closeout under one durable Goal. #156–#160 are delivered. This owned162checkout
-reconciles its accepted technical plan with those actual prerequisites. No162
-application implementation or release is claimed.
+Parent #11 continues through all eight required children. #156–#160 are delivered.
+#161 is in complete qualification in its separate checkout. This owned #162 branch
+has a local C1 foundation; matrix acquisition and filter UI remain unimplemented.
+#163 remains planned. No #162 feature readiness or publication is claimed.
 
 ## Completed work
 
-The branch feat/issue-162-live-property-entry-filters integrates actual terminal
-master5da5d465, releasedruntimec6f3e283, annotated7e535c06 and v0.38.0. All five
-versions remain0.38.0 and databasehead0017. Preserve incoming accepted decisions,
-the shared pre-code refinement and the complete D-200 matrix/filter contract.
-Three documentation conflicts are resolved without application source changes.
+Integrate actual released prerequisite master5da5d465 and preserve its1,183source
+bodies at the recorded C0 checkpoint. C1 extracts shared report/row/envelope
+qualification and exact comparisons, with existing singleton Session and profile
+evaluator delegation. Captured request identities, compatible scientific cohorts,
+whole-row rejection and physical-source failure authority are explicit.
 
-The filter plan retains one project-visit matrix, row-scoped current authority,
-bounded stable rotating acquisition, exact disjoint counts and shared qualification.
-Name/range/preset/Stop/Retry semantics, scientific uncertainty and all production
-limits remain binding. Seven early consultations establish planning input only.
+Pure filter criteria retain raw drafts and last valid predicates, separate preset
+browsing/Apply/Reset, removable extra domains and scoped clear behavior. Projection
+consumes already owner-guarded facts into disjoint Matching/Excluded/Pending/Unavailable
+buckets. The existing browser comparator is extracted without changing its ordering.
+No matrix currentness owner, acquisition, byte hint, admission size or filter UI
+is introduced. All versions remain0.38.0 and schema0017 is unchanged.
 
 ## Verification performed
 
-The integrated 1,183 scientific/application/configuration/qualification source
-bodies match actual master byte-for-byte. All five authoritative versions, local
-documentation links, whitespace and conflict removal verify. Reused
-038release evidence establishes delivered prerequisites; this checkpoint introduces
-no new application behavior and claims no new runtime or performance test pass.
-
-#161 continues separately at local42b8139f:50sidebar/2069frontend checks pass, all
-seven whole-source assessments pass, and its full43-command candidate gate is live.
-It remains unreleased. Its tracked sources and environments stay frozen.
+Shared qualification controls pass567focused cases/13files, including115new
+boundary cases. Integrated C1 passes2,050frontend cases/145files, typing, lint and
+build. Pure criteria/projection pass49cases. Scientific specialist review identifies
+one-sided plot-scale expansion as consequential: independent regressions fail on
+minimum2000 and maximum−10 before correction, then pass after both present bounds
+participate in both extrema. Reassessment passes this scoped C1 scientific contract.
+Prior failed setup/test/lint attempts remain retained with their original outcomes.
 
 ## Known limitations
 
-No162UI, matrix acquisition, API hint, rendering optimization or benchmark exists.
-Admissible waves and100/1000-entry limits require actual measurement. Prepare162
-independently while preserving161qualification; actual released161 and its public
-039baseline precede final162integration/gates/release. #163 remains planned.
+Raw report qualification is not owner currentness. The later matrix must enforce
+visit/row/source/READ-start fences and independently guarded cell retention. Native
+filter workflow, source changes, cancellation, caches, performance/resource evidence,
+actual released #161/public039 reconciliation and complete final gates remain.
+The scientific C1 assessment does not substitute for all seven final same-candidate
+feature assessments or GitHub approvals. Parent exclusions remain unchanged.
 
 ## Blockers
 
-No external blocker to prerequisite reconciliation. Preserve original checkouts,
-stores, evidence, branch ownership and all parent exclusions.
+No external blocker. Delivery order remains161→162→163; independent preparation
+is isolated from #161's running sources, stores, processes and environment.
 
 ## Next action
 
-Complete the source-preserving integration checkpoint, then begin the bounded C1
-typed projection/shared-qualification work under the accepted plan with current
-specialist involvement. Preserve serial161→162→163 release order and complete
-all7final reviews, exactmerged qualification, publication and parent closeout.
+Record the coherent local C1 checkpoint, then implement the accepted matrix owner
+and acquisition contract with early architecture/scientific/performance involvement.
+After actual released161 integration, complete filter UI, full qualification, all
+seven final reviews, normal protected merge and verified release/closeout.

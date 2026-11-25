@@ -290,12 +290,12 @@ describe("scientific values and independent display ranges", () => {
     expect(evaluate(input).reason).toBe("profile_descriptor_value_invalid");
   });
   it("permits signed formal charge and finite estimates outside radar domains", () => {
-    const input = snapshot({ ...baseValues, formal_charge: -2, calculated_logp: -3, molar_refractivity: -20 });
+    const input = snapshot({ ...baseValues, formal_charge: -2, calculated_logp: -3, molar_refractivity: 300 });
     report(input).contains_formally_charged_atoms = true;
     expect(evaluate(input).status).toBe("pass"); expect(evaluate(input, "doak-outer-envelope").status).toBe("fail");
     const axes = profileAxisValues(registry, "ro5", { capture: () => input });
     expect(axes.find(item => item.axis.descriptor_id === "calculated_logp")).toMatchObject({ value: -3, normalized: 0, clipped: "low" });
-    expect(axes.find(item => item.axis.descriptor_id === "molar_refractivity")).toMatchObject({ value: -20, normalized: 0, clipped: "low" });
+    expect(axes.find(item => item.axis.descriptor_id === "molar_refractivity")).toMatchObject({ value: 300, normalized: 1, clipped: "high" });
     value(input, "molecular_weight").value = 1500;
     expect(evaluate(input).status).toBe("fail");
     expect(profileAxisValues(registry, "ro5", { capture: () => input }).find(item => item.axis.descriptor_id === "molecular_weight"))

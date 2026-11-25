@@ -80,10 +80,11 @@ describe("compact current ligand properties", () => {
   it("shows partial known values without inventing zeros and exposes the reason", async () => {
     const partial = propertyResult(); partial.entries[0].report!.model_status = "unavailable";
     partial.entries[0].report!.model_reason = "isotope_model_unavailable";
-    partial.entries[0].report!.values[1] = { descriptor_id: "molecular_weight", status: "unavailable", value: null, reason: "isotope_model_unavailable" };
+    partial.entries[0].report!.values = partial.entries[0].report!.values.map(value => value.descriptor_id === "heavy_atom_count" ? value
+      : { ...value, status: "unavailable", value: null, reason: "isotope_model_unavailable" });
     vi.mocked(ligandPropertyApi.read).mockResolvedValueOnce(partial);
     setup(); await screen.findByText("Some properties are unavailable");
-    expect(properties().getByText("3")).toBeVisible(); expect(properties().getByText("Unavailable")).toBeVisible();
+    expect(properties().getByText("3")).toBeVisible(); expect(properties().getAllByText("Unavailable")).toHaveLength(2);
     await userEvent.click(screen.getByText("Methods and limits"));
     expect(screen.getAllByText("isotope model unavailable").length).toBeGreaterThan(0);
     expect(ligandPropertyApi.demand).not.toHaveBeenCalled();

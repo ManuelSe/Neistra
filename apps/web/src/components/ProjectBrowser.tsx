@@ -43,6 +43,8 @@ import { EntryDetails } from "./EntryDetails";
 import { useNavigationStore } from "../store/navigation";
 import { useWorkspaceStore } from "../store/workspace";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { entryComparator } from "../entryFilters/project";
+import type { EntrySort } from "../entryFilters/types";
 import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelHandle } from "react-resizable-panels";
 
 interface ProjectBrowserProps {
@@ -286,7 +288,7 @@ export function ProjectBrowser({
   const drag = useGroupDrag(project, actions.busy ?? false, onMoveMembership);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<StructureType | "all">("all");
-  const [sortBy, setSortBy] = useState<"name" | "type" | "atoms" | "modified">("name");
+  const [sortBy, setSortBy] = useState<EntrySort>("name");
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const entries = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -298,17 +300,7 @@ export function ProjectBrowser({
             entry.name.toLocaleLowerCase().includes(query) ||
             entry.original_filename?.toLocaleLowerCase().includes(query)),
       )
-      .sort((left, right) => (
-        sortBy === "atoms"
-          ? right.atom_count - left.atom_count || left.name.localeCompare(right.name)
-          : sortBy === "modified"
-            ? right.modified_at.localeCompare(left.modified_at)
-            : sortBy === "type"
-              ? left.structure_type.localeCompare(right.structure_type) ||
-                left.name.localeCompare(right.name)
-              : left.name.localeCompare(right.name)
-      ) || left.id.localeCompare(right.id),
-      );
+      .sort(entryComparator(sortBy));
   }, [project?.entries, search, sortBy, typeFilter]);
   const labels = groupLabels(project?.groups ?? []);
   const canonicalIds = new Set(selection.atoms.map((atom) => atom.structure_id));

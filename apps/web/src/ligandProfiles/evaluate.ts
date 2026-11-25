@@ -1,6 +1,8 @@
-import type { DescriptorDefinition, DescriptorReport, DescriptorValue, PropertySource } from "../ligandProperties/types";
+import type { DescriptorReport, DescriptorValue } from "../ligandProperties/types";
+import { capturePropertyBasis, qualifyPropertyRow, samePropertySource, validPropertySource } from "../ligandProperties/qualification";
+import { compareNumber } from "../ligandProperties/comparison";
 import type { CriterionOutcome, ProfileAxisValue, ProfileConstraint, ProfileDefinition, ProfileEvaluation,
-  ProfileEvaluationIdentity, ProfileInputAuthority, ProfileInputSnapshot, ProfileOperator, ProfileRegistry, ProfileStatus } from "./types";
+  ProfileEvaluationIdentity, ProfileInputAuthority, ProfileInputSnapshot, ProfileRegistry, ProfileStatus } from "./types";
 import { profileConstraints } from "./validate";
 
 const digest = /^[0-9a-f]{64}$/;
@@ -10,18 +12,6 @@ type QualifiedInput = { snapshot: ProfileInputSnapshot; report: DescriptorReport
 function current(snapshot: ProfileInputSnapshot): boolean {
   try { return typeof snapshot.isCurrent === "function" && snapshot.isCurrent() === true; }
   catch { return false; }
-}
-function validSource(source: PropertySource): boolean {
-  return !!source && [source.entry_id, source.source_artifact_id, source.instance_id]
-    .every(id => typeof id === "string" && id.length > 0 && id.length <= 160)
-    && Array.isArray(source.atom_ids) && source.atom_ids.length > 0 && source.atom_ids.length <= 16_384
-    && source.atom_ids.every((id, index) => Number.isSafeInteger(id) && id >= 1
-      && (index === 0 || id > source.atom_ids[index - 1]));
-}
-function sameSource(left: PropertySource, right: PropertySource): boolean {
-  return validSource(left) && validSource(right) && left.entry_id === right.entry_id
-    && left.source_artifact_id === right.source_artifact_id && left.instance_id === right.instance_id
-    && left.atom_ids.length === right.atom_ids.length && left.atom_ids.every((id, index) => id === right.atom_ids[index]);
 }
 function matchingMethod(registry: ProfileRegistry, snapshot: ProfileInputSnapshot): boolean {
   const observed = snapshot.descriptorRegistry, expected = registry.descriptor_method;
@@ -36,13 +26,6 @@ function matchingMethod(registry: ProfileRegistry, snapshot: ProfileInputSnapsho
       && current.policy_version === expected.policy_version;
   });
 }
-function validValue(value: unknown, definition: DescriptorDefinition): value is number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return false;
-  if (definition.value_type === "integer") return Number.isSafeInteger(value)
-    && (definition.id === "formal_charge" || value >= 0);
-  return definition.id !== "fraction_sp3" || (value >= 0 && value <= 1);
-}
-
 /** The caller supplies a captured session view and independent owner, not a raw report. */
 function qualifyInput(registry: ProfileRegistry, authority: ProfileInputAuthority): QualifiedInput | InputFailure {
   let snapshot: ProfileInputSnapshot;
@@ -55,7 +38,7 @@ function qualifyInput(registry: ProfileRegistry, authority: ProfileInputAuthorit
     return { status: snapshot.status, reason: snapshot.reason ?? `profile_input_${snapshot.status}` };
   }
   if (snapshot.status !== "current" && snapshot.status !== "pending") return { status: "error", reason: "profile_input_state_invalid" };
-  if (typeof snapshot.projectId !== "string" || !snapshot.projectId || !validSource(snapshot.source)
+  if (typeof snapshot.projectId !== "string" || !snapshot.projectId || !validPropertySource(snapshot.source)
     || !Number.isSafeInteger(snapshot.ownerEpoch) || snapshot.ownerEpoch < 0
     || (snapshot.originalArtifactId !== null && (typeof snapshot.originalArtifactId !== "string" || !snapshot.originalArtifactId))) {
     return { status: "error", reason: "profile_input_identity_invalid" };
@@ -64,7 +47,7 @@ function qualifyInput(registry: ProfileRegistry, authority: ProfileInputAuthorit
   if (!matchingMethod(registry, snapshot)) return { status: "unavailable", reason: "profile_descriptor_method_mismatch" };
   const binding = snapshot.binding;
   if (!binding) return { status: snapshot.status === "pending" ? "pending" : "unavailable", reason: "profile_current_binding_missing" };
-  if (!sameSource(snapshot.source, binding.source) || typeof binding.binding_key !== "string" || !digest.test(binding.binding_key)) {
+  if (!samePropertySource(snapshot.source, binding.source) || typeof binding.binding_key !== "string" || !digest.test(binding.binding_key)) {
     return { status: "stale", reason: "profile_source_binding_mismatch" };
   }
   if (binding.status === "failed" || binding.status === "cancelled" || binding.status === "unavailable") {
@@ -73,51 +56,18 @@ function qualifyInput(registry: ProfileRegistry, authority: ProfileInputAuthorit
   if (binding.status !== "ready" && binding.status !== "pending") return { status: "error", reason: "profile_binding_state_invalid" };
   const report = binding.report;
   if (!report) return { status: binding.status === "pending" ? "pending" : "unavailable", reason: "profile_current_report_missing" };
-  const expected = registry.descriptor_method;
-  if (report.schema_version !== 1 || typeof report.input_hash !== "string" || !digest.test(report.input_hash)
-    || report.implementation_version !== expected.implementation_version || report.policy_version !== expected.policy_version
-    || report.library_version !== expected.library_version || typeof report.created_at !== "string" || !Number.isFinite(Date.parse(report.created_at))
-    || !Array.isArray(report.provenance) || !report.provenance.every(item => typeof item === "string")
-    || (report.model_status !== "qualified" && report.model_status !== "unavailable")
-    || (report.model_status === "qualified" ? report.model_reason !== null : typeof report.model_reason !== "string" || !report.model_reason.trim())
-    || (report.contains_formally_charged_atoms !== null && typeof report.contains_formally_charged_atoms !== "boolean")
-    || !Array.isArray(report.coverage) || !Array.isArray(report.values) || report.coverage.length !== report.values.length
-    || report.coverage.length > registry.descriptors.length || new Set(report.coverage).size !== report.coverage.length) {
-    return { status: "unavailable", reason: "profile_report_qualification_failed" };
-  }
-  const values = new Map<string, DescriptorValue>();
-  let previousOrder = -1;
-  for (const [index, value] of report.values.entries()) {
-    const definition = registry.descriptors.find(item => item.id === value?.descriptor_id);
-    if (!definition || value.descriptor_id !== report.coverage[index] || definition.order <= previousOrder
-      || !["ready", "unavailable", "error"].includes(value.status)
-      || (value.status === "ready" ? value.reason !== null || !validValue(value.value, definition)
-        : value.value !== null || typeof value.reason !== "string" || !value.reason.trim())) {
-      return { status: "unavailable", reason: "profile_descriptor_value_invalid" };
-    }
-    // Graph calculators require successful model preparation; independently known
-    // element counts and qualified atomic charge can survive an unavailable model.
-    if (report.model_status === "unavailable" && definition.depends_on === "qualified_graph" && value.status === "ready") {
-      return { status: "unavailable", reason: "profile_model_dependency_contradiction" };
-    }
-    previousOrder = definition.order; values.set(value.descriptor_id, value);
-  }
-  const charge = values.get("formal_charge");
-  if (report.contains_formally_charged_atoms === false && charge?.status === "ready" && charge.value !== 0) {
-    return { status: "unavailable", reason: "profile_charge_fact_contradiction" };
-  }
+  const descriptorRegistry = { ...registry.descriptor_method, definitions: [...registry.descriptors] };
+  // Profile dependencies are assessed below; raw row qualification does not
+  // mistake a valid partial session binding for a complete profile request.
+  const basis = capturePropertyBasis(snapshot.projectId, snapshot.source, snapshot.originalArtifactId, [], descriptorRegistry);
+  const qualified = qualifyPropertyRow(binding, basis);
+  if (!qualified.ok) return { status: "unavailable", reason: `profile_${qualified.reason}` };
+  const qualifiedReport = qualified.current.report!;
+  const values = new Map(qualifiedReport.values.map(value => [value.descriptor_id, value]));
   if (!current(snapshot)) return { status: "stale", reason: "profile_input_owner_retired" };
-  return { snapshot, report, values };
+  return { snapshot, report: qualifiedReport, values };
 }
 
-function compare(value: number, operator: ProfileOperator, limit: number): boolean {
-  switch (operator) {
-    case "lt": return value < limit;
-    case "le": return value <= limit;
-    case "gt": return value > limit;
-    case "ge": return value >= limit;
-  }
-}
 function definition(registry: ProfileRegistry, profileId: string): ProfileDefinition {
   profileConstraints(registry, profileId);
   return registry.profiles.find(profile => profile.id === profileId)!;
@@ -151,7 +101,7 @@ export function evaluateProfile(registry: ProfileRegistry, profileId: string, au
     if (!value) return { constraint, value: null,
       status: qualified.snapshot.binding!.status === "pending" ? "pending" : "missing", reason: "profile_required_descriptor_missing" };
     if (value.status !== "ready") return { constraint, value: null, status: value.status, reason: value.reason };
-    return { constraint, value: value.value, status: compare(value.value!, constraint.operator, constraint.limit) ? "pass" : "fail", reason: null };
+    return { constraint, value: value.value, status: compareNumber(value.value!, constraint.operator, constraint.limit) ? "pass" : "fail", reason: null };
   });
   const complete = domainReason === null && criteria.every(row => row.status === "pass" || row.status === "fail");
   let status: ProfileStatus, reason: string | null = null;

@@ -437,3 +437,60 @@ released161 implementation and source-qualified public039baseline before final16
 integration, full qualification, review, PR and release. Never borrow its unreleased
 local candidate as a delivered predecessor or modify its running source environment.
 No dependency, version, schema or production-limit change is introduced here.
+
+
+### C1 actual-contract implementation boundary — 2026-11-25
+
+Fresh read-only scientific theory and architecture consultations inspected the
+reconciled released 0.38.0 sources. Begin with shared qualification and exact
+comparison used by the existing singleton Session and profile evaluator, followed
+by pure filter criteria and exhaustive projection contracts. This is a coherent
+C1 foundation; the matrix acquisition owner and filter UI remain later work.
+
+Create `ligandProperties/qualification.ts` and `ligandProperties/comparison.ts`;
+make the existing consumers delegate. Preserve their ownership, currentness and
+recovery fences. Consolidate the union of existing report protections, including
+model/graph and charge contradictions, exact captured-source row/envelope identity,
+finite numeric domains and compatible coverage cohorts. Raw self-consistency is
+not current-source authority. A malformed row grants no partial cells or physical
+facts. Do not assemble incompatible model/charge headers merely because hashes
+match. Keep the singleton's existing generic-failure fence; future matrix retention
+of independently guarded old cells has a separate owner.
+
+The backend rejects negative ready descriptors except signed charge and logP.
+Reject negative MW/TPSA/refractivity in shared qualification. Safe-integer limits
+are a frontend exact-representation safeguard, not a newly claimed backend bound.
+Repair nominal fixtures with impossible charge headers or nondigest bindings;
+retain adversarial invalid cases. Replace the negative-refractivity plotting
+fixture with a positive value outside the display domain, preserving clipping
+coverage and legitimate signed charge/logP behavior. No chemistry method changes.
+
+Pure `entryFilters` types/criteria/projection consume already guarded compact
+current outcomes and current entry metadata. They never publish a raw report or
+derive currentness from its hash. Keep exact operators, name-OR/property-AND,
+four-bucket precedence, draft/preset/domain transitions and scoped clear semantics.
+Reuse shared registry definitions/dependencies and the exact browser sort comparator;
+do not derive filter buckets from the profile's domain-first overall verdict.
+No UI, API byte hint, wave size, network owner, resource certification or performance
+claim belongs to this first extraction. Actual released161 integration and complete
+final qualification remain required.
+
+
+### Local C1 foundation checkpoint — 2026-11-25
+
+The isolated actual038 integration now has shared qualification/comparison,
+Session/profile delegation and pure criteria/projection code. There is no matrix
+owner, acquisition or filter UI yet. Captured basis and raw self-consistency are
+distinct from future owner currentness. Existing singleton recovery remains intact.
+
+Shared extraction passes567focused cases/13files, including115new boundary
+controls. Integrated qualification passes2050frontend cases/145files, typing,
+lint and build; pure criteria/projection pass49cases. Independent scientific
+review requires both present bounds in both scale extrema. The two new oracles
+fail against the former implementation and pass after correction; reassessment
+passes the scoped C1 contract. Historical failed attempts remain retained.
+
+The [C1 checkpoint](../assets/entry-filters/c1-foundation-checkpoint.json) binds
+source and verification identities. This is a local passing checkpoint only:
+all-seven final feature review, native/performance evidence, released161/public039
+reconciliation, full gates, PR/merge/release and closeout remain unfulfilled.
