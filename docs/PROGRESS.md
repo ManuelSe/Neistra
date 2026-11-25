@@ -5,7 +5,8 @@
 Parent #11 continues through all eight required children. #156–#160 are delivered.
 #161 is running its fresh complete qualification in its frozen separate checkout.
 This owned #162 branch has a local C1 foundation and tested C2 matrix-authority
-checkpoint. Network acquisition and filter UI remain unimplemented. #163 is planned.
+checkpoint plus a standalone bulk lease adapter. The acquisition controller and
+filter UI remain unimplemented. #163 is planned.
 No #162 feature readiness, merge or release is claimed.
 
 ## Completed work
@@ -34,10 +35,24 @@ three regressions fail against the old owner, then pass after correction. Both
 architecture and scientific reassessments pass the bounded corrected source.
 Historical failed checks remain retained in the checkpoint evidence packet.
 
+Further controls correct descriptor-local failures and physical alias retirement.
+New required descriptors remain Pending despite unrelated prefetch failures;
+physical blocks survive nonreport responses until a matching qualified READ.
+The standalone lease adapter preserves one serialized slot, stable renewals and
+higher-sequence release fences. Deleted-project recovery uses exact typed absence
+proof; ambiguous allocation quarantines automatic allocation until session/reload
+recovery. Allocation alone creates no chemistry demand.
+
+Latest integrated checks pass2,185frontend cases/148files, typing, lint and build.
+Owner/projection/compact controls pass85cases; lease controls pass46. Meaningful
+negative runs retain11descriptor failures and3deleted-project failures before
+correction. Actual scoped scientific/architecture reassessments pass; final all-seven
+feature approval remains incomplete. Earlier130Python cases remain source-valid.
+
 ## Known limitations
 
-The owner is not yet wired to real workspace/cache transitions or transport. One
-rotating lease, serial maintenance, bounded hint/409 recovery, measured admission,
+The owner is not yet wired to real workspace/cache transitions or transport. The
+acquisition controller, bounded hint/409 recovery, measured admission,
 filter UI and native workflows remain. No fixed wave size or performance claim is
 qualified. Actual released161/public039 reconciliation precedes final162integration,
 full qualification, all seven final same-candidate verdicts and publication.
@@ -51,7 +66,7 @@ processes and environment. Delivery order remains161→162→163.
 
 ## Next action
 
-Commit the passing local matrix-authority/hint checkpoint, then implement rotating
-acquisition with injected transport/clock and real workspace/cache integration.
+Commit the passing lease/uncertainty checkpoint, then integrate acquisition with
+the real workspace/cache bridge and bounded hint/409 recovery.
 Measure admission before choosing constants; complete the accessible filter UI,
 full gates and protected release/closeout in dependency order.

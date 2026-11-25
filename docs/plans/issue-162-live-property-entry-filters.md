@@ -550,3 +550,36 @@ ABA observation, rotating lease/serial renewal, finite hint and409recovery, meas
 admission, filter controls/native workflows, actual released161 integration and
 all final feature/release gates are still required. No fixed wave, speedup or
 strict-host result is established by this local checkpoint.
+
+
+### Descriptor-local uncertainty and bulk lease checkpoint — 2026-11-25
+
+Further independent controls expose missing cases in the prior local owner: a
+request-scoped MW failure incorrectly makes new TPSA terminal; physical retirement
+can lose its source-wide reason through nonreport responses or artifact aliases.
+The correction introduces nonnumeric unverified local cells, Pending for new
+descriptors and an explicit physical latch preserved across the same artifact tuple.
+Domain carriers remain alternative header opportunities, not chemical predicates.
+Eleven original failures/36passes become85focused passing owner/projection/compact
+controls. Scientific and architecture reassessments pass the exact correction.
+
+The standalone RotatingBulkLease adapter now owns one serialized mutation slot,
+coalesced desired waves, independent same-sequence renewal, higher DELETE fences
+and explicit uncertainty. Its39initial controls include a meaningful unsafe-ACK
+negative control. Independent architecture review finds deleted-project recovery
+can spin DELETEs; three additional controls fail before exact typed project-absence
+handling. All46adapter controls pass afterward, with independent reassessment.
+
+Unknown allocation IDs remain quarantined for this adapter instance under the
+existing API. READ-only reuse remains possible; explicit session/reload recovery
+is required for new bulk allocation. Do not disguise a client timeout as confirmed
+expiry. Exact project_not_found differs because authoritative project checks and
+consumer FK cascading prove absence. D-200 records both paths and their limits.
+
+Integrated verification passes2185frontend cases/148files, typing, lint and build
+with seven current source bodies fixed. Earlier130focused Python cases remain
+valid because their API/schema source is unchanged. The
+[lease and uncertainty checkpoint](../assets/entry-filters/c2-lease-uncertainty-checkpoint.json)
+binds raw checks, original failures, source bodies and actual scoped assessments.
+This remains preparatory: the acquisition controller, real workspace/cache bridge,
+measured admission and filter UI still need implementation and final qualification.

@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { Entry } from "../api/types";
 import { ProjectPropertyMatrix, type MatrixCapture, type MatrixContext, type MatrixSnapshot } from "../entryFilters/matrix";
 import type { GuardedEntryFacts } from "../entryFilters/types";
+import { createFilterCriteria } from "../entryFilters/criteria";
+import { projectFilterEntries } from "../entryFilters/project";
+import type { FilterCriteria } from "../entryFilters/types";
 import type { PropertyAggregate, PropertyCurrent } from "../ligandProperties/types";
 import type { PropertyTarget } from "../ligandProperties/session";
-import { propertyEntry, propertyRegistry, propertyResult } from "./ligand-properties-fixtures";
+import { fullCoverageTarget, propertyEntry, propertyRegistry, propertyResult } from "./ligand-properties-fixtures";
 
 function entry(id: string, artifact = `artifact-${id}`): Entry {
   return { ...propertyEntry(artifact), id, original_artifact_id: `original-${id}` };
@@ -37,7 +40,7 @@ function response(h: Harness, ticket: MatrixCapture, status: PropertyCurrent["st
   return { project_id: ticket.projectId, entries: ticket.entries.map(source => {
     const current = h.context().project!.entries.find(item => item.id === source.entry_id)!;
     const target: PropertyTarget = { projectId: ticket.projectId, source,
-      originalArtifactId: current.original_artifact_id, registry: propertyRegistry, descriptorIds: [...ticket.descriptorIds] };
+      originalArtifactId: current.original_artifact_id, registry: h.context().registry!, descriptorIds: [...ticket.descriptorIds] };
     return propertyResult(target, status).entries[0];
   }) };
 }
@@ -52,6 +55,19 @@ function number(h: Harness, id = "a", descriptor = "molecular_weight"): number |
 }
 function ready(h: Harness, ids = ["a", "b"]) {
   const ticket = capture(h, ids); h.matrix.apply(ticket, response(h, ticket));
+}
+function filteredBucket(h: Harness, criteria: FilterCriteria, id = "a") {
+  const current = h.context().project!.entries.find(item => item.id === id)!;
+  return projectFilterEntries([{ entry: current, facts: facts(h, id) }], criteria).rows[0].bucket;
+}
+function numericCriteria(descriptorId: string): FilterCriteria {
+  return { ...createFilterCriteria(), ranges: [{ descriptorId, enabled: true, minimum: null,
+    maximum: { value: 1000, inclusive: true } }] };
+}
+function domainCriteria(): FilterCriteria {
+  return { ...createFilterCriteria(), domain: { profileId: "teague-lead-range", registryVersion: "registry-v1",
+    definitionVersion: "teague-v1", condition: "no_formally_charged_atoms",
+    descriptorIds: ["molecular_weight", "calculated_logp"] } };
 }
 function physicalFailure(h: Harness, ticket: MatrixCapture, id = "a"): PropertyAggregate {
   const result = response(h, ticket);
@@ -76,7 +92,8 @@ describe("project property matrix authority", () => {
   it("consumer readiness cannot publish numbers or replace a READ-qualified cohort", () => {
     const h = setup(), ticket = capture(h, ["a"], "consumer");
     expect(h.matrix.apply(ticket, response(h, ticket)).accepted).toEqual(["a"]);
-    expect(number(h)).toBeUndefined(); expect(facts(h).state).toBe("pending");
+    expect(number(h)).toBeUndefined(); expect(facts(h).state).toBe("unverified");
+    expect(filteredBucket(h, numericCriteria("molecular_weight"))).toBe("pending");
     ready(h, ["a"]);
     const next = capture(h, ["a"], "consumer"), result = response(h, next);
     result.entries[0].report!.input_hash = "c".repeat(64); result.entries[0].report!.values[0].value = 999;
@@ -171,6 +188,65 @@ describe("project property matrix authority", () => {
 });
 
 describe("project matrix retention and acquisition intent", () => {
+  it.each([false, true])("keeps a new TPSA dependency pending after an unrelated MW failure (cohort=%s)", retainCohort => {
+    const h = setup();
+    if (retainCohort) { h.set({ descriptorIds: ["heavy_atom_count"] }); ready(h); }
+    h.set({ descriptorIds: ["molecular_weight"] });
+    h.matrix.fail(capture(h), "MW request interrupted.");
+    expect(filteredBucket(h, numericCriteria("molecular_weight"))).toBe("unavailable");
+    h.set({ descriptorIds: ["molecular_weight", "tpsa"] }); h.matrix.reconcile();
+    expect(filteredBucket(h, numericCriteria("tpsa"))).toBe("pending");
+    if (retainCohort) expect(filteredBucket(h, numericCriteria("heavy_atom_count"))).toBe("matching");
+    expect(filteredBucket(h, createFilterCriteria())).toBe("matching");
+  });
+  it("keeps a header opportunity pending until all domain carriers are terminal", () => {
+    const h = setup(); h.set({ registry: fullCoverageTarget().registry, descriptorIds: ["molecular_weight"] });
+    h.matrix.fail(capture(h), "MW request interrupted.");
+    h.set({ descriptorIds: ["molecular_weight", "calculated_logp"] }); h.matrix.reconcile();
+    expect(filteredBucket(h, domainCriteria())).toBe("pending");
+    h.set({ descriptorIds: ["calculated_logp"] }); h.matrix.fail(capture(h), "LogP request interrupted.");
+    h.set({ descriptorIds: ["molecular_weight", "calculated_logp"] }); h.matrix.reconcile();
+    expect(filteredBucket(h, domainCriteria())).toBe("unavailable");
+    expect(filteredBucket(h, createFilterCriteria())).toBe("matching");
+  });
+  it("retains qualified charge-presence facts independently of unavailable carrier numbers", () => {
+    const h = setup(); h.set({ registry: fullCoverageTarget().registry, descriptorIds: ["heavy_atom_count"] }); ready(h);
+    h.set({ descriptorIds: ["molecular_weight", "calculated_logp"] });
+    h.matrix.fail(capture(h), "Carrier requests interrupted.");
+    expect(filteredBucket(h, domainCriteria())).toBe("matching");
+  });
+  it.each(["hint", "consumer", "pending", "transport", "malformed"])("preserves a physical block through %s until qualified READ recovery", kind => {
+    const h = setup(); ready(h);
+    const bad = capture(h, ["a"]); h.matrix.apply(bad, physicalFailure(h, bad));
+    const next = capture(h, ["a"], kind === "consumer" ? "consumer" : "read");
+    const result = response(h, next, kind === "hint" ? "unavailable" : kind === "pending" ? "pending" : "ready");
+    if (kind === "hint") result.entries[0].read_constraint = { code: "verification_batch_bytes" };
+    if (kind === "malformed") result.entries[0].report!.values[0].value = Number.NaN;
+    if (kind === "transport") h.matrix.fail(next, "Connection interrupted."); else h.matrix.apply(next, result);
+    expect(facts(h)).toMatchObject({ state: "unavailable", reason: "artifact_unavailable" });
+    expect(filteredBucket(h, numericCriteria("molecular_weight"))).toBe("unavailable");
+    expect(number(h)).toBeUndefined(); expect(number(h, "b")).toBe(46.069);
+    expect(filteredBucket(h, createFilterCriteria())).toBe("matching");
+    const fresh = capture(h, ["a"]); h.matrix.apply(fresh, response(h, fresh)); expect(number(h)).toBe(46.069);
+  });
+  it.each(["method", "designation", "unresolved"])("preserves physical artifact aliases across %s changes", kind => {
+    const h = setup(); ready(h);
+    const bad = capture(h, ["a"]); h.matrix.apply(bad, physicalFailure(h, bad));
+    if (kind === "method") h.set({ registry: { ...propertyRegistry, policy_version: "policy-new",
+      definitions: propertyRegistry.definitions.map(item => ({ ...item, policy_version: "policy-new" })) } });
+    else h.set({ project: { ...h.context().project!, entries: h.context().project!.entries.map(item => item.id === "a"
+      ? { ...item, ligand_designation: { ...item.ligand_designation,
+        ...(kind === "designation" ? { instance_id: "00000000-0000-4000-8000-000000000009", atom_ids: [1, 2] }
+          : { status: "unresolved" as const, instance_id: null, atom_ids: [] }) } } : item) } });
+    h.matrix.reconcile();
+    expect(facts(h)).toMatchObject({ state: "unavailable", reason: "artifact_unavailable" });
+    if (kind === "unresolved") {
+      h.set({ project: { ...h.context().project!, entries: h.context().project!.entries.map(item => item.id === "a"
+        ? { ...item, ligand_designation: { ...entry("a").ligand_designation } } : item) } });
+      h.matrix.reconcile(); expect(facts(h)).toMatchObject({ state: "unavailable", reason: "artifact_unavailable" });
+    }
+    const fresh = capture(h, ["a"]); h.matrix.apply(fresh, response(h, fresh)); expect(number(h)).toBe(46.069);
+  });
   it("preserves current cells through backend cache eviction and pending READs", () => {
     const h = setup(); ready(h);
     const ticket = capture(h), result = response(h, ticket, "pending");

@@ -4,7 +4,7 @@ import { parseProfileRegistry } from "../ligandProfiles/validate";
 import { addFilterRange, applyFilterPreset, browseFilterPreset, createFilterCriteria, editRangeDraft,
   removeFilterDomain, setFilterName, setRangeEnabled } from "../entryFilters/criteria";
 import { entryComparator, projectFilterEntries } from "../entryFilters/project";
-import type { FilterCell, FilterCriteria, FilterEntryMetadata, GuardedEntryFacts } from "../entryFilters/types";
+import type { FilterCell, FilterCriteria, FilterEntryMetadata, GuardedEntryFacts, UnreadyFilterCell } from "../entryFilters/types";
 
 const registry = parseProfileRegistry(metadata);
 const entry = (id: string, name = id): FilterEntryMetadata => ({ id, name, structure_type: "ligand", atom_count: 4, modified_at: "2026-11-25T12:00:00Z" });
@@ -59,6 +59,42 @@ describe("exact committed filter projection", () => {
       ["molecular_weight", { state: "ready", value: 200 }], ["hbd", { state: "unavailable", reason: "Not requested" }],
     ]), missing: "unavailable" });
     expect(projectFilterEntries([{ entry: entry("a"), facts: current }], range()).counts.matching).toBe(1);
+  });
+  it("keeps unverified descriptor failures local while new required work remains pending", () => {
+    const unverified: GuardedEntryFacts = { state: "unverified", cells: new Map([
+      ["molecular_weight", { state: "unavailable", reason: "MW request failed." }],
+    ]) };
+    const input = [{ entry: entry("a"), facts: unverified }];
+    expect(projectFilterEntries(input, range()).rows[0].bucket).toBe("unavailable");
+    expect(projectFilterEntries(input, range("tpsa", "100")).rows[0].bucket).toBe("pending");
+    expect(projectFilterEntries(input, createFilterCriteria()).rows[0].bucket).toBe("matching");
+  });
+  it.each([
+    [[], "pending"],
+    [[["molecular_weight", { state: "unavailable", reason: "MW failed." }]], "pending"],
+    [[["calculated_logp", { state: "unavailable", reason: "LogP failed." }]], "pending"],
+    [[["molecular_weight", { state: "pending", reason: "MW pending." }],
+      ["calculated_logp", { state: "unavailable", reason: "LogP failed." }]], "pending"],
+    [[["molecular_weight", { state: "unavailable", reason: "MW failed." }],
+      ["calculated_logp", { state: "unavailable", reason: "LogP failed." }]], "unavailable"],
+  ] as const)("uses alternative unverified header carriers: %j", (outcomes, bucket) => {
+    let criteria = preset();
+    for (const item of criteria.ranges) criteria = setRangeEnabled(criteria, item.descriptorId, false).state;
+    const cells = new Map<string, UnreadyFilterCell>(outcomes);
+    expect(projectFilterEntries([{ entry: entry("a"), facts: { state: "unverified", cells } }], criteria).rows[0].bucket).toBe(bucket);
+  });
+  it("does not turn an empty unverified carrier list into a vacuous domain success", () => {
+    let criteria = preset();
+    for (const item of criteria.ranges) criteria = setRangeEnabled(criteria, item.descriptorId, false).state;
+    criteria = { ...criteria, domain: { ...criteria.domain!, descriptorIds: [] } };
+    expect(projectFilterEntries([{ entry: entry("a"), facts: { state: "unverified", cells: new Map() } }], criteria).rows[0].bucket)
+      .toBe("pending");
+  });
+  it("cannot grant numbers from an internally malformed unverified cell", () => {
+    const invalid = { state: "unverified", cells: new Map([["molecular_weight", { state: "ready", value: 200 }]]) };
+    const result = projectFilterEntries([{ entry: entry("a"), facts: invalid as unknown as GuardedEntryFacts }], range());
+    expect(result.rows[0].bucket).toBe("unavailable");
+    expect(result.rows[0].reasons[0].detail).toBe("Required value unavailable.");
   });
   it("matches unresolved entries when there are no active property or domain conditions", () => {
     const source = Object.freeze({ ...entry("a", "Current pose"), original_filename: "ethanol.mol" });

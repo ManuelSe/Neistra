@@ -3,11 +3,11 @@ import type { InventoryVerificationFailure, VerifiedSourceFailure } from "../lig
 import { sameVerifiedArtifactSource } from "../ligands/inventoryQualification";
 import { mergeCompactPropertyCoverage, removeCompactPropertyCells,
   type CompactPropertyCoverage } from "../ligandProperties/coverage";
-import { capturePropertyBasis, propertySourceIdentity, qualifyPropertyAggregate, samePropertySource,
+import { capturePropertyBasis, qualifyPropertyAggregate, samePropertySource,
   validPropertySource, type PropertyQualificationBasis } from "../ligandProperties/qualification";
 import { propertySource } from "../ligandProperties/session";
 import type { DescriptorRegistry, PropertySource } from "../ligandProperties/types";
-import type { FilterCell, GuardedEntryFacts } from "./types";
+import type { FilterCell, GuardedEntryFacts, UnreadyFilterCell } from "./types";
 
 export interface MatrixContext {
   readonly activeProjectId: string | null;
@@ -38,6 +38,7 @@ export interface MatrixSnapshot {
 }
 interface RowBasis {
   readonly source: PropertySource | null;
+  readonly currentArtifactId: string | null;
   readonly originalArtifactId: string | null;
   readonly ineligibleKey: string;
   readonly reason: string | null;
@@ -50,9 +51,8 @@ interface Row {
   failure: object;
   paused: boolean;
   coverage: CompactPropertyCoverage | null;
-  readonly local: Map<string, Exclude<FilterCell, { state: "ready" }>>;
-  fallback: "pending" | "unavailable";
-  reason: string | null;
+  readonly local: Map<string, UnreadyFilterCell>;
+  physicalBlock: string | null;
 }
 interface CapturedRow {
   readonly entryId: string;
@@ -80,7 +80,7 @@ function rowBasis(entry: Entry): RowBasis {
   const proposed = propertySource(entry), source = validPropertySource(proposed) ? proposed : null;
   const captured = source ? { ...source, atom_ids: [...source.atom_ids] } : null;
   if (captured) { Object.freeze(captured.atom_ids); Object.freeze(captured); }
-  return { source: captured, originalArtifactId: entry.original_artifact_id,
+  return { source: captured, currentArtifactId: entry.current_artifact_id, originalArtifactId: entry.original_artifact_id,
     ineligibleKey: JSON.stringify([entry.current_artifact_id, entry.original_artifact_id, entry.ligand_designation.status,
       entry.ligand_designation.instance_id, entry.ligand_designation.source_artifact_id,
       entry.ligand_designation.atom_ids.length]),
@@ -162,9 +162,12 @@ export class ProjectPropertyMatrix {
       const previous = this.rows.get(entry.id), basis = rowBasis(entry);
       if (previous && previous.method === method && sameBasis(previous.basis, basis)) continue;
       const sameSource = !!previous && sameBasis(previous.basis, basis);
-      this.rows.set(entry.id, { entryId: entry.id, basis, method, epoch: token(), failure: token(),
+      const sameArtifacts = !!previous && previous.basis.currentArtifactId === basis.currentArtifactId
+        && previous.basis.originalArtifactId === basis.originalArtifactId;
+      this.rows.set(entry.id, { entryId: entry.id, basis, method, epoch: token(),
+        failure: sameArtifacts ? previous.failure : token(), physicalBlock: sameArtifacts ? previous.physicalBlock : null,
         paused: sameSource ? previous.paused : false, coverage: null, local: new Map(),
-        fallback: basis.source ? "pending" : "unavailable", reason: basis.reason });
+      });
       this.changed(true);
     }
     for (const id of this.rows.keys()) if (!currentIds.has(id)) { this.rows.delete(id); this.changed(true); }
@@ -173,10 +176,10 @@ export class ProjectPropertyMatrix {
   reconcile = () => { this.refresh(); this.flush(); };
 
   private facts(row: Row): GuardedEntryFacts {
+    if (row.physicalBlock) return Object.freeze({ state: "unavailable", reason: row.physicalBlock });
     if (!row.basis.source) return Object.freeze({ state: "unavailable", reason: row.basis.reason! });
-    if (!row.coverage) return row.paused || row.fallback === "unavailable"
-      ? Object.freeze({ state: "unavailable", reason: row.paused ? stoppedReason : row.reason ?? "Properties unavailable." })
-      : Object.freeze({ state: "pending", reason: row.reason ?? "Properties pending." });
+    if (!row.coverage) return row.paused ? Object.freeze({ state: "unavailable", reason: stoppedReason })
+      : Object.freeze({ state: "unverified", cells: new Map(row.local) });
     const cells = new Map<string, FilterCell>([...row.local].map(([id, cell]) => [id,
       row.paused && cell.state === "pending" ? Object.freeze({ state: "unavailable", reason: stoppedReason }) : cell]));
     for (const value of row.coverage.values) cells.set(value.descriptor_id, value.status === "ready"
@@ -184,7 +187,7 @@ export class ProjectPropertyMatrix {
       : Object.freeze({ state: "unavailable", reason: value.reason! }));
     return Object.freeze({ state: "current", cells, modelStatus: row.coverage.cohort.model_status,
       containsFormallyChargedAtoms: row.coverage.cohort.contains_formally_charged_atoms,
-      missing: row.paused ? "unavailable" : row.fallback, reason: row.paused ? stoppedReason : row.reason });
+      missing: row.paused ? "unavailable" : "pending", reason: row.paused ? stoppedReason : null });
   }
   getSnapshot = (): MatrixSnapshot => {
     const context = this.refresh();
@@ -242,10 +245,10 @@ export class ProjectPropertyMatrix {
   invalidateSource = (failure: InventoryVerificationFailure) => {
     this.refresh();
     for (const row of this.rows.values()) {
-      if (!row.basis.source || !sameVerifiedArtifactSource(propertySourceIdentity({ projectId: this.projectId!,
-        source: row.basis.source, originalArtifactId: row.basis.originalArtifactId }), failure.source)) continue;
+      if (!sameVerifiedArtifactSource({ projectId: this.projectId!, entryId: row.entryId,
+        currentArtifactId: row.basis.currentArtifactId, originalArtifactId: row.basis.originalArtifactId }, failure.source)) continue;
       row.failure = failure.token; row.coverage = null; row.local.clear();
-      row.fallback = "unavailable"; row.reason = failure.reason;
+      row.physicalBlock = failure.reason;
       this.changed(true);
     }
     this.flush();
@@ -284,27 +287,24 @@ export class ProjectPropertyMatrix {
       }
       if (capture.kind === "consumer") {
         // A consumer can report readiness but cannot create cells or recover failures.
-        row.reason = "Verifying current properties…";
         this.changed(); accepted.push(captured.entryId); return;
       }
       if (current.report && (current.status === "ready" || current.status === "pending")) {
         const merged = mergeCompactPropertyCoverage(row.coverage, current.report, captured.basis.registry);
         if (!merged.ok) { malformed.push(captured.entryId); this.failRow(row, captured, "Property coverage could not be qualified."); return; }
         if (!merged.reusedCohort) row.local.clear();
-        row.coverage = merged.coverage;
+        row.coverage = merged.coverage; row.physicalBlock = null;
         const covered = new Set(row.coverage.values.map(value => value.descriptor_id));
         for (const id of covered) row.local.delete(id);
         for (const id of captured.basis.descriptorIds) if (!covered.has(id)) {
           row.local.set(id, { state: "pending", reason: "Properties pending." });
         }
-        row.fallback = "pending"; row.reason = current.status === "pending" ? "Properties pending." : null;
       } else if (current.status === "pending") {
         this.failRow(row, captured, "Properties pending.", "pending");
       } else {
         row.coverage = removeCompactPropertyCells(row.coverage, captured.basis.descriptorIds);
         for (const id of captured.basis.descriptorIds) row.local.set(id, { state: "unavailable",
           reason: current.reason ?? "Required properties unavailable." });
-        row.fallback = "unavailable"; row.reason = current.reason ?? "Required properties unavailable.";
       }
       accepted.push(captured.entryId); this.changed();
     });
@@ -315,7 +315,7 @@ export class ProjectPropertyMatrix {
   private failRow(row: Row, captured: CapturedRow, reason: string, state: "pending" | "unavailable" = "unavailable") {
     const covered = new Set(row.coverage?.values.map(value => value.descriptor_id));
     for (const id of captured.basis.descriptorIds) if (!covered.has(id)) row.local.set(id, { state, reason });
-    row.fallback = state; row.reason = reason; this.changed();
+    this.changed();
   }
   private failRows(authority: Authority, reason: string) {
     for (const captured of authority.rows) {
@@ -337,8 +337,7 @@ export class ProjectPropertyMatrix {
   retry = () => {
     this.refresh(); this.work = token();
     for (const row of this.rows.values()) {
-      row.paused = false; row.local.clear(); row.fallback = row.basis.source ? "pending" : "unavailable";
-      row.reason = row.basis.reason;
+      row.paused = false; row.local.clear();
     }
     this.changed(true); this.flush();
   };

@@ -50,6 +50,7 @@ export interface CriteriaTransition {
 
 export type FilterCell = { readonly state: "ready"; readonly value: number }
   | { readonly state: "pending" | "unavailable"; readonly reason: string };
+export type UnreadyFilterCell = Exclude<FilterCell, { state: "ready" }>;
 /** Already qualified and current under the matrix owner's visit/row/READ fences.
  * These compact inputs are not raw reports or a replacement source validator.
  */
@@ -60,6 +61,10 @@ export type GuardedEntryFacts = {
   readonly cells: ReadonlyMap<string, FilterCell>;
   readonly missing: "pending" | "unavailable";
   readonly reason: string | null;
+} | {
+  /** Descriptor-local acquisition outcomes without qualified scientific headers. */
+  readonly state: "unverified";
+  readonly cells: ReadonlyMap<string, UnreadyFilterCell>;
 } | { readonly state: "pending"; readonly reason: string }
   | { readonly state: "unavailable"; readonly reason: string };
 export type FilterEntryMetadata = Pick<Entry, "id" | "name" | "structure_type" | "atom_count" | "modified_at">;

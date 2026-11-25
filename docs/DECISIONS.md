@@ -10238,3 +10238,37 @@ Separate opaque visit mutation from notification so getSnapshot cannot flush
 listeners during rendering. Three independent subscriber controls fail before
 correction and pass afterward. Transport and actual workspace/cache subscriptions
 remain required before claiming an integrated workflow.
+
+
+D-200 descriptor-local uncertainty: a MW-only request failure cannot make a newly
+required TPSA unavailable. Retain per-descriptor local pending/unavailable outcomes
+without inventing model/charge headers in an unverified projection variant. New
+missing descriptors default Pending; existing independently qualified values and
+headers remain valid. Without a cohort, domain carriers are alternative opportunities
+to obtain a header: remain Pending while any carrier is unresolved, and become
+Unavailable only when the nonempty carrier set is entirely terminal. Qualified
+header facts remain independent of carrier numeric availability. Eleven independent
+controls fail before correction and pass afterward.
+
+Keep canonical physical failure as a distinct source-wide latch. Preserve its token
+and reason across method/designation/membership changes for the same project/entry/
+current/original artifact tuple. Hints, consumer results, pending-without-report,
+generic failures and malformed rows cannot clear it. Only a matching post-failure
+READ with a qualified report recovers it. Source epochs still reject older captures.
+
+D-200 bulk lease recovery: keep one serialized mutation lane independent of READs,
+coalesce latest desired work, renew stable membership at its same sequence and
+reserve DELETE above every issued PUT. A lost PUT can extend expiry; a later
+same-sequence ACK cannot fence its late arrival. Restore expiry proof only after
+a higher-sequence ACK, or close with the exact higher DELETE acknowledgement.
+
+The existing nonidempotent allocation API cannot prove expiry of a permanently
+lost allocation ID. Quarantine automatic allocation for that adapter instance;
+retain READ-only reuse and offer explicit session/reload recovery. A60second client
+delay is not proof. Allocation alone creates empty demand and cannot enqueue
+chemistry, but may consume a server record until its own expiry. No broader API
+or job-platform extension is introduced. Exact typed404/project_not_found is
+different: existing project checks and cascading consumer deletion prove absence.
+It permits allocation noncommit or terminal known-consumer retirement. Generic404
+and ambiguous transport responses retain uncertainty. Independent deletion controls
+fail before this bounded exception and pass afterward.

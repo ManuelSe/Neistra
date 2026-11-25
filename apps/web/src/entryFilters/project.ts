@@ -15,6 +15,13 @@ function domainResult(facts: GuardedEntryFacts, criteria: FilterCriteria): { pen
   const domain = criteria.domain;
   if (!domain) return { pending: false, unavailable: null };
   if (facts.state === "pending") return { pending: true, unavailable: null };
+  if (facts.state === "unverified") {
+    // Any unresolved carrier may still deliver the independently qualified header.
+    // Carrier numeric outcomes are not additional source-domain predicates.
+    const outcomes = domain.descriptorIds.map(id => facts.cells.get(id));
+    if (!outcomes.length || outcomes.some(cell => cell?.state !== "unavailable")) return { pending: true, unavailable: null };
+    return { pending: false, unavailable: { code: "source_domain", detail: outcomes[0]!.reason } };
+  }
   let reason: string | null;
   if (facts.state === "unavailable") reason = facts.reason;
   else if (domain.condition === "qualified_representation") {
@@ -38,8 +45,8 @@ export function projectFilterEntries(input: readonly FilterProjectionEntry[], cr
     if (!matchesEntryName(entry.name, terms)) numeric.push({ code: "name", detail: "Name does not match." });
     if (criteria.type !== "all" && entry.structure_type !== criteria.type) numeric.push({ code: "type", detail: "Type does not match." });
     for (const range of ranges) {
-      const cell = facts.state === "current" ? facts.cells.get(range.descriptorId) : undefined;
-      if (cell?.state === "ready" && Number.isFinite(cell.value)) {
+      const cell = facts.state === "current" || facts.state === "unverified" ? facts.cells.get(range.descriptorId) : undefined;
+      if (facts.state === "current" && cell?.state === "ready" && Number.isFinite(cell.value)) {
         if ((range.minimum && !compareNumber(cell.value, range.minimum.inclusive ? "ge" : "gt", range.minimum.value))
           || (range.maximum && !compareNumber(cell.value, range.maximum.inclusive ? "le" : "lt", range.maximum.value))) {
           numeric.push({ code: "numeric", descriptorId: range.descriptorId, detail: "Outside the applied range." });
@@ -48,7 +55,8 @@ export function projectFilterEntries(input: readonly FilterProjectionEntry[], cr
         const terminal = cell?.state === "unavailable" || cell?.state === "ready" || facts.state === "unavailable"
           || (facts.state === "current" && !cell && facts.missing === "unavailable");
         const detail = cell && cell.state !== "ready" ? cell.reason : facts.state === "current"
-          ? facts.reason ?? (terminal ? "Required value unavailable." : "Required value pending.") : facts.reason;
+          ? facts.reason ?? (terminal ? "Required value unavailable." : "Required value pending.")
+            : facts.state === "unverified" ? terminal ? "Required value unavailable." : "Required value pending." : facts.reason;
         (terminal ? unavailable : pending).push({ code: "required_value", descriptorId: range.descriptorId, detail });
       }
     }
