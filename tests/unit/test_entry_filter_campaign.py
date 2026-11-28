@@ -822,3 +822,211 @@ def test_observed_wrapper_mismatch_retains_session_but_uses_original_launch_uid(
     assert len(seen) == 1 and seen[0].uid == uid and seen[0].start_ticks == floor
     assert result["known_campaign_processes"][0]["session"] == 500
     assert result["process"]["uid"] == observed.uid
+
+
+def integrated_specification(
+    file: str = "entry-filters.spec.ts", project: str = "chromium"
+) -> dict[str, Any]:
+    return {
+        **specification(),
+        "suite": "integrated-entry-filters-e2e-v1",
+        "file": file,
+        "project": project,
+        "title_path": ["real filter workflow (light)"],
+    }
+
+
+def test_legacy_campaign_argv_is_unchanged_by_absent_suite() -> None:
+    item = specification()
+    assert campaign.campaign_command(item) == [
+        "corepack",
+        "pnpm",
+        "exec",
+        "playwright",
+        "test",
+        "--config",
+        "tests/qualification/entry-filters/playwright.config.ts",
+        "tests/qualification/entry-filters/acquisition.spec.ts",
+        "--project",
+        "chromium",
+        "--grep",
+        campaign.exact_grep(item["title_path"]),
+        "--workers",
+        "1",
+        "--retries",
+        "0",
+        "--repeat-each",
+        "1",
+        "--forbid-only",
+        "--reporter",
+        "json",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("file", "project"),
+    [
+        ("entry-filters.spec.ts", "chromium"),
+        ("entry-filters.spec.ts", "mobile-chromium"),
+        ("entry-filters-zoom.spec.ts", "chromium"),
+    ],
+)
+def test_integrated_suite_has_only_its_fixed_config_and_allowlisted_workflow(
+    file: str, project: str
+) -> None:
+    item = integrated_specification(file, project)
+    configured = recipe()
+    configured["campaigns"] = [item]
+    assert campaign.validate_campaigns(configured) == [item]
+    argv = campaign.campaign_command(item)
+    assert argv == [
+        "corepack",
+        "pnpm",
+        "exec",
+        "playwright",
+        "test",
+        "--config",
+        "tests/qualification/entry-filters/integrated.playwright.config.ts",
+        f"tests/e2e/{file}",
+        "--project",
+        project,
+        "--grep",
+        campaign.exact_grep(item["title_path"]),
+        "--workers",
+        "1",
+        "--retries",
+        "0",
+        "--repeat-each",
+        "1",
+        "--forbid-only",
+        "--reporter",
+        "json",
+    ]
+
+
+@pytest.mark.parametrize("value", [None, False, True, 1, [], {}, "", "other", "../e2e"])
+def test_integrated_suite_rejects_unknown_null_and_nonstring_suite(value: Any) -> None:
+    configured = recipe()
+    configured["campaigns"] = [{**integrated_specification(), "suite": value}]
+    with pytest.raises(campaign.Refusal):
+        campaign.validate_campaigns(configured)
+
+
+@pytest.mark.parametrize(
+    "file",
+    [
+        "acquisition.spec.ts",
+        "../e2e/entry-filters.spec.ts",
+        "tests/e2e/entry-filters.spec.ts",
+        "/tmp/entry-filters.spec.ts",
+        "entry-filters.spec.ts/../entry-filters.spec.ts",
+        "entry-filters.spec.ts\0",
+        None,
+        True,
+        7,
+        [],
+        {},
+    ],
+)
+def test_integrated_suite_rejects_file_overlay_and_wrong_type(file: Any) -> None:
+    configured = recipe()
+    configured["campaigns"] = [{**integrated_specification(), "file": file}]
+    with pytest.raises(campaign.Refusal):
+        campaign.validate_campaigns(configured)
+
+
+@pytest.mark.parametrize("field", ["config", "config_path", "path", "env", "environment", "files"])
+@pytest.mark.parametrize("location", ["campaign", "recipe"])
+def test_integrated_suite_rejects_extra_configuration_and_environment_overlays(
+    field: str, location: str
+) -> None:
+    configured = recipe()
+    configured["campaigns"] = [integrated_specification()]
+    target = configured["campaigns"][0] if location == "campaign" else configured
+    target[field] = {"DATABASE_URL": "must-not-forward"}
+    with pytest.raises(campaign.Refusal):
+        campaign.validate_campaigns(configured)
+
+
+@pytest.mark.parametrize("project", ["mobile-chromium", "webkit", None, [], {}])
+def test_actual_zoom_refuses_an_unqualified_runner(project: Any) -> None:
+    configured = recipe()
+    configured["campaigns"] = [
+        {**integrated_specification("entry-filters-zoom.spec.ts"), "project": project}
+    ]
+    with pytest.raises(campaign.Refusal):
+        campaign.validate_campaigns(configured)
+
+
+def integrated_report(output: Path, *, executed: bool) -> dict[str, Any]:
+    value = report(output, executed=executed)
+    item = integrated_specification()
+    value["suites"][0]["file"] = item["file"]
+    value["suites"][0]["title"] = item["file"]
+    spec = value["suites"][0]["specs"][0]
+    spec["file"] = item["file"]
+    spec["title"] = item["title_path"][0]
+    return value
+
+
+def test_integrated_discovery_and_execution_keep_exact_report_identity(tmp_path: Path) -> None:
+    item = integrated_specification()
+    listed = campaign.report_identity(
+        integrated_report(tmp_path, executed=False), item, tmp_path, executed=False
+    )
+    executed = campaign.report_identity(
+        integrated_report(tmp_path, executed=True), item, tmp_path, executed=True
+    )
+    assert listed == executed
+    assert listed == {
+        "file": item["file"],
+        "title_path": item["title_path"],
+        "project": item["project"],
+        "id": "stable-case-identity",
+        "tags": [],
+    }
+    with pytest.raises(campaign.Refusal, match="Selected test identity differs"):
+        campaign.report_identity(report(tmp_path, executed=True), item, tmp_path, executed=True)
+
+
+@pytest.mark.parametrize("changed_identity", [False, True])
+def test_integrated_run_refuses_discovery_execution_id_change_without_native_launch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changed_identity: bool
+) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(campaign, "inspect_closure", lambda *_: {"positive_closed": True})
+    # Metadata-only mock: neither this test nor the helper connects to or copies a database.
+    monkeypatch.setattr(campaign, "retain_raw", lambda *_: {"files": [{"fixture": "no-SQL"}]})
+
+    def launch(
+        argv: list[str],
+        _root: Path,
+        environment: dict[str, str],
+        directory: Path,
+        _timeout: int,
+        _children: list[campaign.ProcessIdentity],
+    ) -> dict[str, Any]:
+        calls.append(argv)
+        executed = "--list" not in argv
+        value = integrated_report(directory / "output", executed=executed)
+        if executed and changed_identity:
+            value["suites"][0]["specs"][0]["id"] = "substituted-native-identity"
+        Path(environment["PLAYWRIGHT_JSON_OUTPUT_FILE"]).write_text(json.dumps(value))
+        return {"exit_code": 0, "error": None}
+
+    monkeypatch.setattr(campaign, "launch", launch)
+    result = campaign.run_campaign(
+        tmp_path, tmp_path, integrated_specification(), recipe()["ports"], [], None
+    )
+    assert len(calls) == 2
+    assert all(
+        argv[: len(campaign.campaign_command(integrated_specification()))]
+        == campaign.campaign_command(integrated_specification())
+        for argv in calls
+    )
+    assert ("--list" in calls[0]) and ("--list" not in calls[1])
+    assert result["pass"] is not changed_identity
+    if changed_identity:
+        assert "Execution identity differs from discovery" in result["error"]
+    else:
+        assert result["identity"]["id"] == "stable-case-identity"

@@ -97,6 +97,7 @@ export default defineConfig({
     },
     {
       name: "mobile-chromium",
+      testIgnore: "**/entry-filters-zoom.spec.ts",
       use: { ...devices["Pixel 7"] },
     },
   ],

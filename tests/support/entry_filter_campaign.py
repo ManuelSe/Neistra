@@ -641,6 +641,72 @@ def validate_browser_baseline(value: Any) -> None:
     require(len(json.dumps(value).encode()) <= 8192, "Baseline metadata is oversized")
 
 
+def campaign_location(campaign: Json) -> tuple[Path, Path]:
+    """Resolve a closed suite choice without caller-controlled configs or paths."""
+    if "suite" not in campaign:
+        return CONFIG, FAMILY / campaign["file"]
+    require(
+        isinstance(campaign["suite"], str)
+        and campaign["suite"] == "integrated-entry-filters-e2e-v1",
+        "Unknown integrated filter suite",
+    )
+    allowed = {
+        "id",
+        "file",
+        "title_path",
+        "project",
+        "experimental_policy",
+        "cache_profile",
+        "timeout_seconds",
+        "worker_trace",
+        "browser_baseline",
+        "suite",
+    }
+    require(set(campaign) <= allowed, "Integrated suite refuses extra configuration fields")
+    require(
+        isinstance(campaign["file"], str)
+        and campaign["file"] in {"entry-filters.spec.ts", "entry-filters-zoom.spec.ts"},
+        "Integrated suite requires an allowed filter workflow file",
+    )
+    require(
+        isinstance(campaign["project"], str)
+        and campaign["project"] in {"chromium", "mobile-chromium"},
+        "Unknown integrated browser project",
+    )
+    require(
+        campaign["file"] != "entry-filters-zoom.spec.ts" or campaign["project"] == "chromium",
+        "Actual browser zoom requires the desktop runner",
+    )
+    return FAMILY / "integrated.playwright.config.ts", Path("tests/e2e") / campaign["file"]
+
+
+def campaign_command(campaign: Json) -> list[str]:
+    config, file = campaign_location(campaign)
+    return [
+        "corepack",
+        "pnpm",
+        "exec",
+        "playwright",
+        "test",
+        "--config",
+        str(config),
+        str(file),
+        "--project",
+        campaign["project"],
+        "--grep",
+        exact_grep(campaign["title_path"]),
+        "--workers",
+        "1",
+        "--retries",
+        "0",
+        "--repeat-each",
+        "1",
+        "--forbid-only",
+        "--reporter",
+        "json",
+    ]
+
+
 def validate_campaigns(recipe: Json) -> list[Json]:
     require(recipe.get("schema") == "entry-filter-fresh-campaigns-v1", "Unknown recipe schema")
     ports = recipe["ports"]
@@ -653,8 +719,15 @@ def validate_campaigns(recipe: Json) -> list[Json]:
     campaigns = recipe["campaigns"]
     if not isinstance(campaigns, list) or not campaigns:
         raise Refusal("No explicit campaigns")
+    if any("suite" in campaign for campaign in campaigns):
+        require(
+            set(recipe)
+            <= {"schema", "ports", "campaigns", "output_root", "unrelated_process_proof"},
+            "Integrated suite refuses recipe configuration overlays",
+        )
     ids: set[str] = set()
     for campaign in campaigns:
+        campaign_location(campaign)
         identifier = campaign["id"]
         require(
             isinstance(identifier, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]*", identifier),
@@ -922,29 +995,7 @@ def run_campaign(
             }
         }
         save(directory / "controlled-environment.json", controlled)
-        base = [
-            "corepack",
-            "pnpm",
-            "exec",
-            "playwright",
-            "test",
-            "--config",
-            str(CONFIG),
-            str(FAMILY / campaign["file"]),
-            "--project",
-            campaign["project"],
-            "--grep",
-            exact_grep(campaign["title_path"]),
-            "--workers",
-            "1",
-            "--retries",
-            "0",
-            "--repeat-each",
-            "1",
-            "--forbid-only",
-            "--reporter",
-            "json",
-        ]
+        base = campaign_command(campaign)
         discovered: Json | None = None
         for phase, extra in (("inventory", ["--list"]), ("native", [])):
             phase_root = directory / phase

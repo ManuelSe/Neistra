@@ -11235,3 +11235,37 @@ Ordered prefix admission must admit a legal16,384-atom first source, preserve in
 D-203 measured browser rendering, 2026-11-28: both legacy and first integrated App100/1000 desktop/mobile native baselines complete. Legacy measurements establish all1000 entry rows mounted and roughly41000 browser nodes with substantial input latency; attribution to React work remains a hypothesis. Independent workflow and architecture design assessments recommend a bounded row memoization and group-indexing experiment first. Preserve every matching mounted row and all19 native baseline operations/order assertions. Avoid a new navigation/windowing contract at this checkpoint.
 
 Measure the real App/browser callback integration with identical React Profiler instrumentation and1000-row fixtures before/after. Keep commit-work duration distinct from painted latency. Default shallow row memoization must compare every authority/callback prop; no comparator omissions or latest-action refs. Stabilize callbacks against their actual captured project/command/selection dependencies. Share a canonical group scope basis with per-row selection/hidden-count scalars rather than the matching-set identity; preserve complete canonical targets and cloned captured selection. Group indexing preserves group order, empty groups, sorted rows and Ungrouped. Existing drag, selection epoch/artifact, stale callback and focus recovery controls remain required. No speedup, bounded DOM, peak-memory or feature-completion claim follows from a mechanism experiment.
+
+
+D-204 resource qualification source contracts, 2026-11-28: preserve raw evidence
+bytes while comparing the exact pending natural-eviction wire row against the
+production-qualified current snapshot. Only an explicitly null source_failure field
+may be omitted at that phase; source, binding, remaining fields/types, status and
+order stay exact. JSON numeric0/0.0 equivalence grants no boolean/nonfinite coercion.
+
+Ordinary worker ownership uses canonical effective descriptor coverage: raw requested
+IDs union enabled installation categories. One qualified demand authority serves
+public publication and private capture joins. For the controlled source-byte cases,
+an exact-schema empty preferences table on an additional analysis copy, pinned
+production defaults and absence of a preference-delete mutation support explicitly
+labelled historical continuity inference; this is not an observed settings snapshot.
+Any persisted override, including restored defaults, refuses that inference. An
+explicit full-registry request is a separate settings-independent route. Never derive
+coverage from the trace or replace missing-descriptor capture subsets with all IDs.
+Historical owner-row absence can be legitimate pruning: require actual issued/accepted
+ownership, an exact higher-sequence successful DELETE ACK above every PUT and no
+later reactivation, alongside qualified final absence. Do not invent a retained SQL
+release flag. These decisions correct qualification predicates only; production,
+scientific values, limits, original evidence and historical failed statuses stay intact.
+
+D-205 atom admission and scientific availability, 2026-11-28: the16384-atom source/API
+limit and1024-atom descriptor-kernel limit serve different contracts. Native admission
+qualification must exercise the real App and ordered wave advancement using actual
+resolved committed sources. A large source can legitimately finish with an API-ready
+report whose model and numeric outcomes are unavailable under property_atom_limit;
+source atom counts never grant numeric matrix cells. Distinct small graphs preserve
+a meaningful later wave. Use explicit connected V3000 source graphs, label supplied
+coordinates synthetic/unoptimized, verify original/normalized bytes and measure import
+cost separately under existing deadlines. The kernel's early size refusal does not
+prove import avoids canonicalization. A null current-entry READ report establishes
+binding absence, not globally cold semantic content or a chemistry-job requirement.

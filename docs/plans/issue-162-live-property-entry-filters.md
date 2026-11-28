@@ -1995,3 +1995,79 @@ The first integrated App source9df51c2c completes four exact100/1000 desktop/mob
 C3 actual mechanism correction: a real App1000-row React probe retains all ordered DOM rows but observes1000 row launcher presentations on each matching-all name prefix, with466–636ms React update work in the initial fixture. The candidate stabilizes captured command/action/selection/load callbacks, uses default shallow row memoization with handlers inside the row, freezes the canonical group scope basis, supplies per-row hidden scalars and indexes groups once. No callback comparison is omitted and no latest-action ref retargets a captured event. The probe now observes zero repeated row presentations while retaining the same1000 rows and order; these are JSDOM/React mechanism observations, not native paint or controlled-host speedup.
 
 Four new row-authority controls preserve replacement/retained callbacks, exact legacy-equivalent scopes and deep clones through source/revision/project changes, current states/inspection and actual drag consume/cancel behavior. All2933 frontend tests across175 files, full lint, typecheck and production build pass on unchanged selected candidate bodies. Initial fixture failure (mocked project list incorrectly empty), meaningful old-render RED and a test-only unsupported lookup option type correction remain recorded. Repeat the unchanged19 native baseline operations on both100/1000 cohorts/runners, then complete broader native filtering/fairness and final same-candidate all-seven/release gates before readiness.
+
+
+### C2 resource joins and comparable rendering readbacks — 2026-11-28
+
+The original scientific checkout remains785aa8e2 with1396 sources/seven guidance
+files frozen. App9df51c2c adds the integrated owner; rendering4cdb9639 adds captured
+callback/canonical row-scope stability and default shallow row memoization.
+All2933 frontend tests/175 files, full lint/types/build pass on the rendering bodies.
+The complete8file rendering diff receives bounded architecture PASS.
+
+The unchanged19-operation browser comparison completes on100/1000 entries and both
+runners before and after rendering. Independent custody verifies all four post-render
+passes,4589 files/181460208B,1404 exact sources/seven guidance entries,12 original/raw
+pairs and all eight child sessions absent. Post-render SDK46412 exits0 with exact
+intended/actual terminal arguments. All three audited native roots remain closed.
+Earlier pre-render10000/2000 display-budget discrepancy remains strict-terminal
+NOT_PASS; its bounded descriptive/custody treatment is not a generic exception.
+
+Independent performance readback verifies zero predicate API traffic and unchanged
+canonical state/geometry/order across all12 comparisons. Common-name final-event
+feedback for1000 entries is994.4→59.0ms desktop and888.7→40.4ms emulated mobile.
+Residual maxima2692.3/2109.9ms and16/19 target misses remain explicit. Full DOM is
+retained; no strict-host, statistical speedup or bounded-DOM claim is made.
+All12 ordinary traces contain zero productive/materialized jobs; primary counts on
+12 extra disjoint copies are zero. Reviewers do not claim to reproduce those SQL counts.
+
+Private verifier preparation5 corrects two source-contract assumptions without
+changing production: the pending wire row includes explicit null source_failure
+while its qualified current snapshot omits it, and effective descriptor coverage
+includes installed enabled categories beyond the raw requested IDs. Exact field,
+source/owner/generation/turn, missing-capture subset, scientific, retirement and
+custody guards remain.265 disposable controls, Ruff3/strictmypy3 and actual migration
+schema positive pass; architecture/scientific implementation/performance each PASS
+the same final three code bodies. Earlier failed consumers/results remain retained.
+
+Fresh primary custody rechecks33 raw pairs/66 distinct inodes and22 historical
+sessions before eight new caller-bound authorities and primary GO. Actual SDK74355
+exits0: both capacity pressure, both foreign1000 and four byte joins pass only on
+new additional copies. Original/audited retained inputs remain unchanged; none is
+SQLite-connected. Resource3's whole outer2/incomplete/failed status remains literal.
+Pressure retains both genuine failed/recovery tails,2049 historical inputs/2048 final
+cache records and1848 still-requested foreign entries. Actual11 retained-released
+plus one absent owner is public higher-sequence ACK evidence with qualified final
+absence, not an invented SQL release flag. Independent semantic result readback
+passes:6110 sources/6112 publications/6108 current sealed reports and1004 retained
+captures across136 private jobs are independently joined to actual public bodies
+and ordinary traces. This is not whole44/App/feature qualification.
+
+Twenty real-App functional instances plus two actual desktop browser-zoom instances
+are now authored and applied locally. A closed coordinator suite selects only these
+two files through a fixed inherited non-reusing configuration, preserving the old
+family argv, exact discovery/execution identity and all process/raw/prospective
+safeguards.107 pure controls, helper typing/Ruff,24 strict native/test/config TS inputs
+and scoped typed lint pass; native execution and bounded implementation review remain.
+A pre-READ null report proves an absent current-entry binding, not globally cold
+semantic content or a required chemistry job. No cache clearing or skip substitutes
+for Stop/independent owner/one-Retry/exact retirement controls.
+
+A scientific design assessment accepts a real-App ordered admission case with three
+distinct small sources and connected8193/16384-atom V3000 inputs. The source/API bound
+is16384; the kernel's existing1024-atom limit intentionally returns unavailable/null
+scientific outcomes for the larger fixtures. Require actual source membership,
+three stable8199/16384/3-atom waves, terminal progress, exact retirement and preserved
+original/canonical state. Import cost and artifact-byte budgets still need actual
+qualification. This design and the prepared four fairness cases are not native passes
+or approval of the32/16384 production candidate. Final all-seven/full gates/release
+and the subsequent #163/parent endpoint remain open.
+
+
+The new actual-browser-zoom file is selected only by the desktop project in both
+the owned integrated configuration and the ordinary root suite. Its exclusion from
+the emulated mobile project introduces no authored skip or change to an existing
+test identity. Strict native typing passes after that routing correction. Actual
+`--list` calls for both configurations discover exactly20 functional identities
+(ten per runner) and two desktop zoom identities, with no execution or created store.
+This is discovery evidence only; all22 workflow executions remain pending.
