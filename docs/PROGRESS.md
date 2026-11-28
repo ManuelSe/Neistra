@@ -21,9 +21,24 @@ The Stop smoke now uses the existing D-200 strict complete-row oracle, preservin
 every field except the documented missing-work fallback change. Full Undo and
 Retry equality and actual before/after readouts remain.178 focused controls and
 all six native acquisition cases across both runners pass; independent architecture
-and UX correction assessments pass. A fresh43-command candidate3 gate, final
-all-seven review, exact-merged qualification and verified publication/closeout
-remain required.
+and UX correction assessments pass. Candidate3 also passes its first15 steps,
+then fails the short-pane case after55 native passes, one observed skip and703
+unrun cases. The pane never settles: a covered active owner in the preceding
+project repeatedly receives nonproductive verification turns while the new
+project's accepted bulk demand waits. All failed outputs, source bodies and fresh
+raw run files are retained with verified process/port closure.
+
+Architecture and scientific implementation consultations support counting each
+nonempty materialization opportunity, including verified no-change turns, toward
+the existing active/bulk rotation. Productive-work accounting and source
+verification remain separate. The correction passes11 real/isolated regression
+checks and199 related backend controls, full Ruff and typing across280 files.
+All20 shared-backend browser cases pass across both themes/runners with zero
+skips, failures, flakes or retries. Independent architecture, scientific
+implementation and performance correction assessments pass. Candidate3 remains
+failed. A fresh complete gate, affected large-project native
+qualification, final all-seven review, exact-merged qualification and verified
+publication/closeout remain required.
 
 #163 has an authorized C0 plan and no application implementation. Its integration
 must use the actual delivered #162 prerequisite. The user's original checkout,
@@ -109,7 +124,7 @@ atoms; their atom cap was inactive. Separate real8193/16384-source cases verify
 ordered admission and truthful unavailability above the1024-atom chemistry limit.
 These facts do not qualify arbitrary large-source mixtures or simultaneous peaks.
 
-Current ungated fairness feedback is98.4/71.4ms and automatic network READY is
+Historical ungated fairness feedback is98.4/71.4ms and automatic network READY is
 3891.9/2960.9ms for desktop/emulated mobile. Portable target misses elsewhere remain
 retained. Full1000-row DOM remains mounted; name-event feedback59.0/40.4ms coexists
 with residual operation maxima2692.3/2109.9ms and16 of19 operations above100ms.
@@ -122,14 +137,18 @@ retirement and product-spec supersession belong to #163.
 
 ## Blockers
 
-No external blocker. Both complete candidate attempts remain failed. Their known
-qualification defects have focused passing corrections. Complete candidate3 and
-exact merged release gates remain unfulfilled under the same active program Goal.
+No external blocker. All three complete candidate attempts remain failed. The
+first two qualification defects and candidate3's backend scheduling defect have
+focused passing corrections. Current-worker large-project fairness/private joins,
+complete candidate and exact merged
+release gates remain unfulfilled under the same active program Goal.
 
 ## Next action
 
-Commit the fresh43-command candidate3 recipe with the passing strict-oracle
-correction and retained failure evidence, then run all43 responsibilities. Preserve
+Commit the passing cross-project correction and fresh43-command candidate4
+recipe. Renew four large-project fairness cases and their current-source custody
+and private joins, then run all43
+responsibilities. Preserve
 intentional negative-input evidence with explicit validation scope. Obtain all-seven
 assessments on the final candidate and complete normal PR/review/merge, exact merged
 qualification and verified release/closeout. Then integrate #163 with its full

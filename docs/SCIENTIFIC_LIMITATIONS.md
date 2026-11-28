@@ -1019,6 +1019,12 @@ separate scientific/resource/provenance assessments establish bounded reuse.
 This is not44 newly executed cases at the final release version. The additional
 24-case workflow/theme/runner/boundary/zoom campaign has its own source identity.
 
+The D-216 correction changes active/bulk opportunity accounting. Earlier fairness
+order, timing and retained-resource observations keep their original worker
+identity; they do not qualify the corrected scheduler. The correction passes210
+backend controls and20 shared-backend browser cases. Renewed large-project
+fairness/custody/private joins and complete release gates remain pending.
+
 The32-entry/16384-atom/250ms default is supported within recorded portable
 workloads. Earlier8192-atom cohorts have at most44 atoms per source, so even a
 conservative32-source wave fits below8192; the atom cap cannot change their chosen
@@ -1043,7 +1049,7 @@ All successful transport, scientific, sealed/source, ownership, resource and
 original-deadline joins still apply. Original/audited stores are never SQL inputs;
 actual private analysis used newly authorized disjoint copies that are now closed.
 
-Current ungated desktop/emulated-mobile feedback is98.4/71.4ms and automatic
+Historical ungated desktop/emulated-mobile feedback is98.4/71.4ms and automatic
 network READY3891.9/2960.9ms. Earlier acquisition probes retain substantial cold,
 warm and bulk target misses; those timings are diagnostic harness observations,
 not current App-throughput predictions. Post-render1000-entry name-event feedback

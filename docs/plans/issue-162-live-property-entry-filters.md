@@ -3192,3 +3192,77 @@ published body. Preserve its public URL/asset identity and scoped result separat
 Local preparation is not publication proof. The diagnostic outcome is complete
 byte/outer-CRC/manifest integrity with one intentional malformed rejection fixture;
 it is never described as every nested format being valid.
+
+### 2026-11-28 — candidate3 shared-backend progress failure
+
+Candidate `b983f923` passes the first15 complete-gate steps, including4737 Python
+and3129 frontend tests across178 files, then fails native case57 before the
+short-pane clipping checks. Actual browser results are55 passes, one observed
+skip, one failure and703 unrun cases; the remaining27 release steps did not run.
+The ordinary Stop correction passes in this run. The native failure remains a
+failure, including its maximum-failures stop and complete raw diagnostics.
+
+Independent source and timeline investigations identify accepted bulk demand in
+a new project waiting through273 nonproductive materialization turns for the
+preceding project's live, already-covered active owner. The source-proof checks
+succeed, but the productive-only active/bulk counter stays at3. The prior isolated
+short-pane case had a fresh backend and did not cover this interaction. No evidence
+supports changing its timeout, warming its data or changing preferences.
+
+D-216 records the consulted correction: count nonempty materialization opportunities
+without fabricating productive work or suppressing active physical verification.
+The root owns the worker change; scientific implementation owns fresh deterministic
+two-project regressions. RED/GREEN, physical-fault/ordinary/resource controls,
+affected specialist review and renewed scheduler-bound native evidence are pending.
+No source edit or rerun preceded the complete failed-attempt retention.
+
+The immutable external `candidate3-failed-gate.zip` is110391280 bytes, SHA256
+`b3205f6acdc11bcf965cb8c624a47cb7a460e4d49ab1b7f32873f6e0f22fb077`,
+with446 payloads plus its retention index. Its source capsule preserves all1323
+current bodies; predecessor1222 and DATA9 remain unchanged. All16 lossless logs,
+raw browser/native trace and356 fresh run files are preserved. Known owned
+processes are absent and all six loopback endpoints refuse connections. No SQL
+or original/audited/private-analysis store access occurred. This packet requires
+separate release publication; it exceeds the Git single-file size limit.
+
+A new complete candidate gate and exact-merged gate remain mandatory after the
+correction. Earlier numerical/source-proof results can retain their unchanged
+scientific scope; earlier worker identities do not qualify corrected scheduling.
+Final all-seven same-candidate review, normal merge and verified release/closeout
+remain open. The parent Goal stays active and #163 remains unimplemented.
+
+### 2026-11-28 — verified cross-project correction checkpoint
+
+The unchanged old worker records6 failed/5 passed in the new regression. The
+corrected worker `885e3aee…` counts non-None materialization opportunities while
+preserving productive-only ordinary accounting and the unchanged source-proof
+service. All11 new checks and199 related lifecycle, warm-authority, preload,
+staging and cache-observer controls pass. Full Ruff and280-file API/core/plugin
+mypy pass. Actual logs and complete before/after source catalogues remain exact.
+
+The whole20-case filter workflow file then passes once on one shared fresh
+backend across both themes/runners, with zero skips, failures, flakes or retries.
+This includes the real edit/Undo/Redo predecessor and short-pane successor. Its
+206.446s browser duration is diagnostic, not a before/after speedup. Full process/
+FD/store-root closure and six refused loopback endpoints are verified after exit.
+The optional focused file does not replace the full preceding-suite history.
+
+Independent architecture, scientific implementation and performance reviewers
+inspect the exact correction, new tests and literal RED/GREEN/broader evidence,
+returning scoped PASS. Their actual reports and source snapshots are retained in
+[c4 correction evidence](../assets/entry-filters/c4-scheduler-correction-evidence.zip)
+(11615084 bytes,87 members, SHA256
+`16cedd5bfe8a609213fdd2cd97ed6b753664c8770a9726f0cad115ea409534ac`).
+The unchanged strict recursive verifier passes the capsule and the complete
+failed-candidate3 forensic ZIP. [The checkpoint](../assets/entry-filters/c4-scheduler-correction-checkpoint.json)
+keeps those integrity checks separate from application qualification.
+
+Fresh canonical candidate4 recipe SHA256
+`ff697ee0b0699c3d66003575a9f335abc7da15961e55c6424b78dfe4d287cfe8`
+preserves all43 responsibilities and actual v0.39.0 source/reader/DATA bindings.
+Four current-worker large-project fairness cases, independent custody and new
+exact-body-authorized private copies must precede final acceptance. Use a new
+numeric native-active-fairness run identity to preserve the qualified verifier's
+existing input guard. Keep every prior run, failed packet and closed analysis
+unchanged. Final complete candidate/exact-merged gates, all-seven same-candidate
+review and verified publication/closeout remain required.

@@ -23,7 +23,13 @@ The actual v0.39.0 producer/reader compatibility gate remains required. Criteria
 are transient view state. No publication, merged runtime or release asset is
 claimed by this preparation.
 
-Portable timing misses remain explicit. Current ungated fairness feedback is
+The scheduler correction preserves source verification while allowing another
+project's pending work after bounded covered-active verification opportunities.
+It passes210 backend controls and20 shared-backend browser cases. Historical
+worker-bound ordering and timing remain historical; current large-project
+fairness/private joins and complete release gates remain pending.
+
+Portable timing misses remain explicit. Historical ungated fairness feedback is
 98.4/71.4ms and automatic network READY3891.9/2960.9ms on desktop/emulated mobile;
 these do not establish strict-host or universal latency. The full1000-row DOM
 remains mounted, with several slower operations. Resource evidence qualifies its

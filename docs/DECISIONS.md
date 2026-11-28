@@ -11445,3 +11445,35 @@ offline requalification and225 focused controls now pass, with independent theor
 scientific implementation, architecture and performance correction assessments.
 A fresh complete gate remains required. Candidate1 remains failed; the correction
 scope does not establish full feature or release readiness.
+
+D-216 active/bulk opportunity accounting, 2026-11-28: candidate3 exposes a
+cross-project progress defect under a valid live covered active owner. Its
+source verification can correctly return no change, but the worker advances the
+active/bulk counter only for productive results. Repeated no-change turns keep
+another project's accepted pending demand from the existing bulk opportunity.
+Architecture and scientific implementation consultations place the correction in
+JobWorker: count non-None materialization opportunities, including False, toward
+the existing four-opportunity rotation. None remains empty; False remains
+nonproductive. Keep productive-only ordinary-job accounting and its fallback,
+active-source physical verification, single-project publication locks, source and
+owner generations, leases and all resource/deadline limits. Do not skip covered
+active sources, lengthen timeouts or release the old owner to hide the condition.
+Require a fresh real two-project old-RED/new-GREEN regression, physical-fault and
+ordinary-job controls, renewed affected native scheduling evidence and complete
+release gates. Historical worker-bound results keep their exact original source
+identity and do not establish corrected scheduling. Scientific methods and the
+immutable fixture generation inputs remain unchanged. The failed candidate3 is
+retained separately and is not a qualification pass.
+
+D-216 correction evidence: actual unchanged-worker regression yields6 failures
+and5 passes. The minimal worker correction passes all11 new checks,199 related
+lifecycle/source-authority/ownership/staging/observer controls, full lint and
+280-file API/core/plugin typing. A single shared backend then passes all20 native
+workflow/theme/runner instances with zero skips, failures, flakes or retries.
+Independent architecture, scientific implementation and performance assessments
+pass this exact correction scope. The evidence capsule is
+`c4-scheduler-correction-evidence.zip`, SHA256
+`16cedd5bfe8a609213fdd2cd97ed6b753664c8770a9726f0cad115ea409534ac`.
+Renew current-worker large-project order/timing and fresh private joins before
+final acceptance; historical scheduling evidence does not carry forward. No
+full-feature, all-seven or release qualification follows from these scoped checks.
