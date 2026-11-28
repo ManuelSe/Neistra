@@ -124,6 +124,17 @@ for (const traced of [true, false]) {
         finalFeatureAndRelease: "NOT_QUALIFIED_BY_THIS_COMPONENT_CASE" };
     } catch (error) { failures.push(error); }
     finally {
+      // Preserve the original observation before any retirement or sample wait.
+      // Cancellation retains these raw browser-clock fields without backfilling.
+      if (activePage) {
+        try {
+          evidence.activeAppObservationBeforeCleanup = await activePage.evaluate(() => window.entryFilterActiveFairness ?? null);
+          await writeFile(info.outputPath("active-fairness-app-observation-before-cleanup.json"),
+            JSON.stringify(evidence.activeAppObservationBeforeCleanup, null, 2));
+        } catch (error) { failures.push(error); }
+        try { await activePage.evaluate(() => window.entryFilterActiveFairnessSampler?.cancel("cancelled")); }
+        catch (error) { failures.push(error); }
+      }
       // Retire the probe before the independent App owner. Preserve uncertainty
       // and every original/cleanup failure; this flow never holds an ACK.
       try { evidence.probeRetirement = await retirement(page, info, "active-fairness"); }

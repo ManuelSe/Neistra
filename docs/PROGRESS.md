@@ -17,8 +17,12 @@ Three specialist design assessments support natural progression through the same
 1000-entry cohort. The implementation passes51 controls, strict native TypeScript
 and scoped typed lint. Its first fresh native attempt stops on equivalent UTC
 creation timestamps serialized differently;0PASS/1FAIL/3unrun remains failed.
-Independent complete eight-root failure custody passes. An exact microsecond
-comparison correction is next; no fairness or release pass is inferred.
+Independent complete eight-root failure custody passes. The exact microsecond
+correction then passes61 controls, strict typing/lint and bounded architecture/
+performance review in017d7cde. Its next run has2desktopPASS/1mobiletracedFAIL/
+1unrun: the current value renders after scrolling but a mutation-only sampler
+misses that geometry change. Full eight-root custody passes. A prospective frame
+sampler and browser regressions are next; no fairness or release pass is inferred.
 The passed rendering source remains fixed for postclosure scientific analysis.
 #163 has an authorized plan and no application implementation.
 See the [parent ledger](plans/issue-11-ligand-information.md) and

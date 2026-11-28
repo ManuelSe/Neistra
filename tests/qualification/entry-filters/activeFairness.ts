@@ -54,13 +54,16 @@ export interface BrowserRequest {
 interface ActiveClock {
   readonly timeOrigin: number; readonly dateBefore: number; readonly now: number; readonly dateAfter: number;
 }
+type ActiveSamplerStopReason = "complete" | "cancelled" | "helper-finally" | "pagehide" | "replaced";
 interface ActiveSample {
   started: number | null; trusted: boolean; feedback: number | null; oldValue: string; nextValue: string;
   rawReady: number | null; visibleReady: number | null; retired: number | null;
   oldVisibleAtStart: boolean; visibilityAtStart: DocumentVisibilityState;
+  animationFrames: number; framePending: boolean; stopped: boolean; stopReason: ActiveSamplerStopReason | null;
 }
 interface AppObservation { readonly clock: ActiveClock; readonly requests: BrowserRequest[]; sample: ActiveSample | null }
-declare global { interface Window { entryFilterActiveFairness?: AppObservation } }
+declare global { interface Window { entryFilterActiveFairness?: AppObservation;
+  entryFilterActiveFairnessSampler?: { cancel(reason: ActiveSamplerStopReason): void } } }
 
 /** Observes the real App transport and DOM without supplying descriptor data. */
 export async function installAppObservation(page: Page) {
@@ -157,65 +160,119 @@ export async function automaticReady(page: Page, expected: PropertySource, since
   }, { expected, since });
 }
 
+/** Serializable document-owned sampler shared with focused browser regression.
+ * Mutation callbacks retain the original raw/feedback/retirement observations;
+ * frames add prospective visible publication when scrolling causes no mutation. */
+export function installActiveSampler(element: Element, values: { oldValue: string; nextValue: string }) {
+  window.entryFilterActiveFairnessSampler?.cancel("replaced");
+  const state = window.entryFilterActiveFairness!;
+  const snapshot = () => {
+    const rows = [...document.querySelectorAll(".ligand-properties-groups dt")].filter(item => item.textContent === "Carbon atoms");
+    const visible = (item: Element) => { const box = item.getBoundingClientRect(), style = getComputedStyle(item);
+      return item.isConnected && !item.closest('[aria-hidden="true"], [inert]') && box.width > 0 && box.height > 0
+        && box.top < innerHeight && box.bottom > 0 && style.visibility !== "hidden" && style.display !== "none"; };
+    const shown = rows.find(visible);
+    return { raw: rows[0]?.parentElement?.querySelector("dd")?.textContent?.trim() ?? null,
+      visible: shown?.parentElement?.querySelector("dd")?.textContent?.trim() ?? null };
+  };
+  const sample: ActiveSample = { started: null, trusted: false, feedback: null, oldValue: values.oldValue, nextValue: values.nextValue,
+    rawReady: null, visibleReady: null, retired: null, oldVisibleAtStart: false, visibilityAtStart: document.visibilityState,
+    animationFrames: 0, framePending: false, stopped: false, stopReason: null };
+  state.sample = sample;
+  let frame: number | null = null;
+  const stop = (reason: ActiveSamplerStopReason) => {
+    if (sample.stopped) return;
+    sample.stopped = true; sample.stopReason = reason;
+    observer.disconnect();
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null; sample.framePending = false;
+    element.removeEventListener("click", start, true);
+    window.removeEventListener("pagehide", pagehide);
+  };
+  const complete = () => {
+    if (sample.feedback !== null && sample.rawReady !== null && sample.visibleReady !== null
+      && (!sample.oldVisibleAtStart || sample.retired !== null)) stop("complete");
+  };
+  const visibleSample = () => {
+    if (snapshot().visible === sample.nextValue && sample.visibleReady === null) sample.visibleReady = performance.now();
+  };
+  const queueFrame = () => {
+    if (sample.stopped || sample.started === null || frame !== null) return;
+    sample.framePending = true;
+    frame = requestAnimationFrame(() => {
+      frame = null; sample.framePending = false;
+      if (sample.stopped) return;
+      sample.animationFrames += 1;
+      visibleSample(); complete(); queueFrame();
+    });
+  };
+  const observer = new MutationObserver(() => {
+    if (sample.started === null || sample.stopped) return;
+    const current = snapshot(), now = performance.now();
+    if (sample.feedback === null && element.matches(":disabled") && element.isConnected) sample.feedback = now;
+    if (sample.oldVisibleAtStart && current.visible !== sample.oldValue && sample.retired === null) sample.retired = now;
+    if (current.raw === sample.nextValue && sample.rawReady === null) sample.rawReady = now;
+    if (current.visible === sample.nextValue && sample.visibleReady === null) sample.visibleReady = now;
+    complete();
+  });
+  const start = (event: Event) => {
+    const started = performance.now(); // First operation in the measured capture handler.
+    if (!event.isTrusted || sample.started !== null || sample.stopped) return;
+    sample.started = started; sample.trusted = event.isTrusted;
+    sample.oldVisibleAtStart = snapshot().visible === sample.oldValue; sample.visibilityAtStart = document.visibilityState;
+    element.removeEventListener("click", start, true);
+    queueFrame();
+  };
+  const pagehide = () => stop("pagehide");
+  window.entryFilterActiveFairnessSampler = { cancel: stop };
+  observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true,
+    attributeFilter: ["disabled", "aria-busy", "aria-hidden", "class", "style"] });
+  element.addEventListener("click", start, { capture: true });
+  window.addEventListener("pagehide", pagehide, { once: true });
+}
+
 export async function actualActiveEdit(page: Page, project: Project, button: Locator, oldCarbon: number, initialHash: string) {
   await page.bringToFront();
-  await button.evaluate((element, values) => {
-    const state = window.entryFilterActiveFairness!;
-    const snapshot = () => {
-      const rows = [...document.querySelectorAll(".ligand-properties-groups dt")].filter(item => item.textContent === "Carbon atoms");
-      const visible = (item: Element) => { const box = item.getBoundingClientRect(), style = getComputedStyle(item);
-        return item.isConnected && !item.closest('[aria-hidden="true"], [inert]') && box.width > 0 && box.height > 0
-          && box.top < innerHeight && box.bottom > 0 && style.visibility !== "hidden" && style.display !== "none"; };
-      const shown = rows.find(visible);
-      return { raw: rows[0]?.parentElement?.querySelector("dd")?.textContent?.trim() ?? null,
-        visible: shown?.parentElement?.querySelector("dd")?.textContent?.trim() ?? null };
-    };
-    state.sample = { started: null, trusted: false, feedback: null, oldValue: values.oldValue, nextValue: values.nextValue,
-      rawReady: null, visibleReady: null, retired: null, oldVisibleAtStart: false, visibilityAtStart: document.visibilityState };
-    const observer = new MutationObserver(() => {
-      const sample = state.sample!; if (sample.started === null) return;
-      const current = snapshot(), now = performance.now();
-      if (sample.feedback === null && element.matches(":disabled") && element.isConnected) sample.feedback = now;
-      if (sample.oldVisibleAtStart && current.visible !== sample.oldValue && sample.retired === null) sample.retired = now;
-      if (current.raw === sample.nextValue && sample.rawReady === null) sample.rawReady = now;
-      if (current.visible === sample.nextValue && sample.visibleReady === null) sample.visibleReady = now;
-    });
-    observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true,
-      attributeFilter: ["disabled", "aria-busy", "aria-hidden", "class", "style"] });
-    element.addEventListener("click", event => {
-      const started = performance.now(); // First operation in the measured capture handler.
-      const sample = state.sample!; sample.started = started; sample.trusted = event.isTrusted;
-      sample.oldVisibleAtStart = snapshot().visible === sample.oldValue; sample.visibilityAtStart = document.visibilityState;
-    }, { once: true, capture: true });
-    // Qualification observation is document-owned; navigation/context teardown ends it.
-  }, { oldValue: String(oldCarbon), nextValue: String(oldCarbon - 1) });
-  const entry = project.entries[0], responsePromise = page.waitForResponse(response => response.request().method() === "POST"
-    && response.url().endsWith(`/entries/${entry.id}/model-edits`));
-  await button.click(); const response = await responsePromise; expect(response.ok(), await response.text()).toBe(true);
-  const changed = (await response.json() as { project: Project }).project, next = changed.entries.find(item => item.id === entry.id);
-  expect(next).toBeDefined(); expect(changed.id).toBe(project.id); expect(next!.current_artifact_id).not.toBe(entry.current_artifact_id);
-  const started = await page.evaluate(() => window.entryFilterActiveFairness!.sample!.started!);
-  const ready = await automaticReady(page, source(next!), started);
-  expect(ready.report.input_hash).not.toBe(initialHash);
-  expect(ready.report.values.find(value => value.descriptor_id === "carbon_count")?.value).toBe(oldCarbon - 1);
-  // Opening the presenter happens only after the real App has acquired READY.
-  await page.getByRole("button", { name: "Close molecular editor", exact: true }).click();
-  await information(page); await carbon(page).scrollIntoViewIfNeeded(); await expect(carbon(page)).toHaveText(String(oldCarbon - 1));
-  await expect.poll(() => page.evaluate(() => window.entryFilterActiveFairness!.sample!.visibleReady)).not.toBeNull();
-  const observed = await page.evaluate(() => window.entryFilterActiveFairness!);
-  const sample = observed.sample!; expect(sample.trusted).toBe(true); expect(sample.started).not.toBeNull();
-  const command = observed.requests.find(row => row.at >= sample.started! && row.method === "POST" && row.path.endsWith("/model-edits"));
-  expect(command?.finished).toBeDefined(); expect(sample.feedback, "Observe actual disabled-command feedback; absence is not zero latency.").not.toBeNull();
-  const timing = { timeOrigin: observed.clock.timeOrigin, calibration: observed.clock, sample,
-    feedbackMs: sample.feedback! - started, commandAckMs: command!.finished! - started,
-    automaticNetworkReadyMs: ready.observedAt - started, rawDomCurrentMs: sample.rawReady === null ? null : sample.rawReady - started,
-    visiblePublicationMs: sample.visibleReady! - started, commandAckToReadyMs: ready.observedAt - command!.finished!,
-    retirementMs: sample.retired === null ? null : sample.retired - started,
-    visibilityLimit: "Hidden presentation has no measured visible retirement; visible publication includes normal presenter reopening and scrolling." };
-  for (const value of [timing.feedbackMs, timing.commandAckMs, timing.automaticNetworkReadyMs, timing.visiblePublicationMs]) {
-    expect(Number.isFinite(value) && value >= 0).toBe(true);
+  await button.evaluate(installActiveSampler, { oldValue: String(oldCarbon), nextValue: String(oldCarbon - 1) });
+  const measure = async () => {
+    const entry = project.entries[0], responsePromise = page.waitForResponse(response => response.request().method() === "POST"
+      && response.url().endsWith(`/entries/${entry.id}/model-edits`));
+    await button.click(); const response = await responsePromise; expect(response.ok(), await response.text()).toBe(true);
+    const changed = (await response.json() as { project: Project }).project, next = changed.entries.find(item => item.id === entry.id);
+    expect(next).toBeDefined(); expect(changed.id).toBe(project.id); expect(next!.current_artifact_id).not.toBe(entry.current_artifact_id);
+    const started = await page.evaluate(() => window.entryFilterActiveFairness!.sample!.started!);
+    const ready = await automaticReady(page, source(next!), started);
+    expect(ready.report.input_hash).not.toBe(initialHash);
+    expect(ready.report.values.find(value => value.descriptor_id === "carbon_count")?.value).toBe(oldCarbon - 1);
+    // Opening the presenter happens only after the real App has acquired READY.
+    await page.getByRole("button", { name: "Close molecular editor", exact: true }).click();
+    await information(page); await carbon(page).scrollIntoViewIfNeeded(); await expect(carbon(page)).toHaveText(String(oldCarbon - 1));
+    await expect.poll(() => page.evaluate(() => window.entryFilterActiveFairness!.sample!.visibleReady)).not.toBeNull();
+    const observed = await page.evaluate(() => window.entryFilterActiveFairness!);
+    const sample = observed.sample!; expect(sample.trusted).toBe(true); expect(sample.started).not.toBeNull();
+    const command = observed.requests.find(row => row.at >= sample.started! && row.method === "POST" && row.path.endsWith("/model-edits"));
+    expect(command?.finished).toBeDefined(); expect(sample.feedback, "Observe actual disabled-command feedback; absence is not zero latency.").not.toBeNull();
+    const timing = { timeOrigin: observed.clock.timeOrigin, calibration: observed.clock, sample,
+      feedbackMs: sample.feedback! - started, commandAckMs: command!.finished! - started,
+      automaticNetworkReadyMs: ready.observedAt - started, rawDomCurrentMs: sample.rawReady === null ? null : sample.rawReady - started,
+      visiblePublicationMs: sample.visibleReady! - started, commandAckToReadyMs: ready.observedAt - command!.finished!,
+      retirementMs: sample.retired === null ? null : sample.retired - started,
+      visibilityLimit: "Hidden presentation has no measured visible retirement; visible publication includes normal presenter reopening and scrolling." };
+    for (const value of [timing.feedbackMs, timing.commandAckMs, timing.automaticNetworkReadyMs, timing.visiblePublicationMs]) {
+      expect(Number.isFinite(value) && value >= 0).toBe(true);
+    }
+    return { project: changed, entry: next!, ready, timing, requests: observed.requests };
+  };
+  const failures: unknown[] = [];
+  let result: Awaited<ReturnType<typeof measure>> | undefined;
+  try { result = await measure(); } catch (error) { failures.push(error); }
+  finally {
+    try { await page.evaluate(() => window.entryFilterActiveFairnessSampler?.cancel("helper-finally")); }
+    catch (error) { failures.push(error); }
   }
-  return { project: changed, entry: next!, ready, timing, requests: observed.requests };
+  if (failures.length > 1) throw new AggregateError(failures, "Active edit and sampler stop failed.");
+  if (failures.length === 1) throw failures[0];
+  return result!;
 }
 
 function deferred<T>() {

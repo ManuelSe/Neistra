@@ -11314,3 +11314,16 @@ original raw timestamps. Do not round through JavaScript milliseconds or allow a
 time tolerance. A one-microsecond mismatch remains a failure. This corrects a
 qualification representation predicate; production clocks, scientific methods,
 work-order requirements, timeouts and historical failed results remain unchanged.
+
+
+D-210 prospective visible-publication sampling, 2026-11-28: native mobile evidence
+shows that scrolling can bring the current descriptor row into view without a DOM
+mutation. Preserve the qualification sampler's current visibility predicate and
+mutation observations for immediate feedback, raw values and retirement. Add one
+pending document-owned animation frame after the same first trusted input timestamp
+to sample current geometry prospectively, including presenter remounts. Stop on
+completion, cancellation, error/finally, replacement and page teardown; retain raw
+state before cleanup. Never backfill from text assertions, screenshots or trace
+timestamps. Use the same installer in meaningful old-sampler RED and browser
+regressions. No product workflow, scientific method, clock domain, timeout, target
+or historical failed status changes.

@@ -2290,3 +2290,39 @@ difference, unsupported non-UTC offsets or greater precision. Preserve original
 raw values and all scheduling/overlap/scientific/resource/deadline requirements.
 Run meaningful old-oracle RED, complete focused GREEN/static checks and affected
 independent readbacks before a new fixed-candidate four-case native attempt.
+
+
+The exact UTC correction passes a meaningful old-oracle RED,61 complete controls,
+strict27-input typing and scoped lint. Actual architecture/performance five-file
+readbacks PASS; local checkpoint017d7cde preserves1,418 source/seven guidance bodies.
+Fresh SDK69134 exits2: both desktop cases PASS, mobile traced FAIL and mobile timing
+unrun. The first mobile failure is a15s wait for visibleReady; the original180s
+sample cleanup timeout also remains. Actual trace/screencasts establish Carbon40
+rendered centrally after normal scroll, while the mutation-only observer never
+records that geometry change. No missing timestamp can be reconstructed afterward.
+
+Independent complete eight-root failure custody passes:8,432 original files/
+225,359,868B; nine raw pairs/eighteen inodes/36,635,672B per side; all four genuine
+prospectives; exact terminal/capture provenance; all six actual birth sessions and
+IPv4/IPv6 ports closed. Retain these future release assets byte-for-byte:
+
+- `issue162-natural-fairness-failure2-01.zip`:41,096,167B,
+  SHA2564bbe9005ac4d948f31698e53de940eee4597927f515b9fbd87720105c418ed6a;
+- its exact108B `.sha256` sidecar,
+  SHA256c016d6eca0625ba0048b5036b5f92a8a5329a54ef7020a9e338c4de8ff44493f;
+- local5,681,662B index,
+  SHA256d6d5d42e98e970466984616143701541a9f4cf93511c14ff0c5d94066ffc1424,
+  to publish byte-for-byte as `issue162-natural-fairness-failure2-retention-index.json`.
+
+D-210 authorizes only prospective sampler observation correction. Share one actual
+serializable installer with eight focused browser regression cases per runner.
+Keep the exact visibility predicate and mutation-based feedback/raw/retirement
+observations. After the same first trusted capture timestamp, permit one pending
+animation frame to re-query current nodes and record a newly visible current value.
+Stop on completion, cancellation, failure/finally, replacement or page teardown;
+retain full raw observation before cleanup. First reproduce scrolling without any
+qualifying mutation against the extracted unchanged old sampler; then require
+positive and hidden/disconnected/wrong-value/untrusted/remount/cancellation controls.
+Every deadline, scientific assertion, priority/overlap contract and timing target
+remains. Full affected checks/reviews and a new prospectively frozen four-case run
+remain mandatory; this evidence never repairs the failed attempt.
