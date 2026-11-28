@@ -7,19 +7,16 @@ is e3fd5858; terminal documentation merged at f3deefa6. All seven feature/termin
 assessments, the exact43-command merged gate,168 public assets, issue reply/closure
 and safe branch cleanup are verified. The user's checkout remains preserved.
 
-#162 is active in owned worktrees. The integrated filter owner and rendering
-correction have passing local checks and desktop/mobile browser comparisons.
-All eight resource private joins now pass on additional analysis copies;
-independent semantic result readback passes. The first integrated native attempt passes four cases before a test-ordering
-failure. Its complete failed evidence is independently preserved. The strengthened
-two-response oracle includes explicit ordinary READY source preconditions; the new
-actual-App atom-boundary cases and oracle have focused typing/lint qualification.
-The second attempt passes all four held-read/edit instances and completes the
-first boundary main workflow, then fails in project-departure cleanup. Complete
-failed evidence passes independent custody. A fixture-only correction now uses
-the real Create project UI; strict native typing and helper typed lint pass.
-Fresh native checks remain. #163 has an
-authorized plan and no application implementation.
+#162 is active in owned worktrees. App integration/rendering have passing local
+checks and browser comparisons. All eight resource private joins and independent
+semantic readback pass. The corrected24-case desktop/mobile campaign passes in
+full, with independent complete custody. The first fairness attempt fails its
+required overlap because the held first32-entry acknowledgement prevents the
+remaining968 entries from advancing. Its complete failure evidence passes custody.
+Three specialist design assessments support natural progression through the same
+1000-entry cohort; that refinement is being implemented in a separate worktree.
+The passed rendering source remains fixed for postclosure scientific analysis.
+#163 has an authorized plan and no application implementation.
 See the [parent ledger](plans/issue-11-ligand-information.md) and
 [filter contract](plans/issue-162-live-property-entry-filters.md).
 
@@ -76,7 +73,20 @@ Default row memoization preserves every callback/authority prop and full row ord
   terminal project through normal UI and proves its returned canonical ID; existing
   retirement and cloned negative controls remain unchanged. All26 strict native
   TypeScript inputs plus Vite and full-helper typed lint pass; fresh native checks
-  and affected architecture readback remain pending.
+  and affected architecture readback subsequently pass. A fresh24-case run exits0:
+  all24 pass once, with zero retries/skips/flakes. Independent custody verifies
+  source1410/guidance7, all24 prospective captures,48 actual child sessions and
+  72 raw pairs/144 distinct inodes with20,619,280B on each side. Both real-App
+  boundary workflows include successful normal-UI terminal departure/retirement.
+- First fairness run exits2:0PASS/1FAIL/3unrun. All32 first-wave sources bind before
+  the ordinary claim and final active publication. Missing overlap and the original
+  sample timeout remain failures. The complete24,453,775-byte failure archive and
+  all eight roots pass independent custody; original stores remain unopened.
+- Actual v0.39.0 source1222 and its isolated frozen49-distribution environment pass
+  independent audit. Literal published716-case/641-pass/75-exclusion browser
+  baseline passes independent manifest/source/remote readback. New release helpers
+  retain nine DATA bodies and43 responsibilities; configuration and nine meaningful
+  refusal controls pass. Complete candidate/merged release gates remain unrun.
 - Existing cache/backend and lifecycle/proof evidence remains source-qualified in
   the child plan; no full release gate is inferred from focused checks.
 
@@ -89,7 +99,8 @@ observations establish no statistical speedup, strict-host, physical-device,
 peak-memory or leak claim.
 
 The32-entry/16384-atom admission candidate requires an actual large-source boundary
-and advancement case plus four fairness instances. A design assessment distinguishes
+and advancement qualification plus four successful fairness instances and final
+source/producer/resource joins. The completed boundary native workflow distinguishes
 the16384-atom source/API limit from the1024-atom scientific kernel limit: larger
 inputs must yield truthful unavailable values, not numeric descriptor claims.
 Broader real-App workflows, full44-case composition, compatibility, final all-seven
@@ -102,7 +113,8 @@ No external blocker. Continue #162 → #163 under the same active program Goal.
 
 ## Next action
 
-Validate and review the project-departure fixture correction, then run fresh
-integrated workflows and real-App atom-boundary cases. Qualify fairness before final #162 review/release. Implement and qualify #163 afterward;
+Complete and review natural-progress fairness, then execute its four fresh cases
+and postclosure source/job/resource joins. Finish #162 same-candidate all-seven
+review and full release gates/publication. Implement and qualify #163 afterward;
 close parent #11 only after integrated acceptance and verified release/closeout.
 The original scientific qualification checkout remains unchanged for evidence reconciliation.

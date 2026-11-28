@@ -11269,3 +11269,38 @@ coordinates synthetic/unoptimized, verify original/normalized bytes and measure 
 cost separately under existing deadlines. The kernel's early size refusal does not
 prove import avoids canonicalization. A null current-entry READ report establishes
 binding absence, not globally cold semantic content or a chemistry-job requirement.
+
+
+### D-208 — Qualify fairness across naturally advancing bounded bulk work
+
+The first #162 held-acknowledgement experiment remains failed. Its entire32-source
+wave finished before ordinary claim and changed-source active publication; holding
+that acknowledgement prevented the controller from admitting the remaining968
+inputs. This observes a missing overlap, not a scheduler-priority violation.
+Complete failed evidence and original errors remain retained.
+
+For a separate natural-progress qualification, retain the same1000 distinct inputs,
+active editable fixture,32/16384 bounds, scientific methods and deadlines. Trigger
+one ordinary submission and the same trusted edit after the first complete genuine
+pending PUT acknowledgement and prospective unsettled observation, then allow
+serialized waves to progress. Do not search for a favourable wave or retry an
+unsuccessful overlap. Actual performance, scientific-theory and architecture
+consultations support this method refinement; they do not qualify its runtime.
+
+Freeze completed public control bodies/history and the exact producer prefix.
+Independently join accepted sequence transitions to observed producer generations;
+equal identical renewals preserve generation, and sequence is not generation.
+Preserve ordinary ≤4 productive derived turns and active ≤1 permitted preferred-
+bulk delay. Prove pending-at-active through a source-bound binding interval, with
+no earlier successful binding or intervening generation/membership revocation;
+label the reconstruction honestly. Separately require a completed authorized bulk
+binding after active publication and ordinary claim inside the fence. These two
+witnesses may belong to different individually authorized waves. Unknown authority,
+client counts alone and post-fence repair are rejected. Preserve held-v1 replay
+while dispatching the new closed natural-progress schema explicitly.
+
+All supported cohort reports must be model-qualified with all14 requested finite
+outcomes. Preserve exact source/original/history/canonical facts and full closed-
+trace/private/resource joins. Traced order and untraced portable timing remain
+separate. No chemistry algorithm, tolerance, production default or feature
+acceptance is reduced by changing this technical experiment.

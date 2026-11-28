@@ -1,0 +1,72 @@
+{
+  "browser_exclusions": 75,
+  "browser_inventory_count": 716,
+  "browser_passed": 641,
+  "excluded_identities_sha256": "e0be11747678c886bb8be4ab5bcbf8c86b184edfd1a81120c5a3af68f24516c7",
+  "nested_archive": {
+    "all_crc_verified": true,
+    "manifest_sha256": "c8d69c673a957b39617153171d6c1bedd6763a5a557ff38cf3d8adb43b444558",
+    "members": {
+      "gate/c4-master1-browser.json.gz": {
+        "bytes": 46608169,
+        "sha256": "fc7a7c378d971eb24327513b7cf37dcdda01bf93d3fe6f480a2a66c7b24f66c5"
+      },
+      "gate/c4-master1-summary.json": {
+        "bytes": 84379,
+        "sha256": "e98a9c96280f1c637d471a856c91096f85507215887f7f797a6ae9b7e6463136"
+      }
+    }
+  },
+  "outer_manifest": {
+    "member": {
+      "bytes": 83452387,
+      "path": "complete-gates/c4-master1/c4-master1-qualified-01.zip",
+      "sha256": "8d7caa062a113bdd35941dca0b906710afac797133b0b64fef5a4a62d5f0a1bc"
+    },
+    "sha256": "b276a96c2679ebec3aeb93cefe8c94189eed0a839c6a900d13f2b1921964c883"
+  },
+  "predecessor": {
+    "commit": "e3fd5858763dfa37520b8d812e6df30d9c031a3d",
+    "source_count": 1222,
+    "tag": "v0.39.0",
+    "version": "0.39.0"
+  },
+  "public_asset": {
+    "bytes": 595740732,
+    "sha256": "d9b2cc17dcda82e6e747818650b25b17e0ccfeec16eab8f720fef8f3288e521d",
+    "url": "https://github.com/ManuelSe/Neistra/releases/download/v0.39.0/neistra-v0.39.0-qualification.zip"
+  },
+  "publication_verification": {
+    "annotated_tag_object": "684ff95c228ce429b051afdcd67545b7acc23b95",
+    "asset_id": 802364713,
+    "download": {
+      "all_zip_crcs_and_internal_manifest_hashes_valid": true,
+      "anonymous_request_without_authorization_header": true,
+      "bytes": 595740732,
+      "downloaded_path": "/datadisk/dev/neistra-worktrees/issue-161-merged-qualification1/.issue-11-evidence/issue161-publication-preparation1/public-runtime-readback1/neistra-v0.39.0-qualification.zip",
+      "http_status": 200,
+      "matches_local_release_asset": true,
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.39.0/neistra-v0.39.0-qualification.zip",
+      "qualified_master": "e3fd5858763dfa37520b8d812e6df30d9c031a3d",
+      "sha256": "d9b2cc17dcda82e6e747818650b25b17e0ccfeec16eab8f720fef8f3288e521d",
+      "verification_counts": {
+        "evidence_manifest_entries": 11640,
+        "project_archive_files": 5252,
+        "zip_archives": 2179
+      }
+    },
+    "draft": false,
+    "prerelease": false,
+    "published": true,
+    "published_at": "2026-11-27T23:07:07Z",
+    "reachable_on_remote_master": true,
+    "release_id": 461129059,
+    "remote_master_observed": "f3deefa6dd8faeead04e16b987f4fbf075bfc7f1",
+    "verified_utc": "2026-11-28T11:17:03.228462+00:00"
+  },
+  "retained_members": {
+    "qualified-merged-browser.json.gz": "gate/c4-master1-browser.json.gz",
+    "qualified-merged-summary.json": "gate/c4-master1-summary.json"
+  },
+  "schema": "published-predecessor-browser-baseline-v1"
+}

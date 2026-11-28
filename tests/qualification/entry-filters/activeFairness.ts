@@ -5,6 +5,7 @@ import type { Project } from "../../../apps/web/src/api/types";
 import type { DescriptorReport, PropertyAggregate, PropertyDemand, PropertySource } from "../../../apps/web/src/ligandProperties/types";
 import type { ExperimentalEntryFilterPolicy } from "../../../apps/web/src/test/entryFilterAcquisitionHarness";
 import { digest, inspect, propertyPath, source, type TrafficRecord } from "./workloads";
+import { freezeNaturalFence, naturalWorkOrderProof, type NaturalFairnessInputs, type NaturalProgressFence, type NaturalTrigger, type observeNaturalControls } from "./naturalFairness";
 
 export function experimentalPolicy(): ExperimentalEntryFilterPolicy {
   const raw = process.env.NEISTRA_ENTRY_FILTER_EXPERIMENTAL_POLICY;
@@ -45,7 +46,7 @@ export async function activeFixture(request: APIRequestContext, info: TestInfo) 
   return { project, entry, carbonCount, proof };
 }
 
-interface BrowserRequest {
+export interface BrowserRequest {
   readonly method: string; readonly path: string; readonly at: number; readonly sources: PropertySource[];
   finished?: number; observedAt?: number; status?: number; consumerId?: string | null; sequence?: number | null;
   results?: { source: PropertySource; status: string; report: DescriptorReport | null }[];
@@ -409,11 +410,11 @@ export async function retireActiveApp(page: Page, request: APIRequestContext,
     scope: "Exact safe higher DELETE request/response sequence for every allocation/demand through this final drained observation. Context close and final closed-store audit remain separate; no expiry or future-event inference." };
 }
 
-interface Stamp { entry_id: string; source_artifact_id: string; instance_id: string; atom_count: number; membership_sha256: string }
-interface Target { project_id: string; source: Stamp; active: boolean; consumers: { id: string; generation: number; descriptor_ids: string[] }[] }
-interface Owner { id: string; project_id: string; sequence: number; generation: number; source: Stamp }
-interface TraceJob { id: string; project_id: string; purpose: string; created_at: string }
-interface TraceRecord {
+export interface Stamp { entry_id: string; source_artifact_id: string; instance_id: string; atom_count: number; membership_sha256: string }
+export interface Target { project_id: string; source: Stamp; active: boolean; consumers: { id: string; generation: number; descriptor_ids: string[] }[] }
+export interface Owner { id: string; project_id: string; sequence: number; generation: number; source: Stamp }
+export interface TraceJob { id: string; project_id: string; purpose: string; created_at: string }
+export interface TraceRecord {
   record: number; event: string; turn: number | null; epoch_us: number; monotonic_ns: string;
   owners?: Owner[]; target?: Target; input_hash?: string; kind?: string; admitted?: Target[]; job?: TraceJob;
   worked?: boolean; ordinary_claims?: TraceJob[]; materialize?: { kind: string; prefer_bulk: boolean };
@@ -505,6 +506,28 @@ export function workOrderProof(allRecords: readonly TraceRecord[], input: Fairne
       throw new Error("Accepted held consumer changed producer generation inside fence.");
     }
   }
+  const { completed, ordinary, preceding, seen, admission, publication, intervening } = priorityWorkOrderProof(records, input);
+  const acceptedStamps = input.accepted.request.entries.map(stamp);
+  const bulk = records.filter(row => row.event === "bind_return" && row.target && !row.target.active
+    && row.target.project_id === input.accepted.projectId && acceptedStamps.some(value => sameStamp(row.target!.source, value))
+    && row.target.consumers.some(owner => owner.id === input.accepted.consumerId && owner.generation === generation!.generation
+      && descriptorKey(owner.descriptor_ids) === descriptorKey(input.accepted.request.descriptor_ids))
+    && completed.get(row.turn)?.worked);
+  const overlap = bulk.filter(row => row.record > publication.record && row.record > ordinary.record);
+  if (!overlap.length) throw new Error("No completed same-generation accepted-wave bind exists inside held prefix after active publication and ordinary claim.");
+  return { ordinaryClaimRecord: ordinary.record, precedingProductiveTurns: preceding.map(row => row.turn),
+    activeOwner: seen.owner, activeObservedRecord: seen.row.record, activeAdmissionRecord: admission.record,
+    activePublicationRecord: publication.record, interveningBulkTurns: intervening.map(row => row.turn),
+    acceptedWaveConsumerId: input.accepted.consumerId, acceptedWaveSequence: input.accepted.sequence,
+    actualAcceptedWaveGeneration: generation!.generation, generationAuthority: generation!, heldPrefixFence: fence,
+    laterAcceptedWaveBindings: overlap.map(row => ({ record: row.record, successfulTurnEndRecord: completed.get(row.turn)!.record,
+      source: row.target!.source, inputHash: row.input_hash })),
+    scope: "Actual producer generation and completed turns inside the frozen pre-release prefix only; no SQL or final resource-store audit." };
+}
+
+/** Shared priority bounds; ownership overlap is checked by the selected fence schema. */
+export function priorityWorkOrderProof(records: readonly TraceRecord[], input: Pick<FairnessInputs,
+  "activeProjectId" | "activeSource" | "activeInputHash" | "appRequests" | "ordinary">) {
   const ends = records.filter(row => row.event === "turn_end"), completed = new Map(ends.map(row => [row.turn, row]));
   const productive = ends.filter(row => row.worked && row.materialize && ["True", "Job", "exception"].includes(row.materialize.kind)
     && !row.ordinary_claims?.length);
@@ -532,25 +555,10 @@ export function workOrderProof(allRecords: readonly TraceRecord[], input: Fairne
   expect(publication, "Matching automatic App result plus successful exact-source bind proves active publication.").toBeDefined();
   const intervening = productive.filter(row => row.turn! >= seen!.row.turn! && row.turn! < admission!.turn!);
   expect(intervening.length).toBeLessThanOrEqual(1); expect(intervening.every(row => row.materialize?.prefer_bulk)).toBe(true);
-  const acceptedStamps = input.accepted.request.entries.map(stamp);
-  const bulk = records.filter(row => row.event === "bind_return" && row.target && !row.target.active
-    && row.target.project_id === input.accepted.projectId && acceptedStamps.some(value => sameStamp(row.target!.source, value))
-    && row.target.consumers.some(owner => owner.id === input.accepted.consumerId && owner.generation === generation!.generation
-      && descriptorKey(owner.descriptor_ids) === descriptorKey(input.accepted.request.descriptor_ids))
-    && completed.get(row.turn)?.worked);
-  const overlap = bulk.filter(row => row.record > publication!.record && row.record > ordinary!.record);
-  if (!overlap.length) throw new Error("No completed same-generation accepted-wave bind exists inside held prefix after active publication and ordinary claim.");
-  return { ordinaryClaimRecord: ordinary!.record, precedingProductiveTurns: preceding.map(row => row.turn),
-    activeOwner: seen!.owner, activeObservedRecord: seen!.row.record, activeAdmissionRecord: admission!.record,
-    activePublicationRecord: publication!.record, interveningBulkTurns: intervening.map(row => row.turn),
-    acceptedWaveConsumerId: input.accepted.consumerId, acceptedWaveSequence: input.accepted.sequence,
-    actualAcceptedWaveGeneration: generation!.generation, generationAuthority: generation!, heldPrefixFence: fence,
-    laterAcceptedWaveBindings: overlap.map(row => ({ record: row.record, successfulTurnEndRecord: completed.get(row.turn)!.record,
-      source: row.target!.source, inputHash: row.input_hash })),
-    scope: "Actual producer generation and completed turns inside the frozen pre-release prefix only; no SQL or final resource-store audit." };
+  return { completed, ordinary: ordinary!, preceding, seen: seen!, admission: admission!, publication: publication!, intervening };
 }
 
-function traceRecords(raw: Uint8Array, requireComplete: boolean) {
+export function traceRecords(raw: Uint8Array, requireComplete: boolean) {
   const body = Buffer.from(raw); expect(body.byteLength).toBeLessThanOrEqual(128 * 1024 * 1024);
   const end = body.lastIndexOf(10), complete = end < 0 ? Buffer.alloc(0) : body.subarray(0, end + 1);
   if (requireComplete) expect(complete.byteLength).toBe(body.byteLength);
@@ -569,13 +577,22 @@ function traceRecords(raw: Uint8Array, requireComplete: boolean) {
 /** Called by the later post-closure analyser with its retained final trace and
  * literal frozen prefix. This replay does not itself establish process closure,
  * source sidecar custody, copied-store joins or complete release qualification. */
-export function replayFinalWorkOrder(finalTrace: Uint8Array, prefix: Uint8Array, input: FairnessInputs, fence: HeldPrefixFence) {
+export function replayFinalWorkOrder(finalTrace: Uint8Array, prefix: Uint8Array, input: FairnessInputs | NaturalFairnessInputs, fence: HeldPrefixFence | NaturalProgressFence) {
+  expect(["entry-filter-held-work-order-v1", "entry-filter-natural-work-order-v1"]).toContain(fence.schema);
   expect(prefix.byteLength).toBe(fence.bytes); expect(digest(prefix)).toBe(fence.sha256);
   expect(finalTrace.byteLength).toBeGreaterThanOrEqual(fence.bytes);
   expect(Buffer.from(finalTrace).subarray(0, fence.bytes).equals(Buffer.from(prefix)), "Final trace must literally extend the frozen held prefix.").toBe(true);
   const parsed = traceRecords(finalTrace, true), frozen = traceRecords(prefix, true);
   expect(frozen.records.at(-1)?.record).toBe(fence.lastRecord);
-  return { proof: workOrderProof(parsed.records, input, fence), finalTraceSha256: digest(finalTrace), finalTraceBytes: finalTrace.byteLength,
+  let proof: unknown;
+  if (fence.schema === "entry-filter-natural-work-order-v1") {
+    if (!("bulkProjectId" in input)) throw new Error("Natural fence requires natural work-order inputs.");
+    proof = naturalWorkOrderProof(frozen.records, input, fence, priorityWorkOrderProof(frozen.records, input));
+  } else {
+    if (!("accepted" in input)) throw new Error("Held fence requires held work-order inputs.");
+    proof = workOrderProof(parsed.records, input, fence);
+  }
+  return { proof, finalTraceSha256: digest(finalTrace), finalTraceBytes: finalTrace.byteLength,
     frozenPrefixSha256: fence.sha256, frozenLastRecord: fence.lastRecord,
     remaining: "Outer proof must still establish closure, exact source sidecars and fresh copied-store source/job/binding/resource joins." };
 }
@@ -685,4 +702,84 @@ export async function observedWorkOrder(info: TestInfo, input: FairnessInputs, p
     prefix: { bytes: complete.byteLength, sha256: digest(complete), lastRecord: fence.lastRecord,
       rawObservedBytes: captured.raw.byteLength, trailingPartialBytes: parsed.trailingPartialBytes, records: records.length, header },
     finalQualification: "PENDING: outer coordinator must retain full final trace, prove process/port closure, copy exact raw stores, then call replayFinalWorkOrder with this literal prefix/fence and join source/job/binding/resource evidence. Later records cannot replace missing held-prefix evidence." };
+}
+
+/** Observe the first qualifying natural prefix after the one-shot trigger. Never
+ * withhold an ACK or search for a replacement trigger/wave after a failed run. */
+export async function observedNaturalWorkOrder(info: TestInfo, input: NaturalFairnessInputs, page: Page,
+  controls: ReturnType<typeof observeNaturalControls>, trigger: NaturalTrigger) {
+  const data = process.env.NEISTRA_E2E_DATA_DIR, path = process.env.NEISTRA_PROPERTY_WORKER_TRACE;
+  expect(data && isAbsolute(data)).toBe(true); expect(path).toBe(resolve(data!, "qualification/worker-turns.jsonl"));
+  expect(process.env.NEISTRA_ENTRY_FILTER_CACHE_TRACE).toBeUndefined();
+  const deadline = performance.now() + 30_000, observations: { nodeMs: number; reason: string }[] = [];
+  let latest: Buffer | undefined;
+  const capture = async () => {
+    while (performance.now() < deadline) {
+      await controls.drain();
+      if (performance.now() >= deadline) break;
+      const history = controls.snapshot(), historyObservedAtNodeMs = performance.now();
+      if (history.some(row => row.completedAtNodeMs === null || row.error)) {
+        if (history.some(row => row.error)) throw new Error("Natural control history contains transport failure.");
+        observations.push({ nodeMs: historyObservedAtNodeMs, reason: "Control full-body completion still pending." });
+        await page.waitForTimeout(500); continue;
+      }
+      let incomplete: Buffer | null = null;
+      try { incomplete = await readFile(`${path!}.incomplete.json`); }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+      if (incomplete) await writeFile(info.outputPath("active-fairness-worker-incomplete.json"), incomplete);
+      expect(incomplete).toBeNull();
+      const size = await stat(path!); expect(size.size).toBeLessThanOrEqual(128 * 1024 * 1024);
+      const raw = await readFile(path!); latest = raw; const parsed = traceRecords(raw, false);
+      if (JSON.stringify(history) !== JSON.stringify(controls.snapshot())) {
+        observations.push({ nodeMs: performance.now(), reason: "Control history advanced while reading prefix; no fence was declared." });
+        await page.waitForTimeout(500); continue;
+      }
+      const frozenAtNodeMs = performance.now();
+      if (frozenAtNodeMs >= deadline) break;
+      const fence = freezeNaturalFence({ schema: "entry-filter-natural-work-order-v1", bytes: parsed.complete.byteLength,
+        sha256: digest(parsed.complete), lastRecord: parsed.records.at(-1)!.record, frozenAtNodeMs, controls: history, trigger });
+      let proof: ReturnType<typeof naturalWorkOrderProof>;
+      try { proof = naturalWorkOrderProof(parsed.records, input, fence, priorityWorkOrderProof(parsed.records, input)); }
+      catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        // Absence of a second witness may resolve through ordinary progress.
+        // Authority, priority bounds and malformed evidence fail immediately.
+        if (!reason.includes("source-bound pending-at-active interval requires") && !reason.includes("authorized bulk bind after both")) throw error;
+        observations.push({ nodeMs: performance.now(), reason });
+        if ((await inspect(page)).unsettledRows === 0) throw error;
+        await page.waitForTimeout(500); continue;
+      }
+      const { header, complete } = parsed;
+      expect(header.data_dir).toBe(resolve(data!)); expect(header.database).toBe(resolve(data!, "neistra.db"));
+      expect(header.sources && basename(header.sources) === header.sources).toBe(true);
+      const sourceBytes = await readFile(resolve(dirname(path!), header.sources!)), inventory = JSON.parse(sourceBytes.toString("utf8")) as Record<string, string>;
+      const sorted = Object.fromEntries(Object.entries(inventory).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+      expect(Object.keys(sorted)).toHaveLength(header.source_count!); expect(digest(JSON.stringify(sorted))).toBe(header.source_digest);
+      for (const [name, expected] of Object.entries(sorted)) {
+        const sourcePath = resolve(name), rel = relative(process.cwd(), sourcePath);
+        expect(!rel.startsWith("..") && !isAbsolute(rel)).toBe(true); expect(expected).toMatch(/^[0-9a-f]{64}$/);
+        expect(digest(await readFile(sourcePath)), `Worker source changed: ${name}`).toBe(expected);
+      }
+      await writeFile(info.outputPath("active-fairness-worker-sources.json"), sourceBytes);
+      await writeFile(info.outputPath("active-fairness-worker-natural-prefix.jsonl"), complete);
+      await writeFile(info.outputPath("active-fairness-natural-controls.json"), JSON.stringify(fence.controls, null, 2));
+      return { proof, fence, prefix: { bytes: complete.byteLength, sha256: digest(complete), lastRecord: fence.lastRecord,
+        rawObservedBytes: raw.byteLength, trailingPartialBytes: parsed.trailingPartialBytes, records: parsed.records.length, header },
+      finalQualification: "PENDING: outer coordinator must prove process/port closure, retain full literal final trace and raw stores, call replayFinalWorkOrder with the natural schema, and join source/job/binding/resource evidence. No post-fence traffic or binds can repair either witness." };
+    }
+    throw new Error("Natural progress supplied no complete two-witness prefix within the existing bounded observation interval.");
+  };
+  let result: Awaited<ReturnType<typeof capture>> | undefined;
+  const failures: unknown[] = [];
+  try { result = await capture(); } catch (error) { failures.push(error); }
+  try { if (latest) await writeFile(info.outputPath("active-fairness-worker-natural-observation.jsonl"), latest); }
+  catch (error) { failures.push(error); }
+  try { await writeFile(info.outputPath("active-fairness-natural-observations.json"), JSON.stringify(observations, null, 2)); }
+  catch (error) { failures.push(error); }
+  try { await writeFile(info.outputPath("active-fairness-natural-final-observed-controls.json"), JSON.stringify(controls.snapshot(), null, 2)); }
+  catch (error) { failures.push(error); }
+  if (failures.length > 1) throw new AggregateError(failures, "Natural observation and lossless evidence retention failed.");
+  if (failures.length === 1) throw failures[0];
+  if (!result) throw new Error("Missing natural prefix result.");
+  return result;
 }

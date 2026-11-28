@@ -2168,3 +2168,91 @@ scientific or production change is introduced. Focused strict26-input native
 TypeScript plus Vite and full-helper typed lint pass, with source1410/guidance7
 unchanged throughout execution. Architecture readback and fresh24-instance
 qualification remain required, then four fairness cases and final gates.
+
+
+### Complete native workflow result and fairness method refinement — 2026-11-28
+
+At29023b946464654da337bf1c33c91e2b4346a8f4, SDK75490 exits0 and all24 exact
+workflow/boundary/desktop-zoom instances pass once, with no retry, skip, flake or
+reporter error. Independent custody verifies all three roots,1410 source bodies,
+seven guidance bodies, all24 genuine prospective captures, exact terminal arguments,
+48 actual child sessions and72 DB/WAL/SHM raw pairs/144 distinct inodes with
+20,619,280B on each side. Both8193/16384 boundary workflows complete normal-UI
+terminal departure and exact retirement. The source ZIP is6,157,065B, SHA256
+44c2fbb0b1c97bbf1f2dd2dd3dbad65eea863d407d896b041fa864bccde6b918.
+This is public/native/custody evidence; committed-source/private-producer/resource
+joins and full feature/default qualification remain separate. All three roots are
+closed. Preserve the rendering worktree at29023 for literal postclosure analysis.
+
+The first four-instance fairness attempt, SDK92667, exits2 after one failure and
+three unrun. Its32 accepted21-atom first-wave sources bind at records706–802,
+before ordinary claim805 and final changed active bind811. The required later
+held-wave overlap is absent. The unchanged180s sample wait also times out during
+cleanup. Neither successful retirement nor an extended final trace repairs that
+missing overlap. This attempt remains failed and must never be relabelled.
+
+Independent complete failed-attempt custody passes all eight roots,2123 original
+files/66,710,404B, three raw pairs/six inodes/9,837,600B on each side, all four
+prospective attachments, exact terminal provenance and fresh all-two-session
+closure. No original or audited retained store is SQLite-connected. Future release
+assets are retained locally:
+
+- `issue162-fairness-failure1-01.zip`:24,453,775B,
+  SHA256f7fca4e4a8da35df7cb059ef83f652d21e90923ef80c55931c98bc6ff1a1ce48;
+- its exact100-byte literal `.sha256` sidecar;
+- local1,367,908-byte index, SHA2567bc2692cb5344585f1d6e879b926efe3380741112dd79480add038fa251aa286,
+  to publish byte-for-byte as `issue162-fairness-failure1-retention-index.json`.
+All eight roots are closed; the archive does not qualify the failed case.
+
+Performance, scientific-theory and architecture design assessments accept the
+following explicit technical-method refinement (D-208), implemented only in a new
+owned fairness worktree. Keep the existing runner-specific active editable fixture,
+1000 distinct21-atom cohort,32/16384 admission,250ms polling, scientific methods,
+retirement bounds and every existing timeout. Holding the first acknowledgement
+prevents968 later inputs from advancing and selects a duration-dependent first-wave
+overlap. Remove that hold. After the FIRST complete genuine pending PUT
+acknowledgement and a prospective nonzero unsettled observation, submit the ordinary
+job and perform the same trusted edit exactly once. Let the real controller
+naturally advance its serialized waves; do not choose a favourable later wave or
+retry until overlap occurs. This new experiment does not qualify the old adversary.
+
+Freeze the complete public control history and exact producer prefix. Bind each
+participating source/project/consumer/effective coverage/producer generation to its
+complete accepted mutation. An identical equal-sequence renewal preserves generation;
+an accepted higher sequence increments once for these inactive bulk requests.
+Generation is never assumed equal to sequence. Record actual response body
+completion; the shared observer's earlier response timestamp cannot stand in for
+delivered acknowledgement. Preserve clock domains rather than compare browser and
+Node performance clocks directly.
+
+Keep ordinary claim within four productive derived turns and changed-source active
+admission within one permitted prefer-bulk turn. Require two separate witnesses:
+a source-bound pending-binding interval at producer observation of the new active
+owner, and a completed authorized same-bulk-owner binding after BOTH active
+publication and ordinary claim inside the immutable fence. The witnesses may use
+different naturally advanced, individually authorized generations. Pending interval
+reconstruction requires an earlier live accepted wave/generation, a member with no
+prior successful binding in the complete fresh trace, a later successful same-
+generation binding, and no intervening revocation or membership/generation change.
+Describe this as reconstruction, not a literal simultaneous pending snapshot.
+Counts or target_live alone are insufficient. Post-fence traffic/binds cannot
+repair missing proof. Extend the existing source-pinned final replay with strict
+schema dispatch while preserving held-v1 behavior and negative controls.
+
+The supported1000-source endpoint must contain1000 distinct, model-qualified reports
+with all14 requested values ready and finite, exact source/report/cell comparisons
+and unchanged bulk canonical/original state. Unavailable/null does not satisfy this
+supported cohort; it remains truthful and required for separate oversized fixtures.
+Retain the exact manifest-derived active carbon decrement of one after C→N, changed
+input hash and automatic publication. Traced work order and untraced100ms/5000ms
+timing remain separate, with portable misses retained. Full postclosure final-trace
+replay/source/sealed/actual-retained-private/resource joins remain mandatory.
+
+The actual v0.39.0 tagged1222-source predecessor and owned49-distribution frozen
+environment pass independent source/environment audit. Three literal published
+browser baseline bodies verify716 identities/641 passes/the same75 exclusions.
+New release helper preparation retains all nine DATA bodies and the canonical43
+responsibilities. Four actual earlier #162 C2 packet/checkpoint pairs are retained
+as historical local component context, not final-feature approval. Read-only
+configuration checks and nine refusal controls pass; version0.40.0, full current/
+merged gates, final all-seven, protected publication and closeout remain pending.
