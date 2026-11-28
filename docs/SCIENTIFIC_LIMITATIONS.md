@@ -1003,3 +1003,52 @@ termination latency. Recorded keyboard, zoom, narrow-layout, focus and equivalen
 table checks do not constitute physical-device or screen-reader certification.
 The [v0.39.0 release](https://github.com/ManuelSe/Neistra/releases/tag/v0.39.0)
 retains these limits and each campaign's distinct evidence identity.
+
+## Entry-filter qualification
+
+Entry filters consume the same qualified current committed sources, descriptor
+methods and profile definitions. They do not prepare chemistry, change molecular
+state or turn unavailable values into zero. Preset source eligibility is separate
+from per-value qualification. Changed-preview values do not filter committed data.
+
+The component qualification accepts44 exact case identities across nine actual
+run groups. Seven selected closed passing cases are prefixes of failed whole
+attempts; those whole failures and unrun cases remain retained. Historical source
+capsules, actual terminal/prospective identities, current-source equivalence and
+separate scientific/resource/provenance assessments establish bounded reuse.
+This is not44 newly executed cases at the final release version. The additional
+24-case workflow/theme/runner/boundary/zoom campaign has its own source identity.
+
+The32-entry/16384-atom/250ms default is supported within recorded portable
+workloads. Earlier8192-atom cohorts have at most44 atoms per source, so even a
+conservative32-source wave fits below8192; the atom cap cannot change their chosen
+prefix. Separate real8193/16384-source cases exercise large-source admission and
+truthful unavailable values above the1024-atom calculation limit. This does not
+qualify arbitrary large-source mixtures, simultaneous64MiB captures or peak memory.
+
+Traced fairness uses the explicitly controlled first productive bulk turn and the
+original observation deadline. Source-bound worker replay proves active priority,
+ordinary-job progress and later bulk progress within that experiment. Ungated
+untraced cases measure ordinary automatic update timing and claim no productive
+order. Both runners retain1001 current source/report joins per case; the ordinary
+job retains its exact pre-edit input. Final32 execution records per case do not
+represent complete historical private capture.
+
+A single rejected old-source HTTP409 READ in each fixed edit case has an unavailable
+response body. Its literal observer record is retained as nonnumeric only after
+exact old/current source, successful edit, observer ordering and complete current
+READ/ACK/READY recovery checks. It contributes zero reports or physical-failure/
+recovery authority. The server error code and cancellation cause remain unknown.
+All successful transport, scientific, sealed/source, ownership, resource and
+original-deadline joins still apply. Original/audited stores are never SQL inputs;
+actual private analysis used newly authorized disjoint copies that are now closed.
+
+Current ungated desktop/emulated-mobile feedback is98.4/71.4ms and automatic
+network READY3891.9/2960.9ms. Earlier acquisition probes retain substantial cold,
+warm and bulk target misses; those timings are diagnostic harness observations,
+not current App-throughput predictions. Post-render1000-entry name-event feedback
+is59.0/40.4ms, but16 of19 operations exceed100ms, with maxima2692.3/2109.9ms and
+41175/41165 DOM nodes. No statistical speedup, optimal-policy, universal100ms,
+strict-host, physical-device, screen-reader or complete browser/GPU/whole-process
+memory qualification follows. Complete candidate/merged release gates and final
+all-seven review remain separate from these accepted component results.

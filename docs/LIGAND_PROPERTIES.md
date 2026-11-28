@@ -108,6 +108,44 @@ property read must qualify it separately. Automatic property work does
 not add molecular commands, dirty the project, or populate ordinary user job
 links/results. Original uploads are preserved.
 
+## Entry filters
+
+Use **Search names…** above the entry list or **Name** inside **Filters**. Both
+inputs share the same current-name search. Matching ignores case; comma-separated
+terms match any term. Empty terms and duplicates do not add constraints.
+
+Use **Add property** for independent ranges. Enable or disable each range, enter
+labelled Min/Max values or use its sliders, choose inclusive or strict operators,
+and reset or remove it. Enabled ranges combine with AND, then with name and Type
+matching. An invalid draft is marked **Not applied**; the displayed last valid
+range remains applied until a valid replacement is entered. Display domains come
+from property metadata and expand for entered limits; they are not pass/fail rules.
+
+Browsing a **Preset** previews its ranges and requests its missing dependencies.
+**Apply preset** explicitly replaces property filters; **Reset to…** explicitly
+restores the applied preset. Browsing another preset preserves manual ranges.
+Preset eligibility is shown separately and can be removed while retaining ranges.
+Property-category display preferences are unchanged.
+
+**Matching**, **Excluded**, **Pending** and **Unavailable** distinguish the result
+states. An active range requires a qualified current value; missing, stale,
+unresolved or failed values are never zero. Known name/type mismatches or qualified
+range violations can already exclude an entry while other inputs are pending.
+Filtering uses committed structures during a changed preview. Relevant edits and
+Undo/Redo automatically retire incompatible membership and acquire current values.
+
+**Stop updates** keeps criteria and qualified cells. **Retry updates** resumes only
+after safe retirement of the previous request. An unknown allocation requires the
+shown document-reload recovery. **Clear property filters** preserves name search;
+**Clear search and property filters** clears both. Type and Sort remain independent.
+Clearing restores entries excluded only by those filters, including after a name or
+result changes. Filtering does not delete entries, change molecular visibility,
+alter groups/selection or retarget the deliberately inspected ligand.
+
+Criteria are project-visit/session view state shared across responsive panels.
+They are not saved molecular commands or archive data. Sliders and name search
+reuse the qualified matrix instead of enqueuing chemistry on every gesture.
+
 ## Descriptor definitions
 
 Definitions are versioned and returned by the
@@ -168,9 +206,9 @@ current performance qualification.
 See the [scientific limitations](SCIENTIFIC_LIMITATIONS.md#live-ligand-properties),
 [registry](../packages/neistra_core/src/neistra_core/ligand_properties/registry.py)
 and [calculation kernel](../packages/neistra_core/src/neistra_core/ligand_properties/calculate.py)
-for exact conventions. The sidebar and radar use the existing descriptor and
-profile definitions. Entry-property filtering remains #162 and final general
-Inspector retirement remains #163. Interaction diagrams remain unavailable under
+for exact conventions. The sidebar, radar and entry filters use the existing
+descriptor and profile definitions. Final general Inspector retirement remains
+#163. Interaction diagrams remain unavailable under
 the separate #153 scope; choosing ligand information does not generate one.
 
 ## Persistence and version changes
@@ -206,3 +244,8 @@ v0.38.0 producer/readers pass both directions and archive suffixes. Database
 history remains compatible. Archives retain their canonical snapshot semantics,
 including the documented omission of command history; they do not become history
 backups. Original uploaded molecular files remain preserved.
+
+Version0.40.0 preparation adds reversible entry filters without a new migration,
+dependency or scientific method. Database/archive versions remain unchanged;
+actual preceding-reader and full release qualifications are still required before
+publication. Transient filter criteria do not become archived molecular state.

@@ -11398,3 +11398,32 @@ nested-manifest correction. Require an isolated actual-runner old RED/new GREEN
 mechanism check bound to the production loader expression, with no application
 services, browser work, store construction or scientific claim. No global module
 mode, staging semantics, scheduler, experimental bound or acceptance changes.
+
+D-213 bounded rejected-input observation, 2026-11-28: the successful native
+fairness cases each retain one old-source READ409 whose response body is unavailable
+to the passive observer. Accepted theory/architecture design and actual three-role
+verifier review allow only the fixed fairness App observation with exact old
+fixture/initial READY identity, unique successful same-entry edit, changed canonical
+source/hash, unambiguous two-observer ordinal and complete current READ/PUT/READY.
+Order each observer only within its own clock. Retain the literal rejection as a
+nonnumeric diagnostic with zero report/availability/physical-failure authority;
+unknown body, server error code and cancellation cause stay unknown. Every later
+scientific, immutable-source, sealed-report, owner, resource and original-deadline
+join remains mandatory. Preserve both prior failed private invocations and use
+only fresh exact-body-authorized additional copies. Actual four-case private
+execution and independent semantic assessment pass; no production API behavior,
+scientific method or tolerance changes.
+
+D-214 measured filter default and evidence composition, 2026-11-28: adopt32 entries,
+16384 source atoms and250ms polling for the0.40.0 candidate within the documented
+portable workload envelope. Independent scientific/performance/architecture reviews
+accept44 exact selected native cases across nine actual launches, preserving seven
+closed passing prefixes of failed whole runs and their complete failed history.
+The older8192 cap was inactive: observed sources are at most44 atoms and any
+32-source wave is at most1408 atoms. Separate real8193/16384-source tests qualify
+the admission boundary with truthful kernel unavailability; current exact-tuple
+fairness cases and current-runtime baselines supply complementary evidence.
+No new combined44 run, general large-source-mixture guarantee, optimum, statistical
+speedup or strict-host certification is inferred. Keep portable misses, full row
+DOM and unknown peak/complete-history limits explicit. Final all-seven review and
+the two complete release gates remain required.

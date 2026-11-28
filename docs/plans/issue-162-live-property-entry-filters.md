@@ -2926,3 +2926,93 @@ This is a passing local component, not full application test-body execution or
 fairness/private/default/full-feature/all-seven/release qualification. Complete
 candidate review, a passing checkpoint and new never-used four-case native
 attempt remain next.
+
+### Accepted native/scientific component composition and0.40.0 preparation
+
+The corrected loader checkpoint is committed locally as `f5092feb`. Native8
+actual SDK68788 exits0 with four once-only passes: controlled traced order and
+ungated timing on both runners. Whole independent custody passes for the three
+closed original roots,12251 files/2101 directories,329800533B, twelve raw pairs
+and twenty-four distinct single-link original/retained identities. All1427 source
+and seven guidance bodies remain exact. The primary custody receipt SHA256 is
+`826dc97f339ecaf42f5c9e6cc8b20beed98db4e3a5f5f5bdaee5aa7a91103522`;
+actual independent custody assessment is
+`e6e58741bab61cd29db430863ba1870c6f42617cc749ff900cf2118a6e51cf63`.
+Earlier failed attempts and all required forensic assets stay unchanged.
+
+The first private invocation refuses before copy/SQL because its capture-provider
+reference names the aggregate envelope rather than the genuine launch record.
+The exact corrected binding has independent architecture PASS. The second private
+invocation preserves a successful closed source-pinned replay, then refuses an
+old-source READ409 before SQL. Both failed invocations and their outputs stay
+immutable. No successful status or invented server response replaces either.
+
+The D-213 correction is limited to a new private verifier preparation. It classifies
+only one exact fixed-fixture rejected old-source App READ, requiring old/initial
+identity, a successful same-entry edit, unambiguous observer count/ordinal/order
+and complete current-source READ/ACK/READY. Browser and passive clocks remain
+separate. The literal diagnostic contributes zero numbers or failure/recovery
+authority; body, server code and cancellation cause stay unknown. All later
+scientific/source/sealed/ordinary/resource/deadline checks remain mandatory.
+All294 no-SQL controls (192 inherited plus102 added), affected Ruff/strict typing
+and both bridge syntax checks pass. Actual architecture, scientific implementation
+and performance assessments pass on the same six final bodies. Main SHA256
+`21fc57de930349601018ddfdda1162b312f10d183d82e891f012790b2764b8af`;
+test SHA256 `7210c8de3d595f45415870fee2a96b0f4a2879711da91579d6e81047f0e28578`.
+
+New five-body check envelopes and four exact root authorizations bind fresh
+analysis3 outputs only. Actual SDK56999 exits0: all four corrected private
+consumers pass. The batch receipt SHA256 is
+`1d9cf87408f5a6135908b782d134f535bbea2d621f5ff0f6199ce017cf04b539`.
+Independent scientific semantic assessment SHA256
+`9b9f87accfc2c6b4e53abaabdb54fb51ecd06dccd3a768637e10da9f2f9b8cd3`
+checks4004 current source bindings,56056 finite descriptor values,12108 artifact
+metadata joins,128 retained executions and1024 captures, plus both actual traced
+replays and original fences. Each case has1000 distinct bulk inputs and one
+current active source; the ordinary job retains its pre-edit input. Every result
+preserves `whole_qualification_pass=false`. Only new additional copies were SQL
+inputs; original/audited/previous failed stores remain unopened by SQL and all
+inputs/source/guidance remain unchanged. Closed copies must not be reopened.
+
+The accepted44-case composition maps exact file/title/runner identities across
+nine actual groups: acquisition16, lifecycle10, foreign4, source-byte4, proof2,
+App baseline4 and fairness4. Five acquisition and two resource cases are explicitly
+selected closed passing prefixes; their whole failed/unrun outcomes stay failed/
+unrun. The immutable draft's then-pending private statements remain historical.
+The final record supplements them with the actual four results and subsequent
+scientific acceptance, preserving the exact immutable backup for its mutable
+input-ledger reference and explicit unknown attribution in four historical
+scientific reports. No historical reviewer name or successful combined44 launch
+is invented. Actual current first40 scientific reassessment supplies attributable
+bounded acceptance; all nine capsule and98 source-diff checks support scoped reuse.
+
+Current accepted composition SHA256:
+`350c6f122b090a226e43a864166424cb13adacdf036b5afb7c732c10d94bdb5e`.
+First40 scientific reuse assessment:
+`9b820e4be638e60df0efe710fd5f77ffe0d2427bdf2b58b20818ec936c77eaa6`.
+Performance composition/default assessment:
+`b2a44f60aaa4abc0dafb07dcb00171e0fd45e9d59bc3ec69ee419e551d82f890`.
+The separately transcribed architecture composition and current UI assessments
+are retained alongside their actual chat-origin metadata. The UI role inspects
+the complete144-file intended-change scope, actual components, all eight retained
+PNGs and the24-case theme/runner/boundary/zoom evidence; no blocking finding remains.
+These assessments do not substitute for final all-seven same-candidate review.
+
+The selected32-entry/16384-atom/250ms default follows D-214. In the reused cohorts,
+sources have at most44 atoms; any32-source wave is at most1408, and recognized
+actual requests peak at736 atoms. The8192 cap was therefore inactive. Separate
+8193/16384 boundary cases establish ordered8199/16384/3 waves and truthful large-
+source unavailability. Current ungated feedback98.4/71.4ms and automatic network
+READY3891.9/2960.9ms fit their diagnostic100/5000ms targets. Earlier cold/warm/bulk
+misses, full1000-row DOM, slow remaining interactions and unknown peak/history
+limits remain explicit. Portable success is not strict-host or universal latency.
+
+Prepare0.40.0 as a minor release for the added filter workflow and name-OR behavior.
+Update all five authoritative sources consistently; dependencies, chemistry and
+schema0017 remain unchanged. Original canonical/history/archive compatibility must
+pass actual v0.39.0 reader/producer qualification. Use exclusively owned real
+environment directories, preserving frozen alias targets. Commit the configured
+43-command recipe before executing it. Complete full candidate qualification,
+all-seven same-final-candidate review, protected PR/merge, exact merged gate,
+annotated tag/release/assets/reply/closure/cleanup before declaring #162 delivered.
+Then integrate #163; parent #11 remains open through its complete endpoint.

@@ -1,5 +1,39 @@
 # Neistra Release Notes
 
+## 0.40.0 — Entry filters (unreleased)
+
+Adds one synchronized comma-OR name search and reversible current-property AND
+filters beside the entry list. Independent ranges, explicit preset Apply/Reset,
+current-input counts, committed-preview basis and Stop/Retry preserve canonical
+selection, groups, inspection and original molecular files. See the
+[filter guide](LIGAND_PROPERTIES.md#entry-filters).
+
+The release candidate uses32 entries/16384 atoms/250ms polling. The accepted
+component evidence composes44 exact native cases across nine actual run groups,
+with seven explicitly selected passing prefixes from failed whole attempts.
+It is not a new combined44-case launch. The separate24-case integration campaign
+covers workflows, both themes/runners, actual large-source boundaries and browser
+zoom. Independent scientific, architecture, performance and pre-release UI
+assessments cover their stated scopes; final all-seven same-candidate review and
+complete candidate/exact-merged43-command release gates remain pending.
+
+All five version sources are prepared as0.40.0. Dependencies, descriptor methods,
+database head0017, project/archive schema3 and viewer schema2 are unchanged.
+The actual v0.39.0 producer/reader compatibility gate remains required. Criteria
+are transient view state. No publication, merged runtime or release asset is
+claimed by this preparation.
+
+Portable timing misses remain explicit. Current ungated fairness feedback is
+98.4/71.4ms and automatic network READY3891.9/2960.9ms on desktop/emulated mobile;
+these do not establish strict-host or universal latency. The full1000-row DOM
+remains mounted, with several slower operations. Resource evidence qualifies its
+actual final/retained states, not peak or simultaneous totals. See the
+[limits](SCIENTIFIC_LIMITATIONS.md#entry-filter-qualification).
+
+Final general Inspector retirement/integrated parent acceptance remains #163.
+Interaction diagram #153, relocation #164/#165 and the other parent exclusions
+remain outside this delivery. Parent #11 stays open.
+
 ## 0.39.0 — Ligand information sidebar
 
 Published as [v0.39.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.39.0)
