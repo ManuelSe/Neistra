@@ -1,7 +1,7 @@
 import { LigandIntentOwner, type LigandOwnerContext } from "./ligands/ownership";
 import { completeLegacyLigands } from "./ligands/resolve";
 import { LigandDesignationControls } from "./components/LigandDesignationControls";
-import { matchesBrowserFilters } from "./browser/filtering";
+import { useEntryFilters } from "./entryFilters/useEntryFilters";
 import { LigandProperties } from "./components/LigandProperties";
 import { LigandInformation } from "./components/LigandInformation";
 import { InspectorPublications, inspectorQueryPublications } from "./components/inspectorPublications";
@@ -151,7 +151,6 @@ export default function App() {
   const {
     theme,
     activeProjectId,
-    browserFilters,
     horizontalLayout,
     verticalLayout,
     leftCollapsed,
@@ -203,7 +202,7 @@ export default function App() {
   const [profileSelection] = useState(() => new ProfileSelection(queryClient));
   const [propertySession] = useState(() => new LigandPropertySession(target => propertyOwner.capture(target)));
   useEffect(() => { propertySession.activate(); return () => propertySession.deactivate(); }, [propertySession]);
-  const [ligandInventoryOwner] = useState(() => getLigandInventoryOwner(queryClient));
+  const ligandInventoryOwner = useMemo(() => getLigandInventoryOwner(queryClient), [queryClient]);
   const inspectorPublicationContext = useRef<{ projectId: string | null; entryId: string | null }>({ projectId: null, entryId: null });
   const [inspectorPublications] = useState(() => new InspectorPublications([propertySession.subscribe,
     inspectorQueryPublications(queryClient, () => inspectorPublicationContext.current),
@@ -274,7 +273,7 @@ export default function App() {
   });
   const projectQuery = useQuery({
     queryKey: ["project", activeProjectId],
-    queryFn: () => projectApi.get(activeProjectId ?? ""),
+    queryFn: ({ signal }) => projectApi.get(activeProjectId ?? "", signal),
     enabled: !!activeProjectId,
     staleTime: 0,
     retry: false,
@@ -637,6 +636,8 @@ export default function App() {
   }, [propertyOwner, movementSession, publication, editAttempts, queryClient]);
   usePropertySourceVerification(ligandInventoryOwner, propertySession, propertyOwner);
   const profileState = useLigandProfiles(!!project, profileSelection, propertyOwner);
+  const browserFilters = useEntryFilters({ project, inventory: ligandInventoryOwner, profiles: profileState,
+    committedBasis: !!ligandPausedReason });
   const propertyState = useLigandProperties({ project, entryId: ligandEntryId, pausedReason: ligandPausedReason,
     session: propertySession, owner: propertyOwner, profileSelection });
   const designatedContext = useDesignatedLigandContext({ project, entryId: ligandEntryId,
@@ -700,7 +701,7 @@ export default function App() {
     <LigandDesignationControls project={project} entryId={ligandEntryId}
     inventoryOwner={ligandInventoryOwner} context={designatedContext} informationHeader
     outsideCurrentFilters={project.id === activeProjectId && !!designatedContext.entry
-      && !matchesBrowserFilters(designatedContext.entry, browserFilters)}
+      && browserFilters.projection.rows.some(row => row.entry.id === designatedContext.entry!.id && row.bucket === "excluded")}
     onPublication={inspectorPublications.publish}
     onInspectEntry={id => useNavigationStore.getState().inspect(project.id, id)}
     onOpenChoices={() => measurementSession.cancelAcquisition("Atom picking stopped for ligand choice.")}
@@ -1667,6 +1668,7 @@ export default function App() {
                   >
                     {mobilePanel === "projects" ? (
                       <ProjectBrowser
+                        filters={browserFilters}
                         busy={busy}
                         project={project}
                         selection={selection}
@@ -1743,6 +1745,7 @@ export default function App() {
                   </div>
                 ) : (
                   <ProjectBrowser
+                    filters={browserFilters}
                     busy={busy}
                     project={project}
                     selection={selection}

@@ -167,7 +167,7 @@ export const projectApi = {
     `/api/v1/projects/${projectId}/edit-attempts/${attemptId}`,
   ),
   list: () => request<ProjectListItem[]>("/api/v1/projects"),
-  get: (projectId: string) => request<Project>(`/api/v1/projects/${projectId}`),
+  get: (projectId: string, signal?: AbortSignal) => request<Project>(`/api/v1/projects/${projectId}`, { signal }),
   create: (name: string, description: string | null) =>
     request<Project>("/api/v1/projects", {
       method: "POST",

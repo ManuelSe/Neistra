@@ -1971,3 +1971,14 @@ including App, controls and their tests/build configuration, remain exact, so th
 The new fixture still needs four actual fresh legacy App instances; App integration,
 measured admission, comparable mode/fairness, all44/final all-seven/full release gates
 and the program endpoint remain OPEN. The UI and refresh drafts remain unapplied.
+
+
+### C2 local App integration after four legacy native passes — 2026-11-28
+
+Actual baseline5 completes four exact100/1000 desktop/mobile legacy App cases with outer0, no retries/skips/flakes, genuine prospective attachments and independent architecture custody PASS. Original failed baseline4 remains unchanged. Baseline performance/private internal-job accounting remain separate open gates. Preserve source785aa8e2 and its1396+7 bodies in the original owned qualification checkout while implementing in the isolated `feat/issue-162-app-integration` worktree.
+
+Apply the prepared controlled browser and refresh helper, connect one App-level criteria session/matrix/acquisition above both responsive mounts, and remove the superseded workspace filter store and local browser sort. Preserve canonical group/action/navigation/inspection/selection semantics and filtered displayed order. Retained parsed metadata survives refetch errors; source-preview messaging describes committed inputs. The sidebar hint requires an actual excluded projection row, not pending or unavailable. Exact query/client/session refresh guards and own AbortSignal protect canonical publication.
+
+Forty-six focused bridge/admission/refresh controls pass. Sixty-five migrated browser/App/persistence controls pass. The initial complete frontend run reports2923 passes/five failures: modal Name/status selectors need narrower scopes after adding controls, and three runtime CSS variables need declared defaults. All five are corrected;39 focused cases and full lint pass. Full rerun passes all2,928 tests across173 files; full lint and production build pass. Native integration checks remain pending. The32-entry/16384-atom admission candidate and250ms poll require measurement/final qualification; no production default approval is inferred.
+
+The separate private evidence consumer now has129 passing disposable controls after meaningful retained RED failures. Actual independent scientific implementation, architecture and performance code reviews PASS for the same three verifier bodies, with explicit unused baseline-fixture reconciliation. Caller-bound GO, fresh custody, analysis on additional disjoint copies and independent result readback remain. No native SQL/copy or private qualification is claimed by preparatory checks. Full44-instance composition, all-seven same-final-candidate review, full candidate/merged release gates, version/tag/release/child closeout and #163/parent closeout remain required.

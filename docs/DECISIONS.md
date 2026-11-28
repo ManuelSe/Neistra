@@ -11223,3 +11223,10 @@ For short native attempts, record the actual start and perform all prospective
 captures in one awaited orchestration sequence before a model boundary. A capture
 that occurs after terminal refusal remains failed evidence; it cannot be recreated
 as a genuine prospective attachment or qualify baseline coverage.
+
+
+D-202 App filter integration, 2026-11-28: four fresh legacy App baseline native passes and independent custody precede wiring. Keep the original qualification checkout frozen while integrating in a second owned worktree. One App-level criteria session, matrix and lifetime acquisition controller serve both responsive views. Remove the obsolete workspace filter state and local sort; canonical project entries remain authoritative for actions, groups, navigation, selection and inspection. The projection alone controls matching display rows; only an excluded bucket grants the outside-filter hint.
+
+A refresh captures its exact QueryClient, session visit/connection and Query identity. Any intervening successful publication, removal or setState retires it, even when counters/pointers return to earlier values. Forward its own AbortSignal without cancelling another consumer. Retain parsed filter metadata and drafts through refetch errors, show committed-input basis during previews, and distinguish active lifetime from actual pending work. Stop/Retry remain captured current-scope actions outside criteria updaters. Unknown allocation requires explicit reload recovery rather than a misleading Retry action.
+
+Ordered prefix admission must admit a legal16,384-atom first source, preserve input order and stay within200 entries/65,536 atoms. The local32-entry/16,384-atom candidate and250ms polling are implementation inputs pending measured admission, boundary and fairness qualification; they are not a qualified shipping policy. Existing experimental8,192-atom results do not establish coverage for larger legal sources. No scientific method, service capacity, API/schema, original data or parent exclusion changes.

@@ -9,6 +9,8 @@ import { ApiError, projectApi, workspacePresentationApi } from "../api/client";
 import type { CoordinateTransform, Project } from "../api/types";
 import type * as LigandControlsModule from "../components/LigandDesignationControls";
 import type { LigandDesignationControls } from "../components/LigandDesignationControls";
+import type { ProjectBrowser } from "../components/ProjectBrowser";
+import type * as BrowserModule from "../components/ProjectBrowser";
 import type { ProjectInspector } from "../components/ProjectInspector";
 import type { WorkspaceCanvas } from "../components/WorkspaceCanvas";
 import { ligandApi } from "../ligands/api";
@@ -26,11 +28,18 @@ import { propertyEntry, propertyPreferences, propertyRegistry, propertyResult } 
 type Controls = ComponentProps<typeof LigandDesignationControls>;
 const seen = vi.hoisted(() => ({ renderMeasurements: false, controls: null as Controls | null,
   inspector: null as ComponentProps<typeof ProjectInspector> | null,
+  browser: null as ComponentProps<typeof ProjectBrowser> | null,
   workspace: null as ComponentProps<typeof WorkspaceCanvas> | null }));
 vi.mock("../components/LigandDesignationControls", async importOriginal => {
   const actual = await importOriginal<typeof LigandControlsModule>();
   return { LigandDesignationControls: (props: Controls) => {
     seen.controls = props; return <actual.LigandDesignationControls {...props} />;
+  } };
+});
+vi.mock("../components/ProjectBrowser", async importOriginal => {
+  const actual = await importOriginal<typeof BrowserModule>();
+  return { ProjectBrowser: (props: ComponentProps<typeof ProjectBrowser>) => {
+    seen.browser = props; return <actual.ProjectBrowser {...props} />;
   } };
 });
 vi.mock("../components/ProjectInspector", () => ({ ProjectInspector: (props: ComponentProps<typeof ProjectInspector>) => {
@@ -48,7 +57,7 @@ vi.mock("../components/WorkspaceCanvas", () => ({ WorkspaceCanvas: (props: Compo
 vi.mock("../components/LowerPanel", () => ({ LowerPanel: () => null }));
 const clients: QueryClient[] = [];
 beforeEach(() => {
-  localStorage.clear(); vi.restoreAllMocks(); seen.renderMeasurements = false; seen.controls = null; seen.inspector = null; seen.workspace = null;
+  localStorage.clear(); vi.restoreAllMocks(); seen.renderMeasurements = false; seen.controls = null; seen.inspector = null; seen.workspace = null; seen.browser = null;
   useWorkspaceStore.getState().setActiveProjectId(null);
   useSelectionStore.getState().setProject(null); useEditingStore.getState().setProject(null);
   useMinimizationStore.getState().setProject(null); useNavigationStore.getState().setProject(null);
@@ -184,17 +193,20 @@ it("preserves a newer acknowledgement published at the final cache write of an o
   expect(seen.workspace?.project).toEqual(acknowledged);
 });
 
-it("keeps a late project A revalidation in its own cache after switching back to B", async () => {
+it("aborts departed project revalidation and refuses its late publication after switching back to B", async () => {
   const f = await setup(false, false, false, 10_000), held = deferred<Project>();
   await waitFor(() => expect(f.query.isFetching({ queryKey: ["project", f.project.id] })).toBe(0));
   const get = vi.spyOn(projectApi, "get").mockImplementation(id => id === f.project.id ? held.promise : Promise.resolve(f.other));
   await visitProject(f.other.id); await visitProject(f.project.id);
   await waitFor(() => expect(get.mock.calls.some(([id]) => id === f.project.id)).toBe(true));
+  const signal = get.mock.calls.find(([id]) => id === f.project.id)![1]!;
+  expect(signal.aborted).toBe(false);
   await visitProject(f.other.id);
+  expect(signal.aborted).toBe(true);
   const newer = { ...f.project, revision: f.project.revision + 1 };
   await act(async () => { held.resolve(newer); await held.promise; });
   await waitFor(() => expect(f.query.isFetching({ queryKey: ["project", f.project.id] })).toBe(0));
-  expect(f.query.getQueryData(["project", f.project.id])).toEqual(newer);
+  expect(f.query.getQueryData(["project", f.project.id])).toEqual(f.project);
   expect(f.query.getQueryData(["project", f.other.id])).toEqual(f.other);
   expect(seen.workspace?.project).toEqual(f.other);
   expect(useWorkspaceStore.getState().activeProjectId).toBe(f.other.id);
@@ -208,7 +220,7 @@ it("keeps unchanged project revalidation from duplicating qualified chemistry wo
     demands: vi.mocked(ligandPropertyApi.demand).mock.calls.length, allocations: vi.mocked(ligandPropertyApi.allocate).mock.calls.length };
   const get = vi.spyOn(projectApi, "get").mockResolvedValue(structuredClone(f.project));
   await act(async () => { await f.query.invalidateQueries({ queryKey: ["project", f.project.id] }); });
-  expect(get).toHaveBeenCalledExactlyOnceWith(f.project.id);
+  expect(get).toHaveBeenCalledExactlyOnceWith(f.project.id, expect.any(AbortSignal));
   expect(f.query.getQueryData(["project", f.project.id])).toEqual(f.project);
   expect(screen.getByText("Properties current", { exact: true, selector: "p.ligand-properties-status" })).toBeVisible();
   expect({ reads: vi.mocked(ligandPropertyApi.read).mock.calls.length,
@@ -694,8 +706,9 @@ it("explains current name/type filter exclusion without retargeting or adding de
   const work = { reads: vi.mocked(ligandPropertyApi.read).mock.calls.length,
     demands: vi.mocked(ligandPropertyApi.demand).mock.calls.length, allocations: vi.mocked(ligandPropertyApi.allocate).mock.calls.length };
   const patch = (values: { search?: string; type?: "protein" | "all" }) => act(() => {
-    const current = useWorkspaceStore.getState();
-    current.patchBrowserFilters({ projectId: f.project.id, visit: current.browserFilterVisit }, values);
+    seen.browser!.filters.controls.onTransition(latest => ({ ...latest,
+      ...(values.search === undefined ? {} : { name: values.search }),
+      ...(values.type === undefined ? {} : { type: values.type }) }));
   });
   patch({ search: "different entry" }); expect(screen.getByText("Outside current filters", { exact: true })).toBeVisible();
   expect(seen.controls?.outsideCurrentFilters).toBe(true);
@@ -714,8 +727,7 @@ it("explains current name/type filter exclusion without retargeting or adding de
 
 it("recomputes filter feedback for rename/Undo and clears deleted inspection without fallback", async () => {
   const f = await setup(false, false, true); await screen.findByText("Properties current", { exact: true, selector: "p.ligand-properties-status" });
-  const workspace = useWorkspaceStore.getState();
-  act(() => { workspace.patchBrowserFilters({ projectId: f.project.id, visit: workspace.browserFilterVisit }, { search: "ethanol" }); });
+  act(() => { seen.browser!.filters.controls.onTransition(latest => ({ ...latest, name: "ethanol" })); });
   expect(screen.queryByText("Outside current filters", { exact: true })).toBeNull();
   const reads = vi.mocked(ligandPropertyApi.read).mock.calls.length;
   const renamed = { ...f.project, revision: f.project.revision + 1, entries: f.project.entries.map(entry => entry.id === f.entry.id ? { ...entry, name: "Renamed" } : entry) };
@@ -735,5 +747,5 @@ it("recomputes filter feedback for rename/Undo and clears deleted inspection wit
   await waitFor(() => expect(useNavigationStore.getState().inspectedEntryId).toBeNull());
   expect(screen.getByRole("combobox", { name: "Entry" })).toHaveValue("");
   expect(screen.queryByText("Outside current filters", { exact: true })).toBeNull();
-  expect(useWorkspaceStore.getState().browserFilters.search).toBe("ethanol");
+  expect(seen.browser!.filters.controls.criteria.name).toBe("ethanol");
 });

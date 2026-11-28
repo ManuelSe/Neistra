@@ -13,7 +13,7 @@ import type {
   StructureProjection,
   ViewerSettings,
 } from "../api/types";
-import { ProjectBrowser } from "../components/ProjectBrowser";
+import { ProjectBrowser } from "./project-browser-presenter";
 import {
   categorySelection,
   componentSelection,

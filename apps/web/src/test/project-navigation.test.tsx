@@ -8,7 +8,7 @@ import { molecularApi } from "../api/client";
 import { useState } from "react";
 import { EntryDetails } from "../components/EntryDetails";
 import { ComponentDetails } from "../components/ComponentDetails";
-import { ProjectBrowser } from "../components/ProjectBrowser";
+import { ProjectBrowser } from "./project-browser-presenter";
 import { useNavigationStore } from "../store/navigation";
 import { useWorkspaceStore } from "../store/workspace";
 import { componentHierarchy, molecularProject, proteinStructure } from "./molecular-fixtures";
@@ -71,7 +71,7 @@ it("retains filtered browsing, clears deletion and project changes, and does not
   const view = render(browser(project));
   fireEvent.click(document.querySelector('[data-entry-id="protein"] .entry-select')!);
   await screen.findByRole("button", { name: /^Select Protein in/ });
-  fireEvent.change(screen.getByPlaceholderText("Search structures"), { target: { value: "Ligand" } });
+  fireEvent.change(screen.getByPlaceholderText("Search names…"), { target: { value: "Ligand" } });
   expect(screen.getByText("Outside displayed entry list")).toBeVisible();
   expect(useNavigationStore.getState().inspectedEntryId).toBe("protein");
   view.rerender(browser({ ...project, entries: project.entries.filter(entry => entry.id !== "protein") }));
@@ -187,7 +187,7 @@ it("keeps an external text interaction focused when molecular artifacts refresh"
   const view = render(content(project));
   fireEvent.click(document.querySelector('[data-entry-id="protein"] .entry-select')!);
   await screen.findByRole("button", { name: "Select Protein in Receptor" });
-  const search = screen.getByPlaceholderText("Search structures");
+  const search = screen.getByPlaceholderText("Search names…");
   search.focus(); fireEvent.change(search, { target:{ value:"Receptor" } });
   view.rerender(content({ ...project, entries:project.entries.map(entry => entry.id === "protein" ? { ...entry, current_artifact_id:"refreshed-artifact" } : entry) }));
   await screen.findByRole("button", { name:"Select Protein in Receptor" });
@@ -206,7 +206,7 @@ it("discards an outgoing Components focus callback after a project switch", asyn
   await user.click(screen.getByRole("menuitem", { name:"Components" }));
   const pending = frames.splice(0);
   view.rerender(content({ ...project, id:"new-project" }));
-  const search = screen.getByPlaceholderText("Search structures"); search.focus();
+  const search = screen.getByPlaceholderText("Search names…"); search.focus();
   for (const callback of pending) callback(0);
   expect(search).toHaveFocus();
   expect(useNavigationStore.getState().inspectedEntryId).toBeNull();

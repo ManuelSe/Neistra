@@ -1,3 +1,4 @@
+import { EntryFilterSession } from "../entryFilters/session";
 import { useWorkspaceStore } from "../store/workspace";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as Tooltip from "@radix-ui/react-tooltip";
@@ -5,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ProjectBrowser } from "../components/ProjectBrowser";
+import { ProjectBrowser } from "./project-browser-presenter";
 import type { Entry, SelectionMode } from "../api/types";
 import { molecularProject } from "./molecular-fixtures";
 import type { GroupScope } from "../groups/membership";
@@ -41,16 +42,16 @@ describe("project browser selection and discovery", () => {
       expect.stringContaining("Receptor"),
       expect.stringContaining("Ligand"),
     ]);
-    await user.click(screen.getByText("Filter and sort"));
-    await user.selectOptions(screen.getByLabelText("Sort structures"), "atoms");
+    await user.click(screen.getByRole("button", { name: /^Filters / }));
+    await user.selectOptions(screen.getByLabelText("Sort"), "atoms");
     expect(listbox.querySelectorAll(".entry-select")[0]).toHaveTextContent("Receptor");
-    await user.type(screen.getByPlaceholderText("Search structures"), "lig");
+    await user.type(screen.getByPlaceholderText("Search names…"), "lig");
     expect(listbox.querySelectorAll(".entry-select")).toHaveLength(1);
     expect(listbox.querySelector(".entry-select")).toHaveTextContent("Ligand");
-    await user.clear(screen.getByPlaceholderText("Search structures"));
-    await user.selectOptions(screen.getByLabelText("Filter structure type"), "protein");
+    await user.clear(screen.getByPlaceholderText("Search names…"));
+    await user.selectOptions(screen.getByLabelText("Type"), "protein");
     expect(listbox.querySelectorAll(".entry-select")).toHaveLength(1);
-    await user.selectOptions(screen.getByLabelText("Filter structure type"), "all");
+    await user.selectOptions(screen.getByLabelText("Type"), "all");
     await user.click(screen.getByLabelText("Collapse Target"));
     expect(listbox.querySelector("[data-entry-id='protein'] .entry-select")).not.toBeInTheDocument();
     await user.click(screen.getByLabelText("Expand Target"));
@@ -91,7 +92,7 @@ describe("project browser selection and discovery", () => {
     project.groups.push({ ...project.groups[0], id: "empty", name: "Empty" });
     const { rerender } = renderBrowser(<ProjectBrowser project={project} {...actions} />);
     expect(screen.getByText("Empty")).toBeVisible();
-    await user.type(screen.getByPlaceholderText("Search structures"), "nothing");
+    await user.type(screen.getByPlaceholderText("Search names…"), "nothing");
     expect(screen.getByText("No matching structures")).toBeVisible();
     expect(screen.getByText("Empty")).toBeVisible();
     expect(screen.getByText("Target")).toBeVisible();
@@ -99,6 +100,23 @@ describe("project browser selection and discovery", () => {
     expect(screen.getByText("No structures")).toBeVisible();
     expect(screen.getByText("Target")).toBeVisible();
     expect(screen.getByText("Empty")).toBeVisible();
+  });
+
+  it("keeps group selection canonical when the shared projection hides another member", async () => {
+    const project = molecularProject(), select = vi.fn();
+    project.entries[1] = { ...project.entries[1], group_id: project.groups[0].id };
+    const before = structuredClone(project);
+    renderBrowser(<ProjectBrowser project={project} onSelectEntries={select} {...actions} />);
+    await userEvent.type(screen.getByPlaceholderText("Search names…"), "missing, Ligand");
+    expect(document.querySelectorAll(".entry-row")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Target: select all 2 entries (1 matching)" }));
+    expect(select).toHaveBeenCalledExactlyOnceWith(project.entries, "replace");
+    expect(project).toEqual(before);
+    await userEvent.click(screen.getByRole("button", { name: /^Filters / }));
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("missing, Ligand");
+    await userEvent.clear(screen.getByRole("textbox", { name: "Name" }));
+    expect(screen.getByPlaceholderText("Search names…")).toHaveValue("");
+    expect(document.querySelectorAll(".entry-row")).toHaveLength(2);
   });
 
   it("hands focus to the replacement row when membership completes before menu teardown", async () => {
@@ -127,37 +145,39 @@ describe("project browser selection and discovery", () => {
   });
   it("preserves rapid search edits, caret and type patches without remounting the input", async () => {
     renderBrowser(<ProjectBrowser project={molecularProject()} {...actions} />);
-    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Search structures" });
+    const input = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search entry names" });
     await userEvent.type(input, "Ligand"); await userEvent.keyboard("{ArrowLeft}{ArrowLeft}X");
     expect(input).toHaveFocus(); expect(input).toHaveValue("LigaXnd"); expect(input.selectionStart).toBe(5);
-    await userEvent.click(screen.getByText("Filter and sort"));
-    await userEvent.selectOptions(screen.getByLabelText("Filter structure type"), "ligand");
-    expect(useWorkspaceStore.getState().browserFilters).toEqual({ search: "LigaXnd", type: "ligand" });
-    expect(screen.getByRole("textbox", { name: "Search structures" })).toBe(input);
+    await userEvent.click(screen.getByRole("button", { name: /^Filters / }));
+    await userEvent.selectOptions(screen.getByLabelText("Type"), "ligand");
+    expect(input).toHaveValue("LigaXnd");
+    expect(screen.getByLabelText("Type")).toHaveValue("ligand");
+    expect(screen.getByRole("searchbox", { name: "Search entry names" })).toBe(input);
   });
   it("retains search/type through presenter unmount and responsive replacement without retargeting inspection", async () => {
-    const project = molecularProject(), view = renderBrowser(<ProjectBrowser project={project} {...actions} />);
-    await userEvent.type(screen.getByPlaceholderText("Search structures"), "Ligand");
-    await userEvent.click(screen.getByText("Filter and sort")); await userEvent.selectOptions(screen.getByLabelText("Filter structure type"), "ligand");
+    const project = molecularProject(), session = new EntryFilterSession();
+    const view = renderBrowser(<ProjectBrowser session={session} project={project} {...actions} />);
+    await userEvent.type(screen.getByPlaceholderText("Search names…"), "Ligand");
+    await userEvent.click(screen.getByRole("button", { name: /^Filters / })); await userEvent.selectOptions(screen.getByLabelText("Type"), "ligand");
     const before = structuredClone(project);
     view.unmount();
     const media = window.matchMedia;
     vi.spyOn(window, "matchMedia").mockImplementation(query => ({ ...media(query),
       matches: query.includes("max-width: 840px") || query.includes("any-pointer: coarse") }));
-    renderBrowser(<ProjectBrowser project={project} {...actions} />);
+    renderBrowser(<ProjectBrowser session={session} project={project} {...actions} />);
     expect(screen.getByRole("tab", { name: "Entries" })).toBeVisible();
-    expect(screen.getByPlaceholderText("Search structures")).toHaveValue("Ligand");
-    expect(screen.getByLabelText("Filter structure type")).toHaveValue("ligand");
+    expect(screen.getByPlaceholderText("Search names…")).toHaveValue("Ligand");
+    expect(screen.getByLabelText("Type")).toHaveValue("ligand");
     expect(project).toEqual(before);
     expect(document.querySelectorAll(".entry-row")).toHaveLength(1);
   });
   it("does not apply a rendered previous project's patch to the active project", () => {
     const workspace = useWorkspaceStore.getState(); workspace.setActiveProjectId("other");
-    const current = useWorkspaceStore.getState();
-    current.patchBrowserFilters({ projectId: "other", visit: current.browserFilterVisit }, { search: "new project" });
-    renderBrowser(<ProjectBrowser project={molecularProject()} {...actions} />);
-    fireEvent.change(screen.getByPlaceholderText("Search structures"), { target: { value: "stale callback" } });
-    expect(useWorkspaceStore.getState().browserFilters.search).toBe("new project");
+    const session = new EntryFilterSession(); session.activate("other");
+    session.transition(session.capture(), latest => ({ ...latest, name: "new project" }));
+    renderBrowser(<ProjectBrowser session={session} project={molecularProject()} {...actions} />);
+    fireEvent.change(screen.getByPlaceholderText("Search names…"), { target: { value: "stale callback" } });
+    expect(session.getSnapshot().criteria.name).toBe("new project");
   });
 });
 
