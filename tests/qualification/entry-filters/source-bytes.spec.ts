@@ -6,8 +6,10 @@ import type { ExperimentalEntryFilterPolicy, EntryFilterHarnessInspection } from
 import type { DescriptorReport, PropertyAggregate, PropertyCurrent, PropertyRequest } from "../../../apps/web/src/ligandProperties/types";
 import { addCapacityAnnotations, CAPACITY_DESCRIPTORS, capacityRead, entryFor, prepareCapacityReference,
   type CapacityFixtureKey, type CapacityProject, type PublicCapacityRead } from "./capacityFixtures";
-import { assertProtocolBounds, captureCanonicalProject, demandRecords, freshApplicationStore, inspect, mount, observe,
+import { captureCanonicalProject, demandRecords, freshApplicationStore, inspect, mount, observe,
   readRecords, retirement, sample, type TrafficRecord } from "./workloads";
+
+import { sourceByteEpisodeBounds } from "./sourceByteEpisodes";
 
 type SelectedRow = EntryFilterHarnessInspection["selected"][number];
 interface HealthyGuard {
@@ -190,13 +192,21 @@ for (const scenario of ["joint", "singleton"] as const) {
       byteHint(ordered.entries[scenario === "joint" ? 2 : 1]);
       if (scenario === "joint") expect(ordered.entries[1].read_constraint ?? null).toBeNull();
 
-      await traffic.drain(); const automaticOffset = traffic.records.length;
+      await traffic.drain();
+      const referenceIdle = await inspect(page);
+      expect(referenceIdle.projectId).toBe(referenceProject.project.id);
+      expect(referenceIdle.reading).toBe(false); expect(referenceIdle.unsettledRows).toBe(0);
+      expect(referenceIdle.lease).toMatchObject({ state: "idle", mutation: null, consumerId: null, sequence: null, waveEntries: 0 });
+      await traffic.drain();
+      const referenceBoundary = { automaticOffset: traffic.records.length, nodeFence: performance.now(), referenceIdle };
+      const automaticOffset = referenceBoundary.automaticOffset;
+      evidence.referenceEpisodeBoundary = referenceBoundary;
       // Same owner, same project, actual newer public DTO: prior qualified healthy cells must remain current.
       evidence.capacityAcquisition = await sample(page, prepared.project, "open");
       await traffic.drain();
       const automatic = traffic.records.slice(automaticOffset), hints = hintedReads(automatic);
       expect(hints.length, "The real controller must receive the capacity hint; a setup-only probe is insufficient.").toBeGreaterThan(0);
-      assertProtocolBounds(traffic.records);
+      evidence.episodeBounds = sourceByteEpisodeBounds(traffic.records, referenceBoundary);
       evidence.automaticHintBodies = hints.map(({ request, row }) => ({ request, source: row.source, reason: row.reason }));
       if (scenario === "joint") {
         const a = entryFor(prepared, "a").id, b = entryFor(prepared, "b").id;

@@ -1830,3 +1830,81 @@ Legacy039 App baselines must precede wiring; measured admission comparison, App
 vertical integration, comparable baselines/fairness, all-seven feature assessment,
 full candidate/exact-merged gates and verified 0.40 delivery remain open. #163 and
 parent closeout follow; no endpoint or exclusion is reduced.
+
+
+### Resource3 partial native result, complete custody and byte-episode oracle — 2026-11-28
+
+Local cache checkpoint a9451545 has 1,394 selected source bodies. A fresh ten-instance
+resource run (actual coordinator70777, terminal exit2) preserves all original workloads,
+32-entry/8,192-atom experimental admission, limits and deadlines. Desktop content2049
+passes in602,223ms, including the unchanged initial qualification helper window:563
+READs complete in445.409s against its480s limit. Desktop foreign1000 passes in148,461ms.
+Joint source bytes then fails the one-consumer assertion after the reference and
+capacity acquisitions; seven instances are NOT_RUN. The whole attempt remains
+incomplete and failed. Individual native passes do not complete resource qualification.
+
+Independent architecture custody and bounded scientific/public and performance
+assessments pass for this scope. The public/ordinary-worker history contains2,049
+distinct qualified scientific hashes, an actual2,048-loaded-pin capacity failure and
+exact retirement/READ-first same-hash recovery. The other case retains all500 foreign
+reports and1,000 distinct current hashes with truthful unobserved pin metrics below
+capacity. Private committed-copy source/binding/content and retained failure/recovery
+lineage joins remain OPEN. Historical publication, precommit samples and final durable
+state are separate evidence. No general speedup, strict-host result, production default,
+full44-instance, App or feature qualification follows.
+
+The complete failed attempt is retained under the same forensic requirements:
+
+- issue162-native-resource-failure2-01.zip:77,696,729bytes,
+  SHA2564a6b2e81e3ff50ccaf70c35144ec20ca392d97d2d5ece8c4fac1c6c7b7c758b1;
+- its107-byte literal checksum, SHA256729e9c9e7137e01777c403fddb4748e6d6cf19122deadf319157138539861778;
+- the8,342,555-byte retention index, SHA256dfb1ee281a67f9b695adab7be3306429a263388a64958d54e78b405fad5889ad,
+  to publish byte-for-byte as `issue162-native-resource-failure2-retention-index.json`.
+
+These supplement the earlier failure1 assets; no public availability is claimed.
+Actual builder6888 exits0. Independent full readback passes all12,463 original files
+(752,549,482bytes), five original roots,1,086 directories/eight empty directories,
+12,466 exact payloads, recursive archives/manifests/CRCs and all nine raw database/WAL/SHM
+original-copy pairs with18 distinct inodes. All eight original/preparation/execution/
+retention roots stay closed. Receipts are under
+`.issue-11-evidence/issue162-native-resource-failure-retention-readback2` and
+`.issue-11-evidence/issue162-resource3-native-public-readback1`.
+
+The byte failure is qualification scope, not observed controller overlap. Its first
+consumer retires before the later capacity action. Keep the unchanged one-consumer
+and per-request bounds separately on the drained reference and automatic episodes;
+require the actual cold-reference issued owner, exact higher-sequence DELETE200/full
+body and an idle reference snapshot. `responseAt` records response headers before
+body capture; it is not completed acknowledgement or controller-validation time.
+Browser sample timing and Node traffic timing are different clock realms. Capture a
+new Node monotonic fence after awaiting the correct-project idle/no-mutation/no-reading/
+no-unsettled/no-consumer snapshot and draining captured bodies, before the capacity
+action. Every later allocation request must follow that fence. Preserve full traffic,
+original/current bytes, scientific/healthy-value, finite subdivision, singleton and
+no-automatic-retry predicates. The old failed trace has no newly captured Node fence;
+never manufacture one or relabel that native failure as passing.
+
+The three-path qualification correction adds43 focused controls, all passing, including
+missing/wrong/malformed/failed/low-sequence acknowledgements, unfinished idle state,
+invalid offsets/clocks, early allocation, orphan mutation and multiple owners per
+episode. Web typing/lint and strict20 native TypeScript inputs pass; production build
+passes with its existing chunk-size warning. An initial six-error lint result from
+three untyped test JSON values remains retained; type-only annotations correct it,
+then43 controls/types/lint/build pass again. No production/controller/shared bounds,
+chemistry, API, schema, version, cache capacity, admission default or deadline changes.
+Source selection becomes1,396; all1,393 other existing bodies remain exact.
+
+Architecture and scientific design permit a separately named selected-native-pass
+analysis authority for the two actual passed cases, preserving the failed outer result
+and full forensic/index/prospective provenance. It must reject failed/unrun/unknown or
+source-affected selections, prove relevant-input equivalence and fresh closure/raw
+custody, and use only additional fresh disjoint analysis copies for SQL. That consumer
+and the required private joins are not complete. The existing proof3 whole-complete-PASS
+consumer remains unchanged. Do not count the two cases as fully qualified until these
+conditions and semantic/performance readbacks are satisfied.
+
+Next qualify the corrected byte cases and remaining resource instances freshly, then
+run four released039 legacy App baselines before any wiring. The prepared project-refresh
+helper/test draft remains unapplied. App, measured production admission, comparable
+browser baselines/fairness, final all-seven and full candidate/merged release gates,
+release/closeout and child163/final parent acceptance remain required.

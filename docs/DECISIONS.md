@@ -11183,3 +11183,28 @@ keep every timestamp, SQL parameter, table and sealed-byte comparison exact.
 Neither timestamps nor failed evidence are normalized away. Local prune timings
 do not establish native deadline recovery, integrated responsiveness or strict-host
 performance; fresh unchanged native qualification remains mandatory.
+
+
+D-201 qualification episode and clock clarification, 2026-11-28: one retained bulk
+consumer is a continuous-acquisition constraint, not a lifetime allocation ceiling.
+A completed cold reference followed by a later capacity action may allocate again
+only after exact old ownership retirement. Preserve each episode's existing bounds,
+complete traffic and source/scientific/byte predicates; do not change production to
+satisfy a whole-history assertion accidentally spanning both episodes.
+
+A response-header observation precedes body capture. It is neither completed
+acknowledgement nor the client's internal validation timestamp. Require actual
+correct-project idle inspection and full captured-body drain, then capture a new
+Node monotonic boundary before the later action. Validate exact issued-owner/higher-
+sequence DELETE acknowledgement and require later Node request times after that
+boundary; never compare browser and Node performance clocks. Existing failed evidence
+and earlier timestamp interpretations remain immutable with this clarification.
+A new fence absent from a historical run cannot be invented after execution.
+
+Selected-pass private analysis may truthfully preserve an outer failed/incomplete
+attempt while selecting only exact native-passed, source-qualified cases with full
+prospective/terminal/forensic custody. Use explicit profiles rather than a generic
+allow-failed bypass; reject affected, failed and unrun selections. Fresh closure/raw
+audit and additional disjoint analysis copies still precede SQL. Keep proof3's stronger
+complete-PASS authority unchanged. This records permitted evidence composition, not
+completed private joins or whole-feature acceptance.
