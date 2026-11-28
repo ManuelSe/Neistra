@@ -2256,3 +2256,37 @@ responsibilities. Four actual earlier #162 C2 packet/checkpoint pairs are retain
 as historical local component context, not final-feature approval. Read-only
 configuration checks and nine refusal controls pass; version0.40.0, full current/
 merged gates, final all-seven, protected publication and closeout remain pending.
+
+
+Natural-progress checkpoint d766238a preserves1,418 selected sources and seven
+guidance bodies. The production-realistic cross-member wave proof passes51 pure
+controls, strict native typing and scoped lint; actual architecture/performance
+readbacks pass that bounded checkpoint. The first fresh natural attempt, SDK52069,
+exits2 with0PASS/1FAIL/3unrun. API creation time `2026-11-28T12:19:36.789158Z` and
+producer time `2026-11-28T12:19:36.789158+00:00` denote the exact same UTC
+microsecond instant but the raw-string assertion refuses them. The original180s
+cleanup timeout is also retained. Neither the observed prefix nor closure
+establishes fairness success. No favourable retry or source-data repair is allowed.
+
+Independent complete eight-root failed-attempt custody passes:2,185 original files,
+69,730,315B; three raw pairs/six inodes/10,714,144B on each side; all four genuine
+prospective attachments; exact terminal/capture provenance; both actual birth
+sessions closed and all required IPv4/IPv6 ports refused. All eight roots stay
+closed. Original and audited retained stores remain unopened through SQLite.
+Retain these exact local assets for eventual release publication:
+
+- `issue162-natural-fairness-failure1-01.zip`:24,145,078B,
+  SHA2565e5d395a8f3a7b010ce464bae26d94f7cd8072e0d4a50a2e5632972e7929e1cc;
+- its exact108-byte literal `.sha256` sidecar,
+  SHA256aec1fbcfe4a387b759a69b2ad7ead88aa0f4331440245f5e043c560d5e1fecaf;
+- local1,422,252B index,
+  SHA256eb6790986b4f1adaab4af4fb5788adbe84f26d12f8fcbc8226ea6263e184acd5,
+  to publish byte-for-byte as `issue162-natural-fairness-failure1-retention-index.json`.
+
+Correct only UTC representation equality: accept `Z`/`+00:00` and zero-padding
+through exactly six fractional digits, validate calendar fields and compare the
+exact instant without millisecond rounding or tolerance. Reject a one-microsecond
+difference, unsupported non-UTC offsets or greater precision. Preserve original
+raw values and all scheduling/overlap/scientific/resource/deadline requirements.
+Run meaningful old-oracle RED, complete focused GREEN/static checks and affected
+independent readbacks before a new fixed-candidate four-case native attempt.

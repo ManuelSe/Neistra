@@ -11304,3 +11304,13 @@ outcomes. Preserve exact source/original/history/canonical facts and full closed
 trace/private/resource joins. Traced order and untraced portable timing remain
 separate. No chemistry algorithm, tolerance, production default or feature
 acceptance is reduced by changing this technical experiment.
+
+
+D-209 exact UTC creation identity, 2026-11-28: the API serializes UTC with `Z`
+while the worker observer uses `+00:00`. Compare the exact UTC instant through
+microsecond precision, normalizing only that suffix and fractional zero padding.
+Validate calendar fields, refuse unsupported offsets/precision and preserve all
+original raw timestamps. Do not round through JavaScript milliseconds or allow a
+time tolerance. A one-microsecond mismatch remains a failure. This corrects a
+qualification representation predicate; production clocks, scientific methods,
+work-order requirements, timeouts and historical failed results remain unchanged.

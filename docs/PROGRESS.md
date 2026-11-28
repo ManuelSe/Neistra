@@ -14,7 +14,11 @@ full, with independent complete custody. The first fairness attempt fails its
 required overlap because the held first32-entry acknowledgement prevents the
 remaining968 entries from advancing. Its complete failure evidence passes custody.
 Three specialist design assessments support natural progression through the same
-1000-entry cohort; that refinement is being implemented in a separate worktree.
+1000-entry cohort. The implementation passes51 controls, strict native TypeScript
+and scoped typed lint. Its first fresh native attempt stops on equivalent UTC
+creation timestamps serialized differently;0PASS/1FAIL/3unrun remains failed.
+Independent complete eight-root failure custody passes. An exact microsecond
+comparison correction is next; no fairness or release pass is inferred.
 The passed rendering source remains fixed for postclosure scientific analysis.
 #163 has an authorized plan and no application implementation.
 See the [parent ledger](plans/issue-11-ligand-information.md) and
@@ -87,6 +91,14 @@ Default row memoization preserves every callback/authority prop and full row ord
   baseline passes independent manifest/source/remote readback. New release helpers
   retain nine DATA bodies and43 responsibilities; configuration and nine meaningful
   refusal controls pass. Complete candidate/merged release gates remain unrun.
+- Natural-progress checkpoint d766238a passes51 pure controls and affected typing/
+  lint with actual architecture/performance readback. Native SDK52069 exits2 with
+  0PASS/1FAIL/3unrun: API UTC `Z` and producer `+00:00` denote the same exact
+  microsecond instant but fail raw text equality; the180s cleanup timeout remains.
+  Independent custody verifies all eight failure roots,1,418 sources/seven guidance
+  bodies, all four prospective captures, both actual birth sessions and three raw
+  pairs/six inodes/10,714,144B per side. The24,145,078B forensic archive stays
+  retained; stores remain unopened. Correct only exact UTC representation equality.
 - Existing cache/backend and lifecycle/proof evidence remains source-qualified in
   the child plan; no full release gate is inferred from focused checks.
 

@@ -115,6 +115,29 @@ function changeControl(value: Fixture, index: number, changes: Partial<ControlRe
 }
 
 describe("natural fairness frozen authority", () => {
+  const utcCases: readonly [string, string, string, string | null][] = [
+    ["accepts equivalent UTC Z and offset text without changing microseconds", "2026-01-01T00:00:00.789158Z", "2026-01-01T00:00:00.789158+00:00", null],
+    ["accepts reverse equivalent UTC representation", "2026-01-01T00:00:00.789158+00:00", "2026-01-01T00:00:00.789158Z", null],
+    ["accepts equivalent absent fraction", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00+00:00", null],
+    ["accepts exact fractional zero padding", "2026-01-01T00:00:00.789Z", "2026-01-01T00:00:00.789000+00:00", null],
+    ["accepts equivalent explicit zero microseconds", "2026-01-01T00:00:00.000000Z", "2026-01-01T00:00:00+00:00", null],
+    ["rejects a one-microsecond creation mismatch", "2026-01-01T00:00:00.789158Z", "2026-01-01T00:00:00.789159+00:00", "actual submitted ordinary job creation"],
+    ["rejects a one-second creation mismatch", "2026-01-01T00:00:00Z", "2026-01-01T00:00:01+00:00", "actual submitted ordinary job creation"],
+    ["rejects unsupported non-UTC creation offsets", "2026-01-01T00:00:00Z", "2026-01-01T01:00:00+01:00", "ordinary creation requires a UTC microsecond timestamp"],
+    ["rejects unsupported sub-microsecond creation precision", "2026-01-01T00:00:00.7891580Z", "2026-01-01T00:00:00.7891580+00:00", "ordinary creation requires a UTC microsecond timestamp"],
+    ["rejects an invalid creation calendar", "2026-02-30T00:00:00Z", "2026-02-30T00:00:00Z", "ordinary creation calendar fields"],
+  ];
+  for (const [name, api, producer, error] of utcCases) it(name, () => {
+    const value = fixture(); value.input.ordinary.created_at = api;
+    const claim = value.records.find(row => row.event === "ordinary_claim")!;
+    claim.job!.created_at = producer;
+    // All synthetic turns follow the valid case's submitted instant; Node and
+    // browser clocks remain independent of these absolute producer timestamps.
+    value.records.forEach((row, index) => { row.epoch_us = Date.parse("2026-01-01T00:00:01Z") * 1000 + index; });
+    if (error === null) expect(() => replay(value)).not.toThrow();
+    else expect(() => replay(value)).toThrow(error);
+  });
+
   it("accepts same-turn production work with bound A anchoring the accepted wave's unbound B", () => {
     const value = crossMemberFixture();
     for (const admission of value.records.filter(row => row.event === "materialize_return" && row.kind === "Job")) {

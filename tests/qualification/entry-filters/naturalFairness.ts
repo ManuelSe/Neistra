@@ -164,6 +164,17 @@ export function naturalAuthority(input: NaturalFairnessInputs, fence: NaturalPro
   return waves;
 }
 
+/** API and producer serialize the same UTC instant with Z or +00:00.
+ * Canonicalize exactly six fractional digits; never round through milliseconds. */
+function utcMicrosecondKey(value: string | undefined): string {
+  const parts = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))?(?:Z|\+00:00)$/.exec(value ?? "");
+  ok(parts, "ordinary creation requires a UTC microsecond timestamp");
+  const whole = Date.parse(`${parts[1]}Z`);
+  ok(Number.isFinite(whole), "ordinary creation requires a valid UTC timestamp");
+  strictEqual(new Date(whole).toISOString().slice(0, 19), parts[1], "ordinary creation calendar fields");
+  return `${parts[1]}.${(parts[2] ?? "").padEnd(6, "0")}Z`;
+}
+
 type PriorityProof = ReturnType<typeof priorityWorkOrderProof>;
 export function naturalWorkOrderProof(records: readonly TraceRecord[], input: NaturalFairnessInputs, fence: NaturalProgressFence, priority: PriorityProof) {
   const waves = naturalAuthority(input, fence);
@@ -196,7 +207,7 @@ export function naturalWorkOrderProof(records: readonly TraceRecord[], input: Na
       "priority witness requires a subsequent successful turn completion inside prefix");
   }
   strictEqual(priority.ordinary.job?.project_id, input.activeProjectId, "ordinary job project");
-  strictEqual(priority.ordinary.job?.created_at, input.ordinary.created_at, "actual submitted ordinary job creation");
+  strictEqual(utcMicrosecondKey(priority.ordinary.job?.created_at), utcMicrosecondKey(input.ordinary.created_at), "actual submitted ordinary job creation");
   const completedBind = (row: TraceRecord) => row.event === "bind_return" && !!row.target && !!priority.completed.get(row.turn)?.worked
     && priority.completed.get(row.turn)!.record > row.record;
   const bulkBinds = records.filter(row => completedBind(row) && authorized(row.target!));
