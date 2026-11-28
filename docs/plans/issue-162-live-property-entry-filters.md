@@ -3048,7 +3048,8 @@ The archive correction retains all49 old cases and adds the actual0.39.0 predece
 Neither correction changes application behavior, storage schema or chemistry.
 
 The failed gate's literal recipe, manifest, nine lossless logs, actual tool returns
-and dedicated owned run files are preserved in a24-member archive before correction.
+and dedicated owned run files are preserved as24 payload files plus their
+retention index,25 archive members total, before correction.
 Its Python gzip decompresses to SHA256
 `c825b33a948fcb69900d11c7cfd55355c3ff2bf55f8e9d98dbbb8617d4c2091b`;
 the compressed body is
@@ -3095,9 +3096,99 @@ manifest and handoff;234946301B, SHA256
 `4e414dfa7fad92ca9494fb2035c15c3e9ae4e025bc3419ca7f3a8f107b98ca74`.
 Publish that additional evidence with the release; the compact capsule does not
 claim to contain its full disposable artifact/history bodies. Candidate1 remains
-failed103/4598 and its24-member failure capsule and nine logs remain immutable.
+failed103/4598 and its24-payload-plus-index failure capsule and nine logs remain
+immutable.
 
 Fresh candidate2 uses all43 canonical responsibilities, actual0.39.0 source and
 a new owned run root. Recipe SHA256
 `6cf9e21701b106e14a9eaa2463baf662c26a08154c10219a195b64c60544a1b2`;
 commit it before running. No candidate2 or merged-gate pass is yet claimed.
+
+### Candidate2 failure and strict ordinary-smoke correction
+
+Actual SDK36508 is terminal exit1 and must never be repolled. Its first15 steps
+pass, including4,737 Python cases with475 migration warnings,3,129 frontend tests
+across178 files, lint/type checks, supervisor14, build and760-test inventory.
+Current1323-source, actual preceding-reader source and nine DATA boundaries remain
+unchanged. Browser stops after38 passes, one observed exclusion and one failed
+ordinary acquisition smoke;720 cases and the later27 release steps are unrun.
+The sole global reporter error is the configured max-failures control message.
+This complete attempt remains failed, distinct from every accepted component.
+
+The failure is the old complete-row equality in
+`tests/e2e/entry-filter-acquisition.spec.ts`. Existing D-200 already requires Stop
+to retain qualified cells and change only the missing-work fallback reason to
+`Update stopped`. Production projection uses a ready cell before consulting that
+fallback. Independent source diagnosis and UX semantic review confirm this contract;
+no production, scientific, source-authority, resource or timing change is needed.
+
+Reuse the existing strict `assertStoppedCurrentRows` oracle unchanged. Capture
+immediate pre-Stop rows after Undo, keep their full equality against initial rows,
+require every stopped row/cell field unchanged except the exact fallback transition,
+and require full Retry restoration. Retain all three actual readouts in protocol
+outputs. Existing negative controls reject wrong values/states, identities/order,
+missing/extra rows/cells, wrong reasons, invalid preconditions and signed-zero
+changes. A bounded scan of all four ordinary filter suites finds no remaining
+analogous D-200 Stop or raw-response/canonical-GET timestamp mismatch; this is not
+a guarantee of a future full pass.
+
+Actual focused SDK46274 exits0:178 controls (66 oracle,91 matrix,21 harness) and
+six once-only native file cases across both runners pass with zero skips, flakes
+or retries. The1323-source and seven-guidance boundaries remain exact through both
+checks. Both actual protocol files preserve complete qualified rows through Stop
+and exact restoration after Retry. Independent architecture and UX correction
+assessments pass within that scope. Final all-seven same-candidate assessment is
+still required after successful complete qualification and result documentation.
+
+Preserve the failed gate before correction:425 total members,424 payloads,
+108664084B, SHA256
+`edbbc60ba17f7e0f3fedd95338f910c6ae2ff0ade9335831b201e0fa5b96df67`.
+It includes all16 lossless logs, complete browser JSON/trace/outputs, dedicated fresh
+owned run data and a1323-source capsule (1324 members with its manifest),94352587B,
+SHA256 `420c9f7d18397b9fc10c3058ae2f369dff6a93fb08109cecc6ecfc9427e8289a`.
+All recorded gate/service PIDs are absent and all six IPv4/IPv6 port probes refuse
+before correction. After focused validation, primary readback rechecks all424
+retained payloads unchanged. Publish this full failure archive as release evidence;
+its size exceeds the repository file limit, so keep its exact local body outside
+Git and persist its receipt with the correction checkpoint.
+
+Fresh candidate3 uses every canonical43 responsibility and actual0.39.0 predecessor,
+with only labels/owned paths different from candidate2. Recipe SHA256
+`cf40f767936dde88216a0327b168d5dd229e3b5d53c00e64b2904b02b9a000df`;
+commit before execution. A full candidate3 or merged-gate pass is not yet established.
+
+### Explicit diagnostic-asset integrity boundary
+
+The full4038-member author evidence intentionally retains the truncated-gzip input
+from the preceding-release rejection control. The generic strict recursive verifier
+correctly rejects that body; keep its failure record and leave the generic verifier
+unchanged. Exact localization finds4037 other member bodies passing strict format
+checks. The sole malformed input is byte-for-byte the qualified0.37.0 baseline with
+its final eight bytes removed, as required by the existing parameterized test.
+
+Publish the unchanged234946301B archive, SHA256
+`4e414dfa7fad92ca9494fb2035c15c3e9ae4e025bc3419ca7f3a8f107b98ca74`, separately as
+`neistra-v0.40.0-observer-qualification-diagnostics.zip`, with its checksum sidecar.
+Keep it outside the primary recursively qualified bundle. Include its descriptor,
+scoped receipt, validator source, original strict failure, localization and exact
+negative-input source binding in that bundle. This does not remove or repair any
+retained input or create a general decoder-error exception.
+
+The pinned external diagnostic validator, SHA256
+`46a3fc72612c56304be181ce754524490f28aed8d7ac54a5472e3cb1be5d3427`, checks exact
+archive identity,4038 unique safe regular unencrypted members, outer CRC, all4036
+manifest payload hashes, manifest/handoff identities and4037 strict recursive format
+results. Its sole expected EOF requires the full exact member path, size/hash,
+qualified original, source-test identity and exact original[:-8] operation. Actual
+validation passes with that explicitly scoped outcome; all_nested_formats_valid
+and full_feature_or_release_qualification remain false. Six real CLI controls
+refuse wrong archive/helper/original/test inputs, optimized execution and replacement
+of an existing receipt. Independent architecture design and code/evidence reviews
+pass. The qualified generic release helper remains unchanged.
+
+Before issue closeout, require a full anonymous download to EOF, exact bytes/SHA,
+sidecar verification and rerunning this same pinned diagnostic validator on the
+published body. Preserve its public URL/asset identity and scoped result separately.
+Local preparation is not publication proof. The diagnostic outcome is complete
+byte/outer-CRC/manifest integrity with one intentional malformed rejection fixture;
+it is never described as every nested format being valid.

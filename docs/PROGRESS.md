@@ -8,17 +8,21 @@ at `f3deefa6`. Its exact merged43-command gate, all-seven assessments,168 public
 assets, final reply/closure and safe owned branch cleanup are verified.
 
 #162 is implemented in the owned `feat/issue-162-fairness-progress` worktree.
-The source-qualified44-case component composition,24-case integrated workflow/
-boundary/zoom campaign and their scientific/private joins are accepted. The
-pre-release UI assessment passes. Version0.40.0 is being prepared; it is not
-published. Its first full candidate gate passes eight steps, then Python fails
-103 cases:49 on an older archive-version assertion and54 on the stale observer
-provenance pin. The failed attempt and lossless logs are retained. Both corrections
-now pass focused validation:54 archive cases,225 provenance/release controls,
-Ruff/strict typing and fresh all44 offline scientific/history qualifications.
-Independent scientific theory, scientific implementation, architecture and
-performance correction assessments pass. Final all-seven review, a fresh complete
-candidate gate, exact-merged qualification and protected publication/closeout
+The44-case component composition,24-case integrated workflow/boundary/zoom campaign
+and scientific/private joins are accepted within their stated scopes. All five
+version sources are0.40.0; publication is pending. The first complete attempt
+fails Python on archive-version and observer pins; both corrections subsequently
+pass focused checks and affected review. Candidate2 then passes its first15 steps,
+including4,737 Python tests,3,129 frontend tests, lint/types and build. Browser
+qualification stops with38 passes, one skip, one failed outdated Stop expectation
+and720 unrun cases. Both failed attempts remain retained.
+
+The Stop smoke now uses the existing D-200 strict complete-row oracle, preserving
+every field except the documented missing-work fallback change. Full Undo and
+Retry equality and actual before/after readouts remain.178 focused controls and
+all six native acquisition cases across both runners pass; independent architecture
+and UX correction assessments pass. A fresh43-command candidate3 gate, final
+all-seven review, exact-merged qualification and verified publication/closeout
 remain required.
 
 #163 has an authorized C0 plan and no application implementation. Its integration
@@ -75,7 +79,9 @@ checks remain separate retained failures; none was relabelled as a passing run.
   helpers preserve nine DATA bodies and43 responsibilities. Complete0.40.0
   candidate1 runs nine steps:the first eight pass, then Python records4598 passes/
   103 failures. Source, predecessor and nine DATA bodies remain unchanged. No
-  browser or later gate step ran. Full passing candidate/merged gates remain open.
+  browser or later gate step ran in candidate1. Candidate2 reaches browser after
+  its first15 passing steps, then records38 passes, one skip, one failure and720
+  unrun tests; later27 release steps remain unrun. Both whole attempts are failed.
 - Corrections preserve all49 historical archive cases and add0.39.0. The actual
   archive suite passes54 cases. The exact reviewed observer transition preserves
   the generation manifest,44 original SDFs, all other nine repository inputs,
@@ -83,6 +89,13 @@ checks remain separate retained failures; none was relabelled as a passing run.
   and44 fresh offline cases pass. All four affected specialist assessments pass
   for that correction scope; primary readback verifies4036 retained artifact
   bodies and1444 source/7 guidance identities. This does not replace the full gate.
+- Candidate2 full Python passes4,737 cases with475 existing migration warnings;
+  frontend passes3,129 tests across178 files. Supervisor14, lint/type/build and
+  inventory760 pass, with source1323/predecessor/DATA unchanged. Its native failure
+  is a stale full-row Stop assertion against the already documented fallback.
+  The one-file correction passes178 controls and six native cases with zero
+  skips/flakes/retries. The failed425-member packet and all424 recorded payload
+  bodies remain unchanged. Focused success does not qualify the failed whole run.
 
 Exact identities and failed-attempt retention/publication requirements live in
 [the child plan](plans/issue-162-live-property-entry-filters.md). The accepted
@@ -109,16 +122,16 @@ retirement and product-spec supersession belong to #163.
 
 ## Blockers
 
-No external blocker. Candidate1 remains failed. Its two release-integration
-defects have focused passing corrections; the fresh full candidate and merged
-release gates remain unfulfilled. Continue #162 → #163 under the same active Goal.
+No external blocker. Both complete candidate attempts remain failed. Their known
+qualification defects have focused passing corrections. Complete candidate3 and
+exact merged release gates remain unfulfilled under the same active program Goal.
 
 ## Next action
 
-Run the fresh committed43-command candidate2 recipe. Preserve candidate1 failure
-and the independently reviewed corrections with their focused evidence. Keep
-frozen generation bytes and every other scientific/library drift guard strict.
-Obtain all-seven assessments on the final candidate and
-complete protected PR/merge, exact merged qualification and verified release/
-closeout. Then implement and qualify #163. Close parent #11 only after all eight
+Commit the fresh43-command candidate3 recipe with the passing strict-oracle
+correction and retained failure evidence, then run all43 responsibilities. Preserve
+intentional negative-input evidence with explicit validation scope. Obtain all-seven
+assessments on the final candidate and complete normal PR/review/merge, exact merged
+qualification and verified release/closeout. Then integrate #163 with its full
+3990752d C0 technical refinement preserved. Close parent #11 only after all eight
 children and the complete integrated release/closeout are verified.

@@ -5,9 +5,10 @@ import { expect, test, type APIRequestContext, type Page, type TestInfo } from "
 import type { Project } from "../../apps/web/src/api/types";
 import type { PropertyAggregate } from "../../apps/web/src/ligandProperties/types";
 import type { EntryFilterHarnessInspection, EntryFilterHarnessOptions } from "../../apps/web/src/test/entryFilterAcquisitionHarness";
+import { assertStoppedCurrentRows } from "../qualification/entry-filters/rowOracle";
 
 // Functional protocol smoke only. These experimental values are not a measured
-// admission/polling policy or the later mandatory cold/held-PUT qualification.
+// admission/polling policy or the separate mandatory cold/held-PUT qualification.
 const experimental = { maxEntries: 2, maxAtoms: 256, pollMs: 100, releaseRetryMs: 100, disposeTimeoutMs: 5000 };
 const descriptorIds = ["heavy_atom_count", "molecular_weight"];
 const hash = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
@@ -149,16 +150,21 @@ test("automatically acquires two real inputs through remount, source edit, Undo 
     await ready(page, project); await settled(page);
     expect(traffic.filter(row => row.path.endsWith("/read") && row.artifactIds.includes(project.entries[0].current_artifact_id!)).length).toBeGreaterThan(oldSourceReads);
 
+    const beforeStop = (await ready(page, project)).selected;
+    expect(beforeStop).toEqual(initial.selected);
     const readsBeforeRetry = traffic.filter(row => row.path.endsWith("/read")).length;
     await page.evaluate(() => window.entryFilterAcquisitionTest!.current!.stop());
-    expect((await ready(page, project)).selected).toEqual(initial.selected);
+    const afterStop = (await ready(page, project)).selected;
+    assertStoppedCurrentRows(project.entries.map(entry => entry.id), descriptorIds, beforeStop, afterStop);
     await page.evaluate(() => window.entryFilterAcquisitionTest!.current!.retry());
-    await ready(page, project); await settled(page);
+    const afterRetry = (await ready(page, project)).selected;
+    expect(afterRetry).toEqual(beforeStop); await settled(page);
     expect(traffic.filter(row => row.path.endsWith("/read")).length).toBeGreaterThan(readsBeforeRetry);
     const actual = await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project;
     expect(actual.revision).toBe(project.revision);
-    await writeFile(info.outputPath("protocol.json"), JSON.stringify({ scope: "Two-entry functional smoke; mandatory cold/held-PUT capacity qualification remains pending",
-      experimental, mode, inputProof: fixture.inputProof, verification, initialProject: fixture.project, moved, undone, traffic }, null, 2));
+    await writeFile(info.outputPath("protocol.json"), JSON.stringify({ scope: "Two-entry functional smoke; no cold/held-PUT capacity claim",
+      experimental, mode, inputProof: fixture.inputProof, verification, initialProject: fixture.project, moved, undone,
+      beforeStop, afterStop, afterRetry, traffic }, null, 2));
   } finally { await retire(page, info); }
 });
 
