@@ -8,6 +8,7 @@ from uninstrumented latency runs. All I/O is deferred to the worker boundary.
 
 from __future__ import annotations
 
+import re
 import sys
 import threading
 from collections.abc import Callable, Sized
@@ -128,6 +129,16 @@ class CacheObservation:
                     if outcome == "returned" and missing:
                         snapshot["schema"] = "incomplete"
                         self._incomplete("required loaded fields absent on normal cache return")
+                    elif outcome == "returned" and name == "prune":
+                        try:
+                            fits = self._unobserved_prune_fits(snapshot)
+                        except BaseException:
+                            # Validation is observation too; even its failure
+                            # cannot replace the original operation's result.
+                            fits = False
+                        if not fits:
+                            snapshot["schema"] = "incomplete"
+                            self._incomplete("unobserved eviction pins on normal cache return")
                     if len(self.records) >= self.MAX_RECORDS:
                         self._incomplete("cache observation record cap exceeded")
                     else:
@@ -144,6 +155,33 @@ class CacheObservation:
         if type(value) is not kind or len(value) > self.MAX_ITEMS:
             raise ValueError("unbounded or invalid loaded collection")
         return value
+
+    def _unobserved_prune_fits(self, snapshot: Snapshot) -> bool:
+        if snapshot.get("operation") != "prune" or snapshot.get("pin_lookup") != "not_observed":
+            return True
+        # None can also survive a raised lookup. Only a normal return with the
+        # actual retained/replacement calculation can establish a fitting call.
+        try:
+            count = self._integer(
+                snapshot["planned_remaining_excluding_replacement_and_victims_count"]
+            )
+            size = self._integer(snapshot["observed_planned_remaining_bytes"])
+            retained_size = self._integer(
+                snapshot["planned_remaining_excluding_replacement_and_victims_bytes"]
+            )
+            required = self._integer(snapshot["required_bytes"])
+            records_limit = self._integer(snapshot["content_record_limit"])
+            bytes_limit = self._integer(snapshot["content_byte_limit"])
+            victims = self._integer(snapshot["selected_uncommitted_victims_count"])
+            total = self._integer(size + required)
+            return (
+                count < records_limit
+                and total <= bytes_limit
+                and victims == 0
+                and size == retained_size
+            )
+        except (KeyError, ValueError):
+            return False
 
     def _rows(self, value: Any) -> tuple[int, int, dict[str, int]]:
         rows = self._collection(value, list)
@@ -182,6 +220,17 @@ class CacheObservation:
         missing = [key for key in required if key not in local]
         row["missing_locals"] = missing
         if operation == "prune":
+            # These immutable operation bounds are ordinary loaded primitives;
+            # inspecting them never evaluates a cache query or attribute getter.
+            constants = self.originals["prune"].__globals__
+            for name, field in (
+                ("MAX_CONTENT_RECORDS", "content_record_limit"),
+                ("MAX_CONTENT_BYTES", "content_byte_limit"),
+            ):
+                value = self._integer(constants[name])
+                if value == 0:
+                    raise ValueError("invalid cache capacity bound")
+                row[field] = value
             loaded: dict[str, int] | None = None
             for key, prefix in (
                 ("rows", "loaded_before"),
@@ -198,17 +247,32 @@ class CacheObservation:
             if "required_bytes" in local:
                 row["required_bytes"] = self._integer(local["required_bytes"])
             if "replacing" in local:
-                row["has_replacement"] = local["replacing"] is not None
+                replacing = local["replacing"]
+                if replacing is not None and (
+                    type(replacing) is not str or re.fullmatch(r"[0-9a-f]{64}", replacing) is None
+                ):
+                    raise ValueError("invalid replacement input identity")
+                row["has_replacement"] = replacing is not None
+                row["replacement_input_hash"] = replacing
             if "pinned" in local:
-                pinned = self._collection(local["pinned"], set)
-                if any(type(value) is not str or len(value) != 64 for value in pinned):
-                    raise ValueError("invalid loaded pin identity")
-                row["actual_pin_count"] = len(pinned)
-                if loaded is not None:
-                    row["loaded_pinned_count"] = sum(key in loaded for key in pinned)
-                    row["loaded_pinned_observed_bytes"] = self._integer(
-                        sum(loaded.get(key, 0) for key in pinned)
+                if local["pinned"] is None:
+                    row.update(
+                        pin_lookup="not_observed",
+                        actual_pin_count=None,
+                        loaded_pinned_count=None,
+                        loaded_pinned_observed_bytes=None,
                     )
+                else:
+                    pinned = self._collection(local["pinned"], set)
+                    if any(type(value) is not str or len(value) != 64 for value in pinned):
+                        raise ValueError("invalid loaded pin identity")
+                    row["pin_lookup"] = "observed"
+                    row["actual_pin_count"] = len(pinned)
+                    if loaded is not None:
+                        row["loaded_pinned_count"] = sum(key in loaded for key in pinned)
+                        row["loaded_pinned_observed_bytes"] = self._integer(
+                            sum(loaded.get(key, 0) for key in pinned)
+                        )
         elif operation == "publish":
             if "data" in local:
                 if type(local["data"]) is not bytes or len(local["data"]) > 128 * 1024:

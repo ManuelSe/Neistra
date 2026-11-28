@@ -16,7 +16,7 @@ import { assertCacheSample, assertPendingReport, assertPressureConstruction, ass
 const execute = promisify(execFile);
 const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_TRACE_BYTES = 128 * 1024 * 1024;
-export const CONTENT_RECORD_LIMIT = 2048;
+export { CONTENT_RECORD_LIMIT } from "./cacheWitness";
 
 export function experiment(): ExperimentalEntryFilterPolicy {
   const raw = process.env.NEISTRA_ENTRY_FILTER_EXPERIMENTAL_POLICY;
@@ -267,12 +267,17 @@ export interface CacheSample {
   readonly record: number; readonly turn: number | null; readonly operation: string; readonly scope: string;
   readonly schema: string; readonly outcome: string; readonly exception: string | null;
   readonly loaded_before_count?: number; readonly loaded_before_bytes?: number;
-  readonly loaded_pinned_count?: number; readonly loaded_pinned_observed_bytes?: number;
-  readonly actual_pin_count?: number; readonly selected_uncommitted_victims_count?: number;
+  readonly pin_lookup?: "observed" | "not_observed";
+  readonly loaded_pinned_count?: number | null; readonly loaded_pinned_observed_bytes?: number | null;
+  readonly actual_pin_count?: number | null; readonly selected_uncommitted_victims_count?: number;
   readonly selected_uncommitted_victims_bytes?: number; readonly required_bytes?: number;
   readonly sealed_envelope_bytes?: number; readonly sealed_proof_count?: number;
+  readonly planned_remaining_excluding_replacement_and_victims_count?: number;
+  readonly observed_planned_remaining_bytes?: number;
+  readonly content_record_limit?: number; readonly content_byte_limit?: number;
+  readonly replacement_input_hash?: string | null;
 }
-interface TraceRecord { readonly record: number; readonly event: string; readonly [field: string]: unknown }
+export interface TraceRecord { readonly record: number; readonly event: string; readonly [field: string]: unknown }
 export interface CacheEvidence {
   readonly samples: readonly CacheSample[]; readonly records: readonly TraceRecord[];
   readonly prefixPath: string; readonly bytes: number; readonly sha256: string; readonly trailingPartialBytes: number;
@@ -309,12 +314,12 @@ export async function cacheEvidence(info: TestInfo, label: string): Promise<Cach
   return result;
 }
 
-export async function cacheWitness(info: TestInfo, label: string, predicate: (sample: CacheSample) => boolean) {
+export async function cacheWitness(info: TestInfo, label: string, predicate: (sample: CacheSample, evidence: CacheEvidence) => boolean) {
   // The worker emits after ordinary transaction cleanup. A ready/failure response
   // may beat that emission; this finite wait observes the log, never the database.
   for (let attempt = 0; attempt < 30; attempt++) {
     const evidence = await cacheEvidence(info, `${label}-${attempt}`);
-    if (evidence.samples.some(predicate)) return evidence;
+    if (evidence.samples.some(sample => predicate(sample, evidence))) return evidence;
     await new Promise<void>(done => setTimeout(done, 100));
   }
   throw new Error(`${label}: the required actual cache sample was not observed; captured prefixes remain evidence.`);

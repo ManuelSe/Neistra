@@ -11148,3 +11148,38 @@ work, numeric inference or publication grant follows from observation. Reconcile
 the source-byte terminal oracle explicitly with unavailable/null, and require
 mounted component red/green plus complete typed fallback controls before fresh
 native Stop/recovery qualification.
+
+
+D-201 demand-driven cache pin hints and qualification evidence, 2026-11-28:
+the first actual 2049-content resource experiment fails its unchanged initial
+qualification deadline with 144 foreign entries pending. Its 1,905 prune calls are
+all below both eviction thresholds, yet scan 3,852,289 requested source IDs for
+unused pin hints. Complete failed originals and two forensic parts remain retained;
+a passing prefix is not a complete capacity result.
+
+Controlled disposable SQLite measurements separate growing production lookup cost
+from optional observation overhead. Compute the existing exact pin set once only
+when a prune invocation first needs an eviction victim. Keep the same session,
+replacement exclusion, count/byte predicates, victim order, limits, pressure errors
+and deferred retirement. Never retain a pin set across invocations. An unused
+below-capacity query and its possible errors are intentionally no longer executed;
+do not claim universal old/new exception equivalence. No scientific method, report
+authority, durable format or production admission policy changes.
+
+Optional observation distinguishes an observed set, including a genuinely empty
+set, from an uncomputed set with explicit unobserved/null metrics. A raised lookup
+can leave an uncomputed local; that does not prove the lookup was unnecessary.
+Normal-return evidence validates retained rows excluding replacement and the exact
+byte predicate. Observers never query to manufacture facts. A below-capacity native
+witness establishes live ownership/report preservation through exact source, hash,
+owner, generation and successful-worker-turn joins; it does not establish computed
+pins or eviction protection. Full2049 pressure still requires 2,048 actually observed
+loaded pins, the genuine capacity error and all retirement/recovery/private joins.
+
+Test clock fixtures also scope and restore both memoized default descriptions and
+their callable arguments. Prewarmed INSERT/UPDATE descriptions otherwise bypass
+an argument-only clock patch. Cold/warm and normal/raised restoration controls
+keep every timestamp, SQL parameter, table and sealed-byte comparison exact.
+Neither timestamps nor failed evidence are normalized away. Local prune timings
+do not establish native deadline recovery, integrated responsiveness or strict-host
+performance; fresh unchanged native qualification remains mandatory.

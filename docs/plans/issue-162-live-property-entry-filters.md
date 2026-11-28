@@ -1749,3 +1749,84 @@ and four fairness instances. Mode repetitions supplement44uniqueidentities.
 Remaining lifecycle/resource cases may run on the frozen validated merged
 component base before wiring. Final all-seven/full-gate/protected delivery and
 release requirements remain unchanged.
+
+
+### Actual released039 integration and lifecycle qualification — 2026-11-28
+
+Passing component 9f173257 integrates actual terminal master f3deefa6 of the released039 base through
+normal merge 085c9db1. Both parent histories and all delivered ownership boundaries
+remain. Eight integration phases pass, including 2,787 frontend and 264 targeted backend
+tests. Ten fresh lifecycle instances on that component with 1,391 selected sources component pass actual session9413
+terminal0, complete raw custody and bounded architecture/scientific/performance
+readback. Earlier failed lifecycle evidence remains failed and closed. These are
+component qualifications; App integration and final feature gates remain open.
+
+### Measured cache scaling correction — 2026-11-28
+
+The first actual ten-instance resource campaign32280 terminates with exit2: foreign1000 desktop
+passes, content2049 desktop fails its unchanged 480 second initial foreign-report
+qualification wait with 144 entries pending, and eight instances never run. Native
+1,200 second and outer 1,500 second pressure budgets are not exhausted or extended.
+All 12,208 originals and 556,321,355 bytes across six roots remain closed. Independent full
+forensic readback verifies every original, 1,391 selected sources and seven guidance files, six raw pairs and
+the exact multipart union. Required supplemental release evidence is:
+
+- issue162-native-resource-failure1-01.zip, 39,983,151 bytes,
+  SHA256 1a619fc1c5b2eed4ca40475978cf036607c6bfe17055442c932560b8c89bcfd3;
+- issue162-native-resource-failure1-02.zip, 77,409,449 bytes,
+  SHA256 bcc449909c358dbd59834b65465191d4174b6846389346486ba714e0006fbbbb;
+- each adjacent literal 107 byte checksum and the complete index as `issue162-native-resource-failure1-retention-index.json`
+  (a byte-exact publication copy of local `retention-index.json`, SHA256 1ca408082f563bcd6bb7465adb49f9ae03b43cb12eb9d31552f731e7426e8e2c).
+
+These local retained assets are not claimed publicly available. Original capture
+caller/result envelopes were recovered exactly from their original transcript
+records, without rerunning capture or native work. Actual packet construction56216
+terminates with exit0; independent complete packet custody passes, qualification remains false.
+
+Measured diagnosis rejects another assertion-overhead correction: 6,556 matcher
+durations total 226.9 ms, while 1,119 complete worker turns occupy 487.52 seconds. All
+1,905 prunes are below capacity yet compute unused pin hints over 3,852,289 source IDs.
+Controlled original then candidate experiments use identical synthetic operational
+SQLite fixtures, 32/32 and 1904/2048 record/request dimensions, two warmups and seven
+samples per observation mode. They contain no calculated molecular reports.
+Original session92270 and candidate session54515 both terminate with exit0 with exact source/guidance maps,
+logical/artifact equality and on/off SQL equivalence. Unobserved high-point medians
+are 27.741971 → 10.444100 ms; observed medians 67.678493 → 26.946145 ms; SQL 13 → 1.
+The observer still adds overhead and content-row loading remains. No whole-worker
+speedup, native 480 second recovery, capacity success or production default follows.
+
+The production delta only resolves pins once inside the first eviction-required
+iteration. D-201 records unchanged pressure/retirement/source authority, intentional
+removal of the unused query dependency and truthful observation. Twenty new real
+SQLite pruning controls have six meaningful original-code failures, then pass with
+the correction. Observer/source/hash/owner/turn/pressure controls retain exact
+current-data and full2049 requirements. Sixty-five pure witness corruption cases,
+frontend types/lint and strict 19 native TypeScript inputs pass.
+
+The first combined backend collection fails seven equivalence cases with 353 passes because
+prewarmed ORM default descriptions bypass its argument-only fixture clock. Both
+independent reviewers return CHANGES_REQUIRED; this failure is retained. The
+test-only correction restores callable arguments and both cold/prewarmed default
+descriptions, including raised exits, without normalizing any field. A minimal
+ordered reproducer and four new controls show RED→GREEN;100 focused and 12 ordered
+checks and the final combined 364 case collection pass. Root Ruff, mypy over 287 files and
+production build pass. All 587 frontend/native/config inputs remain exact after the
+fixture-only change, so the four passing frontend phases are reused explicitly.
+
+Architecture, scientific implementation and performance bounded assessments pass
+for the same correction with 1,394 selected sources correction after inspecting the complete eight-file delta,
+actual logs/capsules/provider joins and controlled comparison. They do not replace
+the required all-seven final feature gate. Detailed local evidence is retained
+under .issue-11-evidence/issue162-cache-pruning-* and
+issue162-cache-prune-benchmark-*; source snapshots distinguish original1391 and
+corrected1394. Documentation added afterward changes no selected code body.
+
+Next commit this coherent passing local checkpoint, then run a fresh ten-instance
+resource recipe, putting content2049first while preserving every original selector,
+runner, workload, clock, bound and timeout. Require complete actual terminal,
+closure/raw custody and fresh-analysis-copy private joins; never open original or
+audited retained native databases with SQL. Preserve all 44 unique native identities.
+Legacy039 App baselines must precede wiring; measured admission comparison, App
+vertical integration, comparable baselines/fairness, all-seven feature assessment,
+full candidate/exact-merged gates and verified 0.40 delivery remain open. #163 and
+parent closeout follow; no endpoint or exclusion is reduced.

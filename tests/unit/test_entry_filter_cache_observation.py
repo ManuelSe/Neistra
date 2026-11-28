@@ -15,7 +15,7 @@ from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import FrameType, SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from neistra_api.database import Base, create_database_engine, create_session_factory
@@ -33,7 +33,7 @@ from neistra_core.artifacts import LocalArtifactStore
 from neistra_core.ligand_properties import calculate_properties
 from neistra_core.ligand_properties.models import DescriptorReport
 from rdkit import Chem
-from sqlalchemy import event, select
+from sqlalchemy import Table, event, select
 
 from tests.support.entry_filter_cache_observation import (
     CacheObservation,
@@ -73,19 +73,91 @@ def observed_methods(monkeypatch: pytest.MonkeyPatch, observer: CacheObservation
         yield
 
 
-@pytest.fixture
-def fixed_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+@contextmanager
+def fixed_clock_state(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     import neistra_api.ligand_property_cache as module
 
-    monkeypatch.setattr(module, "utc_now", lambda: FIXED)
-    # Freeze actual SQL parameter values, including ORM-owned insert defaults.
-    # Do not normalize away statement/parameter differences in the oracle.
-    for table in Base.metadata.tables.values():
-        for column in table.columns:
-            for default in (column.default, column.onupdate):
-                if default is not None and default.is_callable:
-                    if column.name.endswith("_at"):
-                        monkeypatch.setattr(default, "arg", lambda context: FIXED)
+    with monkeypatch.context() as scoped:
+        scoped.setattr(module, "utc_now", lambda: FIXED)
+        # Freeze actual SQL parameter values, including ORM-owned insert defaults.
+        # Do not normalize away statement/parameter differences in the oracle.
+        for table in Base.metadata.tables.values():
+            for column in table.columns:
+                for name, default in (
+                    ("_default_description_tuple", column.default),
+                    ("_onupdate_description_tuple", column.onupdate),
+                ):
+                    if default is not None and default.is_callable:
+                        if column.name.endswith("_at"):
+                            scoped.setattr(default, "arg", lambda context: FIXED)
+                            # SQL execution reads these memoized descriptions,
+                            # not default.arg. Derive from the patched callable
+                            # without evaluating the memoized getter, then retain
+                            # its prior value or absence for exact scope teardown.
+                            description = getattr(type(column), name).fget(column)
+                            scoped.setitem(vars(column), name, description)
+        yield
+
+
+@pytest.fixture
+def fixed_clock(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    with fixed_clock_state(monkeypatch):
+        yield
+
+
+@pytest.mark.parametrize("prewarmed", [False, True])
+@pytest.mark.parametrize("raise_after", [False, True])
+def test_fixed_clock_restores_cold_and_prewarmed_insert_and_update_defaults(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    prewarmed: bool,
+    raise_after: bool,
+) -> None:
+    import neistra_api.ligand_property_cache as module
+
+    table = cast(Table, Project.__table__)
+    column = table.c.modified_at
+    defaults = (column.default, column.onupdate)
+    assert all(default is not None and default.is_callable for default in defaults)
+    slots = ("_default_description_tuple", "_onupdate_description_tuple")
+    absent = object()
+    failure = RuntimeError("Fixture body failure")
+    original_clock = vars(module)["utc_now"]
+    with monkeypatch.context() as initial:
+        for name in slots:
+            if prewarmed:
+                getattr(column, name)
+            else:
+                initial.delitem(vars(column), name, raising=False)
+        descriptions = {name: vars(column).get(name, absent) for name in slots}
+        arguments = [cast(Any, default).arg for default in defaults]
+        raised = False
+        try:
+            with fixed_clock_state(monkeypatch):
+                for name, default in zip(slots, defaults, strict=True):
+                    argument = cast(Any, default).arg
+                    description = getattr(column, name)
+                    assert description.arg is argument
+                    assert description.arg(None) == FIXED
+                with disposable_cache(tmp_path / "clock") as cache:
+                    project = Project(id="clock-project", name="Before")
+                    cache.session.add(project)
+                    cache.session.flush()
+                    assert project.created_at == project.modified_at == FIXED
+                    project.name = "After"
+                    cache.session.flush()
+                    assert project.modified_at == FIXED
+                    cache.session.commit()
+                if raise_after:
+                    raise failure
+        except RuntimeError as caught:
+            assert caught is failure
+            raised = True
+        assert raised is raise_after
+        assert vars(module)["utc_now"] is original_clock
+        for name, default, argument in zip(slots, defaults, arguments, strict=True):
+            assert cast(Any, default).arg is argument
+            assert vars(column).get(name, absent) is descriptions[name]
 
 
 def pin_loaded_content(cache: LigandPropertyCache, input_hash: str) -> None:
@@ -125,7 +197,7 @@ def store_state(cache: LigandPropertyCache) -> dict[str, Any]:
         LigandPropertyBinding,
         LigandPropertyConsumer,
     ):
-        table = model.__table__
+        table = cast(Table, model.__table__)
         tables[table.name] = [
             tuple(row) for row in cache.session.execute(select(table).order_by(*table.primary_key))
         ]
@@ -143,7 +215,9 @@ def exercise(cache: LigandPropertyCache, scenario: str, reports: list[Descriptor
     def publish(candidate: DescriptorReport, proof: str = "a") -> None:
         row = cache.publish(candidate, semantic_fingerprints=(proof * 64,))
         results.append((row.input_hash, row.sha256, row.size, tuple(row.coverage)))
-        results.append(cache.read(candidate.input_hash).model_dump(mode="json"))
+        current = cache.read(candidate.input_hash)
+        assert current is not None
+        results.append(current.model_dump(mode="json"))
 
     if scenario == "merge":
         publish(full.model_copy(update={"coverage": full.coverage[:1], "values": full.values[:1]}))
@@ -170,7 +244,9 @@ def exercise(cache: LigandPropertyCache, scenario: str, reports: list[Descriptor
                 publish(third, "c")
             if scenario == "rollback":
                 cache.session.rollback()
-                results.append(cache.read(full.input_hash).model_dump(mode="json"))
+                current = cache.read(full.input_hash)
+                assert current is not None
+                results.append(current.model_dump(mode="json"))
                 assert not cache._retired
     cache.session.commit()
     if scenario in {"retired_cleanup", "replacement", "eviction", "rollback"}:
@@ -262,29 +338,39 @@ def test_real_sqlite_original_and_observed_operations_are_equivalent(
         ]
         assert len(refused) == 1
         assert refused[0]["actual_pin_count"] == refused[0]["loaded_pinned_count"] == 1
-        assert refused[0]["loaded_pinned_observed_bytes"] > 0
+        loaded_bytes = refused[0]["loaded_pinned_observed_bytes"]
+        assert type(loaded_bytes) is int and loaded_bytes > 0
         assert refused[0]["selected_uncommitted_victims_count"] == 0
 
 
+@pytest.mark.parametrize("pressure", [False, True])
 def test_nested_exact_calls_restore_profile_and_delay_emission(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    pressure: bool,
 ) -> None:
+    import neistra_api.ligand_property_cache as module
+
+    monkeypatch.setattr(module, "MAX_CONTENT_RECORDS", 1)
     observer = CacheObservation()
-    with disposable_cache(tmp_path / "cache") as cache, observed_methods(monkeypatch, observer):
-        row = cache.publish(genuine_report())
-        assert row is cache.session.get(LigandPropertyContent, row.input_hash)
-        assert [sample["operation"] for sample in observer.records] == [
-            "_pinned_inputs",
-            "prune",
-            "publish",
-        ]
-        assert sys.getprofile() is None and observer.active == []
-        events: list[Snapshot] = []
-        cache.session.commit()
-        cache.cleanup_retired()
-        observer.finish(lambda event, **fields: events.append(fields), pytest.fail)
-        assert len(events) == 3 and observer.records == []
+    with disposable_cache(tmp_path / "cache") as cache:
+        if pressure:
+            cache.publish(genuine_report("CC"))
+            cache.session.commit()
+        with observed_methods(monkeypatch, observer):
+            row = cache.publish(genuine_report())
+            assert row is cache.session.get(LigandPropertyContent, row.input_hash)
+            expected = ["_pinned_inputs", "prune", "publish"] if pressure else ["prune", "publish"]
+            assert [sample["operation"] for sample in observer.records] == expected
+            prune = next(sample for sample in observer.records if sample["operation"] == "prune")
+            assert prune["pin_lookup"] == ("observed" if pressure else "not_observed")
+            assert prune["actual_pin_count"] == (0 if pressure else None)
+            assert sys.getprofile() is None and observer.active == []
+            events: list[Snapshot] = []
+            cache.session.commit()
+            cache.cleanup_retired()
+            observer.finish(lambda event, **fields: events.append(fields), pytest.fail)
+            assert len(events) == len(expected) and observer.records == []
 
 
 def test_early_exception_is_partial_and_keeps_exact_exception_and_traceback(
@@ -308,12 +394,14 @@ def test_early_exception_is_partial_and_keeps_exact_exception_and_traceback(
             cache.publish(genuine_report())
         assert caught.value is error
         cursor = caught.value.__traceback__
+        assert cursor is not None
         while cursor.tb_next is not None:
             cursor = cursor.tb_next
         assert cursor is traceback_at_origin[0]
         assert observer.incomplete_reason is None
         assert observer.records[0]["schema"] == "partial_exception"
-        assert "count" in observer.records[0]["missing_locals"]
+        missing = observer.records[0]["missing_locals"]
+        assert isinstance(missing, list) and "count" in missing
         assert sys.getprofile() is None
 
 
@@ -421,9 +509,222 @@ def test_missing_pin_content_has_zero_observed_bytes() -> None:
     )
     assert snapshot["actual_pin_count"] == 1
     assert snapshot["loaded_pinned_count"] == snapshot["loaded_pinned_observed_bytes"] == 0
+    assert snapshot["pin_lookup"] == "observed"
 
 
-@pytest.mark.parametrize("failure", ["capture", "overflow", "write"])
+def prune_locals(pinned: object = None, replacing: object = None) -> dict[str, Any]:
+    # Loaded ORM metadata only; these controls never qualify a molecular report.
+    row = LigandPropertyContent(input_hash="a" * 64, size=7)
+    return {
+        "rows": [row],
+        "retained": [row],
+        "size": 7,
+        "pinned": pinned,
+        "victims": [],
+        "required_bytes": 1,
+        "replacing": replacing,
+    }
+
+
+@pytest.mark.parametrize("pinned", [None, set(), {"a" * 64}])
+def test_uncomputed_pins_are_distinct_from_observed_empty_or_loaded(pinned: object) -> None:
+    observer = CacheObservation()
+    snapshot = observer._capture("prune", prune_locals(pinned))
+    if pinned is None:
+        assert snapshot["pin_lookup"] == "not_observed"
+        assert snapshot["actual_pin_count"] is None
+        assert snapshot["loaded_pinned_count"] is None
+        assert snapshot["loaded_pinned_observed_bytes"] is None
+        assert observer._unobserved_prune_fits(snapshot)
+    else:
+        assert snapshot["pin_lookup"] == "observed"
+        count = 1 if pinned else 0
+        assert snapshot["actual_pin_count"] == snapshot["loaded_pinned_count"] == count
+        assert snapshot["loaded_pinned_observed_bytes"] == 7 * count
+    assert snapshot["missing_locals"] == []
+
+
+@pytest.mark.parametrize("replacing", [None, "b" * 64])
+def test_replacement_identity_comes_from_the_loaded_local(replacing: object) -> None:
+    snapshot = CacheObservation()._capture("prune", prune_locals(replacing=replacing))
+    assert snapshot["replacement_input_hash"] == replacing
+    assert snapshot["has_replacement"] == (replacing is not None)
+
+
+@pytest.mark.parametrize("replacing", [True, 12, [], {}, "", "a" * 63, "g" * 64, "A" * 64])
+def test_malformed_replacement_identity_is_rejected(replacing: object) -> None:
+    with pytest.raises(ValueError, match="replacement input identity"):
+        CacheObservation()._capture("prune", prune_locals(replacing=replacing))
+
+
+@pytest.mark.parametrize(
+    "fault", ["missing", "list", "frozen", "boolean", "bad_hash", "replacement"]
+)
+def test_bad_pin_or_replacement_locals_do_not_change_original_result(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fault: str,
+) -> None:
+    observer = CacheObservation()
+    capture = observer._capture
+
+    def corrupt(operation: str, local: dict[str, Any]) -> Snapshot:
+        if operation == "prune":
+            local = dict(local)
+            if fault == "missing":
+                del local["pinned"]
+            elif fault == "replacement":
+                local["replacing"] = True
+            else:
+                local["pinned"] = {
+                    "list": [],
+                    "frozen": frozenset(),
+                    "boolean": False,
+                    "bad_hash": {"bad"},
+                }[fault]
+        return capture(operation, local)
+
+    monkeypatch.setattr(observer, "_capture", corrupt)
+    with disposable_cache(tmp_path / "cache") as cache:
+        report = genuine_report()
+        with observed_methods(monkeypatch, observer):
+            record = cache.publish(report)
+            cache.session.commit()
+        assert cache.read(record.input_hash) == report
+        assert observer.incomplete_reason is not None
+        assert sys.getprofile() is None and observer.active == []
+        with pytest.raises(CacheObservationRefused):
+            observer.preflight()
+
+
+@pytest.mark.parametrize(
+    "fault", ["count", "bytes", "victims", "missing_retained", "missing_bound"]
+)
+def test_normal_uncomputed_return_requires_actual_retained_capacity_predicate(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fault: str,
+) -> None:
+    observer = CacheObservation()
+    capture = observer._capture
+
+    def corrupt(operation: str, local: dict[str, Any]) -> Snapshot:
+        snapshot = capture(operation, local)
+        if operation == "prune":
+            if fault == "count":
+                snapshot["planned_remaining_excluding_replacement_and_victims_count"] = snapshot[
+                    "content_record_limit"
+                ]
+            elif fault == "bytes":
+                snapshot["observed_planned_remaining_bytes"] = snapshot["content_byte_limit"]
+                snapshot["required_bytes"] = 1
+            elif fault == "victims":
+                snapshot["selected_uncommitted_victims_count"] = 1
+            elif fault == "missing_retained":
+                del snapshot["planned_remaining_excluding_replacement_and_victims_count"]
+            else:
+                del snapshot["content_record_limit"]
+        return snapshot
+
+    monkeypatch.setattr(observer, "_capture", corrupt)
+    with disposable_cache(tmp_path / "cache") as cache, observed_methods(monkeypatch, observer):
+        report = genuine_report()
+        record = cache.publish(report)
+        cache.session.commit()
+        prune = next(sample for sample in observer.records if sample["operation"] == "prune")
+        assert prune["schema"] == "incomplete"
+        assert observer.incomplete_reason is not None
+        assert cache.read(record.input_hash) == report
+        assert sys.getprofile() is None and observer.active == []
+
+
+def test_normal_uncomputed_replacement_excludes_the_old_record(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import neistra_api.ligand_property_cache as module
+
+    monkeypatch.setattr(module, "MAX_CONTENT_RECORDS", 1)
+    observer = CacheObservation()
+    with disposable_cache(tmp_path / "cache") as cache:
+        report = genuine_report()
+        cache.publish(report)
+        cache.session.commit()
+        with observed_methods(monkeypatch, observer):
+            cache.publish(report)
+        prune = next(sample for sample in observer.records if sample["operation"] == "prune")
+        assert prune["schema"] == "complete" and observer.incomplete_reason is None
+        assert prune["loaded_before_count"] == prune["content_record_limit"] == 1
+        assert prune["planned_remaining_excluding_replacement_and_victims_count"] == 0
+        assert prune["pin_lookup"] == "not_observed" and prune["actual_pin_count"] is None
+        assert prune["replacement_input_hash"] == report.input_hash
+
+
+def test_raised_lookup_keeps_exact_exception_and_unobserved_pin_metrics(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import neistra_api.ligand_property_cache as module
+
+    monkeypatch.setattr(module, "MAX_CONTENT_RECORDS", 1)
+    observer = CacheObservation()
+    failure = RuntimeError("Actual pin lookup failed")
+    origins = []
+
+    def lookup() -> set[str]:
+        try:
+            raise failure
+        except RuntimeError:
+            origins.append(failure.__traceback__)
+            raise
+
+    with disposable_cache(tmp_path / "cache") as cache:
+        first = genuine_report()
+        stored = cache.publish(first)
+        cache.session.commit()
+        before = (cache.store.root / stored.relative_path).read_bytes()
+        monkeypatch.setattr(cache, "_pinned_inputs", lookup)
+        with observed_methods(monkeypatch, observer), pytest.raises(RuntimeError) as caught:
+            cache.publish(genuine_report("CC"))
+        assert caught.value is failure
+        cursor = failure.__traceback__
+        assert cursor is not None
+        while cursor.tb_next is not None:
+            cursor = cursor.tb_next
+        assert cursor is origins[0]
+        prune = next(sample for sample in observer.records if sample["operation"] == "prune")
+        assert prune["schema"] == "partial_exception" and prune["exception"] == "RuntimeError"
+        assert prune["pin_lookup"] == "not_observed"
+        assert prune["actual_pin_count"] is prune["loaded_pinned_count"] is None
+        assert prune["loaded_pinned_observed_bytes"] is None
+        assert not observer._unobserved_prune_fits(prune)
+        assert observer.incomplete_reason is None
+        cache.session.rollback()
+        assert cache.read(first.input_hash) == first
+        assert (cache.store.root / stored.relative_path).read_bytes() == before
+        assert sys.getprofile() is None and observer.active == []
+
+
+def test_empty_oversized_request_keeps_uncomputed_partial_exception(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import neistra_api.ligand_property_cache as module
+
+    monkeypatch.setattr(module, "MAX_CONTENT_BYTES", 10)
+    observer = CacheObservation()
+    with disposable_cache(tmp_path / "cache") as cache, observed_methods(monkeypatch, observer):
+        with pytest.raises(ValueError, match="capacity unavailable"):
+            cache.prune(required_bytes=11)
+        assert len(observer.records) == 1
+        prune = observer.records[0]
+        assert prune["schema"] == "partial_exception" and prune["exception"] == "PropertyCacheError"
+        assert prune["pin_lookup"] == "not_observed" and prune["actual_pin_count"] is None
+        assert not observer._unobserved_prune_fits(prune)
+        assert observer.incomplete_reason is None
+
+
+@pytest.mark.parametrize("failure", ["capture", "predicate", "overflow", "write"])
 def test_observer_failure_never_changes_cache_commit_or_boundary_return(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -438,12 +739,18 @@ def test_observer_failure_never_changes_cache_commit_or_boundary_return(
             raise RuntimeError("observer only")
 
         monkeypatch.setattr(observer, "_capture", broken_capture)
+    if failure == "predicate":
+
+        def broken_predicate(snapshot: Snapshot) -> bool:
+            raise RuntimeError("observer validation only")
+
+        monkeypatch.setattr(observer, "_unobserved_prune_fits", broken_predicate)
     with disposable_cache(tmp_path / "cache") as cache, observed_methods(monkeypatch, observer):
         original_report = genuine_report()
         row = cache.publish(original_report)
         cache.session.commit()
         cleanup = cache.cleanup_retired()
-        marked = []
+        marked: list[str] = []
 
         def emit(event: str, **fields: Any) -> None:
             assert not cache.session.in_transaction()
@@ -463,7 +770,7 @@ def test_non_owner_thread_is_unobserved_and_does_not_install_profile(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     observer = CacheObservation()
-    results = []
+    results: list[Any] = []
 
     def work() -> None:
         with disposable_cache(tmp_path / "thread") as cache:
@@ -580,12 +887,13 @@ def test_worker_boundary_write_failure_preserves_original_result_or_exception(
             for name in names:
                 scoped.setattr(owner, name, getattr(owner, name))
         recorder.install()
-        worker = SimpleNamespace(_property_streak=0, _active_property_streak=0)
+        worker = cast(JobWorker, SimpleNamespace(_property_streak=0, _active_property_streak=0))
         if original_raises:
             with pytest.raises(RuntimeError) as caught:
                 JobWorker.run_once(worker)
             assert caught.value is error
             cursor = error.__traceback__
+            assert cursor is not None
             while cursor.tb_next is not None:
                 cursor = cursor.tb_next
             assert cursor is origin_tracebacks[0]

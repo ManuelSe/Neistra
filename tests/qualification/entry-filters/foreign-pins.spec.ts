@@ -9,8 +9,10 @@ import { allocationRecords, assertProtocolBounds, captureCanonicalProject, deman
 import { cacheEvidence, cacheWitness, CONTENT_RECORD_LIMIT, currentRows, experiment, ForeignOwners, fullReport,
   pressureProject, PublicTraffic, requireCacheProfile, waitReports } from "./foreignPins";
 import { assertNoPhysicalOrByteFailure, assertReportCells, assertRetainedReport, assertSelectedReportBatch } from "./scientificOracle";
+import { foregroundPruneWitness, isPinnedCapacityFailure } from "./cacheWitness";
 
 type SelectedRow = EntryFilterHarnessInspection["selected"][number];
+interface AcceptedDemand { readonly requestBody: string; readonly status: number; readonly body: string }
 
 function deferred<T>() {
   let resolve!: (value: T) => void, reject!: (error: unknown) => void;
@@ -133,7 +135,7 @@ test("preserves genuine foreign pins while one rotating owner acquires 1000 dist
   const policy = experiment(), api = new PublicTraffic(request, info), foreground = observe(page);
   const ids: string[] = [];
   const actors = new ForeignOwners(api, ids), evidence: Record<string, unknown> = { experimental: policy };
-  const accepted = deferred<Record<string, unknown>>(), release = deferred<void>(), completed = deferred<void>();
+  const accepted = deferred<AcceptedDemand>(), release = deferred<void>(), completed = deferred<void>();
   void accepted.promise.catch(() => undefined);
   let held = false, acquisition: Promise<unknown> | undefined;
   let failure: unknown;
@@ -155,16 +157,18 @@ test("preserves genuine foreign pins while one rotating owner acquires 1000 dist
       held = true;
       try {
         const response = await route.fetch(), body = await response.text();
-        evidence.heldDemandAcceptance = { requestBody: route.request().postData(), status: response.status(), body };
+        const requestBody = route.request().postData(); expect(requestBody).not.toBeNull();
+        const acceptance = { requestBody: requestBody!, status: response.status(), body };
+        evidence.heldDemandAcceptance = acceptance;
         expect(response.ok()).toBe(true);
-        accepted.resolve(evidence.heldDemandAcceptance as Record<string, unknown>);
+        accepted.resolve(acceptance);
         await release.promise; await route.fulfill({ response });
       } catch (error) { accepted.reject(error); throw error; }
       finally { completed.resolve(); }
     });
     await mount(page, { experimental: policy, descriptorIds: ids });
     acquisition = sample(page, project, "open"); void acquisition.catch(() => undefined);
-    await Promise.race([accepted.promise, acquisition.then(() => { throw new Error("Foreground completed without the genuine held demand."); })]);
+    const acceptance = await Promise.race([accepted.promise, acquisition.then(() => { throw new Error("Foreground completed without the genuine held demand."); })]);
     const renewalWindowStartedAt = performance.now(), renewalRecordOffset = api.records.length;
     const renewalBaseline = new Map(owners.map(owner => [owner.id, owner.renewals]));
     const overlappingRenewals = () => api.records.slice(renewalRecordOffset).filter(record =>
@@ -189,8 +193,15 @@ test("preserves genuine foreign pins while one rotating owner acquires 1000 dist
     evidence.foreignRenewalDuringHeldDemand = { windowStartedAt: renewalWindowStartedAt,
       baseline: [...renewalBaseline], acknowledgedRenewals: renewedDuringHold,
       after: actors.snapshot(), foreground: afterRenewal };
-    const cache = await cacheWitness(info, "foreign-competition", sample => sample.operation === "prune"
-      && (sample.loaded_pinned_count ?? 0) >= foreign.length && (sample.loaded_pinned_observed_bytes ?? 0) > 0);
+    const issuedDemand = JSON.parse(acceptance.requestBody) as PropertyDemand;
+    const foregroundId = (JSON.parse(acceptance.body) as PropertyAggregate).consumer_id;
+    expect(foregroundId).toBeTruthy();
+    const witnessScope = { projectId: project.id, consumerId: foregroundId!, sources: issuedDemand.entries,
+      minimumLoaded: foreign.length };
+    const cache = await cacheWitness(info, "foreign-competition", (sample, evidence) =>
+      foregroundPruneWitness(sample, evidence.records, witnessScope) !== null);
+    const competition = cache.samples.map(sample => foregroundPruneWitness(sample, cache.records, witnessScope)).find(value => value !== null);
+    expect(competition, "A successful below-capacity prune must join the exact issued foreground source, report hash and worker turn.").toBeTruthy();
     const beforeRelease = await inspect(page);
     expect(beforeRelease.lease.mutation).toBe("demand"); expect(beforeRelease.unsettledRows).toBeGreaterThan(0);
     evidence.foregroundBeforeForeignRelease = beforeRelease;
@@ -214,8 +225,8 @@ test("preserves genuine foreign pins while one rotating owner acquires 1000 dist
     expect(new Set([...allReports.values()].map(report => report.input_hash)).size).toBe(1000);
     for (const entry of foreign) assertRetainedReport(allReports.get(entry.id), foreignReports.get(entry.id));
     await verifyMatrix(page, project.entries, allReports, ids);
-    evidence.cache = { prefixPath: cache.prefixPath, samples: cache.samples,
-      limit: "Observed matching pin bytes are not multiplied by owner count. 1000 contents do not establish 2048-record or 16 MiB saturation." };
+    evidence.cache = { prefixPath: cache.prefixPath, samples: cache.samples, foregroundPrune: competition,
+      limit: "Below-capacity live ownership and report preservation; pin lookup was not observed. No computed pin count, eviction protection, 2048-record or 16 MiB saturation is established." };
     expect(cache.samples.filter(sample => sample.operation === "prune" && sample.exception === "PropertyCacheError")).toEqual([]);
     evidence.foregroundRelease = confirmedRelease(foreground.records);
     const retryOffset = foreground.records.length;
@@ -289,13 +300,9 @@ test("reaches genuine pinned content-record capacity and recovers after confirme
     expect(unavailable.values.every(value => value.state === "unavailable" && value.value === null)).toBe(true);
     evidence.targetUnavailable = unavailable;
     await verifyMatrix(page, foreign, retained, ids);
-    const cache = await cacheWitness(info, "record-capacity", sample => sample.operation === "prune"
-      && sample.outcome === "raised" && sample.exception === "PropertyCacheError"
-      && sample.loaded_before_count === CONTENT_RECORD_LIMIT && sample.loaded_pinned_count === CONTENT_RECORD_LIMIT
-      && sample.selected_uncommitted_victims_count === 0 && (sample.required_bytes ?? 0) > 0);
-    const failedSample = cache.samples.find(sample => sample.operation === "prune" && sample.outcome === "raised"
-      && sample.exception === "PropertyCacheError" && sample.loaded_before_count === CONTENT_RECORD_LIMIT
-      && sample.loaded_pinned_count === CONTENT_RECORD_LIMIT && sample.selected_uncommitted_victims_count === 0)!;
+    const cache = await cacheWitness(info, "record-capacity", isPinnedCapacityFailure);
+    const failedSample = cache.samples.find(isPinnedCapacityFailure)!;
+    expect(failedSample.replacement_input_hash).toBe(reference.input_hash);
     const foregroundId = (JSON.parse(allocationRecords(foreground.records)[0].responseBody!) as PropertyAggregate).consumer_id;
     const failureTurn = cache.records.filter(record => record.turn === failedSample.turn);
     const targetEvents = failureTurn.filter(record => record.event === "target_live" && record.live === true).filter(record => {
