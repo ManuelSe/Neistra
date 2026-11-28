@@ -305,6 +305,63 @@ describe("project matrix retention and acquisition intent", () => {
     expect(number(h)).toBe(46.069); expect(h.matrix.acquisitionCandidates()).toHaveLength(2);
     const ticket = capture(h, ["b"]); h.matrix.apply(ticket, response(h, ticket)); expect(number(h, "b")).toBe(46.069);
   });
+  it.each(["project", "registry", "both"] as const)("returns only frozen scheduling identities when Retry begins with unknown %s context", missing => {
+    const h = setup(); ready(h, ["a"]);
+    const oldCapture = capture(h, ["b"]), oldResponse = response(h, oldCapture), original = h.context();
+    const previous = new Map(h.matrix.acquisitionCandidates().map(row => [row.entryId, row.attempt]));
+    h.matrix.stop();
+    h.set({ project: missing !== "registry" ? undefined : original.project,
+      registry: missing !== "project" ? undefined : original.registry });
+    const cohort = h.matrix.retry();
+    expect(cohort.projectId).toBe("project-1"); expect(Object.keys(cohort).sort()).toEqual(["attempts", "projectId"]);
+    expect(Object.isFrozen(cohort)).toBe(true); expect(Object.isFrozen(cohort.attempts)).toBe(true);
+    expect(cohort.attempts.map(row => row.entryId)).toEqual(["a", "b"]);
+    for (const row of cohort.attempts) {
+      expect(Object.keys(row).sort()).toEqual(["attempt", "entryId"]);
+      expect(Object.isFrozen(row)).toBe(true); expect(Object.isFrozen(row.attempt)).toBe(true);
+      expect(row.attempt).not.toBe(previous.get(row.entryId));
+    }
+    expect(h.matrix.getSnapshot().facts.size).toBe(0);
+    expect(h.matrix.acquisitionCandidates()).toEqual([]); expect(h.matrix.capture("read", ["a"])).toBeNull();
+    // A scheduling cohort is not a READ publication capability.
+    expect(h.matrix.apply(cohort as unknown as MatrixCapture, oldResponse).accepted).toEqual([]);
+    expect(h.matrix.apply(oldCapture, oldResponse).accepted).toEqual([]);
+    h.set(original);
+    const current = h.matrix.acquisitionCandidates();
+    for (const row of cohort.attempts) expect(current.find(candidate => candidate.entryId === row.entryId)!.attempt).toBe(row.attempt);
+    expect(number(h, "a")).toBe(46.069); expect(number(h, "b")).toBeUndefined();
+  });
+  it("captures exactly the Retry-minted cohort before synchronous notifications can cancel it", () => {
+    const h = setup(); let notified: { entryId: string; attempt: object }[] = [], changed = false;
+    const unsubscribe = h.matrix.subscribe(() => {
+      if (changed) return;
+      changed = true;
+      notified = h.matrix.acquisitionCandidates().map(row => ({ entryId: row.entryId, attempt: row.attempt }));
+      h.matrix.stop();
+    });
+    const cohort = h.matrix.retry(); unsubscribe();
+    expect(notified).toHaveLength(2);
+    for (const row of cohort.attempts) expect(row.attempt).toBe(notified.find(value => value.entryId === row.entryId)!.attempt);
+    expect(h.matrix.acquisitionCandidates()).toEqual([]);
+    const next = h.matrix.retry();
+    for (const row of next.attempts) expect(row.attempt).not.toBe(cohort.attempts.find(value => value.entryId === row.entryId)!.attempt);
+  });
+  it.each(["source", "source ABA", "visit ABA", "repeated Retry", "Stop", "connection"] as const)("does not reuse returned Retry tokens after %s", transition => {
+    const h = setup(), original = h.context(), cohort = h.matrix.retry();
+    if (transition === "source" || transition === "source ABA") {
+      h.replace("a", "new-source"); h.matrix.reconcile();
+      if (transition === "source ABA") { h.set(original); h.matrix.reconcile(); }
+    } else if (transition === "visit ABA") {
+      h.set({ activeProjectId: "project-b", project: { ...original.project!, id: "project-b" } }); h.matrix.reconcile();
+      h.set(original); h.matrix.reconcile();
+    } else if (transition === "repeated Retry") h.matrix.retry();
+    else if (transition === "Stop") { h.matrix.stop(); expect(h.matrix.acquisitionCandidates()).toEqual([]); h.matrix.retry(); }
+    else { h.matrix.deactivate(); h.matrix.activate(); }
+    const current = new Map(h.matrix.acquisitionCandidates().map(row => [row.entryId, row.attempt]));
+    expect(current.get("a")).not.toBe(cohort.attempts.find(row => row.entryId === "a")!.attempt);
+    if (transition === "source" || transition === "source ABA") expect(current.get("b")).toBe(cohort.attempts.find(row => row.entryId === "b")!.attempt);
+    else expect(current.get("b")).not.toBe(cohort.attempts.find(row => row.entryId === "b")!.attempt);
+  });
   it("canonical physical failure still retires qualified cells while stopped", () => {
     const h = setup(); ready(h); h.matrix.stop();
     h.matrix.invalidateSource({ token: Object.freeze({}), reason: "artifact_unavailable", source: {

@@ -92,6 +92,16 @@ function setup(count = 2, admitted = 2, registry: DescriptorRegistry = propertyR
     } };
 }
 type Harness = ReturnType<typeof setup>;
+async function heldStoppedOwner(h = setup(1)) {
+  pending(h); h.controller.activate(); await settle();
+  const deletion = deferred<unknown>(); h.api.release.mockReturnValueOnce(deletion.promise);
+  h.controller.stop(); await settle();
+  expect(h.controller.getSnapshot().lease.mutation).toBe("release");
+  const release = h.api.release.mock.calls[0];
+  return { h, reads: h.api.read.mock.calls.length, async acknowledge() {
+    deletion.resolve({ consumer_id: release[1], sequence: release[2], released: true }); await settle();
+  } };
+}
 function number(h: Harness, id = "a", descriptor = "molecular_weight") {
   const facts = h.matrix.getSnapshot().facts.get(id), cell = facts?.state === "current" ? facts.cells.get(descriptor) : undefined;
   return cell?.state === "ready" ? cell.value : undefined;
@@ -400,6 +410,324 @@ describe("binding, Stop and finite mutation failure ownership", () => {
     const activate = vi.spyOn(h.matrix, "activate"), deactivate = vi.spyOn(h.matrix, "deactivate");
     h.controller.deactivate(); h.controller.activate(); await settle();
     expect(activate).not.toHaveBeenCalled(); expect(deactivate).not.toHaveBeenCalled();
+  });
+
+  it("honors one early Retry after a failed old consumer actually retires without a second Retry", async () => {
+    const h = setup(1), deletion = deferred<unknown>(), events: string[] = [];
+    let failedOwnerLive = false, replacementCompleted = false;
+    h.api.read.mockImplementation((projectId, body) => {
+      // The public producer reports the still-current consumer's failure until
+      // its exact release. Once it retires, this same uncached source is pending.
+      const status = failedOwnerLive ? "failed" : replacementCompleted ? "ready" : "pending";
+      events.push(`read-${status}`);
+      const result = aggregate(projectId, body, status);
+      if (status === "failed") for (const row of result.entries) row.reason = "Controlled failed consumer still requests this source.";
+      return Promise.resolve(result);
+    });
+    h.api.demand.mockImplementation((projectId, id, body) => {
+      if (id === consumerId(1)) failedOwnerLive = true;
+      else { events.push("replacement-demand"); replacementCompleted = true; }
+      return Promise.resolve({ ...h.metadata(projectId, body.sequence, id), ...aggregate(projectId, body, "pending") });
+    });
+    h.api.release.mockImplementationOnce((_projectId, id, sequence) => {
+      expect(id).toBe(consumerId(1)); expect(sequence).toBeGreaterThan(1);
+      return deletion.promise.then(response => { failedOwnerLive = false; events.push("old-owner-retired"); return response; });
+    });
+    h.controller.activate(); await settle(); await h.clock.advance(1000);
+    expect(failedOwnerLive).toBe(true); expect(events).toContain("read-failed");
+    expect(h.controller.getSnapshot().lease.mutation).toBe("release");
+    expect(h.api.allocate).toHaveBeenCalledTimes(1); expect(h.api.demand).toHaveBeenCalledTimes(1);
+    expect(number(h)).toBeUndefined(); expect(h.physicalFacts).toEqual([]);
+    h.controller.retry(); await settle();
+    expect(failedOwnerLive).toBe(true); expect(h.controller.getSnapshot().lease.mutation).toBe("release");
+    expect(h.api.allocate).toHaveBeenCalledTimes(1); expect(h.api.demand).toHaveBeenCalledTimes(1);
+    const release = h.api.release.mock.calls[0];
+    deletion.resolve({ consumer_id: release[1], sequence: release[2], released: true });
+    await settle(); await h.clock.advance(1000);
+    // Either implementation may perform READ-only inspection during retirement;
+    // recovery still needs its own fresh post-retirement READ before replacement.
+    const retiredAt = events.indexOf("old-owner-retired"), demandedAt = events.indexOf("replacement-demand");
+    expect(retiredAt).toBeGreaterThanOrEqual(0); expect(demandedAt).toBeGreaterThan(retiredAt);
+    expect(events.slice(retiredAt + 1, demandedAt)).toContain("read-pending");
+    expect(h.api.allocate).toHaveBeenCalledTimes(2); expect(h.api.demand).toHaveBeenCalledTimes(2);
+    expect(replacementCompleted).toBe(true); expect(number(h)).toBe(46.069);
+    expect(h.controller.getSnapshot().unsettledRows).toBe(0); expect(h.physicalFacts).toEqual([]);
+  });
+
+  it.each(["project", "registry", "both"] as const)("honors one Retry begun while %s context is already unknown before old retirement", async missing => {
+    const h = setup(1), deletion = deferred<unknown>(), events: string[] = [];
+    let failedOwnerLive = false, replacementCompleted = false;
+    h.api.read.mockImplementation((projectId, body) => {
+      const status = failedOwnerLive ? "failed" : replacementCompleted ? "ready" : "pending";
+      events.push(`read-${status}`);
+      const result = aggregate(projectId, body, status);
+      if (status === "failed") for (const row of result.entries) row.reason = "Controlled failed consumer still requests this source.";
+      return Promise.resolve(result);
+    });
+    h.api.demand.mockImplementation((projectId, id, body) => {
+      if (id === consumerId(1)) failedOwnerLive = true;
+      else { events.push("replacement-demand"); replacementCompleted = true; }
+      return Promise.resolve({ ...h.metadata(projectId, body.sequence, id), ...aggregate(projectId, body, "pending") });
+    });
+    h.api.release.mockImplementationOnce((_projectId, id, sequence) => {
+      expect(id).toBe(consumerId(1)); expect(sequence).toBeGreaterThan(1);
+      return deletion.promise.then(response => { failedOwnerLive = false; events.push("old-owner-retired"); return response; });
+    });
+    h.controller.activate(); await settle(); await h.clock.advance(1000);
+    expect(failedOwnerLive).toBe(true); expect(events).toContain("read-failed");
+    expect(h.controller.getSnapshot().lease.mutation).toBe("release");
+    const original = h.context();
+    h.set({ project: missing !== "registry" ? undefined : original.project,
+      registry: missing !== "project" ? undefined : original.registry }); await settle();
+    expect(h.matrix.getSnapshot().projectId).toBe("project-1"); expect(h.matrix.acquisitionCandidates()).toEqual([]);
+    h.controller.retry(); await settle();
+    h.set(original); await settle();
+    expect(failedOwnerLive).toBe(true); expect(number(h)).toBeUndefined();
+    expect(h.controller.getSnapshot().lease.mutation).toBe("release");
+    expect(h.api.allocate).toHaveBeenCalledTimes(1); expect(h.api.demand).toHaveBeenCalledTimes(1);
+    const release = h.api.release.mock.calls[0];
+    deletion.resolve({ consumer_id: release[1], sequence: release[2], released: true });
+    await settle(); await h.clock.advance(1000);
+    const retiredAt = events.indexOf("old-owner-retired"), demandedAt = events.indexOf("replacement-demand");
+    expect(retiredAt).toBeGreaterThanOrEqual(0); expect(demandedAt).toBeGreaterThan(retiredAt);
+    expect(events.slice(retiredAt + 1, demandedAt)).toContain("read-pending");
+    expect(h.api.allocate).toHaveBeenCalledTimes(2); expect(h.api.demand).toHaveBeenCalledTimes(2);
+    expect(replacementCompleted).toBe(true); expect(number(h)).toBe(46.069);
+    expect(h.controller.getSnapshot().unsettledRows).toBe(0); expect(h.physicalFacts).toEqual([]);
+  });
+
+  it("preserves a newer reentrant Retry until the failed old consumer retires without a third Retry", async () => {
+    const h = setup(1), deletion = deferred<unknown>(), events: string[] = [];
+    let failedOwnerLive = false, replacementCompleted = false;
+    h.api.read.mockImplementation((projectId, body) => {
+      const status = failedOwnerLive ? "failed" : replacementCompleted ? "ready" : "pending";
+      events.push(`read-${status}`);
+      const result = aggregate(projectId, body, status);
+      if (status === "failed") for (const row of result.entries) row.reason = "Controlled failed consumer still requests this source.";
+      return Promise.resolve(result);
+    });
+    h.api.demand.mockImplementation((projectId, id, body) => {
+      if (id === consumerId(1)) failedOwnerLive = true;
+      else { events.push("replacement-demand"); replacementCompleted = true; }
+      return Promise.resolve({ ...h.metadata(projectId, body.sequence, id), ...aggregate(projectId, body, "pending") });
+    });
+    h.api.release.mockImplementationOnce((_projectId, id, sequence) => {
+      expect(id).toBe(consumerId(1)); expect(sequence).toBeGreaterThan(1);
+      return deletion.promise.then(response => { failedOwnerLive = false; events.push("old-owner-retired"); return response; });
+    });
+    h.controller.activate(); await settle(); await h.clock.advance(1000);
+    expect(failedOwnerLive).toBe(true); expect(events).toContain("read-failed");
+    expect(h.controller.getSnapshot().lease.mutation).toBe("release");
+    const retry = vi.spyOn(h.controller, "retry"); let newerAction = false;
+    const unsubscribe = h.matrix.subscribe(() => {
+      if (newerAction) return;
+      newerAction = true;
+      // A newer action occurs synchronously during the outer Retry notification.
+      h.controller.retry();
+    });
+    h.controller.retry(); unsubscribe(); await settle();
+    expect(newerAction).toBe(true); expect(retry).toHaveBeenCalledTimes(2);
+    expect(h.api.allocate).toHaveBeenCalledTimes(1); expect(h.api.demand).toHaveBeenCalledTimes(1);
+    const release = h.api.release.mock.calls[0];
+    deletion.resolve({ consumer_id: release[1], sequence: release[2], released: true });
+    await settle(); await h.clock.advance(1000);
+    const retiredAt = events.indexOf("old-owner-retired"), demandedAt = events.indexOf("replacement-demand");
+    expect(retiredAt).toBeGreaterThanOrEqual(0); expect(demandedAt).toBeGreaterThan(retiredAt);
+    expect(events.slice(retiredAt + 1, demandedAt)).toContain("read-pending");
+    expect(retry).toHaveBeenCalledTimes(2); expect(h.api.allocate).toHaveBeenCalledTimes(2);
+    expect(h.api.demand).toHaveBeenCalledTimes(2); expect(number(h)).toBe(46.069);
+    expect(h.controller.getSnapshot().unsettledRows).toBe(0); expect(h.physicalFacts).toEqual([]);
+  });
+
+  it("lets reentrant deactivation cancel the outer Retry before later activation performs a warm READ", async () => {
+    const held = await heldStoppedOwner(), { h, reads } = held;
+    h.api.read.mockImplementation((projectId, body) => Promise.resolve(aggregate(projectId, body)));
+    let newerAction = false;
+    const unsubscribe = h.matrix.subscribe(() => {
+      if (newerAction) return;
+      newerAction = true; h.controller.deactivate();
+    });
+    h.controller.retry(); unsubscribe();
+    expect(newerAction).toBe(true); expect(h.controller.getSnapshot().active).toBe(false);
+    h.controller.activate(); await settle();
+    try {
+      expect(number(h)).toBe(46.069); expect(h.api.read).toHaveBeenCalledTimes(reads + 1);
+      expect(h.controller.getSnapshot().lease.mutation).toBe("release");
+      expect(h.api.allocate).toHaveBeenCalledTimes(1); expect(h.api.demand).toHaveBeenCalledTimes(1);
+    } finally { await held.acknowledge(); }
+    expect(number(h)).toBe(46.069); expect(h.api.allocate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["Stop matrix", "Retry lease"] as const)("keeps the newer Retry after a %s boundary notification", async boundary => {
+    const h = setup(1), deletion = deferred<unknown>(), events: string[] = [];
+    const heldOldRead = boundary === "Retry lease" ? deferred<unknown>() : null;
+    let failedOwnerLive = false, replacementCompleted = false, heldFailedRead = false;
+    h.api.read.mockImplementation((projectId, body) => {
+      const status = failedOwnerLive ? "failed" : replacementCompleted ? "ready" : "pending";
+      if (heldOldRead && failedOwnerLive && !heldFailedRead) {
+        // The producer can fail while its polling reply is held; the frontend
+        // still has pending facts and an active desired wave at outer Retry.
+        heldFailedRead = true; events.push("held-old-failed-read"); return heldOldRead.promise;
+      }
+      events.push(`read-${status}`);
+      const result = aggregate(projectId, body, status);
+      if (status === "failed") for (const row of result.entries) row.reason = "Controlled failed consumer still requests this source.";
+      return Promise.resolve(result);
+    });
+    h.api.demand.mockImplementation((projectId, id, body) => {
+      if (id === consumerId(1)) failedOwnerLive = true;
+      else { events.push("replacement-demand"); replacementCompleted = true; }
+      return Promise.resolve({ ...h.metadata(projectId, body.sequence, id), ...aggregate(projectId, body, "pending") });
+    });
+    h.api.release.mockImplementationOnce((_projectId, id, sequence) => {
+      expect(id).toBe(consumerId(1)); expect(sequence).toBeGreaterThan(1);
+      return deletion.promise.then(response => { failedOwnerLive = false; events.push("old-owner-retired"); return response; });
+    });
+    h.controller.activate(); await settle(); await h.clock.advance(1000);
+    expect(failedOwnerLive).toBe(true);
+    if (boundary === "Stop matrix") {
+      expect(events).toContain("read-failed");
+      expect(h.controller.getSnapshot().lease).toMatchObject({ state: "releasing", wave: null, mutation: "release" });
+    } else {
+      expect(heldFailedRead).toBe(true); expect(h.controller.getSnapshot().reading).toBe(true);
+      expect(h.controller.getSnapshot().lease.state).toBe("active"); expect(h.controller.getSnapshot().lease.wave).not.toBeNull();
+      expect(h.api.release).not.toHaveBeenCalled();
+    }
+    const oldCapture = heldOldRead ? h.api.read.mock.calls[1] : null;
+    const retry = vi.spyOn(h.controller, "retry"); let newerAction = false;
+    const onNotification = () => {
+      if (newerAction || (boundary === "Retry lease" && h.controller.getSnapshot().lease.state !== "releasing")) return;
+      newerAction = true; h.controller.retry();
+    };
+    const unsubscribe = boundary === "Stop matrix" ? h.matrix.subscribe(onNotification) : h.controller.subscribe(onNotification);
+    if (boundary === "Stop matrix") h.controller.stop(); else h.controller.retry();
+    unsubscribe(); await settle();
+    expect(newerAction).toBe(true); expect(retry).toHaveBeenCalledTimes(boundary === "Stop matrix" ? 1 : 2);
+    if (oldCapture) expect(oldCapture[2].aborted).toBe(true);
+    expect(h.api.allocate).toHaveBeenCalledTimes(1); expect(h.api.demand).toHaveBeenCalledTimes(1);
+    const release = h.api.release.mock.calls[0];
+    deletion.resolve({ consumer_id: release[1], sequence: release[2], released: true });
+    await settle(); await h.clock.advance(1000);
+    if (heldOldRead && oldCapture) { heldOldRead.resolve(aggregate(oldCapture[0], oldCapture[1], "failed")); await settle(); }
+    const retiredAt = events.indexOf("old-owner-retired"), demandedAt = events.indexOf("replacement-demand");
+    expect(retiredAt).toBeGreaterThanOrEqual(0); expect(demandedAt).toBeGreaterThan(retiredAt);
+    expect(events.slice(retiredAt + 1, demandedAt)).toContain("read-pending");
+    expect(retry).toHaveBeenCalledTimes(boundary === "Stop matrix" ? 1 : 2);
+    expect(h.api.allocate).toHaveBeenCalledTimes(2); expect(h.api.demand).toHaveBeenCalledTimes(2);
+    expect(number(h)).toBe(46.069); expect(h.controller.getSnapshot().unsettledRows).toBe(0);
+    expect(h.physicalFacts).toEqual([]);
+  });
+
+  it("Stop cancels an early Retry instead of resuming it when the old ACK arrives", async () => {
+    const held = await heldStoppedOwner(), { h, reads } = held;
+    h.controller.retry(); await settle(); expect(h.api.read).toHaveBeenCalledTimes(reads);
+    h.controller.stop(); h.api.read.mockImplementation((projectId, body) => Promise.resolve(aggregate(projectId, body)));
+    await held.acknowledge(); await h.clock.advance(1000);
+    expect(h.api.read).toHaveBeenCalledTimes(reads); expect(number(h)).toBeUndefined();
+    expect(h.matrix.acquisitionCandidates()).toEqual([]);
+    h.replace("a", "new-after-stop"); await settle();
+    expect(h.api.read).toHaveBeenCalledTimes(reads + 1); expect(number(h)).toBe(46.069);
+  });
+
+  it.each(["deactivate", "binding"] as const)("cancels an early Retry on %s without blocking independent warm READs", async transition => {
+    const held = await heldStoppedOwner(), { h, reads } = held;
+    h.controller.retry(); await settle(); expect(h.api.read).toHaveBeenCalledTimes(reads);
+    h.api.read.mockImplementation((projectId, body) => Promise.resolve(aggregate(projectId, body)));
+    let destination = h;
+    if (transition === "deactivate") { h.controller.deactivate(); h.controller.activate(); }
+    else { destination = setup(1); h.controller.bind(destination.binding); }
+    await settle();
+    expect(h.api.read).toHaveBeenCalledTimes(reads + 1); expect(number(destination)).toBe(46.069);
+    expect(h.controller.getSnapshot().lease.mutation).toBe("release");
+    expect(h.api.allocate).toHaveBeenCalledTimes(1);
+    await held.acknowledge(); expect(number(destination)).toBe(46.069);
+  });
+
+  it.each(["project departure", "project ABA", "source ABA"] as const)("does not defer new attempt tokens after %s", async transition => {
+    const held = await heldStoppedOwner(), { h, reads } = held;
+    h.controller.retry(); await settle(); const retried = h.matrix.acquisitionCandidates()[0].attempt;
+    h.api.read.mockImplementation((projectId, body) => Promise.resolve(aggregate(projectId, body)));
+    const original = h.context();
+    if (transition === "source ABA") { h.replace("a", "intermediate-source"); h.replace("a", "artifact-a"); }
+    else {
+      h.set({ activeProjectId: "project-b", project: { ...original.project!, id: "project-b" } });
+      if (transition === "project ABA") h.set(original);
+    }
+    await settle();
+    expect(h.matrix.acquisitionCandidates()[0].attempt).not.toBe(retried);
+    expect(h.api.read).toHaveBeenCalledTimes(reads + 1);
+    expect(h.api.read.mock.calls.at(-1)![0]).toBe(transition === "project departure" ? "project-b" : "project-1");
+    expect(number(h)).toBe(46.069); expect(h.controller.getSnapshot().lease.mutation).toBe("release");
+    expect(h.api.allocate).toHaveBeenCalledTimes(1); await held.acknowledge();
+    expect(number(h)).toBe(46.069);
+  });
+
+  it("lets a new source read independently while only the unchanged Retry cohort awaits old retirement", async () => {
+    const held = await heldStoppedOwner(setup()), { h, reads } = held;
+    h.controller.retry(); await settle(); expect(h.api.read).toHaveBeenCalledTimes(reads);
+    h.api.read.mockImplementation((projectId, body) => Promise.resolve(aggregate(projectId, body)));
+    h.replace("a", "genuinely-new-source"); await settle();
+    expect(h.api.read).toHaveBeenCalledTimes(reads + 1);
+    expect(h.api.read.mock.calls.at(-1)![1].entries.map(row => [row.entry_id, row.source_artifact_id])).toEqual([["a", "genuinely-new-source"]]);
+    expect(number(h)).toBe(46.069); expect(number(h, "b")).toBeUndefined();
+    expect(h.controller.getSnapshot().lease.mutation).toBe("release");
+    await held.acknowledge();
+    expect(h.api.read).toHaveBeenCalledTimes(reads + 2);
+    expect(h.api.read.mock.calls.at(-1)![1].entries.map(row => row.entry_id)).toEqual(["b"]);
+    expect(number(h, "b")).toBe(46.069); expect(h.api.allocate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["project", "registry", "both"] as const)("retains early Retry deferral through temporary unknown %s context", async missing => {
+    const held = await heldStoppedOwner(), { h, reads } = held;
+    h.controller.retry(); await settle(); const original = h.context();
+    h.set({ project: missing !== "registry" ? undefined : original.project,
+      registry: missing !== "project" ? undefined : original.registry }); await settle();
+    expect(h.matrix.acquisitionCandidates()).toEqual([]);
+    h.set(original); await settle(); await h.clock.advance(1000);
+    expect(h.api.read).toHaveBeenCalledTimes(reads); expect(number(h)).toBeUndefined();
+    h.api.read.mockImplementation((projectId, body) => Promise.resolve(aggregate(projectId, body)));
+    await held.acknowledge();
+    expect(h.api.read).toHaveBeenCalledTimes(reads + 1); expect(number(h)).toBe(46.069);
+  });
+
+  it("replaces repeated early Retry intent with one latest cohort rather than queuing replays", async () => {
+    const held = await heldStoppedOwner(), { h, reads } = held;
+    h.controller.retry(); await settle(); const first = h.matrix.acquisitionCandidates()[0].attempt;
+    h.controller.retry(); await settle(); expect(h.matrix.acquisitionCandidates()[0].attempt).not.toBe(first);
+    expect(h.api.read).toHaveBeenCalledTimes(reads); expect(h.api.release).toHaveBeenCalledTimes(1);
+    h.api.read.mockImplementation((projectId, body) => Promise.resolve(aggregate(projectId, body)));
+    await held.acknowledge(); await h.clock.advance(1000);
+    expect(h.api.read).toHaveBeenCalledTimes(reads + 1); expect(number(h)).toBe(46.069);
+    expect(h.api.allocate).toHaveBeenCalledTimes(1); expect(h.controller.getSnapshot().unsettledRows).toBe(0);
+  });
+
+  it("allows explicit Retry warm READ reuse when allocation is uncertain and no consumer ID is known", async () => {
+    const h = setup(1); pending(h); h.api.allocate.mockRejectedValueOnce(new Error("Unknown allocation"));
+    h.controller.activate(); await settle();
+    expect(h.controller.getSnapshot().lease).toMatchObject({ state: "allocation_uncertain", lease: null });
+    const reads = h.api.read.mock.calls.length;
+    h.api.read.mockImplementation((projectId, body) => Promise.resolve(aggregate(projectId, body)));
+    h.controller.retry(); await settle();
+    expect(h.api.read).toHaveBeenCalledTimes(reads + 1); expect(number(h)).toBe(46.069);
+    expect(h.api.allocate).toHaveBeenCalledTimes(1); expect(h.api.release).not.toHaveBeenCalled();
+    expect(h.controller.getSnapshot().lease.state).toBe("allocation_uncertain");
+  });
+
+  it("rejects an old aborted failed READ even when it finishes after ACK and current Retry publication", async () => {
+    const h = setup(1), oldRead = deferred<unknown>(), deletion = deferred<unknown>();
+    h.api.read.mockImplementationOnce((projectId, body) => Promise.resolve(aggregate(projectId, body, "pending")))
+      .mockReturnValueOnce(oldRead.promise);
+    h.api.release.mockReturnValueOnce(deletion.promise);
+    h.controller.activate(); await settle(); expect(h.api.read).toHaveBeenCalledTimes(2);
+    const captured = h.api.read.mock.calls[1];
+    h.controller.retry(); await settle(); expect(captured[2].aborted).toBe(true);
+    expect(h.api.read).toHaveBeenCalledTimes(2); expect(h.api.release).toHaveBeenCalledTimes(1);
+    const release = h.api.release.mock.calls[0];
+    deletion.resolve({ consumer_id: release[1], sequence: release[2], released: true }); await settle();
+    expect(number(h)).toBe(46.069); expect(h.api.read).toHaveBeenCalledTimes(3);
+    oldRead.resolve(aggregate(captured[0], captured[1], "failed")); await settle();
+    expect(number(h)).toBe(46.069); expect(h.api.read).toHaveBeenCalledTimes(3);
+    expect(h.controller.getSnapshot().unsettledRows).toBe(0); expect(h.physicalFacts).toEqual([]);
   });
 
   it("retires old READs and retains the refresh callback captured by their original binding", async () => {

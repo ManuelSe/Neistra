@@ -2,103 +2,227 @@
 
 ## Current milestone
 
-Parent #11 continues through all eight required children. #156–#160 are delivered.
-#161 is running its fresh complete qualification in its frozen separate checkout.
-This owned #162 branch has passing local C1/C2 foundations, the canonical bridge,
-and a standalone acquisition controller. App integration, measured admission and
-the filter UI remain open. #163 is planned.
-No #162 feature readiness, merge or release is claimed.
+Parent #11 covers exactly #156–#163. #156–#161 are delivered. #161's immutable
+v0.39.0 runtime is e3fd5858; terminal documentation is normally merged at f3deefa6.
+Its fresh exact-merged 43-command gate, all seven feature and terminal assessments,
+all 168 public assets, final canonical reply, completed issue closure and safe owned
+branch cleanup are verified. The user checkout and original evidence are retained.
+#162 is the current milestone: standalone acquisition qualification and the
+verification correction below precede main App integration. Its engine and
+controls exist; complete qualification and delivery remain. #163 is plan-only.
 
 ## Completed work
 
-On actual released038, C1 shares scientific qualification/comparison and pure
-criteria/projection. C2 adds the optional typed aggregate-byte scheduling hint
-without changing resource limits, original outcomes or physical-source semantics.
-The pure matrix owner keeps one current source/method record per entry, compact
-scientific outcomes, opaque visits and row/READ-start/failure fences. Only READ
-captures publish numbers; consumer readiness cannot qualify or recover cells.
-Canonical retirement precedes healthy-row publication. Generic failures retain
-independently qualified cells; coherent terminal requests supersede affected cells.
+#162 shares current committed-source qualification, criteria and projections with
+the property definitions. The matrix owns row attempts and scientific publication.
+One serialized lease and acquisition controller read before demand, preserve
+qualified cells on Stop and recover one explicit Retry after exact old-owner
+retirement. Temporary uncertainty masks facts without losing scheduling identity.
+No production admission defaults or timeout-based retirement proof are introduced.
 
-Stop closes acquisition for all existing rows while preserving scientific values.
-A new molecular source reopens only its own row; explicit Retry reopens paused work.
-Unknown project/method context masks facts and notifies consumers once per transition.
-All versions remain0.38.0; dependency lock and durable schema0017 are unchanged.
+The criteria session, canonical workspace hook and controlled filter UI share
+captured lifetime authority for focus, announcements and pointer completion. These
+remain unwired to App. The native campaign families, scientific pressure fixtures,
+observers and cleanup/proof tooling are authored. Versions remain0.38.0 and durable
+schema0017 is unchanged on this branch.
 
-The acquisition controller retains one lease across immutable matrix/client
-bindings, reads before demand and tracks individual row attempts. Stable waves
-preserve completed members; lease renewal remains independent of held READs.
-Only owner-qualified hints and exact typed source conflicts enter finite recovery.
-Own physical retirement cannot trigger an acquisition loop; ordinary faults remain
-local. Stop retires work before cancellation, while a new source can resume its row.
-Admission, polling and clock remain injected without production defaults.
+The harness now acquires a direct child's exact expected command before granting
+its cleanup pin. It keeps one deadline and stable kernel identity, permits empty
+observations only before the first expected command, then requires a second match.
+Failure retains no pin. D-200 records the independent architecture consultation.
 
 ## Verification performed
 
-Current C2 passes46matrix/compact controls,130focused Python unit/integration cases,
-2,119frontend cases/147files, lint, typing and build. The capacity seam separately
-passes29newPython and461focused frontend cases with exact source-bound handoff.
-Independent architecture review identifies a missing availability notification;
-three regressions fail against the old owner, then pass after correction. Both
-architecture and scientific reassessments pass the bounded corrected source.
-Historical failed checks remain retained in the checkpoint evidence packet.
+Latest complete frontend checks pass2,404tests across154files, project lint, typing
+and production build, with the existing chunk-size warning. Later changes affect
+only qualification helpers; independent review confirms App evidence remains valid.
+Early-Retry correction passes217focused cases; currentness passes96cases plus two
+meaningful old-pointer failures. Original failures and complete source evidence stay
+retained. These checks do not establish the integrated App workflow.
 
-Further controls correct descriptor-local failures and physical alias retirement.
-New required descriptors remain Pending despite unrelated prefetch failures;
-physical blocks survive nonreport responses until a matching qualified READ.
-The standalone lease adapter preserves one serialized slot, stable renewals and
-higher-sequence release fences. Deleted-project recovery uses exact typed absence
-proof; ambiguous allocation quarantines automatic allocation until session/reload
-recovery. Allocation alone creates no chemistry demand.
+Earlier observer/campaign/pressure checks pass136Python cases. Current new helper
+checks pass113cases:48startup/lifecycle safety cases and65proof-envelope cases,
+with Ruff and mypy zero. A genuine empty-command assertion fails before correction
+and the same oracle passes afterward. All13inherited test-function bodies remain
+exact, representing22parametrized cases. Independent source/evidence review passes.
 
-The earlier69f1c312 checkpoint passes2,185frontend cases/148files, typing,
-lint and build. Its evidence precedes the subsequent bridge and scheduling seams.
-Owner/projection/compact controls pass85cases; lease controls pass46. Meaningful
-negative runs retain11descriptor failures and3deleted-project failures before
-correction. Actual scoped scientific/architecture reassessments pass; final all-seven
-feature approval remains incomplete. Earlier130Python cases remain source-valid.
+Strict typing across all15new native qualification TypeScript sources passes after
+eight retained typing findings. Discovery lists44instances in seven files without
+starting browsers or services. The first actual native case now reaches cold/warm acquisition and fails the full
+unchanged-project assertion on import-versus-GET timestamp serialization. Its actual
+outer2, strict closure, three raw pairs/1,263,240bytes per side and all1,347source
+bodies remain preserved. Complete61-file forensic retention and independent bounded
+readback pass. A live attachment attempted after termination correctly refuses.
 
-The bridge/scheduling checkpoint passes211focused cases,2,235frontend cases across
-149files, typing, lint and build on the same four source hashes. Initial validation
-preserves one contradictory fixture failure and six typing-lint findings. Four
-meaningful controls reproduce missing consumer READ signals and lost capacity reason
-before correction. Corrected independent architecture and scientific assessments
-pass this bounded scope. That earlier checkpoint did not include the controller.
+The accepted correction compares complete canonical GET DTOs before and after
+acquisition, retaining all fields including modified_at and both snapshots. Import,
+controller, chemistry, cold/warm and remount assertions remain unchanged. The
+corrected source passes the same strict15-file typing check; independent bounded
+source/static/retention/next-recipe reassessment passes. Corrected fresh execution2
+then passes with actual outer0 and prospective live attachment before native work.
 
-The latest controller checkpoint passes 183 focused cases, including 40 controller
-controls, and 2,275 frontend cases across 150 files, typing, production build and
-project lint. The map of 409 source/configuration files is identical before and after
-integrated validation. An actual scoped architecture assessment passes the corrected
-controller and reads back those integrated receipts. It is not final feature review.
+The first standalone repeated-100 Chromium campaign now has a pinned fresh-store
+recipe and a bounded performance consultation. Its explicit settings are experimental,
+not production defaults. Ports require a fresh launch-time check. #161's exclusive
+qualification window is complete. Bounded architecture recipe and launch-receipt helper
+source reviews pass. The helper's38actual synthetic controls and selected critical
+static checks pass; independent complete receipt/source reassessment passes. Recipe2
+adds only the supported exact immutable four-process proof, independently rechecked.
+The first failed execution remains failed. Execution2's independent architecture
+and scientific readbacks pass: 1,347 sources and seven guidance hashes remain exact;
+three closed raw pairs retain 1,259,120 bytes per side. All100 exact entry/instance
+rows and14descriptor cells follow committed source authority; new-client warm use
+allocates no lease or demand, remount adds no traffic and canonical project DTOs
+remain unchanged. Cold4,812.6ms and warm246.5ms both miss their respective2,000ms
+and100ms diagnostic targets. This is one standalone pair, without App or production
+policy qualification.
 
-The original controller run retains 36 passes/two positional-fixture failures.
-The architecture-requested held-PUT regression fails before the dispatch-deadline
-correction: accepted demand with a held acknowledgement cannot block qualified
-READ publication.
-The corrected control also preserves earlier renewal deadlines and rejects late
-overwrite. Body-specific fixtures preserve the intended wave-reuse/isolation checks.
-Launcher failures and every red/diagnostic run remain retained in the
-[controller checkpoint](assets/entry-filters/c2-acquisition-controller-checkpoint.json).
+The successful pair's complete finite retention packet passes actual construction
+and independent readback: 75 originals across six roots, two empty directories,
+78 payloads and a 6,261,685-byte ZIP. All original bodies and node identities,
+1,347 captured source bodies, recursive CRC/manifests and the literal checksum
+verify. Source review corrected a directory/file membership gap before execution;
+the original proposal and meaningful metadata controls remain retained. This is
+local custody evidence, not public availability or additional native coverage.
+
+The fresh live cleanup component passes all five cases and independent readback:
+normal0, nonzero7, missing executable, component-owned SIGTERM and marker-only
+refusal. The sentinel survives every case and closes through exact owned SIGTERM
+with exit-15 and no cleanup error. All15owned process pins/12sessions, six direct
+argv/pin/READY bindings and15raw file pairs/665bytes per side verify. Source-bound
+final closure explicitly covers run and sentinel roots. The original failed run,
+closure1 and supplemental2 import failure remain preserved. Raw fixtures explicitly
+contain NOTSQLITE bytes; no SQL is used. All1,083selected sources remain exact.
+Evidence is under `.issue-11-evidence/issue162-live-component-execution2` and
+`issue162-live-component-readback2`; detailed histories are in the feature plan.
+
+The five unchanged repeated100 Chromium baseline pairs pass actual execution,
+scientific and custody readbacks. Median cold4,777.8ms and warm246.7ms miss their
+2,000ms/100ms diagnostic targets; all five cold samples remain below5,000ms.
+The four additional pairs have a complete independently verified7,358,388-byte
+retention packet with181 original files. The captured five roots remain closed.
+
+One further fresh pair changes only experimental polling1,000→250ms. It passes
+actual outer0 and independent architecture, scientific and performance readbacks:
+cold2,062.4ms/warm245.9ms, both diagnostic misses. Requests26→27 and READs16→17;
+read-response bytes525,434 versus baseline510,828–519,528. All100 current rows,
+14cells, exact four admission waves, warm reuse, retirement and unchanged full
+project DTOs remain qualified. This is one observation, not a production default,
+candidate median or controlled-host speedup. Performance review directs broader
+cohorts next rather than more timer tuning.
+
+The broader15-instance attempt stops after two passing desktop cases and a
+repeated1000 timeout at the unchanged600-second test deadline; twelve cases do not
+run. Actual outer exit2, all three closed stores and nine raw pairs/16,714,264bytes
+per side remain preserved. Independent custody and complete20,360,348-byte forensic
+packet readbacks pass while qualification remains false. All570 originals remain
+exact across five closed roots; no partial values are promoted to a case pass.
+
+Measured test-worker main-thread CPU and the installed runner's step traversal
+support excessive matcher instrumentation as the verification bottleneck. A pure
+direct-assertion oracle now preserves every row, descriptor, value/null, hash,
+state and ordering check outside the acquisition clock. All browser gathering,
+16-row API batches, HTTP/source/project checks and evidence outputs remain exact.
+Twenty-six controls, strict16-file native typing, frontend typing and lint pass.
+The first typing failure is retained and corrected with an explicit value type.
+Only workload oracle delegation and two test files change; production code,
+scientific methods, limits and deadlines remain unchanged. Fresh native execution
+must still qualify this corrected candidate.
+
+The fresh repeated1000 case now passes actual outer0 and independent custody,
+scientific and performance readbacks. Native execution completes in57.85seconds;
+both1,000-row/14-cell verification stages, retirement and the full canonical
+project comparison pass. Cold18,376.6ms/warm3,537ms still miss every diagnostic
+target. The correction resolves verification overhead and establishes no
+application speedup. Observed browser long tasks and serial READ costs remain
+performance concerns for representative-cohort qualification. Current sources1349
+and all seven launch-guidance bodies stay exact; three raw pairs retain9,167,120
+bytes per side. This qualifies one current-source acquisition instance only.
+
+The remaining15-instance acquisition attempt terminates with actual outer2:
+five desktop cohorts pass, partial coverage fails on a test assertion, and nine
+later instances do not run. Complete original custody and independent forensic
+readback pass; failed qualification remains false. Stop preserves current cells
+while changing the missing-work fallback from null to `Update stopped`.
+
+The corrected oracle explicitly requires that transition over every100 rows,
+retaining all state, value, identity and ordering fields. Canonical project
+preservation now uses complete GET snapshots at explicit import/edit boundaries
+across every native family; raw operation responses remain separate. Sixty-six
+positive and corruption controls, strict17-file native typing, frontend typing
+and lint pass. Review also corrects the same Stop assertion for two complete
+lifecycle rows; unfinished outcomes retain their separate checks, and affected
+native typing passes again. These are qualification corrections, without a
+production algorithm, resource, timing or scientific-method change. Fresh native
+partial/Retry and held-acknowledgement execution remains required.
+
+Sixteen acquisition instances now have scoped scientific coverage: eight per
+runner, composing retained successful cases and independently checked passing
+prefixes without relabelling either failed attempt. All eight fresh mobile cases
+pass complete custody, scientific and performance readbacks. All six mobile cold
+2-second and warm100-ms diagnostic comparisons miss; distinct1000 measures
+80,773.9ms cold/5,399.5ms warm. Production settings remain unqualified.
+
+The first lifecycle attempt stops after laneABA passes and the held-DELETE case
+fails before Stop: the harness reports sparse TPSA as literal missing despite the
+matrix's pending fallback. Eight cases do not run. Complete custody and the
+7,339,647-byte forensic packet independently pass; all153 originals across six
+closed roots remain exact, and qualification stays false. Two mounted component
+reds reproduce the readout mismatch, including a held demand ACK and later-row
+READ. A test-only formatter now preserves explicit cells and interprets all
+pending/unavailable fallbacks, reserving missing for absent authority. The source-
+byte terminal assertion explicitly requires unavailable/null. All101 focused
+controls, strict17-file native typing, frontend typing and lint pass. This
+1352-source correction still needs bounded reviews and fresh native execution.
+No production algorithm, scientific method, resource limit or deadline changes.
+
+The resource verification correction now passes191 focused controls, strict18
+native inputs, frontend typing and lint, with bounded architecture, scientific
+and performance assessments. Ninety equivalence/corruption controls cover every
+extracted report/cell/source/fixture/trace predicate and complete1000/2049-row
+boundaries. Full JSON fields, exact values, transport, ownership, clocks and all
+limits remain unchanged; no actual resource result or speedup is inferred.
+
+All five Python qualification-helper modules pass249 combined cases, and full
+API/packages plus those helpers pass mypy across285files. Root Ruff initially
+finds47 errors only in an unchanged retained historical script. The exact already
+qualified upstream representation moves its unchanged18214bytes to .py.txt,
+retains the original checkpoint losslessly and changes one inventory path key.
+Independent asset/custody review and fresh unmodified root Ruff pass. The selected
+inventory explicitly grows1354→1355; all previous selected bodies remain exact.
+The original failed lint result remains retained; no lint configuration changes.
+
+This is a passing local component checkpoint with App unwired and delivery
+incomplete. Next integrate actual released039 normally, validate its contracts,
+capture the four legacy App baselines before wiring, and repeat comparable
+measurements afterward. Lifecycle/resource qualification can use the validated
+merged component base before App wiring. Implementation is not ready to push.
 
 ## Known limitations
 
-The bridge and standalone controller are not yet wired into App. Measured admission,
-polling policy, filter UI and native workflows remain. No fixed wave size or
-performance claim is qualified. Actual released161/public039 reconciliation
-precedes final162integration,
-full qualification, all seven final same-candidate verdicts and publication.
-Scoped checkpoint assessments do not satisfy that final gate or GitHub approvals.
-Parent exclusions and the complete durable Goal remain unchanged.
+App integration must incorporate actual released #161/public v0.39.0 and its
+terminal master f3deefa6 before the App baseline and wiring. Genuine native
+producer, capacity, priority/fairness, controller, source-byte and committed-envelope
+joins remain required, including full pressure cohorts and fresh copied-store
+analysis. No measured production admission/polling default or performance claim is
+qualified. Component signal handling is not production CLI-handler qualification.
+All seven final same-candidate assessments, complete candidate and merged gates,
+normal protected delivery and verified release/closeout remain open. Parent
+exclusions and the complete durable Goal remain unchanged.
 
 ## Blockers
 
-No external blocker. Independent preparation preserves161's frozen sources, stores,
-processes and environment. Delivery order remains161→162→163.
+No external blocker. Preserve completed #161 evidence and its immutable runtime tag.
+Delivery order now continues #162 → #163.
 
 ## Next action
 
-Integrate the bridge/controller above responsive browser mounts with an immutable
-canonical client binding; preserve161qualification resources. Keep admission and
-polling explicitly unqualified until their actual workload measurements.
-Measure admission before choosing constants; complete the accessible filter UI,
-full gates and protected release/closeout in dependency order.
+Commit the passing component checkpoint locally, then normally integrate the
+verified released039 master in the owned feature worktree. Review actual merge
+conflicts and validate the merged contracts before further qualification. Capture
+legacy100/1000 App baselines on both runners before wiring; then qualify the
+comparable integrated mode and active-ligand fairness. Remaining lifecycle/resource
+execution and committed-copy joins, measured production settings, App wiring,
+all-seven same-candidate final assessments and full delivery gates remain open.
+All44 unique native identities remain required. #163 and parent closeout follow
+#162; the durable program Goal stays active.

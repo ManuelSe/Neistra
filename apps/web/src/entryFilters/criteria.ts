@@ -109,7 +109,8 @@ function preset(registry: ProfileRegistry, profileId: string): FilterPreset | nu
     descriptorIds: Object.freeze(descriptorIds) });
   return Object.freeze({ profileId, registryVersion: registry.registry_version, definitionVersion: definition.definition_version,
     ranges: Object.freeze(definition.default_filter_ranges.map(item => Object.freeze({ descriptorId: item.descriptor_id,
-      enabled: true, minimum: item.minimum, maximum: item.maximum }))), domain });
+      enabled: true, minimum: item.minimum === null ? null : bound(item.minimum.value, item.minimum.inclusive),
+      maximum: item.maximum === null ? null : bound(item.maximum.value, item.maximum.inclusive) }))), domain });
 }
 export function browseFilterPreset(state: FilterCriteria, profileId: string | null, registry: ProfileRegistry): CriteriaTransition {
   if (profileId !== null && !preset(registry, profileId)) return result(state, "Preset unavailable.");

@@ -160,4 +160,42 @@ describe("browsing, applied criteria and retained reset definitions", () => {
       expect(fetch).not.toHaveBeenCalled(); expect(original.ranges.find(item => item.descriptorId === "molecular_weight")?.maximum?.value).toBe(350);
     } finally { fetch.mockRestore(); }
   });
+  it("keeps parsed preset Apply and Reset independent of later caller-input mutations", () => {
+    const input = structuredClone(metadata), parsed = parseProfileRegistry(input);
+    let current = accepted(applyFilterPreset(accepted(browseFilterPreset(createFilterCriteria(), "teague-lead-range", parsed)), parsed));
+    const caller = input.profiles.find(item => item.id === "teague-lead-range")!.default_filter_ranges
+      .find(item => item.descriptor_id === "molecular_weight")!;
+    if (!caller.minimum || !caller.maximum) throw new Error("The fixture requires both molecular-weight bounds.");
+    caller.minimum.value = 123; caller.minimum.inclusive = false;
+    caller.maximum.value = 999; caller.maximum.inclusive = false;
+    const applied = current.ranges.find(item => item.descriptorId === "molecular_weight")!;
+    expect(applied.minimum).toEqual({ value: 100, inclusive: true });
+    expect(applied.maximum).toEqual({ value: 350, inclusive: true });
+    expect(Object.isFrozen(applied.minimum)).toBe(true); expect(Object.isFrozen(applied.maximum)).toBe(true);
+    expect(Reflect.set(applied.minimum!, "value", 50)).toBe(false);
+    current = accepted(editRangeDraft(current, "molecular_weight", { minimum: "150", maximum: "300" }));
+    current = accepted(resetFilterPreset(current, parsed));
+    expect(current.ranges.find(item => item.descriptorId === "molecular_weight")).toMatchObject({
+      minimum: { value: 100, inclusive: true }, maximum: { value: 350, inclusive: true },
+    });
+  });
+  it("retains parsed strict bound precision through Apply, editing and Reset", () => {
+    const input = structuredClone(metadata), exact = 100.12345678901234;
+    const constraint = input.constraints.find(item => item.id === "mw-ge-100")!;
+    constraint.limit = exact; constraint.operator = "gt";
+    for (const profile of input.profiles) if (profile.constraint_ids.some(id => id === constraint.id)) {
+      const range = profile.default_filter_ranges.find(item => item.descriptor_id === "molecular_weight")!;
+      range.minimum = { value: exact, inclusive: false };
+    }
+    const parsed = parseProfileRegistry(input);
+    let current = accepted(applyFilterPreset(accepted(browseFilterPreset(createFilterCriteria(), "teague-lead-range", parsed)), parsed));
+    expect(current.ranges.find(item => item.descriptorId === "molecular_weight")!.minimum).toEqual({ value: exact, inclusive: false });
+    expect(current.drafts.molecular_weight.minimum).toBe("100.12345678901234");
+    expect(current.drafts.molecular_weight.minimumInclusive).toBe(false);
+    current = accepted(editRangeDraft(current, "molecular_weight", { minimum: "101", minimumInclusive: true }));
+    current = accepted(resetFilterPreset(current, parsed));
+    expect(current.ranges.find(item => item.descriptorId === "molecular_weight")!.minimum).toEqual({ value: exact, inclusive: false });
+    expect(current.drafts.molecular_weight.minimum).toBe("100.12345678901234");
+    expect(current.drafts.molecular_weight.minimumInclusive).toBe(false);
+  });
 });

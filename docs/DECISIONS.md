@@ -10335,3 +10335,189 @@ cause gets a finite opportunity. Ambiguous allocation quarantine remains owned b
 the retained adapter across every binding and Retry. Consumed READ tickets cannot
 be reused for local failure feedback. Canonical transport comparison accounts for
 registry versus lexical ordering without weakening source-ABA attempt fences.
+
+
+D-200 view-criteria lifetime: retain one App-level ephemeral criteria session per
+stable QueryClient ownership binding, separate from scientific matrix and lease
+lifetimes. Observe every actual workspace project-ID transition synchronously,
+including batched A→B→A; a real transition resets criteria and rotates an opaque
+visit. Same-project DTO refresh, edit, revision, cache removal or temporary unknown
+state does not imply a new user visit and cannot reset drafts. Browser reload
+naturally constructs a new App session. No extra cache observer is needed here.
+
+Expose a cached pure snapshot without reconciliation, listener publication or
+React updates during rendering. Subscribe to canonical workspace transitions
+before activation. Cleanup invalidates connection-bound callbacks while retaining
+same-project criteria; reconnect publishes a new connection without discarding
+search, drafts, preset, type or sort. Bind UI actions to the rendered owner/visit/
+connection ticket and apply accepted transitions to latest criteria. A delayed
+callback cannot acquire a newer ticket to cross visits. Recheck canonical project
+identity outside rendering before applying. Own copied nested preset bounds rather
+than retaining mutable registry objects. This adds no persistent store, molecular
+mutation, scientific authority, production admission policy or polling default.
+
+
+D-200 parsed-registry clarification: the supported profile parser already copies
+and deeply freezes registry metadata, and compiled references require that parsed
+identity. The additional two preset-bound copies are a defensive ownership choice,
+not evidence of a reachable mutable-registry defect. Preserve actual parser
+qualification in tests; do not bypass it to manufacture such a production path.
+
+
+D-200 cache accounting: use an opt-in qualification-only observer of already-loaded
+ordinary worker cache locals, without production method/API edits, extra queries,
+lazy loads or duplicated pruning logic. Scoped profiling matches exact code and
+cache instance in one thread, preserves existing profiler ownership and restores
+it in every exit path. Copy bounded scalar observations only; retain no frames,
+ORM rows, results, tracebacks or historical response graphs. A Python profile
+return event also occurs during exception unwinding, so exact-call wrappers attach
+actual outcome/exception provenance separately.
+
+Observation failure cannot alter cache return/exception or induce a different
+transaction/cleanup outcome. Capture incomplete status without emitting/raising
+inside callbacks or cache wrappers. Process it at the enclosing qualification
+boundary after the ordinary worker turn finishes, or let the external campaign
+refuse incomplete evidence and shut down normally. Disable the opt-in by default
+and preserve existing tracing behavior. Record sampled worker-process precommit
+before/planned-remaining/victim/pin/proof-count meanings precisely; they are not
+API/global peaks or commit proof. Preserve profiled capacity observations separately
+from uninstrumented timing and prove equivalent real-store outcomes/query sequences
+before relying on this instrumentation. No production policy is selected here.
+
+
+D-200 filter-control composition: both browser mounts consume the same criteria
+session and projection; remove local filename-inclusive search/type/sort ownership
+at integration. Controls own only disclosure/DOM/focus/reading presentation. Keep
+numeric drafts as raw text with decimal input mode so partial tokens survive;
+invalid drafts show Not applied and the last valid interval. An absent bound has
+no range thumb. Preset browsing, Apply, Reset, custom ranges and retained removable
+eligibility remain distinct. Scoped clears preserve independent type/sort.
+
+Count active filters as one normalized nonempty name query, one non-All type,
+each enabled numeric row and one retained extra domain. Sort, disabled drafts and
+a browsed-only preset do not count. Keep disjoint result counts outside the bounded
+editor. Preserve the two-row results reserve and exclude full editor scrollHeight
+from panel minima; use an outer-pane scroll fallback at physically insufficient
+heights without clipping focus or silently collapsing Components. These controls
+still require integrated short-height/coarse/320px/actual-zoom verification. Do not
+choose debounce, entry windowing or acquisition constants before real baseline
+measurements. Stable DOM keys and project-visit-scoped focus recovery must prevent
+asynchronous facts or retired callbacks from moving focus to another visit.
+
+
+D-200 deferred interface authority, 2026-11-25: currentness is a read-only captured
+owner/visit/connection capability, separate from criteria revision. Keep hook action
+and authority callbacks stable across ordinary criteria updates. Capture exact
+capability on each queued focus action and announcement record; a ref to later
+currentness cannot authorize old work. Check authority before admission and delivery,
+with mounted-root/scope and newer-focus protections. Coalescing may deliver a new
+current record through an older scheduled frame using the record's own authority.
+A retired pointer-completion listener must also reject before changing shared drag
+state, otherwise it can enable announcements during the current gesture. These are
+transient ownership safeguards, with no new persistence, molecular state, acquisition
+identity, production policy or resource limit. Source controls and independent
+assessments remain distinct from required runtime/native qualification.
+
+
+D-200 actual sidebar integration boundary, 2026-11-25: reconcile the delivered
+serial predecessor before final integration. Replace the earlier browser filter
+store and local sort with the one ephemeral criteria session above both responsive
+mounts; do not mirror two authorities. One projection consumes canonical entry
+metadata as well as current matrix facts, so rename updates matching/order without
+changing chemistry inputs. Keep full canonical project membership for navigation,
+grouping and molecular actions, and preserve deliberately inspected entries with
+accurate outside-result explanations. Filter revisions cannot enter scientific,
+inspection or reading-position identities.
+
+Retain one App-lifetime acquisition/lease owner and independent primary consumer.
+Its refresh callback owns its exact canonical client/project visit/connection,
+uses AbortSignal and rejects publication after later or equal intervening cache
+updates. Do not route a retired refresh through the latest callback. Stop/Retry
+must check captured authority before acting, outside pure criteria updaters.
+Production admission and polling remain measurement-dependent. This records the
+existing contract's concrete integration seams, not completed App wiring or a new
+resource/persistence design.
+
+
+D-200 sealed-envelope accounting clarification, 2026-11-25: independent scientific
+source assessment confirms the cache stores retained qualified raw-source proof
+associations alongside descriptor outcomes. Locator-index eviction does not remove
+those sealed associations. Large SD annotation text is not copied into descriptor
+values, while genuinely qualified annotation variants may grow the envelope through
+distinct proof fingerprints. Retain both distinctions; neither zero cache pressure
+nor byte saturation follows from annotation size alone. A minimal three-variant
+public-producer experiment is scientifically defensible only with identical
+qualified molecular identity/facts/method/provenance, distinct actual raw proofs,
+immutable originals and final committed-copy verification. Architecture/retention
+planning and execution remain required; this changes no scientific producer or limit.
+
+
+D-200 explicit Retry across known-owner retirement, 2026-11-26: source review finds
+that a fresh Retry READ can consume the still-current failed consumer's terminal
+status before that consumer retires. Its later DELETE acknowledgement alone does
+not reopen the terminal attempt. Confirm this with a meaningful focused red before
+changing production. Preserve the single user Retry intent; do not add another
+Retry to obtain recovery or introduce general automatic retries.
+
+The accepted minimal correction is one bounded intent for the exact current
+binding/controller generation/project and candidate attempt tokens, only when the
+captured known lease belongs to that project. Defer those exact Retry attempts
+until the existing adapter qualifies retirement of that exact old consumer, then
+continue from a fresh READ. Other project/source attempts, ordinary held-PUT reads
+and healthy independent work remain independent. Unknown allocation without a known
+lease cannot block warm READ-only reuse. Stop/deactivate/binding replacement clear
+intent; repeated Retry replaces it. Retain the bounded map through temporary
+DTO/registry uncertainty; stale source/ABA attempt tokens cannot match again.
+No new scientific authority, persistence, service, API or expiry rule is introduced.
+The original native assertion demanding a READ during the hold was an extra test
+constraint: READ-only inspection or bounded deferral is allowed, while fresh
+postproof READ, exact retirement, eventual recovery and one user Retry remain
+required. Source preparation is not executed red or corrected implementation proof.
+
+D-200 harness startup identity acquisition, 2026-11-26: an actual live component
+experiment captures a transient empty command line immediately after direct
+Popen. The same child's ready record then has the intended command and stable
+kernel identity. Preserve the original failure and strict cleanup refusal; do
+not relax a granted pin or infer signalling authority from a ready file.
+
+Independent architecture accepts a bounded initial acquisition step for harness
+children only. Copy exact argv before Popen and hash its NUL-terminated filesystem
+encoding. Require current UID, direct parent, PID-owned session, positive stable
+birth and Popen liveness across every observation. Within one fixed existing
+deadline, only an empty command may retry before the first expected observation.
+Require a second independent expected observation; any later empty or different
+command refuses. Until then the cleanup pin remains absent. Constructor failure
+records and no-unobserved-child signalling remain intact.
+
+The original behavioral oracle fails meaningfully, then passes unchanged after
+correction. All48 harness safety cases and65 unchanged proof cases pass with lint
+and typing; independent source/evidence review passes. A fresh actual five-case
+component experiment and independent readback pass, including exact ownership,
+marker-only refusal, sentinel survival and byte custody. Original failed evidence
+remains. This changes no production ownership, scientific method, capacity policy,
+API or durable data; component signal handling is not production CLI qualification.
+
+
+D-200 native preservation oracle clarification, 2026-11-28: Stop retains current
+scientific values while setting the acquisition missing-work fallback reason to
+`Update stopped`. A complete-row oracle must retain every field and explicitly
+require only that reason transition; unfinished outcomes are assessed separately.
+Canonical project preservation uses full GET snapshots captured after accepted
+imports or edits and before the subsequent unchanged interval. Raw operation
+responses remain separate because their timestamp serializer can differ. Keep
+all fields and timestamps exact within canonical comparisons, reject missing
+checkpoints, and never create a substitute baseline during final cleanup. This
+changes qualification logic only, not scientific or persistence semantics.
+
+
+D-200 test-only effective property readout, 2026-11-28: actual lifecycle tracing
+shows sparse current coverage with a pending matrix fallback reported as literal
+missing by the qualification harness. Production projection already interprets
+the guarded fallback. Correct the test formatter rather than changing molecular
+or acquisition authority. Preserve explicit cells and exact ready numbers; map
+sparse current through its declared fallback, unverified/pending to pending/null,
+unavailable to unavailable/null and absent authority to missing/null. No property
+work, numeric inference or publication grant follows from observation. Reconcile
+the source-byte terminal oracle explicitly with unavailable/null, and require
+mounted component red/green plus complete typed fallback controls before fresh
+native Stop/recovery qualification.

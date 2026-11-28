@@ -78,6 +78,11 @@ def publish_observation(path: Path, value: Any) -> None:
 
 
 def source_inventory() -> dict[str, str]:
+    optional_sources = (
+        ["tests/support/entry_filter_cache_observation.py"]
+        if os.environ.get("NEISTRA_ENTRY_FILTER_CACHE_TRACE") == "1"
+        else []
+    )
     paths = (
         subprocess.check_output(
             [
@@ -102,6 +107,7 @@ def source_inventory() -> dict[str, str]:
                 "playwright.config.ts",
                 "tests/support/ligand_property_performance_qualification.py",
                 "tests/e2e/ligand-properties-performance.spec.ts",
+                *optional_sources,
             ],
             cwd=ROOT,
         )
@@ -1289,8 +1295,41 @@ class QualificationWorkerTrace:
         original_owners: Any = LigandPropertyService._live_consumers
         original_live: Any = LigandPropertyService._target_live
         original_bind: Any = LigandPropertyService._bind
+        cache_observation = None
+        if os.environ.get("NEISTRA_ENTRY_FILTER_CACHE_TRACE") == "1":
+            from tests.support.entry_filter_cache_observation import CacheObservation
+
+            cache_observation = CacheObservation()
+            cache_observation.install()
+
+        def cache_incomplete(reason: str) -> None:
+            # Called only after the original turn has completed its ordinary
+            # transaction/session/cleanup. Never call the raising fail() path.
+            recorder.failed = True
+            try:
+                if not recorder.incomplete_path.exists():
+                    with recorder.incomplete_path.open("x") as handle:
+                        handle.write(json.dumps({
+                            "complete": False,
+                            "reason": reason,
+                            "scope": "optional worker cache observation",
+                            "turn": recorder.turn,
+                        }) + "\n")
+            except OSError:
+                pass  # The failed trace prevents subsequent qualification work.
+
+        def emit_after_cleanup(event: str, **fields: Any) -> None:
+            if cache_observation is None:
+                recorder.emit(event, **fields)
+            else:
+                try:
+                    recorder.emit(event, **fields)
+                except BaseException:
+                    cache_incomplete("worker trace emission failed after ordinary worker cleanup")
 
         def run_once(worker: Any) -> Any:
+            if cache_observation is not None:
+                cache_observation.preflight()
             if recorder.context is not None:
                 recorder.fail("overlapping run_once calls are outside this single-worker contract")
             recorder.turn += 1
@@ -1313,10 +1352,17 @@ class QualificationWorkerTrace:
             try:
                 result = original_run(worker)
             except BaseException as error:
-                recorder.emit("turn_error", exception=type(error).__name__)
+                if cache_observation is not None:
+                    cache_observation.finish(recorder.emit, cache_incomplete)
+                if cache_observation is None or not recorder.failed:
+                    emit_after_cleanup("turn_error", exception=type(error).__name__)
                 raise
             else:
-                recorder.emit(
+                if cache_observation is not None:
+                    cache_observation.finish(recorder.emit, cache_incomplete)
+                    if recorder.failed:
+                        return result
+                emit_after_cleanup(
                     "turn_end",
                     worked=result,
                     **{key: value for key, value in recorder.context.items() if key != "turn"},

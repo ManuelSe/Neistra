@@ -27,6 +27,12 @@ export interface MatrixAcquisitionCandidate {
   /** Opaque scheduling identity, independent of scientific READ publication. */
   readonly attempt: object;
 }
+/** Scheduling tokens for reopened retained rows, even while their current view
+ * is masked. This carries no source, admission or scientific authority. */
+export interface MatrixRetryCohort {
+  readonly projectId: string | null;
+  readonly attempts: readonly Pick<MatrixAcquisitionCandidate, "entryId" | "attempt">[];
+}
 export interface MatrixApplyResult {
   readonly envelopeRejected: boolean;
   readonly accepted: readonly string[];
@@ -384,11 +390,15 @@ export class ProjectPropertyMatrix {
     for (const row of this.rows.values()) { row.paused = true; row.attempt = token(); }
     this.changed(true); this.flush();
   };
-  retry = () => {
+  retry = (): MatrixRetryCohort => {
     this.refresh(); this.work = token();
+    const attempts: MatrixRetryCohort["attempts"][number][] = [];
     for (const row of this.rows.values()) {
       row.paused = false; row.local.clear(); row.attempt = token();
+      attempts.push(Object.freeze({ entryId: row.entryId, attempt: row.attempt }));
     }
+    const cohort = Object.freeze({ projectId: this.projectId, attempts: Object.freeze(attempts) });
     this.changed(true); this.flush();
+    return cohort;
   };
 }

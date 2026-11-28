@@ -73,6 +73,13 @@ interface AllocationBlock {
   readonly projectId: string | null;
   readonly members: readonly MatrixAcquisitionCandidate[];
 }
+interface RetryIntent {
+  readonly binding: PropertyAcquisitionBinding;
+  readonly generation: object;
+  readonly projectId: string;
+  readonly consumerId: string;
+  readonly attempts: ReadonlyMap<string, object>;
+}
 const token = () => Object.freeze({});
 const sourceConflict = (error: unknown) => error instanceof ApiError
   && error.status === 409 && error.code === "structure_artifact_conflict";
@@ -109,6 +116,7 @@ export class ProjectPropertyAcquisition {
   private timer: unknown = null;
   private scheduled: object | null = null;
   private allocationBlock: AllocationBlock | null = null;
+  private retryIntent: RetryIntent | null = null;
   private reason: string | null = null;
   private revision = 0;
   private snapshot: PropertyAcquisitionSnapshot;
@@ -145,12 +153,23 @@ export class ProjectPropertyAcquisition {
     this.retire(); this.lease.deactivate(); this.changed();
   }
   stop(): void {
-    this.binding?.matrix.stop();
+    const binding = this.binding, generation = this.generation;
+    binding?.matrix.stop();
+    if (this.binding !== binding || this.generation !== generation) return;
     this.retire(); this.changed(); this.wake();
   }
   retry(): void {
-    this.binding?.matrix.retry();
-    this.retire(); this.allocationBlock = null; this.reason = null;
+    const binding = this.binding, generation = this.generation, knownLease = this.lease.getSnapshot().lease;
+    const cohort = binding?.matrix.retry();
+    // Matrix notifications can synchronously invoke a newer lifecycle action.
+    if (this.binding !== binding || this.generation !== generation) return;
+    const retiredGeneration = this.retire();
+    if (this.binding !== binding || this.generation !== retiredGeneration) return;
+    this.allocationBlock = null; this.reason = null;
+    if (binding && this.binding === binding && cohort && knownLease && knownLease.projectId === cohort.projectId) {
+      this.retryIntent = { binding, generation: this.generation, projectId: knownLease.projectId, consumerId: knownLease.consumerId,
+        attempts: new Map(cohort.attempts.map(row => [row.entryId, row.attempt])) };
+    }
     this.changed(); this.wake();
   }
   private observe() {
@@ -158,10 +177,13 @@ export class ProjectPropertyAcquisition {
     this.releaseMatrix = this.binding?.matrix.subscribe(this.wake) ?? null;
   }
   private retire() {
-    this.generation = token(); this.scheduled = null;
+    const generation = token();
+    this.retryIntent = null;
+    this.generation = generation; this.scheduled = null;
     this.reading?.abort.abort(); this.reading = null;
     this.stopTimer(); this.queue = []; this.groups = []; this.ledger.clear(); this.wave = null;
     this.lease.clear();
+    return generation;
   }
   private makeSnapshot(): PropertyAcquisitionSnapshot {
     return Object.freeze({ revision: this.revision, active: this.enabled, reading: this.reading !== null,
@@ -186,6 +208,19 @@ export class ProjectPropertyAcquisition {
   private currentMembers(members: readonly MatrixAcquisitionCandidate[]): MatrixAcquisitionCandidate[] {
     const current = new Map(this.binding?.matrix.acquisitionCandidates().map(candidate => [candidate.entryId, candidate.attempt]));
     return members.filter(candidate => current.get(candidate.entryId) === candidate.attempt);
+  }
+  private deferredRetryAttempts(): ReadonlyMap<string, object> | undefined {
+    const intent = this.retryIntent, knownLease = this.lease.getSnapshot().lease;
+    if (!intent) return;
+    if (!this.live(intent) || this.binding!.matrix.getSnapshot().projectId !== intent.projectId
+      || knownLease?.projectId !== intent.projectId || knownLease.consumerId !== intent.consumerId) {
+      this.retryIntent = null; return;
+    }
+    // Only the exact Retry cohort waits for the adapter's retirement proof.
+    // Keep its bounded tokens when a DTO/registry is temporarily unavailable;
+    // an empty candidate list does not prove supersession. New attempts cannot
+    // match these tokens, including source and project membership ABA.
+    return intent.attempts;
   }
   private reconcile() {
     if (!this.enabled || !this.binding) return;
@@ -217,7 +252,9 @@ export class ProjectPropertyAcquisition {
     if (active && active.dueAt <= this.options.clock.now()) {
       this.dispatch({ root: active.root, members: active.members, group: active }); return;
     }
-    const unread = candidates.filter(row => this.ledger.get(row.entryId)?.stage === "unread");
+    const deferred = this.deferredRetryAttempts();
+    const unread = candidates.filter(row => this.ledger.get(row.entryId)?.stage === "unread"
+      && deferred?.get(row.entryId) !== row.attempt);
     if (unread.length) {
       const ids = this.options.admit(Object.freeze(unread)), byId = new Map(unread.map(row => [row.entryId, row]));
       if (!ids.length || new Set(ids).size !== ids.length || ids.some(id => !byId.has(id))) throw new Error("Admission must select a nonempty unique subset of current unread rows.");
