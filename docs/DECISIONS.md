@@ -11327,3 +11327,35 @@ state before cleanup. Never backfill from text assertions, screenshots or trace
 timestamps. Use the same installer in meaningful old-sampler RED and browser
 regressions. No product workflow, scientific method, clock domain, timeout, target
 or historical failed status changes.
+
+
+D-211 strict trace validation without instrumented row assertions, 2026-11-28:
+actual qualification traces identify seven instrumented assertions per row and
+25.634s validation span at1522 rows. Replace only traceRecords assertions with
+plain strict checks, retaining numeric type guards, exact JSON caps/scalars, every
+limit, BigInt conversion semantics, accepted negative/fractional numeric cases,
+complete/partial newline handling and exact return values. Do not silently harden
+or loosen the accepted input language. Require old/new differential controls and
+three fresh-worker trials each on identical closed trace bytes under identical
+Playwright tracing, with fixed balanced order and parser-only monotonic timing.
+Retain all results and distinguish this mechanism from application performance.
+This cannot repair the missing fairness witness or change science/order/deadlines.
+
+
+D-212 controlled first-turn contention qualification, 2026-11-28: actual natural5
+evidence shows all first-wave bindings before the changed active observation and
+the next generation afterward. Preserve that failed overlap and the independent
+later-progress/priority facts. For traced order only, adopt the exact controlled
+contract persisted in the issue162 plan, SHA256
+a04411b3986fb7ccffadfb172439fc0cb6688a415a11108c866da67d85e8d261,
+after actual theory/performance/architecture design PASS. Prospectively arm the
+first cohort wave, park after its first genuine eight-source productive turn has
+returned and closed production resources, then freeze the first ACK's24 unbound
+members before one ordinary submission and trusted edit. Release concurrently on
+the genuine changed-source active PUT ACK. Preserve the same worker/counters,
+source-bound interval, separate later progress, science/private/resource checks and
+all existing bounds. Use one shared30s Node observation budget from bulk opening,
+not a new post-edit allowance. Staging markers supplement the unchanged producer
+proof. Keep untraced timing ungated and label conditional controlled order clearly.
+No production endpoint, scheduler, molecule, durable schema, clock pause or later-
+wave fallback is introduced. Implementation and fresh qualification remain pending.

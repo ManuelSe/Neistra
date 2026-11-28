@@ -2326,3 +2326,350 @@ positive and hidden/disconnected/wrong-value/untrusted/remount/cancellation cont
 Every deadline, scientific assertion, priority/overlap contract and timing target
 remains. Full affected checks/reviews and a new prospectively frozen four-case run
 remain mandatory; this evidence never repairs the failed attempt.
+
+
+Checkpoint0af0414a applies the sampler correction with16 browser instances,61 replay
+controls, strict28-input typing and scoped lint; actual architecture/performance
+complete six-file readbacks PASS. Fresh SDK16595 exits2 with0PASS/1FAIL/3unrun. The
+sampler correctly observes trusted42→41,191 frames and completed teardown. The
+required pending-at-active interval is absent: first-wave G1 binds702–797 and ends
+at798; ordinary claim800 and changed-active observation803 follow; G2 starts829
+and binds839. The second later-progress witness exists and observed priority bounds
+fit. These facts establish an unsuccessful overlap experiment, not a scheduler defect.
+The original180s cleanup timeout remains. Never relabel or favourably retry this run.
+
+Independent full eight-root failure custody passes2,626 original files/83,015,758B,
+three raw pairs/six inodes/11,922,464B per side, all four genuine prospectives,
+source1419/guidance7 and both actual birth sessions/IPv4+IPv6 closure. Preserve:
+
+- `issue162-natural-fairness-failure3-01.zip`:28,007,611B,
+  SHA256d9aae1160b06dea766e7c9dd4bc5b96c861189e430ce96bef784084932d899bb;
+- its exact108B `.sha256` sidecar,
+  SHA25620000e66b54679b71acd2c2c7dda711aa24358a88295851790fcb5cb209bd96e;
+- local1,751,420B index,
+  SHA2568892b58d55672c1caf7f3a28967a49cfe2e97aba91e602c2bd7ef8ed971c17a0,
+  to publish byte-for-byte as `issue162-natural-fairness-failure3-retention-index.json`.
+
+Both literal old-source boundary private joins now pass and have independent
+scientific readback. Each has5 qualified source associations,3 producer jobs and
+5 retained captures; CCO/CCC/CCN carbon2/3/2 match reconstructed science, while
+8193/16384-atom sources remain unavailable with14 null outcomes and unknown charge.
+Actual waves8199/16384/3, original/current/downloaded bytes, wire/sealed metadata,
+release4 afterPUT1/2/3 and final5content/5proof/3execution/1consumer/10052contentB
+agree. The verifier's initial CSS parse failure before SQL remains preserved; the
+API-prefix correction passes150 controls/statics and three actual code assessments
+before new body-bound GO/additional copies. No original or audited retained SQL.
+
+D-211 separately addresses measured qualification observer overhead. Actual traced
+validation emits roughly seven instrumented assertions per row;865/1089/1522 rows
+produce6055/7623/10654 assertion calls and4.321/8.458/25.634s recorded validation
+spans. Translate only traceRecords to plain strict assertions, preserving the full
+accepted/refused raw-JSON domain, caps, partial-tail handling and returned values.
+Actual early performance/architecture proposal assessments PASS. Before final
+approval, run differential boundary/counterfactual controls, existing61 replay
+controls/statics, and three fresh trace-enabled trials per implementation in fixed
+balanced order on the exact1,311,054B/1522-record prefix SHA256
+086b08c40a8841b93e24819e12787f100b97870f59a4e9ea528b0ffafb3eb99d.
+Read/hash/compare outside parser-only monotonic timing; retain every duration and
+assertion-step count. No candidate speedup is yet measured. Optimization cannot
+create the missing historical interval. A separate controlled first-turn method
+contract remains under theory/performance/architecture design review before code.
+
+
+Actual D-211 parser verification now passes124 focused cases (63 differential
+parser controls plus61 replay controls), strict29-input typing and scoped lint.
+Exact/over200000-record old/new parity passes in a separate Node process. The
+initial all124-pass run also emitted an unhandled unit-runner RPC timeout after
+119.8s of legacy assertion construction; it remains failed/preserved. Moving that
+unchanged legacy capacity comparison outside the RPC runner preserves every
+boundary, while the current parser retains full capacity tests in the unit suite.
+
+All six prospectively ordered fresh-worker trace-enabled trials pass on identical
+closed1522-record bytes and exact accepted output. Order OLD/NEW/NEW/OLD/OLD/NEW
+yields parser-only milliseconds3837.228/7.437/5.319/3914.353/3735.241/5.596.
+Every old trace has10658 parser assertion steps; every new trace has zero. This
+isolated observer-mechanism comparison establishes no whole-application speedup,
+strict-host, peak-memory or physical-device result. Controlled command/environment
+overrides, runtime versions, lossless logs and source pins are retained; inherited
+secret-bearing environment bodies are not dumped or claimed as captured.
+
+### D-212 — Accepted controlled-contention qualification contract
+
+Scientific theory, performance and architecture each return actual design PASS on
+the exact11,883-byte contract below, SHA256
+a04411b3986fb7ccffadfb172439fc0cb6688a415a11108c866da67d85e8d261.
+The primary accepts this technical refinement within the existing authorized scope;
+its wording is not individually reviewed by the owner. Implementation is pending.
+The embedded body preserves its proposal-time metadata; this section records its
+subsequent acceptance. D-208 and all failed attempts remain historical evidence.
+
+Interpretations form part of acceptance:0af0414a is the review base; runtime records
+bind the newly frozen campaign commit. Ungated timing forbids staging runtime
+import/activation/mode/control artifacts; helper source may exist in its capsule.
+References resolve only through fixed field-specific namespaces. The producer
+reference describes the fixed worker trace's literal prefix and byte range; normal
+later appends do not change that frozen prefix. Early failures retain honest null
+phase references and every error rather than fabricating successful cardinalities.
+The defensible claim is conditional productive scheduling with a known partial
+wave; no free-running overlap probability, simultaneous CPU work or elapsed
+performance follows. Both natural untraced timing cases retain their targets.
+
+```json
+{
+  "acceptance": [
+    "Realworkerintegrationprovesparkafteroriginalcleanup/outsideDB/child whileAPIacknowledgesgenuineedit; no diagnosticSQL",
+    "Unknownfields/types/oversized/symlink/alias/collision/mutationrefuse",
+    "Wrongproject/owner/G/source/coverage/fullybound/priorBbind/laterstage refuse",
+    "Old-sourceACK/missingrelease/replacement/expiry/cancel/countermutation/untracedactivation refuse",
+    "Validfirstpartialwave24unbound+concurrentgenuineACKrelease preservesexistingtwo-witness/source/science/endpoints",
+    "Affectedtests/statics/all7finalgate; freshprospectivelyfrozen4-casecampaign andfullcustody/scientific/private/resource replay"
+  ],
+  "bootstrap": {
+    "hook": "Existing tests/support/ligand_property_performance_qualification.py QualificationWorkerTrace.install(): optionalOUTERrun_once wrapperAFTERtracerinstallation. Calltracedmethodexactlyonce; inspectonlyliteralflushedcurrent-turnbyterange; parkONLYafterreturnnormally/recorder.contextNone/DBsessionandchildcleanupcomplete.",
+    "no_sql_instrumentation": true,
+    "production_worker_unchanged": true,
+    "retain": [
+      "worker.main",
+      "recovery",
+      "healthserver",
+      "run_forever",
+      "sameJobWorkerinstance",
+      "_property_streak",
+      "_active_property_streak"
+    ],
+    "source_inventory": "Conditionallybindnewstaginghelperinthesameproducer-sourceinventory; absentmodekeepslegacybehavior/sourcebranchunchanged."
+  },
+  "candidate": "0af0414aa0ff73bc5102251b8e9f3e9b6803164e",
+  "closed_protocol": {
+    "actor_fields": [
+      "pid",
+      "ppid",
+      "session",
+      "uid",
+      "start_ticks",
+      "boot_id",
+      "command_sha256"
+    ],
+    "cardinalities": {
+      "arm": 1,
+      "atoms_each": 21,
+      "cohort": 1000,
+      "descriptors": 14,
+      "entered": 1,
+      "first_turn_bound": 8,
+      "first_wave": 32,
+      "prospective_unbound": 24,
+      "release_at_most": 1,
+      "terminal": 1,
+      "trigger": 1
+    },
+    "common_fields": [
+      "schema",
+      "phase",
+      "campaign_nonce",
+      "candidate",
+      "cohort_manifest_sha256",
+      "actor",
+      "body"
+    ],
+    "directory": "Dedicatedfixed store/qualification/staged-fairness directory, heldidentity; nopayloadpaths.",
+    "file_ref_fields": [
+      "filename",
+      "bytes",
+      "sha256"
+    ],
+    "filenames": [
+      "cohort-manifest.json",
+      "arm.json",
+      "entered.json",
+      "trigger.json",
+      "release.json",
+      "terminal.json",
+      "abort.json"
+    ],
+    "generation": "Scopedproject+consumer; derivefromactualproducerandcompleteacceptedwirehistory, neverassumeG==sequence.",
+    "immutable": "No replacement/rewrites. No lease/deadline pauses. CompleteACKs arenotheld.",
+    "maximum_bytes": {
+      "cohort-manifest.json": 2097152,
+      "each_control_record": 1048576
+    },
+    "nested_types": "ActualexistingPropertySource/demand/aggregate/project/job DTOs andexactrawControlBody bytes/SHA/base64; stablefullprotocolvalidation,nounvalidatedopaqueauthority. Nullablephase-absentreferencesexplicitnull; unknownkeysrefuse. Actoractualkernelidentity, notPIDclaimsignalpermission. Ordinary/model-editACKstatusmustmatchexistingendpointsuccessfulcontract; activePUTexact200/fullbodycompletion/newsource andowner/sequence/effectivecoverage.",
+    "publication": "Fsyncedtemp+no-replacehardlink+tempunlink+directoryfsync. Readersrequirecanonicalownedregularsingle-linkstableinode/size/hash; retryONLYexactknownpublicationtransient(tempaliasofsameinode), boundedbyoriginaldeadline. Unknownalias/collision/malformed/mutationrefuses. Manifestcontrolcapsenforcedbeforeparse.",
+    "record_body_fields": {
+      "abort": [
+        "arm",
+        "entered",
+        "trigger",
+        "reason",
+        "preceding_records",
+        "node_recorded_ms"
+      ],
+      "arm": [
+        "cohort_project_id",
+        "cohort_count",
+        "manifest",
+        "descriptor_ids",
+        "selector",
+        "policy",
+        "active_project_id",
+        "initial_active_source",
+        "expected_edit",
+        "node_started_ms",
+        "node_deadline_ms"
+      ],
+      "entered": [
+        "arm",
+        "worker_source_pins",
+        "producer_prefix",
+        "turn_byte_range",
+        "anchor_live_record",
+        "anchor_bind_record",
+        "turn_end_record",
+        "completed_bindings",
+        "owner_generation_coverage",
+        "scheduler_before",
+        "scheduler_after",
+        "delegated_calls",
+        "context_closed"
+      ],
+      "release": [
+        "trigger",
+        "ordinary_ack",
+        "model_edit_request",
+        "model_edit_response",
+        "new_active_source",
+        "active_put_request",
+        "active_put_ack",
+        "node_recorded_ms"
+      ],
+      "terminal": [
+        "entered",
+        "trigger",
+        "release",
+        "abort",
+        "outcome",
+        "scheduler_at_park",
+        "scheduler_at_exit",
+        "producer_bytes_at_park",
+        "producer_bytes_at_exit",
+        "failure"
+      ],
+      "trigger": [
+        "arm",
+        "entered",
+        "first_pending_ack",
+        "accepted_wave",
+        "prospective_unbound_members",
+        "anchor",
+        "owner_generation_coverage",
+        "positive_unsettled",
+        "node_recorded_ms",
+        "node_deadline_ms"
+      ]
+    },
+    "record_schema": "entry-filter-first-bulk-turn-record-v1"
+  },
+  "deadlines": {
+    "existing_ms": {
+      "automatic_ready": 90000,
+      "bulk_settlement": 180000,
+      "ordinary_completion": 120000,
+      "visible_poll": 15000
+    },
+    "node": "ONEexisting30s monotonicNodeobservationbudget beginningimmediatelybeforebulkopen; sameabsolutedeadlinepassedthroughstage+edit+witness capture, nofresh30safteredit.",
+    "outer_coordinator": "Unchangedexistingper-case bounds; nofrozenclocks/leases.",
+    "worker": "Independent30smonotonicwatchdogfromentry crashprotectiononly; nevercompareworkerclockwithNodeclock. Acceptance requiresoriginalNodebudget."
+  },
+  "decision_number_when_accepted": "D-212; D-211 alreadyrecordsindependentparsertranslation",
+  "failures": {
+    "abort": "Publishoneabortifpossible; settle/trackedit+resumer promises; retainoriginal+cleanup errors.",
+    "continuity": "Anyreplacement/revocation/expiry/source-membership-coverage-change whileparked invalidatesstage; exactequal-sequencebodyrenewalallowedonlywithpreservedgeneration.",
+    "worker": "Onabort/malformed/collision/watchdog refuseoutsideproductiontransactions, preservefailureterminal; knownownedterminationonlyviaexistingowner. No retry/laterwave/counterreset."
+  },
+  "files": {
+    "documentation": [
+      "AppendD212after3roleacceptance",
+      "Append162plan/progressbeforeimplementation",
+      "PreserveD208andallfailedstatuses"
+    ],
+    "python": [
+      "NEW tests/support/entry_filter_staging.py",
+      "tests/support/ligand_property_performance_qualification.py optionalbootstrap/sourceinventory",
+      "tests/support/entry_filter_campaign.py mode/env/controlledactorcapture",
+      "NEW meaningfulPythonprotocol/real-workerintegrationcontrols"
+    ],
+    "typescript": [
+      "NEW tests/qualification/entry-filters/stagedFairness.ts",
+      "tests/qualification/entry-filters/active-fairness.spec.ts controlledbranch/cleanup",
+      "tests/qualification/entry-filters/activeFairness.ts sharedcapturedeadlineONLY afterparsercheckpoint",
+      "tests/qualification/entry-filters/playwright.config.ts controlledworkeroption side-effectfreeinventory",
+      "NEWmeaningfulTSprotocolcontrols"
+    ]
+  },
+  "implementation_authorized_by_this_proposal": false,
+  "method_selected": false,
+  "modes": {
+    "controlled_traced": {
+      "cache_profile": false,
+      "title": "qualifies actual active App priority and ordinary fairness across a controlled first bulk turn of distinct 1000-entry filter work",
+      "worker_staging": "first-bulk-turn-v1",
+      "worker_trace": true
+    },
+    "natural_timing": {
+      "staging_module_artifacts_or_mode_forbidden": true,
+      "targets_ms": {
+        "automatic_ready": 5000,
+        "feedback": 100
+      },
+      "title": "measures untraced actual active App edit during naturally advancing distinct 1000-entry filter work",
+      "worker_staging": "ABSENT",
+      "worker_trace": false
+    }
+  },
+  "ownership": {
+    "controlled_only_monitor": "While nativephaseprocesslive, independentlyreadfixedentered; validateactualworker/procPIDbirthUIDsessionbootcommand+exactcampaignnonce/storeenvironment+trace.header.worker_pid. Retainlaunch-side actorreceipt andappendactualbirthtoexistingcumulativechildren BEFOREcleanup. JSONPIDalonegrantsno signal.",
+    "owner": "Existingcampaign.launch/children/pidfd-noncecleanup remainsSOLEprocessauthority.",
+    "untraced": "Originalblockinglaunch branch unchanged; nostagingactororcontrolfiles.",
+    "whole_case": "Bothphaseexecution/running/cumulativechildren andnewactorreceiptmustreconcile; fullUIDchangeddescendant/whole-runbirthclosurepolicyunchanged."
+  },
+  "recorded_utc": "2026-11-28T14:10:54.920890+00:00",
+  "scope": "Qualification-only controlled traced ordering; no productionendpoint/scheduler/science/schema/productstate change. Fixed1000distinct21atom/14finite cohort,32entries16384atoms250ms policy andexistingpriority/source/private/resource/retirement requirements.",
+  "sequence": [
+    "PrepareexistingrealactiveAppandcohort; mountprobe withoutdemand.",
+    "Publishimmutablemanifest+arm BEFOREsample(open); Node30sabsoluteobservationdeadline startsimmediatelybeforeopen.",
+    "NormallydeliverallHTTPACKs. OuterwrapperconsidersFIRSTproductivecohortturnonly, requirekindJob/eightactualinactivecohortbindings/oneownerGcoverage/successfulturn_end/nopriorcohortproductive; failurecannotfallback.",
+    "Enterparkoutsideproductionfunction; persistAfirstlive+actualbind/end/prefixrange/scheduler snapshots andstopcallingrun_once.",
+    "ParentjoinsenteredwithFIRSTcompletependingACK; validatesaccepted32wave,currentownerG/membership/effectivecoverage,24memberswithoutANYearliersuccessfulbind inwholefreshprefix, positiveunsettled. PersisttriggerBEFOREordinary/edit.",
+    "Submitordinaryonce; setconcurrentresumerbeforetrustedCtoNeditonce. Resumerawaitsactualmodel-editresponse/newcanonicalsource thenFULLsuccessfulPUTACK forexactnewsource/activeowner, neveroldrenewal.",
+    "Publishsingleimmutable releaseafterordinaryACK+matchingactiveACK; awaitedithelperconcurrently soREADYwaitdoesnotdeadlock.",
+    "Resumeoriginalscheduler/counters/turns. Unchangednaturalproofmustestablishactiveobservation/admission/publication/ordinaryclaim/sameG A-Binterval/authorizedlaterbind.",
+    "Completeall1000numeric14reports/original-canonical-source/private/resource/retirement checks, preserveallerrors andstage terminal/supplement."
+  ],
+  "status": "PROPOSED_CONCRETE_CONTRACT_PENDING_THREE_ROLE_ACCEPTANCE",
+  "supplement": {
+    "claims": "Conditionalcontrolledproductiveorder only; no free-runningoverlaptiming/simultaneousCPUwork inference.",
+    "fields": [
+      "schema",
+      "mode",
+      "candidate",
+      "campaign_nonce",
+      "manifest",
+      "arm",
+      "entered",
+      "trigger",
+      "release",
+      "terminal",
+      "abort",
+      "stage_actor_receipt",
+      "proof_anchor",
+      "proof_unbound_member"
+    ],
+    "private_consumer": "Updatecontrolledtracedtitle/mode/supplementvalidation together; rejectstaginginungatedtiming; preserveheld/naturalhistoricalreplay.",
+    "schema": "entry-filter-first-bulk-turn-staging-v1",
+    "separate_from_natural_fence": true,
+    "source_pinned_validator": "Validatecompleteclosedrecords/physicalidentities/controlcausality/firstturn/full32unbound24/schedulercontinuity/changedsourceACK/deadline/actor beforeexistingreplay. BactualproofwitnessmustbeinprospectiveunboundsetandGanchormatch. Markers/countsneversubstituteproducerproof.",
+    "trace_format": "Unchanged; nouneventinsertions."
+  },
+  "version": 1
+}
+```

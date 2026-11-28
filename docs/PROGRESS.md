@@ -7,23 +7,19 @@ is e3fd5858; terminal documentation merged at f3deefa6. All seven feature/termin
 assessments, the exact43-command merged gate,168 public assets, issue reply/closure
 and safe branch cleanup are verified. The user's checkout remains preserved.
 
-#162 is active in owned worktrees. App integration/rendering have passing local
-checks and browser comparisons. All eight resource private joins and independent
-semantic readback pass. The corrected24-case desktop/mobile campaign passes in
-full, with independent complete custody. The first fairness attempt fails its
-required overlap because the held first32-entry acknowledgement prevents the
-remaining968 entries from advancing. Its complete failure evidence passes custody.
-Three specialist design assessments support natural progression through the same
-1000-entry cohort. The implementation passes51 controls, strict native TypeScript
-and scoped typed lint. Its first fresh native attempt stops on equivalent UTC
-creation timestamps serialized differently;0PASS/1FAIL/3unrun remains failed.
-Independent complete eight-root failure custody passes. The exact microsecond
-correction then passes61 controls, strict typing/lint and bounded architecture/
-performance review in017d7cde. Its next run has2desktopPASS/1mobiletracedFAIL/
-1unrun: the current value renders after scrolling but a mutation-only sampler
-misses that geometry change. Full eight-root custody passes. A prospective frame
-sampler and browser regressions are next; no fairness or release pass is inferred.
-The passed rendering source remains fixed for postclosure scientific analysis.
+#162 is active in owned worktrees. App integration/rendering and the complete
+24-case functional/boundary/zoom campaign pass. All eight resource joins and both
+boundary scientific/private joins have independent semantic PASS. The sampler
+correction passes16 browser cases,61 replay controls, typing/lint and bounded
+architecture/performance review in0af0414a. Its latest four-case fairness attempt
+has0PASS/1FAIL/3unrun: all32 first-wave bindings finish before the changed active
+owner is observed; the next wave starts afterward. The required overlap is absent,
+although observed priority bounds and separate later progress fit. Complete failure
+custody passes and the failed result stays failed. The strict trace-parser translation passes124 focused controls, standalone
+legacy capacity parity, typing/lint and six fixed traced comparisons (D-211).
+A concrete controlled first-turn traced contract has actual theory/performance/
+architecture design PASS (D-212); implementation and fresh qualification remain.
+The passed rendering source remains fixed for literal scientific analysis.
 #163 has an authorized plan and no application implementation.
 See the [parent ledger](plans/issue-11-ligand-information.md) and
 [filter contract](plans/issue-162-live-property-entry-filters.md).
@@ -103,6 +99,16 @@ Default row memoization preserves every callback/authority prop and full row ord
   bodies, all four prospective captures, both actual birth sessions and three raw
   pairs/six inodes/10,714,144B per side. The24,145,078B forensic archive stays
   retained; stores remain unopened. Correct only exact UTC representation equality.
+- Sampler checkpoint0af0414a:16 browser instances/61 replay controls/strict28 inputs/
+  scoped lint pass with actual architecture/performance readback. Native SDK16595
+  exits2 with0PASS/1FAIL/3unrun; missing pending-at-active interval and original180s
+  cleanup timeout remain. Independent complete eight-root custody verifies1,419
+  sources/seven guidance bodies, all four prospective attachments, both actual
+  sessions and three raw pairs/six inodes/11,922,464B per side. The28,007,611B full
+  forensic packet is retained. Both actual boundary additional-copy joins then have
+  independent semantic PASS:5sources/3jobs/5captures per case, truthful unavailable
+  giants, exact source/sealed metadata and final resources. No original/audited
+  store was SQLite-connected; only new body-authorized additional copies were used.
 - Existing cache/backend and lifecycle/proof evidence remains source-qualified in
   the child plan; no full release gate is inferred from focused checks.
 
@@ -129,8 +135,9 @@ No external blocker. Continue #162 → #163 under the same active program Goal.
 
 ## Next action
 
-Complete and review natural-progress fairness, then execute its four fresh cases
-and postclosure source/job/resource joins. Finish #162 same-candidate all-seven
+Implement and review the accepted controlled traced protocol, then run two
+controlled order and two ungated natural timing cases plus postclosure source/job/
+resource joins. Finish #162 same-candidate all-seven
 review and full release gates/publication. Implement and qualify #163 afterward;
 close parent #11 only after integrated acceptance and verified release/closeout.
 The original scientific qualification checkout remains unchanged for evidence reconciliation.

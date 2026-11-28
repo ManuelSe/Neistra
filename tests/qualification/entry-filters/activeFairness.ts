@@ -1,3 +1,4 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, relative, resolve } from "node:path";
 import { expect, type APIRequestContext, type Locator, type Page, type Route, type TestInfo } from "@playwright/test";
@@ -616,17 +617,24 @@ export function priorityWorkOrderProof(records: readonly TraceRecord[], input: P
 }
 
 export function traceRecords(raw: Uint8Array, requireComplete: boolean) {
-  const body = Buffer.from(raw); expect(body.byteLength).toBeLessThanOrEqual(128 * 1024 * 1024);
+  // Plain strict assertions preserve validation without per-record browser steps.
+  const atMost = (value: unknown, maximum: number, label: string) => {
+    ok(typeof value === "number" && value <= maximum, label);
+  };
+  const body = Buffer.from(raw); atMost(body.byteLength, 128 * 1024 * 1024, "Trace byte limit");
   const end = body.lastIndexOf(10), complete = end < 0 ? Buffer.alloc(0) : body.subarray(0, end + 1);
-  if (requireComplete) expect(complete.byteLength).toBe(body.byteLength);
+  if (requireComplete) strictEqual(complete.byteLength, body.byteLength, "Complete trace requires a final newline");
   const lines = complete.toString("utf8").split("\n").filter(Boolean), records = lines.map(line => JSON.parse(line) as TraceRecord);
-  const header = records[0]; expect(header?.event).toBe("header"); expect(header.format_version).toBe(1);
-  expect(header.caps).toEqual({ bytes: 128 * 1024 * 1024, records: 200_000, turns: 100_000, record_bytes: 256 * 1024 });
+  const header = records[0]; strictEqual(header?.event, "header", "Trace header event");
+  strictEqual(header.format_version, 1, "Trace format version");
+  deepStrictEqual(header.caps, { bytes: 128 * 1024 * 1024, records: 200_000, turns: 100_000, record_bytes: 256 * 1024 }, "Trace caps");
   records.forEach((row, index) => {
-    expect(row.record).toBe(index + 1); expect(row.record).toBeLessThanOrEqual(header.caps!.records);
-    expect(Buffer.byteLength(lines[index]) + 1).toBeLessThanOrEqual(header.caps!.record_bytes);
-    expect(Number.isSafeInteger(row.epoch_us)).toBe(true); expect(BigInt(row.monotonic_ns)).toBeGreaterThanOrEqual(0n);
-    expect(row.event).not.toBe("turn_error"); if (row.turn !== null) expect(row.turn).toBeLessThanOrEqual(header.caps!.turns);
+    strictEqual(row.record, index + 1, "Trace row ordinal"); atMost(row.record, header.caps!.records, "Trace record limit");
+    atMost(Buffer.byteLength(lines[index]) + 1, header.caps!.record_bytes, "Trace record byte limit");
+    strictEqual(Number.isSafeInteger(row.epoch_us), true, "Trace epoch microseconds");
+    ok(BigInt(row.monotonic_ns) >= 0n, "Trace monotonic nanoseconds");
+    ok(row.event !== "turn_error", "Trace producer error");
+    if (row.turn !== null) atMost(row.turn, header.caps!.turns, "Trace turn limit");
   });
   return { complete, records, header, trailingPartialBytes: body.byteLength - complete.byteLength };
 }
