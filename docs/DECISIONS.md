@@ -11386,3 +11386,15 @@ nonce/source checks, existing sole process cleanup and every qualification bound
 Verify the actual launcher with deterministic child/monitor handshakes. Complete
 failed eight-root custody passes before source correction; failed evidence stays
 immutable and a new fresh campaign is required.
+
+D-212 conditional qualification-loader correction, 2026-11-28: the next native
+attempt starts successfully but the root CommonJS Playwright1.55 runner rejects
+the conditional native import of the TypeScript staging helper before scenario
+setup. Load that helper only inside the existing traced branch through Node's
+standard createRequire and the runner's registered TypeScript require hook. Keep
+the checked module interface and leave untraced cases unevaluated. Preserve the
+failed attempt and completed independent custody, including the reviewer’s explicit
+nested-manifest correction. Require an isolated actual-runner old RED/new GREEN
+mechanism check bound to the production loader expression, with no application
+services, browser work, store construction or scientific claim. No global module
+mode, staging semantics, scheduler, experimental bound or acceptance changes.

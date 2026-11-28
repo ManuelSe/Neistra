@@ -2847,3 +2847,82 @@ Existing controlled/private code and scientific predicates are unchanged. The
 failed native6 source and eight closed custody roots remain immutable. These
 post-check result notes do not replace affected specialist review, passing local
 checkpoint or the required new four-case native campaign.
+
+### Second controlled native attempt: conditional helper loading
+
+The startup correction receives actual scientific implementation, architecture
+and performance component PASS and is committed locally as8d7e1175. The next
+fresh four-case campaign returns actual SDK35602 terminal2, never repolled:
+0PASS/1FAIL/3UNRUN. Startup succeeds, but the first test fails before scenario
+setup at active-fairness.spec.ts46 with `Cannot use import statement outside a
+module`. Native exit1/errornull is distinct from the preceding launch refusal.
+No cohort, edit, scientific result or fairness acceptance is established.
+
+Complete independent custody passes across all eight closed roots:77 original
+files/14,064,192B and90 total files/26,542,248B, with four empty directories.
+Three DB/WAL/SHM original/copy pairs retain six distinct single-link inodes;
+no SQL is used. Both actual phase births and62 prior births reconcile, all four
+genuine prospective captures remain retained, and fresh closure has no live
+owner or unknown denial, exact four pinned desktop exceptions and six refused
+IPv4/IPv6 connections. Current1,427 source and seven guidance bodies remain exact.
+The actual read-only reviewer returns its report in chat; the primary transcribes
+it outside the closed roots and identifies that transcription explicitly.
+
+The initial reviewer report counts84 recursive evidence entries. Its explicit
+supplement corrects that premature inner-manifest claim after independently
+checking ten additional entries in two historical source fixtures and running
+the pinned read-only recursive verifier:16 ZIPs,94 evidence entries and20 project
+files. The initial report stays unchanged; the supplement completes custody PASS.
+Initial report SHA256 `35247f41467503069ae6d599571f53c47985bbc273764591430dc96f53612828`;
+supplement SHA256 `b83dead510bd3a2a9561b39acac8cc593297c37c4a8d4c7fdc372c7ddd85160c`.
+
+Preserve and publish these literal forensic assets at release:
+
+- `issue162-controlled-fairness-failure2-01.zip`,12,395,310B,
+  SHA256 `e142b73bd12d39b1c9b8725ae486b03bb79edcfe214a7a9d82bcc6c6e364d017`.
+- Its111B literal `.zip.sha256`, SHA256
+  `39c12e6ea3e98f13b2c188e227e9f3581054e280c2e48906fa5d925898889180`.
+- Literal43,271B retention index, future release alias
+  `issue162-controlled-fairness-failure2-retention-index.json`, SHA256
+  `f464c046d691297fcdde0b3a49cd8db3161744ada46b657b32f684a9fd0a11fb`.
+
+The bounded correction uses standard Node createRequire only inside the existing
+controlled traced branch, preserving the typed module interface and untraced
+non-evaluation. A production-expression-bound isolated actual Playwright runner
+must reproduce the old loader's controlled SyntaxError with untraced PASS, then
+pass both paths after correction. The probe constructs no stage or store and
+uses no browser/API/application worker/services. This is mechanism evidence;
+focused TypeScript controls/typing/lint and a new never-used full four-case
+fairness attempt remain required. All scientific, process, staging, private,
+resource, timeout and release acceptance requirements remain unchanged.
+
+### Conditional loader component verification
+
+The accepted two-file correction is applied. The isolated actual Playwright1.55
+old-loader probe returns actual SDK7708 terminal1 with exactly one expected
+controlled SyntaxError and untraced PASS. The corrected production loader branch
+is copied byte-for-byte into a separate fresh probe with the real source filename;
+actual SDK39900 terminal0 reports both projects PASS without retry/skip/flake.
+Staging is absent from the untraced worker cache and evaluated in the controlled
+worker. No stage constructor, browser fixture, services or store is used.
+
+The same corrected1,427 source bodies and seven guidance bodies pass196
+TypeScript controls (72 staging,61 natural/held replay,63 parser), strict typing
+across32 explicit inputs and typed lint across six files. Actual terminal handles
+20559/49143/2244 return0 and are never repolled. The primary verifies all91 pinned
+artifacts, check receipt/provider exit joins, fixed per-invocation source/guidance
+maps and the exact two-source delta. No Python, scientific, private-consumer or
+production implementation changes; their earlier evidence remains historical and
+requires explicit unaffected-scope assessment for final reuse.
+
+Stable applied handoff SHA256
+`3263257d8a23b0a63776c42f98c3e9885ea150c85459c939574f8a57ff8d8441`;
+tested source inventory SHA256
+`12a7c2b724fae04670d9acf967c2fefc90c83e2cd8dcf3a2ee421107bff9c069`;
+tested guidance SHA256
+`bbf32cc2dbe46ffc2db805af4c9af7030be40154b0d179918d9f4765a0158d39`.
+These result notes are added after checks; current guidance is recorded separately.
+This is a passing local component, not full application test-body execution or
+fairness/private/default/full-feature/all-seven/release qualification. Complete
+candidate review, a passing checkpoint and new never-used four-case native
+attempt remain next.

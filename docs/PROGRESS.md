@@ -29,10 +29,17 @@ pass for checkpoint ee3311ef. Its first controlled native attempt stops before t
 store creation because the startup monitor requires the cold store too early:
 0PASS/1failed launch/3UNRUN. Complete independent eight-root failure custody passes;
 no molecular result was evaluated. The one-argument startup guard correction and17 new
-regressions now pass172 focused tests plus two-file strict typing/lint. A real child
-performs both monitor handshakes and creates only its own empty store. Affected
-specialist review and a fresh four-case campaign remain next; feature/release gates
-remain open.
+regressions pass172 focused tests plus two-file strict typing/lint. A real child
+performs both monitor handshakes and creates only its own empty store. The three
+affected component assessments pass and checkpoint8d7e1175 is committed locally.
+The next native attempt starts successfully but fails before fairness setup when
+Playwright loads the conditional TypeScript helper:0PASS/1FAIL/3UNRUN. Complete
+independent eight-root custody passes, including three raw pairs and the explicit
+nested-manifest count correction. The bounded conditional-loader correction now
+passes its actual-runner RED/GREEN mechanism regression,196 TypeScript controls,
+strict typing across32 inputs and lint across six files. The corrected runner
+loads staging only in the controlled case and creates no store. Root review and
+a fresh four-case fairness campaign are next; feature/release gates remain open.
 The passed rendering source remains fixed for literal scientific analysis.
 #163 has an authorized plan and no application implementation.
 See the [parent ledger](plans/issue-11-ligand-information.md) and

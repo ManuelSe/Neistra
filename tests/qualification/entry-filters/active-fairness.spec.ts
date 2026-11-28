@@ -1,6 +1,7 @@
 import type * as Staging from "./stagedFairness";
 import { assertCanonicalProjectUnchanged } from "./projectCheckpoint";
 import { readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import type { Project } from "../../../apps/web/src/api/types";
 import type { PropertyPreferences } from "../../../apps/web/src/ligandProperties/types";
@@ -43,7 +44,7 @@ for (const traced of [true, false]) {
       if (traced) {
         expect(process.env.NEISTRA_PROPERTY_WORKER_TRACE).toBeTruthy();
         expect(process.env.NEISTRA_ENTRY_FILTER_WORKER_STAGING).toBe("first-bulk-turn-v1");
-        staging = await import("./stagedFairness");
+        staging = createRequire(__filename)("./stagedFairness") as typeof Staging;
         stage = new staging.ControlledStage(process.env.NEISTRA_E2E_DATA_DIR!);
         evidence.stagingMode = staging.STAGING_MODE;
         evidence.policy = "Controlled first productive bulk turn; genuine ACKs are delivered normally. Conditional order proof only; no natural-overlap, simultaneous CPU-work or elapsed-performance claim.";

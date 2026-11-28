@@ -11,7 +11,7 @@ import { traceRecords } from "./activeFairness";
 import { controlBody, type ControlBody, type ControlRecord, type NaturalFairnessInputs, type NaturalProgressFence, type NaturalTrigger } from "./naturalFairness";
 import { source } from "./workloads";
 
-/** Only a conditional dynamic import from the controlled traced test may load
+/** Only a conditional runtime load from the controlled traced test may load
  * this module during measurement. It has no import-time file/process effects. */
 export const STAGING_MODE = "first-bulk-turn-v1" as const;
 export const CONTROLLED_TITLE = "qualifies actual active App priority and ordinary fairness across a controlled first bulk turn of distinct 1000-entry filter work";
