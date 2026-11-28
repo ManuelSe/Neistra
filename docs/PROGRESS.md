@@ -7,9 +7,10 @@ v0.39.0 runtime is e3fd5858; terminal documentation is normally merged at f3deef
 Its fresh exact-merged 43-command gate, all seven feature and terminal assessments,
 all 168 public assets, final canonical reply, completed issue closure and safe owned
 branch cleanup are verified. The user checkout and original evidence are retained.
-#162 is the current milestone: standalone acquisition qualification and the
-verification correction below precede main App integration. Its engine and
-controls exist; complete qualification and delivery remain. #163 is plan-only.
+#162 is the current milestone: integrate the delivered039 base with its tested
+standalone components before remaining native qualification and App wiring. Its
+engine and controls exist; complete qualification and delivery remain. #163 is
+plan-only.
 
 ## Completed work
 
@@ -23,8 +24,9 @@ No production admission defaults or timeout-based retirement proof are introduce
 The criteria session, canonical workspace hook and controlled filter UI share
 captured lifetime authority for focus, announcements and pointer completion. These
 remain unwired to App. The native campaign families, scientific pressure fixtures,
-observers and cleanup/proof tooling are authored. Versions remain0.38.0 and durable
-schema0017 is unchanged on this branch.
+observers and cleanup/proof tooling are authored. The integration candidate inherits
+0.39.0 from the delivered predecessor; final162version preparation remains later.
+Durable schema0017 is unchanged.
 
 The harness now acquires a direct child's exact expected command before granting
 its cleanup pin. It keeps one deadline and stable kernel identity, permits empty
@@ -217,12 +219,11 @@ Delivery order now continues #162 → #163.
 
 ## Next action
 
-Commit the passing component checkpoint locally, then normally integrate the
-verified released039 master in the owned feature worktree. Review actual merge
-conflicts and validate the merged contracts before further qualification. Capture
-legacy100/1000 App baselines on both runners before wiring; then qualify the
-comparable integrated mode and active-ligand fairness. Remaining lifecycle/resource
-execution and committed-copy joins, measured production settings, App wiring,
-all-seven same-candidate final assessments and full delivery gates remain open.
-All44 unique native identities remain required. #163 and parent closeout follow
-#162; the durable program Goal stays active.
+Validate the resolved039 integration tree, preserving both predecessors and the
+full retained decisions. Commit the passing normal merge, then establish fresh
+source-bound lifecycle/resource qualification and closed-copy joins. Capture four
+legacy100/1000 App baselines on both runners before wiring; afterward qualify the
+comparable integrated mode and active-ligand fairness. Measured production settings,
+App wiring, all-seven final assessments and full protected delivery gates remain
+open. All44 unique native identities remain required. #163 and parent closeout
+follow #162; the durable program Goal stays active.
