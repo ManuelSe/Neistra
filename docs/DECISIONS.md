@@ -11376,3 +11376,13 @@ request identity, both full acknowledgements before release, each request's own
 ordering and the original deadline. Cross-request observer retrieval completion
 is not a browser causal barrier. This clarifies the existing method; no science,
 scheduler, product state or experimental budget changes.
+
+D-212 cold-start monitor correction, 2026-11-28: actual first controlled native
+launch fails before the cold store can be created because the observer requires
+its existence. Allow only expected absence during asynchronous startup after
+canonical/no-symlink path validation. The observer never creates/warms the store
+or grants actor authority from absence. Keep strict non-directory/protocol/kernel/
+nonce/source checks, existing sole process cleanup and every qualification bound.
+Verify the actual launcher with deterministic child/monitor handshakes. Complete
+failed eight-root custody passes before source correction; failed evidence stays
+immutable and a new fresh campaign is required.

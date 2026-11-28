@@ -2784,3 +2784,66 @@ and tested guidance SHA256
 `9a03bb61d6d5b2c538e36662ea9f8982fcd15cf7f4c02038fa23944e7ed00004`.
 These result notes are added after check completion; unchanged source checks and
 separately reviewed current guidance must remain distinguished.
+
+
+### First controlled native attempt: cold-start monitor refusal
+
+Checkpoint ee3311ef passes the actual scientific implementation, architecture and
+performance component assessments. Its fresh four-case attempt returns SDK85382
+terminal2:0PASS/1failed launch/3UNRUN. Exact discovery identifies the first test,
+but controlled native launch calls the actor monitor before asynchronous startup
+has created the cold store. The canonical path check incorrectly requires that
+store to exist. No test body or molecular result runs; there is no store or raw
+database file. All four genuine prospective captures are retained, and all1,426
+source/seven guidance bodies remain exact.
+
+Complete failed-attempt custody independently passes across five original and
+three retention roots:61 original files/13,177,231B;71 files/25,464,623B across all
+eight roots, with one empty directory. Both actual phase births and60 prior
+sessions are reconciled. Fresh process/port closure has no live owner or unknown
+denial, exact four established exceptions and six IPv4/IPv6 refused connections.
+The failure remains failed; zero raw pairs/inodes is verified declared absence.
+Custody assessment SHA256:
+`5c455255f76dbd14142f685d180db360ad3b4227586597a33b6be5ba232bb0ab`.
+
+Retain/publish the complete literal forensic packet at release, without changing
+the failed source or thinning its payloads:
+
+- `issue162-controlled-fairness-failure1-01.zip`,12,241,896B,
+  SHA256 `221c7abeb918642db3be9e005f5ec56d462825bd269e09d926d795fe282242c0`.
+- Its literal111B `.zip.sha256`, SHA256
+  `548802917422cf32b75c144143b02c6adf476ef1bad0053d672f9392afc7fa32`.
+- Literal31,637B index, future release alias
+  `issue162-controlled-fairness-failure1-retention-index.json`, SHA256
+  `70b838220c862e173f99674f2f920c9834d23ef9bc5ced9cb630f64a606951f0`.
+
+The bounded correction permits a canonical not-yet-created store path. The
+read-only monitor waits for missing expected startup state without creating or
+warming storage; invalid paths, symlinks, non-directories, malformed protocol,
+foreign actors and ownership mismatches still refuse. A real controlled-launch
+regression must observe absence, let its actual child create empty storage, then
+observe it again through the real monitor. This is a process-startup control,
+not a substitute molecular worker, native case or scientific result. The proposed
+one-line fix and17 controls remain to be applied/verified after custody clearance.
+No scientific method, scheduler, staging proof, experimental budget or endpoint
+requirement changes. A new never-used four-case attempt is still required.
+
+
+### Startup absence correction verification
+
+The one-argument canonical-path correction is applied without any other campaign
+implementation change. All172 focused tests pass:17 new startup-monitor controls
+and155 existing campaign/lifecycle controls. Strict typing and lint pass on the
+two affected files, with1,427 selected sources/seven guidance bodies unchanged
+through each invocation. The actual owned bootstrap child completes two real
+monitor handshakes, creates only its own empty store, exits normally and requires
+no termination action. Four known-absence cases prove no writes or actor probe;
+twelve invalid path/type/protocol cases still refuse. This is process bootstrap
+verification, with no services, SQL, molecular computation or native-case pass.
+
+The stable application/check handoff SHA256 is
+`37309fd82e8591d57029e8cf321a867ed9f2618cbd1a895b0edda64ddae4bafc`.
+Existing controlled/private code and scientific predicates are unchanged. The
+failed native6 source and eight closed custody roots remain immutable. These
+post-check result notes do not replace affected specialist review, passing local
+checkpoint or the required new four-case native campaign.

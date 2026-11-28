@@ -903,7 +903,7 @@ def capture_stage_actor(
         validate_ref,
     )
 
-    store = safe_path(Path(environment[DATA_VARIABLE]))
+    store = safe_path(Path(environment[DATA_VARIABLE]), exists=False)
     try:
         held = HeldDirectory(store)
     except FileNotFoundError:

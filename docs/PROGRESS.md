@@ -24,9 +24,15 @@ source bodies. Complete positive and coherent counterfactual controls enforce th
 scientific review's exact action identity and original fence-deadline requirements.
 A twenty-trial browser experiment resolves an observer-order false refusal; physical
 publication-race controls cover the final readers. Earlier failed fixtures, reviewed
-preparation2 and checked snapshots remain historical. Corrected scientific,
-architecture and performance reassessments, fresh native qualification and feature/
-release gates remain open.
+preparation2 and checked snapshots remain historical. Scientific, architecture and performance component reviews
+pass for checkpoint ee3311ef. Its first controlled native attempt stops before test/
+store creation because the startup monitor requires the cold store too early:
+0PASS/1failed launch/3UNRUN. Complete independent eight-root failure custody passes;
+no molecular result was evaluated. The one-argument startup guard correction and17 new
+regressions now pass172 focused tests plus two-file strict typing/lint. A real child
+performs both monitor handshakes and creates only its own empty store. Affected
+specialist review and a fresh four-case campaign remain next; feature/release gates
+remain open.
 The passed rendering source remains fixed for literal scientific analysis.
 #163 has an authorized plan and no application implementation.
 See the [parent ledger](plans/issue-11-ligand-information.md) and
