@@ -1,5 +1,6 @@
+import type * as Staging from "./stagedFairness";
 import { assertCanonicalProjectUnchanged } from "./projectCheckpoint";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import type { Project } from "../../../apps/web/src/api/types";
 import type { PropertyPreferences } from "../../../apps/web/src/ligandProperties/types";
@@ -14,7 +15,7 @@ import { assertProtocolBounds, captureCanonicalProject, freshApplicationStore, i
 // are separate experiments. Neither sets production admission/polling defaults.
 for (const traced of [true, false]) {
   test(traced
-    ? "qualifies actual active App priority and ordinary fairness during naturally advancing distinct 1000-entry filter work"
+    ? "qualifies actual active App priority and ordinary fairness across a controlled first bulk turn of distinct 1000-entry filter work"
     : "measures untraced actual active App edit during naturally advancing distinct 1000-entry filter work",
   async ({ browser, page, request }, info) => {
     test.setTimeout(1_200_000);
@@ -30,11 +31,27 @@ for (const traced of [true, false]) {
     let measurement: ReturnType<typeof sample> | undefined;
     let originalPreferences: PropertyPreferences | undefined;
     const failures: unknown[] = [];
+    let staging: typeof Staging | undefined, stage: Staging.ControlledStage | undefined;
+    let budget: Staging.StageDeadline | undefined;
+    let appControls: ReturnType<typeof Staging.observeStageApp> | undefined;
+    let editPromise: ReturnType<typeof actualActiveEdit> | undefined;
+    let resumerPromise: Promise<Staging.FileRef> | undefined;
+    let stagedProvenance: Staging.StagingProvenanceInput | undefined;
     try {
-      evidence.prerequisite = await metadata(info); // Current038 deliberately cannot qualify released161 behavior.
+      evidence.prerequisite = await metadata(info); // The released039 predecessor and current candidate remain separately pinned.
       expect(process.env.NEISTRA_ENTRY_FILTER_CACHE_TRACE).toBeUndefined();
-      if (traced) expect(process.env.NEISTRA_PROPERTY_WORKER_TRACE).toBeTruthy();
-      else expect(process.env.NEISTRA_PROPERTY_WORKER_TRACE).toBeUndefined();
+      if (traced) {
+        expect(process.env.NEISTRA_PROPERTY_WORKER_TRACE).toBeTruthy();
+        expect(process.env.NEISTRA_ENTRY_FILTER_WORKER_STAGING).toBe("first-bulk-turn-v1");
+        staging = await import("./stagedFairness");
+        stage = new staging.ControlledStage(process.env.NEISTRA_E2E_DATA_DIR!);
+        evidence.stagingMode = staging.STAGING_MODE;
+        evidence.policy = "Controlled first productive bulk turn; genuine ACKs are delivered normally. Conditional order proof only; no natural-overlap, simultaneous CPU-work or elapsed-performance claim.";
+      } else {
+        expect(process.env.NEISTRA_PROPERTY_WORKER_TRACE).toBeUndefined();
+        expect(process.env.NEISTRA_ENTRY_FILTER_WORKER_STAGING).toBeUndefined();
+        expect(process.env.NEISTRA_ENTRY_FILTER_CANDIDATE).toBeUndefined();
+      }
       await freshApplicationStore(request, info);
       const preferencesPath = "/api/v1/workspace/ligand-property-preferences";
       const preferences = await request.get(preferencesPath); expect(preferences.ok()).toBe(true);
@@ -56,43 +73,74 @@ for (const traced of [true, false]) {
         hasTouch: info.project.use.hasTouch, userAgent: info.project.use.userAgent, deviceScaleFactor: info.project.use.deviceScaleFactor,
         baseURL: String(info.project.use.baseURL ?? `http://127.0.0.1:${process.env.NEISTRA_E2E_WEB_PORT ?? "5173"}`) });
       const appPage = await activeContext.newPage(); activePage = appPage; appTraffic = observe(appPage);
+      if (staging) appControls = staging.observeStageApp(appPage, active.project.id);
       const prepared = await openActiveApp(appPage, active.project, active.carbonCount);
       evidence.initialAutomaticReady = prepared.initial;
       await mount(page, { experimental, descriptorIds });
+      if (staging && stage) {
+        // One Node budget starts immediately before arm+open. Mount does not
+        // demand. Every stage/edit/witness acceptance shares this exact deadline.
+        budget = new staging.StageDeadline(performance.now());
+        stage.arm(project, descriptorIds, active.project, experimental, budget);
+      }
       measurement = sample(page, project, "open"); void measurement.catch(() => undefined);
-      const acknowledgement = await Promise.race([controls.firstPendingAck(), measurement.then(() => {
+      const acknowledgement = await Promise.race([staging && budget ? staging.firstControlledPendingAck(controls, budget) : controls.firstPendingAck(), measurement.then(() => {
         throw new Error("Bulk settled before the first genuine pending ACK and one-shot trigger.");
       })]);
       evidence.firstCompletePendingAck = acknowledgement;
       const before = await inspect(page), inspectedAtNodeMs = performance.now();
       expect(before.projectId).toBe(project.id); expect(before.unsettledRows).toBeGreaterThan(0);
       evidence.beforeActiveEdit = { observedNodeMs: inspectedAtNodeMs, probe: before };
+      if (stage && budget) {
+        await stage.entered(budget);
+        await budget.bound(controls.drain());
+        evidence.stagingTrigger = stage.trigger(acknowledgement, controls.snapshot(), before.unsettledRows, budget);
+      }
       const ordinarySubmittedAtNodeMs = performance.now();
-      const ordinaryResponse = await request.post(`/api/v1/projects/${active.project.id}/jobs`, { data: {
-        job_type: "molweave.demo.structure_statistics", parameters: { step_count: 1, delay_ms: 0 },
-        inputs: [{ role: "structure", entry_id: active.entry.id }],
-      } });
+      const ordinaryBody = { job_type: "molweave.demo.structure_statistics", parameters: { step_count: 1, delay_ms: 0 },
+        inputs: [{ role: "structure", entry_id: active.entry.id }] };
+      const ordinaryResponse = await request.post(`/api/v1/projects/${active.project.id}/jobs`, {
+        data: JSON.stringify(ordinaryBody), headers: { "content-type": "application/json" },
+      });
       expect(ordinaryResponse.ok(), await ordinaryResponse.text()).toBe(true);
       const ordinary = await ordinaryResponse.json() as { id: string; created_at: string };
       evidence.ordinary = ordinary;
+      const ordinaryAck = staging ? await staging.apiControl(ordinaryResponse, ordinarySubmittedAtNodeMs, "POST", ordinaryBody) : undefined;
+      if (stage && budget && appControls && ordinaryAck) {
+        // Install the real-ACK resumer before invoking the trusted edit. Awaiting
+        // the READY helper before this release would deadlock the parked worker.
+        resumerPromise = stage.resumeAfterGenuineEdit(ordinaryAck, appControls, controls, budget);
+        void resumerPromise.catch(() => undefined);
+      }
       const editInvokedAtNodeMs = performance.now();
       const trigger: NaturalTrigger = { firstPendingAckId: acknowledgement.id, inspectedAtNodeMs, unsettledRows: before.unsettledRows,
         ordinarySubmittedAtNodeMs, editInvokedAtNodeMs, ordinarySubmissions: 1, editInvocations: 1 };
       evidence.naturalTrigger = trigger;
-      const changed = await actualActiveEdit(appPage, active.project, prepared.button, active.carbonCount, prepared.initial.report.input_hash);
+      editPromise = actualActiveEdit(appPage, active.project, prepared.button, active.carbonCount, prepared.initial.report.input_hash);
+      void editPromise.catch(() => undefined);
+      const changed = budget && resumerPromise
+        ? (await budget.bound(Promise.all([editPromise, resumerPromise])))[0] : await editPromise;
       evidence.actualActiveEdit = changed;
-      await expect.poll(async () => {
-        const response = await request.get(`/api/v1/jobs/${ordinary.id}`); expect(response.ok()).toBe(true);
-        const state = await response.json() as { status: string };
-        expect(["queued", "running", "completed"]).toContain(state.status); return state.status;
-      }, { timeout: 120_000 }).toBe("completed");
       // No manual property READ is issued until exact-source automatic App READY
       // and the changed numeric publication above have both been established.
       const orderInputs: NaturalFairnessInputs = { bulkProjectId: project.id, bulkSources: project.entries.map(source), descriptorIds, activeProjectId: active.project.id, activeSource: source(changed.entry),
         activeInputHash: changed.ready.report.input_hash, appRequests: changed.requests, ordinary };
       evidence.workOrderInputs = orderInputs;
       if (traced) {
-        const order = await observedNaturalWorkOrder(info, orderInputs, page, controls, trigger);
+        if (!stage || !budget || !staging) throw new Error("Controlled stage is unavailable");
+        // Full protocol/source/actor validation precedes the unchanged actual
+        // producer-order oracle. No speculative B claim is persisted here.
+        stagedProvenance = await staging.loadStagingProvenance(process.env.NEISTRA_E2E_DATA_DIR!, orderInputs, trigger, budget);
+        const provenance = staging.validateStagingProvenance(stagedProvenance);
+        const order = await observedNaturalWorkOrder(info, orderInputs, page, controls, trigger, budget.deadline);
+        budget.guard();
+        staging.validateStagingFence(stagedProvenance, order.fence, await readFile(info.outputPath("active-fairness-worker-natural-prefix.jsonl")));
+        const supplement = await stage.supplement(order, budget);
+        const validated = staging.validateStagingSupplement({ ...stagedProvenance, supplement });
+        staging.validateStagingProof(validated, order.proof);
+        evidence.stagingProvenance = provenance;
+        evidence.stagingSupplement = supplement;
+        await writeFile(info.outputPath("active-fairness-staging.json"), JSON.stringify(supplement, null, 2));
         evidence.workOrder = order;
         // Freeze complete control history and literal producer prefix. Later
         // generations cannot repair a missing witness in post-closure replay.
@@ -106,6 +154,11 @@ for (const traced of [true, false]) {
           feedbackWithinTarget: changed.timing.feedbackMs <= 100, activeWithinTarget: changed.timing.automaticNetworkReadyMs <= 5000 };
         evidence.workOrder = { qualification: "NOT_APPLICABLE to untraced timing: actual productive-order proof belongs to the separate traced case. No order inferred from elapsed time, pending counts or child starts." };
       }
+      await expect.poll(async () => {
+        const response = await request.get(`/api/v1/jobs/${ordinary.id}`); expect(response.ok()).toBe(true);
+        const state = await response.json() as { status: string };
+        expect(["queued", "running", "completed"]).toContain(state.status); return state.status;
+      }, { timeout: 120_000 }).toBe("completed");
       evidence.bulkSettlement = await measurement; measurement = undefined;
       evidence.bulkVerification = await verifyRows(page, request, project, descriptorIds);
       const verification = evidence.bulkVerification as Awaited<ReturnType<typeof verifyRows>>;
@@ -124,6 +177,16 @@ for (const traced of [true, false]) {
         finalFeatureAndRelease: "NOT_QUALIFIED_BY_THIS_COMPONENT_CASE" };
     } catch (error) { failures.push(error); }
     finally {
+      if (failures.length && stage) {
+        try { stage.abort(failures[0]); } catch (error) { failures.push(error); }
+      }
+      // Own both concurrent tasks through settlement on every path. Publication
+      // failures and original edit failures survive alongside cleanup errors.
+      const tasks = [editPromise, resumerPromise].filter((task): task is NonNullable<typeof task> => !!task);
+      for (const result of await Promise.allSettled(tasks)) if (result.status === "rejected" && !failures.includes(result.reason)) failures.push(result.reason);
+      if (appControls) { try { await appControls.drain(); evidence.completeStageAppHistory = appControls.snapshot(); } catch (error) { failures.push(error); } }
+      if (stage) { try { stage.close(); } catch (error) { failures.push(error); } }
+
       // Preserve the original observation before any retirement or sample wait.
       // Cancellation retains these raw browser-clock fields without backfilling.
       if (activePage) {

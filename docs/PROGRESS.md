@@ -17,8 +17,16 @@ owner is observed; the next wave starts afterward. The required overlap is absen
 although observed priority bounds and separate later progress fit. Complete failure
 custody passes and the failed result stays failed. The strict trace-parser translation passes124 focused controls, standalone
 legacy capacity parity, typing/lint and six fixed traced comparisons (D-211).
-A concrete controlled first-turn traced contract has actual theory/performance/
-architecture design PASS (D-212); implementation and fresh qualification remain.
+The controlled first-turn implementation (D-212) now passes197 Python and196
+TypeScript controls plus focused type/lint checks. Its final real worker/API
+integration and all192 private preparation3 no-SQL controls pass on the same1,426
+source bodies. Complete positive and coherent counterfactual controls enforce the
+scientific review's exact action identity and original fence-deadline requirements.
+A twenty-trial browser experiment resolves an observer-order false refusal; physical
+publication-race controls cover the final readers. Earlier failed fixtures, reviewed
+preparation2 and checked snapshots remain historical. Corrected scientific,
+architecture and performance reassessments, fresh native qualification and feature/
+release gates remain open.
 The passed rendering source remains fixed for literal scientific analysis.
 #163 has an authorized plan and no application implementation.
 See the [parent ledger](plans/issue-11-ligand-information.md) and
@@ -135,7 +143,8 @@ No external blocker. Continue #162 → #163 under the same active program Goal.
 
 ## Next action
 
-Implement and review the accepted controlled traced protocol, then run two
+Complete corrected protocol/worker integration and shared complete verifier
+controls, resolve scientific/architecture/performance findings, then run two
 controlled order and two ungated natural timing cases plus postclosure source/job/
 resource joins. Finish #162 same-candidate all-seven
 review and full release gates/publication. Implement and qualify #163 afterward;

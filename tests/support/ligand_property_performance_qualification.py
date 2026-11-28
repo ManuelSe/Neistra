@@ -83,6 +83,8 @@ def source_inventory() -> dict[str, str]:
         if os.environ.get("NEISTRA_ENTRY_FILTER_CACHE_TRACE") == "1"
         else []
     )
+    if os.environ.get("NEISTRA_ENTRY_FILTER_WORKER_STAGING") == "first-bulk-turn-v1":
+        optional_sources.append("tests/support/entry_filter_staging.py")
     paths = (
         subprocess.check_output(
             [
@@ -1309,12 +1311,17 @@ class QualificationWorkerTrace:
             try:
                 if not recorder.incomplete_path.exists():
                     with recorder.incomplete_path.open("x") as handle:
-                        handle.write(json.dumps({
-                            "complete": False,
-                            "reason": reason,
-                            "scope": "optional worker cache observation",
-                            "turn": recorder.turn,
-                        }) + "\n")
+                        handle.write(
+                            json.dumps(
+                                {
+                                    "complete": False,
+                                    "reason": reason,
+                                    "scope": "optional worker cache observation",
+                                    "turn": recorder.turn,
+                                }
+                            )
+                            + "\n"
+                        )
             except OSError:
                 pass  # The failed trace prevents subsequent qualification work.
 
@@ -1474,12 +1481,23 @@ def sha_json(value: Any) -> str:
     ).hexdigest()
 
 
-def qualification_worker(path: Path) -> None:
+def qualification_worker(path: Path, staging: str | None = None) -> None:
     from neistra_api import worker
     from neistra_api.settings import Settings
 
     recorder = QualificationWorkerTrace(path, Settings.from_env())
     recorder.install()
+    gate = None
+    if staging is not None:
+        # Conditional import is part of the timing isolation contract.
+        from tests.support.entry_filter_staging import MODE, FirstBulkTurnGate
+
+        if staging != MODE:
+            raise ValueError("Unknown controlled worker staging mode")
+        gate = FirstBulkTurnGate(recorder, Settings.from_env().data_dir.resolve())
+        gate.install()  # OUTER wrapper after the ordinary tracer is installed.
+    elif os.environ.get("NEISTRA_ENTRY_FILTER_WORKER_STAGING") is not None:
+        raise ValueError("Staging environment requires explicit controlled worker option")
     try:
         # Keep the real settings/plugin registry/health/recovery/run_forever,
         # process ownership and idle sleeps. No qualification scheduler exists.
@@ -1488,6 +1506,8 @@ def qualification_worker(path: Path) -> None:
         if not recorder.failed:
             recorder.emit("worker_stopped")
         recorder.handle.close()
+        if gate is not None and gate.directory is not None:
+            gate.directory.close()
 
 
 def main() -> None:
@@ -1495,6 +1515,7 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     worker_parser = commands.add_parser("worker")
     worker_parser.add_argument("--trace", type=Path, required=True)
+    worker_parser.add_argument("--staging", choices=["first-bulk-turn-v1"])
     fixture = commands.add_parser("fixture-preflight")
     fixture.add_argument("--database", type=Path, required=True)
     fixture.add_argument("--data-dir", type=Path, required=True)
@@ -1516,7 +1537,7 @@ def main() -> None:
     args = parser.parse_args()
     performance_enabled()
     if args.command == "worker":
-        qualification_worker(args.trace)
+        qualification_worker(args.trace, args.staging)
         return
     if args.command == "observe":
         observe(args.database, args.output, args.stop_file, args.project_id, args.turn_trace)

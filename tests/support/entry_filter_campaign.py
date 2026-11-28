@@ -29,6 +29,12 @@ FAMILY = Path("tests/qualification/entry-filters")
 CONFIG = FAMILY / "playwright.config.ts"
 POLICY_VARIABLE = "NEISTRA_ENTRY_FILTER_EXPERIMENTAL_POLICY"
 BASELINE_VARIABLE = "NEISTRA_ENTRY_FILTER_BROWSER_BASELINE"
+STAGING_VARIABLE = "NEISTRA_ENTRY_FILTER_WORKER_STAGING"
+STAGING_MODE = "first-bulk-turn-v1"
+CONTROLLED_TITLE = (
+    "qualifies actual active App priority and ordinary fairness across a controlled "
+    "first bulk turn of distinct 1000-entry filter work"
+)
 NONCE_VARIABLE = "NEISTRA_ENTRY_FILTER_CAMPAIGN_NONCE"
 DATA_VARIABLE = "NEISTRA_E2E_DATA_DIR"
 POLICY_FIELDS = {"maxEntries", "maxAtoms", "pollMs", "releaseRetryMs", "disposeTimeoutMs"}
@@ -761,6 +767,27 @@ def validate_campaigns(recipe: Json) -> list[Json]:
             type(campaign["timeout_seconds"]) is int and campaign["timeout_seconds"] > 0,
             "Explicit positive coordinator timeout required",
         )
+        if "worker_staging" in campaign:
+            require(
+                campaign["worker_staging"] == STAGING_MODE, "Unknown worker staging recipe enum"
+            )
+            require(
+                campaign.get("worker_trace") is True
+                and campaign["cache_profile"] is False
+                and campaign["file"] == "active-fairness.spec.ts"
+                and campaign["title_path"] == [CONTROLLED_TITLE]
+                and policy["maxEntries"] == 32
+                and policy["maxAtoms"] == 16384
+                and policy["pollMs"] == 250,
+                "Staging requires the exact controlled traced selector/policy",
+            )
+        if campaign["file"] == "active-fairness.spec.ts" and campaign["title_path"] == [
+            CONTROLLED_TITLE
+        ]:
+            require(
+                campaign.get("worker_staging") == STAGING_MODE,
+                "Controlled traced selector requires explicit staging mode",
+            )
         if "browser_baseline" in campaign:
             validate_browser_baseline(campaign["browser_baseline"])
     return campaigns
@@ -797,12 +824,181 @@ def campaign_environment(
         environment["NEISTRA_PROPERTY_WORKER_TRACE"] = str(
             campaign_root / "store/qualification/worker-turns.jsonl"
         )
+    if "worker_staging" in campaign:
+        require(
+            campaign["worker_staging"] == STAGING_MODE
+            and campaign.get("worker_trace") is True
+            and campaign["cache_profile"] is False,
+            "Untraced or unknown staging activation refused",
+        )
+        environment[STAGING_VARIABLE] = STAGING_MODE
+        environment["NEISTRA_ENTRY_FILTER_CANDIDATE"] = (
+            git(root, "rev-parse", "HEAD").decode().strip()
+        )
     if campaign["cache_profile"]:
         environment["NEISTRA_ENTRY_FILTER_CACHE_TRACE"] = "1"
     if "browser_baseline" in campaign:
         validate_browser_baseline(campaign["browser_baseline"])
         environment[BASELINE_VARIABLE] = json.dumps(campaign["browser_baseline"], sort_keys=True)
     return environment
+
+
+def publish_stage_actor_receipt(directory: Path, value: Json) -> None:
+    """Publish the live actor receipt completely before the test can read it."""
+    directory = safe_path(directory)
+    descriptor = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        held = os.fstat(descriptor)
+        require(held.st_uid == os.getuid(), "Stage receipt directory UID differs")
+        body = (json.dumps(value, sort_keys=True, allow_nan=False) + "\n").encode()
+        require(len(body) <= 1024 * 1024, "Stage actor receipt byte limit")
+        temporary = ".publish-stage-actor-receipt.json"
+        fd = os.open(
+            temporary,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+            0o600,
+            dir_fd=descriptor,
+        )
+        try:
+            with os.fdopen(fd, "wb", closefd=False) as handle:
+                handle.write(body)
+                handle.flush()
+                os.fsync(fd)
+            current = directory.stat()
+            require(
+                (current.st_dev, current.st_ino, current.st_uid)
+                == (held.st_dev, held.st_ino, held.st_uid),
+                "Stage receipt directory replaced",
+            )
+            os.link(
+                temporary,
+                "stage-actor-receipt.json",
+                src_dir_fd=descriptor,
+                dst_dir_fd=descriptor,
+                follow_symlinks=False,
+            )
+            os.unlink(temporary, dir_fd=descriptor)
+            os.fsync(descriptor)
+        finally:
+            os.close(fd)
+    finally:
+        os.close(descriptor)
+
+
+def capture_stage_actor(
+    root: Path,
+    environment: dict[str, str],
+    directory: Path,
+    children: list[ProcessIdentity],
+) -> Json | None:
+    """Independently observe the live kernel birth; never signal a JSON PID.
+
+    Called only in the controlled native launch polling branch. The inventory
+    and natural timing branches never import staging or inspect control files.
+    """
+    from tests.support.entry_filter_staging import (
+        HeldDirectory,
+        actor,
+        validate_record,
+        validate_ref,
+    )
+
+    store = safe_path(Path(environment[DATA_VARIABLE]))
+    try:
+        held = HeldDirectory(store)
+    except FileNotFoundError:
+        return None
+    try:
+        entered = held.read("entered.json", time.monotonic() + 0.02, missing=True)
+        if entered is None:
+            return None
+        manifest = held.read("cohort-manifest.json", time.monotonic() + 0.02)
+        if manifest is None:
+            raise Refusal("Staged actor manifest missing")
+        row, entered_ref = entered
+        validate_record(
+            row,
+            "entered",
+            environment[NONCE_VARIABLE],
+            environment["NEISTRA_ENTRY_FILTER_CANDIDATE"],
+            manifest[1]["sha256"],
+        )
+        claimed = row["actor"]
+        identity = process_identity(claimed["pid"])
+        if identity is None or identity.state in {"Z", "X", "x"}:
+            raise Refusal("Stage worker is no longer live")
+        observed = actor(identity.pid)
+        require(
+            observed == claimed, "Staged actor differs from independently observed kernel birth"
+        )
+        require(
+            environment_owns_process(identity.pid, environment[NONCE_VARIABLE], str(store)),
+            "Staged actor lacks exact campaign nonce/store environment",
+        )
+        require(identity.uid == os.getuid(), "Stage worker UID differs")
+        trace = safe_path(store / "qualification/worker-turns.jsonl")
+        descriptor = os.open(trace, os.O_RDONLY | os.O_NOFOLLOW)
+        try:
+            prefix = os.pread(descriptor, 256 * 1024 + 1, 0)
+            first = prefix.split(b"\n", 1)[0]
+            require(
+                len(first) < 256 * 1024 and b"\n" in prefix, "Stage trace header missing/oversized"
+            )
+            header = json.loads(first)
+            require(
+                header["event"] == "header"
+                and header["worker_pid"] == identity.pid
+                and header["data_dir"] == str(store),
+                "Trace worker/kernel/store join differs",
+            )
+        finally:
+            os.close(descriptor)
+        # Recheck birth and exact environment after producer/header reads.
+        require(
+            actor(identity.pid) == observed
+            and (
+                lambda current: (
+                    current is not None
+                    and all(
+                        getattr(current, key) == getattr(identity, key)
+                        for key in (
+                            "pid",
+                            "uid",
+                            "ppid",
+                            "session",
+                            "start_ticks",
+                            "command_sha256",
+                        )
+                    )
+                )
+            )(process_identity(identity.pid))
+            and environment_owns_process(identity.pid, environment[NONCE_VARIABLE], str(store)),
+            "Stage worker changed during capture",
+        )
+        if not any(
+            (item.pid, item.start_ticks) == (identity.pid, identity.start_ticks)
+            for item in children
+        ):
+            children.append(identity)
+        running = directory / "running.json"
+        running_ref = {"filename": "running.json", **fingerprint(running)}
+        validate_ref(running_ref, "running.json")
+        result = {
+            "schema": "entry-filter-staging-actor-receipt-v1",
+            "candidate": environment["NEISTRA_ENTRY_FILTER_CANDIDATE"],
+            "campaign_nonce": environment[NONCE_VARIABLE],
+            "actor": observed,
+            "entered": entered_ref,
+            "process": asdict(identity),
+            "trace_worker_pid": header["worker_pid"],
+            "store": str(store),
+            "phase_running": running_ref,
+            "observed_utc": now(),
+        }
+        publish_stage_actor_receipt(directory, result)
+        return result
+    finally:
+        held.close()
 
 
 def launch(
@@ -854,7 +1050,27 @@ def launch(
                 "Observed child does not match launch UID/start boundary",
             )
             save(directory / "running.json", record)
-            code = process.wait(timeout=timeout)
+            if environment.get(STAGING_VARIABLE) == STAGING_MODE and directory.name == "native":
+                deadline = time.monotonic() + timeout
+                stage_actor = None
+                while True:
+                    if stage_actor is None:
+                        stage_actor = capture_stage_actor(root, environment, directory, children)
+                        if stage_actor is not None:
+                            record["stage_actor_receipt"] = {
+                                "filename": "stage-actor-receipt.json",
+                                **fingerprint(directory / "stage-actor-receipt.json"),
+                            }
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise subprocess.TimeoutExpired(argv, timeout)
+                    try:
+                        code = process.wait(timeout=min(0.02, remaining))
+                        break
+                    except subprocess.TimeoutExpired:
+                        continue
+            else:
+                code = process.wait(timeout=timeout)
         except BaseException as exception:
             interrupted = isinstance(exception, (KeyboardInterrupt, SystemExit))
             error = f"{type(exception).__name__}: {exception}"

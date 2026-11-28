@@ -772,11 +772,17 @@ export async function observedWorkOrder(info: TestInfo, input: FairnessInputs, p
 /** Observe the first qualifying natural prefix after the one-shot trigger. Never
  * withhold an ACK or search for a replacement trigger/wave after a failed run. */
 export async function observedNaturalWorkOrder(info: TestInfo, input: NaturalFairnessInputs, page: Page,
-  controls: ReturnType<typeof observeNaturalControls>, trigger: NaturalTrigger) {
+  controls: ReturnType<typeof observeNaturalControls>, trigger: NaturalTrigger, sharedCaptureDeadlineNodeMs?: number) {
   const data = process.env.NEISTRA_E2E_DATA_DIR, path = process.env.NEISTRA_PROPERTY_WORKER_TRACE;
   expect(data && isAbsolute(data)).toBe(true); expect(path).toBe(resolve(data!, "qualification/worker-turns.jsonl"));
   expect(process.env.NEISTRA_ENTRY_FILTER_CACHE_TRACE).toBeUndefined();
-  const deadline = performance.now() + 30_000, observations: { nodeMs: number; reason: string }[] = [];
+  const deadline = sharedCaptureDeadlineNodeMs ?? performance.now() + 30_000;
+  if (sharedCaptureDeadlineNodeMs !== undefined) {
+    expect(Number.isFinite(sharedCaptureDeadlineNodeMs)).toBe(true);
+    expect(sharedCaptureDeadlineNodeMs).toBeGreaterThan(performance.now());
+    expect(sharedCaptureDeadlineNodeMs - performance.now()).toBeLessThanOrEqual(30_000);
+  }
+  const observations: { nodeMs: number; reason: string }[] = [];
   let latest: Buffer | undefined;
   const capture = async () => {
     while (performance.now() < deadline) {
@@ -828,6 +834,7 @@ export async function observedNaturalWorkOrder(info: TestInfo, input: NaturalFai
       await writeFile(info.outputPath("active-fairness-worker-sources.json"), sourceBytes);
       await writeFile(info.outputPath("active-fairness-worker-natural-prefix.jsonl"), complete);
       await writeFile(info.outputPath("active-fairness-natural-controls.json"), JSON.stringify(fence.controls, null, 2));
+      expect(performance.now(), "Shared original capture deadline after source verification").toBeLessThan(deadline);
       return { proof, fence, prefix: { bytes: complete.byteLength, sha256: digest(complete), lastRecord: fence.lastRecord,
         rawObservedBytes: raw.byteLength, trailingPartialBytes: parsed.trailingPartialBytes, records: parsed.records.length, header },
       finalQualification: "PENDING: outer coordinator must prove process/port closure, retain full literal final trace and raw stores, call replayFinalWorkOrder with the natural schema, and join source/job/binding/resource evidence. No post-fence traffic or binds can repair either witness." };

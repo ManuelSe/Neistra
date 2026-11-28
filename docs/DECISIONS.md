@@ -11359,3 +11359,20 @@ not a new post-edit allowance. Staging markers supplement the unchanged producer
 proof. Keep untraced timing ungated and label conditional controlled order clearly.
 No production endpoint, scheduler, molecule, durable schema, clock pause or later-
 wave fallback is introduced. Implementation and fresh qualification remain pending.
+
+
+D-212 implementation clarification, 2026-11-28: bulk owner/generation/membership/
+coverage continuity applies to the parked cohort. Preserve genuine active READY
+release and edited-source reacquisition with exact sequence/ACK validation.
+Independent SCI review requires exact ordinary-job and active-request identity
+joins plus original shared-deadline enforcement on the retained witness fence,
+through a shared complete validator before live/private acceptance. A new analysis
+I/O budget cannot extend the experiment. Require complete positive/counterfactual
+controls; preserve all historical failures and source-qualified evidence.
+
+A twenty-trial synthetic browser experiment confirms that observer body-retrieval
+completion can follow the browser's causally later request. Keep exact source and
+request identity, both full acknowledgements before release, each request's own
+ordering and the original deadline. Cross-request observer retrieval completion
+is not a browser causal barrier. This clarifies the existing method; no science,
+scheduler, product state or experimental budget changes.

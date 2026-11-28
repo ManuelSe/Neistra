@@ -2673,3 +2673,114 @@ performance follows. Both natural untraced timing cases retain their targets.
   "version": 1
 }
 ```
+
+
+### D-212 implementation clarifications and verification corrections
+
+The parked bulk wave retains the exact first accepted consumer, generation,
+member set and descriptor coverage until release. The independent active App
+keeps its normal lifecycle: it can release completed READY ownership before bulk
+opening, retire old-source ownership and reacquire the edited source. Accept only
+actual successful sequence/ACK-joined active requests; this is not permission to
+replace or revoke the parked bulk wave. The initial disposable worker fixture
+incorrectly kept completed active ownership alive and therefore did not produce
+the cohort job. Its failed result and cleanup failure remain retained. Correct
+the fixture to obtain actual READY and its genuine release using the same
+worker/tracer/counters, with an explicit pre-park driving-loop stop condition.
+
+Independent scientific implementation review of private preparation2 reports
+CHANGES_REQUIRED (two P2 findings). A staged ordinary acknowledgement must name
+the exact ordinary job used by unchanged replay and private analysis, including
+its canonical creation identity. The selected changed-source active ACK must
+also join the replay App consumer, sequence, source and effective descriptor
+coverage. Join the prospective inspection/unsettled count, ordinary submission
+and trusted edit invocation to their actual captured control observations. Do
+not combine separately valid jobs, owners or triggers into one experimental
+claim. Keep browser and Node clock domains separate.
+
+The shared complete provenance/fence validator must run for live acceptance and
+before private producer replay or analysis SQL. It binds the exact natural
+trigger and literal release control-history prefix, and requires the original
+arm start <= release <= retained witness-fence capture < original arm deadline.
+A capture exactly at the deadline is refused. A fresh bounded analysis I/O budget
+never creates a new experimental allowance. Complete synthetic positive controls
+and conflicting job, owner, sequence, trigger-clock and deadline counterfactuals
+must exercise the complete shared validator and bridge; isolated leaf predicates
+or malformed transport refusal are insufficient. Synthetic fixtures establish
+validation behavior and never stand in for native or scientific qualification.
+
+A focused twenty-trial browser transport experiment also rejects a false causal
+assumption in the observer. In every trial, browser code awaited the synthetic model
+reply JSON before issuing the next PUT with its returned source, yet the passive Node
+response.body() retrieval completed after the PUT request was observed. The
+recorded differences are 0.352–1.258 ms with no inserted observer delay. This is a
+synthetic observer-order mechanism, with no application speed, scientific or
+native-fairness claim. Require exact model-returned source and genuine request
+causality, each request's own completed body, and both full acknowledgements
+before release. Do not require a later request to wait for the independent
+observer's earlier-body retrieval. All original experimental bounds remain.
+
+Retained correction review: SCI assessment SHA256
+`6d15a6d11ad13cdcd927e89c34808b7aefbb696bbde3718560c07e88eb02226d`.
+Observer-order mechanism receipt SHA256
+`f7d370e647cc1286a9c148d3f5f41b6766287e7be7bb5ca391b61e8edb69f9f2`;
+runner/result/trace are retained together. Private preparation2 keeps its179-control
+passing evidence and CHANGES_REQUIRED review. Corrective preparation3 and the
+complete shared fixture are separate work in progress; no new native or private
+program analysis pass follows from these implementation decisions.
+
+
+### Corrected controlled component verification
+
+The corrected qualification implementation passes197 Python protocol/campaign
+controls and196 TypeScript controls (72 staging,61 unchanged natural/held replay,
+63 parser), Python strict typing/lint across five affected files, strict
+qualification typing across32 explicit inputs and typed lint across six files.
+The complete shared synthetic positive and coherent counterfactual tests enforce
+exact job, active owner/sequence/source/effective coverage, trigger and original
+fence-deadline joins. Their standalone unchanged producer replays also pass where
+required, isolating the missing-link mutations. Synthetic evidence is not native
+or scientific qualification.
+
+The final disposable worker/API integration passes using the same actual worker
+through initial READY and genuine release, first eight bulk bindings, closed
+sessions/descriptor-child work and outer parked state. Genuine edit and new-source
+full active ACK complete while producer bytes and scheduler counters remain
+unchanged. Test-only thread-local dispatch keeps API instrumentation separate from
+worker instrumentation while invoking original services. It does not qualify
+native process custody, worker-main startup/recovery or the1000-entry endpoint.
+A separate stop Event covers pre-park cleanup; primary and cleanup errors are
+preserved. The first failed fixture result remains retained.
+
+Final private preparation3 passes all192 no-SQL controls, strict typing/lint and
+both bridge/factory syntax checks on the same source. This includes two complete
+positive and eleven coherent counterfactual bridge chains; each counterfactual
+also passes unchanged standalone producer replay. The original179 consumer
+controls remain. No program database, additional analysis copy, native campaign
+or private execution GO is implied. The earlier preparation2/SCI findings and
+first preparation3 checked snapshot remain historical, never rewritten.
+
+Final narrow guards read only the fixed bounded no-follow parked prefix. Arm and
+manifest share one100ms worker-monotonic publication retry window; missing arm
+returns immediately. Exact known publisher-temporary disappearance is retryable
+only after rechecking the unchanged owned fixed inode and completed single link,
+within the original window. All other alias/disappearance/collision states refuse.
+Physical caller-level controls unlink the real temporary during stat. The original
+Node30s observation budget and independent worker park watchdog are unchanged.
+
+These are passing component checks on1426 selected sources and seven guidance
+bodies. Documentation records results after checks, with tested guidance identity
+retained separately. Actual corrected same-candidate specialist assessments,
+fresh two controlled traced plus two ungated timing cases, full custody/private
+joins, composition/default qualification and feature/release gates remain open.
+
+Runtime implementation handoff SHA256
+`fd5aa39097b8ad446201884b408802560d62f2d7bc451af214c064a8b89f63dc`.
+Private preparation3 handoff SHA256
+`f0b6776ea1596d7743205135a779c588d977ab3475ca93a45a319dfcc074bdeb`.
+Both final runs bind source inventory SHA256
+`5689c0c98097b1347210988a4126381a945901100aebc8c1a4afa1df3c79f62f`
+and tested guidance SHA256
+`9a03bb61d6d5b2c538e36662ea9f8982fcd15cf7f4c02038fa23944e7ed00004`.
+These result notes are added after check completion; unchanged source checks and
+separately reviewed current guidance must remain distinguished.
