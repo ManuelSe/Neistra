@@ -216,6 +216,7 @@ export default function App() {
     clear: clearSelection,
     setPickingGranularity,
   } = useSelectionStore();
+  const selectionEntryIds = useMemo(() => selectedEntryIds(selection), [selection]);
 
   const leftRef = useRef<ImperativePanelHandle>(null);
   const rightRef = useRef<ImperativePanelHandle>(null);
@@ -533,14 +534,17 @@ export default function App() {
     },
   });
   type CommandOptions = MutateOptions<Project, Error, ProjectCommand, { projectId: string }>;
+  const { mutate: dispatchCommand, mutateAsync: dispatchCommandAsync, isPending: projectMutationPending } = commandMutation;
+  const mutateProject = useCallback((operation: () => Promise<Project>, options?: CommandOptions) => {
+    if (project) dispatchCommand(captureProjectCommand(project.id, operation), options);
+  }, [project, dispatchCommand]);
+  const mutateProjectAsync = useCallback((operation: () => Promise<Project>, options?: CommandOptions) => project
+    ? dispatchCommandAsync(captureProjectCommand(project.id, operation), options)
+    : Promise.reject(new ApiError(409, "project_missing", "Open a project before editing.")), [project, dispatchCommandAsync]);
   const projectMutation = {
     ...commandMutation,
-    mutate: (operation: () => Promise<Project>, options?: CommandOptions) => {
-      if (project) commandMutation.mutate(captureProjectCommand(project.id, operation), options);
-    },
-    mutateAsync: (operation: () => Promise<Project>, options?: CommandOptions) => project
-      ? commandMutation.mutateAsync(captureProjectCommand(project.id, operation), options)
-      : Promise.reject(new ApiError(409, "project_missing", "Open a project before editing.")),
+    mutate: mutateProject,
+    mutateAsync: mutateProjectAsync,
   };
 
   const createMutation = useMutation({
@@ -789,9 +793,9 @@ export default function App() {
   }, [measurementSession, movementSession, queryClient]);
   useLayoutEffect(() => { measurementSession.guardContext(); }, [measurementSession, project, activeProjectId, coordinatePreview, busy]);
 
-  const moveMembership = (scope: GroupScope, groupId: string | null) => {
-    if (!project || project.id !== scope.projectId || projectMutation.isPending) return;
-    projectMutation.mutate(
+  const moveMembership = useCallback((scope: GroupScope, groupId: string | null) => {
+    if (!project || project.id !== scope.projectId || projectMutationPending) return;
+    mutateProject(
       () => projectApi.updateGroupMembership({ ...project, revision: scope.revision }, scope.entryIds, groupId, scope.selection),
       { onSuccess: (next) => {
         if (useWorkspaceStore.getState().activeProjectId !== scope.projectId) return;
@@ -799,9 +803,9 @@ export default function App() {
         focusGroupAction(scope, groupId, next.revision);
       } },
     );
-  };
+  }, [project, projectMutationPending, mutateProject, focusGroupAction]);
 
-  const entryActions = {
+  const entryActions = useMemo(() => ({
     onNewMolecule: () => { setMobilePanel(null); setNewMoleculeOpen(true); },
     onRename: (entry: Entry) => {
       setEntryName(entry.name);
@@ -809,20 +813,20 @@ export default function App() {
       setEntryDialog({ mode: "rename", entry });
     },
     onDuplicate: (entry: Entry) => {
-      if (project) projectMutation.mutate(() => projectApi.duplicateEntry(project, entry.id));
+      if (project) mutateProject(() => projectApi.duplicateEntry(project, entry.id));
     },
     onVisibility: (entry: Entry) => {
       if (project)
-        projectMutation.mutate(() =>
+        mutateProject(() =>
           projectApi.setEntryVisibility(project, entry.id, !entry.visible),
         );
     },
     onLock: (entry: Entry) => {
       if (project)
-        projectMutation.mutate(() => projectApi.setEntryLock(project, entry.id, !entry.locked));
+        mutateProject(() => projectApi.setEntryLock(project, entry.id, !entry.locked));
     },
     onIsolate: (entry: Entry) => {
-      if (project) projectMutation.mutate(() => projectApi.isolateEntry(project, entry.id));
+      if (project) mutateProject(() => projectApi.isolateEntry(project, entry.id));
     },
     onGroup: (_entry: Entry, scope: GroupScope) => setGroupDialog({ mode: "create", scope }),
     onMoveGroup: (scope: GroupScope) => setGroupDialog({ mode: "move", scope }),
@@ -836,9 +840,9 @@ export default function App() {
       setExportEntry(entry);
       setExportDialogOpen(true);
     },
-  };
+  }), [project, mutateProject, moveMembership, setMobilePanel]);
 
-  const loadStructureProjections = async (
+  const loadStructureProjections = useCallback(async (
     entryIds: Iterable<string>,
   ): Promise<Map<string, StructureProjection>> => {
     if (!project) return new Map();
@@ -852,7 +856,7 @@ export default function App() {
       }),
     );
     return new Map(loaded.filter((item): item is NonNullable<typeof item> => item !== null));
-  };
+  }, [project, queryClient]);
 
   const minimization = useMinimization(project, selection,
     (operation, attempt?: QuickPublicationAttempt) => {
@@ -872,15 +876,15 @@ export default function App() {
     if (projectDialogOpen || createMode || newMoleculeOpen || importDialogOpen || archiveImportDialogOpen || exportDialogOpen || entryDialog || jobDialogOpen || groupDialog) useMinimizationStore.getState().dismiss();
   }, [projectDialogOpen, createMode, newMoleculeOpen, importDialogOpen, archiveImportDialogOpen, exportDialogOpen, entryDialog, jobDialogOpen, groupDialog]);
 
-  const loadStructures = async (entryIds: Iterable<string>): Promise<StructureMap> =>
+  const loadStructures = useCallback(async (entryIds: Iterable<string>): Promise<StructureMap> =>
     new Map(
       [...(await loadStructureProjections(entryIds))].map(([entryId, projection]) => [
         entryId,
         projection.structure,
       ]),
-    );
+    ), [loadStructureProjections]);
 
-  const runSelectionOperation = async (operation: () => Promise<void>) => {
+  const runSelectionOperation = useCallback(async (operation: () => Promise<void>) => {
     setSelectionBusy(true);
     try {
       await operation();
@@ -889,9 +893,9 @@ export default function App() {
     } finally {
       setSelectionBusy(false);
     }
-  };
+  }, []);
 
-  const selectEntries = (entries: Entry[], mode: SelectionMode) => {
+  const selectEntries = useCallback((entries: Entry[], mode: SelectionMode) => {
     const capturedProjectId = project?.id;
     const capturedEpoch = useSelectionStore.getState().projectEpoch;
     void runSelectionOperation(async () => {
@@ -914,7 +918,7 @@ export default function App() {
       );
       applySelection(operand, mode);
     });
-  };
+  }, [project?.id, runSelectionOperation, loadStructures, queryClient, applySelection]);
 
   const applyResidueSelection = (request: ResidueSelectionRequest) => {
     const state = useSelectionStore.getState();
@@ -1672,7 +1676,7 @@ export default function App() {
                         busy={busy}
                         project={project}
                         selection={selection}
-                        selectedEntryIds={selectedEntryIds(selection)}
+                        selectedEntryIds={selectionEntryIds}
                         onSelectEntries={selectEntries}
                         onSelectHierarchy={applySelection}
                         onSelectResidue={applyResidueSelection}
@@ -1749,7 +1753,7 @@ export default function App() {
                     busy={busy}
                     project={project}
                     selection={selection}
-                    selectedEntryIds={selectedEntryIds(selection)}
+                    selectedEntryIds={selectionEntryIds}
                     onSelectEntries={selectEntries}
                     onSelectHierarchy={applySelection}
                         onSelectResidue={applyResidueSelection}
@@ -2015,7 +2019,7 @@ export default function App() {
         open={exportDialogOpen}
         project={project}
         initialEntry={exportEntry}
-        selectedEntryIds={selectedEntryIds(selection)}
+        selectedEntryIds={selectionEntryIds}
         onOpenChange={(open) => {
           setExportDialogOpen(open);
           if (!open) setExportEntry(null);

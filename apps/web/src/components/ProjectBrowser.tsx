@@ -22,7 +22,7 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type {
   Entry,
   Project,
@@ -30,7 +30,7 @@ import type {
   SelectionMode,
   ViewerSettings,
 } from "../api/types";
-import { captureGroupScope, groupLabels, groupScopeSummary, type GroupScope } from "../groups/membership";
+import { groupLabels, groupScopeSummary, type GroupScope } from "../groups/membership";
 import { useGroupDrag } from "../groups/useGroupDrag";
 import type { DragEvent } from "react";
 import { emptySelection, selectionMode } from "../selection/selection";
@@ -93,10 +93,17 @@ type BrowserActions = Omit<
   | "onMoveMembership"
 >;
 
-function EntryRow({
+interface RowScopeBasis {
+  readonly projectId: string;
+  readonly revision: number;
+  readonly selectedEntryIds: readonly string[];
+  readonly selection: Omit<Selection, "atoms"> & { readonly atoms: readonly Readonly<Selection["atoms"][number]>[] };
+}
+
+const EntryRow = memo(function EntryRow({
   entry,
   selected,
-  onSelect,
+  onSelectEntries,
   onRename,
   onDuplicate,
   onVisibility,
@@ -107,9 +114,10 @@ function EntryRow({
   onRemoveGroup,
   onMembershipMenuClose,
   busy,
-  captureScope,
+  scopeBasis,
+  inCanonicalSelection,
+  hiddenCount,
   canUngroup,
-  scopeSummary,
   onDragStart,
   onDragEnd,
   onDelete,
@@ -121,17 +129,23 @@ function EntryRow({
   entry: Entry;
   selected: boolean;
   inspected: boolean;
-  onInspect: () => void;
-  onDetails: () => void;
-  captureScope: () => GroupScope;
+  onInspect: (entry: Entry, explicit?: boolean) => void;
+  onDetails: (entry: Entry) => void;
+  scopeBasis: RowScopeBasis;
+  inCanonicalSelection: boolean;
+  hiddenCount: number;
   canUngroup: boolean;
-  scopeSummary: string;
-  onDragStart?: (event: DragEvent) => void;
+  onDragStart?: (scope: GroupScope, event: DragEvent) => void;
   onDragEnd?: () => void;
-  onSelect: (mode: SelectionMode) => void;
+  onSelectEntries?: (entries: Entry[], mode: SelectionMode) => void;
 }) {
   const membershipMenuScope = useRef<GroupScope | null>(null);
   const openingDetails = useRef(false);
+  const entryIds = inCanonicalSelection ? scopeBasis.selectedEntryIds : [entry.id];
+  const scopeSummary = groupScopeSummary({ entryIds: [...entryIds], hiddenCount });
+  const captureScope = (): GroupScope => ({ projectId: scopeBasis.projectId, revision: scopeBasis.revision,
+    originEntryId: entry.id, entryIds: [...entryIds], hiddenCount,
+    selection: { ...scopeBasis.selection, atoms: scopeBasis.selection.atoms.map(atom => ({ ...atom })) } });
   return (
     <div
       className={`entry-row ${entry.visible ? "" : "entry-hidden"} ${selected ? "selected" : ""}`}
@@ -140,12 +154,12 @@ function EntryRow({
     >
       {onDragStart ? <span className="entry-drag-handle" draggable={!busy}
         aria-hidden="true" title={`Drag ${entry.name} to a group`}
-        onDragStart={onDragStart} onDragEnd={onDragEnd}><GripVertical size={14} /></span> : null}
+        onDragStart={event => onDragStart(captureScope(), event)} onDragEnd={onDragEnd}><GripVertical size={14} /></span> : null}
       <button
         type="button"
         className="entry-select"
         aria-pressed={selected}
-        onClick={(event) => onSelect(selectionMode(event.nativeEvent))}
+        onClick={(event) => { onInspect(entry); onSelectEntries?.([entry], selectionMode(event.nativeEvent)); }}
       >
         <FlaskConical size={16} className="entry-type-icon" />
         <span className="entry-copy">
@@ -186,10 +200,10 @@ function EntryRow({
                 event.preventDefault();
                 onMembershipMenuClose(scope);
               }}>
-              <DropdownMenu.Item className="dropdown-item" onSelect={() => { openingDetails.current = true; onInspect(); }}>
+              <DropdownMenu.Item className="dropdown-item" onSelect={() => { openingDetails.current = true; onInspect(entry, true); }}>
                 <ListTree size={15} /> Components
               </DropdownMenu.Item>
-              <DropdownMenu.Item className="dropdown-item" onSelect={() => { openingDetails.current = true; onDetails(); }}>
+              <DropdownMenu.Item className="dropdown-item" onSelect={() => { openingDetails.current = true; onDetails(entry); }}>
                 <Info size={15} /> Details
               </DropdownMenu.Item>
               <DropdownMenu.Separator className="dropdown-separator" />
@@ -241,7 +255,7 @@ function EntryRow({
       </div>
     </div>
   );
-}
+});
 
 export function ProjectBrowser({
   project,
@@ -286,7 +300,7 @@ export function ProjectBrowser({
   }, [compact, componentsCollapsed]);
   const inspected = project && navigation.projectId === project.id
     ? project.entries.find(entry => entry.id === navigation.inspectedEntryId) : undefined;
-  const inspect = (entry: Entry, explicit = false) => {
+  const inspect = useCallback((entry: Entry, explicit = false) => {
     if (!project) return;
     useNavigationStore.getState().inspect(project.id, entry.id, explicit && compact);
     if (explicit && componentsCollapsed) setComponentsCollapsed(false);
@@ -294,7 +308,13 @@ export function ProjectBrowser({
       const current = useNavigationStore.getState();
       if (current.projectId === project.id && current.inspectedEntryId === entry.id) paneHeading.current?.focus();
     });
-  };
+  }, [project, compact, componentsCollapsed, setComponentsCollapsed]);
+  const openDetails = useCallback((entry: Entry) => {
+    if (!project) return;
+    detailsReturn.current = { projectId: project.id, entryId: entry.id,
+      launcher: document.querySelector<HTMLElement>(`[data-entry-id="${entry.id}"] .entry-menu-trigger`) };
+    setDetailsEntryId(entry.id);
+  }, [project]);
   const drag = useGroupDrag(project, actions.busy ?? false, onMoveMembership);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const canonicalEntries = useMemo(() => new Map<string, Entry>((project?.entries ?? []).map(entry => [entry.id, entry])), [project?.entries]);
@@ -302,15 +322,29 @@ export function ProjectBrowser({
     const entry = canonicalEntries.get(id);
     return entry ? [entry] : [];
   }), [canonicalEntries, filters.projection.matchingIds]);
-  const labels = groupLabels(project?.groups ?? []);
-  const canonicalIds = new Set(selection.atoms.map((atom) => atom.structure_id));
-  const displayedIds = new Set(entries.map((entry) => entry.id));
-  const selectedEntries = project?.entries.filter((entry) => canonicalIds.has(entry.id)) ?? [];
-  const selectedSummary = groupScopeSummary({ entryIds: selectedEntries.map((entry) => entry.id), hiddenCount: selectedEntries.filter((entry) => !displayedIds.has(entry.id)).length });
+  const labels = useMemo(() => groupLabels(project?.groups ?? []), [project?.groups]);
+  const canonicalIds = useMemo(() => new Set(selection.atoms.map(atom => atom.structure_id)), [selection]);
+  const displayedIds = useMemo(() => new Set(entries.map(entry => entry.id)), [entries]);
+  const selectedEntries = useMemo(() => project?.entries.filter(entry => canonicalIds.has(entry.id)) ?? [], [project?.entries, canonicalIds]);
+  const selectedHiddenCount = selectedEntries.filter(entry => !displayedIds.has(entry.id)).length;
+  const scopeBasis = useMemo<RowScopeBasis | null>(() => project ? Object.freeze({ projectId: project.id, revision: project.revision,
+    selectedEntryIds: Object.freeze(selectedEntries.map(entry => entry.id).sort()),
+    selection: Object.freeze({ ...selection, atoms: Object.freeze(selection.atoms.map(atom => Object.freeze({ ...atom }))) }) }) : null,
+  [project, selectedEntries, selection]);
   const selectedGrouped = selectedEntries.some((entry) => entry.group_id !== null);
-  const captureScope = (entry: Entry) => captureGroupScope(project!, selection, entry.id, displayedIds, canonicalIds);
-  const ungrouped = entries.filter((entry) => entry.group_id === null);
-  const canonicalUngrouped = project?.entries.filter(entry => entry.group_id === null) ?? [];
+  const groupIndexes = useMemo(() => {
+    const index = (input: readonly Entry[]) => {
+      const groups = new Map<string | null, Entry[]>();
+      for (const entry of input) {
+        const existing = groups.get(entry.group_id);
+        if (existing) existing.push(entry); else groups.set(entry.group_id, [entry]);
+      }
+      return groups;
+    };
+    return { matching: index(entries), canonical: index(project?.entries ?? []) };
+  }, [entries, project?.entries]);
+  const ungrouped = groupIndexes.matching.get(null) ?? [];
+  const canonicalUngrouped = groupIndexes.canonical.get(null) ?? [];
   const resultMessage = !project || project.entries.length === 0 || entries.length > 0 ? null
     : filters.projection.counts.pending > 0 && filters.projection.counts.unavailable > 0
       ? "Current properties are pending or unavailable."
@@ -359,23 +393,21 @@ export function ProjectBrowser({
 
   const entryNode = (entry: Entry) => (
     <div className="entry-node" key={entry.id}>
-      <EntryRow
+      {scopeBasis ? <EntryRow
         entry={entry}
         selected={selectedEntryIds.has(entry.id)}
         inspected={inspected?.id === entry.id}
-        onSelect={(mode) => { inspect(entry); onSelectEntries?.([entry], mode); }}
-        onInspect={() => inspect(entry, true)}
-        onDetails={() => {
-          detailsReturn.current = { projectId: project!.id, entryId: entry.id, launcher: document.querySelector<HTMLElement>(`[data-entry-id="${entry.id}"] .entry-menu-trigger`) };
-          setDetailsEntryId(entry.id);
-        }}
+        onSelectEntries={onSelectEntries}
+        onInspect={inspect}
+        onDetails={openDetails}
         {...actions}
-        onDragStart={onMoveMembership ? (event) => drag.start(captureScope(entry), event) : undefined}
+        onDragStart={onMoveMembership ? drag.start : undefined}
         onDragEnd={drag.cancel}
-        captureScope={() => captureScope(entry)}
+        scopeBasis={scopeBasis}
+        inCanonicalSelection={canonicalIds.has(entry.id)}
+        hiddenCount={canonicalIds.has(entry.id) ? selectedHiddenCount : 0}
         canUngroup={canonicalIds.has(entry.id) ? selectedGrouped : entry.group_id !== null}
-        scopeSummary={canonicalIds.has(entry.id) ? selectedSummary : groupScopeSummary({ entryIds: [entry.id], hiddenCount: 0 })}
-      />
+      /> : null}
 
     </div>
   );
@@ -399,8 +431,8 @@ export function ProjectBrowser({
             {project.entries.length === 0 ? <div className="empty-panel"><FlaskConical size={28} /><p>No structures</p></div> :
               resultMessage ? <p className="empty-label browser-filter-feedback">{resultMessage}</p> : null}
             {project.groups.map((group) => {
-              const groupEntries = entries.filter((entry) => entry.group_id === group.id);
-              const canonicalGroupEntries = project.entries.filter(entry => entry.group_id === group.id);
+              const groupEntries = groupIndexes.matching.get(group.id) ?? [];
+              const canonicalGroupEntries = groupIndexes.canonical.get(group.id) ?? [];
               return (
                 <div className={`entry-group ${drag.scope ? "group-drop-target" : ""} ${drag.hovered === group.id ? "group-drop-hover" : ""}`} key={group.id} data-group-id={group.id} {...drag.target(group.id)}>
                   {groupHeading(group.id, labels.get(group.id)!, groupEntries, canonicalGroupEntries)}
