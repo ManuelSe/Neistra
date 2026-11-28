@@ -23,7 +23,7 @@ def test_current_receipt_separates_generation_and_qualification_without_repinnin
         "dac492eb8a681f31acca9067bdd7b5711fe0d982002a9b2b52ebbd35c69fcb4a"
     )
     assert qualified[current.OBSERVER] == (
-        "f5d416101faa4a9bd91307f765d8ccb54db770e9223eeee7e7aa3eaf4b80f4fb"
+        "3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e"
     )
     assert {name for name in generation if generation[name] != qualified[name]} == {
         current.OBSERVER
@@ -34,18 +34,94 @@ def test_current_receipt_separates_generation_and_qualification_without_repinnin
     assert (frozen.FIXTURES / "manifest.json").read_bytes() == original
 
 
-@pytest.mark.parametrize("change", ["scientific-source", "observer", "library", "extra-source"])
-def test_unapproved_current_sources_refuse_before_qualification(change: str) -> None:
-    sources: dict[str, Any] = copy.deepcopy(frozen.source_identities())
-    if change == "scientific-source":
-        path = "packages/neistra_core/src/neistra_core/ligand_properties/calculate.py"
+SCIENTIFIC_SOURCES = (
+    "tests/support/ligand_property_performance_fixtures.py",
+    "packages/neistra_core/src/neistra_core/editing/geometry.py",
+    "packages/neistra_core/src/neistra_core/adapters/ligand.py",
+    "packages/neistra_core/src/neistra_core/adapters/rdkit_common.py",
+    "packages/neistra_core/src/neistra_core/editing/model.py",
+    "apps/api/src/neistra_api/project_service.py",
+    "apps/api/src/neistra_api/model_edit_service.py",
+    "packages/neistra_core/src/neistra_core/ligand_properties/calculate.py",
+    "packages/neistra_core/src/neistra_core/ligand_properties/input.py",
+)
+LIBRARY_IDENTITIES = ("rdkit_version", "rdkit_python_sha256", "rdmolops_binary_sha256")
+
+
+def test_receipt_preserves_both_reviewed_observer_transitions() -> None:
+    provenance = current.qualification_provenance(frozen.FIXTURES)
+    evolution = provenance["reviewed_observer_evolution"]
+    generation = "dac492eb8a681f31acca9067bdd7b5711fe0d982002a9b2b52ebbd35c69fcb4a"
+    previous = "f5d416101faa4a9bd91307f765d8ccb54db770e9223eeee7e7aa3eaf4b80f4fb"
+    actual = "3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e"
+    assert evolution["path"] == current.OBSERVER
+    assert evolution["generation_sha256"] == generation
+    assert evolution["previous_qualification_sha256"] == previous
+    assert evolution["current_sha256"] == actual
+    first, second = evolution["transitions"]
+    assert (first["from_sha256"], first["to_sha256"]) == (generation, previous)
+    assert first["decision"].startswith("D-194 ")
+    assert "Atomic observer publication" in first["scope"]
+    assert (second["from_sha256"], second["to_sha256"]) == (previous, actual)
+    assert "Opt-in cache observation and controlled staging" in second["scope"]
+    assert provenance["qualification_driver"]["sha256"] == frozen.sha(current.HERE.read_bytes())
+    assert provenance["qualification_driver"]["sha256"] not in {generation, previous, actual}
+    sources = provenance["current_qualification_source_identities"]
+    assert set(sources["repository_sources"]) == {*SCIENTIFIC_SOURCES, current.OBSERVER}
+    assert set(sources) == {"repository_sources", *LIBRARY_IDENTITIES}
+
+
+@pytest.mark.parametrize(
+    "observer",
+    [
+        "0" * 64,
+        "dac492eb8a681f31acca9067bdd7b5711fe0d982002a9b2b52ebbd35c69fcb4a",
+        "f5d416101faa4a9bd91307f765d8ccb54db770e9223eeee7e7aa3eaf4b80f4fb",
+    ],
+)
+def test_only_exact_reviewed_current_observer_is_admitted(observer: str) -> None:
+    sources = copy.deepcopy(frozen.source_identities())
+    sources["repository_sources"][current.OBSERVER] = observer
+    with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
+        current.qualification_provenance(frozen.FIXTURES, current_sources=sources)
+
+
+@pytest.mark.parametrize("path", SCIENTIFIC_SOURCES)
+def test_each_scientific_or_generator_source_drift_refuses(path: str) -> None:
+    sources = copy.deepcopy(frozen.source_identities())
+    sources["repository_sources"][path] = "0" * 64
+    with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
+        current.qualification_provenance(frozen.FIXTURES, current_sources=sources)
+
+
+@pytest.mark.parametrize("identity", LIBRARY_IDENTITIES)
+def test_each_library_identity_drift_refuses(identity: str) -> None:
+    sources = copy.deepcopy(frozen.source_identities())
+    sources[identity] = "unapproved-version" if identity == "rdkit_version" else "0" * 64
+    with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
+        current.qualification_provenance(frozen.FIXTURES, current_sources=sources)
+
+
+@pytest.mark.parametrize("path", (*SCIENTIFIC_SOURCES, current.OBSERVER, "extra-source.py"))
+def test_repository_identity_keys_are_exact(path: str) -> None:
+    sources = copy.deepcopy(frozen.source_identities())
+    if path == "extra-source.py":
         sources["repository_sources"][path] = "0" * 64
-    elif change == "observer":
-        sources["repository_sources"][current.OBSERVER] = "0" * 64
-    elif change == "library":
-        sources["rdmolops_binary_sha256"] = "0" * 64
     else:
-        sources["repository_sources"]["unapproved-extra.py"] = "0" * 64
+        sources["repository_sources"].pop(path)
+    with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
+        current.qualification_provenance(frozen.FIXTURES, current_sources=sources)
+
+
+@pytest.mark.parametrize(
+    "identity", (*LIBRARY_IDENTITIES, "repository_sources", "extra-library-identity")
+)
+def test_source_identity_top_level_keys_are_exact(identity: str) -> None:
+    sources = copy.deepcopy(frozen.source_identities())
+    if identity == "extra-library-identity":
+        sources[identity] = "0" * 64
+    else:
+        sources.pop(identity)
     with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
         current.qualification_provenance(frozen.FIXTURES, current_sources=sources)
 
@@ -80,3 +156,101 @@ def test_altered_generation_manifest_refuses_even_if_its_fixture_hash_is_updated
 def test_legacy_qualifier_keeps_its_original_source_refusal(tmp_path: Path) -> None:
     with pytest.raises(AssertionError):
         frozen.qualify(frozen.FIXTURES, tmp_path / "legacy-qualification", {"paired-chromium-10"})
+
+
+def install_protocol_only_trials(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exercise receipt failure paths without chemistry or history database work."""
+    from tests.support import ligand_property_performance_qualification as observer
+
+    monkeypatch.setattr(frozen, "verify_original", lambda *args: object())
+    monkeypatch.setattr(
+        observer, "fixture_trial", lambda *args, **kwargs: {"protocol_control": True}
+    )
+    monkeypatch.setattr(frozen, "history_control", lambda *args: {"protocol_control": True})
+
+
+@pytest.mark.parametrize(
+    "drift", ["source", "observer", "library", "fixture", "manifest", "driver"]
+)
+def test_postrun_provenance_drift_refuses_and_preserves_incomplete_receipt(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    drift: str,
+) -> None:
+    copied = tmp_path / "fixtures"
+    shutil.copytree(frozen.FIXTURES, copied)
+    original_sources = copy.deepcopy(frozen.source_identities())
+    install_protocol_only_trials(monkeypatch)
+    identity = "paired-chromium-10"
+    output = tmp_path / "qualification"
+
+    def history(*args: Any) -> dict[str, Any]:
+        if drift in {"source", "observer", "library"}:
+            changed = copy.deepcopy(original_sources)
+            if drift == "source":
+                changed["repository_sources"][SCIENTIFIC_SOURCES[0]] = "0" * 64
+            elif drift == "observer":
+                changed["repository_sources"][current.OBSERVER] = "0" * 64
+            else:
+                changed["rdmolops_binary_sha256"] = "0" * 64
+            monkeypatch.setattr(frozen, "source_identities", lambda: changed)
+        elif drift == "fixture":
+            path = copied / (identity + ".sdf")
+            path.write_bytes(path.read_bytes() + b"changed after trial")
+        elif drift == "manifest":
+            path = copied / "manifest.json"
+            path.write_bytes(path.read_bytes() + b"\n")
+        else:
+            driver = tmp_path / "changed-driver.py"
+            driver.write_bytes(current.HERE.read_bytes() + b"\n")
+            monkeypatch.setattr(current, "HERE", driver)
+        return {"protocol_control": True}
+
+    monkeypatch.setattr(frozen, "history_control", history)
+    with pytest.raises(AssertionError):
+        current.qualify(copied, output, {identity})
+    receipt_path = output / "results.json"
+    receipt = json.loads(receipt_path.read_bytes())
+    assert receipt["complete"] is False
+    assert [case["id"] for case in receipt["cases"]] == [identity]
+    assert receipt["provenance"]["generation_manifest_sha256"] == (
+        "7826731f86f04fe9b22a56fa35a5755885da041979cfc9938c315b1777a01421"
+    )
+    before = receipt_path.read_bytes()
+    with pytest.raises(AssertionError, match="Preserve prior qualification attempts"):
+        current.qualify(copied, output, {identity})
+    assert receipt_path.read_bytes() == before
+
+
+def test_interrupted_trial_preserves_completed_prefix_without_claiming_completion(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from tests.support import ligand_property_performance_qualification as observer
+
+    install_protocol_only_trials(monkeypatch)
+    manifest = json.loads((frozen.FIXTURES / "manifest.json").read_bytes())
+    identities = [row["id"] for row in manifest["fixtures"][:2]]
+    calls = 0
+
+    def trial(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise RuntimeError("Synthetic interrupted trial")
+        return {"protocol_control": True}
+
+    monkeypatch.setattr(observer, "fixture_trial", trial)
+    output = tmp_path / "qualification"
+    with pytest.raises(RuntimeError, match="Synthetic interrupted trial"):
+        current.qualify(frozen.FIXTURES, output, set(identities))
+    receipt_path = output / "results.json"
+    before = receipt_path.read_bytes()
+    receipt = json.loads(before)
+    assert receipt["complete"] is False
+    assert [case["id"] for case in receipt["cases"]] == identities[:1]
+    assert "count" not in receipt
+    assert calls == 2
+    with pytest.raises(AssertionError, match="Preserve prior qualification attempts"):
+        current.qualify(frozen.FIXTURES, output, set(identities))
+    assert receipt_path.read_bytes() == before

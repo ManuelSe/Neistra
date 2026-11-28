@@ -11,8 +11,15 @@ assets, final reply/closure and safe owned branch cleanup are verified.
 The source-qualified44-case component composition,24-case integrated workflow/
 boundary/zoom campaign and their scientific/private joins are accepted. The
 pre-release UI assessment passes. Version0.40.0 is being prepared; it is not
-published. Final all-seven same-candidate review, full candidate and exact-merged
-release gates, protected PR/merge and publication/closeout remain required.
+published. Its first full candidate gate passes eight steps, then Python fails
+103 cases:49 on an older archive-version assertion and54 on the stale observer
+provenance pin. The failed attempt and lossless logs are retained. Both corrections
+now pass focused validation:54 archive cases,225 provenance/release controls,
+Ruff/strict typing and fresh all44 offline scientific/history qualifications.
+Independent scientific theory, scientific implementation, architecture and
+performance correction assessments pass. Final all-seven review, a fresh complete
+candidate gate, exact-merged qualification and protected publication/closeout
+remain required.
 
 #163 has an authorized C0 plan and no application implementation. Its integration
 must use the actual delivered #162 prerequisite. The user's original checkout,
@@ -66,7 +73,16 @@ checks remain separate retained failures; none was relabelled as a passing run.
 - Actual v0.39.0 source1222, its owned49-distribution environment and literal
   published716-case/641-pass/75-exclusion baseline are verified. Configured release
   helpers preserve nine DATA bodies and43 responsibilities. Complete0.40.0
-  candidate/merged gates have not yet run; component passes do not replace them.
+  candidate1 runs nine steps:the first eight pass, then Python records4598 passes/
+  103 failures. Source, predecessor and nine DATA bodies remain unchanged. No
+  browser or later gate step ran. Full passing candidate/merged gates remain open.
+- Corrections preserve all49 historical archive cases and add0.39.0. The actual
+  archive suite passes54 cases. The exact reviewed observer transition preserves
+  the generation manifest,44 original SDFs, all other nine repository inputs,
+  every library identity and pre-work/post-run guards. Actual225 focused controls
+  and44 fresh offline cases pass. All four affected specialist assessments pass
+  for that correction scope; primary readback verifies4036 retained artifact
+  bodies and1444 source/7 guidance identities. This does not replace the full gate.
 
 Exact identities and failed-attempt retention/publication requirements live in
 [the child plan](plans/issue-162-live-property-entry-filters.md). The accepted
@@ -93,13 +109,16 @@ retirement and product-spec supersession belong to #163.
 
 ## Blockers
 
-No external blocker. Continue #162 → #163 under the same active program Goal.
+No external blocker. Candidate1 remains failed. Its two release-integration
+defects have focused passing corrections; the fresh full candidate and merged
+release gates remain unfulfilled. Continue #162 → #163 under the same active Goal.
 
 ## Next action
 
-Finish consistent0.40.0 documentation/version preparation, activate exclusively
-owned real dependency directories and commit the43-command recipe before execution.
-Run the full candidate gate, obtain all-seven final same-candidate assessments and
+Run the fresh committed43-command candidate2 recipe. Preserve candidate1 failure
+and the independently reviewed corrections with their focused evidence. Keep
+frozen generation bytes and every other scientific/library drift guard strict.
+Obtain all-seven assessments on the final candidate and
 complete protected PR/merge, exact merged qualification and verified release/
 closeout. Then implement and qualify #163. Close parent #11 only after all eight
 children and the complete integrated release/closeout are verified.

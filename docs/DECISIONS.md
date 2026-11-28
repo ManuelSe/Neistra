@@ -11427,3 +11427,21 @@ No new combined44 run, general large-source-mixture guarantee, optimum, statisti
 speedup or strict-host certification is inferred. Keep portable misses, full row
 DOM and unknown peak/complete-history limits explicit. Final all-seven review and
 the two complete release gates remain required.
+
+D-215 exact offline qualification observer evolution, 2026-11-28: the first
+0.40.0 full Python gate correctly refuses the older current-observer pin. Preserve
+the immutable generation manifest and all44 original SDF bodies. The original
+generation observer `dac492eb…` and D-194 atomic publisher `f5d41610…` remain
+historical identities; admit only the independently reviewed current observer
+`3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e`.
+Record that second transition explicitly as opt-in cache observation and controlled
+staging. All other nine declared scientific/generator/service sources and every
+library identity retain exact equality. Independent theory review confirms
+fixture_manifest, fixture_trial and fixture_preflight unchanged; the offline
+driver does not invoke the controlled worker. No scientific method, original
+fixture or comparison changes. Keep pre-work/post-run provenance validation,
+legacy refusal, corruption and added/missing identity controls. Actual all44
+offline requalification and225 focused controls now pass, with independent theory,
+scientific implementation, architecture and performance correction assessments.
+A fresh complete gate remains required. Candidate1 remains failed; the correction
+scope does not establish full feature or release readiness.

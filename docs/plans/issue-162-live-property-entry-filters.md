@@ -3016,3 +3016,88 @@ environment directories, preserving frozen alias targets. Commit the configured
 all-seven same-final-candidate review, protected PR/merge, exact merged gate,
 annotated tag/release/assets/reply/closure/cleanup before declaring #162 delivered.
 Then integrate #163; parent #11 remains open through its complete endpoint.
+
+### First complete release-gate attempt: two integration refusals
+
+Release preparation is committed locally as `b33b928f`. Fresh actual-source frozen
+installs create exclusively owned real dependency directories:49 Python packages,
+Node22.19.0 and Playwright1.55.0, no shared regular-file hardlinks and no JavaScript
+symlinks outside the owned checkout. Only this worktree's old alias entries were
+unlinked; their frozen targets remain unchanged. The archive-version/schema/
+dependency guard and diff check pass. The43-command candidate1 recipe is committed
+before execution, SHA256
+`35730492e23ec0319be7d27629d1916b79d9d05b58968fc6bfb365fe4a3de220`.
+
+Actual SDK65632 exits1 and is never repolled. Eight steps pass:both frozen installs,
+migration/downgrade/remigration, Ruff, mypy280 and reader-tool typing10. Python
+records4701 cases:4598 pass and103 fail, with475 warnings. The step lasts996.978s;
+the test report records990.80s. All49 historical archive cases stop at a stale
+APPLICATION_VERSION0.39.0 assertion against the0.40.0 candidate. The other54 cases
+stop at the stale qualification-observer pin before44 offline fixtures and their
+provenance/release-tool controls reach their intended boundaries. No browser or
+later release-gate step ran. Source1323, predecessor1222 and nine DATA bodies remain
+unchanged at failure; this is an incomplete failed whole gate.
+
+The observer is the sole changed body among the generation manifest's ten declared
+repository inputs. D-215 admits only its exact reviewed current identity, recording
+both historical transitions without rewriting the original generation manifest or
+any original SDF. Scientific fixture functions and all other source/library pins
+remain unchanged. Actual theory design PASS is separate from the still-required
+corrected implementation review, negative controls and actual44 requalification.
+The archive correction retains all49 old cases and adds the actual0.39.0 predecessor.
+Neither correction changes application behavior, storage schema or chemistry.
+
+The failed gate's literal recipe, manifest, nine lossless logs, actual tool returns
+and dedicated owned run files are preserved in a24-member archive before correction.
+Its Python gzip decompresses to SHA256
+`c825b33a948fcb69900d11c7cfd55355c3ff2bf55f8e9d98dbbb8617d4c2091b`;
+the compressed body is
+`eee1db84f992238341968bd553228bc62c66b2909ccaa271ab0f517bd67f5ab8`.
+Both recorded Python/launcher PIDs are absent and all six IPv4/IPv6 gate-port probes
+refuse. Retention receipt SHA256
+`d8158fe4c7df7b116956e248464e19bcf5abe59ef009e33495aa89e55d111d81`;
+363308B archive SHA256
+`609ced7e128a312aae41797427d93b8e189e4ca368e6e742bd2576d92e5405f7`.
+Keep this failure and archive distinct from a future fresh candidate2 run.
+
+Full-feature first-pass scientific theory, scientific implementation, UX and
+reference assessments pass within their stated scopes. Architecture and performance
+return CHANGES_REQUIRED for these two gate-integration defects, with otherwise
+favorable runtime assessments. None is final all-seven readiness. Reassess the
+correction and the final candidate after a fresh complete source-bound gate.
+
+### Release-check corrections independently assessed
+
+Both candidate1 causes have focused passing corrections. Archive expectations
+advance to0.40.0, retain all49 historical cases and add the actual0.39.0 predecessor;
+the actual54-case integration suite passes. The offline qualifier admits only
+current observer `3dee9a5e…`, preserving generation and previous observer identities
+as historical transitions. No original fixture, manifest, scientific algorithm,
+library identity, pre-work/post-run guard, production boundary or tolerance changes.
+Actual Ruff2, strict mypy2,225 focused provenance/release controls and fresh all44
+scientific/history cases, including the O–O fixture, pass on stable source bodies.
+
+A different scientific implementation reviewer, scientific theory, architecture
+and performance each inspect the complete intervening correction and actual
+evidence and return PASS for that scope. Both original release-integration findings
+are resolved. These are specialist agent assessments; final all-seven assessments
+must still cover the same final candidate after the complete gate. Primary
+readback checks4036 artifact bodies,1444 current source bodies, seven guidance
+bodies, exact code-capsule members and all44 source/original/graph/Undo identities.
+No closed program store was reopened. The real offline history fixtures were
+created afresh by the actual qualification; protocol-only unit controls stay
+separate from scientific execution.
+
+The compact correction capsule and checkpoint retain actual handoff/results,
+source boundaries, logs and attributed assessments. The separately retained
+4038-member full author archive includes all4036 manifest members plus its
+manifest and handoff;234946301B, SHA256
+`4e414dfa7fad92ca9494fb2035c15c3e9ae4e025bc3419ca7f3a8f107b98ca74`.
+Publish that additional evidence with the release; the compact capsule does not
+claim to contain its full disposable artifact/history bodies. Candidate1 remains
+failed103/4598 and its24-member failure capsule and nine logs remain immutable.
+
+Fresh candidate2 uses all43 canonical responsibilities, actual0.39.0 source and
+a new owned run root. Recipe SHA256
+`6cf9e21701b106e14a9eaa2463baf662c26a08154c10219a195b64c60544a1b2`;
+commit it before running. No candidate2 or merged-gate pass is yet claimed.
