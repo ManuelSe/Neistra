@@ -38,18 +38,25 @@ export async function metadata(info: TestInfo): Promise<BaselineMetadata> {
   const workspace = await readFile("apps/web/src/store/workspace.ts", "utf8");
   const browser = await readFile("apps/web/src/components/ProjectBrowser.tsx", "utf8");
   const app = await readFile("apps/web/src/App.tsx", "utf8");
+  let filterBridgeSha256: string | null = null;
   if (value.implementation === "legacy161") {
     for (const contract of ["browserFilters", "browserFilterVisit", "patchBrowserFilters"]) {
       expect(workspace).toContain(contract); expect(browser).toContain(contract);
     }
     expect(browser).not.toContain('<EntryFilterControls');
   } else {
-    expect(app).toContain("useEntryFilterSession");
+    const bridge = await readFile("apps/web/src/entryFilters/useEntryFilters.ts", "utf8");
+    expect(app.match(/const browserFilters = useEntryFilters\(/g)).toHaveLength(1);
+    expect(app.match(/filters=\{browserFilters\}/g)).toHaveLength(2);
+    expect(bridge).toContain("useEntryFilterSession");
+    expect(bridge).toContain("useProjectPropertyMatrix");
+    for (const contract of ["browserFilters", "browserFilterVisit", "patchBrowserFilters"]) expect(workspace).not.toContain(contract);
+    filterBridgeSha256 = digest(bridge);
     expect(app.includes("EntryFilterControls") || browser.includes("EntryFilterControls")).toBe(true);
   }
   await writeFile(info.outputPath("released161-prerequisite-receipt.json"), receipt);
   await writeFile(info.outputPath("baseline-metadata.json"), JSON.stringify({ ...value, version: version.version,
-    sourceSha256: { workspace: digest(workspace), browser: digest(browser), app: digest(app) },
+    sourceSha256: { workspace: digest(workspace), browser: digest(browser), app: digest(app), filterBridge: filterBridgeSha256 },
     limitation: "Actual tag/release verification remains the outer coordinator's responsibility; these local checks do not independently establish publication." }, null, 2));
   return value;
 }
