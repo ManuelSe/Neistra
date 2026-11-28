@@ -10,9 +10,11 @@ and safe branch cleanup are verified. The user's checkout remains preserved.
 #162 is active in owned worktrees. The integrated filter owner and rendering
 correction have passing local checks and desktop/mobile browser comparisons.
 All eight resource private joins now pass on additional analysis copies;
-independent semantic result readback passes. New integrated workflow tests
-and their bounded coordinator extension pass focused static/pure checks but have
-not run natively. #163 has an authorized plan and no application implementation.
+independent semantic result readback passes. The first integrated native attempt passes four cases before a test-ordering
+failure. Its complete failed evidence is independently preserved. The strengthened
+two-response oracle includes explicit ordinary READY source preconditions; the new
+actual-App atom-boundary cases and oracle have focused typing/lint qualification.
+Fresh native execution is pending. #163 has an authorized plan and no application implementation.
 See the [parent ledger](plans/issue-11-ligand-information.md) and
 [filter contract](plans/issue-162-live-property-entry-filters.md).
 
@@ -56,8 +58,12 @@ Default row memoization preserves every callback/authority prop and full row ord
   Independent custody verifies exact raw stores, source capsules and closure.
 - New workflow infrastructure:107 pure coordinator controls, affected helper mypy,
   Ruff, strict24 native/test/config TypeScript inputs plus Vite declarations and
-  scoped typed lint pass. The20 functional/two actual browser-zoom instances are
-  authored and applied locally, not executed.
+  scoped typed lint pass. The first22-instance attempt has four PASS, one FAIL and
+  seventeen unrun; its whole status remains failed. All22 prospective captures,
+  exact terminal arguments and15 raw pairs are preserved. A14,455,981-byte forensic
+  archive/index/checksum passes independent complete custody review. The corrected
+  temporal oracle and two additional atom-boundary cases pass strict26-input native
+  TypeScript and scoped typed lint; native execution remains pending.
 - Existing cache/backend and lifecycle/proof evidence remains source-qualified in
   the child plan; no full release gate is inferred from focused checks.
 
@@ -83,7 +89,7 @@ No external blocker. Continue #162 → #163 under the same active program Goal.
 
 ## Next action
 
-Complete bounded coordinator review, then run the integrated native workflows. Qualify actual atom-boundary progress
-and fairness before final #162 review/release. Implement and qualify #163 afterward;
+Obtain bounded implementation readbacks, then run the corrected integrated
+workflows and real-App atom-boundary cases. Qualify fairness before final #162 review/release. Implement and qualify #163 afterward;
 close parent #11 only after integrated acceptance and verified release/closeout.
 The original scientific qualification checkout remains unchanged for evidence reconciliation.

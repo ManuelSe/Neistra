@@ -1,8 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Request, type Response } from "@playwright/test";
 import type { StructureProjection } from "../../apps/web/src/api/types";
 import type { ProfileRegistry } from "../../apps/web/src/ligandProfiles/types";
-import type { PropertyAggregate, PropertyDemand, PropertyRequest } from "../../apps/web/src/ligandProperties/types";
+import type { DescriptorReport, PropertyAggregate, PropertyDemand, PropertyRequest, PropertySource } from "../../apps/web/src/ligandProperties/types";
 import { attach, browser, canonicalState, carbonRange, carbonValue, closeCompactPanel, counts, deferred,
   filters, fixture, inspect, openFilters, originalProof, project, qualifiedCarbon,
   range, reachable, selectAtom, settled, source, traffic, visibleIds } from "./support/entry-filters";
@@ -184,35 +184,83 @@ for (const theme of ["light", "dark"] as const) {
 
   test(`retires a held former-source READY response through a real edit and exact Undo/Redo (${theme})`, async ({ page, request }, info) => {
     test.setTimeout(180_000);
-    const f = await fixture(page, request, theme, "Filter edit source epoch"), originalSource = source(f.ethanol);
-    const gate = deferred<void>(), captured = deferred<void>(), finished = deferred<void>();
-    const delivery: { heldBody: PropertyAggregate | null; fulfillment: "delivered" | "aborted" | null; abortReason: string | null }
-      = { heldBody: null, fulfillment: null, abortReason: null };
+    const f = await fixture(page, request, theme, "Filter edit source epoch"), originalSource = source(f.ethanol), secondarySource = source(f.secondary);
+    // Qualify both ordinary source bindings before filter dependencies exist.
+    // Otherwise a forwarded partial reply can legitimately publish B before this hold.
+    await inspect(page, f.ethanol.id); await expect(carbonValue(page)).toHaveText("2", { timeout: 30_000 });
+    const originalCarbonProof = await qualifiedCarbon(request, f.project, f.ethanol); expect(originalCarbonProof.expected).toBe(2);
+    await inspect(page, f.secondary.id); await expect(carbonValue(page)).toHaveText("3", { timeout: 30_000 });
+    const secondaryProof = await qualifiedCarbon(request, f.project, f.secondary); expect(secondaryProof.expected).toBe(3);
+    await inspect(page, f.ethanol.id); await expect(carbonValue(page)).toHaveText("2", { timeout: 30_000 });
+    const oldGate = deferred<void>(), oldCaptured = deferred<void>(), oldFinished = deferred<void>();
+    const freshGate = deferred<void>(), freshRequested = deferred<void>(), freshCaptured = deferred<void>(), freshFinished = deferred<void>();
+    const delivery: {
+      oldRequest: PropertyRequest | null; oldBody: PropertyAggregate | null; oldNetworkRequest: Request | null;
+      oldNativeResponse: Response | null; oldDelivered: boolean;
+      freshAuthority: PropertySource | null; freshInputHash: string | null; freshMethod: DescriptorReport | null;
+      freshRequest: PropertyRequest | null; freshBody: PropertyAggregate | null; freshNetworkRequest: Request | null;
+      freshNativeResponse: Response | null; freshDelivered: boolean;
+    } = { oldRequest: null, oldBody: null, oldNetworkRequest: null, oldNativeResponse: null, oldDelivered: false,
+      freshAuthority: null, freshInputHash: null, freshMethod: null, freshRequest: null, freshBody: null,
+      freshNetworkRequest: null, freshNativeResponse: null, freshDelivered: false };
+    const observeResponse = (response: Response) => {
+      if (response.request() === delivery.oldNetworkRequest) delivery.oldNativeResponse = response;
+      if (response.request() === delivery.freshNetworkRequest) delivery.freshNativeResponse = response;
+    };
+    page.on("response", observeResponse);
     await page.route(url => url.pathname === `/api/v1/projects/${f.project.id}/ligand-properties/read`, async route => {
       const outgoing = route.request(), body = outgoing.postDataJSON() as PropertyRequest;
-      if (delivery.heldBody || body.descriptor_ids.length !== 1 || body.descriptor_ids[0] !== "carbon_count"
-        || !body.entries.some(row => row.entry_id === f.ethanol.id && row.source_artifact_id === originalSource.source_artifact_id)) {
+      if (outgoing.method() !== "POST" || body.descriptor_ids.length !== 1 || body.descriptor_ids[0] !== "carbon_count") {
         await route.continue(); return;
       }
-      const response = await route.fetch(), current = response.ok() ? await response.json() as PropertyAggregate : null;
-      if (!current?.entries.some(row => row.source.entry_id === f.ethanol.id && row.status === "ready" && row.report)) {
-        await route.fulfill({ response }); return;
-      }
-      delivery.heldBody = current; captured.resolve();
-      try {
-        await gate.promise;
-        try { await route.fulfill({ response }); delivery.fulfillment = "delivered"; }
-        catch (error) {
-          const failure = outgoing.failure()?.errorText;
-          if (!failure || !/abort|cancel|ERR_FAILED/i.test(failure)) throw error;
-          delivery.fulfillment = "aborted"; delivery.abortReason = failure;
+      if (!delivery.oldBody && body.entries.some(row => row.entry_id === f.ethanol.id && row.source_artifact_id === originalSource.source_artifact_id)) {
+        const response = await route.fetch(), current = response.ok() ? await response.json() as PropertyAggregate : null;
+        const oldA = current?.entries.find(row => row.source.entry_id === f.ethanol.id);
+        const oldB = current?.entries.find(row => row.source.entry_id === f.secondary.id);
+        if (!current || oldA?.status !== "ready" || !oldA.report || oldB?.status !== "ready" || !oldB.report) {
+          await route.fulfill({ response }); return;
         }
-      } finally { finished.resolve(); }
+        expect(body.entries).toHaveLength(2); expect(body.entries).toEqual(expect.arrayContaining([originalSource, secondarySource]));
+        expect(current.project_id).toBe(f.project.id); expect(current.entries).toHaveLength(2);
+        expect(oldA.source).toEqual(originalSource); expect(oldB.source).toEqual(secondarySource);
+        expect(oldA.report.model_status).toBe("qualified"); expect(oldB.report.model_status).toBe("qualified");
+        expect(oldA.report.values.find(value => value.descriptor_id === "carbon_count")).toMatchObject({ status: "ready", value: 2, reason: null });
+        expect(oldB.report.values.find(value => value.descriptor_id === "carbon_count")).toMatchObject({ status: "ready", value: 3, reason: null });
+        delivery.oldRequest = body; delivery.oldBody = current; delivery.oldNetworkRequest = outgoing; oldCaptured.resolve();
+        try {
+          await oldGate.promise;
+          // Independently current B keeps this mixed READ alive; actual delivery is required.
+          await route.fulfill({ response }); delivery.oldDelivered = true;
+        } finally { oldFinished.resolve(); }
+        return;
+      }
+      const fresh = delivery.freshAuthority;
+      if (fresh && !delivery.freshBody && body.entries.some(row => row.entry_id === fresh.entry_id && row.source_artifact_id === fresh.source_artifact_id)) {
+        expect(body.entries).toEqual([fresh]);
+        delivery.freshRequest = body; delivery.freshNetworkRequest = outgoing; freshRequested.resolve();
+        const response = await route.fetch(); expect(response.ok()).toBe(true);
+        const current = await response.json() as PropertyAggregate;
+        expect(current.project_id).toBe(f.project.id); expect(current.entries).toHaveLength(1);
+        const row = current.entries[0]; expect(row.source).toEqual(fresh); expect(row.status).toBe("ready"); expect(row.report).not.toBeNull();
+        const report = row.report!; expect(report.model_status).toBe("qualified"); expect(report.model_reason).toBeNull();
+        expect(report.input_hash).toBe(delivery.freshInputHash); expect(report.coverage).toContain("carbon_count");
+        for (const key of ["implementation_version", "policy_version", "library_version"] as const) expect(report[key]).toBe(delivery.freshMethod![key]);
+        expect(report.values.find(value => value.descriptor_id === "carbon_count")).toMatchObject({ status: "ready", value: 1, reason: null });
+        delivery.freshBody = current; freshCaptured.resolve();
+        try { await freshGate.promise; await route.fulfill({ response }); delivery.freshDelivered = true; }
+        finally { freshFinished.resolve(); }
+        return;
+      }
+      await route.continue();
     });
     try {
-      await carbonRange(page); await captured.promise;
-      const retained = delivery.heldBody!; expect(retained.project_id).toBe(f.project.id);
-      expect(retained.entries.find(row => row.source.entry_id === f.ethanol.id)?.source).toEqual(originalSource);
+      await carbonRange(page); await oldCaptured.promise;
+      const retained = delivery.oldBody!;
+      for (const proof of [originalCarbonProof, secondaryProof]) {
+        const old = retained.entries.find(row => row.source.entry_id === proof.source.entry_id)!;
+        expect(old.source).toEqual(proof.source); expect(old.report!.input_hash).toBe(proof.report.input_hash);
+        for (const key of ["implementation_version", "policy_version", "library_version"] as const) expect(old.report![key]).toBe(proof.report[key]);
+      }
       await inspect(page, f.ethanol.id); await expect(carbonValue(page)).toHaveText("2", { timeout: 30_000 });
       await selectAtom(page, f.ethanol);
       const selection = (await canonicalState(page)).selection;
@@ -224,12 +272,36 @@ for (const theme of ["light", "dark"] as const) {
       await expect.poll(async () => (await (await request.get(`/api/v1/projects/${f.project.id}/entries/${f.ethanol.id}/structure`)).json() as StructureProjection)
         .structure.atoms.find(atom => atom.id === 1)!.element).toBe("N");
       await page.getByRole("button", { name: "Close molecular editor", exact: true }).click();
-      await openFilters(page); await settled(page); await counts(page, [0, 2, 0, 0]);
       const changed = await project(request, f.project.id), changedEntry = changed.entries.find(row => row.id === f.ethanol.id)!;
+      await inspect(page, f.ethanol.id); await expect(carbonValue(page)).toHaveText("1", { timeout: 30_000 });
       const changedProof = await qualifiedCarbon(request, changed, changedEntry); expect(changedProof.expected).toBe(1);
-      gate.resolve(); await finished.promise;
-      expect(["delivered", "aborted"]).toContain(delivery.fulfillment);
-      await counts(page, [0, 2, 0, 0]); expect(await visibleIds(page)).toEqual([]);
+      expect(changedProof.source).not.toEqual(originalSource); expect(changedProof.report.input_hash).not.toBe(originalCarbonProof.report.input_hash);
+      delivery.freshAuthority = source(changedEntry); delivery.freshInputHash = changedProof.report.input_hash; delivery.freshMethod = changedProof.report;
+      await openFilters(page);
+      // A's former cells are retired; B is still awaiting its independently valid mixed response.
+      await counts(page, [0, 0, 2, 0]); expect(await visibleIds(page)).toEqual([]);
+      expect(delivery.oldDelivered).toBe(false); expect(delivery.freshRequest).toBeNull();
+      expect((await canonicalState(page)).selection).toEqual(selection);
+      expect((await canonicalState(page)).inspectedEntryId).toBe(f.ethanol.id);
+      oldGate.resolve(); await oldFinished.promise;
+      expect(delivery.oldDelivered).toBe(true);
+      await expect.poll(() => delivery.oldNativeResponse !== null).toBe(true);
+      const oldHTTP = delivery.oldNativeResponse!; expect(oldHTTP.ok()).toBe(true); expect(await oldHTTP.finished()).toBeNull();
+      expect(await oldHTTP.json()).toEqual(retained);
+      await freshRequested.promise; await freshCaptured.promise;
+      // Old B3 is accepted. A must remain pending until its separately qualified new-source READ is delivered.
+      await counts(page, [0, 1, 1, 0]); expect(await visibleIds(page)).toEqual([]);
+      expect(delivery.freshDelivered).toBe(false);
+      expect((await canonicalState(page)).selection).toEqual(selection);
+      expect((await canonicalState(page)).inspectedEntryId).toBe(f.ethanol.id);
+      freshGate.resolve(); await freshFinished.promise;
+      expect(delivery.freshDelivered).toBe(true);
+      await expect.poll(() => delivery.freshNativeResponse !== null).toBe(true);
+      const freshHTTP = delivery.freshNativeResponse!; expect(freshHTTP.ok()).toBe(true); expect(await freshHTTP.finished()).toBeNull();
+      expect(await freshHTTP.json()).toEqual(delivery.freshBody);
+      await settled(page); await counts(page, [0, 2, 0, 0]); expect(await visibleIds(page)).toEqual([]);
+      const currentProof = await qualifiedCarbon(request, changed, changedEntry); expect(currentProof.expected).toBe(1);
+      expect(currentProof.source).toEqual(changedProof.source); expect(currentProof.report.input_hash).toBe(changedProof.report.input_hash);
       expect((await canonicalState(page)).selection).toEqual(selection);
       expect((await canonicalState(page)).inspectedEntryId).toBe(f.ethanol.id);
       await closeCompactPanel(page); await page.getByRole("button", { name: /^Undo:/ }).click();
@@ -243,8 +315,11 @@ for (const theme of ["light", "dark"] as const) {
       expect(redoEntry.current_artifact_id).toBe(changedEntry.current_artifact_id);
       expect((await qualifiedCarbon(request, redone, redoEntry)).expected).toBe(1);
       expect((await canonicalState(page)).selection).toEqual(selection); await originalProof(request, f.project.id, f.originals);
-      await attach(info, "filter-edit-stale-READY-originals", { originalSource, delivery, changed, changedProof, undone, redone });
-    } finally { gate.resolve(); }
+      await attach(info, "filter-edit-stale-READY-originals", { originalSource, originalCarbonProof, secondaryProof,
+        predecessor: { request: delivery.oldRequest, body: retained, delivered: delivery.oldDelivered, status: oldHTTP.status() },
+        current: { authority: delivery.freshAuthority, request: delivery.freshRequest, body: delivery.freshBody, delivered: delivery.freshDelivered, status: freshHTTP.status() },
+        changed, changedProof, currentProof, undone, redone });
+    } finally { oldGate.resolve(); freshGate.resolve(); page.off("response", observeResponse); }
   });
 
   test(`keeps range controls reachable with keyboard, coarse touch and a short320CSS pane (${theme})`, async ({ page, request }, info) => {

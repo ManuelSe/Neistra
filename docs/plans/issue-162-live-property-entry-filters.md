@@ -2071,3 +2071,62 @@ test identity. Strict native typing passes after that routing correction. Actual
 `--list` calls for both configurations discover exactly20 functional identities
 (ten per runner) and two desktop zoom identities, with no execution or created store.
 This is discovery evidence only; all22 workflow executions remain pending.
+
+
+### Native temporal-oracle correction and atom-boundary implementation — 2026-11-28
+
+The first22-case integrated attempt at6c0ba31c exits2 after four actual desktop
+passes (both themes for preset/domain behavior and320CSS keyboard/reachability/axe),
+one held-response/edit failure and seventeen unrun. All22 prospective attachments
+are genuine; exact terminal arguments match. The complete attempt remains failed.
+Independent custody verifies15 original/raw pairs/30 inodes,1408 sources/seven
+guidance hashes and all ten historical child sessions absent. Complete305-file
+original retention and all eight original/builder/execution/packet roots are closed.
+
+The preserved forensic assets for future release publication are:
+- `issue162-integrated-native-failure1-01.zip`:14,455,981B,
+  SHA2566a1f0a1b91f043a44030810dc8aaa48df596fa8e613a676141baf0e17878f312;
+- its exact109-byte literal `.sha256` sidecar;
+- local182,132-byte index, SHA2563c5269502c258e160c56584c6aead0b0af72fb2bc9a318aa39f38b412b066c73,
+  to publish byte-for-byte as `issue162-integrated-native-failure1-retention-index.json`.
+These assets are retained locally, not yet published.
+
+Independent diagnosis identifies a test-ordering defect. A held mixed READ contains
+former-source A and independently current B. The existing controller and regression
+contract deliberately retain that READ for B; matrix source replacement already
+revokes A's epoch. Waiting for global idle before delivering that predecessor makes
+the test block its own progress. Actual cleanup releases it, then the automatic
+fresh-A request returns current carbon1 and the captured UI reaches idle. No product
+cancellation, timeout, scientific method or source-currentness policy is changed.
+
+The corrected oracle first establishes both original READY bindings through ordinary
+sidebar visits and exact source/method-qualified public proofs, before any filter
+dependency or response route. This prevents an uneven warm-cache partial reply from
+publishing B before the hold; no global cold-state assumption is made. It then holds
+two genuine backend responses. Before predecessor release, source-qualified
+sidebar/current backend proof establishes A1 while filter
+membership remains pending/nonmatching. Deliver the mixed response and hold the
+fresh-A filter READ: B3 becomes excluded while A remains pending, proving former A2
+cannot revive membership. Only then deliver the exact fresh response and require
+idle, current A1, canonical selection/inspection, originals and exact Undo/Redo.
+Both barriers release during failure cleanup. Existing deadlines and scientific
+source/method qualification remain; the checks are stronger, not a new abort policy.
+
+Two new native sources exercise the real App admission path. Deterministic V3000
+source generation occurs only within a selected case; large molecules remain hidden
+from viewer loading. Actual graph/membership/original/current bytes and verification
+budgets are checked independently. Three distinct small sources have three atoms
+but carbon2/3/2, so inclusive carbon2–3 matches all three. The8193/16384 sources must
+finish with unavailable/null model outcomes under the existing1024-atom kernel
+limit, and exact8199/16384/3-atom waves must advance through one retired bulk owner.
+Initial inspection order follows the actual null state contract. Four cloned genuine
+traffic challenges reject missing/truncated demand, absent prior READ and forged
+large numeric authority; these negative controls await actual native evidence.
+
+Strict26-input native TypeScript plus Vite declarations and scoped typed lint pass
+on all three new/corrected test bodies. Initial readonly-clone typing and unsafe
+selection access failures are retained; corrections preserve deep clone isolation
+and assert the actual runtime empty-selection/null-order contract. No native,
+chemistry import or boundary behavior is claimed by these static checks. Bounded
+implementation readbacks, fresh native execution/custody, four fairness instances,
+full44 composition/final all-seven and candidate/merged release gates remain.
