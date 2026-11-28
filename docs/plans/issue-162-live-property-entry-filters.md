@@ -1908,3 +1908,66 @@ run four released039 legacy App baselines before any wiring. The prepared projec
 helper/test draft remains unapplied. App, measured production admission, comparable
 browser baselines/fairness, final all-seven and full candidate/merged release gates,
 release/closeout and child163/final parent acceptance remain required.
+
+
+### Remaining resource8, private proof3 and legacy-baseline setup — 2026-11-28
+
+Local qualification checkpoint b970d02d preserves1,396 selected sources and the
+unchanged production behavior. Actual remaining-resource coordinator66130 exits0:
+all eight exact selected instances pass without retries/skips/flakes, with source and
+seven guidance bodies unchanged. Independent architecture custody passes12,720files,
+1,214,498,795bytes,1,205directories, all24 database/WAL/SHM original-copy pairs
+(37,824,248bytes per side/48 distinct inodes), all eight prospective attachments,
+lossless logs, complete source capsule and fresh kernel/port closure. This is the
+remaining eight-instance component, not full44/App/scientific completion.
+
+Before any later source change, the existing validated, unchanged proof3 consumer
+runs serially for desktop and mobile on additional fresh analysis copies outside the
+checkout. Actual56471 and33757 both terminate0 and their committed joins pass:
+three actual private producers/captures/jobs, three recomputed raw-source fingerprints
+and one final2,001-byte sealed three-association envelope per case. Original and
+audited retained stores receive no SQL; their custody is rechecked. Full source1396/
+guidance7 checks pass before and after both consumers. Independent semantic readback
+of these results remains scheduled; no intermediate envelope growth or saturation is
+inferred. Results/authorities are retained under
+`.issue-11-evidence/issue162-proof3-resource4-private-preparation1` and the separately
+owned `/datadisk/dev/neistra-issue162-proof3-analysis` output. Other pressure/foreign/
+byte committed joins and the selected-pass consumer remain OPEN.
+
+The first actual released039 legacy App-baseline attempt80887 exits2 before `openApp`:
+its fixture tries to create a group with no entries, rejected by the existing
+minimum-one-entry API. One case fails, three do not run and zero baselines qualify.
+The first prospective capture also refuses because this early attempt already ended;
+zero genuine attachments are preserved as such, without retrospective reconstruction.
+Next launch, actual-start persistence and all prospective captures are orchestrated in
+one awaited tool sequence before returning to a model boundary.
+
+Full failed originals and all capture failure records receive independent custody and
+archive readback. Supplemental future release assets are:
+
+- issue162-native-browser-baseline-failure1-01.zip:6,862,116bytes,
+  SHA256a21f943121ca9d0d637b5c16307355fcaaa32036ef704159b3be3b8696b2e6e6;
+- its115-byte literal checksum, SHA256e4475f1d73373d2a64014f6603edbf56aa28517623b4b60bddd6980cf03dd46f;
+- the196,945-byte index, SHA25636bb0971d06873fb24d09f19d3c3a7947756a46d33f103e4f0899ea40427a5f7,
+  published byte-for-byte as `issue162-native-browser-baseline-failure1-retention-index.json`.
+
+No public availability is claimed. The packet preserves264 originals/11,393,804bytes,
+five original roots,267 exact payloads, all recursive manifests/CRCs, declared empty
+directories and three raw database-sidecar pairs/six inodes. Independent readback
+passes all eight original/builder/execution/retention roots before correction.
+
+Correct only the common Node fixture through existing supported APIs: take one real
+Ungrouped entry, create the fifth group with that sentinel, identify the new group by
+ID difference, then restore the sentinel to Ungrouped with the returned revision.
+Assert the fifth group remains empty, four original group memberships and the entire
+Ungrouped partition remain exact, and every original100/1000 entry remains present.
+Keep final isolation and canonical capture after setup, retaining actual DTOs/history/
+timestamps. No extra molecule, API/schema relaxation or production change is needed;
+both legacy and new-control modes use this same setup before their measurement clocks.
+
+Fresh strict20 native TypeScript inputs pass. All588 other selected frontend inputs,
+including App, controls and their tests/build configuration, remain exact, so their
+43-control/types/lint/build evidence is reused with an explicit body comparison.
+The new fixture still needs four actual fresh legacy App instances; App integration,
+measured admission, comparable mode/fairness, all44/final all-seven/full release gates
+and the program endpoint remain OPEN. The UI and refresh drafts remain unapplied.

@@ -88,10 +88,32 @@ export async function groupedAndIsolated(request: APIRequestContext, initial: Pr
       expected_revision: project.revision, name: `Baseline group ${index + 1}`, entry_ids: partitions[index] } });
     expect(response.ok(), await response.text()).toBe(true); project = await response.json() as Project;
   }
-  const empty = await request.post(`/api/v1/projects/${project.id}/groups`, { data: {
-    expected_revision: project.revision, name: "Baseline empty group", entry_ids: [] } });
-  expect(empty.ok(), await empty.text()).toBe(true); project = await empty.json() as Project;
+  expect(project.groups).toHaveLength(4);
+  const originalGroupIds = new Set(project.groups.map(group => group.id));
+  const partitionGroups = partitions.slice(0, 4).map((_, index) => {
+    const matches = project.groups.filter(group => group.name === `Baseline group ${index + 1}`);
+    expect(matches).toHaveLength(1); return matches[0].id;
+  });
+  const sentinel = partitions[4][0];
+  expect(sentinel).toBeTruthy();
+  expect(project.entries.find(entry => entry.id === sentinel)?.group_id).toBeNull();
+  const created = await request.post(`/api/v1/projects/${project.id}/groups`, { data: {
+    expected_revision: project.revision, name: "Baseline empty group", entry_ids: [sentinel] } });
+  expect(created.ok(), await created.text()).toBe(true); project = await created.json() as Project;
+  const added = project.groups.filter(group => !originalGroupIds.has(group.id));
+  expect(added).toHaveLength(1);
+  expect(project.entries.filter(entry => entry.group_id === added[0].id).map(entry => entry.id)).toEqual([sentinel]);
+  const emptied = await request.post(`/api/v1/projects/${project.id}/group-membership`, { data: {
+    expected_revision: project.revision, entry_ids: [sentinel], group_id: null } });
+  expect(emptied.ok(), await emptied.text()).toBe(true); project = await emptied.json() as Project;
   expect(project.groups).toHaveLength(5);
+  expect(project.groups.some(group => group.id === added[0].id)).toBe(true);
+  expect(project.entries.filter(entry => entry.group_id === added[0].id)).toEqual([]);
+  for (let index = 0; index < 4; index++) {
+    expect(project.entries.filter(entry => entry.group_id === partitionGroups[index]).map(entry => entry.id).sort())
+      .toEqual([...partitions[index]].sort());
+  }
+  expect(project.entries.map(entry => entry.id).sort()).toEqual(initial.entries.map(entry => entry.id).sort());
   expect(project.entries.filter(entry => entry.group_id === null).map(entry => entry.id).sort()).toEqual([...partitions[4]].sort());
   const visibleId = initial.entries[0].id;
   const isolate = await request.post(`/api/v1/projects/${project.id}/entries/${visibleId}/isolate`, { data: { expected_revision: project.revision } });

@@ -30,6 +30,18 @@ acquisitions; seven cases do not run. Whole resource3 remains FAILED. Complete75
 original custody and its77.7MB forensic archive/index/checksum pass independent readback.
 The earlier capacity deadline failure and all original evidence remain retained.
 
+Remaining resource4 completes all eight exact native instances with actual outer0,
+independent provenance/raw custody and unchanged source/guidance. Both existing proof3
+private consumers also exit0 on additional analysis copies: three actual producers,
+three fingerprints and one2,001-byte sealed three-proof envelope each. Independent
+semantic readback and other committed joins remain; this is not full44/App qualification.
+
+The first legacy App-baseline attempt fails fixture setup before opening App: an empty
+group-create request violates the existing API. Complete failure archive/custody passes.
+The common fixture now creates with one existing Ungrouped sentinel and restores it;
+exact memberships/cohort and actual DTO history are preserved. No baseline is qualified
+yet. Fresh strict20 native TS inputs pass; unaffected App checks are reused.
+
 A qualification-only correction separates episode bounds and requires exact reference
 retirement plus a new Node fence after actual idle inspection/body drain. It preserves
 all molecular/physical-byte/healthy-source/subdivision/terminal predicates and every
@@ -53,8 +65,8 @@ are not compared. Historical failed evidence receives no invented fence or passi
 
 ## Known limitations
 
-Fresh corrected byte/mobile/proof resource cases, explicit selected-pass private
-consumer qualification and committed-copy joins remain. No whole44-instance, integrated
+Independent semantic/private readbacks of resource4 and explicit selected-pass
+consumer qualification/remaining committed-copy joins remain. No whole44-instance, integrated
 App, large-browser, priority/fairness or production admission-default qualification is
 claimed. Four legacy039 App baselines must precede wiring; prepared refresh code is
 an unapplied draft. No near-envelope/byte saturation or strict-host claim follows.
@@ -69,8 +81,9 @@ No external blocker. Continue #162 → #163 under the same active program Goal.
 
 ## Next action
 
-Review the bounded episode correction and qualify the remaining resource instances
-freshly. Complete private joins only on additional fresh analysis copies after custody,
-then capture four released039 legacy App baselines before wiring. Measure admission,
-integrate and qualify controls/browser/fairness, deliver #162, then implement and qualify
-#163 and close parent #11 only after integrated acceptance and verified release/closeout.
+Review the supported-API baseline fixture correction and run all four legacy039 App
+instances freshly with genuine prospective captures before wiring. Finish resource
+private consumer qualification/committed joins on extra analysis copies, then measure
+admission and integrate/qualify controls, comparable browser mode and fairness. Deliver
+#162, implement/qualify #163 and close parent #11 only after integrated acceptance and
+verified release/closeout. UI/refresh proposals remain unapplied until legacy baselines.

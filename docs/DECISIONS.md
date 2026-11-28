@@ -11208,3 +11208,18 @@ allow-failed bypass; reject affected, failed and unrun selections. Fresh closure
 audit and additional disjoint analysis copies still precede SQL. Keep proof3's stronger
 complete-PASS authority unchanged. This records permitted evidence composition, not
 completed private joins or whole-feature acceptance.
+
+
+D-201 baseline fixture contract, 2026-11-28: a retained empty group need not be
+created by an invalid empty group-create request. Use the existing nonempty creation
+contract with one original Ungrouped sentinel, then move it back using the normal
+membership operation and actual returned revisions. Require the new group by ID
+difference, exact final memberships/counts and unchanged molecular cohort. Keep setup
+outside interaction clocks and shared by both baseline modes; preserve actual history
+and timestamps rather than normalizing them. This corrects qualification setup without
+changing the API, product behavior or empty-group coverage.
+
+For short native attempts, record the actual start and perform all prospective
+captures in one awaited orchestration sequence before a model boundary. A capture
+that occurs after terminal refusal remains failed evidence; it cannot be recreated
+as a genuine prospective attachment or qualify baseline coverage.
