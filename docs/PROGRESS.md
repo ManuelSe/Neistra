@@ -14,7 +14,12 @@ independent semantic result readback passes. The first integrated native attempt
 failure. Its complete failed evidence is independently preserved. The strengthened
 two-response oracle includes explicit ordinary READY source preconditions; the new
 actual-App atom-boundary cases and oracle have focused typing/lint qualification.
-Fresh native execution is pending. #163 has an authorized plan and no application implementation.
+The second attempt passes all four held-read/edit instances and completes the
+first boundary main workflow, then fails in project-departure cleanup. Complete
+failed evidence passes independent custody. A fixture-only correction now uses
+the real Create project UI; strict native typing and helper typed lint pass.
+Fresh native checks remain. #163 has an
+authorized plan and no application implementation.
 See the [parent ledger](plans/issue-11-ligand-information.md) and
 [filter contract](plans/issue-162-live-property-entry-filters.md).
 
@@ -63,7 +68,15 @@ Default row memoization preserves every callback/authority prop and full row ord
   exact terminal arguments and15 raw pairs are preserved. A14,455,981-byte forensic
   archive/index/checksum passes independent complete custody review. The corrected
   temporal oracle and two additional atom-boundary cases pass strict26-input native
-  TypeScript and scoped typed lint; native execution remains pending.
+  TypeScript and scoped typed lint. The second24-instance attempt has four PASS,
+  one cleanup FAIL and nineteen unrun. Its complete15,835,858-byte forensic archive
+  and all eight roots pass independent custody. Main boundary observations establish
+  the8199/16384/3 waves and truthful unavailable large-source values at that source,
+  while the whole case remains failed. The cleanup helper now creates the empty
+  terminal project through normal UI and proves its returned canonical ID; existing
+  retirement and cloned negative controls remain unchanged. All26 strict native
+  TypeScript inputs plus Vite and full-helper typed lint pass; fresh native checks
+  and affected architecture readback remain pending.
 - Existing cache/backend and lifecycle/proof evidence remains source-qualified in
   the child plan; no full release gate is inferred from focused checks.
 
@@ -89,7 +102,7 @@ No external blocker. Continue #162 → #163 under the same active program Goal.
 
 ## Next action
 
-Obtain bounded implementation readbacks, then run the corrected integrated
-workflows and real-App atom-boundary cases. Qualify fairness before final #162 review/release. Implement and qualify #163 afterward;
+Validate and review the project-departure fixture correction, then run fresh
+integrated workflows and real-App atom-boundary cases. Qualify fairness before final #162 review/release. Implement and qualify #163 afterward;
 close parent #11 only after integrated acceptance and verified release/closeout.
 The original scientific qualification checkout remains unchanged for evidence reconciliation.

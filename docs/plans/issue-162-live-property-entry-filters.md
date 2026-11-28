@@ -2130,3 +2130,41 @@ and assert the actual runtime empty-selection/null-order contract. No native,
 chemistry import or boundary behavior is claimed by these static checks. Bounded
 implementation readbacks, fresh native execution/custody, four fairness instances,
 full44 composition/final all-seven and candidate/merged release gates remain.
+
+
+### Native project-departure fixture correction — 2026-11-28
+
+At ac926394 the second24-case attempt exits2: four held-read/edit cases pass across
+both themes/runners, the first desktop boundary case fails in cleanup and nineteen
+remain unrun. Its main-workflow evidence records the exact8199/16384/3 admission
+waves, source/graph/original/current-byte checks, truthful large-source unavailable
+values, three matching small rows, five rows after clearing and four cloned boundary
+plus four cloned retirement challenges rejected. That evidence does not grant case
+PASS: terminalVisit is absent and the whole attempt remains failed.
+
+Independent architecture custody passes all eight failed-attempt retention roots,
+359 original files/63,218,591B,1410 source bodies/seven guidance bodies, all24 genuine
+prospective captures, exact SDK58303 terminal provenance and15 raw pairs/30 inodes
+with6,954,800B on each side. Fresh closure seeds all ten actual child sessions and
+finds no campaign survivor or occupied service port. Original stores remain unopened.
+All eight roots are closed. The future release assets are retained locally:
+
+- `issue162-integrated-native-failure2-01.zip`:15,835,858B,
+  SHA2565b852974a4ca6caec92db6be39b835d40729d61905d951dfb045fcb4111a1940;
+- its exact109-byte literal `.sha256` sidecar;
+- local223,177-byte index, SHA2566849888525aebf11fa046d5792a813c84b27abb633a577d9944ba67330a99450,
+  to publish byte-for-byte as `issue162-integrated-native-failure2-retention-index.json`.
+
+The trace identifies a fixture defect: out-of-band API project creation does not
+update the mounted App's cached Projects list. The cleanup then waits for an absent
+list button. The helper now closes owned compact panels, creates an empty project
+through the actual Projects/Create project form and captures the successful full
+POST response. Exact returned ID must differ from the previous active project,
+match canonical activeProjectId and return an empty project through public GET.
+The existing15s exact higher-sequence DELETE proofs for every observed allocation
+and demand, traffic drains, cloned negative controls and final recomputation are
+byte-identical. No cache injection, API creation fallback, reload, deadline increase,
+scientific or production change is introduced. Focused strict26-input native
+TypeScript plus Vite and full-helper typed lint pass, with source1410/guidance7
+unchanged throughout execution. Architecture readback and fresh24-instance
+qualification remain required, then four fairness cases and final gates.

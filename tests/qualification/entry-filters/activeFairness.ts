@@ -354,13 +354,48 @@ export function retirementNegativeControls(records: readonly TrafficRecord[]) {
 export async function retireActiveApp(page: Page, request: APIRequestContext,
   traffic: { records: TrafficRecord[]; drain: () => Promise<void> }) {
   if (page.isClosed()) throw new Error("App closed before its consumer release could be proved.");
+  const readActiveProjectId = () => page.evaluate(async () => {
+    const path = "/src/store/workspace.ts";
+    const { useWorkspaceStore } = await import(/* @vite-ignore */ path) as {
+      useWorkspaceStore: { getState(): { activeProjectId: string | null } };
+    };
+    // Observe the real canonical owner; no query-cache or workspace state is injected.
+    return useWorkspaceStore.getState().activeProjectId;
+  });
+  const previousActiveProjectId = await readActiveProjectId();
   const editorClose = page.getByRole("button", { name: "Close molecular editor", exact: true });
   if (await editorClose.isVisible()) await editorClose.click();
-  const created = await request.post("/api/v1/projects", { data: { name: "Active fairness terminal empty visit" } });
-  expect(created.ok(), await created.text()).toBe(true); const empty = await created.json() as Project;
-  expect(empty.entries).toHaveLength(0);
-  await page.getByRole("button", { name: "Projects", exact: true }).click();
-  await page.getByRole("dialog", { name: "Projects", exact: true }).getByRole("button", { name: /^Active fairness terminal empty visit(?:\s|$)/ }).click();
+  const drawer = page.locator('aside.mobile-panel.projects[role="dialog"], aside.mobile-panel.inspector[role="dialog"]');
+  if (await drawer.isVisible()) {
+    await drawer.focus(); await page.keyboard.press("Escape"); await expect(drawer).toBeHidden();
+  }
+  const projects = page.getByRole("dialog", { name: "Projects", exact: true });
+  if (!await projects.isVisible()) await page.getByRole("button", { name: "Projects", exact: true }).click();
+  await expect(projects).toBeVisible();
+  await projects.getByRole("button", { name: "Create project", exact: true }).click();
+  const createDialog = page.getByRole("dialog", { name: "Create project", exact: true });
+  await expect(createDialog).toBeVisible();
+  const terminalName = "Active fairness terminal empty visit";
+  await createDialog.getByRole("textbox", { name: "Name", exact: true }).fill(terminalName);
+  const createdResponse = page.waitForResponse(response => {
+    const outgoing = response.request();
+    if (outgoing.method() !== "POST" || new URL(response.url()).pathname !== "/api/v1/projects") return false;
+    const body = outgoing.postDataJSON() as { name?: unknown } | null;
+    return body?.name === terminalName;
+  });
+  await createDialog.getByRole("button", { name: "Create project", exact: true }).click();
+  const created = await createdResponse;
+  expect(created.ok(), await created.text()).toBe(true); expect(await created.finished()).toBeNull();
+  const empty = await created.json() as Project;
+  expect(empty.name).toBe(terminalName); expect(typeof empty.id).toBe("string"); expect(empty.id).not.toBe("");
+  expect(empty.id).not.toBe(previousActiveProjectId); expect(empty.entries).toHaveLength(0);
+  await expect(createDialog).toBeHidden(); await expect(projects).toBeHidden();
+  await expect(page.getByRole("main").getByRole("heading", { name: terminalName, exact: true })).toBeVisible();
+  const canonicalActiveProjectId = await readActiveProjectId(); expect(canonicalActiveProjectId).toBe(empty.id);
+  const publicResponse = await request.get(`/api/v1/projects/${empty.id}`);
+  expect(publicResponse.ok(), await publicResponse.text()).toBe(true);
+  const publicProject = await publicResponse.json() as Project;
+  expect(publicProject.id).toBe(empty.id); expect(publicProject.name).toBe(terminalName); expect(publicProject.entries).toHaveLength(0);
   await expect.poll(async () => {
     await traffic.drain(); return appRetirementProof(traffic.records).every(item => item.confirmed);
   }, { timeout: 15_000 }).toBe(true);
@@ -369,6 +404,8 @@ export async function retireActiveApp(page: Page, request: APIRequestContext,
   await traffic.drain(); const finalRecords = structuredClone(traffic.records), consumers = assertRetired(finalRecords);
   return { emptyProjectId: empty.id, confirmed: true, consumers, syntheticNegativeControls: controls,
     observedTrafficRecords: finalRecords.length, observedTrafficSha256: digest(JSON.stringify(finalRecords)),
+    departure: { previousActiveProjectId, requestedName: terminalName,
+      response: { status: created.status(), url: created.url(), project: empty }, canonicalActiveProjectId, publicProject },
     scope: "Exact safe higher DELETE request/response sequence for every allocation/demand through this final drained observation. Context close and final closed-store audit remain separate; no expiry or future-event inference." };
 }
 
