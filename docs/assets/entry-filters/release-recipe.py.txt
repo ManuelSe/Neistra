@@ -128,7 +128,7 @@ def build_recipe(
             "--label",
             args.label,
             "--output",
-            str(out / f"{args.label}-native"),
+            browser_campaigns[-1]["command"][-1],
         ],
     )
     add("versions", [python, str(out / "versions.py.txt")], database)
@@ -309,6 +309,9 @@ def build_recipe(
             "MOLWEAVE_DATA_DIR",
             "MOLWEAVE_DATABASE_URL",
             "DATABASE_URL",
+            "NEISTRA_ORDINARY_WINDOW",
+            "NEISTRA_QUALIFICATION_CANDIDATE",
+            "NEISTRA_ORDINARY_OWNER_FD",
         ],
         "preceding_reader": {
             "tag": args.previous_tag,

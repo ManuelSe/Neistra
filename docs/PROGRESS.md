@@ -32,7 +32,25 @@ initially fresh ordinary store. Preserve all766 identities/order once, existing
 exclusions, original assertions/deadlines and per-trace caps, plus both isolated
 cold phases. A worker-side idle-boundary acknowledgement and actual parent-wait
 exit receipt must precede teardown/continuation. Preserve literal reports and a
-derived ordered index. The protocol is planned, not implemented or qualified.
+derived ordered index. Its integrated implementation passes976 controls and a fresh
+44-case offline numerical qualification. Candidate8/master3 recipes each retain43
+responsibilities and four fixed phases; neither complete gate has started.
+
+Two earlier application smoke runs pass the original desktop dark job-state case,
+then fail teardown at its unchanged10-second deadline; their full custody and
+positive closure remain retained. D-221 completes normal EOF and bounded actual
+reaping of the precisely owned multiprocessing tracker before the unchanged
+no-child check. A separate ownership-publication interruption race is corrected
+with deterministic old-body failures retained. The final focused application run
+passes the unchanged dark case on both runners, once each, on the same physical
+store. Actual request-to-parent-wait times are424.7/422.9ms, with complete store
+continuity, unchanged sources, positive closure and no forced termination.
+Architecture and scientific implementation assessments pass this bounded protocol;
+complete candidate/merged gates and all-seven final review remain outstanding.
+The [lifetime checkpoint](assets/entry-filters/c4-candidate8-lifetime-correction-checkpoint.json)
+and [243-payload proof](assets/entry-filters/c4-candidate8-lifetime-correction-evidence.zip)
+retain actual controls, source identities, scoped assessments and plain lifecycle
+evidence; complete failed native archives remain separate.
 
 #163 retains its full authorized3990752d C0 plan and has no application
 implementation. Integrate it only after actual #162 delivery. Original worktrees,
@@ -116,16 +134,20 @@ Final Inspector retirement and explicit product-spec supersession belong to #163
 
 ## Blockers
 
-No external blocker. Implement and qualify the D-220 observation-lifetime protocol;
+No external blocker. Complete full qualification of D-220/D-221 lifecycle handling;
 full candidate/exact merged gates, final all-seven same-candidate review and
 release/public-asset/issue closeout remain incomplete. All failed campaigns retain
 their literal outcomes and complete forensic evidence.
 
 ## Next action
 
-Implement the accepted D-220 contracts and meaningful namespace, cap, lifecycle,
-ordered-inventory and exact-observer-provenance controls. Keep default focused/
-staging behavior and production/scientific bodies unchanged. Run a fresh complete
+Commit the passing D-220/D-221 checkpoint and its retained evidence, then run the
+fresh candidate8 gate. Prospective inventory preserves all766 identities and order.
+The new public verifier separates producer/decoder identities (29 offline controls
+and scoped architecture PASS); the two-report raw-preservation guard has48 controls
+and scoped architecture PASS. Neither establishes a live release or complete gate.
+Keep default focused/staging behavior and production/scientific bodies unchanged.
+Run a fresh complete
 candidate43 gate, obtain all-seven same-final-candidate assessment, then normal
 PR/review/merge, exact merged43 qualification and immutable0.40.0 publication with
 full anonymous verification and #162 closeout. Retain the intentional negative

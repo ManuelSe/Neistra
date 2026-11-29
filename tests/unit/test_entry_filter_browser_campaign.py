@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 import runpy
+import stat
 from pathlib import Path
 
 import pytest
@@ -23,19 +24,40 @@ def sha(body):
     return hashlib.sha256(body).hexdigest()
 
 
-def test_three_phases_preserve_real_cold_and_complete_shared_inventory():
+def test_four_phases_preserve_real_cold_and_fixed_shared_ordinary_windows():
     phases = module()["campaigns"](ROOT, "synthetic-guard-only")
-    assert [p["project"] for p in phases] == ["chromium", "mobile-chromium", None]
-    assert [p["environment"]["NEISTRA_PROFILE_REQUIRE_COLD"] for p in phases] == ["1", "1", "0"]
+    assert [p["project"] for p in phases] == [
+        "chromium",
+        "mobile-chromium",
+        "chromium",
+        "mobile-chromium",
+    ]
+    assert [p["environment"]["NEISTRA_PROFILE_REQUIRE_COLD"] for p in phases] == [
+        "1",
+        "1",
+        "0",
+        "0",
+    ]
     assert len({p["environment"]["NEISTRA_E2E_DATA_DIR"] for p in phases}) == 3
     for phase in phases[:2]:
         argv = phase["command"]
         assert "tests/e2e/ligand-profiles-performance.spec.ts" in argv
         assert f"--project={phase['project']}" in argv
         assert argv[argv.index("--grep") + 1] == re.escape(module()["PROFILE_TITLE"]) + "$"
-    full = phases[-1]["command"]
-    assert full[:5] == ["corepack", "pnpm", "exec", "playwright", "test"]
-    assert not any(s.startswith(("--project", "--grep")) or s.endswith(".spec.ts") for s in full)
+    for phase in phases[2:]:
+        full = phase["command"]
+        assert full[:5] == ["corepack", "pnpm", "exec", "playwright", "test"]
+        assert f"--project={phase['project']}" in full
+        assert not any(s.startswith("--grep") or s.endswith(".spec.ts") for s in full)
+        assert phase["ordinary_window"] == phase["project"]
+        assert phase["environment"]["NEISTRA_ORDINARY_WINDOW"] == phase["project"]
+        assert phase["environment"]["NEISTRA_PROPERTY_WORKER_TRACE"].endswith(
+            f"/qualification/ordinary-{phase['project']}/worker-turns.jsonl"
+        )
+    assert (
+        phases[2]["environment"]["NEISTRA_E2E_DATA_DIR"]
+        == phases[3]["environment"]["NEISTRA_E2E_DATA_DIR"]
+    )
     assert all("--retries=0" in p["command"] for p in phases)
 
 
@@ -62,7 +84,7 @@ def campaign(tmp_path, monkeypatch):
         for port in (8340, 8341, 5423)
     ]
     observed = []
-    for phase in phases:
+    for position, phase in enumerate(phases):
         log = b"Synthetic guard data; no process executed."
         path = Path(phase["log"])
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -99,7 +121,7 @@ def campaign(tmp_path, monkeypatch):
             {
                 "contract": copy.deepcopy(phase),
                 "exit_code": 0,
-                "fresh_store_before": True,
+                "fresh_store_before": position < 3,
                 "ports_before": copy.deepcopy(ports),
                 "ports_after": copy.deepcopy(ports),
                 "ownership": ownership,
@@ -113,8 +135,53 @@ def campaign(tmp_path, monkeypatch):
     # The actual cold-report validator is tested separately below.
     globals_ = tools["validate_campaign"].__globals__
     monkeypatch.setitem(globals_, "cold_report", lambda *args: {"synthetic_guard_only": True})
-    monkeypatch.setitem(globals_, "validate_full_report", lambda *args: None)
-    receipt = {"candidate": "b" * 40, "complete": True, "phases": observed}
+    # Isolate metadata custody here. New tests call the actual window/index
+    # validators on independent fresh files instead of endorsing these markers.
+    monkeypatch.setitem(
+        globals_,
+        "window_proof",
+        lambda root, spec, *args: {"synthetic_metadata_custody_only": spec["name"]},
+    )
+    index = {"synthetic_metadata_custody_only": "not native qualification"}
+    monkeypatch.setitem(globals_, "ordinary_index", lambda *args: index)
+    data = phases[2]["environment"]["NEISTRA_E2E_DATA_DIR"]
+    snapshot = {
+        "format": "closed-ordinary-store-snapshot-v1",
+        "data_dir": data,
+        "root_identity": {"device": 1, "inode": 2, "mode": stat.S_IFDIR | 0o700},
+        "nodes": {
+            "neistra.db": {
+                "kind": "file",
+                "device": 1,
+                "inode": 3,
+                "mode": stat.S_IFREG | 0o600,
+                "bytes": 1,
+                "mtime_ns": 1,
+                "sha256": "a" * 64,
+            }
+        },
+    }
+    for position in (2, 3):
+        observed[position]["worker_boundary"] = {
+            "synthetic_metadata_custody_only": phases[position]["name"]
+        }
+        observed[position]["store_after"] = copy.deepcopy(snapshot)
+        observed[position]["store_before"] = None if position == 2 else copy.deepcopy(snapshot)
+    observed[3]["store_continuity_before"] = tools["store_link"](snapshot, snapshot)
+    observed[3]["store_after"]["nodes"]["neistra.db"]["bytes"] = 2
+    index_path = tmp_path / "docs/assets/entry-filters/synthetic-guard-only-browser-index.json"
+    index_path.write_text(json.dumps(index))
+    receipt = {
+        "format": "mandatory-browser-campaign-v2",
+        "candidate": "b" * 40,
+        "complete": True,
+        "phases": observed,
+        "ordinary_index": {
+            "path": index_path.relative_to(tmp_path).as_posix(),
+            "sha256": sha(index_path.read_bytes()),
+            "format": "ordered-ordinary-browser-index-v1",
+        },
+    }
     return tools, tmp_path, recipe, receipt, source
 
 
@@ -157,6 +224,13 @@ def test_campaign_validation_retains_literal_report_binding_after_compression(ca
         "wrong-candidate",
         "changed-log",
         "changed-report",
+        "wrong-format",
+        "reused-nonce",
+        "second-store-reset",
+        "between-window-change",
+        "replaced-second-db",
+        "boundary-mismatch",
+        "index-hash",
     ],
 )
 def test_campaign_refuses_incomplete_or_weakened_evidence(campaign, fault):
@@ -200,6 +274,20 @@ def test_campaign_refuses_incomplete_or_weakened_evidence(campaign, fault):
         Path(phases[0]["contract"]["log"]).write_bytes(gzip.compress(b"changed"))
     elif fault == "changed-report":
         Path(phases[0]["contract"]["environment"]["PLAYWRIGHT_JSON_OUTPUT_FILE"]).write_text("{}")
+    elif fault == "wrong-format":
+        receipt["format"] = "mandatory-browser-campaign-v1"
+    elif fault == "reused-nonce":
+        phases[3]["ownership"]["nonce"] = phases[2]["ownership"]["nonce"]
+    elif fault == "second-store-reset":
+        phases[3]["fresh_store_before"] = True
+    elif fault == "between-window-change":
+        phases[3]["store_before"]["nodes"]["neistra.db"]["sha256"] = "f" * 64
+    elif fault == "replaced-second-db":
+        phases[3]["store_after"]["nodes"]["neistra.db"]["inode"] += 1
+    elif fault == "boundary-mismatch":
+        phases[2]["worker_boundary"] = {"synthetic_metadata_custody_only": "wrong"}
+    elif fault == "index-hash":
+        receipt["ordinary_index"]["sha256"] = "f" * 64
     with pytest.raises(ValueError):
         validate(campaign)
 
@@ -467,12 +555,13 @@ def test_cold_proof_preserves_actual_sqlite_integer_reaped_flag(cold_proof):
     )
 
 
-def test_canonical_recipe_requires_new_three_phase_contract():
+def test_canonical_recipe_requires_new_four_phase_contract():
     q = runpy.run_path(str(ASSETS / "qualification.py.txt"))
     old = json.loads((ASSETS / "c4-candidate5-recipe.json").read_bytes())
     builder = runpy.run_path(str(ASSETS / "release-recipe.py.txt"))
     new = builder["build_recipe"](ROOT, "synthetic-guard-only", "0.40.0", old["preceding_reader"])
     assert len(new["steps"]) == 43
+    assert len(new["browser_campaigns"]) == 4
     assert new["environment"]["NEISTRA_PROFILE_REQUIRE_COLD"] == "1"
     q["validate_recipe_contract"](new, ROOT)
     with pytest.raises(AssertionError):

@@ -1,4 +1,4 @@
-"""Require two isolated cold profile campaigns and the complete ordinary suite."""
+"""Require isolated cold profiles and fixed serial ordinary runner windows."""
 
 import argparse
 import base64
@@ -6,17 +6,20 @@ import errno
 import gzip
 import hashlib
 import json
+import math
 import os
 import re
 import runpy
 import secrets
 import signal
 import socket
+import stat
 import subprocess
 import sys
 import time
 import types
 from dataclasses import asdict
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 from pathlib import Path
 from typing import Any
 
@@ -45,18 +48,20 @@ def campaigns(root: Path, label: str) -> list[dict[str, Any]]:
     out = root / DIRECTORY
     run = Path("/tmp") / f"neistra162-{label}"
     result = []
-    for project in (*PROJECTS, None):
-        name = f"profile-cold-{project}" if project else "full-suite"
-        stem = f"{label}-{name}" if project else label
-        data = run / name / "e2e" if project else run / "e2e"
+    for cold, project in [(True, p) for p in PROJECTS] + [(False, p) for p in PROJECTS]:
+        name = f"profile-cold-{project}" if cold else f"full-suite-{project}"
+        stem = f"{label}-{name}"
+        data = run / name / "e2e" if cold else run / "e2e"
         command = ["corepack", "pnpm", "exec", "playwright", "test"]
-        if project:
+        if cold:
             command += [
                 f"tests/e2e/{PROFILE_FILE}",
                 f"--project={project}",
                 "--grep",
                 f"{re.escape(PROFILE_TITLE)}$",
             ]
+        else:
+            command += [f"--project={project}"]
         command += [
             "--reporter=list,json",
             "--max-failures=1",
@@ -64,20 +69,26 @@ def campaigns(root: Path, label: str) -> list[dict[str, Any]]:
             "--output",
             str(out / f"{stem}-native"),
         ]
-        result.append(
-            {
-                "name": name,
-                "project": project,
-                "command": command,
-                "environment": {
-                    "NEISTRA_E2E_DATA_DIR": str(data),
-                    "NEISTRA_PROPERTY_WORKER_TRACE": str(data / "qualification/worker-turns.jsonl"),
-                    "NEISTRA_PROFILE_REQUIRE_COLD": "1" if project else "0",
-                    "PLAYWRIGHT_JSON_OUTPUT_FILE": str(out / f"{stem}-browser.json"),
-                },
-                "log": str(out / f"{stem}-campaign.log.gz"),
-            }
-        )
+        spec = {
+            "name": name,
+            "project": project,
+            "command": command,
+            "environment": {
+                "NEISTRA_E2E_DATA_DIR": str(data),
+                "NEISTRA_PROPERTY_WORKER_TRACE": str(
+                    data / "qualification/worker-turns.jsonl"
+                    if cold
+                    else data / "qualification" / f"ordinary-{project}" / "worker-turns.jsonl"
+                ),
+                "NEISTRA_PROFILE_REQUIRE_COLD": "1" if cold else "0",
+                "PLAYWRIGHT_JSON_OUTPUT_FILE": str(out / f"{stem}-browser.json"),
+            },
+            "log": str(out / f"{stem}-campaign.log.gz"),
+        }
+        if not cold:
+            spec["ordinary_window"] = project
+            spec["environment"]["NEISTRA_ORDINARY_WINDOW"] = project
+        result.append(spec)
     return result
 
 
@@ -246,6 +257,785 @@ def validate_full_report(root: Path, recipe: dict[str, Any], browser: dict[str, 
     )
     q["validate_benchmark_order"](inventory)
     summary["validate_browser_reports"](browser, inventory, set(baseline["excluded_identities"]))
+
+
+def report_bytes(path: Path) -> bytes:
+    """Read a literal provider report before or after canonical compression."""
+    require(not path.is_symlink(), "A provider report cannot be a symlink")
+    if path.exists():
+        return path.read_bytes()
+    compressed = Path(str(path) + ".gz")
+    require(compressed.is_file() and not compressed.is_symlink(), "Missing provider report")
+    return gzip.decompress(compressed.read_bytes())
+
+
+def provider_duration(value: Any) -> str:
+    """Match the pinned list reporter's positive IEEE-754/toFixed formatting."""
+    require(
+        type(value) in {int, float} and math.isfinite(value) and value >= 0,
+        "Invalid provider duration",
+    )
+    scaled = float(value)
+    if scaled == 0:
+        return "0ms"
+    precision, unit = 0, "ms"
+    if scaled >= 1000:
+        scaled /= 1000
+        precision, unit = 1, "s"
+        if scaled >= 60:
+            scaled /= 60
+            unit = "m"
+            if scaled >= 60:
+                scaled /= 60
+                unit = "h"
+                if scaled >= 24:
+                    scaled /= 24
+                    unit = "d"
+    if scaled >= 1e21:
+        return repr(scaled) + unit
+    with localcontext() as context:
+        context.prec = 64
+        rounded = Decimal.from_float(scaled).quantize(
+            Decimal("1") if precision == 0 else Decimal("0.1"), rounding=ROUND_HALF_UP
+        )
+    return f"{rounded:f}{unit}"
+
+
+def strict_json(body: bytes) -> Any:
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            require(key not in result, "Duplicate evidence JSON key")
+            result[key] = value
+        return result
+
+    def nonfinite(value):
+        raise ValueError(f"Nonfinite evidence JSON: {value}")
+
+    return json.loads(body, object_pairs_hook=pairs, parse_constant=nonfinite)
+
+
+def snapshot_digest(value: Any) -> str:
+    return digest(
+        json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    )
+
+
+def canonical_path(path: Path) -> None:
+    require(
+        path.is_absolute() and ".." not in path.parts and path == path.resolve(),
+        "Noncanonical evidence path",
+    )
+    require(not any(p.is_symlink() for p in (path, *path.parents)), "Symlink evidence path")
+
+
+def file_pin(path: Path) -> dict[str, Any]:
+    canonical_path(path)
+    parent = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        parent_before = os.fstat(parent)
+        named_before = os.stat(path.name, dir_fd=parent, follow_symlinks=False)
+        require(stat.S_ISREG(named_before.st_mode), "Evidence is not a regular file")
+        descriptor = os.open(path.name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=parent)
+        with os.fdopen(descriptor, "rb") as source:
+            before = os.fstat(source.fileno())
+            require(stat.S_ISREG(before.st_mode), "Evidence is not a regular file")
+            size, hasher = 0, hashlib.sha256()
+            while block := source.read(1024 * 1024):
+                size += len(block)
+                hasher.update(block)
+            after = os.fstat(source.fileno())
+        current = os.stat(path.name, dir_fd=parent, follow_symlinks=False)
+
+        def stable(value):
+            return (value.st_dev, value.st_ino, value.st_mode, value.st_size, value.st_mtime_ns)
+
+        require(
+            stable(before) == stable(after) == stable(current) and size == before.st_size,
+            "Evidence changed while read",
+        )
+        actual_parent = path.parent.stat()
+        require(
+            (actual_parent.st_dev, actual_parent.st_ino)
+            == (parent_before.st_dev, parent_before.st_ino),
+            "Evidence directory replaced",
+        )
+        return {"path": str(path), "bytes": size, "sha256": hasher.hexdigest()}
+    finally:
+        os.close(parent)
+
+
+def store_snapshot(data: Path) -> dict[str, Any]:
+    """Capture only a positively closed owned store; no database is opened."""
+    canonical_path(data)
+    require(data.is_dir(), "Missing ordinary store")
+    root_stat = data.stat()
+    root_identity = {
+        "device": root_stat.st_dev,
+        "inode": root_stat.st_ino,
+        "mode": root_stat.st_mode,
+    }
+    nodes = {}
+    paths = sorted(data.rglob("*"))
+    for path in paths:
+        canonical_path(path)
+        before = path.stat(follow_symlinks=False)
+        node = {"device": before.st_dev, "inode": before.st_ino, "mode": before.st_mode}
+        if stat.S_ISDIR(before.st_mode):
+            node["kind"] = "directory"
+        else:
+            require(stat.S_ISREG(before.st_mode), "Ordinary store contains a special file")
+            pin = file_pin(path)
+            require(path.stat().st_ino == before.st_ino, "Ordinary store file replaced")
+            node.update(
+                kind="file", bytes=pin["bytes"], mtime_ns=before.st_mtime_ns, sha256=pin["sha256"]
+            )
+        nodes[path.relative_to(data).as_posix()] = node
+    require(
+        paths == sorted(data.rglob("*")) and data.stat().st_ino == root_stat.st_ino,
+        "Ordinary store changed during custody capture",
+    )
+    require(
+        "neistra.db" in nodes and nodes["neistra.db"]["kind"] == "file",
+        "Missing canonical ordinary database",
+    )
+    return {
+        "format": "closed-ordinary-store-snapshot-v1",
+        "data_dir": str(data),
+        "root_identity": root_identity,
+        "nodes": nodes,
+    }
+
+
+def store_link(before: dict[str, Any], previous: dict[str, Any]) -> dict[str, Any]:
+    require(
+        snapshot_digest(before) == snapshot_digest(previous),
+        "Ordinary store was cleared, replaced or changed between windows",
+    )
+    return {
+        "previous_window": "full-suite-chromium",
+        "previous_snapshot_sha256": snapshot_digest(previous),
+        "current_snapshot_sha256": snapshot_digest(before),
+        "same_root_identity": True,
+        "complete_file_inventory_equal": True,
+    }
+
+
+def validate_store_snapshot(value: Any, data: Path) -> None:
+    require(
+        type(value) is dict and set(value) == {"format", "data_dir", "root_identity", "nodes"},
+        "Wrong store snapshot schema",
+    )
+    require(
+        value["format"] == "closed-ordinary-store-snapshot-v1" and value["data_dir"] == str(data),
+        "Wrong shared ordinary store",
+    )
+    identity = value["root_identity"]
+    require(
+        type(identity) is dict
+        and set(identity) == {"device", "inode", "mode"}
+        and all(type(v) is int and v >= 0 for v in identity.values())
+        and identity["inode"] > 0
+        and stat.S_ISDIR(identity["mode"]),
+        "Invalid ordinary root identity",
+    )
+    nodes = value["nodes"]
+    require(type(nodes) is dict and "neistra.db" in nodes, "Incomplete ordinary store inventory")
+    for name, node in nodes.items():
+        require(
+            type(name) is str
+            and name
+            and not name.startswith("/")
+            and ".." not in Path(name).parts
+            and name != "."
+            and "\x00" not in name
+            and Path(name).as_posix() == name
+            and type(node) is dict,
+            "Unsafe ordinary store member",
+        )
+        common = {"kind", "device", "inode", "mode"}
+        require(node.get("kind") in {"file", "directory"}, "Invalid ordinary store member kind")
+        expected = common | ({"bytes", "mtime_ns", "sha256"} if node["kind"] == "file" else set())
+        require(
+            set(node) == expected
+            and all(type(node[k]) is int and node[k] >= 0 for k in ("device", "inode", "mode"))
+            and node["inode"] > 0,
+            "Invalid ordinary store member identity",
+        )
+        if node["kind"] == "file":
+            require(
+                stat.S_ISREG(node["mode"])
+                and type(node["bytes"]) is int
+                and node["bytes"] >= 0
+                and type(node["mtime_ns"]) is int
+                and node["mtime_ns"] >= 0
+                and type(node["sha256"]) is str
+                and re.fullmatch(r"[0-9a-f]{64}", node["sha256"]),
+                "Invalid ordinary file snapshot",
+            )
+        else:
+            require(stat.S_ISDIR(node["mode"]), "Ordinary directory type differs")
+        for parent in Path(name).parents:
+            if parent != Path("."):
+                require(
+                    parent.as_posix() in nodes and nodes[parent.as_posix()]["kind"] == "directory",
+                    "Ordinary store parent omitted",
+                )
+    require(nodes["neistra.db"]["kind"] == "file", "Canonical ordinary database is not a file")
+
+
+def tracker_cleanup_proof(value, root, binding, idle_end_ns, terminal_ns):
+    """Check recorded normal housekeeping reaping without live process queries."""
+    require(
+        type(value) is dict
+        and set(value)
+        == {
+            "schema",
+            "python_version",
+            "stdlib_source_sha256",
+            "worker_birth",
+            "tracker_birth",
+            "tracker_ppid",
+            "tracker_argv",
+            "pipe",
+            "eof_monotonic_ns",
+            "waited_monotonic_ns",
+            "wait_status",
+            "exit_code",
+            "normal_eof",
+            "actual_waitpid",
+        },
+        "Invalid resource tracker cleanup schema",
+    )
+    require(
+        value["schema"] == "ordinary-resource-tracker-cleanup-v1"
+        and value["python_version"] == "3.12.3"
+        and value["stdlib_source_sha256"]
+        == "b0099f5e2285fe2462b77c47bbf29220b57c778741a34f386c10c1e9940884c8"
+        and value["worker_birth"] == binding["worker"],
+        "Resource tracker implementation or worker differs",
+    )
+    tracker = value["tracker_birth"]
+    require(
+        type(tracker) is dict
+        and set(tracker) == {"pid", "start_ticks", "boot_id"}
+        and type(tracker["pid"]) is int
+        and 1 < tracker["pid"] <= 9_007_199_254_740_991
+        and tracker["pid"] not in (binding["worker"]["pid"], binding["supervisor"]["pid"])
+        and type(tracker["start_ticks"]) is str
+        and re.fullmatch(r"[1-9][0-9]*", tracker["start_ticks"])
+        and int(tracker["start_ticks"]) >= int(binding["worker"]["start_ticks"])
+        and tracker["boot_id"] == binding["worker"]["boot_id"]
+        and type(value["tracker_ppid"]) is int
+        and value["tracker_ppid"] == binding["worker"]["pid"],
+        "Resource tracker birth or parent differs",
+    )
+    pipe = value["pipe"]
+    require(
+        type(pipe) is dict
+        and set(pipe) == {"device", "inode", "write_fd", "read_fd"}
+        and all(type(item) is int and 0 <= item <= 9_007_199_254_740_991 for item in pipe.values())
+        and pipe["device"] >= 0
+        and pipe["inode"] > 0
+        and pipe["write_fd"] >= 0
+        and pipe["read_fd"] >= 0
+        and pipe["write_fd"] != pipe["read_fd"]
+        and value["tracker_argv"]
+        == [
+            str(root / ".venv/bin/python"),
+            "-c",
+            f"from multiprocessing.resource_tracker import main;main({pipe['read_fd']})",
+        ],
+        "Resource tracker pipe or exact command differs",
+    )
+    require(
+        type(value["wait_status"]) is int
+        and value["wait_status"] == 0
+        and type(value["exit_code"]) is int
+        and value["exit_code"] == 0
+        and value["normal_eof"] is True
+        and value["actual_waitpid"] is True,
+        "Resource tracker lacks actual successful normal wait",
+    )
+    clocks = [value["eof_monotonic_ns"], value["waited_monotonic_ns"]]
+    require(
+        all(type(clock) is str and re.fullmatch(r"[1-9][0-9]*", clock) for clock in clocks),
+        "Invalid resource tracker cleanup clocks",
+    )
+    eof, waited = map(int, clocks)
+    require(
+        idle_end_ns <= eof <= waited <= terminal_ns,
+        "Resource tracker cleanup lies outside completed idle boundary",
+    )
+
+
+def window_proof(
+    root: Path, spec: dict[str, Any], phase: dict[str, Any], candidate: str, source: dict[str, str]
+) -> dict[str, Any]:
+    """Revalidate sealed historical evidence without consulting live clocks or PIDs."""
+    project = spec["ordinary_window"]
+    require(type(project) is str and project in PROJECTS, "Unknown ordinary runner window")
+    data = Path(spec["environment"]["NEISTRA_E2E_DATA_DIR"])
+    path = data / "qualification" / f"ordinary-{project}" / "worker-turns.jsonl"
+    require(
+        spec["environment"]["NEISTRA_PROPERTY_WORKER_TRACE"] == str(path),
+        "Wrong ordinary trace namespace",
+    )
+    canonical_path(path)
+    directory = path.parent
+    names = {
+        "worker-owner.json",
+        "stop-request.json",
+        "stop-ack.json",
+        "worker-exit.json",
+        "worker-turns.jsonl",
+        "worker-turns.sources.json",
+    }
+    require(
+        {p.name for p in directory.iterdir()} == names, "Missing or unexpected ordinary evidence"
+    )
+    pins = {name: file_pin(directory / name) for name in sorted(names)}
+
+    def control(name):
+        require(pins[name]["bytes"] <= 256 * 1024, "Oversize ordinary control evidence")
+        body = (directory / name).read_bytes()
+        require(digest(body) == pins[name]["sha256"], "Ordinary control evidence changed")
+        value = strict_json(body)
+        require(type(value) is dict, "Ordinary control must be an object")
+        return value
+
+    owner, request, ack, terminal = (
+        control(name)
+        for name in ("worker-owner.json", "stop-request.json", "stop-ack.json", "worker-exit.json")
+    )
+    require(
+        set(owner) == {"schema", "binding", "command"}
+        and owner["schema"] == "ordinary-worker-owner-v1",
+        "Wrong ordinary owner",
+    )
+    binding = owner["binding"]
+    require(
+        type(binding) is dict
+        and set(binding)
+        == {
+            "window",
+            "candidate",
+            "campaign_nonce",
+            "data_dir",
+            "database",
+            "trace",
+            "source_digest",
+            "source_count",
+            "supervisor",
+            "worker",
+        },
+        "Wrong ordinary binding",
+    )
+    require(
+        binding["window"] == project
+        and binding["candidate"] == candidate
+        and binding["campaign_nonce"] == phase["ownership"]["nonce"]
+        and binding["data_dir"] == str(data)
+        and binding["database"] == str(data / "neistra.db")
+        and binding["trace"] == str(path),
+        "Ordinary authority differs",
+    )
+    for role in ("worker", "supervisor"):
+        birth = binding[role]
+        require(
+            type(birth) is dict and set(birth) == {"pid", "start_ticks", "boot_id"},
+            "Missing process birth",
+        )
+        require(
+            type(birth["pid"]) is int
+            and birth["pid"] > 1
+            and type(birth["start_ticks"]) is str
+            and re.fullmatch(r"[1-9][0-9]*", birth["start_ticks"])
+            and type(birth["boot_id"]) is str
+            and re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", birth["boot_id"]),
+            "Invalid process birth",
+        )
+    require(
+        binding["worker"]["pid"] != binding["supervisor"]["pid"]
+        and binding["worker"]["boot_id"] == binding["supervisor"]["boot_id"],
+        "Ordinary process identities disagree",
+    )
+    require(
+        owner["command"]
+        == [
+            str(root / ".venv/bin/python"),
+            "-m",
+            "tests.support.ligand_property_performance_qualification",
+            "worker",
+            "--trace",
+            str(path),
+        ],
+        "Wrong observed worker command",
+    )
+    inventory = control("worker-turns.sources.json")
+    require(
+        type(binding["source_count"]) is int
+        and binding["source_count"] == len(inventory)
+        and binding["source_digest"] == snapshot_digest(inventory),
+        "Ordinary source catalogue differs",
+    )
+    require(
+        all(
+            type(name) is str and type(pin) is str and source.get(name) == pin
+            for name, pin in inventory.items()
+        ),
+        "Ordinary worker source is not the qualified source",
+    )
+    for name in (
+        "tests/support/qualification_worker_window.py",
+        "tests/support/ordinary-window-teardown.ts",
+        "tests/support/ligand_property_performance_qualification.py",
+        "playwright.config.ts",
+    ):
+        require(name in inventory, "Critical ordinary source omitted")
+    require(
+        set(request)
+        == {
+            "schema",
+            "binding",
+            "owner_sha256",
+            "request_nonce",
+            "requested_monotonic_ns",
+            "deadline_monotonic_ns",
+        }
+        and request["schema"] == "ordinary-worker-stop-request-v1",
+        "Wrong ordinary stop request",
+    )
+    require(
+        set(ack)
+        == {
+            "schema",
+            "binding",
+            "owner_sha256",
+            "request_sha256",
+            "request_nonce",
+            "boundary_turn",
+            "trace_records",
+            "trace_bytes",
+            "trace_sha256",
+        }
+        and ack["schema"] == "ordinary-worker-stop-ack-v1",
+        "Wrong ordinary acknowledgement",
+    )
+    require(
+        set(terminal)
+        == {
+            "schema",
+            "binding",
+            "owner_sha256",
+            "exit_code",
+            "wait_observed",
+            "ack_sha256",
+            "error",
+            "waited_monotonic_ns",
+        }
+        and terminal["schema"] == "ordinary-worker-exit-v1",
+        "Wrong parent wait receipt",
+    )
+    require(
+        all(
+            value["binding"] == binding
+            and value["owner_sha256"] == pins["worker-owner.json"]["sha256"]
+            for value in (request, ack, terminal)
+        ),
+        "Mixed ordinary control ownership",
+    )
+    require(
+        type(request["request_nonce"]) is str
+        and re.fullmatch(r"[0-9a-f]{64}", request["request_nonce"])
+        and ack["request_nonce"] == request["request_nonce"]
+        and ack["request_sha256"] == pins["stop-request.json"]["sha256"]
+        and terminal["ack_sha256"] == pins["stop-ack.json"]["sha256"],
+        "Ordinary control hash join differs",
+    )
+    require(
+        type(terminal["exit_code"]) is int
+        and terminal["exit_code"] == 0
+        and terminal["wait_observed"] is True
+        and terminal["error"] is None,
+        "No actual successful parent wait",
+    )
+    clocks = [
+        request["requested_monotonic_ns"],
+        request["deadline_monotonic_ns"],
+        terminal["waited_monotonic_ns"],
+    ]
+    require(
+        all(type(value) is str and re.fullmatch(r"[1-9][0-9]*", value) for value in clocks),
+        "Invalid ordinary monotonic clocks",
+    )
+    start, deadline, waited = map(int, clocks)
+    require(
+        deadline - start == 10_000_000_000 and start <= waited <= deadline,
+        "Ordinary parent wait exceeded ownership grace",
+    )
+    trace_pin = pins["worker-turns.jsonl"]
+    require(
+        type(ack["trace_bytes"]) is int
+        and ack["trace_bytes"] == trace_pin["bytes"] <= 128 * 1024 * 1024
+        and ack["trace_sha256"] == trace_pin["sha256"],
+        "Ordinary trace seal differs",
+    )
+    previous, active, turns, count = {}, None, 0, 0
+    with path.open("rb") as handle:
+        while line := handle.readline(256 * 1024 + 1):
+            require(
+                line.endswith(b"\n") and len(line) <= 256 * 1024,
+                "Partial or oversized ordinary record",
+            )
+            row = strict_json(line)
+            count += 1
+            require(
+                type(row) is dict
+                and type(row["record"]) is int
+                and row["record"] == count <= 200_000,
+                "Ordinary records are not contiguous or exceed cap",
+            )
+            require(
+                type(row["monotonic_ns"]) is str
+                and re.fullmatch(r"[1-9][0-9]*", row["monotonic_ns"]),
+                "Invalid trace clock",
+            )
+            if previous:
+                require(
+                    int(row["monotonic_ns"]) >= int(previous["monotonic_ns"]),
+                    "Ordinary clock regressed",
+                )
+            event = row["event"]
+            if count == 1:
+                require(
+                    event == "header"
+                    and type(row["format_version"]) is int
+                    and row["format_version"] == 1
+                    and row["turn"] is None
+                    and row["ordinary_window"] == binding
+                    and row["owner_sha256"] == pins["worker-owner.json"]["sha256"]
+                    and row["worker_pid"] == binding["worker"]["pid"]
+                    and row["database"] == binding["database"]
+                    and row["data_dir"] == str(data)
+                    and row["source_digest"] == binding["source_digest"]
+                    and row["source_count"] == binding["source_count"]
+                    and row["sources"] == "worker-turns.sources.json"
+                    and row["caps"]
+                    == {
+                        "bytes": 128 * 1024 * 1024,
+                        "records": 200_000,
+                        "turns": 100_000,
+                        "record_bytes": 256 * 1024,
+                    }
+                    and int(row["monotonic_ns"]) <= start,
+                    "Wrong ordinary trace header",
+                )
+            elif event == "turn_begin":
+                require(
+                    active is None
+                    and type(row["turn"]) is int
+                    and row["turn"] == turns + 1 <= 100_000,
+                    "Ordinary turns overlap or exceed cap",
+                )
+                turns += 1
+                active = turns
+            elif event == "turn_end":
+                require(
+                    active is not None and type(row["turn"]) is int and row["turn"] == active,
+                    "Ordinary turn end lacks begin",
+                )
+                active = None
+            elif event == "worker_stopped":
+                require(
+                    active is None
+                    and row["turn"] is None
+                    and previous.get("event") == "turn_end"
+                    and previous.get("worked") is False
+                    and previous.get("turn")
+                    == ack["boundary_turn"]
+                    == row["boundary_turn"]
+                    == turns
+                    and previous.get("ordinary_claims") == []
+                    and previous.get("active_owners") == []
+                    and previous.get("owners_observed") is True
+                    and type(previous.get("ordinary_checks")) is int
+                    and previous["ordinary_checks"] >= 1
+                    and previous.get("materialize", {}).get("kind") in {"None", "False"}
+                    and previous.get("materialize", {}).get("admitted") == []
+                    and row["request_sha256"] == ack["request_sha256"]
+                    and row["request_nonce"] == request["request_nonce"]
+                    and start <= int(previous["monotonic_ns"])
+                    and start <= int(row["monotonic_ns"]) <= waited
+                    and handle.read(1) == b"",
+                    "Unsafe, unsealed or late ordinary boundary",
+                )
+                if "resource_tracker_cleanup" in row:
+                    tracker_cleanup_proof(
+                        row["resource_tracker_cleanup"],
+                        root,
+                        binding,
+                        int(previous["monotonic_ns"]),
+                        int(row["monotonic_ns"]),
+                    )
+            else:
+                require(
+                    event
+                    in {
+                        "active_owners",
+                        "bind_return",
+                        "materialize_return",
+                        "ordinary_claim",
+                        "target_live",
+                        "cache_observation",
+                    }
+                    and active is not None
+                    and row["turn"] == active,
+                    "Unexpected record outside ordinary turn",
+                )
+            previous = row
+    require(
+        previous.get("event") == "worker_stopped"
+        and type(ack["trace_records"]) is int
+        and ack["trace_records"] == count
+        and type(ack["boundary_turn"]) is int
+        and 1 <= ack["boundary_turn"] <= 100_000,
+        "Ordinary terminal trace is incomplete",
+    )
+    require(
+        pins == {name: file_pin(directory / name) for name in sorted(names)},
+        "Ordinary evidence changed during verification",
+    )
+    return {
+        "format": "ordinary-worker-boundary-proof-v1",
+        "window": project,
+        "candidate": candidate,
+        "binding": binding,
+        "owner_sha256": pins["worker-owner.json"]["sha256"],
+        "request_sha256": pins["stop-request.json"]["sha256"],
+        "ack_sha256": pins["stop-ack.json"]["sha256"],
+        "exit_sha256": pins["worker-exit.json"]["sha256"],
+        "actual_wait_exit": 0,
+        "waited_monotonic_ns": terminal["waited_monotonic_ns"],
+        "trace_records": count,
+        "trace_bytes": trace_pin["bytes"],
+        "trace_sha256": trace_pin["sha256"],
+        "files": pins,
+    }
+
+
+def ordinary_index(
+    root: Path, recipe: dict[str, Any], receipt: dict[str, Any], candidate: str
+) -> dict[str, Any]:
+    """Reconcile literal windows against inventory and actual ordered list output."""
+    expected = campaigns(root, recipe["label"])
+    require(len(receipt["phases"]) == 4, "Four required browser phases must execute")
+    require(receipt["candidate"] == candidate, "Ordinary candidate differs")
+    q = runpy.run_path(str(root / DIRECTORY / "qualification.py.txt"))
+    summary = runpy.run_path(str(root / DIRECTORY / "qualification-summary.py.txt"))
+    inventory_path = root / DIRECTORY / f"{recipe['label']}-browser-inventory.json"
+    inventory_body = inventory_path.read_bytes()
+    inventory = json.loads(inventory_body)
+    q["validate_benchmark_order"](inventory)
+    baseline = q["preceding_browser_baseline"](root, recipe["preceding_reader"])
+    excluded = set(baseline["excluded_identities"])
+    all_listed = summary["browser_case_records"](inventory, inventory=True)
+    ordered = [
+        record for project in PROJECTS for record in all_listed if record["project"] == project
+    ]
+    require(len(ordered) == len(all_listed), "Inventory contains another runner")
+    records, windows, actual_skips = [], [], set()
+    expression = re.compile(
+        r"^\s*([✓✘-])\s+(\d+)\s+\[([^\]]+)\]\s+\u203a\s+"
+        r"tests/e2e/(.+?):\d+:\d+\s+\u203a\s+(.*)$"
+    )
+    for spec, phase in zip(expected[2:], receipt["phases"][2:], strict=True):
+        require(phase["contract"] == spec, "Ordinary window altered or reordered")
+        project = spec["ordinary_window"]
+        require(
+            type(phase["exit_code"]) is int and phase["exit_code"] == 0, "Ordinary window failed"
+        )
+        path = Path(spec["environment"]["PLAYWRIGHT_JSON_OUTPUT_FILE"])
+        body = report_bytes(path)
+        require(digest(body) == phase["browser_sha256"], "Ordinary literal report differs")
+        browser = json.loads(body)
+        require(
+            type(browser["config"]["workers"]) is int
+            and browser["config"]["workers"] == 1
+            and browser["config"]["fullyParallel"] is False,
+            "Ordinary execution must remain serial",
+        )
+        observed, listed, skips = summary["validate_browser_reports"](
+            browser, inventory, excluded, project=project
+        )
+        by_identity = {record["identity"]: record for record in observed}
+        log = gzip.decompress(Path(spec["log"]).read_bytes())
+        require(digest(log) == phase["log_sha256"], "Ordinary lossless log differs")
+        plain = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", log.decode("utf-8"))
+        emitted = [
+            match.groups() for line in plain.splitlines() if (match := expression.match(line))
+        ]
+        require(len(emitted) == len(listed), "Ordinary list output omits or repeats an identity")
+        for ordinal, (listed_case, event) in enumerate(zip(listed, emitted, strict=True), 1):
+            marker, number, runner, file, title = event
+            identity = listed_case["identity"]
+            observed_case = by_identity[identity]
+            expected_title = listed_case["title"]
+            if observed_case["status"] == "passed":
+                expected_title += f" ({provider_duration(observed_case['duration_ms'])})"
+            require(
+                int(number) == ordinal
+                and runner == project
+                and file == listed_case["file"]
+                and title == expected_title,
+                "Actual ordinary identity order differs from the complete inventory",
+            )
+            require(
+                marker == ("✓" if observed_case["status"] == "passed" else "-"),
+                "List output and literal report disagree",
+            )
+            records.append(
+                {
+                    **observed_case,
+                    "inventory_position": len(records) + 1,
+                    "window": spec["name"],
+                    "window_ordinal": ordinal,
+                    "literal_report": path.relative_to(root).as_posix(),
+                }
+            )
+        actual_skips.update(skips)
+        windows.append(
+            {
+                "window": spec["name"],
+                "project": project,
+                "literal_report": path.relative_to(root).as_posix(),
+                "literal_report_sha256": digest(body),
+                "lossless_log": Path(spec["log"]).relative_to(root).as_posix(),
+                "lossless_log_sha256": digest(log),
+                "cases": len(listed),
+                "passed": browser["stats"]["expected"],
+                "existing_exclusions": len(skips),
+            }
+        )
+    require(
+        [record["identity"] for record in records] == [record["identity"] for record in ordered]
+        and actual_skips == excluded,
+        "Complete ordered ordinary coverage or existing exclusions differ",
+    )
+    return {
+        "format": "ordered-ordinary-browser-index-v1",
+        "candidate": candidate,
+        "inventory_sha256": digest(inventory_body),
+        "windows": windows,
+        "records": records,
+        "passed": sum(record["status"] == "passed" for record in records),
+        "existing_exclusions": sorted(actual_skips),
+        "complete_ordinary_inventory_executed": True,
+        "scope": (
+            "Derived ordered reconciliation of two literal serial runner executions; "
+            "not a combined provider execution or uninterrupted cross-runner worker history."
+        ),
+    }
 
 
 def cold_report(
@@ -450,17 +1240,19 @@ def validate_campaign(
         receipt["candidate"] == candidate and receipt["complete"] is True,
         "Browser campaign incomplete or wrong candidate",
     )
-    require(len(receipt["phases"]) == 3, "Three required browser phases must execute")
+    require(receipt["format"] == "mandatory-browser-campaign-v2", "Wrong browser campaign format")
+    require(len(receipt["phases"]) == 4, "Four required browser phases must execute")
     require(
-        len({p["ownership"]["nonce"] for p in receipt["phases"]}) == 3,
+        len({p["ownership"]["nonce"] for p in receipt["phases"]}) == 4,
         "Independent phase nonces are required",
     )
     proof = []
-    for spec, phase in zip(expected, receipt["phases"], strict=True):
+    for position, (spec, phase) in enumerate(zip(expected, receipt["phases"], strict=True)):
         require(phase["contract"] == spec, "Browser phase missing, reordered or altered")
         require(type(phase["exit_code"]) is int and phase["exit_code"] == 0, "Browser phase failed")
         require(
-            phase["fresh_store_before"] is True and phase["ports_before"] == phase["ports_after"],
+            phase["fresh_store_before"] is (position < 3)
+            and phase["ports_before"] == phase["ports_after"],
             "Fresh service boundary incomplete",
         )
         environment = {**recipe["environment"], **spec["environment"]}
@@ -522,17 +1314,50 @@ def validate_campaign(
         require(digest(log) == phase["log_sha256"], "Phase lossless log differs")
         report_path = Path(spec["environment"]["PLAYWRIGHT_JSON_OUTPUT_FILE"])
         # The ordinary summary may already have compressed its literal report.
-        report_body = (
-            report_path.read_bytes()
-            if report_path.exists()
-            else gzip.decompress(Path(str(report_path) + ".gz").read_bytes())
-        )
+        report_body = report_bytes(report_path)
         require(digest(report_body) == phase["browser_sha256"], "Phase browser report differs")
         browser = json.loads(report_body)
-        if spec["project"]:
+        if "ordinary_window" not in spec:
             proof.append(cold_report(root, browser, spec, candidate, source))
         else:
-            validate_full_report(root, recipe, browser)
+            data = Path(spec["environment"]["NEISTRA_E2E_DATA_DIR"])
+            validate_store_snapshot(phase["store_after"], data)
+            require(
+                snapshot_digest(phase["worker_boundary"])
+                == snapshot_digest(window_proof(root, spec, phase, candidate, source)),
+                "Ordinary worker boundary proof differs",
+            )
+            if position == 2:
+                require(
+                    phase["store_before"] is None and phase.get("store_continuity_before") is None,
+                    "First ordinary store was not initially fresh",
+                )
+            else:
+                validate_store_snapshot(phase["store_before"], data)
+                previous = receipt["phases"][position - 1]["store_after"]
+                require(
+                    phase["store_continuity_before"] == store_link(phase["store_before"], previous),
+                    "Ordinary store continuity differs",
+                )
+                require(
+                    phase["store_before"]["root_identity"] == phase["store_after"]["root_identity"]
+                    and phase["store_before"]["nodes"]["neistra.db"]["inode"]
+                    == phase["store_after"]["nodes"]["neistra.db"]["inode"],
+                    "Second ordinary worker replaced the canonical store",
+                )
+    index = ordinary_index(root, recipe, receipt, candidate)
+    index_path = root / DIRECTORY / f"{recipe['label']}-browser-index.json"
+    index_body = index_path.read_bytes()
+    require(
+        receipt["ordinary_index"]
+        == {
+            "path": index_path.relative_to(root).as_posix(),
+            "sha256": digest(index_body),
+            "format": "ordered-ordinary-browser-index-v1",
+        }
+        and snapshot_digest(strict_json(index_body)) == snapshot_digest(index),
+        "Ordered ordinary index missing, altered or not derived from literal evidence",
+    )
     return proof
 
 
@@ -577,16 +1402,34 @@ def main() -> None:
     candidate = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     sources = q["current_identities"](root)
     receipt = {
-        "format": "mandatory-browser-campaign-v1",
+        "format": "mandatory-browser-campaign-v2",
         "candidate": candidate,
         "complete": False,
         "phases": [],
     }
+    index_path = out / f"{args.label}-browser-index.json"
+    require(not index_path.exists() and not index_path.is_symlink(), "Preserve prior ordered index")
     save(target, receipt)
-    for spec in specs:
-        env = {**os.environ, **recipe["environment"], **spec["environment"]}
+    for position, spec in enumerate(specs):
+        inherited = dict(os.environ)
+        for key in (
+            "NEISTRA_ORDINARY_WINDOW",
+            "NEISTRA_QUALIFICATION_CANDIDATE",
+            "NEISTRA_ORDINARY_OWNER_FD",
+        ):
+            inherited.pop(key, None)
+        env = {**inherited, **recipe["environment"], **spec["environment"]}
+        ordinary = "ordinary_window" in spec
+        if ordinary:
+            env["NEISTRA_QUALIFICATION_CANDIDATE"] = candidate
         data = Path(env["NEISTRA_E2E_DATA_DIR"])
-        q["validate_fresh_browser_store"](data, data.parent)
+        before_store = None
+        continuity = None
+        if position < 3:
+            q["validate_fresh_browser_store"](data, data.parent)
+        else:
+            before_store = store_snapshot(data)
+            continuity = store_link(before_store, receipt["phases"][-1]["store_after"])
         report_path = Path(env["PLAYWRIGHT_JSON_OUTPUT_FILE"])
         native = Path(spec["command"][-1])
         require(
@@ -608,7 +1451,7 @@ def main() -> None:
             "ownership": ownership,
             "seconds": ownership["seconds"],
             "log_sha256": ownership["log_sha256"],
-            "fresh_store_before": True,
+            "fresh_store_before": position < 3,
             "ports_before": before_ports,
             "source_before": before,
             "source_after": q["current_identities"](root),
@@ -625,12 +1468,34 @@ def main() -> None:
             raise SystemExit(code if type(code) is int and code != 0 else 2)
         phase["ports_after"] = ports_closed(env)
         require(phase["source_after"] == sources, "Source changed during browser phase")
-        if spec["project"]:
+        if not ordinary:
             phase["cold_proof"] = cold_report(
                 root, json.loads(report_path.read_bytes()), spec, candidate, sources
             )
+        else:
+            phase["worker_boundary"] = window_proof(root, spec, phase, candidate, sources)
+            phase["store_before"] = before_store
+            phase["store_after"] = store_snapshot(data)
+            if continuity is not None:
+                phase["store_continuity_before"] = continuity
         save(target, receipt)
         print("BROWSER_PHASE_PASS", spec["name"], flush=True)
+    index = ordinary_index(root, recipe, receipt, candidate)
+    index_body = (json.dumps(index, indent=2) + "\n").encode()
+    with index_path.open("xb") as handle:
+        handle.write(index_body)
+        handle.flush()
+        os.fsync(handle.fileno())
+    directory = os.open(out, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+    receipt["ordinary_index"] = {
+        "path": index_path.relative_to(root).as_posix(),
+        "sha256": digest(index_body),
+        "format": "ordered-ordinary-browser-index-v1",
+    }
     receipt["complete"] = True
     validate_campaign(root, recipe, receipt, candidate, sources)
     save(target, receipt)

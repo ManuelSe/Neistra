@@ -3759,3 +3759,93 @@ Complete focused lifecycle/native controls, a fresh full candidate43 gate,
 all-seven same-final-candidate review, normal PR/review/merge, a fresh exact-merged43
 gate and immutable0.40.0 release/full anonymous verification/child closeout before
 #163 implementation. The entire finite parent156–163 Goal remains active.
+
+### D-221 — normal housekeeping shutdown at the accepted idle boundary
+
+The integrated D-220 controls pass835 tests, including new disposable worker
+lifecycles. Fresh current-source offline numerical qualification passes44 cases;
+the observer's exact312c transition retains the immutable earlier generations and
+scientific identities. Both new four-phase recipes retain43 responsibilities and
+are unexecuted. These results do not establish actual application teardown.
+
+Two fresh original desktop dark job-state cases pass in20.2/20.1 seconds, but the
+conditional teardown fails at the original10-second deadline. Mobile is unrun.
+The first complete failure archive is96,297,728 bytes, SHA256
+`97d623689f68c85f1cf2875b12a4adff142efa7744eea2ae4fe05eaa7ae8b0cc`, with1366
+payloads and all1335 captured source identities. The second fresh-store/diagnostic
+archive is1,891,041 bytes, SHA256
+`3437a6c7778c61bb016b9fa5e09bf70045c956b12b4740c00bd18de875a05e4c`; its source
+map matches the retained complete first source capture exactly. CRC and all
+payload hashes pass; both owned process/port closures are positive. No SQL or
+closed-analysis access occurs. Preserve these failed outcomes.
+
+The first trace has98 post-request completed False turns with empty claims,
+owners and admissions. An external, passive sampler in the second run observes
+the exact sole remaining multiprocessing resource-tracker child after real job
+children finish. Complete its normal EOF/reap lifecycle in the qualification-only
+adapter under D-221, rather than exempting it from no-child acceptance. Bind exact
+singleton/parent/birth/argv/pipe and inspected CPython3.12.3 source; require no
+active multiprocessing Process or other child. Use a bounded lock and WNOHANG
+actual wait within the original deadline, refuse unsupported private state and
+all missing/nonzero/interrupted/late waits, and recheck zero children before
+acceptance/sealing. No signals, job cancellation, new tracker or extended deadline.
+
+Optional cleanup metadata on the existing terminal row binds exact identity,
+normal EOF and actual wait. All producer/live/historical consumers must validate
+its strict schema, pinned implementation and clock order, even after outer hashes
+are rebound. No-cleanup terminals retain their original shape. The observer312c,
+production/scientific/default/staging bodies and fixed trace caps remain exact.
+Meaningful active/unknown/extra-child, wrong ownership/pipe/source, held-pipe,
+nonzero/stolen wait, deadline and interruption controls must accompany actual
+spawned-job cleanup and both-runner Playwright renewal on one fresh ordinary
+store. The actual lifecycle P1 remains open until corrected execution is verified.
+
+Publication preparation separately fixes producer/decoder identity conflation:
+the new verifier pins current producer116c and frozen decoderd6d8 independently,
+with29 offline controls and scoped architecture PASS. The new two-raw-report/index
+preservation operator has48 controls and scoped architecture PASS. Neither runs a
+live release or substitutes for a successful candidate43 or exact merged43 gate.
+
+D-221 focused renewal now passes976 integrated controls, full/helper Ruff, mypy and
+strict TypeScript, with24 exact before/after source pins. The implementation also
+corrects a demonstrated owner-publication SIGTERM race: compute the exact canonical
+owner hash before visibility, then verify the actual published owner before any
+exit receipt. Preserve the old supervisor's two deterministic failures and the
+original immediate-interruption test; five publication/absence/tampering controls
+pass without changing its signal timing or failure oracle.
+
+The final actual Playwright run passes both original dark workflow cases, once
+each, with zero exclusions, flakes, retries or provider errors. Both traces record
+fresh completed idle boundaries, normal tracker EOF, actual tracker wait0 and
+actual supervisor parent wait0. The request-to-parent-wait durations are
+424.709149/422.860860ms. Worker/tracker births are distinct, both process/port
+closures are positive without termination actions, all selected sources remain
+exact, and the entire closed-store snapshot matches across the runner boundary.
+Independent architecture and scientific implementation assessments pass this
+bounded correction. Fresh offline numerical44 independently verifies176 reports,
+2464 finite descriptor values and572 finite affected-bond measurements with exact
+original/current provenance and actual editor/history behavior. It does not renew
+closed native10/private4 timing or broaden the chemistry domain.
+
+The prospective list preserves all766 original ordinary identities and order;
+collection is not execution. Candidate8/master3 each retain43 responsibilities and
+four fixed browser phases, with both cold campaigns unchanged. Full candidate and
+exact merged execution, all-seven same-final-candidate assessment and the original
+publication/closeout endpoint remain required. No push readiness is declared.
+
+The [checkpoint](../assets/entry-filters/c4-candidate8-lifetime-correction-checkpoint.json)
+binds the [compact proof](../assets/entry-filters/c4-candidate8-lifetime-correction-evidence.zip):
+5,290,506 bytes, SHA256
+`a011b3ee688f4ca3fcbfa4275c149975e74be72e8d154e22459fa2364ed24636`, with243
+manifest-bound payloads verified through CRC, all payload hashes and recursive
+format checks. It includes both scoped specialist assessments with actual origin,
+24 current source/control bodies and1335 source identities, all976 controls,
+fresh offline44, literal focused
+reports, both trace/control chains, failure history, operator controls and actual
+remote scope readback. Full native failure archives stay separate. The second
+failure's publication capsule is1,891,102 bytes, SHA256
+`04453ea8ff94bf86dca9f6f8a40c49864559ffddbce4375d8c74cc770981eaa3`, including
+the previously unlisted source-reference metadata in its closed manifest while
+preserving the original retention archive. Both full capsules pass strict format
+verification. Their actual five additional asset records are preparation only;
+the original84 standalone inputs and actual C6/C7 records remain unchanged.

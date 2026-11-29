@@ -28,6 +28,8 @@ def browser_case_records(
                         "status": None if result is None else result["status"],
                         "expected_status": test["expectedStatus"],
                         "retries": 0 if inventory else len(results) - 1,
+                        "duration_ms": None if result is None else result.get("duration"),
+                        "observed_retry": None if result is None else result.get("retry"),
                     }
                 )
         for child in suite.get("suites", []):
@@ -39,12 +41,23 @@ def browser_case_records(
 
 
 def validate_browser_reports(
-    browser: dict[str, Any], inventory: dict[str, Any], baseline: set[str]
+    browser: dict[str, Any],
+    inventory: dict[str, Any],
+    baseline: set[str],
+    *,
+    project: str | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], set[str]]:
     """Recompute the complete current inventory and exact pinned exclusion identities."""
     assert not inventory.get("errors") and not browser.get("errors")
     records = browser_case_records(browser)
     listed = browser_case_records(inventory, inventory=True)
+    if project is not None:
+        assert project in {"chromium", "mobile-chromium"}, "Unknown ordinary runner"
+        assert records and all(record["project"] == project for record in records), (
+            "A runner report contains another runner"
+        )
+        listed = [record for record in listed if record["project"] == project]
+        baseline = {identity for identity in baseline if identity.startswith(f"[{project}] ")}
     identities = [record["identity"] for record in records]
     listed_identities = [record["identity"] for record in listed]
     assert identities and len(set(identities)) == len(identities), (
@@ -54,6 +67,8 @@ def validate_browser_reports(
     assert set(identities) == set(listed_identities), "Browser run differs from complete inventory"
     assert all(
         record["retries"] == 0
+        and type(record["observed_retry"]) is int
+        and record["observed_retry"] == 0
         and record["status"] in {"passed", "skipped"}
         and record["status"] == record["expected_status"]
         for record in records
@@ -64,11 +79,245 @@ def validate_browser_reports(
         "unapproved_new": sorted(skips - baseline),
     }
     stats = browser["stats"]
+    assert all(
+        type(stats[key]) is int and stats[key] >= 0
+        for key in ("unexpected", "flaky", "expected", "skipped")
+    ), "Browser statistics must be nonnegative integer observations"
     assert stats["unexpected"] == stats["flaky"] == 0
     assert sum(record["status"] == "passed" for record in records) == stats["expected"]
     assert len(skips) == stats["skipped"]
     assert len(records) == stats["expected"] + len(skips)
     return records, listed, skips
+
+
+def validate_ordinary_browser_evidence(
+    root: Any, recipe: dict[str, Any], state: dict[str, Any], campaign: dict[str, Any]
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Re-read both literal executions and the explicitly derived ordered index."""
+    import gzip
+    import hashlib
+    import json
+    import runpy
+    from pathlib import Path
+
+    assets = root / "docs/assets/entry-filters"
+    tools = runpy.run_path(str(assets / "browser-campaign.py.txt"))
+    cold = tools["validate_campaign"](
+        root, recipe, campaign, state["commit"], state["source_before"]
+    )
+    assert state["isolated_cold_campaigns"] == cold
+    assert campaign["format"] == "mandatory-browser-campaign-v2"
+    expected_names = [
+        "profile-cold-chromium",
+        "profile-cold-mobile-chromium",
+        "full-suite-chromium",
+        "full-suite-mobile-chromium",
+    ]
+    assert len(campaign["phases"]) == len(recipe["browser_campaigns"]) == 4
+    assert [spec["name"] for spec in recipe["browser_campaigns"]] == expected_names
+    pointer = campaign["ordinary_index"]
+    assert pointer == state["ordinary_browser_index"]
+    assert set(pointer) == {"path", "sha256", "format"}
+    assert pointer["format"] == "ordered-ordinary-browser-index-v1"
+    index_path = assets / f"{recipe['label']}-browser-index.json"
+    assert pointer["path"] == index_path.relative_to(root).as_posix()
+    assert index_path.resolve() == index_path and index_path.is_file()
+    blob = index_path.read_bytes()
+    assert hashlib.sha256(blob).hexdigest() == pointer["sha256"]
+    index = json.loads(blob)
+    assert index == tools["ordinary_index"](root, recipe, campaign, state["commit"])
+    assert index["format"] == pointer["format"] and index["candidate"] == state["commit"]
+    assert index["complete_ordinary_inventory_executed"] is True
+    inventory_path = assets / f"{recipe['label']}-browser-inventory.json"
+    assert inventory_path.resolve() == inventory_path and inventory_path.is_file()
+    inventory_body = inventory_path.read_bytes()
+    assert hashlib.sha256(inventory_body).hexdigest() == index["inventory_sha256"]
+    inventory = json.loads(inventory_body)
+    all_listed = browser_case_records(inventory, inventory=True)
+    listed = [
+        row
+        for project in ("chromium", "mobile-chromium")
+        for row in all_listed
+        if row["project"] == project
+    ]
+    assert len(listed) == len(all_listed)
+    baseline = set(state["preceding_browser_baseline"]["excluded_identities"])
+    records: list[dict[str, Any]] = []
+    windows = []
+    proofs = []
+    skips: set[str] = set()
+    previous_store = None
+    assert len(index["windows"]) == 2
+    for ordinal, project in enumerate(("chromium", "mobile-chromium"), 2):
+        spec, phase = recipe["browser_campaigns"][ordinal], campaign["phases"][ordinal]
+        window = index["windows"][ordinal - 2]
+        assert phase["contract"] == spec and spec["ordinary_window"] == project
+        assert phase["source_before"] == phase["source_after"] == state["source_before"]
+        assert type(phase["exit_code"]) is int and phase["exit_code"] == 0
+        assert spec["environment"]["NEISTRA_ORDINARY_WINDOW"] == project
+        worker = phase["worker_boundary"]
+        assert worker["format"] == "ordinary-worker-boundary-proof-v1"
+        assert worker["window"] == project and worker["candidate"] == state["commit"]
+        assert type(worker["actual_wait_exit"]) is int and worker["actual_wait_exit"] == 0
+        binding = worker["binding"]
+        data_dir = spec["environment"]["NEISTRA_E2E_DATA_DIR"]
+        trace = Path(data_dir) / "qualification" / f"ordinary-{project}" / "worker-turns.jsonl"
+        assert binding["window"] == project and binding["candidate"] == state["commit"]
+        assert binding["data_dir"] == data_dir and binding["database"] == str(
+            Path(data_dir) / "neistra.db"
+        )
+        assert (
+            binding["trace"] == str(trace) == spec["environment"]["NEISTRA_PROPERTY_WORKER_TRACE"]
+        )
+        assert binding["campaign_nonce"] == phase["ownership"]["nonce"]
+        assert set(worker["files"]) == {
+            "worker-owner.json",
+            "stop-request.json",
+            "stop-ack.json",
+            "worker-exit.json",
+            "worker-turns.jsonl",
+            "worker-turns.sources.json",
+        }
+        if ordinal == 2:
+            assert phase["store_before"] is None and phase["fresh_store_before"] is True
+            assert phase.get("store_continuity_before") is None
+        else:
+            assert phase["fresh_store_before"] is False and phase["store_before"] == previous_store
+            stamp = hashlib.sha256(
+                json.dumps(
+                    previous_store, sort_keys=True, separators=(",", ":"), allow_nan=False
+                ).encode()
+            ).hexdigest()
+            assert phase["store_continuity_before"] == {
+                "previous_window": "full-suite-chromium",
+                "previous_snapshot_sha256": stamp,
+                "current_snapshot_sha256": stamp,
+                "same_root_identity": True,
+                "complete_file_inventory_equal": True,
+            }
+        assert phase["store_after"]["format"] == "closed-ordinary-store-snapshot-v1"
+        assert phase["store_after"]["data_dir"] == data_dir
+        assert phase["store_after"]["root_identity"] and phase["store_after"]["nodes"]
+        previous_store = phase["store_after"]
+        path = Path(spec["environment"]["PLAYWRIGHT_JSON_OUTPUT_FILE"])
+        assert path == assets / f"{recipe['label']}-full-suite-{project}-browser.json"
+        assert path.parent.resolve() == path.parent and not path.is_symlink()
+        body = tools["report_bytes"](path)
+        assert hashlib.sha256(body).hexdigest() == phase["browser_sha256"]
+        browser = json.loads(body)
+        assert type(browser["config"]["workers"]) is int and browser["config"]["workers"] == 1
+        assert browser["config"]["fullyParallel"] is False
+        observed, window_listed, excluded = validate_browser_reports(
+            browser, inventory, baseline, project=project
+        )
+        by_identity = {row["identity"]: row for row in observed}
+        for position, row in enumerate(window_listed, 1):
+            records.append(
+                {
+                    **by_identity[row["identity"]],
+                    "inventory_position": len(records) + 1,
+                    "window": spec["name"],
+                    "window_ordinal": position,
+                    "literal_report": path.relative_to(root).as_posix(),
+                }
+            )
+        log_path = Path(spec["log"])
+        assert log_path == assets / f"{recipe['label']}-full-suite-{project}-campaign.log.gz"
+        assert log_path.resolve() == log_path and log_path.is_file()
+        log_digest = hashlib.sha256(gzip.decompress(log_path.read_bytes())).hexdigest()
+        assert log_digest == phase["log_sha256"]
+        expected_window = {
+            "window": spec["name"],
+            "project": project,
+            "literal_report": path.relative_to(root).as_posix(),
+            "literal_report_sha256": hashlib.sha256(body).hexdigest(),
+            "lossless_log": log_path.relative_to(root).as_posix(),
+            "lossless_log_sha256": log_digest,
+            "cases": len(window_listed),
+            "passed": sum(row["status"] == "passed" for row in observed),
+            "existing_exclusions": len(excluded),
+        }
+        assert window == expected_window
+        windows.append(expected_window)
+        proofs.append(
+            {
+                "window": spec["name"],
+                "project": project,
+                "worker_boundary": phase["worker_boundary"],
+                "store_before_sha256": None
+                if phase["store_before"] is None
+                else hashlib.sha256(
+                    json.dumps(
+                        phase["store_before"],
+                        sort_keys=True,
+                        separators=(",", ":"),
+                        allow_nan=False,
+                    ).encode()
+                ).hexdigest(),
+                "store_after_sha256": hashlib.sha256(
+                    json.dumps(
+                        phase["store_after"], sort_keys=True, separators=(",", ":"), allow_nan=False
+                    ).encode()
+                ).hexdigest(),
+                "store_root_identity": phase["store_after"]["root_identity"],
+                "store_nodes_after": len(phase["store_after"]["nodes"]),
+                "store_continuity_before": phase.get("store_continuity_before"),
+            }
+        )
+        skips.update(excluded)
+    assert records == index["records"]
+    assert [row["identity"] for row in records] == [row["identity"] for row in listed]
+    assert skips == baseline and index["existing_exclusions"] == sorted(skips)
+    passed = sum(row["status"] == "passed" for row in records)
+    assert type(index["passed"]) is int and index["passed"] == passed
+    campaign_path = assets / f"{recipe['label']}-browser-campaign.json"
+    assert json.loads(campaign_path.read_bytes()) == campaign
+    return {
+        "browser_evidence_format": "serial-runner-windows-v1",
+        "ordinary_browser_index": pointer,
+        "ordinary_window_reports": windows,
+        "ordinary_window_proofs": proofs,
+        "browser_passed": passed,
+        "browser_exclusions": len(skips),
+        "browser_inventory_count": len(listed),
+        "browser_inventory_sha256": index["inventory_sha256"],
+        "complete_browser_inventory_executed": True,
+        "mandatory_browser_campaign_sha256": hashlib.sha256(campaign_path.read_bytes()).hexdigest(),
+        "isolated_cold_campaigns": cold,
+    }, records
+
+
+def compress_ordinary_reports(root: Any, metadata: dict[str, Any]) -> None:
+    """Compress each validated literal report without inventing a provider report."""
+    import gzip
+    import hashlib
+    from pathlib import Path
+
+    assert metadata["browser_evidence_format"] == "serial-runner-windows-v1"
+    assert [window["project"] for window in metadata["ordinary_window_reports"]] == [
+        "chromium",
+        "mobile-chromium",
+    ]
+    for window in metadata["ordinary_window_reports"]:
+        path = root / window["literal_report"]
+        compressed = Path(str(path) + ".gz")
+        assert not Path(window["literal_report"]).is_absolute()
+        assert path.parent == root / "docs/assets/entry-filters"
+        assert path.name.endswith(f"-full-suite-{window['project']}-browser.json")
+        assert path.parent.resolve() == path.parent and not path.is_symlink()
+        assert not compressed.is_symlink()
+        raw = path.read_bytes() if path.exists() else gzip.decompress(compressed.read_bytes())
+        assert hashlib.sha256(raw).hexdigest() == window["literal_report_sha256"]
+        canonical = gzip.compress(raw, mtime=0)
+        if compressed.exists():
+            assert compressed.read_bytes() == canonical
+        else:
+            with compressed.open("xb") as handle:
+                handle.write(canonical)
+        assert gzip.decompress(compressed.read_bytes()) == raw
+        if path.exists():
+            assert path.read_bytes() == raw
+            path.unlink()
 
 
 def main() -> None:
@@ -109,6 +358,9 @@ def main() -> None:
         "MOLWEAVE_DATA_DIR",
         "MOLWEAVE_DATABASE_URL",
         "DATABASE_URL",
+        "NEISTRA_ORDINARY_WINDOW",
+        "NEISTRA_QUALIFICATION_CANDIDATE",
+        "NEISTRA_ORDINARY_OWNER_FD",
     }
     helpers["validate_recipe_contract"](recipe, root)
     assert len(state["steps"]) == len(recipe["steps"]) == 43
@@ -439,25 +691,16 @@ def main() -> None:
         )
     (out / f"{args.label}-reader-audit.json").write_text(json.dumps(reader_audit, indent=2) + "\n")
 
-    report = out / f"{args.label}-browser.json"
-    compressed = out / f"{args.label}-browser.json.gz"
-    blob = report.read_bytes() if report.exists() else gzip.decompress(compressed.read_bytes())
-    browser = json.loads(blob)
     inventory_path = out / f"{args.label}-browser-inventory.json"
     inventory = json.loads(inventory_path.read_bytes())
     benchmark_order = helpers["validate_benchmark_order"](inventory)
     assert state["benchmark_order"] == benchmark_order
     assert state["browser_store_initially_absent"] is True
-    campaign_tools = runpy.run_path(str(out / "browser-campaign.py.txt"))
     campaign_path = out / f"{args.label}-browser-campaign.json"
     campaign = json.loads(campaign_path.read_bytes())
-    cold_campaigns = campaign_tools["validate_campaign"](
-        root, recipe, campaign, state["commit"], state["source_before"]
-    )
-    assert state["isolated_cold_campaigns"] == cold_campaigns
+    ordinary, records = validate_ordinary_browser_evidence(root, recipe, state, campaign)
     baseline_path = root / baseline_proof["browser"]
     baseline = set(baseline_proof["excluded_identities"])
-    records, listed, skips = validate_browser_reports(browser, inventory, baseline)
     summary = {
         "commit": state["commit"],
         "application_version": current_version,
@@ -473,18 +716,12 @@ def main() -> None:
         "python_skips": 0,
         "frontend": int(re.search(r"Tests\s+(\d+) passed", logs["web"])[1]),
         "supervisor": int(re.search(r"# pass (\d+)", logs["supervisor"])[1]),
-        "browser_passed": browser["stats"]["expected"],
-        "browser_exclusions": len(skips),
-        "browser_inventory_count": len(listed),
-        "browser_inventory_sha256": digest(inventory_path.read_bytes()),
-        "complete_browser_inventory_executed": True,
+        **ordinary,
         "exclusion_baseline": str(baseline_path.relative_to(root)),
         "exclusion_baseline_sha256": digest(baseline_path.read_bytes()),
         "preceding_browser_baseline": baseline_proof,
         "qualification_data": state["qualification_data_before"],
         "serial_fresh_store_benchmark_order": benchmark_order,
-        "mandatory_browser_campaign_sha256": digest(campaign_path.read_bytes()),
-        "isolated_cold_campaigns": cold_campaigns,
         "existing_exclusion_identities_unchanged": True,
         "new_exclusions": 0,
         "failures_flakes_retries": 0,
@@ -519,10 +756,19 @@ def main() -> None:
         )
         + "\n"
     )
-    (out / f"{args.label}-browser-cases.json").write_text(json.dumps(records, indent=2) + "\n")
-    if report.exists():
-        compressed.write_bytes(gzip.compress(blob, mtime=0))
-        report.unlink()
+    (out / f"{args.label}-browser-cases.json").write_text(
+        json.dumps(
+            {
+                "format": "derived-ordinary-browser-cases-v1",
+                "ordinary_browser_index": ordinary["ordinary_browser_index"],
+                "scope": "Derived records; retain the two separate literal provider reports.",
+                "records": records,
+            },
+            indent=2,
+        )
+        + "\n"
+    )
+    compress_ordinary_reports(root, ordinary)
     print(json.dumps(summary, indent=2))
 
 

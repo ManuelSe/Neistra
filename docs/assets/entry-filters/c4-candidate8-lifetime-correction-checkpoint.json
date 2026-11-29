@@ -1,0 +1,63 @@
+{
+  "schema": "entry-filter-lifetime-correction-checkpoint-v1",
+  "candidate_base": "d80e32bba2b1905b8931c23fe10748f21c8d85e1",
+  "source_state": "Inspected working changes; no claim that this parent hash contains the implementation",
+  "selected_sources": 1335,
+  "all_sources_match_focused_native3": true,
+  "archive": {
+    "file": "c4-candidate8-lifetime-correction-evidence.zip",
+    "bytes": 5290506,
+    "sha256": "a011b3ee688f4ca3fcbfa4275c149975e74be72e8d154e22459fa2364ed24636"
+  },
+  "payloads": 243,
+  "strict_format_counts": {
+    "zip_archives": 1,
+    "evidence_manifest_entries": 243,
+    "project_archive_files": 0
+  },
+  "integrated_controls": {
+    "passed": 976,
+    "execution_sha256": "d439ed594f186833274c408edebb25eccb23de34ea121eb5ee7ceb73324fb8fb",
+    "scope": "Includes actual fresh worker/spawn/interruption and independent semantic controls; all six validation commands exit0, source24 exact"
+  },
+  "fresh_offline44": {
+    "cases": 44,
+    "sha256": "e5c3f5de721ec945e7c1534e091344f282292323dc30db4f2bc6f0e58b7fca79",
+    "scope": "Offline current-source numerics; no closed native10/private4 replay"
+  },
+  "focused_native": {
+    "SDK": 16714,
+    "actual_exit_code": 0,
+    "passed": 2,
+    "skips": 0,
+    "flakes": 0,
+    "retries": 0,
+    "actual_report_errors": 0,
+    "request_to_parent_wait_ms": [
+      424.709149,
+      422.86086
+    ],
+    "source_store_continuity_and_positive_closure": true
+  },
+  "scoped_specialist_verdicts": {
+    "software_architecture": "PASS",
+    "scientific_implementation": "PASS"
+  },
+  "operator_preparation": {
+    "public_verifier_offline_controls": 29,
+    "postgate_controls": 48,
+    "scoped_architecture": "PASS",
+    "no_live_publication": true
+  },
+  "prospective_inventory": {
+    "identities": 766,
+    "order_exact": true,
+    "execution": false
+  },
+  "complete43_gate": false,
+  "final_all7_gate": false,
+  "pushed": false,
+  "merged": false,
+  "published": false,
+  "remaining": "Fresh candidate8 full43, finalsameR all7, normal PR/review/merge, fresh exactM3 full43, immutable040 publication/fullanonymous union verification/162closeout, then163 andparentlast"
+}

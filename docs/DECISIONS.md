@@ -11691,3 +11691,65 @@ no reopening, replay, new chemical copy or current whole-gate inference follows.
 Meaningful default/path/cap/ownership/refusal/provenance controls, actual candidate
 and exact-merged gates and all-seven final review remain required. This decision
 records an authorized protocol refinement; no implementation acceptance is claimed.
+
+D-221 complete qualification housekeeping before idle acknowledgement, 2026-11-29:
+the first two actual application smoke runs pass the original desktop dark
+warning/failure/recovery/job-state case but fail the new global teardown at its
+unchanged10-second deadline. The empty-worker controls do not establish this
+productive lifecycle. Both failures, literal reports, complete fresh stores,
+source identity and positive owned closure are retained before correction.
+
+The first trace records98 completed idle turns after the request, with no claims,
+owners or admissions. The second run's passive process sampler independently
+identifies the sole remaining child as the worker's multiprocessing resource
+tracker after the spawned job children finish. The no-child guard correctly
+refuses it. Do not exempt housekeeping children from that acceptance requirement.
+
+After a prospectively requested, genuinely completed original idle turn, allow
+the qualification-only window adapter to complete normal EOF shutdown and bounded
+actual reaping of the precisely owned, already-existing tracker. Require no active
+multiprocessing Process or other child; bind the singleton PID/birth/boot/PPID,
+exact interpreter/argv and its owned write pipe to the child's read descriptor.
+Guard the inspected CPython3.12.3 private implementation/source and lock state;
+refuse unsupported implementations. Acquire the lock and perform WNOHANG waitpid
+within the remaining original request deadline. Close only the proven alive pipe,
+require actual exit0, and clear private state only at the corresponding normal
+cleanup boundary. Recheck zero children and original cleanup before acceptance.
+Never start a replacement tracker, signal a child, cancel work, force idle or
+extend the deadline. A failure stays incomplete and cannot produce a successful
+acknowledgement through later containment.
+
+Record the exact housekeeping identity, pipe, compatibility pin, normal EOF,
+actual wait status and clocks as optional metadata on the existing terminal trace
+row; preserve the empty-worker terminal when no cleanup is needed. Producer,
+TypeScript and historical consumers independently validate any present metadata,
+including idle-end/EOF/tracker-wait/terminal/parent-wait clock order. Successful
+reaping does not prove absence of leaked named resources. Keep the observer312c
+body, production/scientific methods, default/staging paths, caps and controls
+unchanged. Renew meaningful refusal, actual spawned-worker and both-runner
+application lifecycle checks, then complete the original candidate/merged gates
+and final reviews. Architecture supports this bounded design; implementation
+acceptance and the actual lifecycle P1 remain unresolved at this decision.
+
+D-221 focused outcome, 2026-11-29: the integrated correction passes976 controls,
+full Ruff, helper Ruff, mypy and strict TypeScript with unchanged24-file source
+maps. A separate actual SIGTERM visibility race is preserved and corrected: hash
+the exact shared canonical owner encoding before publication, then require the
+real published owner to match before writing an exit receipt. Deterministic
+interruption after hardlink visibility and after publisher return fails against
+the old body; five corrected publication/absence/tampering controls pass without
+delaying the original immediate-interruption test.
+
+The final application renewal passes both unchanged original dark workflow cases
+once, with zero exclusions, failures, flakes, retries or report errors. Both
+worker traces end at a genuine fresh idle boundary, then normal tracker EOF and
+actual successful tracker wait, followed by actual successful parent wait.
+Request-to-parent-wait times are424.709149ms and422.860860ms. Distinct worker and
+tracker births, complete closed-store snapshot equality, preserved physical store
+identity, exact sources and positive process/port closure are verified; no forced
+termination occurs. Architecture and scientific implementation independently
+assess the corrected source and plain evidence as PASS within this scope. The
+fresh44-case offline numerical result also passes independent source/provenance
+and numerical inspection. These results resolve the demonstrated focused lifecycle
+defects; they do not establish complete766 execution, future capacity, all four
+campaign phases, candidate/exact-merged43 gates or final all-seven readiness.

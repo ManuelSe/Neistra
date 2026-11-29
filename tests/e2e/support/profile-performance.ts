@@ -7,6 +7,7 @@ import type { Entry, Project } from "../../../apps/web/src/api/types";
 import type { DescriptorReport, PropertyAggregate, PropertyDemand, PropertySource } from "../../../apps/web/src/ligandProperties/types";
 import type { ProfileConstraint, ProfileRegistry } from "../../../apps/web/src/ligandProfiles/types";
 import { createObserverSnapshotReader } from "./observer-snapshot";
+import { ordinaryTracePath, ordinaryWindowContext } from "../../support/ordinary-window-teardown";
 
 export const PROFILE_DESCRIPTORS = ["molecular_weight", "hbd", "hba", "calculated_logp"];
 export const COMPOSITE_DESCRIPTORS = [...PROFILE_DESCRIPTORS.slice(0, 3), "tpsa", "calculated_logp", "rotatable_bond_count"];
@@ -416,7 +417,8 @@ export interface WorkerObservation { complete: boolean; samples: number; jobs: R
 export function observer(directory: string) {
   const owned = store(), output = resolve(directory, "worker-observation.json"), stop = resolve(directory, "observer.stop");
   const trace = process.env.NEISTRA_PROPERTY_WORKER_TRACE;
-  if (trace) check(resolve(trace) === resolve(owned.data, "qualification/worker-turns.jsonl"), "Unowned worker trace");
+  if (process.env.NEISTRA_ORDINARY_WINDOW !== undefined) ordinaryWindowContext();
+  if (trace) check(resolve(trace) === ordinaryTracePath(owned.data), "Unowned worker trace");
   const args = ["-m", "tests.support.ligand_property_performance_qualification", "observe", "--database", owned.database,
     "--output", output, "--stop-file", stop, ...(trace ? ["--turn-trace", resolve(trace)] : [])];
   const child = spawn(resolve(".venv/bin/python"), args, { env: process.env, stdio: ["ignore", "pipe", "pipe"] });

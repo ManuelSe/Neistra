@@ -1,7 +1,7 @@
 """Requalify unchanged benchmark originals with explicit current source provenance.
 
-Generation records remain immutable. The two reviewed observer transitions add
-atomic publication, then opt-in cache observation and controlled staging. All
+Generation records remain immutable. The three reviewed observer transitions add
+atomic publication, opt-in cache/staging and finite ordinary-window ownership. All
 scientific and library identities still match the original manifest exactly.
 This is not native performance evidence.
 """
@@ -19,10 +19,13 @@ from tests.support import ligand_property_performance_fixtures as frozen
 GENERATION_MANIFEST_SHA256 = "7826731f86f04fe9b22a56fa35a5755885da041979cfc9938c315b1777a01421"
 OBSERVER = "tests/support/ligand_property_performance_qualification.py"
 GENERATION_OBSERVER_SHA256 = "dac492eb8a681f31acca9067bdd7b5711fe0d982002a9b2b52ebbd35c69fcb4a"
-PREVIOUS_QUALIFICATION_OBSERVER_SHA256 = (
+ATOMIC_PUBLICATION_OBSERVER_SHA256 = (
     "f5d416101faa4a9bd91307f765d8ccb54db770e9223eeee7e7aa3eaf4b80f4fb"
 )
-QUALIFICATION_OBSERVER_SHA256 = "3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e"
+PREVIOUS_QUALIFICATION_OBSERVER_SHA256 = (
+    "3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e"
+)
+QUALIFICATION_OBSERVER_SHA256 = "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6"
 HERE = Path(__file__).resolve()
 
 
@@ -72,18 +75,26 @@ def qualification_provenance(
             "transitions": [
                 {
                     "from_sha256": GENERATION_OBSERVER_SHA256,
-                    "to_sha256": PREVIOUS_QUALIFICATION_OBSERVER_SHA256,
+                    "to_sha256": ATOMIC_PUBLICATION_OBSERVER_SHA256,
                     "scope": "Atomic observer publication; scientific fixture functions unchanged",
                     "decision": "D-194 #160 generation/current qualification clarification",
+                },
+                {
+                    "from_sha256": ATOMIC_PUBLICATION_OBSERVER_SHA256,
+                    "to_sha256": PREVIOUS_QUALIFICATION_OBSERVER_SHA256,
+                    "scope": (
+                        "Opt-in cache observation and controlled staging; fixture methods unchanged"
+                    ),
+                    "basis": "Reviewed bounded observer-provenance evolution",
                 },
                 {
                     "from_sha256": PREVIOUS_QUALIFICATION_OBSERVER_SHA256,
                     "to_sha256": QUALIFICATION_OBSERVER_SHA256,
                     "scope": (
-                        "Opt-in cache observation and controlled staging; "
+                        "Finite ordinary-window ownership and source-bound observation; "
                         "fixture methods unchanged"
                     ),
-                    "basis": "Reviewed bounded observer-provenance evolution",
+                    "decision": "D-220 fixed ordinary runner qualification lifetimes",
                 },
             ],
         },

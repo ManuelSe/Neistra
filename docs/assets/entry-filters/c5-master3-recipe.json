@@ -8,7 +8,10 @@
     "NEISTRA_DATABASE_URL",
     "MOLWEAVE_DATA_DIR",
     "MOLWEAVE_DATABASE_URL",
-    "DATABASE_URL"
+    "DATABASE_URL",
+    "NEISTRA_ORDINARY_WINDOW",
+    "NEISTRA_QUALIFICATION_CANDIDATE",
+    "NEISTRA_ORDINARY_OWNER_FD"
   ],
   "preceding_reader": {
     "tag": "v0.39.0",
@@ -226,7 +229,7 @@
         "--label",
         "c5-master3",
         "--output",
-        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c5-master3-native"
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c5-master3-full-suite-mobile-chromium-native"
       ]
     },
     {
@@ -895,27 +898,56 @@
       "log": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c5-master3-profile-cold-mobile-chromium-campaign.log.gz"
     },
     {
-      "name": "full-suite",
-      "project": null,
+      "name": "full-suite-chromium",
+      "project": "chromium",
       "command": [
         "corepack",
         "pnpm",
         "exec",
         "playwright",
         "test",
+        "--project=chromium",
         "--reporter=list,json",
         "--max-failures=1",
         "--retries=0",
         "--output",
-        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c5-master3-native"
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c5-master3-full-suite-chromium-native"
       ],
       "environment": {
         "NEISTRA_E2E_DATA_DIR": "/tmp/neistra162-c5-master3/e2e",
-        "NEISTRA_PROPERTY_WORKER_TRACE": "/tmp/neistra162-c5-master3/e2e/qualification/worker-turns.jsonl",
+        "NEISTRA_PROPERTY_WORKER_TRACE": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-chromium/worker-turns.jsonl",
         "NEISTRA_PROFILE_REQUIRE_COLD": "0",
-        "PLAYWRIGHT_JSON_OUTPUT_FILE": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c5-master3-browser.json"
+        "PLAYWRIGHT_JSON_OUTPUT_FILE": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c5-master3-full-suite-chromium-browser.json",
+        "NEISTRA_ORDINARY_WINDOW": "chromium"
       },
-      "log": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c5-master3-campaign.log.gz"
+      "log": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c5-master3-full-suite-chromium-campaign.log.gz",
+      "ordinary_window": "chromium"
+    },
+    {
+      "name": "full-suite-mobile-chromium",
+      "project": "mobile-chromium",
+      "command": [
+        "corepack",
+        "pnpm",
+        "exec",
+        "playwright",
+        "test",
+        "--project=mobile-chromium",
+        "--reporter=list,json",
+        "--max-failures=1",
+        "--retries=0",
+        "--output",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c5-master3-full-suite-mobile-chromium-native"
+      ],
+      "environment": {
+        "NEISTRA_E2E_DATA_DIR": "/tmp/neistra162-c5-master3/e2e",
+        "NEISTRA_PROPERTY_WORKER_TRACE": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-mobile-chromium/worker-turns.jsonl",
+        "NEISTRA_PROFILE_REQUIRE_COLD": "0",
+        "PLAYWRIGHT_JSON_OUTPUT_FILE": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c5-master3-full-suite-mobile-chromium-browser.json",
+        "NEISTRA_ORDINARY_WINDOW": "mobile-chromium"
+      },
+      "log": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c5-master3-full-suite-mobile-chromium-campaign.log.gz",
+      "ordinary_window": "mobile-chromium"
     }
   ],
   "browser_supervision": {

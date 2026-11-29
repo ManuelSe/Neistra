@@ -13,9 +13,10 @@ composes40 historical nonfairness identities with four fresh current-worker
 fairness cases, matched by exact file/title/runner. Seven selected passing prefixes
 retain their failed whole-attempt history. This is not a new combined44-case run.
 Historical24 workflow/theme/runner/boundary/zoom cases and current20 shared-backend
-workflow passes remain separate. All seven specialist domain assessments pass on the earlier checkpoint;
-subsequent drag/test corrections, completed gates and final same-candidate
-reconfirmation remain required before push readiness.
+workflow passes remain separate. All seven specialist domain assessments pass on
+the earlier application checkpoint. The qualification lifecycle corrections,
+completed gates and final same-candidate reconfirmation remain required before
+push readiness.
 
 All five version sources are prepared as0.40.0. Dependencies, descriptor methods,
 database head0017, project/archive schema3 and viewer schema2 are unchanged.
@@ -45,13 +46,22 @@ Final general Inspector retirement/integrated parent acceptance remains #163.
 Interaction diagram #153, relocation #164/#165 and the other parent exclusions
 remain outside this delivery. Parent #11 stays open.
 
-Native group feedback is being corrected to remain outside layout measurements,
-with a stable Ungrouped destination and real scrolling/hit-tested native drops.
-All original batch, molecular, history, cancellation and request assertions remain.
-Focused typing/lint and34 unit checks pass. Fresh native qualification records
-45 passes and three unchanged mobile exclusions; two actual light/dark zoom samples
-pass. Full release qualification and final review remain pending. Earlier failed
-gates retain their complete history.
+Native group feedback stays outside layout measurements, with a stable Ungrouped
+destination and real scrolling/hit-tested native drops. Its45 passes with three
+original exclusions and two actual theme/zoom samples remain separate from
+the later menu/dialog recovery correction's27 passes and one original mobile
+drag exclusion. All original batch, molecular, history, cancellation and request
+assertions remain. The full release gate and final review are pending.
+
+Qualification uses two isolated genuine-cold campaigns and fixed desktop/mobile
+ordinary worker windows on one initially fresh store. The literal reports remain
+separate, with an ordered reconciliation index; no uninterrupted cross-runner
+worker claim follows. The per-trace caps and existing stop deadline stay unchanged.
+Focused productive-worker teardown passes the unchanged dark workflow on both
+runners, with normal housekeeping EOF/reaping and actual parent waits inside the
+existing deadline. Full qualification remains required under the
+[lifecycle contract](plans/issue-162-live-property-entry-filters.md#d-221--normal-housekeeping-shutdown-at-the-accepted-idle-boundary).
+All failed gates and lifecycle attempts retain their complete evidence.
 
 ## 0.39.0 — Ligand information sidebar
 

@@ -746,6 +746,7 @@ def main() -> None:
             state["isolated_cold_campaigns"] = campaign_tools["validate_campaign"](
                 root, recipe, campaign, state["commit"], state["source_before"]
             )
+            state["ordinary_browser_index"] = campaign["ordinary_index"]
             manifest.write_text(json.dumps(state, indent=2) + "\n")
         assert state["source_unchanged"], "Current source inventory changed during qualification."
         assert state["qualification_data_unchanged"], "Preceding qualification data changed."

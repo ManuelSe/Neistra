@@ -363,6 +363,100 @@ def add_preceding_browser_baseline(
     return baseline
 
 
+def add_ordinary_campaign_evidence(
+    items: dict[str, Member],
+    root: Path,
+    recipe: dict[str, Any],
+    campaign: dict[str, Any],
+    gate: dict[str, Any],
+    summary: dict[str, Any],
+) -> dict[str, Any]:
+    """Package both literal executions and their independently revalidated custody."""
+    tools = runpy.run_path(str(root / ASSETS / "qualification-summary.py.txt"))
+    ordinary, records = tools["validate_ordinary_browser_evidence"](root, recipe, gate, campaign)
+    assert all(summary[key] == value for key, value in ordinary.items()), (
+        "Summary ordinary evidence differs from the revalidated campaign"
+    )
+    pointer = ordinary["ordinary_browser_index"]
+    index_path = root / pointer["path"]
+    assert fingerprint(index_path)["sha256"] == pointer["sha256"]
+    add(items, f"campaign/{index_path.name}", index_path)
+    cases_path = root / ASSETS / f"{recipe['label']}-browser-cases.json"
+    cases = read_json(cases_path)
+    assert cases["format"] == "derived-ordinary-browser-cases-v1"
+    assert cases["ordinary_browser_index"] == pointer and cases["records"] == records
+    add(items, f"campaign/{cases_path.name}", cases_path)
+    file_names = {
+        "worker-owner.json",
+        "stop-request.json",
+        "stop-ack.json",
+        "worker-exit.json",
+        "worker-turns.jsonl",
+        "worker-turns.sources.json",
+    }
+    native_counts, worker_counts = {}, {}
+    for spec, phase, report in zip(
+        recipe["browser_campaigns"][2:],
+        campaign["phases"][2:],
+        ordinary["ordinary_window_reports"],
+        strict=True,
+    ):
+        project = spec["ordinary_window"]
+        prefix = spec["name"]
+        trace = Path(spec["environment"]["NEISTRA_PROPERTY_WORKER_TRACE"])
+        expected_dir = (
+            Path(spec["environment"]["NEISTRA_E2E_DATA_DIR"])
+            / "qualification"
+            / f"ordinary-{project}"
+        )
+        assert trace == expected_dir / "worker-turns.jsonl"
+        assert expected_dir.resolve() == expected_dir and expected_dir.is_dir()
+        assert not (expected_dir / "worker-turns.jsonl.incomplete.json").exists()
+        assert not (expected_dir / "worker-turns.jsonl.incomplete.json").is_symlink()
+        proof = phase["worker_boundary"]
+        assert set(proof["files"]) == file_names
+        for name in sorted(file_names):
+            pin = proof["files"][name]
+            assert set(pin) == {"path", "bytes", "sha256"}
+            path = expected_dir / name
+            assert pin["path"] == str(path) and path.resolve() == path
+            assert type(pin["bytes"]) is int and pin["bytes"] > 0
+            assert fingerprint(path) == {key: pin[key] for key in ("bytes", "sha256")}
+            add(items, f"ordinary-worker/{prefix}/{name}", path)
+        worker_counts[prefix] = len(file_names)
+        report_path = root / report["literal_report"]
+        compressed = Path(str(report_path) + ".gz")
+        assert compressed.resolve() == compressed and compressed.is_file()
+        report_body = gzip.decompress(compressed.read_bytes())
+        assert sha(report_body) == report["literal_report_sha256"] == phase["browser_sha256"]
+        assert compressed.read_bytes() == gzip.compress(report_body, mtime=0)
+        if report_path.exists():
+            assert report_path.resolve() == report_path and report_path.read_bytes() == report_body
+        add(items, f"campaign/{compressed.name}", compressed)
+        log = Path(spec["log"])
+        assert log == root / report["lossless_log"] and log.resolve() == log
+        assert (
+            sha(gzip.decompress(log.read_bytes()))
+            == report["lossless_log_sha256"]
+            == phase["log_sha256"]
+        )
+        add(items, f"campaign/{log.name}", log)
+        output = Path(spec["command"][-1])
+        assert output == root / ASSETS / f"{recipe['label']}-{prefix}-native"
+        native_counts[prefix] = add_tree(items, f"native/{prefix}", output)
+        assert native_counts[prefix] > 0, "An ordinary native window cannot be omitted"
+    assert len(native_counts) == len(worker_counts) == 2
+    return {
+        "browser_evidence_format": "serial-runner-windows-v1",
+        "ordinary_browser_index": pointer,
+        "ordinary_window_reports": ordinary["ordinary_window_reports"],
+        "ordinary_window_proofs": ordinary["ordinary_window_proofs"],
+        "ordinary_window_native_files": native_counts,
+        "ordinary_window_worker_files": worker_counts,
+        "browser_native_files": sum(native_counts.values()),
+    }
+
+
 def gate_items(root: Path, label: str) -> tuple[dict[str, Member], dict[str, Any]]:
     assert re.fullmatch(r"[a-z0-9-]+", label), label
     assets = root / ASSETS
@@ -448,9 +542,10 @@ def gate_items(root: Path, label: str) -> tuple[dict[str, Member], dict[str, Any
     ):
         add(items, f"tools/{name}", root / "tests/support" / name)
     browser = next(step for step in gate["steps"] if step["label"] == "browser")
-    browser_output = Path(browser["command"][browser["command"].index("--output") + 1])
-    browser_count = add_tree(items, "native/browser", browser_output)
-    assert browser_count > 0
+    assert (
+        browser["command"][browser["command"].index("--output") + 1]
+        == recipe["browser_campaigns"][-1]["command"][-1]
+    )
     campaign_tools = runpy.run_path(str(assets / "browser-campaign.py.txt"))
     campaign_path = assets / f"{label}-browser-campaign.json"
     campaign = read_json(campaign_path)
@@ -459,6 +554,7 @@ def gate_items(root: Path, label: str) -> tuple[dict[str, Member], dict[str, Any
     )
     assert cold_campaigns == gate["isolated_cold_campaigns"] == summary["isolated_cold_campaigns"]
     assert fingerprint(campaign_path)["sha256"] == summary["mandatory_browser_campaign_sha256"]
+    ordinary_context = add_ordinary_campaign_evidence(items, root, recipe, campaign, gate, summary)
     cold_native_count = 0
     cold_companion_count = 0
     cold_owned_count = 0
@@ -484,11 +580,6 @@ def gate_items(root: Path, label: str) -> tuple[dict[str, Member], dict[str, Any
     supervision_proof = recipe["browser_supervision"]["unrelated_process_proof"]
     assert fingerprint(Path(supervision_proof["path"]))["sha256"] == supervision_proof["sha256"]
     add(items, "campaign/unrelated-process-proof.json", Path(supervision_proof["path"]))
-    add(
-        items,
-        f"campaign/{Path(recipe['browser_campaigns'][-1]['log']).name}",
-        Path(recipe["browser_campaigns"][-1]["log"]),
-    )
     native_output = Path(recipe["environment"]["NEISTRA_MINIMIZATION_EVIDENCE_DIR"])
     native_count = add_tree(items, "native/scientific", native_output)
     assert native_count > 0
@@ -624,7 +715,7 @@ def gate_items(root: Path, label: str) -> tuple[dict[str, Member], dict[str, Any
         "qualification_data": runpy.run_path(str(root / ASSETS / "qualification.py.txt"))[
             "qualification_data_inventory"
         ](root),
-        "browser_native_files": browser_count,
+        **ordinary_context,
         "isolated_cold_campaigns": cold_campaigns,
         "cold_campaign_native_files": cold_native_count,
         "cold_campaign_companion_files": cold_companion_count,

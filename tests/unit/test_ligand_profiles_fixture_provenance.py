@@ -23,7 +23,7 @@ def test_current_receipt_separates_generation_and_qualification_without_repinnin
         "dac492eb8a681f31acca9067bdd7b5711fe0d982002a9b2b52ebbd35c69fcb4a"
     )
     assert qualified[current.OBSERVER] == (
-        "3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e"
+        "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6"
     )
     assert {name for name in generation if generation[name] != qualified[name]} == {
         current.OBSERVER
@@ -48,24 +48,33 @@ SCIENTIFIC_SOURCES = (
 LIBRARY_IDENTITIES = ("rdkit_version", "rdkit_python_sha256", "rdmolops_binary_sha256")
 
 
-def test_receipt_preserves_both_reviewed_observer_transitions() -> None:
+def test_receipt_preserves_history_and_appends_exact_window_observer_transition() -> None:
     provenance = current.qualification_provenance(frozen.FIXTURES)
     evolution = provenance["reviewed_observer_evolution"]
     generation = "dac492eb8a681f31acca9067bdd7b5711fe0d982002a9b2b52ebbd35c69fcb4a"
-    previous = "f5d416101faa4a9bd91307f765d8ccb54db770e9223eeee7e7aa3eaf4b80f4fb"
-    actual = "3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e"
+    atomic = "f5d416101faa4a9bd91307f765d8ccb54db770e9223eeee7e7aa3eaf4b80f4fb"
+    previous = "3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e"
+    actual = "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6"
     assert evolution["path"] == current.OBSERVER
     assert evolution["generation_sha256"] == generation
     assert evolution["previous_qualification_sha256"] == previous
     assert evolution["current_sha256"] == actual
-    first, second = evolution["transitions"]
-    assert (first["from_sha256"], first["to_sha256"]) == (generation, previous)
+    first, second, third = evolution["transitions"]
+    assert (first["from_sha256"], first["to_sha256"]) == (generation, atomic)
     assert first["decision"].startswith("D-194 ")
     assert "Atomic observer publication" in first["scope"]
-    assert (second["from_sha256"], second["to_sha256"]) == (previous, actual)
+    assert (second["from_sha256"], second["to_sha256"]) == (atomic, previous)
     assert "Opt-in cache observation and controlled staging" in second["scope"]
+    assert (third["from_sha256"], third["to_sha256"]) == (previous, actual)
+    assert "Finite ordinary-window ownership" in third["scope"]
+    assert third["decision"].startswith("D-220 ")
     assert provenance["qualification_driver"]["sha256"] == frozen.sha(current.HERE.read_bytes())
-    assert provenance["qualification_driver"]["sha256"] not in {generation, previous, actual}
+    assert provenance["qualification_driver"]["sha256"] not in {
+        generation,
+        atomic,
+        previous,
+        actual,
+    }
     sources = provenance["current_qualification_source_identities"]
     assert set(sources["repository_sources"]) == {*SCIENTIFIC_SOURCES, current.OBSERVER}
     assert set(sources) == {"repository_sources", *LIBRARY_IDENTITIES}
@@ -77,6 +86,7 @@ def test_receipt_preserves_both_reviewed_observer_transitions() -> None:
         "0" * 64,
         "dac492eb8a681f31acca9067bdd7b5711fe0d982002a9b2b52ebbd35c69fcb4a",
         "f5d416101faa4a9bd91307f765d8ccb54db770e9223eeee7e7aa3eaf4b80f4fb",
+        "3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e",
     ],
 )
 def test_only_exact_reviewed_current_observer_is_admitted(observer: str) -> None:
