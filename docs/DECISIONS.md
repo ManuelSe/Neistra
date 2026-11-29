@@ -11477,3 +11477,68 @@ pass this exact correction scope. The evidence capsule is
 Renew current-worker large-project order/timing and fresh private joins before
 final acceptance; historical scheduling evidence does not carry forward. No
 full-feature, all-seven or release qualification follows from these scoped checks.
+
+
+D-216 renewed source qualification: the corrected worker has four fresh canonical
+native10 cases and four exact-body-authorized private4 executions. Actual
+independent scientific, performance and architecture assessments accept the
+current-source reports, controlled order, ordinary-job input and retained-resource
+joins. Preserve immutable old composition350c6f12 and its original worker/result
+identities. The renewed compositionbf8d6136 retains40 historical nonfairness cases
+only for unchanged component/scientific/source-proof/service contracts and matches
+four current fairness replacements by exact file/title/runner, never row position.
+At that component checkpoint all238 frontend runtime bodies match its catalogue.
+Subsequent presentation corrections require explicit source-impact reconciliation. Separate real large-source
+admission and current shared20 renewal complement these records. This is evidence
+composition, not a new combined44-case execution or old scheduling acceptance.
+
+The32/16384/250 default remains within D-214's portable workload envelope. Current
+desktop feedback107.9ms misses100ms; mobile74.7ms and automatic network
+READY3034.1/2855.0ms retain their actual scopes. D-148's existing portable/strict
+policy is unchanged. Keep unavailable retirement, other target misses, full DOM,
+unknown peaks/history and lack of physical-device/manual screen-reader evidence
+explicit. No scientific method, tolerance, timeout, resource ceiling or original
+input changes. Full candidate/exact-merged gates and final same-candidate review
+remain independent obligations.
+
+
+D-217 stable native group feedback, 2026-11-29: candidate4 stops on obsolete
+ordinary browser-test contracts. Preserve its full failed outcome; migrate the
+four native families to the accepted name/type/session boundaries, including the
+actual captured retired updater rather than an invented session ticket. Strict
+checks retain canonical counts, selection, hidden-member, history and focus guards.
+
+The next native run exposes immediate trusted drag end after accepted drag start.
+Lossless protocol evidence identifies the runner waiting for missing native
+interception; passive events retain the connected source and full application
+marker while feedback insertion changes pane minima. A source-preserving diagnostic
+removes the feedback's combined flow/measured-height footprint and restores the
+first native drop and exact batch result. Its later clipped Ungrouped failure
+remains a failure. Neither the runner nor deadlines or native gesture is patched.
+
+Keep the full readable feedback as an opaque noninteractive card in existing
+filter chrome, outside flow, minimum calculations and resize observation. Temporary
+coverage of secondary Type/Sort/count controls during the native gesture is the
+accepted task tradeoff; the query and every source/drop target must remain clear.
+Keep Ungrouped stable when named groups exist and preserve heading-free zero-group
+presentation. Retain all capture/cancellation/consume-once authority. Actual pointer
+wheel scrolling and clipping-aware hit testing qualify reachability without
+claiming automatic scrolling. Require unchanged source/controls/results/divider
+geometry across native start, actual membership/history/cancellation checks and
+readable constrained/theme/actual-zoom evidence.
+
+Architecture accepts bounded reuse of native10/private4 scientific, scheduler,
+source-proof and retained-resource results: those experiments use zero named
+groups and no drag, and transitive scientific/backend/private bodies are unchanged.
+Two frontend runtime bodies now differ; old catalogues and timings retain their
+original identities. Fresh correction checks, final all-seven same-candidate
+assessment and both complete release gates remain mandatory.
+
+D-217 scoped verification: all34 focused unit tests and five static commands pass.
+The fresh native campaign passes45 cases with the same three mobile exclusions
+across48 original identities, without failures/flakes/retries. Two actual theme/
+zoom/minimum-pane samples pass with unchanged geometry and exact full-GET project
+preservation after Escape. Independent UI/UX acceptance and architecture/performance
+source-impact assessments pass this bounded correction. Failed native/protocol/
+passive/counterfactual/visual attempts stay literal and retained. Final complete
+feature gates and all-seven same-candidate review remain separate requirements.

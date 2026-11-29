@@ -418,8 +418,8 @@ export function ProjectBrowser({
           <legend className="sr-only">Entry list filters</legend>
           <EntryFilterControls {...filters.controls} counts={filters.projection.counts} />
         </fieldset>
+        {drag.scope ? <p className="group-drag-status" role="status">{groupScopeSummary(drag.scope)} Drop on a group or Ungrouped. Escape cancels.</p> : null}
       </div>
-      {drag.scope ? <p className="group-drag-status" role="status">{groupScopeSummary(drag.scope)} Drop on a group or Ungrouped. Escape cancels.</p> : null}
       <div
         className="panel-scroll browser-results"
         aria-label="Project structures"
@@ -442,9 +442,9 @@ export function ProjectBrowser({
                 </div>
               );
             })}
-            {canonicalUngrouped.length > 0 || drag.scope ? (
+            {canonicalUngrouped.length > 0 || project.groups.length > 0 ? (
               <div className={`entry-group ${drag.scope ? "group-drop-target" : ""} ${drag.hovered === "ungrouped" ? "group-drop-hover" : ""}`} data-group-id="ungrouped" {...drag.target(null)}>
-                {project.groups.length > 0 || drag.scope
+                {project.groups.length > 0
                   ? groupHeading("ungrouped", "Ungrouped", ungrouped, canonicalUngrouped)
                   : null}
                 {!collapsedGroups.has("ungrouped")
@@ -468,7 +468,6 @@ export function ProjectBrowser({
     const firstEditorControl = root.querySelector<HTMLElement>(".entry-filters-name");
     const summary = root.querySelector<HTMLElement>(".entry-filters-summary");
     const results = root.querySelector<HTMLElement>(".browser-results");
-    const feedback = root.querySelector<HTMLElement>(".group-drag-status");
     const firstGroupHeading = root.querySelector<HTMLElement>(".browser-results .group-heading");
     const header = root.querySelector<HTMLElement>(".component-pane-header");
     const parent = root.querySelector<HTMLElement>(".component-parent");
@@ -486,7 +485,7 @@ export function ProjectBrowser({
       const editorFloor = editor && !editor.hidden ? Math.ceil(firstTarget + editorInsets) : 0;
       const controlsChrome = Math.max(0, (controls?.offsetHeight ?? 0) - (editor?.offsetHeight ?? 0));
       const resultInsets = resultStyle ? pixels(resultStyle.paddingTop) + pixels(resultStyle.paddingBottom) : 0;
-      const entryChrome = controlsChrome + (feedback?.offsetHeight ?? 0) + resultInsets + (firstGroupHeading?.offsetHeight ?? 0);
+      const entryChrome = controlsChrome + resultInsets + (firstGroupHeading?.offsetHeight ?? 0);
       const entryMinimum = entryPane ? Math.ceil(entryChrome + editorFloor + rowReserve) : paneGeometry.entryMinimum;
       const componentMinimum = Math.ceil((header?.offsetHeight ?? (coarse ? 50 : 34))
         + (parent?.offsetHeight ?? 0) + componentContentMinimum);
@@ -517,12 +516,12 @@ export function ProjectBrowser({
     };
     measure();
     const observer = new ResizeObserver(measure);
-    for (const element of [viewport, entryPane, controls, editor, firstEditorControl, summary, results, feedback, firstGroupHeading, header, parent]) {
+    for (const element of [viewport, entryPane, controls, editor, firstEditorControl, summary, results, firstGroupHeading, header, parent]) {
       if (element) observer.observe(element);
     }
     return () => observer.disconnect();
   }, [compact, coarse, componentContentMinimum, componentsCollapsed, inspected?.id, navigation.tab, project?.id, project?.groups,
-    drag.scope, paneGeometry.entryMinimum, paneGeometry.entryPercent, paneGeometry.componentPercent, paneGeometry.collapsedPercent]);
+    paneGeometry.entryMinimum, paneGeometry.entryPercent, paneGeometry.componentPercent, paneGeometry.collapsedPercent]);
   const paneStyle = {
     "--browser-stack-min-height": `${paneGeometry.stackMinimum}px`,
     "--browser-entry-min-height": `${paneGeometry.entryMinimum}px`,

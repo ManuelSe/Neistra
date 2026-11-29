@@ -3,7 +3,10 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { observeEditPicks } from "../../apps/web/src/test/molecularEditHarness";
 import type { inspectModelPreview } from "../../apps/web/src/test/modelingHarness";
-import type { ArchiveImportResult, Job, NormalizedStructure, Project } from "../../apps/web/src/api/types";
+import type * as EntryFilterSessionModule from "../../apps/web/src/entryFilters/session";
+import type * as SelectionStoreModule from "../../apps/web/src/store/selection";
+import type * as LigandPresentationModule from "../../apps/web/src/ligands/presentation";
+import type { ArchiveImportResult, Job, NormalizedStructure, Project, Selection, StructureProjection } from "../../apps/web/src/api/types";
 import type { LigandCandidate, LigandCandidatesRead } from "../../apps/web/src/ligands/types";
 import type { PropertyAggregate, PropertyPreferences, PropertyRequest } from "../../apps/web/src/ligandProperties/types";
 import { prepare } from "./support/interactions";
@@ -22,10 +25,20 @@ const comparison = (page: Page) => properties(page).getByRole("region", { name: 
 const sourceErrors = ["artifact_integrity_error", "artifact_not_found", "structure_artifact_conflict"] as const;
 interface Delivery { path: string; request: PropertyRequest; response: PropertyAggregate }
 interface BrowserQueryClient { invalidateQueries(options: { queryKey: readonly unknown[]; refetchType: "active" }): Promise<void> }
+interface FilterTransitionObservation {
+  calls: number; accepted: boolean; projectId: string | null; name: string | null;
+  ticketMatchesOwner: boolean; ticketWasCurrent: boolean; prototypeRestored: boolean;
+}
+interface FilterTransitionReplay {
+  returnedNull: boolean; snapshotUnchanged: boolean; projectId: string | null; name: string;
+}
 declare global { interface Window {
   __ligandInformationQueryClient: BrowserQueryClient;
   editingPicks: Awaited<ReturnType<typeof observeEditPicks>>;
-  __ligandInformationRetiredFilterPatch?: () => boolean;
+  __ligandInformationRetiredFilterTransition?: () => boolean;
+  __ligandInformationFilterTransitionObservation?: () => FilterTransitionObservation;
+  __ligandInformationFilterTransitionReplay?: FilterTransitionReplay;
+  __restoreLigandInformationFilterTransition?: () => void;
 } }
 function deferred() {
   let release!: () => void;
@@ -54,7 +67,7 @@ async function closeSheet(page: Page) {
   if (await sheet.isVisible()) {
     const inspectorControl = sheet.getByRole("button", { name: /^(Inspector tools|Ligand information)$/ });
     const control = await inspectorControl.isVisible() ? inspectorControl
-      : sheet.getByRole("textbox", { name: "Search structures", exact: true });
+      : sheet.getByRole("searchbox", { name: "Search entry names", exact: true });
     await control.focus(); await expect(control).toBeFocused();
     await page.keyboard.press("Escape"); await expect(sheet).toBeHidden();
   }
@@ -75,9 +88,9 @@ async function selectProject(page: Page, name: string) {
   await closeSheet(page); await page.getByRole("button", { name: "Projects", exact: true }).click();
   await page.getByRole("dialog", { name: "Projects", exact: true }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
 }
-async function selection(page: Page) {
+async function selection(page: Page): Promise<Selection> {
   return page.evaluate(async () => { const path = "/src/store/selection.ts";
-    return (await import(/* @vite-ignore */ path)).useSelectionStore.getState().selection; });
+    return (await import(/* @vite-ignore */ path) as typeof SelectionStoreModule).useSelectionStore.getState().selection; });
 }
 async function compositor(page: Page, info: TestInfo, label: string) {
   const cdp = await page.context().newCDPSession(page);
@@ -125,8 +138,8 @@ async function withheldPreview(page: Page) {
   await expect(comparison(page).locator("tbody tr td > span:first-child")).toHaveText(Array(6).fill("Unavailable"));
 }
 function chemistryUnchanged(before: NormalizedStructure, after: NormalizedStructure) {
-  expect(after.atoms.map(({ coordinates: _coordinates, ...atom }) => atom))
-    .toEqual(before.atoms.map(({ coordinates: _coordinates, ...atom }) => atom));
+  expect(after.atoms.map(({ coordinates, ...atom }) => { void coordinates; return atom; }))
+    .toEqual(before.atoms.map(({ coordinates, ...atom }) => { void coordinates; return atom; }));
   expect(after.bonds).toEqual(before.bonds); expect(after.chains).toEqual(before.chains); expect(after.residues).toEqual(before.residues);
 }
 async function sidebarSnapshot(page: Page) {
@@ -208,28 +221,72 @@ for (const value of ["light", "dark"] as const) {
       await expect(interactions).toContainText("Interaction diagram unavailable — choose exact ligand and protein inputs when this tool is available.");
       await expect(interactions.locator("svg,canvas")).toHaveCount(0);
       const beforeFilters = await read();
-      await closeSheet(page); const list = await browser(page), search = list.getByRole("textbox", { name: "Search structures", exact: true });
+      await closeSheet(page); const list = await browser(page), search = list.getByRole("searchbox", { name: "Search entry names", exact: true });
       await search.fill("does not match this entry"); await expect(list.locator(`[data-entry-id="${entry.id}"]`)).toHaveCount(0);
       await closeSheet(page); await openLigandInformation(page);
       await expect(inspector(page).getByText("Outside current filters", { exact: true })).toBeVisible();
       await expect(entryChoice(page)).toHaveValue(entry.id); await expect(entryChoice(page).locator("option")).toHaveCount(3);
       expect(await selection(page)).toEqual(selected); expect(await read()).toEqual(beforeFilters);
       await closeSheet(page); await browser(page); await search.fill("");
-      if (await list.locator(".browser-filter-details").getAttribute("open") === null) await list.locator(".browser-filter-details > summary").click();
-      await list.getByRole("combobox", { name: "Filter structure type", exact: true }).selectOption("ligand");
+      await list.getByRole("combobox", { name: "Type", exact: true }).selectOption("ligand");
       await closeSheet(page); await openLigandInformation(page); await expect(inspector(page).getByText("Outside current filters", { exact: true })).toBeVisible();
       await expect(entryChoice(page)).toHaveValue(entry.id); expect(await read()).toEqual(beforeFilters);
       await closeSheet(page); await browser(page);
-      if (await list.locator(".browser-filter-details").getAttribute("open") === null) await list.locator(".browser-filter-details > summary").click();
-      await list.getByRole("combobox", { name: "Filter structure type", exact: true }).selectOption("all");
+      await list.getByRole("combobox", { name: "Type", exact: true }).selectOption("all");
       await closeSheet(page); await openLigandInformation(page); await expect(inspector(page).getByText("Outside current filters", { exact: true })).toHaveCount(0);
-      await closeSheet(page); await browser(page); await search.fill("1stp");
-      await page.evaluate(async () => { const path = "/src/store/workspace.ts", store = (await import(/* @vite-ignore */ path)).useWorkspaceStore;
-        const state = store.getState(), scope = { projectId: state.activeProjectId, visit: state.browserFilterVisit };
-        window.__ligandInformationRetiredFilterPatch = () => store.getState().patchBrowserFilters(scope, { search: "retired A visit" }); });
+      await closeSheet(page); await browser(page);
+      // Capture the actual session-ticket boundary reached by the trusted search.
+      // The hook bridge's earlier canonical-project guard has separate unit coverage.
+      await page.evaluate(async projectId => {
+        const path = "/src/entryFilters/session.ts";
+        const { EntryFilterSession } = await import(/* @vite-ignore */ path) as typeof EntryFilterSessionModule;
+        type Session = InstanceType<typeof EntryFilterSession>;
+        type Transition = Session["transition"];
+        const prototype = EntryFilterSession.prototype;
+        const original = Object.getOwnPropertyDescriptor(prototype, "transition")?.value as Transition | undefined;
+        if (typeof original !== "function" || window.__restoreLigandInformationFilterTransition
+          || window.__ligandInformationRetiredFilterTransition) throw new Error("Unexpected filter transition observer state.");
+        const observation: FilterTransitionObservation = { calls: 0, accepted: false, projectId: null, name: null,
+          ticketMatchesOwner: false, ticketWasCurrent: false, prototypeRestored: false };
+        const restore = () => {
+          if (prototype.transition === observed) prototype.transition = original;
+          observation.prototypeRestored = prototype.transition === original;
+        };
+        const observed: Transition = function(this: Session, ...args: Parameters<Transition>) {
+          const result = original.apply(this, args);
+          observation.calls++;
+          if (result?.ok === true && result.state.name === "1stp" && args[0].projectId === projectId
+            && this.getSnapshot().projectId === projectId) {
+            observation.accepted = true; observation.projectId = projectId; observation.name = result.state.name;
+            observation.ticketMatchesOwner = args[0].owner === this; observation.ticketWasCurrent = this.isCurrent(args[0]);
+            // Keep the original opaque ticket and real updater in this page closure.
+            // Replaying never captures a current ticket or invokes the updater separately.
+            window.__ligandInformationRetiredFilterTransition = () => {
+              const before = this.getSnapshot(), replay = original.apply(this, args), after = this.getSnapshot();
+              window.__ligandInformationFilterTransitionReplay = { returnedNull: replay === null, snapshotUnchanged: before === after,
+                projectId: after.projectId, name: after.criteria.name };
+              return replay !== null;
+            };
+            restore();
+          }
+          return result;
+        };
+        window.__restoreLigandInformationFilterTransition = restore;
+        window.__ligandInformationFilterTransitionObservation = () => ({ ...observation });
+        prototype.transition = observed;
+      }, project.id);
+      await search.fill("1stp");
+      expect(await page.evaluate(() => window.__ligandInformationFilterTransitionObservation!())).toEqual({
+        calls: 1, accepted: true, projectId: project.id, name: "1stp", ticketMatchesOwner: true, ticketWasCurrent: true,
+        prototypeRestored: true,
+      });
+      await page.evaluate(() => window.__restoreLigandInformationFilterTransition!());
       await selectProject(page, other.name); await selectProject(page, project.name); await browser(page);
       await expect(search).toHaveValue(""); await search.fill("current visit");
-      expect(await page.evaluate(() => window.__ligandInformationRetiredFilterPatch!())).toBe(false); await expect(search).toHaveValue("current visit");
+      expect(await page.evaluate(() => window.__ligandInformationRetiredFilterTransition!())).toBe(false); await expect(search).toHaveValue("current visit");
+      expect(await page.evaluate(() => window.__ligandInformationFilterTransitionReplay)).toEqual({
+        returnedNull: true, snapshotUnchanged: true, projectId: project.id, name: "current visit",
+      });
       await search.fill(""); await closeSheet(page); await inspect(page, entry.id);
       await page.reload(); await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded", { timeout: 30_000 });
       await inspect(page, entry.id); await expect(header(page)).toContainText(assigned.ligand_designation.instance_id!);
@@ -241,7 +298,19 @@ for (const value of ["light", "dark"] as const) {
       await compositor(page, info, `raw-complex-current-${value}`);
       await info.attach("raw-complex-identity-and-filter-visits", { contentType: "application/json", body: JSON.stringify({ inventories,
         designation: assigned.ligand_designation, rawProperties, selected, normalizedSha256: createHash("sha256").update(normalized).digest("hex") }) });
-    } finally { await restore(request, preference.before); }
+    } finally {
+      try {
+        await page.evaluate(() => {
+          try { window.__restoreLigandInformationFilterTransition?.(); }
+          finally {
+            delete window.__restoreLigandInformationFilterTransition;
+            delete window.__ligandInformationRetiredFilterTransition;
+            delete window.__ligandInformationFilterTransitionObservation;
+            delete window.__ligandInformationFilterTransitionReplay;
+          }
+        });
+      } finally { await restore(request, preference.before); }
+    }
   });
 
   test(`withholds primary composition and comparison during real bond proposals and restores Cancel Apply Undo Redo (${value})`, async ({ page, request }, info) => {
@@ -252,7 +321,7 @@ for (const value of ["light", "dark"] as const) {
       const project = await prepare(page, request, [{ name: "sidebar-proposal.smi", mimeType: "chemical/x-daylight-smiles", buffer: Buffer.from("CCO ethanol\n") }], `Sidebar proposal ${value}`);
       const entry = project.entries[0], endpoint = `/api/v1/projects/${project.id}`, entryPath = `${endpoint}/entries/${entry.id}`;
       const read = async () => await (await request.get(endpoint)).json() as Project;
-      const structure = async () => (await (await request.get(`${entryPath}/structure`)).json()).structure as unknown;
+      const structure = async () => (await (await request.get(`${entryPath}/structure`)).json() as StructureProjection).structure;
       const original = await (await request.get(`${entryPath}/original`)).body();
       await theme(page, value); await observe(page); await inspect(page, entry.id); await profile(page).selectOption("ro5-veber");
       const current = async (weight: string, formula: string) => {
@@ -269,7 +338,7 @@ for (const value of ["light", "dark"] as const) {
       const propose = async () => {
         await editor.getByRole("button", { name: "Increase bond order", exact: true }).click();
         await expect(editor.getByRole("button", { name: "Apply placement", exact: true })).toBeEnabled({ timeout: 30_000 });
-        const preview: Awaited<ReturnType<typeof inspectModelPreview>> = await previewState(page); expect(preview.preview).not.toBeNull();
+        const preview = await previewState(page) as Awaited<ReturnType<typeof inspectModelPreview>>; expect(preview.preview).not.toBeNull();
         expect(preview.objects.some(item => item.drawCount > 0)).toBe(true);
         await openLigandInformation(page); await expect(editor).toBeVisible();
         await expect(properties(page).getByRole("status")).toHaveText("Preview — properties unavailable Preview — profile unavailable.");
@@ -374,7 +443,7 @@ for (const value of ["light", "dark"] as const) {
         if (code === sourceErrors[0]) { stalePending = true; await profile(page).selectOption("ro5-veber"); await staleCaptured.promise; }
         injected = code; const readsBefore = reads, demandsBefore = newDemands;
         await page.evaluate(async ({ projectId, entryId }) => { const path = "/src/ligands/presentation.ts";
-          const { POLICY } = await import(/* @vite-ignore */ path);
+          const { POLICY } = await import(/* @vite-ignore */ path) as typeof LigandPresentationModule;
           await window.__ligandInformationQueryClient.invalidateQueries({ queryKey: ["ligand-candidates", POLICY, projectId, entryId], refetchType: "active" });
         }, { projectId: project.id, entryId: entry.id });
         await expect(header(page).locator(".ligand-designated-composition")).toHaveCount(0); await expect(header(page).locator("img")).toHaveCount(0);
@@ -464,7 +533,7 @@ for (const value of ["light", "dark"] as const) {
       });
       const refetchCurrentDepiction = async () => {
         await page.evaluate(async ({ projectId, entryId, currentArtifactId, originalArtifactId }) => {
-          const path = "/src/ligands/presentation.ts", { POLICY } = await import(/* @vite-ignore */ path);
+          const path = "/src/ligands/presentation.ts", { POLICY } = await import(/* @vite-ignore */ path) as typeof LigandPresentationModule;
           await window.__ligandInformationQueryClient.invalidateQueries({ queryKey: ["ligand-depiction", POLICY,
             "ligand-2d-v1", "committed", projectId, entryId, currentArtifactId, originalArtifactId], refetchType: "active" });
         }, { projectId: project.id, entryId: entry.id, currentArtifactId: entry.current_artifact_id, originalArtifactId: entry.original_artifact_id });

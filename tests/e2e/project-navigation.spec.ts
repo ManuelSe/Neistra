@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { resolve } from "node:path";
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
-import type { Project, StructureProjection } from "../../apps/web/src/api/types";
+import type { ImportResult, Project, StructureProjection } from "../../apps/web/src/api/types";
 import type { MolstarEngine } from "../../apps/web/src/viewer/MolstarEngine";
 import { browseComponents, showEntries } from "./support/navigation";
 
@@ -32,7 +32,7 @@ test("keeps compact entries independent from component expansion, selection and 
     if (new URL(request.url()).pathname.endsWith("/structure")) normalizedRequests.push(request.url());
     if (["POST", "PATCH", "DELETE"].includes(request.method())) mutations.push(request.url());
   });
-  const baseline = await (await request.get(`/api/v1/projects/${project.id}`)).json();
+  const baseline = await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project;
   const entryList = page.getByLabel("Project structures", { exact: true });
   const beforeBounds = await entryList.boundingBox();
   await browseComponents(page, entry.name);
@@ -46,11 +46,11 @@ test("keeps compact entries independent from component expansion, selection and 
   await expect(page.locator(".viewer-status")).not.toContainText("/ 0 selected");
   await expect(page.locator(".component-parent")).toContainText(entry.name);
   await showEntries(page);
-  await page.getByPlaceholder("Search structures").fill("Ethanol");
+  await page.getByRole("searchbox", { name: "Search entry names", exact: true }).fill("Ethanol");
   if (info.project.name === "mobile-chromium") await page.getByRole("tab", { name: "Components", exact: true }).click();
   await expect(page.getByText("Outside displayed entry list", { exact: true })).toBeVisible();
   await showEntries(page);
-  await page.getByPlaceholder("Search structures").fill("");
+  await page.getByRole("searchbox", { name: "Search entry names", exact: true }).fill("");
   await page.getByRole("button", { name: `Actions for ${entry.name}`, exact: true }).click();
   await page.getByRole("menuitem", { name: "Details", exact: true }).click();
   const details = page.getByRole("dialog", { name: "Entry details" });
@@ -77,12 +77,12 @@ test("keeps two hundred grouped long-name entries usable at narrow widths and re
   const complex = project.entries.find(entry => entry.source_format === "pdb")!;
   const longName = `Navigation candidate ${"long reference ".repeat(7)}end`;
   let response = await request.patch(`/api/v1/projects/${project.id}/entries/${prototype.id}`, { data: { expected_revision: project.revision, name: longName } });
-  expect(response.status()).toBe(200); project = await response.json();
+  expect(response.status()).toBe(200); project = await response.json() as Project;
   response = await request.post(`/api/v1/projects/${project.id}/entries/${prototype.id}/visibility`, { data: { expected_revision: project.revision, value: false } });
-  expect(response.status()).toBe(200); project = await response.json();
+  expect(response.status()).toBe(200); project = await response.json() as Project;
   for (let i = 0; i < 198; i++) {
     response = await request.post(`/api/v1/projects/${project.id}/entries/${prototype.id}/duplicate`, { data: { expected_revision: project.revision } });
-    expect(response.status()).toBe(200); project = await response.json();
+    expect(response.status()).toBe(200); project = await response.json() as Project;
   }
   expect(project.entries).toHaveLength(200);
   for (let group = 0; group < 4; group++) {
@@ -90,7 +90,7 @@ test("keeps two hundred grouped long-name entries usable at narrow widths and re
       expected_revision: project.revision, name: `Navigation group ${group + 1}`,
       entry_ids: project.entries.slice(group * 50, (group + 1) * 50).map(entry => entry.id),
     } });
-    expect(response.status()).toBe(200); project = await response.json();
+    expect(response.status()).toBe(200); project = await response.json() as Project;
   }
   await page.reload();
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout:45000 });
@@ -112,14 +112,14 @@ test("keeps two hundred grouped long-name entries usable at narrow widths and re
   let stable: unknown;
   await expect.poll(async () => { const frame = await snapshot(); const equal = frame.camera !== null && JSON.stringify(stable) === JSON.stringify(frame); stable=frame; return equal; }).toBe(true);
   const before = await snapshot();
-  const baseline = await (await request.get(`/api/v1/projects/${project.id}`)).json();
+  const baseline = await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project;
   await browseComponents(page, complex.name);
   await page.getByRole("button", { name:`Expand Water in ${complex.name}`, exact:true }).click();
   await showEntries(page);
   const heights = await page.locator(".entry-row").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height));
   expect(new Set(heights).size).toBe(1);
   expect(heights[0]).toBe(info.project.name === "mobile-chromium" ? 44 : 32);
-  await page.getByPlaceholder("Search structures").fill("Navigation candidate");
+  await page.getByRole("searchbox", { name: "Search entry names", exact: true }).fill("Navigation candidate");
   await expect(page.locator(".entry-row")).toHaveCount(199);
   if (info.project.name === "mobile-chromium") await page.getByRole("tab", { name:"Components", exact:true }).click();
   await expect(page.getByText("Outside displayed entry list", { exact:true })).toBeVisible();
@@ -137,7 +137,7 @@ test("keeps two hundred grouped long-name entries usable at narrow widths and re
   await page.getByRole("menuitem", { name:"Details", exact:true }).click();
   await expect(page.getByRole("dialog", { name:"Entry details" })).toContainText(longName);
   await page.keyboard.press("Escape");
-  await page.getByPlaceholder("Search structures").fill("");
+  await page.getByRole("searchbox", { name: "Search entry names", exact: true }).fill("");
   if (info.project.name === "chromium") {
     await page.setViewportSize({ width:640, height:700 });
     await page.getByRole("button", { name:"Project browser", exact:true }).click();
@@ -166,7 +166,7 @@ test("virtualizes ten thousand real normalized components and reaches off-screen
     expected_revision: String(project.revision), files: { name: "synthetic-waters.pdb", mimeType: "chemical/x-pdb", buffer: Buffer.from(lines.join("\n") + "\nEND\n") },
   } });
   expect(imported.status()).toBe(201);
-  project = (await imported.json()).project;
+  project = (await imported.json() as ImportResult).project;
   const entry = project.entries[0];
   expect(entry.atom_count).toBe(10000);
   const hidden = await request.post(`/api/v1/projects/${project.id}/entries/${entry.id}/visibility`, { data: { expected_revision: project.revision, value: false } });
@@ -182,7 +182,7 @@ test("virtualizes ten thousand real normalized components and reaches off-screen
   await page.getByRole("dialog", { name: "Projects" }).getByRole("button", { name: new RegExp(`^${project.name}`) }).click();
   if (info.project.name === "mobile-chromium") await page.getByRole("button", { name: "Project browser", exact: true }).click();
   expect(loads).toBe(0);
-  const baseline = await (await request.get(`/api/v1/projects/${project.id}`)).json();
+  const baseline = await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project;
   await browseComponents(page, entry.name);
   await page.getByRole("button", { name: `Expand Water in ${entry.name}`, exact: true }).click();
   const category = page.getByRole("button", { name: `Select Water in ${entry.name}`, exact: true });
@@ -225,7 +225,7 @@ test("retains two component rows at the minimum expanded desktop pane height", a
   await browseComponents(page, complex.name);
   await page.getByRole("button", { name:`Expand Water in ${complex.name}`, exact:true }).click();
   await page.locator(`[data-entry-id="${complex.id}"]`).getByRole("button", { name:`Hide ${complex.name}`, exact:true }).click();
-  await page.getByPlaceholder("Search structures").fill("Ethanol");
+  await page.getByRole("searchbox", { name: "Search entry names", exact: true }).fill("Ethanol");
   await expect(page.locator(".component-parent")).toContainText("Parent hidden");
   await expect(page.locator(".component-parent")).toContainText("Outside displayed entry list");
   const divider = page.getByRole("separator", { name:"Resize entries and components", exact:true });

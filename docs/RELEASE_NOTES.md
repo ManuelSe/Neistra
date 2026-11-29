@@ -8,14 +8,14 @@ current-input counts, committed-preview basis and Stop/Retry preserve canonical
 selection, groups, inspection and original molecular files. See the
 [filter guide](LIGAND_PROPERTIES.md#entry-filters).
 
-The release candidate uses32 entries/16384 atoms/250ms polling. The accepted
-component evidence composes44 exact native cases across nine actual run groups,
-with seven explicitly selected passing prefixes from failed whole attempts.
-It is not a new combined44-case launch. The separate24-case integration campaign
-covers workflows, both themes/runners, actual large-source boundaries and browser
-zoom. Independent scientific, architecture, performance and pre-release UI
-assessments cover their stated scopes; final all-seven same-candidate review and
-complete candidate/exact-merged43-command release gates remain pending.
+The release candidate uses32 entries/16384 atoms/250ms polling. Current evidence
+composes40 historical nonfairness identities with four fresh current-worker
+fairness cases, matched by exact file/title/runner. Seven selected passing prefixes
+retain their failed whole-attempt history. This is not a new combined44-case run.
+Historical24 workflow/theme/runner/boundary/zoom cases and current20 shared-backend
+workflow passes remain separate. All seven specialist domain assessments pass on the earlier checkpoint;
+subsequent drag/test corrections, completed gates and final same-candidate
+reconfirmation remain required before push readiness.
 
 All five version sources are prepared as0.40.0. Dependencies, descriptor methods,
 database head0017, project/archive schema3 and viewer schema2 are unchanged.
@@ -25,13 +25,18 @@ claimed by this preparation.
 
 The scheduler correction preserves source verification while allowing another
 project's pending work after bounded covered-active verification opportunities.
-It passes210 backend controls and20 shared-backend browser cases. Historical
-worker-bound ordering and timing remain historical; current large-project
-fairness/private joins and complete release gates remain pending.
+It passes210 backend controls and20 shared-backend browser cases. Fresh native10
+and private4 each pass all four current-worker cases. Independent semantic review
+covers4004 current source reports and56056 finite values. Original/audited inputs
+remain unchanged and were never SQL inputs; only authorized additional copies
+were connected, then permanently closed. Historical worker-bound ordering and
+timing retain their original identities; complete release gates remain required.
 
-Portable timing misses remain explicit. Historical ungated fairness feedback is
-98.4/71.4ms and automatic network READY3891.9/2960.9ms on desktop/emulated mobile;
-these do not establish strict-host or universal latency. The full1000-row DOM
+Portable timing misses remain explicit. Current ungated feedback107.9/74.7ms on
+desktop/emulated mobile includes a desktop miss of the100ms target. Automatic
+network READY3034.1/2855.0ms meets5000ms. Earlier98.4/71.4ms feedback and
+3891.9/2960.9ms READY remain historical; no strict-host or universal latency follows.
+The full1000-row DOM
 remains mounted, with several slower operations. Resource evidence qualifies its
 actual final/retained states, not peak or simultaneous totals. See the
 [limits](SCIENTIFIC_LIMITATIONS.md#entry-filter-qualification).
@@ -39,6 +44,14 @@ actual final/retained states, not peak or simultaneous totals. See the
 Final general Inspector retirement/integrated parent acceptance remains #163.
 Interaction diagram #153, relocation #164/#165 and the other parent exclusions
 remain outside this delivery. Parent #11 stays open.
+
+Native group feedback is being corrected to remain outside layout measurements,
+with a stable Ungrouped destination and real scrolling/hit-tested native drops.
+All original batch, molecular, history, cancellation and request assertions remain.
+Focused typing/lint and34 unit checks pass. Fresh native qualification records
+45 passes and three unchanged mobile exclusions; two actual light/dark zoom samples
+pass. Full release qualification and final review remain pending. Earlier failed
+gates retain their complete history.
 
 ## 0.39.0 — Ligand information sidebar
 

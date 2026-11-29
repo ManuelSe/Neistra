@@ -1022,8 +1022,13 @@ This is not44 newly executed cases at the final release version. The additional
 The D-216 correction changes active/bulk opportunity accounting. Earlier fairness
 order, timing and retained-resource observations keep their original worker
 identity; they do not qualify the corrected scheduler. The correction passes210
-backend controls and20 shared-backend browser cases. Renewed large-project
-fairness/custody/private joins and complete release gates remain pending.
+backend controls and20 shared-backend browser cases. Fresh native10/private4
+qualification now supplies four current-worker cases, with independent semantic,
+performance and complete-custody acceptance. The current composition retains40
+historical nonfairness identities only for unchanged contracts and replaces four
+fairness slots by exact file/title/runner identity. It does not reuse old worker
+ordering or timing as current qualification. Complete release gates and final
+same-candidate reconfirmation remain separate.
 
 The32-entry/16384-atom/250ms default is supported within recorded portable
 workloads. Earlier8192-atom cohorts have at most44 atoms per source, so even a
@@ -1049,8 +1054,11 @@ All successful transport, scientific, sealed/source, ownership, resource and
 original-deadline joins still apply. Original/audited stores are never SQL inputs;
 actual private analysis used newly authorized disjoint copies that are now closed.
 
-Historical ungated desktop/emulated-mobile feedback is98.4/71.4ms and automatic
-network READY3891.9/2960.9ms. Earlier acquisition probes retain substantial cold,
+Current native10 ungated desktop/emulated-mobile feedback is107.9/74.7ms. Desktop
+misses the preserved100ms portable target by7.9ms; automatic network READY is
+3034.1/2855.0ms against5000ms. Mobile old values were not visible at the trigger,
+so visible retirement is unmeasured. Earlier98.4/71.4ms feedback and3891.9/2960.9ms
+READY retain their historical worker identity. Earlier acquisition probes retain substantial cold,
 warm and bulk target misses; those timings are diagnostic harness observations,
 not current App-throughput predictions. Post-render1000-entry name-event feedback
 is59.0/40.4ms, but16 of19 operations exceed100ms, with maxima2692.3/2109.9ms and
@@ -1058,3 +1066,13 @@ is59.0/40.4ms, but16 of19 operations exceed100ms, with maxima2692.3/2109.9ms and
 strict-host, physical-device, screen-reader or complete browser/GPU/whole-process
 memory qualification follows. Complete candidate/merged release gates and final
 all-seven review remain separate from these accepted component results.
+
+
+The subsequent D-217 correction changes two frontend presentation bodies for
+native group-drag feedback and stable named-group destinations. The qualified
+native10/private4 experiments contain no groups or drag, with unchanged scientific,
+scheduler and private-consumer bodies. Their accepted component results keep
+original catalogues and timing identities under explicit architecture impact
+assessment. No new performance measurement or scientific-domain expansion follows
+from this presentation correction. Fresh workflow, visual and full release gates
+remain independent requirements.

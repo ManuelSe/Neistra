@@ -3266,3 +3266,174 @@ numeric native-active-fairness run identity to preserve the qualified verifier's
 existing input guard. Keep every prior run, failed packet and closed analysis
 unchanged. Final complete candidate/exact-merged gates, all-seven same-candidate
 review and verified publication/closeout remain required.
+
+
+### Renewed current-worker qualification and bounded evidence reconciliation
+
+Candidate `ba5b2bb0d7cbc262a094b7888ec78a88360ca480` completes four fresh canonical
+native10 cases: controlled traced order and ordinary ungated timing on both
+runners. Actual SDK92577 terminates0; all cases pass once, without skips, flakes
+or retries. The complete independent custody assessment preserves three closed
+original roots,12255 files/2100 directories/329248915 bytes, twelve raw pairs and
+24 distinct single-link identities. Primary custody SHA256 is
+`78f1ca47ec8abb711add798f58d9aaf6944228a9bf4ad71375007e9dbc41638a`;
+independent custody is
+`6368faab788370c7f1c5ba551360fdc1f451a012354f1b2df8974d83913ab3dc`.
+All1428 source and seven guidance bodies remain exact at that qualification.
+
+The preceding native9 has four actual native passes but an unqualified relative
+launch command. Its complete53,414,123-byte forensic archive remains literal,
+SHA256 `ace00f3c18c158c08270178bc6edfcc821ae7b38c3ba820ffcc95d71070f4a72`.
+It grants no private-analysis authority and was not repaired after the fact.
+The native10 rerun uses the exact canonical launch and prospective provider chain.
+
+Fresh exact bindings and root authorizations admit four new disjoint analysis4
+copies. Canonical binding SHA256 is
+`848f0f84754e9783599c809bd6e6c5af7f4ad9ade60a34b34debaa09672323e0`.
+The five unchanged consumer bodies retain their294-control/static/code-review
+qualification with actual current-source reuse assessments; native10 results and
+replay are new. Actual SDK43330 terminates0: all four consumers pass. Independent
+semantic assessment SHA256
+`b796c646d5ad4033d528709e4f074a78f306fe85318fbdf21f5092d154df5efb`
+checks4004 current sources,56056 finite values,16053 complete wire comparisons,
+4004 sealed reports and16016 independent composition/charge checks. Ordinary jobs
+retain pre-edit inputs. Both traced replays satisfy the original30s observation
+budget; untraced cases contain no productive-order claim. Original/audited stores
+are never SQL inputs; analysis4 is now closed and must never be SQL-reopened.
+Final32 retained executions/256 captures per case do not establish complete
+history, simultaneous peaks, leak freedom or whole-process memory.
+
+Renewed composition SHA256
+`bf8d6136e37a71732617517b278658da08429c8a8b71726f6e7c45f82a6c6626`
+preserves40 historical nonfairness identities within unchanged scientific,
+source-proof/service and component scope. Four native10/private4 slots replace
+old fairness by exact file/title/runner identity, rather than run/row order.
+Historical24 and current shared20 remain separate evidence. Seven selected passing
+prefixes keep their failed whole attempts and unrun history; four unknown
+historical reviewer identities remain unknown. Actual scientific, performance and
+architecture source-impact assessments pass. No new combined44-case run,
+current-worker timing from old results or expanded chemistry domain is claimed.
+
+The32-entry/16384-atom/250ms default retains D-214's portable envelope. Current
+untraced feedback is107.9/74.7ms desktop/emulated mobile: desktop misses100ms by7.9ms.
+Automatic network READY3034.1/2855.0ms meets5000ms. Mobile visible retirement is
+unmeasured because old values were not visible at trigger. Earlier98.4/71.4ms
+feedback and3891.9/2960.9ms READY remain historical. Preserve other portable misses,
+full1000-row DOM, residual slow interactions and all peak/strict-host limits.
+
+[The compact current-fairness proof](../assets/entry-filters/c4-current-fairness-evidence.zip)
+is4,126,352 bytes, SHA256
+`719cbb1ee5fde99ebd9da000d2a6969af0b19bc971c7f8957a8ed5d4f97987a7`,
+with93 manifest-bound payloads. Its scoped checkpoint is
+[c4-current-fairness-checkpoint.json](../assets/entry-filters/c4-current-fairness-checkpoint.json).
+Full original/retained native bytes, closed additional analysis4 copies, qualified
+consumer bodies and reviews are retained in the separate67,483,737-byte archive
+`neistra-v0.40.0-current-fairness-scientific-evidence.zip`, SHA256
+`4b56a87e6018991c3501adad74b0fb9c51972e52d085d095ffe4da52f5b6ce87`.
+The326 historical component JSON bodies occupy the separate60,245,980-byte
+`neistra-v0.40.0-historical-component-records.zip`, SHA256
+`f3fcbcc703eec35b2da38d9833db28762741339f6bac5c54b7900dad227ca418`.
+Packaging verifies original metadata/membership/bytes before and after. These local
+archives and their checksums still require full anonymous public verification.
+
+Local standalone publication preparation verifies72 records:28 strict recursive
+archives,29 literal checksums,14 JSON records and the separately scoped intentional
+negative-fixture archive. Every explicitly named plan asset is present. The
+negative fixture remains234946301 unchanged bytes with its previously qualified
+exact scoped validator; it is excluded from generic all-nested-valid claims.
+Publish all literal forensic indexes/checksums without repairing failed inputs.
+
+All seven whole-candidate domain assessments pass on `ba5b2bb0` against actual
+base `f3deefa6`; primary review reconciles the complete302-file intended change.
+The canonical43-step candidate4 gate has passed its first15 steps:4748 Python,
+3129 frontend/178 files, supervisor14, lint/types, migrations, build and complete
+760-case inventory. Browser execution then fails with66 passes, two observed
+skips, one outdated search-locator failure and691 unrun cases; the remaining27
+commands are unrun. Its complete499,744,056-byte forensic archive retains all failed
+raw inputs,16 lossless logs and the source catalogue without SQL access.
+Source1324, actual preceding
+source1222 and DATA9 remain separate from the native1428-source catalogue and stay
+exact within their respective captures. No full gate or final readiness follows
+from a partial prefix or domain-only verdict. Record final outcomes and obtain
+all-seven explicit same-final-candidate reconfirmation after outcome/evidence
+changes, then use normal protected PR/review/merge, exact-merged43 qualification,
+immutable annotated tag, published assets/full anonymous readback and child
+closeout. Parent #11 remains open through full #163 delivery.
+
+
+### Ordinary native contracts and stable drag feedback — 2026-11-29
+
+Four ordinary native families now use the current search/type/session interfaces.
+The intentional preceding-reader qualification branch is unchanged. The retired
+A-to-B-to-A check observes the actual accepted session receiver/ticket/updater,
+restores the method immediately, and replays the same retired capability against
+a fresh visit. Strict typing, typed lint and all48 original discovery identities
+pass without suppressions. Preserve original fixture values,199-row counts and
+canonical molecular/selection/group/history/request/focus assertions.
+
+Fresh native1 passes two cases, then its first trusted native drag stalls;45 cases
+are unrun. Its complete98,612,029-byte forensic archive remains failed. An unchanged
+three-case protocol diagnostic and a bounded passive event diagnostic reproduce
+accepted drag start followed by immediate native drag end, with the same connected
+source, no observed preceding error/blur, and missing native interception. Feedback
+insertion and minimum/panel changes intervene. A diagnostic-only zero-footprint
+card restores the first native drop and exact two-entry membership/count checks.
+Its later Ungrouped-hover failure remains separately retained. A copied-config
+startup refusal occurs before any test; restoring the original server cwd in a
+fresh diagnostic is recorded rather than relabelling that refusal.
+
+D-217 confines the correction to existing presentation and real destination
+reachability. Visible full feedback is an opaque noninteractive card inside filter
+chrome, outside flow/minimum/resize observation. Named-group projects retain a
+stable empty Ungrouped heading; ordinary zero-group heading behavior stays intact.
+Current source changes are exactly two frontend runtime files and the four ordinary
+native files. All other1324-catalogue entries and transitive scientific/private
+consumers retain exact identities. Independent architecture impact assessment
+accepts native10/private4 reuse within its original zero-group/no-drag scopes;
+old timings are not fresh measurements of this correction.
+
+Five focused static commands pass: whole frontend typing/lint, strict native
+typing/lint and34 browser/group unit tests. Independent architecture/interface
+source assessments pass. Workflow source inspection finds no consequential defect
+but withholds qualification pending actual native/visual results. Fresh48-case
+native2 terminates0 with45 passes and three exact original mobile exclusions,
+zero failures/flakes/retries. Its complete desktop native sequence passes with
+geometry equality, query/results separation, actual pointer-wheel scrolling and
+clipping-aware native target hit testing. Exact no-op/redo, Undo/Redo, Escape and
+forged-drop checks pass. The exclusions remain desktop native group dragging, the
+minimum expanded desktop-pane row case and desktop synchronized-selection case.
+
+Visual2 terminates0 with two passes and no skips/retries:light actual100% at
+1280×581 CSS pixels and dark actual200% at960×650 CSS pixels, DPR2, minimum15%
+browser pane142.5 CSS pixels. Actual extension zoom, fine pointer/touch0 and absent
+CSS zoom are checked. Both full status cards fit below the query and above results;
+source/controls/results/divider/Ungrouped rectangles stay exact. Escape removes
+feedback and preserves the complete same-endpoint GET project. Four actual PNGs
+and two geometry records have independent UI/UX PASS. The first visual attempt
+remains failed:its post-mutation DTO timestamp serialization differed from the
+hydrated GET baseline. The fresh run captures a complete GET before native input
+and compares a complete GET afterward, without dropping or normalizing fields.
+Both native and visual source1324 maps stay exact, all known owned processes are
+absent and six ports refuse connections after execution. Fresh candidate5 and
+exact-master1 recipes preserve the same43 responsibilities and actual0.39.0 reader.
+All seven final assessments and verified publication/closeout remain required.
+
+The [scoped correction proof](../assets/entry-filters/c4-drag-layout-correction-evidence.zip)
+contains92 manifest-bound payloads,7,327,957 bytes, SHA256
+`6df2b49e251894ea4d0fae251059b3d2fadcc8da4a1c9ae1096f518838adc401`.
+Its [checkpoint](../assets/entry-filters/c4-drag-layout-correction-checkpoint.json)
+distinguishes all seven bounded source/workflow/claim assessments from final
+same-candidate feature acceptance. Complete closed failed diagnostic and passing
+correction inputs occupy a separate378,129,500-byte release archive, SHA256
+`12f6ef1e3165e2f10714d181541e066611ab8571c691206952a958cb7e8d6a75`.
+The native1 failure remains a separate98,612,029-byte archive, SHA256
+`1ec65d225f48ac0b5aa261fea91219406ae364f6f2767100acd951f14bc15dcb`.
+The closed C4 transient spool is retained through a same-filesystem atomic rename:
+9740 file objects/733,508,279 bytes still match the complete original forensic
+archive, with unchanged file identities/metadata and selected sources. Its literal
+archive paths and original failed packaging receipt are preserved; a separate
+relocation record describes expected directory/parent timestamp changes.
+Local standalone publication now prepares81 records:32 archives including the
+separately scoped intentional negative fixture,32 checksums and17 JSON aliases.
+All23 explicitly named plan assets remain present. Complete anonymous public
+verification remains mandatory; none of these local records claims publication.
