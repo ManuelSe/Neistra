@@ -1,0 +1,649 @@
+"""Require two isolated cold profile campaigns and the complete ordinary suite."""
+
+import argparse
+import base64
+import errno
+import gzip
+import hashlib
+import json
+import os
+import re
+import runpy
+import secrets
+import signal
+import socket
+import subprocess
+import sys
+import time
+import types
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+DIRECTORY = "docs/assets/entry-filters"
+PROFILE_FILE = "ligand-profiles-performance.spec.ts"
+PROFILE_TITLE = (
+    "measures first profile selection, warm shared dependencies, "
+    "source reevaluation and metadata recovery"
+)
+PROJECTS = ("chromium", "mobile-chromium")
+PROCESS_SOURCE = "tests/support/entry_filter_campaign.py"
+EXCEPTION_SHA256 = "ac72a2ea6c326f84bb16a01a20b69f0ed22c6f7fb983948f1aa85d676229f205"
+
+
+def require(condition: Any, message: str) -> None:
+    if not condition:
+        raise ValueError(message)
+
+
+def digest(body: bytes) -> str:
+    return hashlib.sha256(body).hexdigest()
+
+
+def campaigns(root: Path, label: str) -> list[dict[str, Any]]:
+    require(re.fullmatch(r"[a-z0-9-]+", label), "Invalid campaign label")
+    out = root / DIRECTORY
+    run = Path("/tmp") / f"neistra162-{label}"
+    result = []
+    for project in (*PROJECTS, None):
+        name = f"profile-cold-{project}" if project else "full-suite"
+        stem = f"{label}-{name}" if project else label
+        data = run / name / "e2e" if project else run / "e2e"
+        command = ["corepack", "pnpm", "exec", "playwright", "test"]
+        if project:
+            command += [
+                f"tests/e2e/{PROFILE_FILE}",
+                f"--project={project}",
+                "--grep",
+                f"{re.escape(PROFILE_TITLE)}$",
+            ]
+        command += [
+            "--reporter=list,json",
+            "--max-failures=1",
+            "--retries=0",
+            "--output",
+            str(out / f"{stem}-native"),
+        ]
+        result.append(
+            {
+                "name": name,
+                "project": project,
+                "command": command,
+                "environment": {
+                    "NEISTRA_E2E_DATA_DIR": str(data),
+                    "NEISTRA_PROPERTY_WORKER_TRACE": str(data / "qualification/worker-turns.jsonl"),
+                    "NEISTRA_PROFILE_REQUIRE_COLD": "1" if project else "0",
+                    "PLAYWRIGHT_JSON_OUTPUT_FILE": str(out / f"{stem}-browser.json"),
+                },
+                "log": str(out / f"{stem}-campaign.log.gz"),
+            }
+        )
+    return result
+
+
+def ports_closed(environment: dict[str, str]) -> list[dict[str, Any]]:
+    result = []
+    for host in ("127.0.0.1", "::1"):
+        for key in ("NEISTRA_E2E_API_PORT", "NEISTRA_E2E_WORKER_PORT", "NEISTRA_E2E_WEB_PORT"):
+            port = int(environment[key])
+            with socket.socket(
+                socket.AF_INET6 if ":" in host else socket.AF_INET, socket.SOCK_STREAM
+            ) as probe:
+                probe.settimeout(1)
+                code = probe.connect_ex((host, port))
+            require(
+                code == errno.ECONNREFUSED,
+                f"Campaign requires an unused port: {host}:{port} ({code})",
+            )
+            result.append({"host": host, "port": port, "result": "ECONNREFUSED"})
+    return result
+
+
+def supervision_policy(root: Path) -> dict[str, Any]:
+    return {
+        "process_source": PROCESS_SOURCE,
+        "unrelated_process_proof": {
+            "path": str(
+                root
+                / ".issue-11-evidence/issue162-cold-launcher-correction1"
+                / "unrelated-process-proof.json"
+            ),
+            "sha256": EXCEPTION_SHA256,
+        },
+        "exception_scope": (
+            "Reuse the existing four exact pre-program desktop process pins; no new exception."
+        ),
+    }
+
+
+def process_helpers(root: Path, sources: dict[str, str]):
+    body = (root / PROCESS_SOURCE).read_bytes()
+    require(digest(body) == sources[PROCESS_SOURCE], "Process-management source differs")
+    name = "_neistra_qualified_browser_processes"
+    module = types.ModuleType(name)
+    module.__file__ = str(root / PROCESS_SOURCE)
+    sys.modules[name] = module
+    exec(compile(body, module.__file__, "exec"), module.__dict__)
+    return module
+
+
+def owned_launch(
+    root: Path,
+    spec: dict[str, Any],
+    env: dict[str, str],
+    sources: dict[str, str],
+    policy: dict[str, Any],
+) -> dict[str, Any]:
+    processes = process_helpers(root, sources)
+    require(policy == supervision_policy(root), "Process-management policy differs")
+    started = processes.now()
+    unrelated = processes.load_unrelated_proof(policy["unrelated_process_proof"], started)
+    lineage = processes.coordinator_lineage()
+    markers = [Path(env["NEISTRA_E2E_DATA_DIR"])]
+    ports = tuple(int(env[k]) for k in processes.PORT_NAMES)
+    require(processes.NONCE_VARIABLE not in env, "Inherited campaign nonce is refused")
+    env = {**env, processes.NONCE_VARIABLE: secrets.token_hex(32)}
+    children, actions, chunks = [], [], []
+    process = None
+    floor = int(time.clock_gettime(time.CLOCK_BOOTTIME) * os.sysconf("SC_CLK_TCK"))
+    boundary = processes.LaunchBoundary(None, os.getuid(), None, floor)
+    before = processes.inspect_closure(markers, ports, [], lineage, unrelated)
+    record = {
+        "process_source_sha256": sources[PROCESS_SOURCE],
+        "nonce": env[processes.NONCE_VARIABLE],
+        "process_start_boundary": asdict(boundary),
+        "closure_before": before,
+        "error": None,
+        "exit_code": None,
+        "unexpected_survivors": [],
+    }
+    began = time.monotonic()
+    try:
+        process = subprocess.Popen(
+            spec["command"],
+            cwd=root,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        boundary = processes.LaunchBoundary(process.pid, os.getuid(), process.pid, floor)
+        record["process_start_boundary"] = asdict(boundary)
+        identity = processes.process_identity(process.pid)
+        require(
+            identity is not None
+            and identity.session == process.pid
+            and identity.uid == os.getuid()
+            and identity.ppid == os.getpid()
+            and identity.start_ticks >= floor,
+            "Actual isolated child birth is missing",
+        )
+        children.append(identity)
+        record["process"] = asdict(identity)
+        for line in process.stdout:
+            chunks.append(line)
+            sys.stdout.buffer.write(line)
+            sys.stdout.buffer.flush()
+        record["exit_code"] = process.wait()
+    except BaseException as error:
+        record["error"] = f"{type(error).__name__}: {error}"
+    finally:
+        # A second signal must not skip bounded cleanup of the already proved owner.
+        previous = {
+            s: signal.signal(s, signal.SIG_IGN)
+            for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+        }
+        try:
+            child = children[0] if children else boundary
+            survivors = processes.owned_processes(child, env)
+            record["unexpected_survivors"] = [asdict(p) for p in survivors]
+            if survivors or (process is not None and process.poll() is None):
+                processes.terminate_owned_processes(child, env, children, actions)
+                if process is not None:
+                    process.wait(timeout=3)
+            record["closure_after"] = processes.inspect_closure(
+                markers, ports, children, lineage, unrelated
+            )
+        except BaseException as error:
+            record["cleanup_error"] = f"{type(error).__name__}: {error}"
+        finally:
+            for sig, handler in previous.items():
+                signal.signal(sig, handler)
+            content = b"".join(chunks)
+            Path(spec["log"]).write_bytes(gzip.compress(content, mtime=0))
+            record.update(
+                log_sha256=digest(content),
+                seconds=round(time.monotonic() - began, 3),
+                termination_actions=actions,
+                known_processes=[asdict(p) for p in children],
+            )
+    return record
+
+
+def report_cases(browser: dict[str, Any]) -> list[dict[str, Any]]:
+    result = []
+
+    def walk(suite):
+        for spec in suite.get("specs", []):
+            for test in spec["tests"]:
+                result.append(
+                    {"file": Path(spec["file"]).name, "title": spec["title"], "test": test}
+                )
+        for child in suite.get("suites", []):
+            walk(child)
+
+    for suite in browser["suites"]:
+        walk(suite)
+    return result
+
+
+def validate_full_report(root: Path, recipe: dict[str, Any], browser: dict[str, Any]) -> None:
+    q = runpy.run_path(str(root / DIRECTORY / "qualification.py.txt"))
+    summary = runpy.run_path(str(root / DIRECTORY / "qualification-summary.py.txt"))
+    baseline = q["preceding_browser_baseline"](root, recipe["preceding_reader"])
+    inventory = json.loads(
+        (root / DIRECTORY / f"{recipe['label']}-browser-inventory.json").read_bytes()
+    )
+    q["validate_benchmark_order"](inventory)
+    summary["validate_browser_reports"](browser, inventory, set(baseline["excluded_identities"]))
+
+
+def cold_report(
+    root: Path,
+    browser: dict[str, Any],
+    spec: dict[str, Any],
+    candidate: str,
+    sources: dict[str, str],
+) -> dict[str, Any]:
+    project = spec["project"]
+    require(not browser.get("errors"), "Cold browser report contains errors")
+    cases = report_cases(browser)
+    require(len(cases) == 1, "Exactly one isolated profile identity is required")
+    case = cases[0]
+    test = case["test"]
+    require(
+        case["file"] == PROFILE_FILE
+        and case["title"] == PROFILE_TITLE
+        and test["projectName"] == project,
+        "Wrong isolated profile identity",
+    )
+    require(
+        test["expectedStatus"] == "passed" and len(test["results"]) == 1,
+        "Cold case excluded or retried",
+    )
+    observed = test["results"][0]
+    require(
+        observed["status"] == "passed" and observed["retry"] == 0, "Cold case did not pass once"
+    )
+    stats = browser["stats"]
+    require(
+        all(
+            type(stats[k]) is int and stats[k] == v
+            for k, v in {"expected": 1, "skipped": 0, "unexpected": 0, "flaky": 0}.items()
+        ),
+        "Cold report totals differ",
+    )
+    attachments = [a for a in observed["attachments"] if a["name"] == "profile-performance-v1"]
+    require(
+        len(attachments) == 1 and attachments[0]["contentType"] == "application/json",
+        "Cold evidence is absent or ambiguous",
+    )
+    body = base64.b64decode(attachments[0]["body"], validate=True)
+    evidence = json.loads(body)
+    data = Path(spec["environment"]["NEISTRA_E2E_DATA_DIR"])
+    require(
+        evidence["environment"]["project"] == project
+        and evidence["store"] == {"data": str(data), "database": str(data / "neistra.db")},
+        "Cold evidence belongs to another runner/store",
+    )
+    require(
+        evidence["candidate"] == candidate
+        and evidence["require_cold"] is True
+        and evidence["sources_unchanged"] is True
+        and evidence["failures"] == [],
+        "Cold evidence did not qualify this candidate",
+    )
+    directory = (
+        root / ".issue-11-evidence/issue160-profile-performance" / f"{project}-{evidence['run_id']}"
+    )
+    require(
+        directory.parent == root / ".issue-11-evidence/issue160-profile-performance"
+        and not directory.is_symlink(),
+        "Unowned profile evidence",
+    )
+    require(
+        (directory / "profile-performance-v1.json").read_bytes() == body,
+        "Attachment differs from durable profile evidence",
+    )
+    first = [r for r in evidence["records"] if r["phase"] == "first-selection"]
+    require(
+        [r["specimen"]["heavy_atoms"] for r in first] == [10, 26, 46, 66, 86],
+        "Cold specimens incomplete or reordered",
+    )
+    require(
+        all(
+            r["cache_classification"] == "numerical-cold-missing"
+            and len(r["new_jobs"]) == 1
+            and r["request_delta"]["allocations"] == 1
+            and r["request_delta"]["demands"] > 0
+            for r in first
+        ),
+        "Missing actual cold job/allocation/demand evidence",
+    )
+    require(
+        evidence["summary"]["cold"]["n"] == 5 and evidence["summary"]["warm"]["n"] == 20,
+        "Cold or warm sample count differs",
+    )
+    cleanup = evidence["cleanup"]
+    require(
+        all(
+            cleanup[k] is True for k in ("observer_closed", "worker_reaped", "preferences_restored")
+        ),
+        "Profile cleanup incomplete",
+    )
+    require(cleanup["consumer_state"]["owned_live_count"] == 0, "Profile consumers remain live")
+    for companion in evidence["companions"]:
+        relative = Path(companion["path"])
+        require(
+            not relative.is_absolute() and ".." not in relative.parts, "Unsafe profile companion"
+        )
+        require(
+            not (directory / relative).is_symlink()
+            and digest((directory / relative).read_bytes()) == companion["sha256"],
+            "Profile companion hash differs",
+        )
+    names = [c["path"] for c in evidence["companions"]]
+    require(
+        len(names) == len(set(names))
+        and {"source-map.json", "registry.json", "worker-observation.json"}.issubset(names)
+        and any(name.endswith("-browser.json") for name in names),
+        "Mandatory unique profile companions are missing",
+    )
+    identity = json.loads((directory / "source-map.json").read_bytes())
+    require(
+        identity["initial_candidate"] == identity["final_candidate"] == candidate
+        and identity["initial"] == identity["final"]
+        and bool(identity["initial"])
+        and all(sources.get(k) == v for k, v in identity["initial"].items()),
+        "Profile source map differs from this qualified source",
+    )
+    observer = json.loads((directory / "worker-observation.json").read_bytes())
+    require(
+        observer["complete"] is True
+        and observer["sources_unchanged"] is True
+        and observer["sources_before"] == observer["sources_after"]
+        and bool(observer["sources_before"])
+        and all(sources.get(k) == v for k, v in observer["sources_before"].items()),
+        "Closed profile observer source proof differs",
+    )
+    for first_selection in first:
+        job_id = first_selection["new_jobs"][0]
+        jobs = first_selection["classification_work"]["new_job_evidence"]
+        require(
+            first_selection["classification_final"] is True
+            and len(jobs) == 1
+            and jobs[0]["id"] == job_id
+            and job_id in observer["jobs"],
+            "Cold job attribution missing",
+        )
+        job = observer["jobs"][job_id]
+        require(
+            job["project_id"] == first_selection["project_id"]
+            and job["status"] == "completed"
+            and type(job["reaped"]) in (bool, int)
+            and job["reaped"] == 1
+            and isinstance(job["execution_id"], str)
+            and bool(job["execution_id"].strip())
+            and type(job["child_pid"]) is int
+            and job["child_pid"] > 0
+            and isinstance(job["child_start_token"], str)
+            and re.fullmatch(r"[0-9]+", job["child_start_token"])
+            and int(job["child_start_token"]) > 0
+            and job["execution_id"] == jobs[0]["execution_id"]
+            and job["child_pid"] == jobs[0]["child_pid"]
+            and job["child_start_token"] == jobs[0]["child_start_token"]
+            and job["provenance"]["source_capture"]["child_reports"] == 1
+            and len(job["captures"]) == 1
+            and len(job["captures"][0]["targets"]) == 1
+            and job["captures"][0]["targets"][0]["source"] == first_selection["source"],
+            "Cold numerical child belongs to another source or did not finish",
+        )
+    consumer = cleanup["consumer_state"]
+    consumer_directory = Path(consumer["directory"])
+    require(
+        consumer_directory == directory / "consumer-state"
+        and not consumer_directory.is_symlink()
+        and {r["project_id"] for r in first}.issubset(consumer["project_ids"]),
+        "Consumer closure belongs to another profile campaign",
+    )
+    consumer_body = (consumer_directory / "result.json").read_bytes()
+    require(
+        digest(consumer_body) == consumer["result_sha256"]
+        and all(consumer[k] == v for k, v in json.loads(consumer_body).items()),
+        "Consumer closure result differs",
+    )
+    return {
+        "directory": str(directory),
+        "attachment_sha256": digest(body),
+        "cold_samples": 5,
+        "warm_samples": 20,
+    }
+
+
+def validate_campaign(
+    root: Path,
+    recipe: dict[str, Any],
+    receipt: dict[str, Any],
+    candidate: str,
+    source: dict[str, str],
+) -> list[dict[str, Any]]:
+    expected = campaigns(root, recipe["label"])
+    require(recipe["browser_campaigns"] == expected, "Browser phase contract differs")
+    require(
+        recipe["browser_supervision"] == supervision_policy(root), "Browser supervision differs"
+    )
+    require(
+        recipe["environment"]["NEISTRA_PROFILE_REQUIRE_COLD"] == "1",
+        "Global cold obligation weakened",
+    )
+    require(
+        receipt["candidate"] == candidate and receipt["complete"] is True,
+        "Browser campaign incomplete or wrong candidate",
+    )
+    require(len(receipt["phases"]) == 3, "Three required browser phases must execute")
+    require(
+        len({p["ownership"]["nonce"] for p in receipt["phases"]}) == 3,
+        "Independent phase nonces are required",
+    )
+    proof = []
+    for spec, phase in zip(expected, receipt["phases"], strict=True):
+        require(phase["contract"] == spec, "Browser phase missing, reordered or altered")
+        require(type(phase["exit_code"]) is int and phase["exit_code"] == 0, "Browser phase failed")
+        require(
+            phase["fresh_store_before"] is True and phase["ports_before"] == phase["ports_after"],
+            "Fresh service boundary incomplete",
+        )
+        environment = {**recipe["environment"], **spec["environment"]}
+        expected_ports = [
+            {"host": h, "port": int(environment[k]), "result": "ECONNREFUSED"}
+            for h in ("127.0.0.1", "::1")
+            for k in ("NEISTRA_E2E_API_PORT", "NEISTRA_E2E_WORKER_PORT", "NEISTRA_E2E_WEB_PORT")
+        ]
+        require(
+            phase["ports_before"] == expected_ports,
+            "Positive service teardown missing",
+        )
+        ownership = phase["ownership"]
+        require(
+            ownership["error"] is None
+            and not ownership.get("cleanup_error")
+            and ownership["unexpected_survivors"] == []
+            and ownership["termination_actions"] == []
+            and ownership["exit_code"] == 0
+            and ownership["process_source_sha256"] == source[PROCESS_SOURCE]
+            and re.fullmatch(r"[0-9a-f]{64}", ownership["nonce"]),
+            "Owned process lifecycle did not qualify",
+        )
+        require(
+            bool(ownership["known_processes"])
+            and ownership["process"] == ownership["known_processes"][0],
+            "Observed phase birth identity missing",
+        )
+        child = ownership["process"]
+        require(
+            type(child["pid"]) is int
+            and child["pid"] > 0
+            and child["session"] == child["pid"]
+            and type(child["start_ticks"]) is int
+            and child["start_ticks"] > 0,
+            "Isolated phase birth identity differs",
+        )
+        for boundary in ("closure_before", "closure_after"):
+            closure = ownership[boundary]
+            require(
+                closure["positive_closed"] is True
+                and closure["live_owned_pids"] == []
+                and closure["ports_closed"]
+                == [
+                    int(environment[k])
+                    for k in (
+                        "NEISTRA_E2E_API_PORT",
+                        "NEISTRA_E2E_WORKER_PORT",
+                        "NEISTRA_E2E_WEB_PORT",
+                    )
+                ],
+                "Positive owned-process closure is missing",
+            )
+        require(
+            phase["source_before"] == phase["source_after"] == source,
+            "Phase source identity changed",
+        )
+        log = gzip.decompress(Path(spec["log"]).read_bytes())
+        require(digest(log) == phase["log_sha256"], "Phase lossless log differs")
+        report_path = Path(spec["environment"]["PLAYWRIGHT_JSON_OUTPUT_FILE"])
+        # The ordinary summary may already have compressed its literal report.
+        report_body = (
+            report_path.read_bytes()
+            if report_path.exists()
+            else gzip.decompress(Path(str(report_path) + ".gz").read_bytes())
+        )
+        require(digest(report_body) == phase["browser_sha256"], "Phase browser report differs")
+        browser = json.loads(report_body)
+        if spec["project"]:
+            proof.append(cold_report(root, browser, spec, candidate, source))
+        else:
+            validate_full_report(root, recipe, browser)
+    return proof
+
+
+def save(path: Path, value: Any) -> None:
+    # This live receipt is replaced only within its own once-only execution.
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    with temporary.open("x") as handle:
+        json.dump(value, handle, indent=2)
+        handle.write("\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
+    descriptor = os.open(path.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def main() -> None:
+    require(
+        sys.flags.optimize == 0 and os.environ.get("PYTHONOPTIMIZE", "0") in ("", "0"),
+        "Optimized qualification is refused",
+    )
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--label", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    root = Path.cwd().resolve()
+    out = root / DIRECTORY
+    recipe = json.loads((out / f"{args.label}-recipe.json").read_bytes())
+    q = runpy.run_path(str(out / "qualification.py.txt"))
+    q["validate_recipe_contract"](recipe, root)
+    specs = campaigns(root, args.label)
+    require(args.output == Path(specs[-1]["command"][-1]), "Outer browser artifact path differs")
+    require(
+        os.environ.get("NEISTRA_PROFILE_REQUIRE_COLD") == "1",
+        "Required inherited cold policy missing",
+    )
+    target = out / f"{args.label}-browser-campaign.json"
+    require(not target.exists(), "Preserve prior browser campaigns")
+    candidate = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    sources = q["current_identities"](root)
+    receipt = {
+        "format": "mandatory-browser-campaign-v1",
+        "candidate": candidate,
+        "complete": False,
+        "phases": [],
+    }
+    save(target, receipt)
+    for spec in specs:
+        env = {**os.environ, **recipe["environment"], **spec["environment"]}
+        data = Path(env["NEISTRA_E2E_DATA_DIR"])
+        q["validate_fresh_browser_store"](data, data.parent)
+        report_path = Path(env["PLAYWRIGHT_JSON_OUTPUT_FILE"])
+        native = Path(spec["command"][-1])
+        require(
+            all(
+                not p.exists() and not p.is_symlink()
+                for p in (report_path, Path(spec["log"]), native)
+            ),
+            "Preserve prior phase output",
+        )
+        before_ports = ports_closed(env)
+        before = q["current_identities"](root)
+        require(before == sources, "Source changed before phase")
+        print("BROWSER_PHASE_START", spec["name"], flush=True)
+        ownership = owned_launch(root, spec, env, sources, recipe["browser_supervision"])
+        code = ownership["exit_code"]
+        phase = {
+            "contract": spec,
+            "exit_code": code,
+            "ownership": ownership,
+            "seconds": ownership["seconds"],
+            "log_sha256": ownership["log_sha256"],
+            "fresh_store_before": True,
+            "ports_before": before_ports,
+            "source_before": before,
+            "source_after": q["current_identities"](root),
+            "browser_sha256": digest(report_path.read_bytes()) if report_path.exists() else None,
+        }
+        receipt["phases"].append(phase)
+        save(target, receipt)
+        if (
+            code != 0
+            or ownership["error"]
+            or ownership.get("cleanup_error")
+            or ownership["unexpected_survivors"]
+        ):
+            raise SystemExit(code if type(code) is int and code != 0 else 2)
+        phase["ports_after"] = ports_closed(env)
+        require(phase["source_after"] == sources, "Source changed during browser phase")
+        if spec["project"]:
+            phase["cold_proof"] = cold_report(
+                root, json.loads(report_path.read_bytes()), spec, candidate, sources
+            )
+        save(target, receipt)
+        print("BROWSER_PHASE_PASS", spec["name"], flush=True)
+    receipt["complete"] = True
+    validate_campaign(root, recipe, receipt, candidate, sources)
+    save(target, receipt)
+
+
+if __name__ == "__main__":
+
+    def interrupted(signum, _frame):
+        raise KeyboardInterrupt(f"Browser coordinator received signal {signum}")
+
+    previous = {s: signal.signal(s, interrupted) for s in (signal.SIGTERM, signal.SIGHUP)}
+    try:
+        main()
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)

@@ -50,6 +50,7 @@ TOOLS = {
         "release-evidence.py.txt",
     )
 }
+TOOLS.add(TOOL_DIRECTORY + "browser-campaign.py.txt")
 LEGACY_DIRECTORY = "docs/assets/ligand-profiles/preceding-v0.37.0/"
 LEGACY_DATA = {
     LEGACY_DIRECTORY + name
@@ -547,7 +548,7 @@ def fixture_qualification_reports(recipe, root):
 
 
 def validate_benchmark_order(inventory: dict[str, Any]) -> dict[str, Any]:
-    """Keep the genuinely cold inherited campaign ahead of the complementary work."""
+    """Retain the inherited full-suite order alongside isolated cold qualification."""
     assert not inventory.get("errors")
     config = inventory["config"]
     assert type(config["workers"]) is int and config["workers"] == 1
@@ -577,7 +578,7 @@ def validate_benchmark_order(inventory: dict[str, Any]) -> dict[str, Any]:
         ends = {}
         for name in inherited:
             indexes = [i for i, (file, _) in enumerate(cases) if file == name]
-            assert indexes and max(indexes) < starts[0], "Complement can prewarm the cold campaign"
+            assert indexes and max(indexes) < starts[0], "Inherited benchmark order changed"
             ends[name] = max(indexes)
         result[project] = {"inherited_last_indexes": ends, "complement_first_index": starts[0]}
     return {"workers": 1, "fully_parallel": False, "projects": result}
@@ -683,10 +684,12 @@ def main() -> None:
             inventory = json.loads((out / f"{recipe['label']}-browser-inventory.json").read_bytes())
             state["benchmark_order"] = validate_benchmark_order(inventory)
             validate_fresh_browser_store(
-                Path(environment["NEISTRA_E2E_DATA_DIR"]),
+                Path(recipe["browser_campaigns"][-1]["environment"]["NEISTRA_E2E_DATA_DIR"]),
                 Path("/tmp") / f"neistra162-{recipe['label']}",
             )
             state["browser_store_initially_absent"] = True
+            campaign_tools = runpy.run_path(str(out / "browser-campaign.py.txt"))
+            assert recipe["browser_campaigns"] == campaign_tools["campaigns"](root, recipe["label"])
             manifest.write_text(json.dumps(state, indent=2) + "\n")
             # The browser configuration can reuse a server. Qualification must
             # start its own exact-candidate services rather than reuse one.
@@ -738,6 +741,12 @@ def main() -> None:
         print(content.decode(errors="replace")[-1200:], flush=True)
         if code:
             raise SystemExit(code)
+        if step["label"] == "browser":
+            campaign = json.loads((out / f"{recipe['label']}-browser-campaign.json").read_bytes())
+            state["isolated_cold_campaigns"] = campaign_tools["validate_campaign"](
+                root, recipe, campaign, state["commit"], state["source_before"]
+            )
+            manifest.write_text(json.dumps(state, indent=2) + "\n")
         assert state["source_unchanged"], "Current source inventory changed during qualification."
         assert state["qualification_data_unchanged"], "Preceding qualification data changed."
         assert state["preceding_source_unchanged"], "Preceding source changed during qualification."

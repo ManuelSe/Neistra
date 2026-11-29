@@ -1,0 +1,59 @@
+{
+  "scope": "Verified bounded D218 qualification correction; not complete feature/push/release readiness.",
+  "actual_candidate": "1300a64bdf663d2483baee508053766c8467631c plus explicitly captured working source bodies",
+  "selected_source_count": 1326,
+  "selected_source_digest": "974dbedbb598c3ce6225827647f8c9b7939e4714e1c34ef2c72a779a1d8ceaa4",
+  "actual_native_terminal": {
+    "SDK": 60153,
+    "exit_code": 0,
+    "never_repoll": true
+  },
+  "actual_native_cases": 2,
+  "cold_samples_per_runner": 5,
+  "warm_samples_per_runner": 20,
+  "python_guard_checks": 227,
+  "frontend_classifier_checks": 40,
+  "typed_lint_and_typecheck": "PASS",
+  "actual_disposable_process_controls": 4,
+  "scoped_native_specialists": [
+    {
+      "role": "software_architecture",
+      "verdict": "PASS",
+      "report_sha256": "e429819a3bc59267cf72878c508391031c50f6ed75555c8d380641e90c9ae58c"
+    },
+    {
+      "role": "performance",
+      "verdict": "PASS",
+      "report_sha256": "a941a02fb7ae726e37552e831ef0c745eb44695641c2ff6eecaf50a34576fc9a"
+    },
+    {
+      "role": "scientific_implementation",
+      "verdict": "PASS",
+      "report_sha256": "2d0f2491d45d618768eb00cddc9f3673f04e2d13db590176218ff4f792145a47"
+    }
+  ],
+  "evidence": {
+    "file": "c4-cold-isolation-correction-evidence.zip",
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c4-cold-isolation-correction-evidence.zip",
+    "bytes": 3002248,
+    "sha256": "43afc7fbf25451788709bd1a0019fa885821e86a9dfea51570caf0dbb0939f35",
+    "outer_manifest_entries": 511,
+    "verification_counts": {
+      "zip_archives": 3,
+      "evidence_manifest_entries": 511,
+      "project_archive_files": 0
+    }
+  },
+  "performance_limits": [
+    "Five desktop edit/feedback/retirement target misses remain.",
+    "Hidden retirement remains unavailable.",
+    "Portable measurement; no strict-host/physical-device/peak/leak/full-history claims."
+  ],
+  "pending": [
+    "Fresh complete43-command candidate with both mandatory cold phases and complete ordinary inventory.",
+    "All seven same-final-candidate specialist assessments.",
+    "Normal PR/review/merge, exact merged43-command qualification, immutable annotated tag and verified published assets.",
+    "Child closeout/cleanup, then issue163 and parent closeout."
+  ],
+  "versions": "0.40.0 prepared locally; no PR/tag/release exists from this checkpoint."
+}

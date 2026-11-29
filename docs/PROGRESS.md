@@ -7,31 +7,39 @@ are delivered. The v0.39.0 runtime is `e3fd5858`; terminal documentation merged
 at `f3deefa6`. Its exact merged43-command gate, all-seven assessments,168 public
 assets, final reply/closure and safe owned branch cleanup are verified.
 
-#162 is implemented on the owned `feat/issue-162-fairness-progress` branch at
-`ba5b2bb0`. All five authoritative versions are0.40.0; no PR, tag or release is
-claimed. The cross-project correction passes11 new and199 related backend checks
-and all20 shared-backend workflow/theme/runner cases. Fresh native10 and private4
-qualification passes all four current-worker fairness/scientific cases, with
-independent scientific, performance and architecture acceptance. Historical
-nonfairness evidence retains its original component scope and source identity.
+#162 has feature code at `1300a64b` on the owned
+`feat/issue-162-fairness-progress` branch, with a bounded D-218 qualification
+correction in progress. All five versions are0.40.0; no PR, tag or release is
+claimed. Current native10/private4 scientific and fairness evidence retains its
+accepted component scope. The drag correction passes45 native cases with three
+existing mobile exclusions,34 focused unit tests and two constrained visual
+samples. All seven whole-candidate domain assessments pass on1300a64b; these do
+not establish completed release qualification.
 
-All seven whole-candidate specialist domain assessments pass on `ba5b2bb0`.
-Candidate4 passes its first15 release steps:4,748 Python tests,3,129 frontend
-tests across178 files, lint/types,14 supervisor checks, migrations, build and
-inventory760. Browser execution then stops at66 passes, two observed skips, one outdated
-search-locator failure and691 unrun cases; the later27 commands remain unrun.
-All four failed whole attempts retain their literal outcomes. Four ordinary native
-test files now use the accepted search/type/session contracts, with strict types
-and lint passing. A subsequent real-drag failure is retained and diagnosed through
-protocol and passive event evidence. The bounded correction removes feedback from
-flow/minimum measurement and keeps named-group Ungrouped stable. All34 focused
-unit checks pass. Fresh48 native identities finish with45 passes and three exact existing mobile
-exclusions, zero failures/flakes/retries. The full desktop drag sequence passes
-with stable geometry and actual wheel/hit-tested Ungrouped drop. Two visual samples
-pass in light/default and dark/minimum-width actual200% zoom, with complete text,
-query/results separation and Escape recovery. Source1324 and process/port closure
-are verified in both campaigns. Final same-candidate reviews, both complete43 gates
-and verified publication remain required. No final readiness is claimed.
+Candidate5 passes its first15 steps, including4,748 Python and3,129 frontend
+tests, then stops after144 native passes, three observed existing exclusions and
+one required-cold profile assertion failure. Another612 cases and27 commands are
+unrun. Earlier shared-suite work already created the same immutable numerical
+content; the worker correctly binds that report without a new child job. Missing
+entry coverage does not prove numerical cold. The complete953,552,852-byte failed
+campaign is retained with source1324/predecessor1222/DATA9 and closure verified.
+
+D-218 preserves genuine cold acceptance through two mandatory per-runner fresh
+store profile campaigns and the unchanged complete ordinary suite on a third
+fresh store, within the existing43 release responsibilities. Global cold mode
+remains1; only the declared shared-suite phase uses classification mode0. Initial
+READ classification remains provisional until exact READY and actual work evidence.
+Scoped launcher lint/format,227 Python controls and two exact dry inventories pass.
+The classifier passes40 focused unit checks, strict types and lint. Independent
+architecture, scientific implementation and performance code assessments pass.
+Four actual disposable process controls pass, including detached ownership and
+interruption cleanup. Both focused native cases now pass, each with five genuine
+cold selections,20 warm switches and the original expansion/edit/recovery checks.
+Source1326 and positive owned process/port closure are verified. Portable cold/warm
+targets have no misses; five desktop edit/feedback/retirement misses remain
+explicit, with hidden retirement unmeasured. The complete ordinary suite,
+all-seven final review, both complete release gates and verified publication remain
+required. No final readiness is claimed.
 
 #163 retains its full authorized3990752d C0 plan and has no application
 implementation. Integrate it only after actual #162 delivery. The original

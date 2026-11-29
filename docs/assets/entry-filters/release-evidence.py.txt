@@ -36,6 +36,7 @@ CURRENT_CONTEXT_STEMS: tuple[str, ...] | None = (
     "c2-acquisition-controller",
 )
 TOOL_NAMES = (
+    "browser-campaign.py.txt",
     "qualification.py.txt",
     "release-recipe.py.txt",
     "versions.py.txt",
@@ -450,6 +451,44 @@ def gate_items(root: Path, label: str) -> tuple[dict[str, Member], dict[str, Any
     browser_output = Path(browser["command"][browser["command"].index("--output") + 1])
     browser_count = add_tree(items, "native/browser", browser_output)
     assert browser_count > 0
+    campaign_tools = runpy.run_path(str(assets / "browser-campaign.py.txt"))
+    campaign_path = assets / f"{label}-browser-campaign.json"
+    campaign = read_json(campaign_path)
+    cold_campaigns = campaign_tools["validate_campaign"](
+        root, recipe, campaign, gate["commit"], gate["source_before"]
+    )
+    assert cold_campaigns == gate["isolated_cold_campaigns"] == summary["isolated_cold_campaigns"]
+    assert fingerprint(campaign_path)["sha256"] == summary["mandatory_browser_campaign_sha256"]
+    cold_native_count = 0
+    cold_companion_count = 0
+    cold_owned_count = 0
+    cold_cache_exclusions = {}
+    for spec, proof in zip(recipe["browser_campaigns"][:2], cold_campaigns, strict=True):
+        cold_native_count += add_tree(items, f"native/{spec['name']}", Path(spec["command"][-1]))
+        count, excluded = add_reader_workspace(
+            items, Path(proof["directory"]), f"profile/{spec['name']}"
+        )
+        cold_companion_count += count
+        cold_cache_exclusions[spec["name"] + "-profile"] = excluded
+        count, excluded = add_reader_workspace(
+            items,
+            Path(spec["environment"]["NEISTRA_E2E_DATA_DIR"]).parent,
+            f"cold-owned/{spec['name']}",
+        )
+        cold_owned_count += count
+        cold_cache_exclusions[spec["name"] + "-owned"] = excluded
+        report_path = Path(spec["environment"]["PLAYWRIGHT_JSON_OUTPUT_FILE"])
+        add(items, f"campaign/{report_path.name}", report_path)
+        add(items, f"campaign/{Path(spec['log']).name}", Path(spec["log"]))
+    add(items, f"campaign/{campaign_path.name}", campaign_path)
+    supervision_proof = recipe["browser_supervision"]["unrelated_process_proof"]
+    assert fingerprint(Path(supervision_proof["path"]))["sha256"] == supervision_proof["sha256"]
+    add(items, "campaign/unrelated-process-proof.json", Path(supervision_proof["path"]))
+    add(
+        items,
+        f"campaign/{Path(recipe['browser_campaigns'][-1]['log']).name}",
+        Path(recipe["browser_campaigns"][-1]["log"]),
+    )
     native_output = Path(recipe["environment"]["NEISTRA_MINIMIZATION_EVIDENCE_DIR"])
     native_count = add_tree(items, "native/scientific", native_output)
     assert native_count > 0
@@ -586,6 +625,11 @@ def gate_items(root: Path, label: str) -> tuple[dict[str, Member], dict[str, Any
             "qualification_data_inventory"
         ](root),
         "browser_native_files": browser_count,
+        "isolated_cold_campaigns": cold_campaigns,
+        "cold_campaign_native_files": cold_native_count,
+        "cold_campaign_companion_files": cold_companion_count,
+        "cold_campaign_owned_files": cold_owned_count,
+        "cold_campaign_excluded_caches": cold_cache_exclusions,
         "scientific_native_files": native_count,
         "offline_frozen_fixture_cases": 44,
         "retained_offline_fixture_files": fixture_count,

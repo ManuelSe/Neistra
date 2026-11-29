@@ -11542,3 +11542,36 @@ preservation after Escape. Independent UI/UX acceptance and architecture/perform
 source-impact assessments pass this bounded correction. Failed native/protocol/
 passive/counterfactual/visual attempts stay literal and retained. Final complete
 feature gates and all-seven same-candidate review remain separate requirements.
+
+D-218 mandatory isolated cold profile qualification, 2026-11-29: candidate5
+passes its first15 steps and144 native cases, with three observed exclusions,
+then correctly refuses a required cold profile sample that creates no job. The
+same run previously calculated identical immutable numerical content. Its new
+entry has no binding, but the worker verifies and binds the existing report.
+The trace records one warm binding and zero child reports. A pending entry READ
+does not prove absent reusable numerical content. No production cache, scientific
+method or worker correction follows from this failure.
+
+Refine the inherited issue161 global cold/order guard explicitly: retain43
+top-level release responsibilities, with three mandatory serial browser phases.
+Run the unchanged complete profile benchmark separately for each existing runner
+in its own never-used owned store with REQUIRE_COLD=1, followed by the unchanged
+complete ordinary inventory/order on a third never-used store. Keep global cold
+mode1; only the declared full-suite phase uses classification mode0. This replaces
+the invalid inference that all first selections in a shared complete suite must
+be cold; it does not remove or weaken genuine cold acceptance. Both candidate
+and exact merged gates must independently require both cold campaigns, all five
+cold and twenty warm samples per runner, original exact job/allocation/demand
+assertions, fixtures, deadlines, resources and zero retries. No cache deletion,
+input variation, scientific hash salting or ordinary-suite reordering is allowed.
+
+Classify a first selection only after exact-source READY and actual producer/job
+evidence. Missing entry coverage followed by zero-job verified reuse is a separate
+shared-reuse observation, never a cold latency sample. A required cold sample
+still fails when the expected new job/allocation/demand is absent, and failed
+samples must not enter successful distributions. Validate all three phase
+contracts, source identities, independent absent stores, real terminal results,
+lossless logs, report identities, artifacts and positive process/port closure in
+the runner, summary and release package. An outer exit0 alone is insufficient.
+Candidate5 remains failed and its complete953,552,852-byte forensic archive is
+retained separately. Scoped design consultations do not establish readiness.

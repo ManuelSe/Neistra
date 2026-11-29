@@ -3437,3 +3437,83 @@ Local standalone publication now prepares81 records:32 archives including the
 separately scoped intentional negative fixture,32 checksums and17 JSON aliases.
 All23 explicitly named plan assets remain present. Complete anonymous public
 verification remains mandatory; none of these local records claims publication.
+
+### C4 candidate5 failure and required cold-isolation correction
+
+Candidate `1300a64b` passes all15 initial steps, including4,748 Python and3,129
+frontend tests. Its browser run stops after144 passes, three observed existing
+exclusions and one required-cold assertion failure;612 cases and27 later commands
+remain unrun. Reporter skipped615 includes unrun cases. SDK22057 is terminal1.
+All16 lossless logs, literal browser report/traces, owned fresh run and failed
+profile evidence are retained in the953,552,852-byte archive SHA256
+`9f79f556e7639ce6d0ffc4cc1aaa819705f7d862f9991bd9e48318ad39edc686`.
+Source1324, predecessor1222, DATA9 and known process/port closure are verified.
+This remains a failed whole attempt.
+
+The profile case correctly refuses zero new jobs in required-cold mode. Earlier
+entry-filter work in the same run calculated identical numerical content. The
+current-source pending READ lacks an entry binding; the worker later verifies and
+binds existing content. Its trace records one warm binding and zero child reports.
+No production defect follows from this case.
+
+D-218 refines the inherited issue161 global cold/order mechanism while preserving
+the mandatory cold outcome. Within the existing browser responsibility, execute
+three mandatory serial phases: the complete unchanged profile case for Chromium
+on a never-used owned store, the same case for mobile Chromium on another, then
+the complete ordinary inventory in its original order on a third fresh store.
+Global REQUIRE_COLD remains1. Both isolated phases use1; only the declared full
+suite uses cache-classification mode0. Both candidate and exact merged gates
+require all phases, exact identities/contracts, real zero terminals, source/fixture
+stability, positive closure and complete artifacts. Preserve five genuine cold
+samples and20 warm switches per runner, all composite/edit/Undo/Redo/recovery
+assertions, original deadlines, resources and exclusions. No cache clearing,
+fixture variation, hash salting or ordinary-suite reordering is allowed.
+
+Keep the initial cache READ provisional. Final cold classification needs exact
+source READY and attributable completed numerical child work, one new job, one
+allocation and actual accepted demand. An unbound zero-job result without enough
+reuse provenance remains unestablished and outside cold distributions. Failed
+cold attempts add no accepted timing. Meaningful old-RED/new-GREEN controls and
+fresh native qualification must verify the concrete correction. Architecture,
+performance and scientific implementation accept this bounded design; corrected
+implementation and final all-seven reviews remain due.
+
+D-218 correction controls:227 Python guard checks and40 classifier unit checks,
+strict types, lint/format and two exact dry inventories pass. The old missing-
+binding/zero-work regression fails on the original helper. Four actual disposable
+process controls cover normal/nonzero exit, a detached survivor and interruption;
+the latter cases retain failure and cleanup rather than qualifying. Independent
+architecture, scientific implementation and performance code assessments pass.
+
+Both focused native cases finish once with no exclusions/retries/flakes, SDK60153
+terminal0. Each existing runner uses its own fresh store and proves five cold
+selections,20 warm switches and the unchanged expansion/edit/Undo/Redo/metadata/
+resource controls. All1326 selected source hashes remain exact. Actual ownership
+and six-port boundaries close positively without cleanup actions or survivors.
+This verifies a scoped correction on1300a64b plus captured working bodies; it
+does not establish either full release gate or execution on a future commit.
+
+Cold maxima are937.2ms desktop/916.7ms mobile; warm maxima86.1/60.7ms. Preserve
+the five observed desktop misses: edit automatic-current2145.4ms against2000ms,
+Undo/Redo feedback116.2/128.6ms and retirement231.8/218.8ms against100ms. Hidden
+retirement stays null. Automatic App READY, reopened presenter/current criteria
+and visible criteria remain distinct clocks; injected metadata hold is recorded
+separately. Portable correctness passes do not imply strict-host/physical-device,
+peak-memory, leak, full-history or universal-latency qualification. Current
+production bodies remain unchanged; prior bounded fairness/scientific evidence
+retains its original scope and identity. The complete class0 ordinary suite and
+actual mandatory three-phase responsibility remain due in both complete43 gates.
+
+Independent architecture, scientific implementation and performance assessments
+accept these actual focused records within that limited scope. The
+[correction proof](../assets/entry-filters/c4-cold-isolation-correction-evidence.zip)
+contains511 manifest-bound payloads,3,002,248 bytes, SHA256
+`43afc7fbf25451788709bd1a0019fa885821e86a9dfea51570caf0dbb0939f35`.
+Its [checkpoint](../assets/entry-filters/c4-cold-isolation-correction-checkpoint.json)
+retains the source/body identity, actual terminal and open release obligations.
+C6 and exact-master2 recipes are prepared with43 responsibilities and all three
+mandatory browser phases; preparation is not execution. The label-only operational
+guard refinement retains the qualified raw-before-unlink/fsync/type/optimization
+protections, with nine additional bounded controls and architecture acceptance.
+All84 local standalone publication records remain unpublished, including the
+953,552,852-byte literal failedC5 archive and its verified checksum/receipt alias.

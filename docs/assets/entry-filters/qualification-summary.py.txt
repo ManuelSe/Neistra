@@ -448,6 +448,13 @@ def main() -> None:
     benchmark_order = helpers["validate_benchmark_order"](inventory)
     assert state["benchmark_order"] == benchmark_order
     assert state["browser_store_initially_absent"] is True
+    campaign_tools = runpy.run_path(str(out / "browser-campaign.py.txt"))
+    campaign_path = out / f"{args.label}-browser-campaign.json"
+    campaign = json.loads(campaign_path.read_bytes())
+    cold_campaigns = campaign_tools["validate_campaign"](
+        root, recipe, campaign, state["commit"], state["source_before"]
+    )
+    assert state["isolated_cold_campaigns"] == cold_campaigns
     baseline_path = root / baseline_proof["browser"]
     baseline = set(baseline_proof["excluded_identities"])
     records, listed, skips = validate_browser_reports(browser, inventory, baseline)
@@ -476,6 +483,8 @@ def main() -> None:
         "preceding_browser_baseline": baseline_proof,
         "qualification_data": state["qualification_data_before"],
         "serial_fresh_store_benchmark_order": benchmark_order,
+        "mandatory_browser_campaign_sha256": digest(campaign_path.read_bytes()),
+        "isolated_cold_campaigns": cold_campaigns,
         "existing_exclusion_identities_unchanged": True,
         "new_exclusions": 0,
         "failures_flakes_retries": 0,

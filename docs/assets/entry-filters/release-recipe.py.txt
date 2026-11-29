@@ -117,23 +117,19 @@ def build_recipe(
             "PLAYWRIGHT_JSON_OUTPUT_FILE": str(out / f"{args.label}-browser-inventory.json"),
         },
     )
+    browser_campaigns = runpy.run_path(str(out / "browser-campaign.py.txt"))["campaigns"](
+        root, args.label
+    )
     add(
         "browser",
         [
-            "corepack",
-            "pnpm",
-            "exec",
-            "playwright",
-            "test",
-            "--reporter=list,json",
-            "--max-failures=1",
+            python,
+            str(out / "browser-campaign.py.txt"),
+            "--label",
+            args.label,
             "--output",
             str(out / f"{args.label}-native"),
         ],
-        {
-            "NEISTRA_E2E_DATA_DIR": str(run / "e2e"),
-            "NEISTRA_PROPERTY_WORKER_TRACE": str(run / "e2e/qualification/worker-turns.jsonl"),
-        },
     )
     add("versions", [python, str(out / "versions.py.txt")], database)
     add("production", [python, str(out / "production-audit.py.txt")])
@@ -339,6 +335,10 @@ def build_recipe(
             "NEISTRA_MINIMIZATION_EVIDENCE_DIR": str(run / "native"),
         },
         "steps": steps,
+        "browser_campaigns": browser_campaigns,
+        "browser_supervision": runpy.run_path(str(out / "browser-campaign.py.txt"))[
+            "supervision_policy"
+        ](root),
     }
     return recipe
 
