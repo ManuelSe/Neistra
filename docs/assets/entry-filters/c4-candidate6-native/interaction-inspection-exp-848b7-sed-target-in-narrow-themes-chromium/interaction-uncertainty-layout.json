@@ -1,0 +1,2685 @@
+{
+  "project": "chromium",
+  "observed": {
+    "analyses": 1,
+    "structureGets": 0,
+    "molecularWrites": []
+  },
+  "warning": {
+    "entry_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+    "code": "explicit_hydrogens_required",
+    "message": "Some donors lack explicit hydrogens: hydrogen bonds require supplied explicit H atoms. Use existing hydrogen preparation tools.",
+    "atom_ids": [
+      1,
+      6,
+      13,
+      14,
+      15,
+      20,
+      24,
+      32,
+      37,
+      39,
+      43,
+      48,
+      50,
+      58,
+      64,
+      75,
+      76,
+      83,
+      84,
+      92,
+      93,
+      101,
+      105,
+      110,
+      111,
+      116,
+      118,
+      129,
+      137,
+      144,
+      149,
+      151,
+      156,
+      160,
+      165,
+      171,
+      172,
+      173,
+      177,
+      182,
+      190,
+      195,
+      197,
+      201,
+      206,
+      208,
+      219,
+      220,
+      227,
+      228,
+      229,
+      234,
+      235,
+      240,
+      247,
+      251,
+      258,
+      259,
+      264,
+      271,
+      272,
+      273,
+      278,
+      279,
+      286,
+      288,
+      289,
+      290,
+      301,
+      302,
+      309,
+      317,
+      322,
+      324,
+      328,
+      335,
+      337,
+      338,
+      339,
+      350,
+      351,
+      357,
+      358,
+      359,
+      364,
+      365,
+      377,
+      382,
+      387,
+      389,
+      395,
+      396,
+      397,
+      401,
+      406,
+      407,
+      411,
+      416,
+      418,
+      423,
+      431,
+      435,
+      443,
+      449,
+      454,
+      456,
+      463,
+      468,
+      476,
+      482,
+      490,
+      491,
+      498,
+      499,
+      506,
+      507,
+      518,
+      519,
+      526,
+      528,
+      529,
+      530,
+      537,
+      538,
+      543,
+      549,
+      552,
+      553,
+      558,
+      559,
+      564,
+      569,
+      571,
+      576,
+      578,
+      586,
+      592,
+      597,
+      598,
+      602,
+      610,
+      611,
+      622,
+      623,
+      630,
+      634,
+      638,
+      643,
+      650,
+      651,
+      652,
+      657,
+      664,
+      666,
+      667,
+      668,
+      676,
+      683,
+      684,
+      689,
+      691,
+      699,
+      700,
+      708,
+      714,
+      722,
+      730,
+      735,
+      737,
+      742,
+      743,
+      747,
+      752,
+      754,
+      759,
+      761,
+      768,
+      769,
+      770,
+      775,
+      782,
+      783,
+      788,
+      796,
+      802,
+      810,
+      811,
+      816,
+      817,
+      822,
+      824,
+      832,
+      839,
+      843,
+      849,
+      852,
+      853,
+      859,
+      860,
+      861,
+      866,
+      868,
+      879,
+      884,
+      886,
+      894,
+      895,
+      918,
+      919,
+      920,
+      921,
+      922,
+      923,
+      924,
+      925,
+      926,
+      927,
+      928,
+      929,
+      930,
+      931,
+      932,
+      933,
+      934,
+      935,
+      936,
+      937,
+      938,
+      939,
+      940,
+      941,
+      942,
+      943,
+      944,
+      945,
+      946,
+      947,
+      948,
+      949,
+      950,
+      951,
+      952,
+      953,
+      954,
+      955,
+      956,
+      957,
+      958,
+      959,
+      960,
+      961,
+      962,
+      963,
+      964,
+      965,
+      966,
+      967,
+      968,
+      969,
+      970,
+      971,
+      972,
+      973,
+      974,
+      975,
+      976,
+      977,
+      978,
+      979,
+      980,
+      981,
+      982,
+      983,
+      984,
+      985,
+      986,
+      987,
+      988,
+      989,
+      990,
+      991,
+      992,
+      993,
+      994,
+      995,
+      996,
+      997,
+      998,
+      999,
+      1000,
+      1001
+    ]
+  },
+  "captured": {
+    "selection": [
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 1
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 6
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 13
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 14
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 15
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 20
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 24
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 32
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 37
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 39
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 43
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 48
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 50
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 58
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 64
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 75
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 76
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 83
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 84
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 92
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 93
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 101
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 105
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 110
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 111
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 116
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 118
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 129
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 137
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 144
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 149
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 151
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 156
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 160
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 165
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 171
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 172
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 173
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 177
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 182
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 190
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 195
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 197
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 201
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 206
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 208
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 219
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 220
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 227
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 228
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 229
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 234
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 235
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 240
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 247
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 251
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 258
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 259
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 264
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 271
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 272
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 273
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 278
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 279
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 286
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 288
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 289
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 290
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 301
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 302
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 309
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 317
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 322
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 324
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 328
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 335
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 337
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 338
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 339
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 350
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 351
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 357
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 358
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 359
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 364
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 365
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 377
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 382
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 387
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 389
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 395
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 396
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 397
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 401
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 406
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 407
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 411
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 416
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 418
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 423
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 431
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 435
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 443
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 449
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 454
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 456
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 463
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 468
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 476
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 482
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 490
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 491
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 498
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 499
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 506
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 507
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 518
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 519
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 526
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 528
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 529
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 530
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 537
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 538
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 543
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 549
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 552
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 553
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 558
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 559
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 564
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 569
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 571
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 576
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 578
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 586
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 592
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 597
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 598
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 602
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 610
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 611
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 622
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 623
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 630
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 634
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 638
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 643
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 650
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 651
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 652
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 657
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 664
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 666
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 667
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 668
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 676
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 683
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 684
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 689
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 691
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 699
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 700
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 708
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 714
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 722
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 730
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 735
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 737
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 742
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 743
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 747
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 752
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 754
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 759
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 761
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 768
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 769
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 770
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 775
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 782
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 783
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 788
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 796
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 802
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 810
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 811
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 816
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 817
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 822
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 824
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 832
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 839
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 843
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 849
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 852
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 853
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 859
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 860
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 861
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 866
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 868
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 879
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 884
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 886
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 894
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 895
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 918
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 919
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 920
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 921
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 922
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 923
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 924
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 925
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 926
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 927
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 928
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 929
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 930
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 931
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 932
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 933
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 934
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 935
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 936
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 937
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 938
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 939
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 940
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 941
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 942
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 943
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 944
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 945
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 946
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 947
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 948
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 949
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 950
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 951
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 952
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 953
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 954
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 955
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 956
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 957
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 958
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 959
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 960
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 961
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 962
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 963
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 964
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 965
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 966
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 967
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 968
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 969
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 970
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 971
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 972
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 973
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 974
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 975
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 976
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 977
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 978
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 979
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 980
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 981
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 982
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 983
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 984
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 985
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 986
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 987
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 988
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 989
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 990
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 991
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 992
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 993
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 994
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 995
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 996
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 997
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 998
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 999
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 1000
+      },
+      {
+        "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+        "atom_id": 1001
+      }
+    ],
+    "targetMode": "selection",
+    "selectionTarget": {
+      "kind": "selection",
+      "atoms": [
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 1
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 6
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 13
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 14
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 15
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 20
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 24
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 32
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 37
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 39
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 43
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 48
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 50
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 58
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 64
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 75
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 76
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 83
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 84
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 92
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 93
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 101
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 105
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 110
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 111
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 116
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 118
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 129
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 137
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 144
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 149
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 151
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 156
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 160
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 165
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 171
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 172
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 173
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 177
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 182
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 190
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 195
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 197
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 201
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 206
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 208
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 219
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 220
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 227
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 228
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 229
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 234
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 235
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 240
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 247
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 251
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 258
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 259
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 264
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 271
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 272
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 273
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 278
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 279
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 286
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 288
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 289
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 290
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 301
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 302
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 309
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 317
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 322
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 324
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 328
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 335
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 337
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 338
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 339
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 350
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 351
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 357
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 358
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 359
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 364
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 365
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 377
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 382
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 387
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 389
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 395
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 396
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 397
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 401
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 406
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 407
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 411
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 416
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 418
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 423
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 431
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 435
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 443
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 449
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 454
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 456
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 463
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 468
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 476
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 482
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 490
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 491
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 498
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 499
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 506
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 507
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 518
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 519
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 526
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 528
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 529
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 530
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 537
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 538
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 543
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 549
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 552
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 553
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 558
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 559
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 564
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 569
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 571
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 576
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 578
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 586
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 592
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 597
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 598
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 602
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 610
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 611
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 622
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 623
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 630
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 634
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 638
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 643
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 650
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 651
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 652
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 657
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 664
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 666
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 667
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 668
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 676
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 683
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 684
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 689
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 691
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 699
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 700
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 708
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 714
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 722
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 730
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 735
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 737
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 742
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 743
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 747
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 752
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 754
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 759
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 761
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 768
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 769
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 770
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 775
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 782
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 783
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 788
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 796
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 802
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 810
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 811
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 816
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 817
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 822
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 824
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 832
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 839
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 843
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 849
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 852
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 853
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 859
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 860
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 861
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 866
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 868
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 879
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 884
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 886
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 894
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 895
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 918
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 919
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 920
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 921
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 922
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 923
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 924
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 925
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 926
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 927
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 928
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 929
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 930
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 931
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 932
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 933
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 934
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 935
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 936
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 937
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 938
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 939
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 940
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 941
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 942
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 943
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 944
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 945
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 946
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 947
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 948
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 949
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 950
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 951
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 952
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 953
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 954
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 955
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 956
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 957
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 958
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 959
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 960
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 961
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 962
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 963
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 964
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 965
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 966
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 967
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 968
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 969
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 970
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 971
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 972
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 973
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 974
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 975
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 976
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 977
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 978
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 979
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 980
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 981
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 982
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 983
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 984
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 985
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 986
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 987
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 988
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 989
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 990
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 991
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 992
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 993
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 994
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 995
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 996
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 997
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 998
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 999
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 1000
+        },
+        {
+          "structure_id": "01a22555-0cc3-7eb6-ab01-e1f2e38d14a6",
+          "atom_id": 1001
+        }
+      ]
+    },
+    "ligandTarget": null,
+    "show": true,
+    "choices": {
+      "types": [
+        "hydrogen_bond"
+      ],
+      "intra": false,
+      "inter": true
+    },
+    "appearance": {
+      "hydrogen_bond": {
+        "color": "#1597b0",
+        "width": 2.5
+      },
+      "hydrophobic": {
+        "color": "#a88836",
+        "width": 2.5
+      },
+      "pi_pi": {
+        "color": "#9567c4",
+        "width": 2.5
+      },
+      "cation_pi": {
+        "color": "#5079d3",
+        "width": 2.5
+      },
+      "salt_bridge": {
+        "color": "#d56b30",
+        "width": 2.5
+      },
+      "clash": {
+        "color": "#db3850",
+        "width": 2.5
+      }
+    }
+  },
+  "collapsedBounds": {
+    "x": 8,
+    "y": 212,
+    "width": 304,
+    "height": 102
+  }
+}

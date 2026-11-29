@@ -1,0 +1,1127 @@
+{
+  "fixture": "tests/fixtures/interactions/long_charge_group.mol",
+  "scientificRecord": {
+    "kind": "salt_bridge",
+    "scope": "inter",
+    "participants": [
+      [
+        {
+          "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+          "atom_id": 32
+        }
+      ],
+      [
+        {
+          "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+          "atom_id": 37
+        },
+        {
+          "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+          "atom_id": 39
+        }
+      ]
+    ],
+    "endpoints": [
+      [
+        24,
+        0,
+        0
+      ],
+      [
+        500013.4,
+        0.6,
+        0
+      ]
+    ],
+    "geometry": {
+      "distance": 2.8000000000000007,
+      "charge_1": 1,
+      "charge_2": -1
+    }
+  },
+  "markerDistance": 499989.4000003599,
+  "observed": {
+    "analyses": 1,
+    "structureGets": 0,
+    "molecularWrites": []
+  },
+  "firstRefusal": {
+    "queueError": null,
+    "queueErrorCode": null,
+    "records": [
+      {
+        "kind": "salt_bridge",
+        "scope": "inter",
+        "participants": [
+          [
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 32
+            }
+          ],
+          [
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 37
+            },
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 39
+            }
+          ]
+        ],
+        "endpoints": [
+          [
+            24,
+            0,
+            0
+          ],
+          [
+            500013.4,
+            0.6,
+            0
+          ]
+        ],
+        "geometry": {
+          "distance": 2.8000000000000007,
+          "charge_1": 1,
+          "charge_2": -1
+        }
+      }
+    ],
+    "requestedDisplayKey": "[\"01a22553-f56f-74fb-a999-15f5ea06dcef\",\"[\\\"[\\\\\\\"01a22553-f56f-74fb-a999-15f5ea06dcef\\\\\\\",\\\\\\\"interaction-v1\\\\\\\",[{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a22553-fa45-7a76-83d2-3190d5243c8d\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a22553-fa44-7065-a2ab-b3313f54bdf6\\\\\\\"}]]\\\",\\\"[[\\\\\\\"01a22553-fa45-7a76-83d2-3190d5243c8d\\\\\\\",\\\\\\\"01a22553-fa44-7065-a2ab-b3313f54bdf6\\\\\\\"]]\\\"]\",\"all\",{\"kind\":\"all\"},{\"types\":[\"salt_bridge\"],\"intra\":false,\"inter\":true},{\"hydrogen_bond\":{\"color\":\"#1597b0\",\"width\":2.5},\"hydrophobic\":{\"color\":\"#a88836\",\"width\":2.5},\"pi_pi\":{\"color\":\"#9567c4\",\"width\":2.5},\"cation_pi\":{\"color\":\"#5079d3\",\"width\":2.5},\"salt_bridge\":{\"color\":\"#d56b30\",\"width\":2.5},\"clash\":{\"color\":\"#db3850\",\"width\":2.5}},true,false,true,0,[{\"kind\":\"salt_bridge\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":32}],[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":37},{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":39}]],\"endpoints\":[[24,0,0],[500013.4,0.6,0]],\"geometry\":{\"distance\":2.8000000000000007,\"charge_1\":1,\"charge_2\":-1}}]]",
+    "sceneGeneration": 1,
+    "display": {
+      "displayKey": "[\"01a22553-f56f-74fb-a999-15f5ea06dcef\",\"[\\\"[\\\\\\\"01a22553-f56f-74fb-a999-15f5ea06dcef\\\\\\\",\\\\\\\"interaction-v1\\\\\\\",[{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a22553-fa45-7a76-83d2-3190d5243c8d\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a22553-fa44-7065-a2ab-b3313f54bdf6\\\\\\\"}]]\\\",\\\"[[\\\\\\\"01a22553-fa45-7a76-83d2-3190d5243c8d\\\\\\\",\\\\\\\"01a22553-fa44-7065-a2ab-b3313f54bdf6\\\\\\\"]]\\\"]\",\"all\",{\"kind\":\"all\"},{\"types\":[\"salt_bridge\"],\"intra\":false,\"inter\":true},{\"hydrogen_bond\":{\"color\":\"#1597b0\",\"width\":2.5},\"hydrophobic\":{\"color\":\"#a88836\",\"width\":2.5},\"pi_pi\":{\"color\":\"#9567c4\",\"width\":2.5},\"cation_pi\":{\"color\":\"#5079d3\",\"width\":2.5},\"salt_bridge\":{\"color\":\"#d56b30\",\"width\":2.5},\"clash\":{\"color\":\"#db3850\",\"width\":2.5}},true,false,true,0,[{\"kind\":\"salt_bridge\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":32}],[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":37},{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":39}]],\"endpoints\":[[24,0,0],[500013.4,0.6,0]],\"geometry\":{\"distance\":2.8000000000000007,\"charge_1\":1,\"charge_2\":-1}}]]",
+      "sceneGeneration": 1,
+      "status": "error",
+      "installedRecordKeys": [],
+      "countsByKind": {
+        "hydrogen_bond": 0,
+        "hydrophobic": 0,
+        "pi_pi": 0,
+        "cation_pi": 0,
+        "salt_bridge": 0,
+        "clash": 0
+      },
+      "error": "Interaction markers exceed the display geometry limit. Detected contacts remain available in Contacts. Narrow the target or show fewer types."
+    },
+    "projectedEndpoints": [
+      [
+        [
+          213.9567326170265,
+          211.49842008973474
+        ],
+        [
+          381.92871167530643,
+          211.4986216603829
+        ]
+      ]
+    ],
+    "objects": [],
+    "representations": 1,
+    "previews": 0,
+    "camera": {
+      "mode": "perspective",
+      "position": [
+        418368.44248865714,
+        4.702798585907474,
+        1519882.5019915418
+      ],
+      "target": [
+        418368.44248865714,
+        4.702798585907474,
+        0.562165958598996
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ],
+      "radius": 581633.6375221651
+    }
+  },
+  "recovered": {
+    "queueError": null,
+    "queueErrorCode": null,
+    "records": [
+      {
+        "kind": "hydrogen_bond",
+        "scope": "inter",
+        "participants": [
+          [
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 2
+            },
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 1
+            }
+          ],
+          [
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 3
+            }
+          ]
+        ],
+        "endpoints": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            2.8,
+            0,
+            0
+          ]
+        ],
+        "geometry": {
+          "distance": 1.7999999999999998,
+          "donor_acceptor_distance": 2.8,
+          "donor_angle": 180,
+          "acceptor_angle": 180
+        }
+      },
+      {
+        "kind": "hydrogen_bond",
+        "scope": "inter",
+        "participants": [
+          [
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 34
+            },
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 32
+            }
+          ],
+          [
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 37
+            }
+          ]
+        ],
+        "endpoints": [
+          [
+            25,
+            0,
+            0
+          ],
+          [
+            26.8,
+            0,
+            0
+          ]
+        ],
+        "geometry": {
+          "distance": 1.8000000000000007,
+          "donor_acceptor_distance": 2.8000000000000007,
+          "donor_angle": 180,
+          "acceptor_angle": 180
+        }
+      }
+    ],
+    "requestedDisplayKey": "[\"01a22553-f56f-74fb-a999-15f5ea06dcef\",\"[\\\"[\\\\\\\"01a22553-f56f-74fb-a999-15f5ea06dcef\\\\\\\",\\\\\\\"interaction-v1\\\\\\\",[{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a22553-fa45-7a76-83d2-3190d5243c8d\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a22553-fa44-7065-a2ab-b3313f54bdf6\\\\\\\"}]]\\\",\\\"[[\\\\\\\"01a22553-fa45-7a76-83d2-3190d5243c8d\\\\\\\",\\\\\\\"01a22553-fa44-7065-a2ab-b3313f54bdf6\\\\\\\"]]\\\"]\",\"all\",{\"kind\":\"all\"},{\"types\":[\"hydrogen_bond\"],\"intra\":false,\"inter\":true},{\"hydrogen_bond\":{\"color\":\"#1597b0\",\"width\":2.5},\"hydrophobic\":{\"color\":\"#a88836\",\"width\":2.5},\"pi_pi\":{\"color\":\"#9567c4\",\"width\":2.5},\"cation_pi\":{\"color\":\"#5079d3\",\"width\":2.5},\"salt_bridge\":{\"color\":\"#d56b30\",\"width\":2.5},\"clash\":{\"color\":\"#db3850\",\"width\":2.5}},true,false,true,0,[{\"kind\":\"hydrogen_bond\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":2},{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":1}],[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":3}]],\"endpoints\":[[1,0,0],[2.8,0,0]],\"geometry\":{\"distance\":1.7999999999999998,\"donor_acceptor_distance\":2.8,\"donor_angle\":180,\"acceptor_angle\":180}},{\"kind\":\"hydrogen_bond\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":34},{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":32}],[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":37}]],\"endpoints\":[[25,0,0],[26.8,0,0]],\"geometry\":{\"distance\":1.8000000000000007,\"donor_acceptor_distance\":2.8000000000000007,\"donor_angle\":180,\"acceptor_angle\":180}}]]",
+    "sceneGeneration": 1,
+    "display": {
+      "displayKey": "[\"01a22553-f56f-74fb-a999-15f5ea06dcef\",\"[\\\"[\\\\\\\"01a22553-f56f-74fb-a999-15f5ea06dcef\\\\\\\",\\\\\\\"interaction-v1\\\\\\\",[{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a22553-fa45-7a76-83d2-3190d5243c8d\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a22553-fa44-7065-a2ab-b3313f54bdf6\\\\\\\"}]]\\\",\\\"[[\\\\\\\"01a22553-fa45-7a76-83d2-3190d5243c8d\\\\\\\",\\\\\\\"01a22553-fa44-7065-a2ab-b3313f54bdf6\\\\\\\"]]\\\"]\",\"all\",{\"kind\":\"all\"},{\"types\":[\"hydrogen_bond\"],\"intra\":false,\"inter\":true},{\"hydrogen_bond\":{\"color\":\"#1597b0\",\"width\":2.5},\"hydrophobic\":{\"color\":\"#a88836\",\"width\":2.5},\"pi_pi\":{\"color\":\"#9567c4\",\"width\":2.5},\"cation_pi\":{\"color\":\"#5079d3\",\"width\":2.5},\"salt_bridge\":{\"color\":\"#d56b30\",\"width\":2.5},\"clash\":{\"color\":\"#db3850\",\"width\":2.5}},true,false,true,0,[{\"kind\":\"hydrogen_bond\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":2},{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":1}],[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":3}]],\"endpoints\":[[1,0,0],[2.8,0,0]],\"geometry\":{\"distance\":1.7999999999999998,\"donor_acceptor_distance\":2.8,\"donor_angle\":180,\"acceptor_angle\":180}},{\"kind\":\"hydrogen_bond\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":34},{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":32}],[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":37}]],\"endpoints\":[[25,0,0],[26.8,0,0]],\"geometry\":{\"distance\":1.8000000000000007,\"donor_acceptor_distance\":2.8000000000000007,\"donor_angle\":180,\"acceptor_angle\":180}}]]",
+      "sceneGeneration": 1,
+      "status": "ready",
+      "installedRecordKeys": [
+        "[\"hydrogen_bond\",\"inter\",[[[\"01a22553-fa45-7a76-83d2-3190d5243c8d\",1],[\"01a22553-fa45-7a76-83d2-3190d5243c8d\",2]],[[\"01a22553-fa45-7a76-83d2-3190d5243c8d\",3]]]]",
+        "[\"hydrogen_bond\",\"inter\",[[[\"01a22553-fa45-7a76-83d2-3190d5243c8d\",32],[\"01a22553-fa45-7a76-83d2-3190d5243c8d\",34]],[[\"01a22553-fa45-7a76-83d2-3190d5243c8d\",37]]]]"
+      ],
+      "countsByKind": {
+        "hydrogen_bond": 2,
+        "hydrophobic": 0,
+        "pi_pi": 0,
+        "cation_pi": 0,
+        "salt_bridge": 0,
+        "clash": 0
+      }
+    },
+    "projectedEndpoints": [
+      [
+        [
+          213.94900574218005,
+          211.49842008973474
+        ],
+        [
+          213.94961045412455,
+          211.49842008973474
+        ]
+      ],
+      [
+        [
+          213.9570685681068,
+          211.49842008973474
+        ],
+        [
+          213.95767328005124,
+          211.49842008973474
+        ]
+      ]
+    ],
+    "objects": [
+      {
+        "type": "lines",
+        "installed": true,
+        "pickable": false,
+        "drawCount": 60,
+        "indexCapacity": 60,
+        "starts": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1.4299999475479126,
+          0,
+          0,
+          1.4299999475479126,
+          0,
+          0,
+          1.4299999475479126,
+          0,
+          0,
+          1.4299999475479126,
+          0,
+          0,
+          1.8600000143051147,
+          0,
+          0,
+          1.8600000143051147,
+          0,
+          0,
+          1.8600000143051147,
+          0,
+          0,
+          1.8600000143051147,
+          0,
+          0,
+          2.2899999618530273,
+          0,
+          0,
+          2.2899999618530273,
+          0,
+          0,
+          2.2899999618530273,
+          0,
+          0,
+          2.2899999618530273,
+          0,
+          0,
+          2.7200000286102295,
+          0,
+          0,
+          2.7200000286102295,
+          0,
+          0,
+          2.7200000286102295,
+          0,
+          0,
+          2.7200000286102295,
+          0,
+          0,
+          25,
+          0,
+          0,
+          25,
+          0,
+          0,
+          25,
+          0,
+          0,
+          25,
+          0,
+          0,
+          25.43000030517578,
+          0,
+          0,
+          25.43000030517578,
+          0,
+          0,
+          25.43000030517578,
+          0,
+          0,
+          25.43000030517578,
+          0,
+          0,
+          25.860000610351562,
+          0,
+          0,
+          25.860000610351562,
+          0,
+          0,
+          25.860000610351562,
+          0,
+          0,
+          25.860000610351562,
+          0,
+          0,
+          26.290000915527344,
+          0,
+          0,
+          26.290000915527344,
+          0,
+          0,
+          26.290000915527344,
+          0,
+          0,
+          26.290000915527344,
+          0,
+          0,
+          26.719999313354492,
+          0,
+          0,
+          26.719999313354492,
+          0,
+          0,
+          26.719999313354492,
+          0,
+          0,
+          26.719999313354492,
+          0,
+          0
+        ],
+        "ends": [
+          1.25,
+          0,
+          0,
+          1.25,
+          0,
+          0,
+          1.25,
+          0,
+          0,
+          1.25,
+          0,
+          0,
+          1.6799999475479126,
+          0,
+          0,
+          1.6799999475479126,
+          0,
+          0,
+          1.6799999475479126,
+          0,
+          0,
+          1.6799999475479126,
+          0,
+          0,
+          2.109999895095825,
+          0,
+          0,
+          2.109999895095825,
+          0,
+          0,
+          2.109999895095825,
+          0,
+          0,
+          2.109999895095825,
+          0,
+          0,
+          2.5399999618530273,
+          0,
+          0,
+          2.5399999618530273,
+          0,
+          0,
+          2.5399999618530273,
+          0,
+          0,
+          2.5399999618530273,
+          0,
+          0,
+          2.799999952316284,
+          0,
+          0,
+          2.799999952316284,
+          0,
+          0,
+          2.799999952316284,
+          0,
+          0,
+          2.799999952316284,
+          0,
+          0,
+          25.25,
+          0,
+          0,
+          25.25,
+          0,
+          0,
+          25.25,
+          0,
+          0,
+          25.25,
+          0,
+          0,
+          25.68000030517578,
+          0,
+          0,
+          25.68000030517578,
+          0,
+          0,
+          25.68000030517578,
+          0,
+          0,
+          25.68000030517578,
+          0,
+          0,
+          26.110000610351562,
+          0,
+          0,
+          26.110000610351562,
+          0,
+          0,
+          26.110000610351562,
+          0,
+          0,
+          26.110000610351562,
+          0,
+          0,
+          26.540000915527344,
+          0,
+          0,
+          26.540000915527344,
+          0,
+          0,
+          26.540000915527344,
+          0,
+          0,
+          26.540000915527344,
+          0,
+          0,
+          26.799999237060547,
+          0,
+          0,
+          26.799999237060547,
+          0,
+          0,
+          26.799999237060547,
+          0,
+          0,
+          26.799999237060547,
+          0,
+          0
+        ],
+        "groups": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "colors": [
+          21,
+          151,
+          176,
+          21,
+          151,
+          176,
+          0,
+          0,
+          0
+        ],
+        "sizeType": "groupInstance",
+        "uniformSize": 0,
+        "sizeFactor": 2.5,
+        "sizes": [
+          0,
+          0,
+          101,
+          0,
+          0,
+          101,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "representations": 2,
+    "previews": 0,
+    "camera": {
+      "mode": "perspective",
+      "position": [
+        418368.44248865714,
+        4.702798585907474,
+        1519882.5019915418
+      ],
+      "target": [
+        418368.44248865714,
+        4.702798585907474,
+        0.562165958598996
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ],
+      "radius": 581633.6375221651
+    }
+  },
+  "mixedRefusal": {
+    "queueError": null,
+    "queueErrorCode": null,
+    "records": [
+      {
+        "kind": "hydrogen_bond",
+        "scope": "inter",
+        "participants": [
+          [
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 2
+            },
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 1
+            }
+          ],
+          [
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 3
+            }
+          ]
+        ],
+        "endpoints": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            2.8,
+            0,
+            0
+          ]
+        ],
+        "geometry": {
+          "distance": 1.7999999999999998,
+          "donor_acceptor_distance": 2.8,
+          "donor_angle": 180,
+          "acceptor_angle": 180
+        }
+      },
+      {
+        "kind": "hydrogen_bond",
+        "scope": "inter",
+        "participants": [
+          [
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 34
+            },
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 32
+            }
+          ],
+          [
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 37
+            }
+          ]
+        ],
+        "endpoints": [
+          [
+            25,
+            0,
+            0
+          ],
+          [
+            26.8,
+            0,
+            0
+          ]
+        ],
+        "geometry": {
+          "distance": 1.8000000000000007,
+          "donor_acceptor_distance": 2.8000000000000007,
+          "donor_angle": 180,
+          "acceptor_angle": 180
+        }
+      },
+      {
+        "kind": "salt_bridge",
+        "scope": "inter",
+        "participants": [
+          [
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 32
+            }
+          ],
+          [
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 37
+            },
+            {
+              "structure_id": "01a22553-fa45-7a76-83d2-3190d5243c8d",
+              "atom_id": 39
+            }
+          ]
+        ],
+        "endpoints": [
+          [
+            24,
+            0,
+            0
+          ],
+          [
+            500013.4,
+            0.6,
+            0
+          ]
+        ],
+        "geometry": {
+          "distance": 2.8000000000000007,
+          "charge_1": 1,
+          "charge_2": -1
+        }
+      }
+    ],
+    "requestedDisplayKey": "[\"01a22553-f56f-74fb-a999-15f5ea06dcef\",\"[\\\"[\\\\\\\"01a22553-f56f-74fb-a999-15f5ea06dcef\\\\\\\",\\\\\\\"interaction-v1\\\\\\\",[{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a22553-fa45-7a76-83d2-3190d5243c8d\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a22553-fa44-7065-a2ab-b3313f54bdf6\\\\\\\"}]]\\\",\\\"[[\\\\\\\"01a22553-fa45-7a76-83d2-3190d5243c8d\\\\\\\",\\\\\\\"01a22553-fa44-7065-a2ab-b3313f54bdf6\\\\\\\"]]\\\"]\",\"all\",{\"kind\":\"all\"},{\"types\":[\"hydrogen_bond\",\"salt_bridge\"],\"intra\":false,\"inter\":true},{\"hydrogen_bond\":{\"color\":\"#1597b0\",\"width\":2.5},\"hydrophobic\":{\"color\":\"#a88836\",\"width\":2.5},\"pi_pi\":{\"color\":\"#9567c4\",\"width\":2.5},\"cation_pi\":{\"color\":\"#5079d3\",\"width\":2.5},\"salt_bridge\":{\"color\":\"#d56b30\",\"width\":2.5},\"clash\":{\"color\":\"#db3850\",\"width\":2.5}},true,false,true,0,[{\"kind\":\"hydrogen_bond\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":2},{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":1}],[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":3}]],\"endpoints\":[[1,0,0],[2.8,0,0]],\"geometry\":{\"distance\":1.7999999999999998,\"donor_acceptor_distance\":2.8,\"donor_angle\":180,\"acceptor_angle\":180}},{\"kind\":\"hydrogen_bond\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":34},{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":32}],[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":37}]],\"endpoints\":[[25,0,0],[26.8,0,0]],\"geometry\":{\"distance\":1.8000000000000007,\"donor_acceptor_distance\":2.8000000000000007,\"donor_angle\":180,\"acceptor_angle\":180}},{\"kind\":\"salt_bridge\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":32}],[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":37},{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":39}]],\"endpoints\":[[24,0,0],[500013.4,0.6,0]],\"geometry\":{\"distance\":2.8000000000000007,\"charge_1\":1,\"charge_2\":-1}}]]",
+    "sceneGeneration": 1,
+    "display": {
+      "displayKey": "[\"01a22553-f56f-74fb-a999-15f5ea06dcef\",\"[\\\"[\\\\\\\"01a22553-f56f-74fb-a999-15f5ea06dcef\\\\\\\",\\\\\\\"interaction-v1\\\\\\\",[{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a22553-fa45-7a76-83d2-3190d5243c8d\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a22553-fa44-7065-a2ab-b3313f54bdf6\\\\\\\"}]]\\\",\\\"[[\\\\\\\"01a22553-fa45-7a76-83d2-3190d5243c8d\\\\\\\",\\\\\\\"01a22553-fa44-7065-a2ab-b3313f54bdf6\\\\\\\"]]\\\"]\",\"all\",{\"kind\":\"all\"},{\"types\":[\"hydrogen_bond\",\"salt_bridge\"],\"intra\":false,\"inter\":true},{\"hydrogen_bond\":{\"color\":\"#1597b0\",\"width\":2.5},\"hydrophobic\":{\"color\":\"#a88836\",\"width\":2.5},\"pi_pi\":{\"color\":\"#9567c4\",\"width\":2.5},\"cation_pi\":{\"color\":\"#5079d3\",\"width\":2.5},\"salt_bridge\":{\"color\":\"#d56b30\",\"width\":2.5},\"clash\":{\"color\":\"#db3850\",\"width\":2.5}},true,false,true,0,[{\"kind\":\"hydrogen_bond\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":2},{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":1}],[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":3}]],\"endpoints\":[[1,0,0],[2.8,0,0]],\"geometry\":{\"distance\":1.7999999999999998,\"donor_acceptor_distance\":2.8,\"donor_angle\":180,\"acceptor_angle\":180}},{\"kind\":\"hydrogen_bond\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":34},{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":32}],[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":37}]],\"endpoints\":[[25,0,0],[26.8,0,0]],\"geometry\":{\"distance\":1.8000000000000007,\"donor_acceptor_distance\":2.8000000000000007,\"donor_angle\":180,\"acceptor_angle\":180}},{\"kind\":\"salt_bridge\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":32}],[{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":37},{\"structure_id\":\"01a22553-fa45-7a76-83d2-3190d5243c8d\",\"atom_id\":39}]],\"endpoints\":[[24,0,0],[500013.4,0.6,0]],\"geometry\":{\"distance\":2.8000000000000007,\"charge_1\":1,\"charge_2\":-1}}]]",
+      "sceneGeneration": 1,
+      "status": "error",
+      "installedRecordKeys": [],
+      "countsByKind": {
+        "hydrogen_bond": 0,
+        "hydrophobic": 0,
+        "pi_pi": 0,
+        "cation_pi": 0,
+        "salt_bridge": 0,
+        "clash": 0
+      },
+      "error": "Interaction markers exceed the display geometry limit. Detected contacts remain available in Contacts. Narrow the target or show fewer types."
+    },
+    "projectedEndpoints": [
+      [
+        [
+          213.94900574218005,
+          211.49842008973474
+        ],
+        [
+          213.94961045412455,
+          211.49842008973474
+        ]
+      ],
+      [
+        [
+          213.9570685681068,
+          211.49842008973474
+        ],
+        [
+          213.95767328005124,
+          211.49842008973474
+        ]
+      ],
+      [
+        [
+          213.9567326170265,
+          211.49842008973474
+        ],
+        [
+          381.92871167530643,
+          211.4986216603829
+        ]
+      ]
+    ],
+    "objects": [
+      {
+        "type": "lines",
+        "installed": false,
+        "pickable": false,
+        "drawCount": 60,
+        "indexCapacity": 60,
+        "starts": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1.4299999475479126,
+          0,
+          0,
+          1.4299999475479126,
+          0,
+          0,
+          1.4299999475479126,
+          0,
+          0,
+          1.4299999475479126,
+          0,
+          0,
+          1.8600000143051147,
+          0,
+          0,
+          1.8600000143051147,
+          0,
+          0,
+          1.8600000143051147,
+          0,
+          0,
+          1.8600000143051147,
+          0,
+          0,
+          2.2899999618530273,
+          0,
+          0,
+          2.2899999618530273,
+          0,
+          0,
+          2.2899999618530273,
+          0,
+          0,
+          2.2899999618530273,
+          0,
+          0,
+          2.7200000286102295,
+          0,
+          0,
+          2.7200000286102295,
+          0,
+          0,
+          2.7200000286102295,
+          0,
+          0,
+          2.7200000286102295,
+          0,
+          0,
+          25,
+          0,
+          0,
+          25,
+          0,
+          0,
+          25,
+          0,
+          0,
+          25,
+          0,
+          0,
+          25.43000030517578,
+          0,
+          0,
+          25.43000030517578,
+          0,
+          0,
+          25.43000030517578,
+          0,
+          0,
+          25.43000030517578,
+          0,
+          0,
+          25.860000610351562,
+          0,
+          0,
+          25.860000610351562,
+          0,
+          0,
+          25.860000610351562,
+          0,
+          0,
+          25.860000610351562,
+          0,
+          0,
+          26.290000915527344,
+          0,
+          0,
+          26.290000915527344,
+          0,
+          0,
+          26.290000915527344,
+          0,
+          0,
+          26.290000915527344,
+          0,
+          0,
+          26.719999313354492,
+          0,
+          0,
+          26.719999313354492,
+          0,
+          0,
+          26.719999313354492,
+          0,
+          0,
+          26.719999313354492,
+          0,
+          0
+        ],
+        "ends": [
+          1.25,
+          0,
+          0,
+          1.25,
+          0,
+          0,
+          1.25,
+          0,
+          0,
+          1.25,
+          0,
+          0,
+          1.6799999475479126,
+          0,
+          0,
+          1.6799999475479126,
+          0,
+          0,
+          1.6799999475479126,
+          0,
+          0,
+          1.6799999475479126,
+          0,
+          0,
+          2.109999895095825,
+          0,
+          0,
+          2.109999895095825,
+          0,
+          0,
+          2.109999895095825,
+          0,
+          0,
+          2.109999895095825,
+          0,
+          0,
+          2.5399999618530273,
+          0,
+          0,
+          2.5399999618530273,
+          0,
+          0,
+          2.5399999618530273,
+          0,
+          0,
+          2.5399999618530273,
+          0,
+          0,
+          2.799999952316284,
+          0,
+          0,
+          2.799999952316284,
+          0,
+          0,
+          2.799999952316284,
+          0,
+          0,
+          2.799999952316284,
+          0,
+          0,
+          25.25,
+          0,
+          0,
+          25.25,
+          0,
+          0,
+          25.25,
+          0,
+          0,
+          25.25,
+          0,
+          0,
+          25.68000030517578,
+          0,
+          0,
+          25.68000030517578,
+          0,
+          0,
+          25.68000030517578,
+          0,
+          0,
+          25.68000030517578,
+          0,
+          0,
+          26.110000610351562,
+          0,
+          0,
+          26.110000610351562,
+          0,
+          0,
+          26.110000610351562,
+          0,
+          0,
+          26.110000610351562,
+          0,
+          0,
+          26.540000915527344,
+          0,
+          0,
+          26.540000915527344,
+          0,
+          0,
+          26.540000915527344,
+          0,
+          0,
+          26.540000915527344,
+          0,
+          0,
+          26.799999237060547,
+          0,
+          0,
+          26.799999237060547,
+          0,
+          0,
+          26.799999237060547,
+          0,
+          0,
+          26.799999237060547,
+          0,
+          0
+        ],
+        "groups": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "colors": [
+          21,
+          151,
+          176,
+          21,
+          151,
+          176,
+          0,
+          0,
+          0
+        ],
+        "sizeType": "groupInstance",
+        "uniformSize": 0,
+        "sizeFactor": 2.5,
+        "sizes": [
+          0,
+          0,
+          101,
+          0,
+          0,
+          101,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "representations": 1,
+    "previews": 0,
+    "camera": {
+      "mode": "perspective",
+      "position": [
+        418368.44248865714,
+        4.702798585907474,
+        1519882.5019915418
+      ],
+      "target": [
+        418368.44248865714,
+        4.702798585907474,
+        0.562165958598996
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ],
+      "radius": 581633.6375221651
+    }
+  }
+}

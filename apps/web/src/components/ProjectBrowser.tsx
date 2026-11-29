@@ -189,7 +189,7 @@ const EntryRow = memo(function EntryRow({
             </IconButton>
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
-            <DropdownMenu.Content className="dropdown-content" sideOffset={5} align="end"
+            <DropdownMenu.Content className="dropdown-content" sideOffset={5} align="end" tabIndex={0}
               onCloseAutoFocus={event => {
                 if (openingDetails.current) { openingDetails.current = false; event.preventDefault(); return; }
                 const scope = membershipMenuScope.current;

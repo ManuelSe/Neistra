@@ -3517,3 +3517,148 @@ guard refinement retains the qualified raw-before-unlink/fsync/type/optimization
 protections, with nine additional bounded controls and architecture acceptance.
 All84 local standalone publication records remain unpublished, including the
 953,552,852-byte literal failedC5 archive and its verified checksum/receipt alias.
+
+### C4 candidate6 — constrained entry-menu accessibility
+
+The actual complete-gate attempt on576e73b2 terminates1 at the browser
+responsibility. Its first15 commands pass, including4,791 Python and3,155 frontend
+tests. Both mandatory isolated profile campaigns pass separately with five cold
+and20 warm samples each. The ordinary suite reports255 passes, four observed
+existing exclusions and one failure;500 cases and27 later commands remain unrun.
+Raw skipped504 includes those500 unrun cases. This is a failed whole gate.
+
+The unchanged broad surface audit finds scrollable-region-focusable at the
+pointer-opened entry-actions menu. Retained DOM identifies its active container
+and all10 items with tabIndex minus one; the final action is clipped. Independent
+UI and workflow diagnosis finds a stable missing tab-order entry, without claiming
+complete keyboard lockout. Existing menu content/scroll styles predate this child;
+taller filter chrome plausibly exposes the condition, but a sole-cause base/current
+runtime comparison has not been performed. Reference consultation supports the
+original bounded keyboard-access adaptation in D-219.
+
+Before application correction, root byte custody retains all1326 source bodies,
+the entire fresh run, eight exact profile/descriptor/primary companion directories,
+16 lossless command logs, phase logs and original failure/trace/screenshot/terminal.
+All three phase closures are positive with no survivors or termination actions.
+The full forensic archive has50,687 payloads and1,804,426,365 bytes, SHA256
+`d7d8ecfbdbc773982378f8514b87e4dc7200c08dd6617070852e2223c584c8f5`.
+Its1326-source archive is94,414,883 bytes, SHA256
+`4d809e41dd7de0f9924c17dd923a4deac705e056d010c6b07ca0132359cc52a6`.
+CRC, every member size/hash and original file identity/bytes are verified. No SQL
+or reopening of closed scientific analyses occurs. The initial retention guard's
+compressed-versus-raw log-hash refusal is retained and corrected to the original
+lossless raw-log contract before archival. It changes no acceptance requirement.
+
+Add a tab-order entry only to the existing entry-menu container, retaining action
+scope/order, bounded scrolling, roving item navigation and close-focus handlers.
+Keep the original broad accessibility test unchanged. Verify actual pointer opening
+before audit, keyboard opening, Arrow/Home/End reachability of the initially clipped
+final action, Escape/focus return, Rename and contextual recovery in both themes,
+constrained/narrow and actual desktop zoom layouts. Do not add an exclusion or
+relax an audit, timeout or resource limit. Fresh focused validation, complete
+candidate/exact-merged gates and all-seven final same-candidate review remain due.
+
+Separate release-tool preparation now has21 offline controls, source-pinned
+receipt readback and independent architecture PASS after two binding corrections.
+Every verification must replay the complete actual additional-manifest/package
+union and the live tag-ref to annotated-object to qualified-commit join. This
+preparation supplies no actual merged commit, remote release/assets or public
+verification. Historical84 standalone inputs remain fixed; later failed-run and
+final release inputs must be added explicitly without changing those originals.
+
+D-219 focused continuation: fourteen existing browser/group unit tests and the
+application lint/types/build pass. The added native file introduces four identities;
+dry discovery preserves all760 previous identities and discovers764 total. Its
+first attempt incorrectly treats(2,2) as outside a menu already positioned at the
+viewport origin. The failed6,484,056-byte run/source-overlay archive is preserved.
+Correcting the point uses current geometry, a noninteractive hit target inside the
+browser, actual trusted mouse/touch events and unchanged dismissal assertions.
+
+The next attempt reaches Rename cancellation and loses the entry-launcher focus
+expectation; preserve its7,773,218-byte archive without inventing a destination.
+A passive diagnostic then establishes BODY as active after the original assertion
+timeout. Before Rename, the connected visible origin belongs to the current entry;
+opening focuses the dialog input. The closed attachment has SHA256
+`314357a341ba8511b63455913671390907636b67d0750a7fbe9d46c8413650a4`.
+The diagnostic archive is7,321,949 bytes, SHA256
+`e949df20068c5a5f519c8c18b624450ffc203276396a8e09cebe436004664572`.
+Each small archive carries both changed/new code bodies and all1327 identities,
+with1325 unchanged bodies referenced to the exact retained C6 source archive.
+Owned fresh stores, raw reports, traces, logs and positive closure stay retained;
+no SQL or reopening of closed scientific analyses occurs. None is a passing case.
+
+Independent workflow assessment confirms a recovery gap, and architecture supports
+the caller-specific entry-dialog contract in D-219's clarification. Keep the strong
+launcher expectation for unchanged-context Cancel. Use existing Modal focus recovery
+with immutable local instance identity, captured exact visit authority, current
+cached membership, visible eligible targets and newer-task protection. Account for
+the existing null fallback without changing generic Modal behavior. Successful
+Rename and Delete, failure, stale instances, unavailable origins and project ABA
+need meaningful guard coverage alongside native pointer/keyboard dismissal. The
+application recovery implementation and renewed complete gates remain pending.
+
+### D-219 coherent correction and candidate7 preparation
+
+The caller-specific recovery is implemented through the existing Modal seam.
+Immutable local tickets retain the original visit capability, current cached
+membership, eligible entry/search targets and newer-task focus protection.
+Presentation closure rejects an older command completion after a newer dialog
+opens. Generic Modal, molecular commands, scientific bodies and persisted schemas
+remain unchanged. Thirty meaningful ownership/recovery guards pass; integrated
+lint/types/build and3,185 frontend tests pass on437 stable frontend source bodies.
+Independent bounded architecture implementation/component-reuse review passes.
+
+Focused native4 completes the light desktop case, then fails its dark fixture
+setup before the desired theme is established. Wait for the actual theme control
+and select the intended mode. Native5 completes both desktop themes, then fails
+only the strict cross-command/GET timestamp representation comparison: command
+responses retain UTC Z while persisted reads omit it. Retain both failures before
+correcting the tests. Compare validated project/entry modification timestamps with
+only an optional final Z removed; keep every digit and every other project field
+strict. Independent workflow assessment accepts this bounded oracle correction.
+No production timestamp or molecular contract changes.
+
+Native6 then passes27 of28 exact identities with only the original mobile desktop-
+drag exclusion, no retries/flakes/failures, SDK25693 actual terminal0. All six new
+menu/dialog identities pass. Existing group and unchanged broad surface regressions
+also pass on both runners. The complete inventory preserves all760 prior identities
+and adds six, for766 total. Native strict typing/lint and both dry inventories pass.
+All1329 selected source bodies remain unchanged throughout; raw lossless log identity
+and positive owned process/port closure are verified.
+
+Actual100/200% desktop zoom retains empty CSS zoom and reports native scale factors
+1/2 with450px CSS viewport at200%. Narrow touch is320px with coarse input and touch
+capability. Both themes prove initially clipped final actions become visible via
+End and return via Home. Trusted pointer/touch, Escape/outside close, Rename Cancel/
+Escape/header Close and continued keyboard entry all pass. Real successful Rename,
+an explicit failed PATCH, a genuinely committed held response followed by a newer
+dialog/draft, filtered Rename and accepted/cancelled Delete keep their separate
+oracles. Exactly three accepted renames and one deletion advance revision/history;
+the failed command adds no commit. Canonical molecular state and original bytes
+remain checked. No manual screen-reader or physical-device certification is claimed.
+
+The five prior focused campaigns remain failed, including the first bad outside-
+point assumption and the measured BODY focus failure. Their archives, exact source
+overlays and source-catalogue references remain preserved. The closed candidate6
+transient spool is retained by a same-filesystem rename after every current file
+matches the failed-run archive:45,731 files/2,171,537,503 payload bytes, unchanged
+file objects, zero observed open handles and all1329 selected sources unchanged.
+No SQL or reopening of closed scientific analyses occurs.
+
+Candidate7 and exact-master3 recipes each retain43 release responsibilities and all
+three mandatory serial browser phases. Their fresh paths and contracts are prepared;
+neither complete gate has executed yet. The operational guard changes only those
+two labels, with six actual CLI controls and bounded architecture acceptance;
+original terminal typing, optimization refusal and durable raw-before-summary
+preservation remain exact. Final all-seven same-candidate review, normal merge,
+fresh exact-master qualification and verified publication/closeout remain required.
+
+Independent bounded UI and workflow assessments accept the complete native6
+attachments and exact implementation pins. The
+[correction evidence](../assets/entry-filters/c4-entry-menu-correction-evidence.zip)
+retains336 outer payloads,55,292,882 bytes, SHA256
+`fabde892a84bd24d5e9845cc3e8d7b691a77b640365e5da6ef9c235ac942b9dd`.
+Its [checkpoint](../assets/entry-filters/c4-entry-menu-correction-checkpoint.json)
+keeps the exact source overlays, all five failed focused packets, actual passing
+campaign, controls and C6 spool custody. Whole-candidate/final review and release
+qualification remain separate.

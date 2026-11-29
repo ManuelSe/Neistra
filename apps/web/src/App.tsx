@@ -2,6 +2,7 @@ import { LigandIntentOwner, type LigandOwnerContext } from "./ligands/ownership"
 import { completeLegacyLigands } from "./ligands/resolve";
 import { LigandDesignationControls } from "./components/LigandDesignationControls";
 import { useEntryFilters } from "./entryFilters/useEntryFilters";
+import { createEntryDialogFocus, type EntryDialogFocusTicket } from "./entryFilters/entryDialogFocus";
 import { LigandProperties } from "./components/LigandProperties";
 import { LigandInformation } from "./components/LigandInformation";
 import { InspectorPublications, inspectorQueryPublications } from "./components/inspectorPublications";
@@ -123,7 +124,7 @@ import { applyTheme } from "./theme";
 import { useMovementSession } from "./coordinates/useMovementSession";
 import { ApplicationNotice, type ApplicationNoticeValue } from "./components/ApplicationNotice";
 
-type EntryDialog = { mode: "rename" | "delete"; entry: Entry } | null;
+type EntryDialog = { mode: "rename" | "delete"; entry: Entry; focus: EntryDialogFocusTicket } | null;
 
 function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : "The operation could not be completed.";
@@ -147,6 +148,10 @@ export default function App() {
     };
   }, [cameraPresentation]);
   const queryClient = useQueryClient();
+  const entryDialogFocus = useMemo(() => createEntryDialogFocus({
+    getWorkspaceProjectId: () => useWorkspaceStore.getState().activeProjectId,
+    getCachedProject: projectId => queryClient.getQueryData<Project>(["project", projectId]),
+  }), [queryClient]);
   const compact = useMediaQuery("(max-width: 840px)");
   const {
     theme,
@@ -172,6 +177,12 @@ export default function App() {
   const [newName, setNewName] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [entryDialog, setEntryDialog] = useState<EntryDialog>(null);
+  const lastEntryDialogFocus = useRef<EntryDialogFocusTicket | null>(null);
+  const entryDialogTicket = entryDialog?.focus ?? lastEntryDialogFocus.current;
+  const closeEntryDialog = useCallback((ticket: EntryDialogFocusTicket | null) => {
+    if (!ticket || !entryDialogFocus.close(ticket)) return;
+    setEntryDialog(current => current?.focus === ticket ? null : current);
+  }, [entryDialogFocus]);
   const [newMoleculeOpen, setNewMoleculeOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [archiveImportDialogOpen, setArchiveImportDialogOpen] = useState(false);
@@ -808,9 +819,13 @@ export default function App() {
   const entryActions = useMemo(() => ({
     onNewMolecule: () => { setMobilePanel(null); setNewMoleculeOpen(true); },
     onRename: (entry: Entry) => {
+      if (!project) return;
+      const focus = entryDialogFocus.capture({ projectId: project.id, entryId: entry.id, mode: "rename",
+        isCurrentScope: browserFilters.controls.isCurrentScope });
+      lastEntryDialogFocus.current = focus;
       setEntryName(entry.name);
       setEntryDescription(entry.description ?? "");
-      setEntryDialog({ mode: "rename", entry });
+      setEntryDialog({ mode: "rename", entry, focus });
     },
     onDuplicate: (entry: Entry) => {
       if (project) mutateProject(() => projectApi.duplicateEntry(project, entry.id));
@@ -835,12 +850,18 @@ export default function App() {
       if (useWorkspaceStore.getState().activeProjectId === scope.projectId) groupReturnFocus(scope, null)?.focus();
     },
     onMoveMembership: moveMembership,
-    onDelete: (entry: Entry) => setEntryDialog({ mode: "delete", entry }),
+    onDelete: (entry: Entry) => {
+      if (!project) return;
+      const focus = entryDialogFocus.capture({ projectId: project.id, entryId: entry.id, mode: "delete",
+        isCurrentScope: browserFilters.controls.isCurrentScope });
+      lastEntryDialogFocus.current = focus;
+      setEntryDialog({ mode: "delete", entry, focus });
+    },
     onExport: (entry: Entry) => {
       setExportEntry(entry);
       setExportDialogOpen(true);
     },
-  }), [project, mutateProject, moveMembership, setMobilePanel]);
+  }), [project, mutateProject, moveMembership, setMobilePanel, entryDialogFocus, browserFilters.controls.isCurrentScope]);
 
   const loadStructureProjections = useCallback(async (
     entryIds: Iterable<string>,
@@ -2058,10 +2079,12 @@ export default function App() {
         />
       ) : null}
       <Modal
+        key={entryDialogTicket?.id ?? "entry-dialog"}
         open={entryDialog !== null}
         onOpenChange={(open) => {
-          if (!open) setEntryDialog(null);
+          if (!open) closeEntryDialog(entryDialogTicket);
         }}
+        returnFocus={entryDialogTicket ? () => entryDialogFocus.resolve(entryDialogTicket) : undefined}
         title={
           entryDialog?.mode === "rename"
             ? "Rename structure"
@@ -2070,6 +2093,7 @@ export default function App() {
       >
         {entryDialog?.mode === "rename" ? (
           <form
+            ref={node => { if (entryDialogTicket) entryDialogFocus.bindDialog(entryDialogTicket, node); }}
             className="dialog-form"
             onSubmit={(event) => {
               event.preventDefault();
@@ -2081,7 +2105,7 @@ export default function App() {
                       description: entryDescription.trim() || null,
                       user_metadata: entryDialog.entry.user_metadata,
                     }),
-                  { onSuccess: () => setEntryDialog(null) },
+                  { onSuccess: () => closeEntryDialog(entryDialog.focus) },
                 );
               }
             }}
@@ -2105,7 +2129,7 @@ export default function App() {
               />
             </label>
             <div className="dialog-actions">
-              <button type="button" className="secondary-button" onClick={() => setEntryDialog(null)}>
+              <button type="button" className="secondary-button" onClick={() => closeEntryDialog(entryDialog.focus)}>
                 Cancel
               </button>
               <button className="primary-button" type="submit" disabled={!entryName.trim() || busy}>
@@ -2114,12 +2138,12 @@ export default function App() {
             </div>
           </form>
         ) : entryDialog ? (
-          <div className="confirm-dialog">
+          <div className="confirm-dialog" ref={node => { if (entryDialogTicket) entryDialogFocus.bindDialog(entryDialogTicket, node); }}>
             <p>
               Delete <strong>{entryDialog.entry.name}</strong> from this project?
             </p>
             <div className="dialog-actions">
-              <button type="button" className="secondary-button" onClick={() => setEntryDialog(null)}>
+              <button type="button" className="secondary-button" onClick={() => closeEntryDialog(entryDialog.focus)}>
                 Cancel
               </button>
               <button
@@ -2130,7 +2154,7 @@ export default function App() {
                   if (project)
                     projectMutation.mutate(
                       () => projectApi.deleteEntry(project, entryDialog.entry.id),
-                      { onSuccess: () => setEntryDialog(null) },
+                      { onSuccess: () => closeEntryDialog(entryDialog.focus) },
                     );
                 }}
               >

@@ -1,0 +1,114 @@
+{
+  "copies": 0,
+  "phase": "cold",
+  "atoms": 18,
+  "commandAcceptedMs": 0.7999999523162842,
+  "nativeAppliedMs": 1079,
+  "longestTaskMs": 87,
+  "stages": [
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations",
+      "at": 1795925256619,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations",
+      "at": 1795925256636,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/live",
+      "at": 1795925256644,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/live",
+      "at": 1795925256649,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/live",
+      "at": 1795925256750,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/live",
+      "at": 1795925256757,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/live",
+      "at": 1795925256864,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/live",
+      "at": 1795925256874,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/live",
+      "at": 1795925256977,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/live",
+      "at": 1795925256984,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/live",
+      "at": 1795925257087,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/live",
+      "at": 1795925257093,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/live",
+      "at": 1795925257195,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/live",
+      "at": 1795925257201,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/proposal",
+      "at": 1795925257429,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/proposal",
+      "at": 1795925257444,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/apply",
+      "at": 1795925257490,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/apply",
+      "at": 1795925257519,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1/proposal",
+      "at": 1795925257576,
+      "kind": "request"
+    }
+  ],
+  "backend": {
+    "context_rebuild": 0,
+    "context_rebuilds": 0,
+    "force_field": 0.003414739156141877,
+    "interpretation": 0.001928222132846713,
+    "optimization": 0.013389811851084232
+  },
+  "elapsedBackendSeconds": 0.022562196012586355,
+  "jobId": "01a2257c-a9b0-72d1-b0ea-eb0c9bb931d1"
+}

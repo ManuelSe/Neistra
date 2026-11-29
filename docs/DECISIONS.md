@@ -11575,3 +11575,64 @@ lossless logs, report identities, artifacts and positive process/port closure in
 the runner, summary and release package. An outer exit0 alone is insufficient.
 Candidate5 remains failed and its complete953,552,852-byte forensic archive is
 retained separately. Scoped design consultations do not establish readiness.
+
+D-219 keyboard access for constrained entry menus, 2026-11-29: candidate6 passes
+its first15 commands and both mandatory isolated cold-profile campaigns, then the
+ordinary suite stops at a real scrollable-region accessibility failure. The open
+entry menu and all10 items have tabindex minus one; the menu itself has focus.
+Its final action lies below the visible clipping boundary. This establishes the
+missing tab-order entry, not complete keyboard lockout or an audit timing race.
+The existing content/scroll styles predate this child. Taller filter chrome may
+expose the condition; no executed base/current comparison proves the sole cause.
+
+Independent UI, workflow and reference consultations support an explicit tabIndex
+zero on this entry menu's content. Preserve the existing accessible name, bounded
+scrolling, action order/scope, roving item navigation and close-focus recovery.
+Keep the original accessibility audit unchanged. Require real pointer opening
+before audit, keyboard opening, Arrow/Home/End navigation to a clipped final
+action, Escape/focus return, Rename and contextual recovery, both themes and
+constrained/narrow/actual-zoom layouts. Do not focus an item solely to satisfy the
+audit or relax exclusions, deadlines, target sizes or containment. No scientific,
+state ownership, molecular action or persistence contract changes. Preserve the
+complete failed run before correction; renew affected checks and complete gates
+and all-seven same-candidate review before readiness.
+
+D-219 recovery clarification, 2026-11-29: the new focused test initially mistakes
+a collision-positioned menu's top-left corner for an outside point. Retain that
+failed run; replace the assumption with current geometry, hit testing and trusted
+pointer/touch evidence while preserving dismissal/focus assertions. A subsequent
+Rename-Cancel failure lacks the actual destination, so no production change or
+oracle relaxation follows until a bounded passive diagnostic completes. That
+diagnostic now records the connected entry launcher before opening, dialog input
+focus, Cancel and then BODY after the original assertion timeout, without a later
+focusin. This is a demonstrated entry-workflow recovery gap, with no causal claim
+that the tab-order correction introduced it.
+
+Use the existing Modal returnFocus seam only for the shared entry Rename/Delete
+caller. Capture an immutable local dialog instance, entry/project identities and
+the original synchronous browser visit capability; retain it beyond nullable
+render state and bind the closing Modal to that instance. Resolve current visible
+entry presentation or a deliberate same-project navigation fallback. Reject old
+visits, superseded instances and hidden/disconnected targets; preserve newer task
+focus. Modal's null resolver result falls back to its captured element, so preserve
+current active focus explicitly when restoration is unauthorized. Keep generic
+Modal semantics, molecular commands, payloads, mutation authority, history and
+scientific data unchanged. Guard Cancel/Apply/Delete presentation closure against
+an older instance closing a newer dialog. Verify accepted metadata updates, missing
+entries, row replacement, newer focus and synchronous A-to-B-to-A retirement, plus
+actual dialog dismissal and keyboard continuation. No global epoch or wider dialog
+redesign is introduced. All focused failures remain retained and no complete
+focused case or release gate has passed at this clarification.
+
+D-219 focused outcome, 2026-11-29: the caller-specific implementation passes30
+ownership/recovery guards and integrated lint/types/build/3,185 frontend tests.
+The final focused campaign passes27 cases with one exact original mobile drag
+exclusion, no failures/flakes/retries and positive process/port closure on1329
+unchanged selected sources. It covers both themes, actual100/200% desktop zoom,
+narrow320px touch, keyboard scrolling and three Rename dismissals, plus actual
+accepted/refused/held-response commands, newer-dialog survival, filtered/deleted
+origin recovery, canonical state and original bytes. Earlier failures remain
+retained. A fixture theme-readiness correction and exact optional-UTC-Z timestamp
+comparison correction preserve all other oracles. These results establish this
+bounded correction; complete candidate/merged gates and final same-candidate
+specialist assessments remain required.

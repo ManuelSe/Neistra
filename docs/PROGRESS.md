@@ -7,14 +7,41 @@ are delivered. The v0.39.0 runtime is `e3fd5858`; terminal documentation merged
 at `f3deefa6`. Its exact merged43-command gate, all-seven assessments,168 public
 assets, final reply/closure and safe owned branch cleanup are verified.
 
-#162 has feature code at `1300a64b` on the owned
-`feat/issue-162-fairness-progress` branch, with a bounded D-218 qualification
+#162 has feature code at `576e73b2` on the owned
+`feat/issue-162-fairness-progress` branch, with a bounded D-219 menu accessibility
 correction in progress. All five versions are0.40.0; no PR, tag or release is
 claimed. Current native10/private4 scientific and fairness evidence retains its
 accepted component scope. The drag correction passes45 native cases with three
 existing mobile exclusions,34 focused unit tests and two constrained visual
-samples. All seven whole-candidate domain assessments pass on1300a64b; these do
+samples. All seven whole-candidate domain assessments pass on576e73b2; these do
 not establish completed release qualification.
+
+Candidate6 passes its first15 commands (4,791 Python and3,155 frontend tests) and
+both mandatory isolated profile campaigns, each with five genuine cold and20 warm
+samples. Its ordinary suite then stops at255 passes, four observed exclusions and
+one entry-menu accessibility failure;500 cases and27 later commands remain unrun.
+Retained DOM shows a focused overflowing menu whose container and all10 items lack
+a tab-order entry. Initial UI/workflow/reference consultations support explicit
+container keyboard access with existing navigation and close recovery preserved.
+The complete1,804,426,365-byte failed campaign retains50,687 payloads, all1326
+sources, eight exact performance companions, all16 logs and positive closure.
+No gate success or updated final specialist approval is claimed.
+
+D-219 now also addresses measured entry-dialog recovery: a passive focused run
+confirms BODY after Rename Cancel. The caller uses immutable local dialog tickets,
+the original synchronous visit capability and current visible entry/search targets;
+generic Modal and molecular commands stay unchanged. Thirty new ownership/recovery
+guards pass, and integrated lint/types/build plus all3,185 frontend tests pass.
+Independent architecture source/lifecycle and bounded component-reuse review passes.
+The focused native campaign now passes27 cases with the one original mobile drag
+exclusion and no failures/flakes/retries. Both themes pass at actual100/200% desktop
+zoom and narrow320px touch, including the original broad accessibility audits,
+keyboard scrolling, all three Rename dismissals, accepted/refused commands,
+newer-dialog survival after a genuine held reply, filtered/deleted-origin fallback,
+canonical state and preserved original bytes. All1329 selected sources stay exact;
+owned processes and ports close positively. Five earlier focused failures remain
+literal and retained. Full candidate/exact-merged gates and all-seven final
+same-candidate review remain due.
 
 Candidate5 passes its first15 steps, including4,748 Python and3,129 frontend
 tests, then stops after144 native passes, three observed existing exclusions and
