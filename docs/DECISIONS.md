@@ -11790,3 +11790,56 @@ continuity and positive closure are verified without forced termination.
 Architecture and scientific implementation independently assess this bounded
 correction PASS. Candidate8 remains failed; candidate9/exact merged full43 and
 all-seven final readiness remain outstanding.
+
+D-223 complete native observer adapter coverage, 2026-11-29: candidate9 passes
+its first15 commands and both isolated cold campaigns; the original profile case
+also passes with its corrected observer. The ordinary run then fails at the first
+property benchmark because its separate `startObserver` still asserts the old
+nonordinary trace path. No Python observer is launched by that failed call. Its
+unchanged `process.env` would also lack the settings binding fixed in D-222.
+Preserve the failed gate, complete source/fresh store/outputs and four companions
+(including the empty failed-constructor directory) before correction. All three
+owned closures and source/predecessor/DATA identities are verified.
+
+A comprehensive architecture audit identifies exactly two observe constructors
+within the application qualification scope. The profile constructor is already
+corrected and is reused by primary-information measurements. The property
+constructor serves paired edits, cancellation and repeated/distinct workloads.
+Use the existing strict ordinary context and path helpers in this last constructor,
+then copy canonical DATA_DIR only into its ordinary child environment. Preserve
+the exact signature, optional project target, mandatory work-order trace guard,
+observer completion/attachments and all surrounding benchmark bodies. Keep the
+absent-selector default, cold, legacy and controlled-staging paths unchanged.
+Intentional nonordinary Python/controlled/private proof paths are separate
+protocols and must not be migrated. No new observer framework is needed.
+
+Preserve all original test identities, fixtures, numerical procedures, assertions,
+deadlines, caps and retries. A named test-only export permits real-constructor
+controls with intercepted child launch, rather than a copied adapter. Meaningful
+preceding-body failures, corrected controls and actual original property/primary
+callers on both runners must verify this seam. Fresh ordinary fixtures are separate
+from frozen native/private analyses: do not reopen or replay those analyses, alter
+their membership/environment, rewrite source identities or renew historical timing
+claims. The five private consumers and scientific bodies remain unchanged.
+Candidate10 retains the complete43/four-phase contract; master3 remains the
+mandatory fresh exact-merged gate. Final all-seven review and publication remain
+required, regardless of focused results.
+
+D-223 focused outcome, 2026-11-29: the original-adapter RED reproduces12 failures
+with18 passing controls. The corrected constructor passes32 controls, Ruff/format,
+strict TypeScript and typed lint. All ten unchanged original caller cases pass:
+four property workloads and the shared primary workflow on each runner, with no
+exclusions, errors, flakes or retries. Each observer completes with positive samples.
+The property cases retain their original asserted child-exit acceptance; no separate
+process receipt is invented. The primary cases retain their direct actual execution
+receipts. Actual worker-parent waits finish at356.621517/594.846420ms, within the
+unchanged deadline, and both closures are positive without termination actions.
+
+All1337 selected current source bodies equal the actual native capture. Relative
+to failed candidate9, only this native constructor changes and its adapter unit is
+added; all other selected sources, production/scientific bodies and private consumers
+remain exact. Complete physical-store snapshots match across the runner boundary.
+This focused result does not establish complete766/43 execution, full-window recorder
+capacity, isolated cold qualification or renewed frozen/private scientific evidence.
+Candidate10 and exact merged master3 remain fresh required gates, followed by final
+same-candidate all-seven review, normal merge and verified immutable publication.

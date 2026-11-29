@@ -3889,3 +3889,54 @@ that alias. No numerical method, scientific producer, private consumer, fixture,
 tolerance, cap, original deadline or sampling requirement changed. Fresh complete
 candidate9 and exact merged master3, all-seven final review and publication remain
 required; these two ordinary-mode cases do not substitute for isolated cold proof.
+
+D-223 remaining observer coverage, 2026-11-29: candidate9 passes15 commands
+(5,313 Python/3,185 frontend/14 supervisor controls), both isolated five-cold/
+twenty-warm campaigns and the original profile case with1074 observer samples.
+Its ordinary desktop window fails at the first property benchmark's old trace-path
+assertion:163 passes, three original exclusions, one failure and599 ordinary cases
+unrun;27 later commands remain unrun. The separate constructor has not launched
+Python when it fails. Architecture also identifies its latent child-settings gap.
+The full failed gate remains preserved before correction:139,287,530 bytes,
+SHA256 `570ae9a0ca5130f0b055bc520102f17b011a1ee21ebd9a198a430b66e2d6e451`,
+1148 payloads, source1336 and four exact companions including the failed empty
+directory's metadata. CRC/all payload identities and recursive21-ZIP/five-manifest/
+18-project format checks pass, with positive closure and unchanged predecessor/DATA.
+
+The comprehensive audit finds two observer constructors. Keep the corrected
+profile/shared-primary helper exact; adapt only the property constructor through
+the existing strict ordinary context/path helpers and child-only canonical settings
+copy. Preserve its signature, optional project, required work-order guard and every
+original benchmark identity/body/assertion/fixture/deadline/cap/retry. Default,
+cold, legacy and controlled/private protocols remain distinct and unchanged.
+Require meaningful old RED/current real-adapter controls, then every original
+property observer caller and the shared primary caller on both runners using
+fresh default ordinary fixtures. These are not frozen native/private analysis
+replays or renewed historical timings. Scientific methods, the five private
+consumers and frozen source/membership/environment remain exact. Fresh complete
+candidate10, exact merged master3, final all-seven review and the original verified
+release/child/parent endpoint stay mandatory.
+
+D-223 focused caller result, 2026-11-29: meaningful preceding-constructor RED is
+12fail/18pass; corrected real-constructor controls pass32 with Ruff/format, strict
+TypeScript and typed lint. The ten original caller cases now pass once each across
+desktop and mobile, without errors, exclusions, flakes or retries. They include all
+four property benchmarks and the shared primary-information benchmark. Observers
+finish complete with positive samples; property exit acceptance is the unchanged
+original asserted completion, while primary also retains its actual process receipt.
+Worker-parent waits finish successfully at356.621517/594.846420ms, with positive
+owned closures and no forced termination. Source1337 remains exact through both
+windows and against the current physical source; complete store snapshots match
+at the runner boundary and the same physical store remains after the second window.
+
+The recorded source delta from failed candidate9 is exactly the property constructor
+and one added real-adapter unit file. Existing profile helper, Python observer,
+worker lifecycle, production/scientific bodies and all five private consumers remain
+exact. Actual plain evidence is retained under
+`.issue-11-evidence/issue162-observer-consumers-correction1/`, joined through its
+`native-review1/review.json`, `actual-terminal.json`,
+`actual-performance-companions.json` and `source-equivalence.json`. Preserve both
+literal provider reports and all ten actual performance companion directories in
+final evidence. Scoped architecture and scientific implementation assessments pass.
+This does not substitute for the complete candidate10/full43, exact
+merged master3/full43, final same-candidate all-seven review or release closeout.

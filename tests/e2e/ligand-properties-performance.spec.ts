@@ -10,6 +10,7 @@ import { maintainConsumerHeartbeats } from "./support/consumer-heartbeat";
 import { collectBulkPropertyValidationErrors } from "./support/bulk-property-validation";
 import { createObserverSnapshotReader } from "./support/observer-snapshot";
 import { openInspectorTools, openLigandInformation } from "./support/navigation";
+import { ordinaryTracePath, ordinaryWindowContext } from "../support/ordinary-window-teardown";
 
 interface Source { entry_id: string; source_artifact_id: string; instance_id: string; atom_ids: number[] }
 interface Report { input_hash: string; model_status: string; values: { descriptor_id: string; status: string; value: number | null }[] }
@@ -456,7 +457,7 @@ async function actualEdit(page: Page, request: APIRequestContext, project: Proje
       hiddenRequests: currentRequests.filter(item => !item.carbonVisible).length } };
 }
 
-async function startObserver(info: TestInfo, projectId?: string, requireWorkOrder = false) {
+export async function startObserver(info: TestInfo, projectId?: string, requireWorkOrder = false) {
   const directory = resolve(".issue-11-evidence/issue159-performance", `${info.project.name}-${randomUUID()}`);
   await mkdir(directory, { recursive: true });
   const output = resolve(directory, "worker-observation.json"), stop = resolve(directory, "observer.stop");
@@ -465,10 +466,11 @@ async function startObserver(info: TestInfo, projectId?: string, requireWorkOrde
   const database = resolve(data, legacyStore ? "molweave.db" : "neistra.db");
   const turnTrace = process.env.NEISTRA_PROPERTY_WORKER_TRACE;
   if (requireWorkOrder) expect(turnTrace, "Actual productive-turn qualification requires the explicitly owned worker trace").toBeTruthy();
-  if (turnTrace) expect(resolve(turnTrace)).toBe(resolve(data, "qualification/worker-turns.jsonl"));
+  const window = ordinaryWindowContext();
+  if (turnTrace) expect(resolve(turnTrace)).toBe(ordinaryTracePath(data));
   const child = spawn(resolve(".venv/bin/python"), ["-m", "tests.support.ligand_property_performance_qualification", "observe",
     "--database", database, "--output", output, "--stop-file", stop,
-    ...(projectId ? ["--project-id", projectId] : []), ...(turnTrace ? ["--turn-trace", resolve(turnTrace)] : [])], { cwd: process.cwd(), env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+    ...(projectId ? ["--project-id", projectId] : []), ...(turnTrace ? ["--turn-trace", resolve(turnTrace)] : [])], { cwd: process.cwd(), env: window ? { ...process.env, NEISTRA_DATA_DIR: window.dataDir } : process.env, stdio: ["ignore", "pipe", "pipe"] });
   let log = "";
   child.stdout.on("data", chunk => { log += String(chunk); }); child.stderr.on("data", chunk => { log += String(chunk); });
   const completion = new Promise<number | null>((resolveExit, reject) => { child.once("exit", resolveExit); child.once("error", reject); });

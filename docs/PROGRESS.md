@@ -79,6 +79,30 @@ closures are positive without forced termination. Architecture and scientific
 implementation independently pass this bounded source/native correction. These
 two cases do not establish complete766 execution or final all-seven readiness.
 
+Candidate9 at `039150b4` passes15 commands (5,313 Python,3,185 frontend and14
+supervisor tests) and both isolated five-cold/twenty-warm campaigns. The original
+profile case now passes with a complete1074-sample observer. Ordinary desktop
+then stops at163 passes, three original exclusions and one failure: the separate
+property benchmark observer still requires the old trace path. Its adjacent child
+environment also needs the already accepted settings binding. There are217
+desktop cases,382 mobile cases and27 later commands unrun. Source1336,
+predecessor1222, DATA9 and all three positive closures remain exact. Complete
+failed-run custody retains1148 payloads in139,287,530 archive bytes, with21 ZIP,
+five manifest-entry and18 project-file recursive checks. Candidate9 remains failed.
+
+D-223's comprehensive consumer audit finds exactly two observer constructors:
+the corrected profile helper, also used by primary information, and this remaining
+property constructor serving four original benchmarks. Port only its qualification
+path/environment seam with the existing context helpers. The current correction
+passes32 real-adapter controls and static checks. All ten original property and
+primary caller cases now pass across desktop/mobile, once each with no exclusions,
+errors, flakes or retries. Observers complete with positive sample counts; actual
+worker-parent waits finish at356.621517/594.846420ms, with unchanged source1337,
+complete physical-store continuity and positive closures without forced termination.
+Scoped architecture and scientific implementation assessments pass.
+No scientific method, private consumer, frozen evidence, original assertion or
+deadline changes. Complete candidate10 and exact merged master3 remain required.
+
 #163 retains its full authorized3990752d C0 plan and has no application
 implementation. Integrate it only after actual #162 delivery. Original worktrees,
 closed scientific analyses, frozen environments and parent exclusions stay preserved.
@@ -161,19 +185,18 @@ Final Inspector retirement and explicit product-spec supersession belong to #163
 
 ## Blockers
 
-No external blocker. Correct and verify the D-222 observer environment seam, then
-complete full qualification of D-220/D-221 lifecycle handling;
+No external blocker. D-223 scoped source/native review passes. Commit the passing
+checkpoint, then complete full qualification of D-220/D-221 lifecycle handling;
 full candidate/exact merged gates, final all-seven same-candidate review and
 release/public-asset/issue closeout remain incomplete. All failed campaigns retain
 their literal outcomes and complete forensic evidence.
 
 ## Next action
 
-Verify the corrected original profile case on both runners, commit the passing
-D-222 checkpoint, then run fresh candidate9. Preserve failed candidate8 and all766
-identities and order. Master3 remains a required fresh exact-merged gate.
+Commit the passing D-223 checkpoint, then run fresh candidate10. Preserve failed
+candidate8/candidate9 and all766 identities and order. Master3 remains a required fresh exact-merged gate.
 The new public verifier separates producer/decoder identities (29 offline controls
-and scoped architecture PASS); the two-report raw-preservation guard has48 controls
+and scoped architecture PASS); the two-report raw-preservation guard has50 controls
 and scoped architecture PASS. Neither establishes a live release or complete gate.
 Keep default focused/staging behavior and production/scientific bodies unchanged.
 Run a fresh complete
