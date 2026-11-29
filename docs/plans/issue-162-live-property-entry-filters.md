@@ -3662,3 +3662,100 @@ Its [checkpoint](../assets/entry-filters/c4-entry-menu-correction-checkpoint.jso
 keeps the exact source overlays, all five failed focused packets, actual passing
 campaign, controls and C6 spool custody. Whole-candidate/final review and release
 qualification remain separate.
+
+
+### D-220 — failed candidate7 and fixed ordinary runner lifetimes
+
+Status: **Authorized within agreed scope; not individually reviewed**. This is a
+qualification protocol refinement under the existing parent delivery authorization.
+It does not alter product, molecular or scientific acceptance. Implementation has
+not started at this checkpoint; early consultations do not replace final review.
+
+Candidate `7eb135055fcc7e53c6f8571bdc673a3539f5515f`/SDK85795 exits1 and must
+never be repolled. Its first15 commands pass, including4,791 Python and3,185 frontend
+tests. Both isolated profile campaigns pass separately with five genuine cold and20
+warm samples each. The ordinary inventory766 yields594 passes,52 observed original
+exclusions, one failure and119 unrun cases;27 later commands remain unrun. Raw
+skipped171 includes119 unrun identities. The original broad audit passes on both
+runners; mobile dark warning/recovery case647 instead fails waiting for running.
+
+The retained HTTP trace records the cancellation job accepted at08:39:20.918410Z,
+then32 GET200 observations through08:39:36.320Z all queued with no Started value.
+The recorder's incomplete marker reports200,000 records,99,557,283 bytes and
+turn88,896. The lossless log shows its RuntimeError escaping turn_begin through the
+real worker loop at08:39:18.75, before the new job. A short completed-job window,
+stale UI or production scheduling defect is not established. Keep the original
+running/cancellation/recovery assertions and their15-second observation budget.
+
+The complete failure archive is283,180,833 bytes, SHA256
+`fa69aaec47808a1d259eb88dacd01f1b348db0c40387f18e27b9e4720fa44828`, with7,360
+payloads, all1329 sources,14 exact performance companion directories, all16 logs
+and positive closure of all three browser phases. Its source archive is94,429,898
+bytes, SHA256 `e1f58959d5295ee61676823af96f14c561f479f5a2e43e22ae83b6b4fffdf6af`.
+Root recursive ZIP/gzip/manifest verification checks85 ZIPs, five evidence-manifest
+entries and26 project archive files. No SQL or closed-analysis access occurs. The
+[compact failure/design evidence](../assets/entry-filters/c4-candidate7-failure-and-lifetime-design-evidence.zip)
+and [checkpoint](../assets/entry-filters/c4-candidate7-failure-and-lifetime-design-checkpoint.json)
+retain actual early architecture/performance/scientific assessments, provenance,
+root causal evidence, lifecycle source research and exact full-archive identity.
+The full failure asset remains separate; no successful-gate package is generated.
+
+The complete historical desktop384 identities use111,003 records/52,881,748 bytes
+in about90.4 minutes. Mobile's incomplete263-identity prefix uses88,997 records/
+46,675,535 bytes in about70.2 minutes. This supports testing fixed runner windows;
+it does not prove future complete mobile capacity. Recorded boundary turns are
+idle, but a stale idle row cannot authorize a future stop. No accepted requirement
+spans the independent runner boundary. Preserve every same-worker and cross-project
+scenario inside its original test and retain continuity within each runner window.
+
+Implement the D-220 contract:
+
+- Keep the two isolated cold campaigns unchanged. Replace only the ordinary
+  process lifetime with fixed desktop then mobile windows, using the same ordinary
+  data/database/artifact root, initially absent once. Never clear/copy/replace it
+  between windows. Record legitimate startup recovery and new process-local state;
+  make no uninterrupted cross-runner claim.
+- Execute exactly the original766 ordered ordinary identities once, preserving all
+  exclusions, retries0, inputs, assertions, resource/timing targets and deadlines.
+  Retain both literal provider reports and a derived ordered index with window,
+  original position and report provenance. Do not infer execution chronology from
+  nested JSON traversal or fabricate one combined provider execution.
+- Use an explicit finite ordinary selector with exact canonical disjoint trace
+  namespaces. Preserve the legacy path, defaults and refusal behavior when absent.
+  Keep per-trace128MiB/200,000record/100,000turn/256KiB-per-record caps and exclusive
+  creation. Four prospective campaign lifetimes bound aggregate trace evidence to
+  512MiB/800,000records/400,000turns. Overflow fails; never adaptively split, retry,
+  reset a live recorder, rotate/truncate logs or discard a failed prefix.
+- Before ordinary-window teardown, request a worker-side stop bound to the actual
+  window, candidate/source, canonical store, launch nonce and PID/birth. Acknowledge
+  only after original run_once returns False, its session/child cleanup completes,
+  tracer context is clear, and no admitted target, ordinary claim, active owner or
+  child remains. Seal contiguous terminal trace; run no subsequent worker turn.
+  Refuse a stale idle-row snapshot and unsafe, missing or mismatched acknowledgement.
+- Await an actual exit0 receipt written by the parent that owns the child wait.
+  Acknowledgement alone or a post-kill snapshot is insufficient. The conditional
+  configured globalTeardown hook is the supported seam before built-in webServer
+  teardown. Establish actual ownership despite reuseExistingServer configuration.
+  Complete request-to-parent-exit within the existing10-second ownership grace;
+  no artificial idle/cancellation, lease shortening or deadline extension.
+- Require positive owned-process/port closure and affirmative same-store continuity
+  before the next window. No overlapping services or unexplained reuse. Preserve
+  exact sources and all lifecycle/raw artifacts. Independently enforce these
+  contracts in launcher, validator, summary, packager and raw-preservation guard.
+  Retain43 top-level release responsibilities and stop on any failed subwindow.
+- Review the exact next observer-body provenance transition in
+  `ligand_profiles_fixture_qualification.py`. Preserve immutable generations and
+  historical transitions, all other scientific/library identities, and existing
+  fixture_manifest/trial/preflight semantics. Renew meaningful default/staging,
+  cap edges, wrong-path/window/source/header/owner, interruption, drift and
+  interrupted-prefix controls, plus actual current-source offline qualification.
+- Keep production/scientific methods and all five private consumers unchanged.
+  Closed native10/private4 source/proof/numerical/resource evidence retains its
+  original bounded identity; default compatibility is newly demonstrated, not a
+  source-identical or whole-current-candidate claim. Do not reopen/replay those
+  analyses or invent new authority/chemical copies.
+
+Complete focused lifecycle/native controls, a fresh full candidate43 gate,
+all-seven same-final-candidate review, normal PR/review/merge, a fresh exact-merged43
+gate and immutable0.40.0 release/full anonymous verification/child closeout before
+#163 implementation. The entire finite parent156–163 Goal remains active.

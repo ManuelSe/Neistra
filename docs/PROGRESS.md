@@ -3,75 +3,41 @@
 ## Current milestone
 
 Parent #11 covers exactly #156–#163 under one active delivery Goal. #156–#161
-are delivered. The v0.39.0 runtime is `e3fd5858`; terminal documentation merged
-at `f3deefa6`. Its exact merged43-command gate, all-seven assessments,168 public
-assets, final reply/closure and safe owned branch cleanup are verified.
+are delivered. The0.39.0 runtime is `e3fd5858`; terminal documentation merged at
+`f3deefa6`. Its gates, all-seven assessments,168 anonymous asset verifications,
+issue closeout and safe owned branch cleanup are verified.
 
-#162 has feature code at `576e73b2` on the owned
-`feat/issue-162-fairness-progress` branch, with a bounded D-219 menu accessibility
-correction in progress. All five versions are0.40.0; no PR, tag or release is
-claimed. Current native10/private4 scientific and fairness evidence retains its
-accepted component scope. The drag correction passes45 native cases with three
-existing mobile exclusions,34 focused unit tests and two constrained visual
-samples. All seven whole-candidate domain assessments pass on576e73b2; these do
-not establish completed release qualification.
+#162 feature code is at `7eb13505` on owned `feat/issue-162-fairness-progress`.
+All five versions are0.40.0; no PR, tag or release is claimed. D-219 passes27 focused
+native cases with one original mobile drag exclusion, both themes, actual zoom/
+narrow touch and real command recovery; integrated lint/types/build and3,185
+frontend tests pass. All seven H7 domain assessments pass, with their explicit
+access-audit corrections retained. Final same-candidate readiness is not established.
 
-Candidate6 passes its first15 commands (4,791 Python and3,155 frontend tests) and
-both mandatory isolated profile campaigns, each with five genuine cold and20 warm
-samples. Its ordinary suite then stops at255 passes, four observed exclusions and
-one entry-menu accessibility failure;500 cases and27 later commands remain unrun.
-Retained DOM shows a focused overflowing menu whose container and all10 items lack
-a tab-order entry. Initial UI/workflow/reference consultations support explicit
-container keyboard access with existing navigation and close recovery preserved.
-The complete1,804,426,365-byte failed campaign retains50,687 payloads, all1326
-sources, eight exact performance companions, all16 logs and positive closure.
-No gate success or updated final specialist approval is claimed.
+Candidate7 passes its first15 commands, including4,791 Python tests and3,185
+frontend tests, plus both isolated five-cold/twenty-warm profile campaigns. The
+ordinary suite stops at594 passes,52 observed original exclusions and one mobile
+dark job-state failure;119 cases and27 later commands remain unrun. The unchanged
+broad workflow audit that failed in candidate6 passes on both runners.
 
-D-219 now also addresses measured entry-dialog recovery: a passive focused run
-confirms BODY after Rename Cancel. The caller uses immutable local dialog tickets,
-the original synchronous visit capability and current visible entry/search targets;
-generic Modal and molecular commands stay unchanged. Thirty new ownership/recovery
-guards pass, and integrated lint/types/build plus all3,185 frontend tests pass.
-Independent architecture source/lifecycle and bounded component-reuse review passes.
-The focused native campaign now passes27 cases with the one original mobile drag
-exclusion and no failures/flakes/retries. Both themes pass at actual100/200% desktop
-zoom and narrow320px touch, including the original broad accessibility audits,
-keyboard scrolling, all three Rename dismissals, accepted/refused commands,
-newer-dialog survival after a genuine held reply, filtered/deleted-origin fallback,
-canonical state and preserved original bytes. All1329 selected sources stay exact;
-owned processes and ports close positively. Five earlier focused failures remain
-literal and retained. Full candidate/exact-merged gates and all-seven final
-same-candidate review remain due.
+Retained evidence establishes the new cause: the qualification-only recorder hits
+its200,000-record cap at turn88,896 and raises out of the real worker. A subsequently
+submitted job stays queued in32 actual GET responses. The complete283,180,833-byte
+failure archive retains7,360 payloads, all1329 sources,14 performance companions,
+all16 lossless logs and positive closure. It remains a failed gate.
 
-Candidate5 passes its first15 steps, including4,748 Python and3,129 frontend
-tests, then stops after144 native passes, three observed existing exclusions and
-one required-cold profile assertion failure. Another612 cases and27 commands are
-unrun. Earlier shared-suite work already created the same immutable numerical
-content; the worker correctly binds that report without a new child job. Missing
-entry coverage does not prove numerical cold. The complete953,552,852-byte failed
-campaign is retained with source1324/predecessor1222/DATA9 and closure verified.
-
-D-218 preserves genuine cold acceptance through two mandatory per-runner fresh
-store profile campaigns and the unchanged complete ordinary suite on a third
-fresh store, within the existing43 release responsibilities. Global cold mode
-remains1; only the declared shared-suite phase uses classification mode0. Initial
-READ classification remains provisional until exact READY and actual work evidence.
-Scoped launcher lint/format,227 Python controls and two exact dry inventories pass.
-The classifier passes40 focused unit checks, strict types and lint. Independent
-architecture, scientific implementation and performance code assessments pass.
-Four actual disposable process controls pass, including detached ownership and
-interruption cleanup. Both focused native cases now pass, each with five genuine
-cold selections,20 warm switches and the original expansion/edit/recovery checks.
-Source1326 and positive owned process/port closure are verified. Portable cold/warm
-targets have no misses; five desktop edit/feedback/retirement misses remain
-explicit, with hidden retirement unmeasured. The complete ordinary suite,
-all-seven final review, both complete release gates and verified publication remain
-required. No final readiness is claimed.
+D-220 records the bounded correction after architecture, performance and scientific
+consultation: fixed serial desktop/mobile ordinary process windows share the same
+initially fresh ordinary store. Preserve all766 identities/order once, existing
+exclusions, original assertions/deadlines and per-trace caps, plus both isolated
+cold phases. A worker-side idle-boundary acknowledgement and actual parent-wait
+exit receipt must precede teardown/continuation. Preserve literal reports and a
+derived ordered index. The protocol is planned, not implemented or qualified.
 
 #163 retains its full authorized3990752d C0 plan and has no application
-implementation. Integrate it only after actual #162 delivery. The original
-checkout, retained evidence, frozen environments and all parent exclusions remain
-preserved. See the [parent ledger](plans/issue-11-ligand-information.md) and
+implementation. Integrate it only after actual #162 delivery. Original worktrees,
+closed scientific analyses, frozen environments and parent exclusions stay preserved.
+See the [parent ledger](plans/issue-11-ligand-information.md) and
 [filter contract](plans/issue-162-live-property-entry-filters.md).
 
 ## Completed work
@@ -150,19 +116,18 @@ Final Inspector retirement and explicit product-spec supersession belong to #163
 
 ## Blockers
 
-No external blocker. The full candidate and exact merged gates, final
-all-seven same-candidate review and release/public-asset/issue closeout remain
-incomplete. Earlier failed attempts,
-including candidate3's scheduler failure, retain their literal outcomes and full
-forensic evidence.
+No external blocker. Implement and qualify the D-220 observation-lifetime protocol;
+full candidate/exact merged gates, final all-seven same-candidate review and
+release/public-asset/issue closeout remain incomplete. All failed campaigns retain
+their literal outcomes and complete forensic evidence.
 
 ## Next action
 
-Retain the completed native/visual correction and complete failed history. Commit
-the coherent correction, then run the fresh43-step candidate gate. Record its
-actual outcomes, obtain all-seven same-final-candidate reconfirmation, then complete
-normal PR/review/protected merge, exact merged43 qualification and immutable
-annotated0.40.0 release with full anonymous asset verification and #162 closeout.
-Preserve the separately scoped intentional negative fixture. Continue #163 using
-its full C0 refinement; close parent #11 only after all eight required children
-and complete integrated delivery are verified.
+Implement the accepted D-220 contracts and meaningful namespace, cap, lifecycle,
+ordered-inventory and exact-observer-provenance controls. Keep default focused/
+staging behavior and production/scientific bodies unchanged. Run a fresh complete
+candidate43 gate, obtain all-seven same-final-candidate assessment, then normal
+PR/review/merge, exact merged43 qualification and immutable0.40.0 publication with
+full anonymous verification and #162 closeout. Retain the intentional negative
+fixture separately. Continue #163 from actual released162 and its full C0 plan;
+close parent #11 only after all eight children and integrated delivery are verified.

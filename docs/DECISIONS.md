@@ -11636,3 +11636,58 @@ retained. A fixture theme-readiness correction and exact optional-UTC-Z timestam
 comparison correction preserve all other oracles. These results establish this
 bounded correction; complete candidate/merged gates and final same-candidate
 specialist assessments remain required.
+
+D-220 bounded ordinary qualification process lifetimes, 2026-11-29: candidate7
+remains failed after15 passing release commands, two separate genuine-cold profile
+passes,594 ordinary passes,52 observed exclusions, one failure and119 unrun cases;
+27 later commands are unrun. Its recorder reaches200,000 records at turn88,896,
+99,557,283 bytes, then raises from turn_begin through the real worker.main. A new
+job submitted afterward remains queued in32 recorded GET200 responses. Preserve
+this evidence; no production scheduler or chemistry defect follows from it.
+
+Use two prospectively fixed ordinary process windows, desktop then mobile, on the
+same initially fresh ordinary store. Architecture, performance and scientific
+consultations accept this smaller correction after measured desktop headroom and
+contract inspection. No accepted scenario requires one worker PID across the
+independent runners; every continuous-worker/cross-project scenario stays intact
+within its original test. Do not claim uninterrupted cross-runner lifetime. Expose
+new process identity/counters and legitimate startup recovery. Preserve molecular
+inputs, cache/store continuity, all766 ordinary identities/order exactly once,
+original exclusions, retries0, assertions, timing/resource targets and deadlines.
+Both isolated genuine-cold campaigns and their independent fresh stores stay exact.
+
+Each trace retains128MiB,200,000 records,100,000 turns and256KiB per record, exclusive
+creation and fail-closed overflow. Four fixed campaign lifetimes bound aggregate
+trace retention to512MiB/800,000 records/400,000 turns; that is evidence storage,
+not an application memory bound or peak claim. No adaptive subdivision, trace
+rotation/truncation, discarded prefix, swallowed exception or cap inflation.
+
+A fresh worker-side stop acknowledgement must be sealed at an actual completed
+idle original run_once boundary, outside its transaction and child cleanup. Require
+no admitted target, ordinary claim, active owner or live child. Bind the request,
+acknowledgement and contiguous terminal trace to runner/candidate/source/store,
+nonce and actual PID/birth. Do not continue another turn after acknowledgement.
+An owning parent must record the actual child-wait result; exit0 alone without
+matching boundary evidence is insufficient. A conditional globalTeardown hook
+runs before built-in service teardown in installed1.55.0 source, but source order
+is not executed lifecycle proof. Use the existing10-second ownership grace as the
+finite request-to-exit deadline; do not cancel work, expire leases, reset counters,
+force idle or extend that deadline. Missing/unsafe/interrupted evidence fails.
+
+Use an explicit finite ordinary-window selector and disjoint canonical trace paths;
+no selector preserves the legacy path/protocol/default signatures and staging
+behavior. Keep literal per-window reports and an explicitly derived ordered
+reconciliation index, never a manufactured combined provider report. Launcher,
+validators, summary, packager and raw-preservation guard independently enforce
+all required windows, exact inventory/order, traces, same-store continuity and
+positive closure before continuation. The43 top-level responsibilities remain.
+
+An observer-body change requires an exact reviewed next provenance transition,
+retaining immutable fixture generations, the historical transition chain, all
+other scientific/library identities and fixture_manifest/trial/preflight semantics.
+Preserve the five private consumers and production/numerical bodies. Closed
+native10/private4 evidence keeps its original sources, captures and timing scope;
+no reopening, replay, new chemical copy or current whole-gate inference follows.
+Meaningful default/path/cap/ownership/refusal/provenance controls, actual candidate
+and exact-merged gates and all-seven final review remain required. This decision
+records an authorized protocol refinement; no implementation acceptance is claimed.

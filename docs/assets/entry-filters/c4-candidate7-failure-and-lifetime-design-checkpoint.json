@@ -1,0 +1,78 @@
+{
+  "all16_lossless_logs_verified": true,
+  "all_three_browser_phase_closures_positive": true,
+  "assessment_scope": "Actual ARC/PERF/SCI earlyconsultations and installedsource research; not implementationapproval or finalsamecandidateall7review.",
+  "candidate": "7eb135055fcc7e53c6f8571bdc673a3539f5515f",
+  "cold_phases": [
+    {
+      "cold_samples": 5,
+      "exit_code": 0,
+      "runner": "chromium",
+      "warm_samples": 20
+    },
+    {
+      "cold_samples": 5,
+      "exit_code": 0,
+      "runner": "mobile-chromium",
+      "warm_samples": 20
+    }
+  ],
+  "complete_retention": {
+    "asset_name": "neistra-v0.40.0-candidate7-failed-gate.zip",
+    "bytes": 283180833,
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-candidate7-failure-retention1/candidate7-failed-gate.zip",
+    "payload_members": 7360,
+    "sha256": "fa69aaec47808a1d259eb88dacd01f1b348db0c40387f18e27b9e4720fa44828",
+    "total_members": 7361,
+    "uncompressed_payload_bytes": 865971963
+  },
+  "design_evidence": {
+    "bytes": 47177,
+    "file": "c4-candidate7-failure-and-lifetime-design-evidence.zip",
+    "outer_manifest_entries": 27,
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c4-candidate7-failure-and-lifetime-design-evidence.zip",
+    "sha256": "2dc87356d854d40ae2c8980d33f99aec85447d4c59e8a709828fe0d84107931d",
+    "verification_counts": {
+      "evidence_manifest_entries": 27,
+      "project_archive_files": 0,
+      "zip_archives": 1
+    }
+  },
+  "failure": "Qualification recorder recordcap stops real worker before cancellation-test job; retainedHTTP32GET200queued/startnull and traceback establish cause.",
+  "first15_pass": true,
+  "gate_terminal": {
+    "SDK": 85795,
+    "exit_code": 1,
+    "never_repoll": true
+  },
+  "implementation_of_refinement": false,
+  "ordinary": {
+    "failure": 1,
+    "inventory": 766,
+    "later_gate_commands_unrun": 27,
+    "observed_exclusions": 52,
+    "passes": 594,
+    "unrun": 119
+  },
+  "protocol_decision": "D-220 fixed serialrunnerwindows, sameinitiallyfreshordinary store, unchangedpertracecaps and allworkflowacceptance; source/idleack/parentwait/orderedreport/provenancetransition controls required.",
+  "published": false,
+  "qualification_pass": false,
+  "recorded_utc": "2026-11-29T09:00:51.863463+00:00",
+  "remaining": "Implement/refine/verify protocol, freshcandidate43/all7/normalmerge/exactM43/release/162closeout, then163andparent.",
+  "root_disposition": {
+    "bytes": 3526,
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-qualification-lifetime-consultations1/root-disposition.json",
+    "sha256": "5bb4e069a22fcccd3f16a3d38be83299f98b0034a2d50405a200aa17a4430912"
+  },
+  "schema": "failed-candidate7-and-lifetime-design-checkpoint-v1",
+  "selected_sources_predecessor_DATA_unchanged": true,
+  "source1329": {
+    "bytes": 94429898,
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-candidate7-failure-retention1/candidate7-source1329.zip",
+    "payload_members": 1329,
+    "sha256": "e1f58959d5295ee61676823af96f14c561f479f5a2e43e22ae83b6b4fffdf6af",
+    "total_members": 1330,
+    "uncompressed_payload_bytes": 114783417
+  },
+  "versions_schemas": "Allfiveversions0.40.0, migration0017/archive3/viewer2 unchanged."
+}
