@@ -11753,3 +11753,40 @@ fresh44-case offline numerical result also passes independent source/provenance
 and numerical inspection. These results resolve the demonstrated focused lifecycle
 defects; they do not establish complete766 execution, future capacity, all four
 campaign phases, candidate/exact-merged43 gates or final all-seven readiness.
+
+D-222 bind the ordinary observer's settings to its validated store, 2026-11-29:
+candidate8 passes15 commands and both isolated cold phases, then the ordinary
+desktop profile test fails before the observer's first sample. Actual observer
+stderr and exit1 identify `WorkOrderTail` settings validation refusing
+`E2E/settings store differs`. The test process lacks `NEISTRA_DATA_DIR`; the
+worker receives it through an inline server assignment that does not propagate
+back to the observer's parent. The explicit database argument alone does not
+establish the settings identity required by the new ordinary-window protocol.
+Architecture confirms the source/runtime diagnosis. The complete failed run,
+source1335, fresh store, three companions, literal reports and lossless logs are
+retained and byte/format verified before any correction.
+
+Retain the result of the existing strict `ordinaryWindowContext` validation and,
+only for the ordinary observer child, copy its canonical data directory into
+`NEISTRA_DATA_DIR`. Reject conflicting inherited settings/overrides before making
+that copy. Preserve the parent environment, cold/default behavior and every
+database/trace/candidate/nonce/source/process-owner join. Do not weaken Python
+validation, change scientific or production behavior, raise caps or alter any
+original sampling, assertion, timeout, retry or case-order requirement. Meaningful
+adapter regression controls and both original native profile cases must verify
+the actual seam; an empty-worker teardown check cannot establish observer startup.
+Use fresh candidate9 for the complete43 gate and retain candidate8 as failed.
+Exact merged43, all-seven same-final-candidate review and verified publication
+remain required. This decision supports the bounded correction, not readiness.
+
+D-222 focused outcome: meaningful old-adapter RED fails both runner controls;
+the corrected real-adapter spawn controls pass17 cases. Integrated adapter and
+ordinary teardown controls pass123, with unchanged sources, strict typing and
+lint. Both original native profile cases pass once with no exclusions, flakes,
+retries or provider errors. Observers publish1016/1080 samples and finish exit0
+with empty stderr; actual worker-parent waits complete at432.213603/395.448474ms.
+Literal reports, contiguous2106/2268-record traces, source1336, physical store
+continuity and positive closure are verified without forced termination.
+Architecture and scientific implementation independently assess this bounded
+correction PASS. Candidate8 remains failed; candidate9/exact merged full43 and
+all-seven final readiness remain outstanding.

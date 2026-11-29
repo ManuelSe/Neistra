@@ -34,7 +34,8 @@ cold phases. A worker-side idle-boundary acknowledgement and actual parent-wait
 exit receipt must precede teardown/continuation. Preserve literal reports and a
 derived ordered index. Its integrated implementation passes976 controls and a fresh
 44-case offline numerical qualification. Candidate8/master3 recipes each retain43
-responsibilities and four fixed phases; neither complete gate has started.
+responsibilities and four fixed phases. Candidate8 has now stopped with a failed
+ordinary desktop profile observer; exact merged qualification remains unexecuted.
 
 Two earlier application smoke runs pass the original desktop dark job-state case,
 then fail teardown at its unchanged10-second deadline; their full custody and
@@ -51,6 +52,32 @@ The [lifetime checkpoint](assets/entry-filters/c4-candidate8-lifetime-correction
 and [243-payload proof](assets/entry-filters/c4-candidate8-lifetime-correction-evidence.zip)
 retain actual controls, source identities, scoped assessments and plain lifecycle
 evidence; complete failed native archives remain separate.
+
+Candidate8 at `fe7e4246` passes its first15 commands, including5,296 Python tests,
+3,185 frontend tests and14 supervisor controls. Both isolated five-cold/twenty-warm
+campaigns pass. Ordinary desktop stops at147 passes, three original exclusions and
+one failure;233 desktop cases, all382 mobile cases and27 later commands remain
+unrun. All three process/port closures are positive; sources1335, predecessor1222
+and nine qualification DATA files remain unchanged. The143,449,769-byte failure
+archive retains989 payloads, both cold companions and the failed ordinary observer,
+all literal reports/logs and the fresh store. CRC, all payload identities and
+recursive22-ZIP/248-manifest/18-project format checks pass; this is failed-run
+custody, not successful qualification.
+
+D-222 records the confirmed cause: the observer inherits no settings data directory,
+while the worker receives that directory through its server command. Strict store
+identity validation therefore refuses the observer before its first sample.
+Correct only its child environment after the existing canonical ordinary-context
+checks. Preserve scientific/production behavior, cold/default paths, all original
+assertions, sampling, deadlines and caps. Candidate9 is the fresh complete recipe;
+its complete execution and final readiness remain pending. The correction now
+passes123 integrated adapter/teardown controls, strict typing and lint. Both
+unchanged original profile cases pass once, with complete observers publishing
+1016/1080 samples, zero retries/errors/exclusions and actual successful parent
+waits at432.213603/395.448474ms. Sources and physical store continuity remain exact;
+closures are positive without forced termination. Architecture and scientific
+implementation independently pass this bounded source/native correction. These
+two cases do not establish complete766 execution or final all-seven readiness.
 
 #163 retains its full authorized3990752d C0 plan and has no application
 implementation. Integrate it only after actual #162 delivery. Original worktrees,
@@ -134,15 +161,17 @@ Final Inspector retirement and explicit product-spec supersession belong to #163
 
 ## Blockers
 
-No external blocker. Complete full qualification of D-220/D-221 lifecycle handling;
+No external blocker. Correct and verify the D-222 observer environment seam, then
+complete full qualification of D-220/D-221 lifecycle handling;
 full candidate/exact merged gates, final all-seven same-candidate review and
 release/public-asset/issue closeout remain incomplete. All failed campaigns retain
 their literal outcomes and complete forensic evidence.
 
 ## Next action
 
-Commit the passing D-220/D-221 checkpoint and its retained evidence, then run the
-fresh candidate8 gate. Prospective inventory preserves all766 identities and order.
+Verify the corrected original profile case on both runners, commit the passing
+D-222 checkpoint, then run fresh candidate9. Preserve failed candidate8 and all766
+identities and order. Master3 remains a required fresh exact-merged gate.
 The new public verifier separates producer/decoder identities (29 offline controls
 and scoped architecture PASS); the two-report raw-preservation guard has48 controls
 and scoped architecture PASS. Neither establishes a live release or complete gate.

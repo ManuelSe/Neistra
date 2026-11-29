@@ -3849,3 +3849,43 @@ the previously unlisted source-reference metadata in its closed manifest while
 preserving the original retention archive. Both full capsules pass strict format
 verification. Their actual five additional asset records are preparation only;
 the original84 standalone inputs and actual C6/C7 records remain unchanged.
+
+D-222 outcome and correction, 2026-11-29: candidate8 at `fe7e4246` passes the
+first15 commands (5,296 Python,3,185 frontend and14 supervisor tests) and both
+isolated five-cold/twenty-warm campaigns. Its ordinary desktop window fails the
+original profile-performance case after147 passes and three original exclusions;
+233 desktop cases, all382 mobile cases and27 later commands remain unrun.
+Positive closures, exact source1335/predecessor1222/DATA9 and complete failed-run
+custody are verified. The143,449,769-byte archive, SHA256
+`9b892bc9f22babfbf8e29f30dc4ee8cb41da651b19cbec63bc884cdf4bb64a7c`,
+contains989 payloads including exact sources, fresh store, literal reports/logs and
+three performance companions. CRC, all payload identities and recursive format
+checks (22 ZIP archives,248 manifest entries,18 project files) pass. It remains a
+failed qualification.
+
+Actual observer exit1/stderr confirms `E2E/settings store differs` during ordinary
+`WorkOrderTail` construction, before sampling. The worker's inline settings
+directory does not propagate to the observer parent. The bounded correction binds
+only the observer child's copied environment to the already validated ordinary
+context. Existing conflicting-setting refusals, canonical store/trace/source/owner
+checks, parent environment, cold/default paths, methods, production bodies, caps,
+sampling, assertions and deadlines stay intact. Require a meaningful child-adapter
+regression and both original native profile cases before fresh candidate9's full43
+gate. Master3 remains unexecuted and mandatory after normal merge. Final all-seven
+same-candidate review, immutable release/full anonymous verification and child then
+parent closeout remain the implementation contract.
+
+D-222 focused acceptance: both absent-settings controls reproduce the old
+adapter defect;17 corrected real-adapter spawn controls and123 integrated
+adapter/teardown controls pass, with strict typing and lint. Both original native
+profile cases pass once (no errors, exclusions, flakes or retries). Actual Python
+observers publish1016/1080 samples and finish successfully. Exact source1336,
+complete physical-store continuity, contiguous2106/2268-record worker traces,
+actual successful parent waits within432.213603/395.448474ms and positive closures
+without forced termination are verified. Independent scoped architecture and
+scientific implementation assessments pass. The matching legacy-alias unit case
+establishes only TypeScript spawn/context preservation; Python continues refusing
+that alias. No numerical method, scientific producer, private consumer, fixture,
+tolerance, cap, original deadline or sampling requirement changed. Fresh complete
+candidate9 and exact merged master3, all-seven final review and publication remain
+required; these two ordinary-mode cases do not substitute for isolated cold proof.

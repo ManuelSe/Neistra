@@ -417,11 +417,11 @@ export interface WorkerObservation { complete: boolean; samples: number; jobs: R
 export function observer(directory: string) {
   const owned = store(), output = resolve(directory, "worker-observation.json"), stop = resolve(directory, "observer.stop");
   const trace = process.env.NEISTRA_PROPERTY_WORKER_TRACE;
-  if (process.env.NEISTRA_ORDINARY_WINDOW !== undefined) ordinaryWindowContext();
+  const window = ordinaryWindowContext();
   if (trace) check(resolve(trace) === ordinaryTracePath(owned.data), "Unowned worker trace");
   const args = ["-m", "tests.support.ligand_property_performance_qualification", "observe", "--database", owned.database,
     "--output", output, "--stop-file", stop, ...(trace ? ["--turn-trace", resolve(trace)] : [])];
-  const child = spawn(resolve(".venv/bin/python"), args, { env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(resolve(".venv/bin/python"), args, { env: window ? { ...process.env, NEISTRA_DATA_DIR: window.dataDir } : process.env, stdio: ["ignore", "pipe", "pipe"] });
   let stdout = "", stderr = ""; child.stdout.on("data", b => { stdout += String(b); }); child.stderr.on("data", b => { stderr += String(b); });
   const completion = new Promise<{ code: number | null; signal: string | null }>((done, fail) => { child.once("error", fail); child.once("close", (code, signal) => done({ code, signal })); });
   const read = createObserverSnapshotReader<WorkerObservation>(() => readFile(output, "utf8"));
