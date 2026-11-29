@@ -103,6 +103,30 @@ Scoped architecture and scientific implementation assessments pass.
 No scientific method, private consumer, frozen evidence, original assertion or
 deadline changes. Complete candidate10 and exact merged master3 remain required.
 
+Candidate10 at `f2e58aae` passes15 commands (5,345 Python,3,185 frontend and14
+supervisor tests), both isolated five-cold/twenty-warm campaigns and complete
+desktop375 passes/nine original exclusions. Mobile stops at144 passes,23 observed
+original exclusions and one20-minute timeout;214 identities and27 later commands
+remain unrun. The disabled replacement correctly has no selected atom. Complete
+305,189,556-byte failed-run custody retains7119 payloads,1337 sources, all four
+phases,13 actual performance companions, all16 lossless logs and the fresh store.
+Byte/CRC/source and recursive66-ZIP/five-manifest/26-project checks pass. All four
+owned closures are positive. Candidate10 remains failed.
+
+D-224 adds a pre-measurement setup handshake after the real asynchronous query:
+require the exact active-entry atom1 before presentation departure, then current
+carbon chemistry and enabled replacement before bulk allocation. Two meaningful
+old-helper native failures and complete control-run custody are retained separately
+from two earlier harness-only failures. Corrected pending/released and failed-read
+controls pass on both runners, without selection injection or scientific changes.
+All ten original caller cases plus four controls now pass once with no exclusions,
+errors, flakes or retries. Both1000-entry final-READ/hash/order assertions pass.
+All ten observers complete; actual worker waits finish exit0 at671.867018/689.172546ms,
+with unchanged source1337, complete physical-store continuity and positive closures
+without termination actions. Scoped architecture/scientific implementation reviews
+pass. Complete candidate/exact merged qualification remains pending. Presentation-independent
+selection lifetime remains #163 scope, not a behavior claimed by this correction.
+
 #163 retains its full authorized3990752d C0 plan and has no application
 implementation. Integrate it only after actual #162 delivery. Original worktrees,
 closed scientific analyses, frozen environments and parent exclusions stay preserved.
@@ -170,7 +194,7 @@ workload envelope. Older8192-atom cohorts have at most44 atoms per source, so th
 atom cap was inactive. Boundary admission does not expand numerical chemistry or
 qualify arbitrary large-source mixtures.
 
-Current ungated desktop feedback107.9ms misses the preserved100ms target; mobile
+Earlier ungated desktop feedback107.9ms misses the preserved100ms target; mobile
 feedback is74.7ms. Automatic network READY3034.1/2855.0ms meets5000ms on both runners.
 Mobile old values were not visible at the trigger, so visible retirement is
 unmeasured. Historical98.4/71.4ms feedback and3891.9/2960.9ms READY retain their old
@@ -179,29 +203,34 @@ interactions stay explicit. No universal latency, strict-host, physical-device,
 manual screen-reader, statistical-speedup, leak-freedom, complete-history or
 whole-process peak-memory claim follows.
 
+The focused D-224 run retains290 timing annotations and70 portable target misses:
+desktop feedback23/42, cold-edit READY6/20 and bulk READY2/2; mobile cold-edit
+READY19/20 and matching-cache presentation20/20. Desktop bulk READY6195.4/7074.1ms
+misses5000ms; mobile3712.9/4119.3ms meets it. The checkpoint retains all measured
+values and original targets. Portable correctness does not establish strict timing.
+
 Dependencies, scientific methods, migration head0017, archive schema3, viewer
 schema2 and original uploads remain unchanged. Filters are transient view state.
 Final Inspector retirement and explicit product-spec supersession belong to #163.
 
 ## Blockers
 
-No external blocker. D-223 scoped source/native review passes. Commit the passing
-checkpoint, then complete full qualification of D-220/D-221 lifecycle handling;
-full candidate/exact merged gates, final all-seven same-candidate review and
-release/public-asset/issue closeout remain incomplete. All failed campaigns retain
-their literal outcomes and complete forensic evidence.
+No external blocker. D-224's fourteen focused cases pass with complete source,
+store and lifecycle evidence; scoped architecture/scientific implementation
+assessments pass. Candidate10 remains failed with complete custody retained.
+Full candidate/exact merged gates, final all-seven same-candidate review and
+release/public-asset/issue closeout remain incomplete.
 
 ## Next action
 
-Commit the passing D-223 checkpoint, then run fresh candidate10. Preserve failed
-candidate8/candidate9 and all766 identities and order. Master3 remains a required fresh exact-merged gate.
-The new public verifier separates producer/decoder identities (29 offline controls
-and scoped architecture PASS); the two-report raw-preservation guard has50 controls
-and scoped architecture PASS. Neither establishes a live release or complete gate.
-Keep default focused/staging behavior and production/scientific bodies unchanged.
-Run a fresh complete
-candidate43 gate, obtain all-seven same-final-candidate assessment, then normal
-PR/review/merge, exact merged43 qualification and immutable0.40.0 publication with
-full anonymous verification and #162 closeout. Retain the intentional negative
-fixture separately. Continue #163 from actual released162 and its full C0 plan;
-close parent #11 only after all eight children and integrated delivery are verified.
+Record the coherent D-224 checkpoint, then run fresh candidate11 with all770
+identities: the original766 retain their order and exclusions, with four additional
+setup controls. Master3 remains a required fresh exact-merged gate. The public
+verifier retains29 offline controls and scoped architecture PASS; guard7 for
+candidate11/master3 passes51 controls and scoped architecture review. Neither
+establishes a complete application gate or release. Preserve all portable misses.
+Then obtain all-seven same-final-candidate assessments, normal PR/review/merge,
+exact merged43 qualification and immutable0.40.0 publication with full anonymous
+verification and #162 closeout. Retain the intentional negative fixture separately.
+Continue #163 from actual released162 and its full C0 plan; close parent #11 only
+after all eight children and integrated delivery are verified.

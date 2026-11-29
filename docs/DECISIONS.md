@@ -11843,3 +11843,67 @@ This focused result does not establish complete766/43 execution, full-window rec
 capacity, isolated cold qualification or renewed frozen/private scientific evidence.
 Candidate10 and exact merged master3 remain fresh required gates, followed by final
 same-candidate all-seven review, normal merge and verified immutable publication.
+
+D-224 verified edit prerequisite before measured contention, 2026-11-29:
+candidate10 at `f2e58aae` passes15 commands, both isolated cold campaigns and the
+complete desktop375-pass/nine-exclusion suite. Mobile stops at144 passes,
+23 observed exclusions and one timeout, leaving214 identities and27 later gate
+commands unrun. The original distinct1000 benchmark reaches its unchanged20-minute
+limit while waiting for a disabled N replacement command. Its snapshot shows no
+selected atom or editor target; no edit acknowledgement/current-source/final bulk
+READ qualification is established. Complete305,189,556-byte failed-run custody
+retains7119 payloads,1337 sources, all four phases,13 actual performance companions,
+all16 lossless logs and the complete fresh store. Byte/CRC/source and recursive
+66-ZIP/five-manifest/26-project checks pass. All four owned closures are positive;
+this does not establish a successful mobile boundary or store-continuity acceptance.
+
+The native setup submits an asynchronous all-project atom-reference query, then
+immediately leaves and closes its presentation without checking the canonical
+result. The disabled command correctly refuses the observed empty target. The
+retained trace contains39 aborted structure requests, but records request-start
+rather than abort clocks and no caught selection error identity. Shared cancellation
+on presentation departure remains a hypothesis, not a uniquely established cause.
+
+Architecture and scientific implementation support the bounded prerequisite repair:
+keep the query presentation mounted until the real query establishes exactly the
+captured project's active-entry atom1, then retain the original information return,
+close and editor opening. Require the current carbon target and enabled replacement
+command before returning to bulk allocation. Use the original selection expectation
+and test deadlines; do not inject selection, force commands, retry queries, reduce
+scope, or change production query ownership, scientific methods or scheduling.
+All checks precede the existing measured gesture and remain setup cost. Preserve
+all original workloads, demand order, assertions, clocks, caps and retries.
+
+A focused native control must hold an actual required projection response, proving
+that setup cannot advance to another view/editor while selection is unresolved,
+then release unchanged content and verify exact selection and enabled command.
+A failed required read must refuse setup. Retain meaningful old-helper failures
+before correction, then rerun original native callers, including mobile distinct1000.
+Broader presentation-independent selection operation lifetime remains the accepted
+#163 obligation; this correction does not claim to implement it. Candidate10 stays
+failed; a fresh complete candidate gate, exact merged gate and all-seven final
+same-candidate assessments remain mandatory.
+
+D-224 focused outcome, 2026-11-29: the ten unchanged original caller cases and
+four prerequisite controls pass once across desktop/mobile with zero exclusions,
+errors, flakes or retries. Both bulk workloads reach1000 current ready entries,
+retain repeated1/distinct1000 input hashes and pass the original real-edit,
+automatic-current, final-READ and productive-order assertions. All ten observers
+complete; property exit0 rests on the original finish assertion, while primary
+also retains its direct actual exit receipt. Actual parent waits finish exit0 at
+671.867018/689.172546ms, with13860/14158 contiguous trace records, unchanged caps,
+positive closure and no termination actions. Complete physical store metadata
+matches across the runner boundary; all1337 selected physical source bodies equal
+both phases' before/after maps. Scoped architecture and scientific implementation
+assessments pass this full focused result. The actual launched identity remains
+`f2e58aae` plus the recorded working bodies, not a later checkpoint commit.
+
+Preserve all290 literal timing annotations and70 portable target misses. Desktop
+feedback misses23/42 (max1035.2ms against100ms), cold-edit current READY6/20
+(max2087.9ms against2000ms), and bulk READY2/2 (6195.4/7074.1ms against5000ms).
+Mobile cold-edit READY misses19/20 (max2243.5ms against2000ms) and matching-cache
+presentation20/20 (max179.3ms against100ms); mobile bulk READY3712.9/4119.3ms
+meets5000ms. These remain unenforced reference-host targets under the unchanged
+D148 portable policy. No timing waiver, threshold change, speedup, universal
+performance or strict-host certification is claimed. Fresh candidate11/master3
+full43 gates and final same-candidate all-seven review remain required.

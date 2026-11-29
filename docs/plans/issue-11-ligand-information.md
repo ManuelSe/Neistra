@@ -216,3 +216,41 @@ Capture legacy App baselines before wiring, then comparable integrated mode and
 fairness.163 remains plan-only. All eight required children, dependencies and
 explicit exclusions remain unchanged; parent closeout and the whole-program Goal
 remain open until the complete endpoint is verified.
+
+### Program checkpoint: #162 C10 failure retained — 2026-11-29
+
+Candidate `f2e58aae` passes15 commands, both isolated cold phases and the full
+375-pass/nine-exclusion desktop suite. Mobile records144 passes,23 observed
+exclusions, one disabled-command timeout and214 unrun identities;27 subsequent
+commands remain unrun. Complete failed-run custody retains7119 payloads,
+1337 sources, all four phases,13 actual performance companions and the fresh store
+in305,189,556 bytes (SHA256
+`8920b4cf94b528707b54bfb3088b97b7d7de6a3b9924d415313bccbc0970dab7`).
+All16 lossless logs, source/predecessor/DATA identities, four positive closures,
+CRC/payload/source identity and66-ZIP/five-manifest/26-project checks are verified.
+These are failed-run preservation facts, not release qualification.
+
+D-224 records the bounded test setup correction supported by architecture and
+scientific implementation. The actual query must establish its exact canonical
+atom target before navigation, with current chemistry and an enabled command
+before measured contention. Two old-helper native prerequisite failures are
+retained; two earlier discovery/fixture failures are explicitly excluded from that
+RED evidence. Four corrected native controls pass across both runners. The adapter
+registration count is updated for the two added cases; no observer seam changes.
+Original scientific workloads, complete fresh candidate/exact merged gates and
+all-seven final same-candidate review remain required. No PR/tag/release is claimed.
+#163 remains unimplemented beyond its authorized plan and waits for verified #162
+delivery. Parent exclusions, frozen evidence and closed analyses remain preserved.
+
+D224 focused follow-up: all14 cases now pass once, including all ten original
+caller workloads and four new controls, with zero exclusions/errors/flakes/retries.
+Source1337 is physically exact to both phases; complete desktop-after/mobile-before
+store metadata matches. Actual normal parent waits finish exit0 at671.867018 and
+689.172546ms, with13860/14158 records and positive closures without forced actions.
+Scoped architecture and scientific implementation accept the complete focused
+result. The actual execution identity remains `f2e58aae` plus recorded working
+sources. All290 timing annotations and70 portable target misses remain explicit;
+D148 policy and original targets are unchanged. This does not establish full770/43,
+strict-host performance, final all-seven readiness or publication. Commit this
+bounded checkpoint, then run the prepared candidate11 and fresh exact-merged
+master3 gates before final review/normal delivery. #163 still waits for actual162.

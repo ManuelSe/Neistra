@@ -167,7 +167,7 @@ def assert_child(result, env, store, *, project_id, legacy=False):
     assert result["reads"] == [
         {"path": str(directory / "worker-observation.json"), "encoding": "utf8"}
     ]
-    assert len(result["registered"]) == 4
+    assert len(result["registered"]) == 6
     assert not store.exists() and not directory.exists()
     return child
 

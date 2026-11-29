@@ -1,0 +1,186 @@
+{
+  "schema": "exact-edit-prerequisite-correction-checkpoint-v1",
+  "candidate_during_native_execution": "f2e58aae8a3e39bcdcb6cc41a963b45f7020111b",
+  "working_sources_during_native_execution": true,
+  "decision": "D-224",
+  "branch": "feat/issue-162-fairness-progress",
+  "scope": "Complete the existing real asynchronous atom-reference query before leaving its presentation, then require actual currentcarbon and enabledN before originalbulk allocation/measuredgesture. Newrealheldprojection/refusalcontrols; noproduction/querylifetime/scientific/observer changes.",
+  "source_pins": {
+    "tests/e2e/ligand-properties-performance.spec.ts": "4a74e99de121d13f40b6489ff018b314693a033b4bc83939293480c161759ddc",
+    "tests/unit/test_property_observer_adapter.py": "6dcc4e7380f66f685e760440a6f639f08b8188864deeb0cf68f27406f086a82d",
+    "tests/e2e/support/profile-performance.ts": "1713be7a07c205abcef6b5d6641ad458c6b2d72d41bc88a6cbfeda1840425c5c",
+    "tests/support/ordinary-window-teardown.ts": "9e665b9fe7562a283f282e500a8a887ff0b4f6f20a62c3c27c7aaf837764219f",
+    "tests/support/ligand_property_performance_qualification.py": "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6",
+    "tests/support/qualification_worker_window.py": "463c0ae49989973a162916951d357d293a715b940b50afd4e780eabf090035f6"
+  },
+  "verification": {
+    "meaningful_old_helper_native_failures": 2,
+    "earlier_harness_discovery_fixture_failures_excluded": true,
+    "enclosing_RED3_classifier_exit1_preserved": true,
+    "corrected_precondition_native_controls": 4,
+    "adapter_controls_pass": 32,
+    "strict_types_typed_lint_ruff_format_diff_pass": true,
+    "original_native_callers_pass": 10,
+    "total_focused_native_pass": 14,
+    "cases_per_runner": 7,
+    "errors": 0,
+    "exclusions": 0,
+    "flakes": 0,
+    "retries": 0,
+    "observers_complete": 10,
+    "property_exit_basis": "Original finish assertion requires actualchildexit0 before literalnativePASS; no separate receipt invented.",
+    "primary_exit_basis": "Actual observer-execution.json code0/signalnull perrunner.",
+    "trace_records": [
+      13860,
+      14158
+    ],
+    "request_to_actual_parent_wait_ms": [
+      671.867018,
+      689.172546
+    ],
+    "physical_store_continuity": true,
+    "physical_source1337_equals_actual_native": true,
+    "both_positive_owned_closure": true,
+    "forced_termination_actions": 0,
+    "scoped_architecture": "PASS",
+    "scoped_scientific_implementation": "PASS",
+    "scoped_performance": "PASS boundedcorrection/policy only",
+    "list_only_inventory": 770,
+    "original766_order_unchanged": true
+  },
+  "portable_timing": {
+    "literal_annotations": 290,
+    "target_misses": 70,
+    "all_enforced_false": true,
+    "policy": "UnchangedD148 portablecorrectness, no strict reference-host certification. Retain every actual/limit/comparison/result.",
+    "desktop_feedback_misses": "23/42,max1035.2ms vs100ms",
+    "desktop_cold_READY_misses": "6/20,max2087.9ms vs2000ms",
+    "desktop_bulk_READY_ms": [
+      6195.4,
+      7074.1
+    ],
+    "desktop_bulk_target_ms": 5000,
+    "mobile_cold_READY_misses": "19/20,max2243.5ms vs2000ms",
+    "mobile_matching_cache_misses": "20/20,max179.3ms vs100ms",
+    "mobile_bulk_READY_ms": [
+      3712.9,
+      4119.3
+    ]
+  },
+  "actual_records": [
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/actual-original-callers-terminal.json",
+      "bytes": 291,
+      "sha256": "373df97ecec8e4ff29ab267f3ad74f6639c0a065c9b657bcfe08ef0222c90095"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/native-review1/review.json",
+      "bytes": 11983,
+      "sha256": "4fcf41444b621f6fee781311b46dee1bb204ae21fd67eac1d472ff2f2cc92f44"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/native-review1/source-equivalence.json",
+      "bytes": 164548,
+      "sha256": "740002888c724f2d2fb921d845ad63ce0bfba522208a22b960cf29e9922cd332"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/native-review1/actual-performance-companions.json",
+      "bytes": 129111,
+      "sha256": "37e9ae7812e6152c216aa6737ff9408a35d75a7a8699db9092e678307d3b001a"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/native-portable-targets1.json",
+      "bytes": 148074,
+      "sha256": "2b928f820b3ce24b160c9c1230533453287d8f14fd7bad1d83bc7a5b9def7019"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/prepared-inventory-receipt.json",
+      "bytes": 370,
+      "sha256": "1ed7a42cf467749789872d802464b1bff848d4ae4e2e653922b7820169c18c9f"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/static2/execution.json",
+      "bytes": 332292,
+      "sha256": "c1afc60e7e7ad2f661d9af41101aebb4708e98ebae146bfbac6a4823c7457441"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/red-native3/root-red-acceptance.json",
+      "bytes": 2165,
+      "sha256": "622a3b82b0ed0796bf75338c56727f67647ce0ae9ecd831124b3ae5b38c21df0"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-red-custody1/receipt.json",
+      "bytes": 907,
+      "sha256": "98f0bce221c3aeef04746840491c3b740878758a4602abd3e7cc7ee7bc718402"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-candidate10-failure-retention1/receipt.json",
+      "bytes": 1779,
+      "sha256": "bb9a653fa637e8bd6d3db6efa69a2ddb91823d780fcdc8c1bebfdb8f7b375334"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-candidate10-failure-retention1/format-verification.json",
+      "bytes": 799,
+      "sha256": "66691fec524093a9bf3a436fca85dc1292c7e39214f29dbfeb29550c48497908"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/native-assessments1/architecture.json",
+      "bytes": 4941,
+      "sha256": "cd2bcbd3460e5a32f66b59c0740f44d3c467a24a35ee3b6269dd2a62ff251b54"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/native-assessments1/architecture-origin.json",
+      "bytes": 601,
+      "sha256": "58efbfe64b89b09b0fc9269b363d4cdb7faecf910652d907302fb6e7a9cdbd06"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/native-assessments1/scientific-implementation.json",
+      "bytes": 2708,
+      "sha256": "faa61cfd1d0acc01d17f28e26269938e40c94d3c4d9a5701413b5b7bddef2888"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/native-assessments1/scientific-implementation-origin.json",
+      "bytes": 601,
+      "sha256": "4e3569e41dfa59c290c7cbd5168ba7a87b9d52a61d526f33a4d4552bdd880cea"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/native-assessments1/performance.json",
+      "bytes": 5816,
+      "sha256": "652c41b9808fd10499616d424adde51a315dd95da0a658c8eca1a1343db1b512"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-edit-prerequisite-correction1/native-assessments1/performance-origin.json",
+      "bytes": 601,
+      "sha256": "2f087730fdbbe4f6f7ca787f860d2565f5b0e9e9330c772217c7c3be604f3386"
+    }
+  ],
+  "failed_candidate10_retained_as_failed": true,
+  "fresh_candidate_recipe": {
+    "local_path": "docs/assets/entry-filters/c4-candidate11-recipe.json",
+    "bytes": 55291,
+    "sha256": "e48c72395709d2afdc304ebcc9949758ec9d827801baed4f2810ec985580dcd1"
+  },
+  "exact_merged_recipe": {
+    "local_path": "docs/assets/entry-filters/c5-master3-recipe.json",
+    "bytes": 54611,
+    "sha256": "62f9c22fe2ac4607f954b27e0dcfcf44d7b85ed1d544dbf55897dc77a13f13dc"
+  },
+  "current_postgate_operator": {
+    "local_path": ".issue-11-evidence/issue162-postgate-preparation7/complete_gate.py",
+    "bytes": 18813,
+    "sha256": "b5114477836070c6f6f9bd049a3e6bd61dbe9c845f4010a2d386cf4ce34ab709"
+  },
+  "full_candidate43_complete": false,
+  "exact_merged43_complete": false,
+  "all_seven_final_candidate_approved": false,
+  "pushed": false,
+  "published": false,
+  "limitations": [
+    "Focused14doesnotestablishfull770/43/fourmandatoryphases/isolatedprofilecoldqualification/fullwindowcapacity/finalall7/readiness.",
+    "TheactualnativeHEADf2eplusworkingbodiesisnotrelabelledasalatercheckpointcommit.",
+    "No renewedfrozenNative10/privateanalysis/scientificmethodqualification. Closedanalysesremainclosed.",
+    "D224doesnotimplementproductionselectionlifetime;thatremains163afteractual162delivery.",
+    "Finalpublicationmustretainbothliteralreportsandalltenactualnativecompaniondirectories, followedbyactualC11andexactmergedM3sourceboundevidence.",
+    "All70portabletargetmissesremainexplicit;nostrict/universalperformanceorspeedupclaim."
+  ]
+}
