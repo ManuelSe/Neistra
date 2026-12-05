@@ -1,0 +1,84 @@
+{
+  "schema": "issue162-environment-interruption-checkpoint-v1",
+  "recorded_utc": "2026-12-05T06:52:26.730495+00:00",
+  "failed_candidate": "138142959659e16fec964781ce9e9dee5e46a9e7",
+  "failed_gate_label": "c4-candidate11",
+  "gate_complete": false,
+  "historical_SDK85817_terminal_return": null,
+  "recorded_browser_exit": 1,
+  "first15_pass": true,
+  "cold_phases_pass": 2,
+  "ordinary_counts": {
+    "desktop_pass": 377,
+    "desktop_skip": 9,
+    "mobile_pass": 50,
+    "mobile_observed_skip": 14,
+    "mobile_fail": 1,
+    "mobile_unrun": 319,
+    "later_gate_steps_unrun": 27
+  },
+  "failure_archive": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-candidate11-failure-retention1/candidate11-failed-gate.zip",
+    "bytes": 218970560,
+    "sha256": "3a83c9d5a922e84e44aa4f7569ef27803140b1356155579264aeb429d5d3d2f7",
+    "payload_members": 5473,
+    "total_members": 5474,
+    "uncompressed_payload_bytes": 659704809
+  },
+  "failure_source1337": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-candidate11-failure-retention1/candidate11-source1337.zip",
+    "bytes": 94507145,
+    "sha256": "39b011c06e9aea25da13989213598ffe694d2ce85439f97d30051461ca47cb82",
+    "payload_members": 1337,
+    "total_members": 1338,
+    "uncompressed_payload_bytes": 115084397
+  },
+  "failure_format": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-candidate11-failure-retention1/format-verification.json",
+    "bytes": 799,
+    "sha256": "7d0d23ac9781d2a9aec6abf39afe8d5cf73947cba39c0845460d05163851b07a"
+  },
+  "diagnosis": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-mobile-surface-diagnosis1/diagnosis.json",
+    "bytes": 1693,
+    "sha256": "7fe468cd582666195de06d141a17d6fc03322bd4ba75140dd7a11c7f2266e68e"
+  },
+  "diagnostic_assessments": {
+    "architecture": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-mobile-surface-diagnosis1/architecture-assessment.json",
+      "bytes": 3491,
+      "sha256": "a1bb5646fe224ed19c45793ab2ae07c0d343ecac2b0e93d7ac1396751995523d"
+    },
+    "performance": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-mobile-surface-diagnosis1/performance-assessment.json",
+      "bytes": 2390,
+      "sha256": "489cf5ce6a1dab60344419494a91c7501be158a8ce39a59a9a0e57b03c55bb0a"
+    }
+  },
+  "facts": "System journal records hibernate return2026-12-04T13:55:21UTC, wake-time screenlocker PID matching refused inspection; browser trace reload follows11.568s later. Failed run not promoted; historical positive mobile closure absent.",
+  "fresh_candidate_recipe": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c4-candidate12-recipe.json",
+    "bytes": 55291,
+    "sha256": "41126621da105ff6c6cd00c35d1a74a20e8f02f2ff972e47d80b01c48699c517"
+  },
+  "reverse_label_reproduces_previous_recipe": true,
+  "source1337_equal_failed_gate": true,
+  "source_changes": false,
+  "all_original_acceptance_and_supervision_unchanged": true,
+  "fresh_complete_candidate_and_exact_merged_gates_required": true,
+  "all_seven_final_R_review_required": true,
+  "no_PR_tag_release_or_162_delivery_claim": true,
+  "guard8": {
+    "directory": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-postgate-preparation8",
+    "complete_gate_py_sha256": "d9416c2260d07a1720882dad6a4fc835ecb8db29ec2e59d043f28b38b13c9383",
+    "test_complete_gate_py_sha256": "c6e68ee81934dfc0d75cb96e1f3df3423f68014ce8f485de6394b52dc0cfcf7f",
+    "synthetic_controls_pass": 52,
+    "ruff_exit": 0,
+    "mypy_exit": 0,
+    "actual_control_SDK": 81034,
+    "actual_control_terminal_exit": 0,
+    "architecture_verdict": "PASS for label adaptation only",
+    "architecture_report_sha256": "3796b86402194ce72d0941117a64194ac2f81e68ec33862966fb3a2b8837544d",
+    "postgate_execution_requires_actual_complete43_and_terminal0": true
+  }
+}

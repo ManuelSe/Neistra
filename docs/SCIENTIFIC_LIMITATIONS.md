@@ -919,7 +919,160 @@ candidate/depiction success alone cannot restore invalidated numerical results.
 The kernel admits at most 1,024 designated atoms before H normalization and 4,096
 considered bonds. API source admission, per-operation byte budgets, cache and worker
 controls are separate bounds, not larger chemical-model domains or universal latency/
-whole-process memory guarantees. Final performance and actual preceding-reader
-qualification remain pending; focused correctness evidence does not establish them.
+whole-process memory guarantees. Both complete candidate and actual merged-commit
+portable qualifications and actual v0.36.0 reader/writer checks pass. The actual
+M2 observations miss latency targets in 38/40 cold, 20/40 cache, 47/84 feedback
+and 4/4 bulk measurements. Cold median/p95/max is 2,832.35/3,619.9/3,654.1 ms;
+matching-cache median/p95/max is 100.65/121.8/123.6 ms, with zero new warm jobs.
+Cancellation feedback peaks at 11.5 ms; it measures consumer feedback and late-reply
+retirement rather than worker termination latency. Hidden mobile retirement latency
+is unavailable for 20 cold and 20 warm observations. The 10,115 discrete case samples
+do not establish simultaneous process totals or complete browser/GPU/short-lived
+accounting; wrapper CPU/RSS/load remains unavailable. All 92 renewals, 27,243,680
+UTF-8 response bytes and 132 consumer updates are retained. No strict-host
+certification, causal speedup or regression claim follows. Historical measurements
+remain separately identified in the [release evidence](https://github.com/ManuelSe/Neistra/releases/tag/v0.37.0).
 See [Live ligand properties](LIGAND_PROPERTIES.md) for all 14 definitions, units,
 recovery behavior and current operational limits.
+
+## Sourced physicochemical profiles
+
+Seven versioned adaptations share exact strict/inclusive constraints, descriptor
+methods and declared representation limits. Values, units, individual outcomes,
+source publications and adaptations remain inspectable; missing or failed inputs
+never become zero or a pass. The two unsupported named methods remain explicitly
+unavailable because their required inputs cannot be supplied defensibly. Profiles
+do not predict experimental success, exposure, permeability or binding affinity.
+
+The focused measurement fixtures establish bounded neutral C/N/O input, current
+source/provenance and numerical consistency. Equal numbers from no-original and
+original-assisted qualification can have different input hashes; both identities
+are preserved and checked separately. Actual edited graphs must qualify without
+original recovery masking the edit. Exact Undo/Redo and immutable uploaded originals
+verify in this scope. These fixtures do not establish broad chemical applicability.
+The complete v0.38.0 release qualification retains those scientific limits. The
+v0.39.0 sidebar and radar presentation is described below; entry filtering remains
+#162 under the parent plan. See the
+[profile contract](plans/issue-160-physicochemical-profiles.md).
+
+The actual v0.38.0 merged run preserves 44 offline reports, 176 finite vectors and
+1,232 trial-versus-actual comparisons. Six published Edit/Undo/Redo contexts add
+84 independent context comparisons and 28 observed API-value comparisons. All
+2,159 inputs to the earlier scientific/workload assessments rehash unchanged
+after the complete gate. These are toolkit and provenance checks, not independent
+experimental validation or an expanded chemistry domain.
+
+Portable timing targets remain unmet in 47 profile, 115 inherited-property and
+one minimization observation: 163 workflow misses. Four deliberate policy
+examples are separate. Cold/warm profile medians are 938.7/116.25 ms desktop and
+935.8/118.5 ms mobile, with five cold and twenty warm observations per project.
+All forty warm switches add zero jobs, allocations or demands. Hard work-order,
+source-currentness, retention and resource assertions pass; latency misses are
+retained under D-148. Hidden retirement and complete browser/GPU accounting remain
+unavailable. Separate parent/child RSS peaks are not simultaneous totals. There
+is no strict-host, speedup, physical-device or universal-capacity qualification.
+Earlier candidate measurements remain separately identified in the
+[release evidence](https://github.com/ManuelSe/Neistra/releases/tag/v0.38.0).
+
+## Ligand information sidebar
+
+Version 0.39.0 presents the existing designation, depiction, property and profile
+methods in one deliberate entry/instance context. It adds no chemical method or
+expanded chemistry domain. Formula, charge, drawing and values retain their own
+qualified current-source bindings and failure states. A successful depiction or
+cache hit cannot restore numerical authority after a physical source failure;
+current matching property reads must qualify it independently.
+
+Radar domains are display scales. Missing values remain gaps, clipped values keep
+their exact table values, and plot area is not a quality score or prediction.
+Interactions remain an unavailable exact-input integration boundary; no diagram
+detection or layout is delivered. Existing general Inspector tools remain available.
+
+The exact merged qualification records 142 missed diagnostic property/profile
+targets across 410 actual comparisons. Candidate 143/410 and earlier focused
+observations remain distinct. Four deliberate policy examples are excluded from
+these workload counts. Bulk active readiness is 7,578.8/8,367.4 ms for desktop
+repeated/distinct inputs and 5,044.4/6,441.0 ms for compact repeated/distinct inputs;
+all exceed the five-second diagnostic target. These portable observations do not
+establish a regression cause, speedup or strict-host timing qualification.
+
+Primary-only RSS, browser/GPU peaks and simultaneous total memory are unavailable.
+Separate sampled parent/child values cannot be added into a simultaneous peak.
+Cancellation observations do not qualify hidden retirement or sole-worker
+termination latency. Recorded keyboard, zoom, narrow-layout, focus and equivalent
+table checks do not constitute physical-device or screen-reader certification.
+The [v0.39.0 release](https://github.com/ManuelSe/Neistra/releases/tag/v0.39.0)
+retains these limits and each campaign's distinct evidence identity.
+
+## Entry-filter qualification
+
+Entry filters consume the same qualified current committed sources, descriptor
+methods and profile definitions. They do not prepare chemistry, change molecular
+state or turn unavailable values into zero. Preset source eligibility is separate
+from per-value qualification. Changed-preview values do not filter committed data.
+
+The component qualification accepts44 exact case identities across nine actual
+run groups. Seven selected closed passing cases are prefixes of failed whole
+attempts; those whole failures and unrun cases remain retained. Historical source
+capsules, actual terminal/prospective identities, current-source equivalence and
+separate scientific/resource/provenance assessments establish bounded reuse.
+This is not44 newly executed cases at the final release version. The additional
+24-case workflow/theme/runner/boundary/zoom campaign has its own source identity.
+
+The D-216 correction changes active/bulk opportunity accounting. Earlier fairness
+order, timing and retained-resource observations keep their original worker
+identity; they do not qualify the corrected scheduler. The correction passes210
+backend controls and20 shared-backend browser cases. Fresh native10/private4
+qualification now supplies four current-worker cases, with independent semantic,
+performance and complete-custody acceptance. The current composition retains40
+historical nonfairness identities only for unchanged contracts and replaces four
+fairness slots by exact file/title/runner identity. It does not reuse old worker
+ordering or timing as current qualification. Complete release gates and final
+same-candidate reconfirmation remain separate.
+
+The32-entry/16384-atom/250ms default is supported within recorded portable
+workloads. Earlier8192-atom cohorts have at most44 atoms per source, so even a
+conservative32-source wave fits below8192; the atom cap cannot change their chosen
+prefix. Separate real8193/16384-source cases exercise large-source admission and
+truthful unavailable values above the1024-atom calculation limit. This does not
+qualify arbitrary large-source mixtures, simultaneous64MiB captures or peak memory.
+
+Traced fairness uses the explicitly controlled first productive bulk turn and the
+original observation deadline. Source-bound worker replay proves active priority,
+ordinary-job progress and later bulk progress within that experiment. Ungated
+untraced cases measure ordinary automatic update timing and claim no productive
+order. Both runners retain1001 current source/report joins per case; the ordinary
+job retains its exact pre-edit input. Final32 execution records per case do not
+represent complete historical private capture.
+
+A single rejected old-source HTTP409 READ in each fixed edit case has an unavailable
+response body. Its literal observer record is retained as nonnumeric only after
+exact old/current source, successful edit, observer ordering and complete current
+READ/ACK/READY recovery checks. It contributes zero reports or physical-failure/
+recovery authority. The server error code and cancellation cause remain unknown.
+All successful transport, scientific, sealed/source, ownership, resource and
+original-deadline joins still apply. Original/audited stores are never SQL inputs;
+actual private analysis used newly authorized disjoint copies that are now closed.
+
+Current native10 ungated desktop/emulated-mobile feedback is107.9/74.7ms. Desktop
+misses the preserved100ms portable target by7.9ms; automatic network READY is
+3034.1/2855.0ms against5000ms. Mobile old values were not visible at the trigger,
+so visible retirement is unmeasured. Earlier98.4/71.4ms feedback and3891.9/2960.9ms
+READY retain their historical worker identity. Earlier acquisition probes retain substantial cold,
+warm and bulk target misses; those timings are diagnostic harness observations,
+not current App-throughput predictions. Post-render1000-entry name-event feedback
+is59.0/40.4ms, but16 of19 operations exceed100ms, with maxima2692.3/2109.9ms and
+41175/41165 DOM nodes. No statistical speedup, optimal-policy, universal100ms,
+strict-host, physical-device, screen-reader or complete browser/GPU/whole-process
+memory qualification follows. Complete candidate/merged release gates and final
+all-seven review remain separate from these accepted component results.
+
+
+The subsequent D-217 correction changes two frontend presentation bodies for
+native group-drag feedback and stable named-group destinations. The qualified
+native10/private4 experiments contain no groups or drag, with unchanged scientific,
+scheduler and private-consumer bodies. Their accepted component results keep
+original catalogues and timing identities under explicit architecture impact
+assessment. No new performance measurement or scientific-domain expansion follows
+from this presentation correction. Fresh workflow, visual and full release gates
+remain independent requirements.

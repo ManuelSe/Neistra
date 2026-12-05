@@ -1,67 +1,223 @@
 # Neistra Release Notes
 
-## 0.37.0 — Automatic current-input ligand properties (in preparation)
+## 0.40.0 — Entry filters (unreleased)
 
-Child #159 adds fourteen versioned ligand descriptors with automatic current-input
-refresh, compact readouts and installation-level category options. Relevant molecular
-changes immediately retire incompatible values. A verified matching cache can return
-promptly; otherwise values remain pending or unavailable with an explicit reason.
-Committed structures and changed previews retain distinct identities. Late results,
-Undo/Redo, source failures and project/entry changes cannot publish incompatible values.
+Adds one synchronized comma-OR name search and reversible current-property AND
+filters beside the entry list. Independent ranges, explicit preset Apply/Reset,
+current-input counts, committed-preview basis and Stop/Retry preserve canonical
+selection, groups, inspection and original molecular files. See the
+[filter guide](LIGAND_PROPERTIES.md#entry-filters).
 
-Calculations use strict, versioned scientific input and documented hydrogen handling.
-Known counts can remain available when other descriptors cannot be calculated. Missing
-chemistry never becomes a neutral charge, single bond or numerical zero. Original
-uploads and canonical molecules are preserved; no hidden protonation, desalting or
-other preparation is performed. Method details and limitations remain available in
-the advanced surface. Bounded coalesced work and active-ligand priority reuse the
-existing controlled job infrastructure without making private derived work portable
-project history.
+The release candidate uses32 entries/16384 atoms/250ms polling. Current evidence
+composes40 historical nonfairness identities with four fresh current-worker
+fairness cases, matched by exact file/title/runner. Seven selected passing prefixes
+retain their failed whole-attempt history. This is not a new combined44-case run.
+Historical24 workflow/theme/runner/boundary/zoom cases and current20 shared-backend
+workflow passes remain separate. All seven specialist domain assessments pass on
+the earlier application checkpoint. The qualification lifecycle corrections,
+completed gates and final same-candidate reconfirmation remain required before
+push readiness.
 
-All five authoritative versions are prepared at 0.37.0; dependency pins are unchanged.
-Migration 0017 adds installation preferences and private derived execution/cache
-ownership. Project/archive schema 3, viewer 2 and API v1 remain. Deploy matching client
-and server versions and retain a complete pre-upgrade store backup. Downgrade guards
-nondefault preferences. Actual tagged-v0.36 readers/writers preserve canonical inputs,
-ordinary jobs and unapplied editing proposals through the qualified archive paths;
-derived values are recalculated after remapping and installation preferences do not
-travel as project settings. Unsupported migration paths refuse safely.
+All five version sources are prepared as0.40.0. Dependencies, descriptor methods,
+database head0017, project/archive schema3 and viewer schema2 are unchanged.
+The actual v0.39.0 producer/reader compatibility gate remains required. Criteria
+are transient view state. No publication, merged runtime or release asset is
+claimed by this preparation.
 
-The complete 43-command candidate5 gate passes at `e47de3dd`: 3,589 Python tests/zero
-skips, 1,584 frontend tests across 136 files, 14 supervisor tests and 565 browser passes.
-All 640 browser cases are accounted for, with exactly 75 unchanged released exclusions
-and zero failures/flakes/retries/new exclusions. Frozen installs, migrations, static
-checks, build, production/version/legacy audits and actual preceding-reader suites
-pass. All 1,130 current / 1,013 preceding source bodies remain exact. Both official gate
-parts, exact source capsules and the complete retained-state supplement pass independent
-body/hash/CRC/recursive/union verification. Final seven-specialist acceptance, normal
-merge, fresh exact-merged-master qualification and public release verification remain
-required; no 0.37.0 publication is claimed.
+The scheduler correction preserves source verification while allowing another
+project's pending work after bounded covered-active verification opportunities.
+It passes210 backend controls and20 shared-backend browser cases. Fresh native10
+and private4 each pass all four current-worker cases. Independent semantic review
+covers4004 current source reports and56056 finite values. Original/audited inputs
+remain unchanged and were never SQL inputs; only authorized additional copies
+were connected, then permanently closed. Historical worker-bound ordering and
+timing retain their original identities; complete release gates remain required.
 
-The inspector now avoids quadratic query tracking and repeated entry scans while
-preserving every observed query: at 1,000 entries the work regression changes tracking
-calls 5,005,000→0 and entry-ID reads 1,002,000→2,000. Portable native11 qualification
-passes all eight original workflows at its original source identity. Its measured
-cold edit median/p95/max is 2,102.85/2,279.1/2,595.3 ms; 32/40 exceed 2 seconds. Desktop
-bulk updates 6,928.2/6,921.8 ms exceed 5 seconds; mobile 3,144.9/3,967.4 ms does not.
-Feedback exceeds 100 ms in 21/84 observations. Cache projection is at most 74.5 ms with
-zero new jobs and cancellation feedback at most 22 ms. All 95 renewals and 28,801,010
-response-body bytes are included. Changed measurement methods and host conditions
-preclude a causal speedup claim or strict reference-host certification.
+Portable timing misses remain explicit. Current ungated feedback107.9/74.7ms on
+desktop/emulated mobile includes a desktop miss of the100ms target. Automatic
+network READY3034.1/2855.0ms meets5000ms. Earlier98.4/71.4ms feedback and
+3891.9/2960.9ms READY remain historical; no strict-host or universal latency follows.
+The full1000-row DOM
+remains mounted, with several slower operations. Resource evidence qualifies its
+actual final/retained states, not peak or simultaneous totals. See the
+[limits](SCIENTIFIC_LIMITATIONS.md#entry-filter-qualification).
 
-Earlier interrupted/failed runs remain unqualified in eight separate lossless
-forensic assets, with publication and full anonymous download verification pending.
-The child plan records tooling/fixture corrections and their focused checks; all
-original product assertions, deadlines and exclusion identities are retained. Early
-exploratory SHM revision gaps and unproven historical pre-SQL ordering remain explicit.
-An optional expanded strict E2E check retains four pre-existing diagnostics and is
-not passing; the established application typecheck passes.
+Final general Inspector retirement/integrated parent acceptance remains #163.
+Interaction diagram #153, relocation #164/#165 and the other parent exclusions
+remain outside this delivery. Parent #11 stays open.
 
-Profiles, sidebar, property filters and inspector retirement remain #160–#163.
-Diagram #153, relocations #164/#165 and the other parent #11 exclusions remain separate.
-See [property documentation](LIGAND_PROPERTIES.md),
-[qualification checkpoint](assets/ligand-properties/c3-candidate5-qualified-checkpoint.json)
-and [scientific limitations](SCIENTIFIC_LIMITATIONS.md).
+Native group feedback stays outside layout measurements, with a stable Ungrouped
+destination and real scrolling/hit-tested native drops. Its45 passes with three
+original exclusions and two actual theme/zoom samples remain separate from
+the later menu/dialog recovery correction's27 passes and one original mobile
+drag exclusion. All original batch, molecular, history, cancellation and request
+assertions remain. The full release gate and final review are pending.
+
+Qualification uses two isolated genuine-cold campaigns and fixed desktop/mobile
+ordinary worker windows on one initially fresh store. The literal reports remain
+separate, with an ordered reconciliation index; no uninterrupted cross-runner
+worker claim follows. The per-trace caps and existing stop deadline stay unchanged.
+Focused productive-worker teardown passes the unchanged dark workflow on both
+runners, with normal housekeeping EOF/reaping and actual parent waits inside the
+existing deadline. Full qualification remains required under the
+[lifecycle contract](plans/issue-162-live-property-entry-filters.md#d-221--normal-housekeeping-shutdown-at-the-accepted-idle-boundary).
+All failed gates and lifecycle attempts retain their complete evidence.
+
+## 0.39.0 — Ligand information sidebar
+
+Published as [v0.39.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.39.0)
+from qualified merge `e3fd5858763dfa37520b8d812e6df30d9c031a3d` through
+[PR #183](https://github.com/ManuelSe/Neistra/pull/183). Annotated tag object
+`684ff95c228ce429b051afdcd67545b7acc23b95` identifies that exact runtime.
+
+The sidebar combines deliberate entry and exact-instance inspection, cached 2D
+depiction, current property groups, sourced profiles and an accessible radar/value
+table. Edits, previews, Undo/Redo and source failures retire incompatible results.
+Missing, clipped and unavailable scientific outputs retain explicit states.
+Collapse, resizing, narrow access and connected reading/focus recovery preserve
+existing tools. See the [user guide](LIGAND_PROPERTIES.md).
+
+All five authoritative versions are 0.39.0. Dependencies, scientific methods,
+database head `0017`, archive/project version 3 and viewer version 2 are unchanged.
+Actual v0.38.0 source-bound producer/readers pass both directions and archive
+suffixes. Original files and database history remain compatible; archives retain
+canonical snapshot semantics and their documented omission of command history.
+
+Both clean candidate `f83347b3` and the exact merged commit complete all 43
+qualification commands with normal outer exit 0, followed by successful strict
+summary and strong retention. Each passes 4,266 Python tests with zero skips,
+2,090 frontend tests, 14 supervisor tests and 641 browser cases with the same
+75 approved exclusions and zero failures/flakes/retries. All 1,222 selected source
+bodies and six DATA bodies remain exact. All seven specialist agents pass reviewed
+feature `ebdc43ad`, whose complete tree equals the merge; these are agent reviews,
+not human approvals. Independent actual merged evidence audits also pass.
+
+All 164 required initial assets pass complete anonymous HTTP 200/EOF/size/SHA
+verification and applicable recursive integrity checks. Independent full-body and
+archive readback passes. The separate finite publication companion and its literal
+checksum also pass publication and anonymous readback, producing 166 verified
+assets totaling 5,011,732,210 bytes. Original asset identities remain unchanged.
+See the [publication record](assets/ligand-information/c5-master1-publication.json)
+and [publication companion](https://github.com/ManuelSe/Neistra/releases/download/v0.39.0/neistra-v0.39.0-publication-evidence.zip).
+Earlier failed campaigns remain failed. Terminal documentation review/merge, child
+closeout and safe owned cleanup remain pending in this checkpoint; their final
+receipts stay external to the immutable runtime and evidence packages.
+
+Portable timing remains diagnostic: the merged run misses 142 of 410 actual
+property/profile targets, compared with candidate 143/410. Four synthetic policy
+examples are separate. All four merged bulk active-readiness samples exceed five
+seconds. Primary-only RSS, browser/GPU peaks and simultaneous total memory are
+unavailable. No strict-host timing, speedup, physical-device or screen-reader
+qualification is claimed. See the [limitations](SCIENTIFIC_LIMITATIONS.md#ligand-information-sidebar).
+
+Entry-property filtering remains #162; final Inspector retirement remains #163.
+Interaction-diagram generation remains #153. #164/#165 and other parent exclusions
+are unchanged. Parent #11 remains open for the complete required program.
+
+## 0.38.0 — Sourced physicochemical profiles
+
+Published as [v0.38.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.38.0),
+with immutable annotated tag `7e535c06e19d833d3e4accd63d3963a10dc4a348`.
+
+Adds seven sourced, versioned physicochemical profile adaptations to the current
+ligand property pane: Ro5, core Ro3, Veber, Ro5 + Veber, Doak outer-envelope,
+Gleeson 4/400 and Teague lead-library ranges. Compact controls expose current
+status; secondary details retain actual values, exact operators, limits, citations
+and adaptations. Selected profile requirements preserve saved display categories.
+
+CNS MPO remains unavailable without logD at pH 7.4 and most-basic pKa. The
+scaffold/SOM method remains unavailable without a reproducible sourced threshold
+preset. Teague's charge domain and endpoint conventions are explicit adaptations.
+These descriptive toolkit rules do not predict experimental success, permeability,
+CNS exposure, clinical outcomes or binding affinity. Missing, stale, unsupported
+and changed-preview inputs never become zero or a pass. Profile selection remains
+transient; original uploads and canonical molecular state remain preserved.
+
+The original feature merged through PR #180, but that actual-merged campaign failed
+before chooser opening and remains unqualified. Corrective PR #181 preserves
+deliberate and nested-dialog focus and retires deferred opening callbacks. It
+merged normally as `c6f3e283ef3f6bed4a00c6dfe3fef36bf5bc3f82`, whose complete tree
+matches reviewed head `db6532b20a1b8ac61e7242d349c91c9a99303988`. All seven specialist
+agent assessments passed that exact candidate. They supplement tests and self-review;
+they are not human approval. No protection or required approval was bypassed.
+
+Corrected candidate5 passes all 43 commands: 4,157 Python tests with zero skips,
+1,879 frontend, 14 supervisor and 585 browser cases plus exactly 75 unchanged
+released exclusions across 660 cases. All 1,183 current / 1,133 preceding source
+bodies, DATA3, lossless logs, 44 offline reports, actual readers, original uploads
+and history checks verify. Fresh actual-merged qualification:
+all 43 commands passed at the exact merged commit, including 4,157 Python tests
+with zero skips, 1,879 frontend, 14 supervisor and 585 browser cases. The exact
+75 released exclusion identities remain unchanged. Positive cleanup and all 136
+closed raw-file pairs verify (105,244,128 bytes on each side). All 43 lossless
+logs, 1,183 current / 1,133 preceding source bodies and DATA3 verify. Independent
+archive readback and all 2,159 early scientific/workload input bodies also pass.
+The original 88,251,017-byte browser report is retained before its verified
+lossless gzip transformation. Keep the two campaigns distinct.
+
+All five authoritative versions are 0.38.0. No dependency or migration is added;
+schema head 0017, project/archive 3, viewer 2 and API v1 remain. Actual preceding
+v0.37.0 producer/readers and both archive suffixes are included in qualification.
+
+Portable timing limitations remain. Candidate5 records 30 profile, 119 inherited
+property and one minimization target miss: 150 workflow observations. Four
+deliberate policy examples are separate. Actual merged observations:
+47 profile + 115 property + one minimization = 163 workflow target misses; four
+deliberate policy examples are separate (167 total). The minimization discard
+observation is 511.9 ms against a strict-less-than 500 ms target. Merged cold/warm
+profile medians are 938.7/116.25 ms desktop and 935.8/118.5 ms mobile. Hard source,
+work-order, cleanup and resource assertions pass. Hidden retirement and complete browser/GPU memory
+remain unavailable. No strict-host, speedup, physical-device, universal-capacity or
+simultaneous-memory claim is supported.
+
+The main qualification ZIP retains both passing current campaigns, source/library
+proofs, logs, complete case/store companions and the historical candidate4 evidence.
+Both immutable failure indexes and their small records remain in the main bundle;
+all 17 indexed forensic ZIPs and their 17 checksum sidecars are separate assets,
+each ZIP strictly below 80 MiB. Failed/interrupted campaigns remain diagnostics.
+Local assembly and readback pass for all 250 main payloads and 12 explicit
+supplements. Main ZIP: 970,512,774 bytes; SHA256
+`f1014e6ef146a1eedadfdf4a3927e875fed43c7f4b436eea2602baf1b2a01284`.
+All 37 planned initial asset bodies and 18 literal checksum sidecars are freshly
+verified locally. All 37 assets pass anonymous HTTP 200, full-body EOF/size/SHA256 and applicable recursive CRC, internal-manifest and exact-union checks. Both forensic indexes and all 18 literal checksum bodies reconcile.
+Four exactly pinned preprogram desktop instances had unreadable process
+environments and were explicitly exempted from that inspection only; unknown
+unreadable instances refuse capture. Their unseen environments were not inspected.
+
+Sidebar/radar, synchronized entry filters and final Inspector integration remain
+required #161–#163 work. Diagram #153, relocations #164/#165 and broader acquisition,
+chemistry assignment, preparation, docking, image export and the other parent
+exclusions remain separate. Parent #11 stays open through the complete program.
+
+See [publication evidence](assets/ligand-profiles/c4-master2-publication.json),
+[property and profile controls](LIGAND_PROPERTIES.md#sourced-profiles) and
+[scientific limitations](SCIENTIFIC_LIMITATIONS.md#sourced-physicochemical-profiles).
+
+## 0.37.0 — Automatic current-input ligand properties
+
+Published as [v0.37.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.37.0),
+with immutable annotated tag `5763142ce085111d8d8cdf0eefb248908b5eb4b2`.
+
+Neistra 0.37.0 adds fourteen versioned properties for the exact designated ligand, with automatic updates after relevant edits and compact installation-wide category options. Incompatible values retire immediately; matching verified cache results can return automatically. Changed molecular previews show explicit Preview unavailability. Cancel, Apply, Undo/Redo and late responses follow their exact current inputs. Original uploads and canonical molecules are preserved, with no hidden preparation or guessed chemistry.
+
+Implemented through [PR #178](https://github.com/ManuelSe/Neistra/pull/178) at `9f77410389c4e8738fdf94d3e69e7c8550fbc70c`. All seven specialist agent reviews passed the reviewed feature tree, which exactly matches the merge. These are agent assessments, not human approval.
+
+Both complete 43-command qualifications passed. The fresh merged run passed 3,598 Python tests with zero skips, 1,599 frontend tests, 14 supervisor checks and 565 browser cases, with exactly 75 unchanged released exclusions across 640 inventoried cases. There were no failures, flakes, retries or new exclusions. Migration, production/version/legacy and actual v0.36.0 reader/writer checks passed. Independent readback verified all 2,146 Git/disk/capsule source bodies, 6,965 original files, 59 raw-file original/copy pairs and all eight original observer trees and exact trace windows.
+
+Portable work, retention, source-currentness and cancellation bounds passed. Measured cold median/p95/max was 2,832.35/3,619.9/3,654.1 ms, with 38/40 above the 2-second target. Cache median/p95/max was 100.65/121.8/123.6 ms, with 20/40 above 100 ms and zero new warm jobs. Feedback exceeded 100 ms in 47/84 observations; all four bulk active updates exceeded 5 seconds. Cancellation feedback peaked at 11.5 ms. All 92 renewals, 27,243,680 UTF-8 response bytes and 132 consumer updates are retained. Ordinary productive turns were 1/1/1/2, within the accepted bound. Mobile old-value retirement latency, wrapper CPU/RSS/load and complete browser/GPU/short-lived-process accounting remain unavailable. Discrete resource samples are not simultaneous totals. No strict-host certification, causal speedup or regression claim is supported.
+
+Migration 0017 adds installation preferences and private regenerable property state. Project/archive schema3, viewer2 and APIv1 remain unchanged. Use matching client/server versions and retain a complete managed-data backup before upgrading. Archives preserve canonical inputs/designation and requalify derived values after remapping; installation preferences stay local. Downgrade refuses nondefault preferences or unreaped private work; restore default category options and stop/reap owned work before the supported migration path. Unsupported paths refuse rather than discard primary data.
+
+The main qualification ZIP is 719,241,445 bytes with SHA256 `b2411b6eb0108b507c8959599a38d050239a21788260470cb87263778e19d8bb`. Its package/checksum sidecars and twelve separate historical forensic ZIP/checksum pairs are included. The main package contains separately verifiable source and retained-state companions, execution evidence and the independently reviewed performance analysis. Historical failed/diagnostic packets retain that status and are not qualification passes. Local full verification and the exact 328-member main union passed.
+
+All 27 required assets pass anonymous HTTP 200, full-body size/SHA-256 and applicable recursive CRC/internal-manifest checks. Main checksum/package semantics and the final twelve-pair reconciliation pass.
+
+Profiles, the new sidebar, property filters and final inspector integration remain required #160–#163 work under #11. Diagram #153, relocations #164/#165, broader acquisition/chemistry assignment/preparation/docking and other parent exclusions remain separate. The general inspector remains available.
+
+Refs #159. Refs #11.
+
+See [property documentation](LIGAND_PROPERTIES.md) and
+[scientific limitations](SCIENTIFIC_LIMITATIONS.md#live-ligand-properties).
 
 ## 0.36.0 — Exact durable ligand designation
 

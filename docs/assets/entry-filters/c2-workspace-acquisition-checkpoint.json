@@ -1,0 +1,44 @@
+{
+  "recorded_utc": "2026-11-25T16:21:03.947704+00:00",
+  "issue": 162,
+  "comparison_base": "69f1c312a32990f01ba242d76c62915d68a171f1",
+  "scope": "Canonical workspace/cache bridge and guarded acquisition scheduling seams, unwired preparatory checkpoint",
+  "source_hashes": {
+    "apps/web/src/entryFilters/useProjectPropertyMatrix.ts": "116d5c45d35a33929138a0aa4e08d7568ccd6441a27df8ed11cf3b38bae9ff25",
+    "apps/web/src/test/entry-filter-matrix-bridge.test.tsx": "60e1b50fadb49e044ec9c9a2826b4ccee111472b2a5754713c0e74a4165caaf7",
+    "apps/web/src/entryFilters/matrix.ts": "5c1a4de24900fdc7e199dea20b1c326e1e44f6bb6e4e1a0b232d350c8be4771c",
+    "apps/web/src/test/entry-filter-matrix.test.ts": "3faf8b446fe945fcac5262e3f1e23dc2c05797efae04b90b06818c894cc2252e"
+  },
+  "evidence": {
+    "path": "docs/assets/entry-filters/c2-workspace-acquisition-evidence.zip",
+    "bytes": 46866,
+    "sha256": "3c56fd657e839df2f3332fe99a99cddd069c3114faa5457e63b26afe924805a7",
+    "members": 36,
+    "readback": "Exact union, SHA/size manifest and ZIP CRC PASS"
+  },
+  "validation": {
+    "focused": 211,
+    "frontend": 2235,
+    "frontend_files": 149,
+    "types": 0,
+    "lint": 0,
+    "build": 0,
+    "source_unchanged": true,
+    "initial_failure": "1failed/207passed plus6lint errors",
+    "review_negative_controls": "4failed/77passed before correction"
+  },
+  "scoped_specialists": {
+    "software_architecture": "PASS",
+    "scientific_theory": "PASS"
+  },
+  "final_all7_gate_complete": false,
+  "versions": "0.38.0 unchanged; no actual released161/public039 claim",
+  "schema": "0017 unchanged",
+  "runtime_python_dependencies_changed": false,
+  "remaining": [
+    "Actual acquisition controller and finite recovery integration",
+    "Measured admission/polling policy and accessible filter UI",
+    "Actual released161/public039 integration",
+    "Full qualification/all-seven final candidate review/protected PR/merge/release/closeout"
+  ]
+}

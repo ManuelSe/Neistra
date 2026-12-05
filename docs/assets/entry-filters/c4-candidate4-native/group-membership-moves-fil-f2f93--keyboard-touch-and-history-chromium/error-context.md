@@ -1,0 +1,580 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - button "Projects" [ref=e5] [cursor=pointer]:
+      - generic [ref=e7] [cursor=pointer]: Neistra
+    - button "Membership chromium 1795907721450 Unsaved changes" [ref=e8] [cursor=pointer]:
+      - generic [ref=e9] [cursor=pointer]: Membership chromium 1795907721450
+    - generic [ref=e11]:
+      - button "Import structures" [ref=e12] [cursor=pointer]:
+        - img [ref=e13] [cursor=pointer]
+      - button "Export" [ref=e16] [cursor=pointer]:
+        - img [ref=e17] [cursor=pointer]
+      - button "Jobs" [ref=e23] [cursor=pointer]:
+        - img [ref=e24] [cursor=pointer]
+      - 'button "Undo: Move 2 structures to Source" [ref=e29] [cursor=pointer]':
+        - img [ref=e30] [cursor=pointer]
+      - button "Redo" [disabled] [ref=e33]:
+        - img [ref=e34]
+      - button "Save checkpoint" [ref=e37] [cursor=pointer]:
+        - img [ref=e38] [cursor=pointer]
+      - button "Use dark theme" [ref=e43] [cursor=pointer]:
+        - img [ref=e44] [cursor=pointer]
+  - generic [ref=e47]:
+    - region "Project browser" [ref=e49]:
+      - generic [ref=e50]:
+        - generic [ref=e51]:
+          - generic [ref=e52]: Project
+          - heading "Structures" [level=2] [ref=e53]
+        - button "New molecule" [ref=e54]
+        - button "Collapse project browser" [ref=e55] [cursor=pointer]:
+          - img [ref=e56] [cursor=pointer]
+      - generic [ref=e59]:
+        - generic [ref=e61]:
+          - group "Entry list filters" [ref=e63]:
+            - generic [ref=e64]: Entry list filters
+            - region "Entry filters" [ref=e65]:
+              - generic [ref=e66]:
+                - generic [ref=e67]:
+                  - img
+                  - generic [ref=e68]: Search entry names
+                  - searchbox "Search entry names" [ref=e69]
+                - button "Filters 0" [ref=e70] [cursor=pointer]:
+                  - img [ref=e71] [cursor=pointer]
+                  - generic [ref=e72] [cursor=pointer]: Filters 0
+                  - img [ref=e73] [cursor=pointer]
+              - paragraph [ref=e75]: Current names; commas match any term.
+              - generic [ref=e76]:
+                - generic [ref=e77]:
+                  - text: Type
+                  - combobox "Type" [ref=e78]:
+                    - option "All" [selected]
+                    - option "Protein"
+                    - option "Ligand"
+                    - option "Complex"
+                    - option "Solvent"
+                    - option "Unknown"
+                - generic [ref=e79]:
+                  - text: Sort
+                  - combobox "Sort" [ref=e80]:
+                    - option "Name" [selected]
+                    - option "Type"
+                    - option "Atom count"
+                    - option "Modified"
+              - 'generic "Filter results: 2 entries" [ref=e81]':
+                - generic [ref=e82]:
+                  - generic [ref=e83]:
+                    - term [ref=e84]: Matching
+                    - definition [ref=e85]: "2"
+                  - generic [ref=e86]:
+                    - term [ref=e87]: Excluded
+                    - definition [ref=e88]: "0"
+                  - generic [ref=e89]:
+                    - term [ref=e90]: Pending
+                    - definition [ref=e91]: "0"
+                  - generic [ref=e92]:
+                    - term [ref=e93]: Unavailable
+                    - definition [ref=e94]: "0"
+                - generic [ref=e96]: Updates idle
+              - status [ref=e97]:
+                - generic [ref=e98]: 2 matching, 0 excluded, 0 pending, 0 unavailable. 2 entries. Updates idle
+          - generic "Project structures" [ref=e99]:
+            - generic [ref=e101]:
+              - button "Collapse Destination · Group 1" [ref=e102] [cursor=pointer]:
+                - img [ref=e103] [cursor=pointer]
+              - 'button "Destination · Group 1: select all 0 entries (0 matching)" [ref=e105] [cursor=pointer]':
+                - generic [ref=e106] [cursor=pointer]: Destination · Group 1
+                - generic [ref=e107] [cursor=pointer]: "0"
+            - generic [ref=e109]:
+              - button "Collapse Destination · Group 2" [ref=e110] [cursor=pointer]:
+                - img [ref=e111] [cursor=pointer]
+              - 'button "Destination · Group 2: select all 0 entries (0 matching)" [ref=e113] [cursor=pointer]':
+                - generic [ref=e114] [cursor=pointer]: Destination · Group 2
+                - generic [ref=e115] [cursor=pointer]: "0"
+            - generic [ref=e116]:
+              - generic [ref=e117]:
+                - button "Collapse Source" [ref=e118] [cursor=pointer]:
+                  - img [ref=e119] [cursor=pointer]
+                - 'button "Source: select all 2 entries (2 matching)" [active] [ref=e121] [cursor=pointer]':
+                  - generic [ref=e122] [cursor=pointer]: Source
+                  - generic [ref=e123] [cursor=pointer]: "2"
+              - generic [ref=e125]:
+                - img [ref=e127]
+                - button "Ethanol Modified" [pressed] [ref=e134] [cursor=pointer]:
+                  - img [ref=e135] [cursor=pointer]
+                  - generic [ref=e138] [cursor=pointer]: Ethanol
+                  - generic [ref=e140] [cursor=pointer]: Modified
+                - generic [ref=e141]:
+                  - button "Hide Ethanol" [ref=e142] [cursor=pointer]:
+                    - img [ref=e143] [cursor=pointer]
+                  - button "Lock Ethanol" [ref=e146] [cursor=pointer]:
+                    - img [ref=e147] [cursor=pointer]
+                  - button "Actions for Ethanol" [ref=e150] [cursor=pointer]:
+                    - img [ref=e151] [cursor=pointer]
+              - generic [ref=e156]:
+                - img [ref=e158]
+                - button "string 2 warnings; open Details for messages Modified" [pressed] [ref=e165] [cursor=pointer]:
+                  - img [ref=e166] [cursor=pointer]
+                  - generic [ref=e169] [cursor=pointer]: string
+                  - generic [ref=e170] [cursor=pointer]:
+                    - img [ref=e171] [cursor=pointer]
+                    - generic [ref=e173] [cursor=pointer]: 2 warnings; open Details for messages
+                  - generic [ref=e175] [cursor=pointer]: Modified
+                - generic [ref=e176]:
+                  - button "Hide string" [ref=e177] [cursor=pointer]:
+                    - img [ref=e178] [cursor=pointer]
+                  - button "Lock string" [ref=e181] [cursor=pointer]:
+                    - img [ref=e182] [cursor=pointer]
+                  - button "Actions for string" [ref=e185] [cursor=pointer]:
+                    - img [ref=e186] [cursor=pointer]
+        - separator "Resize entries and components" [ref=e190]
+        - region "Component browser" [ref=e192]:
+          - generic [ref=e193]:
+            - heading "Components" [level=3] [ref=e194]
+            - button "Collapse components" [ref=e195] [cursor=pointer]:
+              - img [ref=e196] [cursor=pointer]
+          - paragraph [ref=e198]: Choose an entry to browse components
+    - separator "Resize project browser" [ref=e199]
+    - generic [ref=e201]:
+      - main [ref=e203]:
+        - generic [ref=e204]:
+          - generic [ref=e205]:
+            - region "3D molecular viewer" [ref=e206]
+            - generic:
+              - status:
+                - generic: 2 visible / 2 loaded / 25 selected
+                - button "Inspect 2 warnings for visible structures" [ref=e214] [cursor=pointer]:
+                  - img [ref=e215] [cursor=pointer]
+                  - text: 2 warnings
+              - toolbar "Viewer quick actions" [ref=e217]:
+                - button "Detach viewer" [ref=e218] [cursor=pointer]:
+                  - img [ref=e219] [cursor=pointer]
+                - generic [ref=e222]: Pick
+                - group "Viewer picking mode" [ref=e223]:
+                  - button "Pick atoms" [pressed] [ref=e224] [cursor=pointer]: Atom
+                  - button "Pick residues" [ref=e225] [cursor=pointer]: Residue
+                  - button "Pick chains" [ref=e226] [cursor=pointer]: Chain
+                  - button "Pick structures" [ref=e227] [cursor=pointer]: Structure
+                - group "Viewer focus actions" [ref=e228]:
+                  - button "Measurements" [ref=e229] [cursor=pointer]:
+                    - img [ref=e230] [cursor=pointer]
+                  - button "Fit all visible" [ref=e236] [cursor=pointer]:
+                    - img [ref=e237] [cursor=pointer]
+                  - button "Focus selection" [ref=e238] [cursor=pointer]:
+                    - img [ref=e239] [cursor=pointer]
+                  - button "Focus visible ligands" [ref=e245] [cursor=pointer]:
+                    - img [ref=e246] [cursor=pointer]
+                  - button "Style selection" [ref=e249] [cursor=pointer]:
+                    - img [ref=e250] [cursor=pointer]
+                  - button "Interactions" [ref=e257] [cursor=pointer]:
+                    - img [ref=e259] [cursor=pointer]
+              - group "Molecular tools" [ref=e264]:
+                - region "Transformation tools" [ref=e265]:
+                  - button "Transform selection" [ref=e266] [cursor=pointer]:
+                    - img [ref=e267] [cursor=pointer]
+                - button "Edit molecule" [ref=e273] [cursor=pointer]:
+                  - img [ref=e274] [cursor=pointer]
+                - button "Minimize selection" [ref=e278] [cursor=pointer]:
+                  - img [ref=e279] [cursor=pointer]
+            - button "Open viewer controls" [ref=e282] [cursor=pointer]:
+              - img [ref=e283] [cursor=pointer]
+          - region "Viewer information":
+            - generic:
+              - generic:
+                - generic: Selected atoms
+                - button "Atom details" [ref=e287] [cursor=pointer]:
+                  - img [ref=e288] [cursor=pointer]
+          - region "Protein sequence viewer" [ref=e290]:
+            - generic [ref=e291]:
+              - button "Collapse sequences" [expanded] [ref=e292] [cursor=pointer]:
+                - img [ref=e293] [cursor=pointer]
+              - generic [ref=e295]: Sequence
+              - generic [ref=e296]: 2 chains
+              - button "Hide sequences" [ref=e297] [cursor=pointer]:
+                - img [ref=e298] [cursor=pointer]
+            - list "Displayed protein chains" [ref=e302]:
+              - generic [ref=e303]:
+                - listitem [ref=e304]:
+                  - generic [ref=e305]:
+                    - generic "string · chain A" [ref=e306]:
+                      - generic [ref=e307]: string
+                      - generic [ref=e308]: Chain A
+                    - list "Residues · chain A in string" [ref=e310]:
+                      - listitem [ref=e311]:
+                        - button "ALA 1 · chain A in string" [pressed] [ref=e312] [cursor=pointer]:
+                          - generic [ref=e313] [cursor=pointer]: A
+                          - generic [ref=e314] [cursor=pointer]: "1"
+                      - listitem [ref=e315]:
+                        - button "GLY 2 · chain A in string" [pressed] [ref=e316] [cursor=pointer]:
+                          - generic [ref=e317] [cursor=pointer]: G
+                          - generic [ref=e318] [cursor=pointer]: "2"
+                      - listitem [ref=e319]:
+                        - button "SER 3 · chain A in string" [pressed] [ref=e320] [cursor=pointer]:
+                          - generic [ref=e321] [cursor=pointer]: S
+                          - generic [ref=e322] [cursor=pointer]: "3"
+                - listitem [ref=e323]:
+                  - generic [ref=e324]:
+                    - generic "string · chain B" [ref=e325]:
+                      - generic [ref=e326]: string
+                      - generic [ref=e327]: Chain B
+                    - list "Residues · chain B in string" [ref=e329]:
+                      - listitem [ref=e330]:
+                        - button "ALA 10 · chain B in string" [pressed] [ref=e331] [cursor=pointer]:
+                          - generic [ref=e332] [cursor=pointer]: A
+                          - generic [ref=e333] [cursor=pointer]: "10"
+      - separator "Resize lower panel" [ref=e334]
+      - region "Properties and history" [ref=e336]:
+        - generic [ref=e337]:
+          - tablist "Lower panel views" [ref=e338]:
+            - tab "Properties" [selected] [ref=e339] [cursor=pointer]:
+              - img [ref=e340] [cursor=pointer]
+              - text: Properties
+            - tab "History" [ref=e342] [cursor=pointer]:
+              - img [ref=e343] [cursor=pointer]
+              - text: History
+            - tab "Jobs" [ref=e347] [cursor=pointer]:
+              - img [ref=e348] [cursor=pointer]
+              - text: Jobs
+          - button "Collapse lower panel" [ref=e352] [cursor=pointer]:
+            - img [ref=e353] [cursor=pointer]
+        - region "Selected atom properties" [ref=e355]:
+          - table [ref=e356]:
+            - rowgroup [ref=e357]:
+              - row "Structure Index Atom Element Residue Chain Charge X Y Z" [ref=e358]:
+                - cell "Structure" [ref=e359]
+                - cell "Index" [ref=e360]
+                - cell "Atom" [ref=e361]
+                - cell "Element" [ref=e362]
+                - cell "Residue" [ref=e363]
+                - cell "Chain" [ref=e364]
+                - cell "Charge" [ref=e365]
+                - cell "X" [ref=e366]
+                - cell "Y" [ref=e367]
+                - cell "Z" [ref=e368]
+            - rowgroup [ref=e369]:
+              - row "string 1 N N ALA 1 A - -0.525 1.363 0.000" [ref=e370] [cursor=pointer]:
+                - cell "string" [ref=e371] [cursor=pointer]
+                - cell "1" [ref=e372] [cursor=pointer]
+                - cell "N" [ref=e373] [cursor=pointer]
+                - cell "N" [ref=e374] [cursor=pointer]
+                - cell "ALA 1" [ref=e375] [cursor=pointer]
+                - cell "A" [ref=e376] [cursor=pointer]
+                - cell "-" [ref=e377] [cursor=pointer]
+                - cell "-0.525" [ref=e378] [cursor=pointer]
+                - cell "1.363" [ref=e379] [cursor=pointer]
+                - cell "0.000" [ref=e380] [cursor=pointer]
+              - row "string 2 CA C ALA 1 A - 0.000 0.000 0.000" [ref=e381] [cursor=pointer]:
+                - cell "string" [ref=e382] [cursor=pointer]
+                - cell "2" [ref=e383] [cursor=pointer]
+                - cell "CA" [ref=e384] [cursor=pointer]
+                - cell "C" [ref=e385] [cursor=pointer]
+                - cell "ALA 1" [ref=e386] [cursor=pointer]
+                - cell "A" [ref=e387] [cursor=pointer]
+                - cell "-" [ref=e388] [cursor=pointer]
+                - cell "0.000" [ref=e389] [cursor=pointer]
+                - cell "0.000" [ref=e390] [cursor=pointer]
+                - cell "0.000" [ref=e391] [cursor=pointer]
+              - row "string 3 C C ALA 1 A - 1.526 0.000 0.000" [ref=e392] [cursor=pointer]:
+                - cell "string" [ref=e393] [cursor=pointer]
+                - cell "3" [ref=e394] [cursor=pointer]
+                - cell "C" [ref=e395] [cursor=pointer]
+                - cell "C" [ref=e396] [cursor=pointer]
+                - cell "ALA 1" [ref=e397] [cursor=pointer]
+                - cell "A" [ref=e398] [cursor=pointer]
+                - cell "-" [ref=e399] [cursor=pointer]
+                - cell "1.526" [ref=e400] [cursor=pointer]
+                - cell "0.000" [ref=e401] [cursor=pointer]
+                - cell "0.000" [ref=e402] [cursor=pointer]
+              - row "string 4 O O ALA 1 A - 2.144 -1.061 0.000" [ref=e403] [cursor=pointer]:
+                - cell "string" [ref=e404] [cursor=pointer]
+                - cell "4" [ref=e405] [cursor=pointer]
+                - cell "O" [ref=e406] [cursor=pointer]
+                - cell "O" [ref=e407] [cursor=pointer]
+                - cell "ALA 1" [ref=e408] [cursor=pointer]
+                - cell "A" [ref=e409] [cursor=pointer]
+                - cell "-" [ref=e410] [cursor=pointer]
+                - cell "2.144" [ref=e411] [cursor=pointer]
+                - cell "-1.061" [ref=e412] [cursor=pointer]
+                - cell "0.000" [ref=e413] [cursor=pointer]
+              - row "string 5 CB C ALA 1 A - -0.540 -0.769 -1.205" [ref=e414] [cursor=pointer]:
+                - cell "string" [ref=e415] [cursor=pointer]
+                - cell "5" [ref=e416] [cursor=pointer]
+                - cell "CB" [ref=e417] [cursor=pointer]
+                - cell "C" [ref=e418] [cursor=pointer]
+                - cell "ALA 1" [ref=e419] [cursor=pointer]
+                - cell "A" [ref=e420] [cursor=pointer]
+                - cell "-" [ref=e421] [cursor=pointer]
+                - cell "-0.540" [ref=e422] [cursor=pointer]
+                - cell "-0.769" [ref=e423] [cursor=pointer]
+                - cell "-1.205" [ref=e424] [cursor=pointer]
+              - row "string 6 N N GLY 2 A - 2.151 1.172 0.000" [ref=e425] [cursor=pointer]:
+                - cell "string" [ref=e426] [cursor=pointer]
+                - cell "6" [ref=e427] [cursor=pointer]
+                - cell "N" [ref=e428] [cursor=pointer]
+                - cell "N" [ref=e429] [cursor=pointer]
+                - cell "GLY 2" [ref=e430] [cursor=pointer]
+                - cell "A" [ref=e431] [cursor=pointer]
+                - cell "-" [ref=e432] [cursor=pointer]
+                - cell "2.151" [ref=e433] [cursor=pointer]
+                - cell "1.172" [ref=e434] [cursor=pointer]
+                - cell "0.000" [ref=e435] [cursor=pointer]
+              - row "string 7 CA C GLY 2 A - 3.608 1.257 0.000" [ref=e436] [cursor=pointer]:
+                - cell "string" [ref=e437] [cursor=pointer]
+                - cell "7" [ref=e438] [cursor=pointer]
+                - cell "CA" [ref=e439] [cursor=pointer]
+                - cell "C" [ref=e440] [cursor=pointer]
+                - cell "GLY 2" [ref=e441] [cursor=pointer]
+                - cell "A" [ref=e442] [cursor=pointer]
+                - cell "-" [ref=e443] [cursor=pointer]
+                - cell "3.608" [ref=e444] [cursor=pointer]
+                - cell "1.257" [ref=e445] [cursor=pointer]
+                - cell "0.000" [ref=e446] [cursor=pointer]
+              - row "string 8 C C GLY 2 A - 4.180 2.668 0.000" [ref=e447] [cursor=pointer]:
+                - cell "string" [ref=e448] [cursor=pointer]
+                - cell "8" [ref=e449] [cursor=pointer]
+                - cell "C" [ref=e450] [cursor=pointer]
+                - cell "C" [ref=e451] [cursor=pointer]
+                - cell "GLY 2" [ref=e452] [cursor=pointer]
+                - cell "A" [ref=e453] [cursor=pointer]
+                - cell "-" [ref=e454] [cursor=pointer]
+                - cell "4.180" [ref=e455] [cursor=pointer]
+                - cell "2.668" [ref=e456] [cursor=pointer]
+                - cell "0.000" [ref=e457] [cursor=pointer]
+              - row "string 9 O O GLY 2 A - 3.541 3.711 0.000" [ref=e458] [cursor=pointer]:
+                - cell "string" [ref=e459] [cursor=pointer]
+                - cell "9" [ref=e460] [cursor=pointer]
+                - cell "O" [ref=e461] [cursor=pointer]
+                - cell "O" [ref=e462] [cursor=pointer]
+                - cell "GLY 2" [ref=e463] [cursor=pointer]
+                - cell "A" [ref=e464] [cursor=pointer]
+                - cell "-" [ref=e465] [cursor=pointer]
+                - cell "3.541" [ref=e466] [cursor=pointer]
+                - cell "3.711" [ref=e467] [cursor=pointer]
+                - cell "0.000" [ref=e468] [cursor=pointer]
+              - row "string 10 N N SER 3 A - 5.396 2.702 0.000" [ref=e469] [cursor=pointer]:
+                - cell "string" [ref=e470] [cursor=pointer]
+                - cell "10" [ref=e471] [cursor=pointer]
+                - cell "N" [ref=e472] [cursor=pointer]
+                - cell "N" [ref=e473] [cursor=pointer]
+                - cell "SER 3" [ref=e474] [cursor=pointer]
+                - cell "A" [ref=e475] [cursor=pointer]
+                - cell "-" [ref=e476] [cursor=pointer]
+                - cell "5.396" [ref=e477] [cursor=pointer]
+                - cell "2.702" [ref=e478] [cursor=pointer]
+                - cell "0.000" [ref=e479] [cursor=pointer]
+              - row "string 11 CA C SER 3 A - 6.047 3.999 0.000" [ref=e480] [cursor=pointer]:
+                - cell "string" [ref=e481] [cursor=pointer]
+                - cell "11" [ref=e482] [cursor=pointer]
+                - cell "CA" [ref=e483] [cursor=pointer]
+                - cell "C" [ref=e484] [cursor=pointer]
+                - cell "SER 3" [ref=e485] [cursor=pointer]
+                - cell "A" [ref=e486] [cursor=pointer]
+                - cell "-" [ref=e487] [cursor=pointer]
+                - cell "6.047" [ref=e488] [cursor=pointer]
+                - cell "3.999" [ref=e489] [cursor=pointer]
+                - cell "0.000" [ref=e490] [cursor=pointer]
+              - row "string 12 C C SER 3 A - 7.565 3.864 0.000" [ref=e491] [cursor=pointer]:
+                - cell "string" [ref=e492] [cursor=pointer]
+                - cell "12" [ref=e493] [cursor=pointer]
+                - cell "C" [ref=e494] [cursor=pointer]
+                - cell "C" [ref=e495] [cursor=pointer]
+                - cell "SER 3" [ref=e496] [cursor=pointer]
+                - cell "A" [ref=e497] [cursor=pointer]
+                - cell "-" [ref=e498] [cursor=pointer]
+                - cell "7.565" [ref=e499] [cursor=pointer]
+                - cell "3.864" [ref=e500] [cursor=pointer]
+                - cell "0.000" [ref=e501] [cursor=pointer]
+              - row "string 13 O O SER 3 A - 8.207 4.882 0.000" [ref=e502] [cursor=pointer]:
+                - cell "string" [ref=e503] [cursor=pointer]
+                - cell "13" [ref=e504] [cursor=pointer]
+                - cell "O" [ref=e505] [cursor=pointer]
+                - cell "O" [ref=e506] [cursor=pointer]
+                - cell "SER 3" [ref=e507] [cursor=pointer]
+                - cell "A" [ref=e508] [cursor=pointer]
+                - cell "-" [ref=e509] [cursor=pointer]
+                - cell "8.207" [ref=e510] [cursor=pointer]
+                - cell "4.882" [ref=e511] [cursor=pointer]
+                - cell "0.000" [ref=e512] [cursor=pointer]
+              - row "string 14 CB C SER 3 A - 5.514 4.820 -1.174" [ref=e513] [cursor=pointer]:
+                - cell "string" [ref=e514] [cursor=pointer]
+                - cell "14" [ref=e515] [cursor=pointer]
+                - cell "CB" [ref=e516] [cursor=pointer]
+                - cell "C" [ref=e517] [cursor=pointer]
+                - cell "SER 3" [ref=e518] [cursor=pointer]
+                - cell "A" [ref=e519] [cursor=pointer]
+                - cell "-" [ref=e520] [cursor=pointer]
+                - cell "5.514" [ref=e521] [cursor=pointer]
+                - cell "4.820" [ref=e522] [cursor=pointer]
+                - cell "-1.174" [ref=e523] [cursor=pointer]
+              - row "string 15 OG O SER 3 A - 4.099 4.946 -1.182" [ref=e524] [cursor=pointer]:
+                - cell "string" [ref=e525] [cursor=pointer]
+                - cell "15" [ref=e526] [cursor=pointer]
+                - cell "OG" [ref=e527] [cursor=pointer]
+                - cell "O" [ref=e528] [cursor=pointer]
+                - cell "SER 3" [ref=e529] [cursor=pointer]
+                - cell "A" [ref=e530] [cursor=pointer]
+                - cell "-" [ref=e531] [cursor=pointer]
+                - cell "4.099" [ref=e532] [cursor=pointer]
+                - cell "4.946" [ref=e533] [cursor=pointer]
+                - cell "-1.182" [ref=e534] [cursor=pointer]
+              - row "string 16 N N ALA 10 B - -0.525 9.363 0.000" [ref=e535] [cursor=pointer]:
+                - cell "string" [ref=e536] [cursor=pointer]
+                - cell "16" [ref=e537] [cursor=pointer]
+                - cell "N" [ref=e538] [cursor=pointer]
+                - cell "N" [ref=e539] [cursor=pointer]
+                - cell "ALA 10" [ref=e540] [cursor=pointer]
+                - cell "B" [ref=e541] [cursor=pointer]
+                - cell "-" [ref=e542] [cursor=pointer]
+                - cell "-0.525" [ref=e543] [cursor=pointer]
+                - cell "9.363" [ref=e544] [cursor=pointer]
+                - cell "0.000" [ref=e545] [cursor=pointer]
+              - row "string 17 CA C ALA 10 B - 0.000 8.000 0.000" [ref=e546] [cursor=pointer]:
+                - cell "string" [ref=e547] [cursor=pointer]
+                - cell "17" [ref=e548] [cursor=pointer]
+                - cell "CA" [ref=e549] [cursor=pointer]
+                - cell "C" [ref=e550] [cursor=pointer]
+                - cell "ALA 10" [ref=e551] [cursor=pointer]
+                - cell "B" [ref=e552] [cursor=pointer]
+                - cell "-" [ref=e553] [cursor=pointer]
+                - cell "0.000" [ref=e554] [cursor=pointer]
+                - cell "8.000" [ref=e555] [cursor=pointer]
+                - cell "0.000" [ref=e556] [cursor=pointer]
+              - row "string 18 C C ALA 10 B - 1.526 8.000 0.000" [ref=e557] [cursor=pointer]:
+                - cell "string" [ref=e558] [cursor=pointer]
+                - cell "18" [ref=e559] [cursor=pointer]
+                - cell "C" [ref=e560] [cursor=pointer]
+                - cell "C" [ref=e561] [cursor=pointer]
+                - cell "ALA 10" [ref=e562] [cursor=pointer]
+                - cell "B" [ref=e563] [cursor=pointer]
+                - cell "-" [ref=e564] [cursor=pointer]
+                - cell "1.526" [ref=e565] [cursor=pointer]
+                - cell "8.000" [ref=e566] [cursor=pointer]
+                - cell "0.000" [ref=e567] [cursor=pointer]
+              - row "string 19 O O ALA 10 B - 2.144 6.939 0.000" [ref=e568] [cursor=pointer]:
+                - cell "string" [ref=e569] [cursor=pointer]
+                - cell "19" [ref=e570] [cursor=pointer]
+                - cell "O" [ref=e571] [cursor=pointer]
+                - cell "O" [ref=e572] [cursor=pointer]
+                - cell "ALA 10" [ref=e573] [cursor=pointer]
+                - cell "B" [ref=e574] [cursor=pointer]
+                - cell "-" [ref=e575] [cursor=pointer]
+                - cell "2.144" [ref=e576] [cursor=pointer]
+                - cell "6.939" [ref=e577] [cursor=pointer]
+                - cell "0.000" [ref=e578] [cursor=pointer]
+              - row "string 20 CB C ALA 10 B - -0.540 7.231 -1.205" [ref=e579] [cursor=pointer]:
+                - cell "string" [ref=e580] [cursor=pointer]
+                - cell "20" [ref=e581] [cursor=pointer]
+                - cell "CB" [ref=e582] [cursor=pointer]
+                - cell "C" [ref=e583] [cursor=pointer]
+                - cell "ALA 10" [ref=e584] [cursor=pointer]
+                - cell "B" [ref=e585] [cursor=pointer]
+                - cell "-" [ref=e586] [cursor=pointer]
+                - cell "-0.540" [ref=e587] [cursor=pointer]
+                - cell "7.231" [ref=e588] [cursor=pointer]
+                - cell "-1.205" [ref=e589] [cursor=pointer]
+              - row "string 21 O O HOH 101 W - 10.000 10.000 10.000" [ref=e590] [cursor=pointer]:
+                - cell "string" [ref=e591] [cursor=pointer]
+                - cell "21" [ref=e592] [cursor=pointer]
+                - cell "O" [ref=e593] [cursor=pointer]
+                - cell "O" [ref=e594] [cursor=pointer]
+                - cell "HOH 101" [ref=e595] [cursor=pointer]
+                - cell "W" [ref=e596] [cursor=pointer]
+                - cell "-" [ref=e597] [cursor=pointer]
+                - cell "10.000" [ref=e598] [cursor=pointer]
+                - cell "10.000" [ref=e599] [cursor=pointer]
+                - cell "10.000" [ref=e600] [cursor=pointer]
+              - row "string 22 ZN Zn ZN 201 I - 15.000 15.000 15.000" [ref=e601] [cursor=pointer]:
+                - cell "string" [ref=e602] [cursor=pointer]
+                - cell "22" [ref=e603] [cursor=pointer]
+                - cell "ZN" [ref=e604] [cursor=pointer]
+                - cell "Zn" [ref=e605] [cursor=pointer]
+                - cell "ZN 201" [ref=e606] [cursor=pointer]
+                - cell "I" [ref=e607] [cursor=pointer]
+                - cell "-" [ref=e608] [cursor=pointer]
+                - cell "15.000" [ref=e609] [cursor=pointer]
+                - cell "15.000" [ref=e610] [cursor=pointer]
+                - cell "15.000" [ref=e611] [cursor=pointer]
+              - row "Ethanol 1 C1 C LIG 1 - 0 -1.200 0.000 0.000" [ref=e612] [cursor=pointer]:
+                - cell "Ethanol" [ref=e613] [cursor=pointer]
+                - cell "1" [ref=e614] [cursor=pointer]
+                - cell "C1" [ref=e615] [cursor=pointer]
+                - cell "C" [ref=e616] [cursor=pointer]
+                - cell "LIG 1" [ref=e617] [cursor=pointer]
+                - cell "-" [ref=e618] [cursor=pointer]
+                - cell "0" [ref=e619] [cursor=pointer]
+                - cell "-1.200" [ref=e620] [cursor=pointer]
+                - cell "0.000" [ref=e621] [cursor=pointer]
+                - cell "0.000" [ref=e622] [cursor=pointer]
+              - row "Ethanol 2 C2 C LIG 1 - 0 0.000 0.000 0.000" [ref=e623] [cursor=pointer]:
+                - cell "Ethanol" [ref=e624] [cursor=pointer]
+                - cell "2" [ref=e625] [cursor=pointer]
+                - cell "C2" [ref=e626] [cursor=pointer]
+                - cell "C" [ref=e627] [cursor=pointer]
+                - cell "LIG 1" [ref=e628] [cursor=pointer]
+                - cell "-" [ref=e629] [cursor=pointer]
+                - cell "0" [ref=e630] [cursor=pointer]
+                - cell "0.000" [ref=e631] [cursor=pointer]
+                - cell "0.000" [ref=e632] [cursor=pointer]
+                - cell "0.000" [ref=e633] [cursor=pointer]
+              - row "Ethanol 3 O3 O LIG 1 - 0 1.200 0.000 0.000" [ref=e634] [cursor=pointer]:
+                - cell "Ethanol" [ref=e635] [cursor=pointer]
+                - cell "3" [ref=e636] [cursor=pointer]
+                - cell "O3" [ref=e637] [cursor=pointer]
+                - cell "O" [ref=e638] [cursor=pointer]
+                - cell "LIG 1" [ref=e639] [cursor=pointer]
+                - cell "-" [ref=e640] [cursor=pointer]
+                - cell "0" [ref=e641] [cursor=pointer]
+                - cell "1.200" [ref=e642] [cursor=pointer]
+                - cell "0.000" [ref=e643] [cursor=pointer]
+                - cell "0.000" [ref=e644] [cursor=pointer]
+    - separator "Resize inspector" [ref=e645]
+    - region "Project inspector" [ref=e647]:
+      - generic [ref=e648]:
+        - generic [ref=e649]:
+          - generic [ref=e650]: Inspector
+          - heading "Ligand information" [level=2] [ref=e651]
+        - generic [ref=e652]:
+          - button "Inspector tools" [ref=e653] [cursor=pointer]:
+            - img [ref=e654] [cursor=pointer]
+          - button "Collapse inspector" [ref=e655] [cursor=pointer]:
+            - img [ref=e656] [cursor=pointer]
+      - region "Ligand information" [ref=e660]:
+        - region "Ligand of interest" [ref=e661]:
+          - generic [ref=e662]:
+            - img [ref=e663]
+            - strong [ref=e665]: Ligand of interest
+          - generic [ref=e666]:
+            - text: Entry
+            - combobox "Entry" [ref=e667]:
+              - option "Choose an entry" [selected]
+              - option "Ethanol"
+              - option "string"
+          - paragraph [ref=e668]: Choose an entry to inspect its ligand choice.
+        - region "Properties" [ref=e669]:
+          - generic [ref=e670]:
+            - strong [ref=e671]: Properties
+            - button "Property options" [ref=e672] [cursor=pointer]:
+              - img [ref=e673] [cursor=pointer]
+          - paragraph [ref=e675]: Choose an entry to inspect its properties.
+          - generic [ref=e676]:
+            - generic [ref=e677]:
+              - generic [ref=e678]: Profile
+              - combobox "Profile" [ref=e679]:
+                - option "No profile" [selected]
+                - option "Ro5 — all four"
+                - option "Ro3 — core"
+                - option "Veber — toolkit adaptation"
+                - option "Ro5 + Veber"
+                - option "Doak — outer envelope"
+                - option "Gleeson — 4/400"
+                - option "Teague — lead-library range"
+                - option "CNS MPO — unavailable"
+                - option "Scaffold/SOM method — unavailable"
+            - status [ref=e680]:
+              - generic [ref=e681]: Choose an entry to inspect its properties.
+              - text: No profile selected.
+            - paragraph [ref=e682]: Choose a profile to compare properties.
+          - group [ref=e683]
+```

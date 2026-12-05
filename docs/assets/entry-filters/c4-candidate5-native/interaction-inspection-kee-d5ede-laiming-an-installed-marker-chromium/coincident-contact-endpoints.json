@@ -1,0 +1,217 @@
+{
+  "records": [
+    {
+      "kind": "pi_pi",
+      "scope": "inter",
+      "participants": [
+        [
+          {
+            "structure_id": "01a224f0-6714-7627-8352-217f720b9aa9",
+            "atom_id": 1
+          },
+          {
+            "structure_id": "01a224f0-6714-7627-8352-217f720b9aa9",
+            "atom_id": 2
+          },
+          {
+            "structure_id": "01a224f0-6714-7627-8352-217f720b9aa9",
+            "atom_id": 3
+          },
+          {
+            "structure_id": "01a224f0-6714-7627-8352-217f720b9aa9",
+            "atom_id": 4
+          },
+          {
+            "structure_id": "01a224f0-6714-7627-8352-217f720b9aa9",
+            "atom_id": 5
+          },
+          {
+            "structure_id": "01a224f0-6714-7627-8352-217f720b9aa9",
+            "atom_id": 6
+          }
+        ],
+        [
+          {
+            "structure_id": "01a224f0-6715-7b64-a810-a0a64216dbfe",
+            "atom_id": 1
+          },
+          {
+            "structure_id": "01a224f0-6715-7b64-a810-a0a64216dbfe",
+            "atom_id": 2
+          },
+          {
+            "structure_id": "01a224f0-6715-7b64-a810-a0a64216dbfe",
+            "atom_id": 3
+          },
+          {
+            "structure_id": "01a224f0-6715-7b64-a810-a0a64216dbfe",
+            "atom_id": 4
+          },
+          {
+            "structure_id": "01a224f0-6715-7b64-a810-a0a64216dbfe",
+            "atom_id": 5
+          },
+          {
+            "structure_id": "01a224f0-6715-7b64-a810-a0a64216dbfe",
+            "atom_id": 6
+          }
+        ]
+      ],
+      "endpoints": [
+        [
+          -3.700743415417188e-17,
+          0,
+          0
+        ],
+        [
+          -3.700743415417188e-17,
+          0,
+          0
+        ]
+      ],
+      "geometry": {
+        "distance": 0,
+        "plane_angle": 0,
+        "offset_1": 0,
+        "offset_2": 0
+      }
+    }
+  ],
+  "observed": {
+    "analyses": 1,
+    "structureGets": 0,
+    "molecularWrites": []
+  },
+  "native": {
+    "queueError": null,
+    "queueErrorCode": null,
+    "records": [
+      {
+        "kind": "pi_pi",
+        "scope": "inter",
+        "participants": [
+          [
+            {
+              "structure_id": "01a224f0-6714-7627-8352-217f720b9aa9",
+              "atom_id": 1
+            },
+            {
+              "structure_id": "01a224f0-6714-7627-8352-217f720b9aa9",
+              "atom_id": 2
+            },
+            {
+              "structure_id": "01a224f0-6714-7627-8352-217f720b9aa9",
+              "atom_id": 3
+            },
+            {
+              "structure_id": "01a224f0-6714-7627-8352-217f720b9aa9",
+              "atom_id": 4
+            },
+            {
+              "structure_id": "01a224f0-6714-7627-8352-217f720b9aa9",
+              "atom_id": 5
+            },
+            {
+              "structure_id": "01a224f0-6714-7627-8352-217f720b9aa9",
+              "atom_id": 6
+            }
+          ],
+          [
+            {
+              "structure_id": "01a224f0-6715-7b64-a810-a0a64216dbfe",
+              "atom_id": 1
+            },
+            {
+              "structure_id": "01a224f0-6715-7b64-a810-a0a64216dbfe",
+              "atom_id": 2
+            },
+            {
+              "structure_id": "01a224f0-6715-7b64-a810-a0a64216dbfe",
+              "atom_id": 3
+            },
+            {
+              "structure_id": "01a224f0-6715-7b64-a810-a0a64216dbfe",
+              "atom_id": 4
+            },
+            {
+              "structure_id": "01a224f0-6715-7b64-a810-a0a64216dbfe",
+              "atom_id": 5
+            },
+            {
+              "structure_id": "01a224f0-6715-7b64-a810-a0a64216dbfe",
+              "atom_id": 6
+            }
+          ]
+        ],
+        "endpoints": [
+          [
+            -3.700743415417188e-17,
+            0,
+            0
+          ],
+          [
+            -3.700743415417188e-17,
+            0,
+            0
+          ]
+        ],
+        "geometry": {
+          "distance": 0,
+          "plane_angle": 0,
+          "offset_1": 0,
+          "offset_2": 0
+        }
+      }
+    ],
+    "requestedDisplayKey": "[\"01a224f0-62a4-7068-a21c-831a75db5993\",\"[\\\"[\\\\\\\"01a224f0-62a4-7068-a21c-831a75db5993\\\\\\\",\\\\\\\"interaction-v1\\\\\\\",[{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a224f0-6714-7627-8352-217f720b9aa9\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a224e7-c10b-7e5c-a640-dc78e20d7d33\\\\\\\"},{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a224f0-6715-7b64-a810-a0a64216dbfe\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a224e7-c10b-7e5c-a640-dc78e20d7d33\\\\\\\"}]]\\\",\\\"[[\\\\\\\"01a224f0-6714-7627-8352-217f720b9aa9\\\\\\\",\\\\\\\"01a224e7-c10b-7e5c-a640-dc78e20d7d33\\\\\\\"],[\\\\\\\"01a224f0-6715-7b64-a810-a0a64216dbfe\\\\\\\",\\\\\\\"01a224e7-c10b-7e5c-a640-dc78e20d7d33\\\\\\\"]]\\\"]\",\"all\",{\"kind\":\"all\"},{\"types\":[\"pi_pi\"],\"intra\":false,\"inter\":true},{\"hydrogen_bond\":{\"color\":\"#1597b0\",\"width\":2.5},\"hydrophobic\":{\"color\":\"#a88836\",\"width\":2.5},\"pi_pi\":{\"color\":\"#9567c4\",\"width\":2.5},\"cation_pi\":{\"color\":\"#5079d3\",\"width\":2.5},\"salt_bridge\":{\"color\":\"#d56b30\",\"width\":2.5},\"clash\":{\"color\":\"#db3850\",\"width\":2.5}},true,false,true,0,[{\"kind\":\"pi_pi\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a224f0-6714-7627-8352-217f720b9aa9\",\"atom_id\":1},{\"structure_id\":\"01a224f0-6714-7627-8352-217f720b9aa9\",\"atom_id\":2},{\"structure_id\":\"01a224f0-6714-7627-8352-217f720b9aa9\",\"atom_id\":3},{\"structure_id\":\"01a224f0-6714-7627-8352-217f720b9aa9\",\"atom_id\":4},{\"structure_id\":\"01a224f0-6714-7627-8352-217f720b9aa9\",\"atom_id\":5},{\"structure_id\":\"01a224f0-6714-7627-8352-217f720b9aa9\",\"atom_id\":6}],[{\"structure_id\":\"01a224f0-6715-7b64-a810-a0a64216dbfe\",\"atom_id\":1},{\"structure_id\":\"01a224f0-6715-7b64-a810-a0a64216dbfe\",\"atom_id\":2},{\"structure_id\":\"01a224f0-6715-7b64-a810-a0a64216dbfe\",\"atom_id\":3},{\"structure_id\":\"01a224f0-6715-7b64-a810-a0a64216dbfe\",\"atom_id\":4},{\"structure_id\":\"01a224f0-6715-7b64-a810-a0a64216dbfe\",\"atom_id\":5},{\"structure_id\":\"01a224f0-6715-7b64-a810-a0a64216dbfe\",\"atom_id\":6}]],\"endpoints\":[[-3.700743415417188e-17,0,0],[-3.700743415417188e-17,0,0]],\"geometry\":{\"distance\":0,\"plane_angle\":0,\"offset_1\":0,\"offset_2\":0}}]]",
+    "sceneGeneration": 1,
+    "display": {
+      "displayKey": "[\"01a224f0-62a4-7068-a21c-831a75db5993\",\"[\\\"[\\\\\\\"01a224f0-62a4-7068-a21c-831a75db5993\\\\\\\",\\\\\\\"interaction-v1\\\\\\\",[{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a224f0-6714-7627-8352-217f720b9aa9\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a224e7-c10b-7e5c-a640-dc78e20d7d33\\\\\\\"},{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a224f0-6715-7b64-a810-a0a64216dbfe\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a224e7-c10b-7e5c-a640-dc78e20d7d33\\\\\\\"}]]\\\",\\\"[[\\\\\\\"01a224f0-6714-7627-8352-217f720b9aa9\\\\\\\",\\\\\\\"01a224e7-c10b-7e5c-a640-dc78e20d7d33\\\\\\\"],[\\\\\\\"01a224f0-6715-7b64-a810-a0a64216dbfe\\\\\\\",\\\\\\\"01a224e7-c10b-7e5c-a640-dc78e20d7d33\\\\\\\"]]\\\"]\",\"all\",{\"kind\":\"all\"},{\"types\":[\"pi_pi\"],\"intra\":false,\"inter\":true},{\"hydrogen_bond\":{\"color\":\"#1597b0\",\"width\":2.5},\"hydrophobic\":{\"color\":\"#a88836\",\"width\":2.5},\"pi_pi\":{\"color\":\"#9567c4\",\"width\":2.5},\"cation_pi\":{\"color\":\"#5079d3\",\"width\":2.5},\"salt_bridge\":{\"color\":\"#d56b30\",\"width\":2.5},\"clash\":{\"color\":\"#db3850\",\"width\":2.5}},true,false,true,0,[{\"kind\":\"pi_pi\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a224f0-6714-7627-8352-217f720b9aa9\",\"atom_id\":1},{\"structure_id\":\"01a224f0-6714-7627-8352-217f720b9aa9\",\"atom_id\":2},{\"structure_id\":\"01a224f0-6714-7627-8352-217f720b9aa9\",\"atom_id\":3},{\"structure_id\":\"01a224f0-6714-7627-8352-217f720b9aa9\",\"atom_id\":4},{\"structure_id\":\"01a224f0-6714-7627-8352-217f720b9aa9\",\"atom_id\":5},{\"structure_id\":\"01a224f0-6714-7627-8352-217f720b9aa9\",\"atom_id\":6}],[{\"structure_id\":\"01a224f0-6715-7b64-a810-a0a64216dbfe\",\"atom_id\":1},{\"structure_id\":\"01a224f0-6715-7b64-a810-a0a64216dbfe\",\"atom_id\":2},{\"structure_id\":\"01a224f0-6715-7b64-a810-a0a64216dbfe\",\"atom_id\":3},{\"structure_id\":\"01a224f0-6715-7b64-a810-a0a64216dbfe\",\"atom_id\":4},{\"structure_id\":\"01a224f0-6715-7b64-a810-a0a64216dbfe\",\"atom_id\":5},{\"structure_id\":\"01a224f0-6715-7b64-a810-a0a64216dbfe\",\"atom_id\":6}]],\"endpoints\":[[-3.700743415417188e-17,0,0],[-3.700743415417188e-17,0,0]],\"geometry\":{\"distance\":0,\"plane_angle\":0,\"offset_1\":0,\"offset_2\":0}}]]",
+      "sceneGeneration": 1,
+      "status": "ready",
+      "installedRecordKeys": [],
+      "countsByKind": {
+        "hydrogen_bond": 0,
+        "hydrophobic": 0,
+        "pi_pi": 0,
+        "cation_pi": 0,
+        "salt_bridge": 0,
+        "clash": 0
+      }
+    },
+    "projectedEndpoints": [
+      [
+        [
+          353.2614674775792,
+          212.69685827837415
+        ],
+        [
+          353.2614674775792,
+          212.69685827837415
+        ]
+      ]
+    ],
+    "objects": [],
+    "representations": 2,
+    "previews": 0,
+    "camera": {
+      "mode": "perspective",
+      "position": [
+        2.995043043301839,
+        1.95776124211138,
+        9.233519336399127
+      ],
+      "target": [
+        0.05365054031924647,
+        -0.003167093210348557,
+        0.08835839665502382
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ],
+      "radius": 3.7520739299144035
+    }
+  }
+}

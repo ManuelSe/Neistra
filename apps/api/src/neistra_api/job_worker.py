@@ -348,11 +348,14 @@ class JobWorker:
                     properties.fail_live_demands(str(error))
                     derived = True
                 self.property_metrics = dict(properties.last_metrics)
-                if derived is True or (derived is not None and derived is not False):
-                    self._property_streak += 1
+                if derived is not None:
+                    # A verified no-change turn still consumes an active-priority
+                    # opportunity; otherwise a covered owner can starve bulk work.
                     self._active_property_streak = (
                         0 if self._active_property_streak >= 4 else self._active_property_streak + 1
                     )
+                if derived is True or (derived is not None and derived is not False):
+                    self._property_streak += 1
                     if derived is True:
                         return True
                     job = derived

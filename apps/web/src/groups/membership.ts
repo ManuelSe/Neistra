@@ -70,6 +70,6 @@ export function groupReturnFocus(scope: GroupScope, groupId?: string | null): HT
     const heading = group.querySelector<HTMLElement>(".group-select");
     if (heading?.getClientRects().length) return heading;
   }
-  return Array.from(document.querySelectorAll<HTMLElement>(".browser-search input"))
+  return Array.from(document.querySelectorAll<HTMLElement>(".entry-filters-search input"))
     .find((input) => input.getClientRects().length > 0) ?? null;
 }

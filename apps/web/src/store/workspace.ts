@@ -78,11 +78,12 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       merge: (persisted, current) => {
         const saved = persisted && typeof persisted === "object"
           ? persisted as Partial<WorkspaceState> : {};
+        const activeProjectId = typeof saved.activeProjectId === "string" ? saved.activeProjectId : null;
         return {
           ...current,
           theme: saved.theme === "dark" ? "dark" : "light",
           sequenceDisplay: saved.sequenceDisplay === "hidden" || saved.sequenceDisplay === "collapsed" ? saved.sequenceDisplay : "expanded",
-          activeProjectId: typeof saved.activeProjectId === "string" ? saved.activeProjectId : null,
+          activeProjectId,
           horizontalLayout: validLayout(saved.horizontalLayout, 3) ? saved.horizontalLayout : current.horizontalLayout,
           verticalLayout: validLayout(saved.verticalLayout, 2) ? saved.verticalLayout : current.verticalLayout,
           browserLayout: validLayout(saved.browserLayout, 2) ? saved.browserLayout : current.browserLayout,

@@ -1,0 +1,60 @@
+{
+  "role": "software_architecture",
+  "agent": "/root/issue162_native7_custody_architecture",
+  "R": "96f3334ea81ab05321e652acc3c8ef81c6141e35",
+  "M": "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9",
+  "scope": "Actual publication metadata/provenance chain and complete operational pagination correction, using named plain source and metadata only.",
+  "metadata_chain": {
+    "verdict": "PASS",
+    "independent_reconstruction": true,
+    "checks": [
+      "Verified binding-inputs.json SHA da7ec78bd0b2d62d83960defb6ab4a70a0334119219dd1e7c88207f35adeacf7 and provenance.json SHA b0e659dddaebc633ba78735448c9833402d6a7cf0f0b97f105d35b9393bf2c58.",
+      "Rechecked all 138 accepted-record and 548 attempt-file metadata pins and their complete retained file membership.",
+      "Independently reconstructed the exact 138-asset, 8669408482-byte union and every draft-to-published identity/digest/provenance mapping.",
+      "Both actual paginated captures contain literal 100/38 rows. Their four page files have distinct physical identities.",
+      "Published binding-view objects equal the literal published GET objects; provenance mappings equal the independent reconstruction.",
+      "Actual published release metadata identifies release 470641882, v0.40.0, published_at 2026-12-05T21:18:08Z, qualified M and the pinned annotated tag.",
+      "The metadata-before-anonymous receipt has exactly the reconstructed asset IDs and valid source pins; its status makes no body-download claim."
+    ],
+    "view_sha256": "0f08dcff9f01372960926c6e0d79428f5a9b00a9d41ed43b1819b568c5d53950",
+    "metadata_receipt_sha256": "811e08a1935453d842458c71b353d64f23584a3a3679487698d871679c82378d"
+  },
+  "pagination_correction": {
+    "source": "public_assets_window3.py",
+    "bytes": 34978,
+    "sha256": "a82faa9ea23349708d968fedee91246df99bdfb7bf55075d7f4c0bdbf308ceef",
+    "verdict": "PASS",
+    "inspected": [
+      "Complete actual window2-to-window3 diff and both changed functions.",
+      "AST comparison of all source definitions against the previously assessed verifier.",
+      "Complete test delta, retained controls metadata and literal test-result log.",
+      "Preserved anonymous failure, first-page HTTP metadata and connected repository identity capture."
+    ],
+    "checks": [
+      "The preserved failure is Unexpected next-page URL with active_asset=null and no completed assets. Its first-page Link contains the exact numeric repository alias.",
+      "The 4999-byte repository source pin independently hashes to 59c46204d926d0076efeaf5f8389df4cf6e1658d625d0931f44436f27e2fab15. Its literal body matches the retained connected receipt and binds repository ID 1319936299 to the named repository.",
+      "asset_pages accepts only the original named URL or the exact pinned numeric alias with the same release, next page and query.",
+      "Requests remain constructed from the named repository URL; Link targets are validated rather than followed.",
+      "Foreign repository, release, host, page, extra-query and ambiguous-link controls refuse.",
+      "Only asset_pages and verify differ among source definitions. The verify change records the repository source pin.",
+      "EOF/size/SHA, redirect restrictions, strict published URLs, complete union/ID checks, checksum sidecars, recursive format validation and the scoped diagnostic-negative policy remain unchanged.",
+      "All 29 previous test methods are AST-identical and were recorded rerun, alongside four new methods."
+    ],
+    "evidence": {
+      "test_sha256": "05baa15f86aad7fe5326614f2c2ab2ab3fc4cdd4f68cb70a746f7a2d0ef76171",
+      "controls_sha256": "9f4de050240315095217921e666205607b6a90d0d3beff5675e15e582de021f9",
+      "literal_result": "Ran 33 tests in 0.262s; OK",
+      "network_calls": 0
+    }
+  },
+  "prioritized_findings": [],
+  "verdict": "PASS",
+  "limitations": [
+    "This reviewer performed no network requests, helper imports/executions, tests, SDK or process actions.",
+    "Only plain source and API/provenance metadata were inspected; no asset, archive, compressed, store or scientific payload bodies were read or hashed.",
+    "The original anonymous failure remains a failure and does not establish asset-body verification.",
+    "The fresh anonymous run must still establish complete EOF/size/SHA, sidecar and format verification before release closeout.",
+    "This assessment supplements the unchanged application candidate; it does not close parent-program or remaining issue work."
+  ],
+  "full_ready": false
+}

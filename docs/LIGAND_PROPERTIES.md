@@ -1,12 +1,28 @@
 # Live ligand properties
 
-Status: implemented in the #159 development branch for planned 0.37.0; final
-release and performance qualification remain pending.
+Live properties were introduced in [v0.37.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.37.0).
+Sourced profiles are added in [v0.38.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.38.0)
+at `c6f3e283ef3f6bed4a00c6dfe3fef36bf5bc3f82`. Portable correctness and measured
+work/resource bounds pass; latency target misses remain documented in
+the [scientific limitations](SCIENTIFIC_LIMITATIONS.md#live-ligand-properties).
+The ligand information sidebar and profile radar are added in
+[v0.39.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.39.0).
 
 ## Inspect and configure
 
-Open the project inspector, choose an **Entry** in **Ligand of interest**, and
-choose an exact ligand when required. **Properties** appears below that choice.
+Open **Ligand information** in the right sidebar. Choose an **Entry** in
+**Ligand of interest**, then choose an exact ligand when required. The header
+shows its instance, automatic/manual origin and qualified formula/formal charge.
+Use **Change** to choose another instance or **Clear** to leave the entry
+unassigned. Cached 2D depiction has its own unavailable and recovery states;
+choosing a ligand does not require a successful drawing.
+
+The entry selector includes all project entries. An inspected entry can remain
+shown with **Outside current filters** when browser filters hide it. Molecular
+selection and visibility do not silently replace the deliberately inspected entry.
+An empty context asks you to choose an entry.
+
+**Properties** appears below that choice.
 Values update automatically for the designated ligand; no Calculate or Refresh
 step is needed. Atom selection, camera changes and visibility do not choose a
 different ligand.
@@ -29,6 +45,40 @@ Options use revision conflict protection. If another visit changed them, close
 and reopen to review the current choices; use **Reload current options** when
 shown. Cancel discards an unsubmitted draft. After submission, Close leaves the
 save in progress and its acknowledgement cannot close a later options visit.
+
+Collapse and resize controls remain available, including narrow-layout panel
+access. Compatible result updates preserve connected reading position and focus.
+Use **Inspector tools** to reach the existing inspection and editing views.
+
+## Sourced profiles
+
+Choose **Profile** in the property pane to assess the current ligand against Ro5,
+core Ro3, Veber, Ro5 + Veber, Doak outer-envelope, Gleeson 4/400 or Teague
+lead-library adaptations. **No profile** clears the assessment. Selection is
+transient and does not add project data or change saved property categories.
+Required descriptors can be calculated without adding their categories to the
+display.
+
+Open **Criteria and sources** for actual values, strict or inclusive limits,
+individual outcomes, definition/catalog versions, citations and adaptations.
+**Within profile criteria** requires every required current input to pass.
+Updating, unavailable, cancelled and failed inputs remain distinct; unavailable
+values are never zero. Changed chemistry previews explicitly show profile
+unavailability, and relevant committed edits automatically reassess current input.
+
+CNS MPO and the scaffold/SOM method remain selectable with explicit unavailable
+reasons. Their missing inputs or reproducible definitions are not replaced by
+guessed values. If the catalog cannot load, **Retry profiles** retries its metadata;
+property updates remain independent. These descriptive rules do not predict
+experimental success, exposure, permeability or affinity.
+
+The sidebar's profile radar uses numbered axes with an ordered property legend.
+Open **Values and criteria** for exact values, units, display domains, operators,
+limits and individual outcomes. Values outside a display domain are visibly
+clipped while their actual values remain in the table. Missing values leave gaps.
+The plot's size and area are display geometry, not a scientific score; larger is
+not necessarily better. The table provides the equivalent information without
+requiring interpretation of the plot.
 
 ## Edits, previews and recovery
 
@@ -57,6 +107,44 @@ depiction recovery does not by itself restore numerical authority; a fresh match
 property read must qualify it separately. Automatic property work does
 not add molecular commands, dirty the project, or populate ordinary user job
 links/results. Original uploads are preserved.
+
+## Entry filters
+
+Use **Search names…** above the entry list or **Name** inside **Filters**. Both
+inputs share the same current-name search. Matching ignores case; comma-separated
+terms match any term. Empty terms and duplicates do not add constraints.
+
+Use **Add property** for independent ranges. Enable or disable each range, enter
+labelled Min/Max values or use its sliders, choose inclusive or strict operators,
+and reset or remove it. Enabled ranges combine with AND, then with name and Type
+matching. An invalid draft is marked **Not applied**; the displayed last valid
+range remains applied until a valid replacement is entered. Display domains come
+from property metadata and expand for entered limits; they are not pass/fail rules.
+
+Browsing a **Preset** previews its ranges and requests its missing dependencies.
+**Apply preset** explicitly replaces property filters; **Reset to…** explicitly
+restores the applied preset. Browsing another preset preserves manual ranges.
+Preset eligibility is shown separately and can be removed while retaining ranges.
+Property-category display preferences are unchanged.
+
+**Matching**, **Excluded**, **Pending** and **Unavailable** distinguish the result
+states. An active range requires a qualified current value; missing, stale,
+unresolved or failed values are never zero. Known name/type mismatches or qualified
+range violations can already exclude an entry while other inputs are pending.
+Filtering uses committed structures during a changed preview. Relevant edits and
+Undo/Redo automatically retire incompatible membership and acquire current values.
+
+**Stop updates** keeps criteria and qualified cells. **Retry updates** resumes only
+after safe retirement of the previous request. An unknown allocation requires the
+shown document-reload recovery. **Clear property filters** preserves name search;
+**Clear search and property filters** clears both. Type and Sort remain independent.
+Clearing restores entries excluded only by those filters, including after a name or
+result changes. Filtering does not delete entries, change molecular visibility,
+alter groups/selection or retarget the deliberately inspected ligand.
+
+Criteria are project-visit/session view state shared across responsive panels.
+They are not saved molecular commands or archive data. Sliders and name search
+reuse the qualified matrix instead of enqueuing chemistry on every gesture.
 
 ## Descriptor definitions
 
@@ -118,9 +206,10 @@ current performance qualification.
 See the [scientific limitations](SCIENTIFIC_LIMITATIONS.md#live-ligand-properties),
 [registry](../packages/neistra_core/src/neistra_core/ligand_properties/registry.py)
 and [calculation kernel](../packages/neistra_core/src/neistra_core/ligand_properties/calculate.py)
-for exact conventions. Sourced profiles, the replacement ligand sidebar, property
-entry filters and final inspector integration belong to required #160–#163; this
-document does not describe them as delivered by #159.
+for exact conventions. The sidebar, radar and entry filters use the existing
+descriptor and profile definitions. Final general Inspector retirement remains
+#163. Interaction diagrams remain unavailable under
+the separate #153 scope; choosing ligand information does not generate one.
 
 ## Persistence and version changes
 
@@ -136,5 +225,27 @@ client/server versions. Downgrade to `0016` refuses nondefault property preferen
 or any unreaped private execution. Restore and save default categories, stop/reap
 owned property work, and use the supported migration path. A permitted downgrade
 removes regenerable property tables and positively associated private jobs; ordinary
-user jobs are outside that cleanup authority. Exact released 0.36 reader/writer
-qualification remains a release gate; current scoped checks are not that proof.
+user jobs are outside that cleanup authority. Both complete candidate and actual
+merged-commit v0.37.0 qualifications pass against actual tagged 0.36.0 source. Positive
+shared-schema API/archive writing is qualified separately from old migration
+entrypoints, which safely refuse unknown migration 0017. Independently old-authored
+data migrates forward and reopens under current code for both archive suffixes.
+Canonical inputs, ordinary jobs and unapplied proposals retain their qualified
+compatibility. See the [release evidence](https://github.com/ManuelSe/Neistra/releases/tag/v0.37.0).
+
+Version 0.38.0 adds no migration or dependency and preserves these storage versions.
+Its complete candidate and actual merged qualifications use actual v0.37.0
+producer/readers, both producer origins and both archive suffixes. The explicit
+same-schema protocol tests private derived-state retention and safe refusal
+without weakening the preceding protocol or discarding canonical inputs.
+
+Version 0.39.0 also adds no migration, dependency or scientific method. Its actual
+v0.38.0 producer/readers pass both directions and archive suffixes. Database
+history remains compatible. Archives retain their canonical snapshot semantics,
+including the documented omission of command history; they do not become history
+backups. Original uploaded molecular files remain preserved.
+
+Version0.40.0 preparation adds reversible entry filters without a new migration,
+dependency or scientific method. Database/archive versions remain unchanged;
+actual preceding-reader and full release qualifications are still required before
+publication. Transient filter criteria do not become archived molecular state.

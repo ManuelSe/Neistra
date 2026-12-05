@@ -1,0 +1,111 @@
+{
+  "schema": "observer-settings-correction-checkpoint-v1",
+  "candidate_during_native_execution": "fe7e4246cef8168fdee5ebe88a77f4560940fc29",
+  "working_sources_during_native_execution": true,
+  "decision": "D-222",
+  "scope": "Bind only the ordinary observer child settings directory to its already validated canonical context. Preserve parent environment, strict refusals, cold/default paths, methods, original assertions/sampling/caps/deadlines.",
+  "source_pins": {
+    "tests/e2e/support/profile-performance.ts": "1713be7a07c205abcef6b5d6641ad458c6b2d72d41bc88a6cbfeda1840425c5c",
+    "tests/unit/test_profile_observer_adapter.py": "b425eed337f4eac242b2ac4db97b7dc176af362a27f7578ff3ba0c0934bff07c",
+    "tests/support/ordinary-window-teardown.ts": "9e665b9fe7562a283f282e500a8a887ff0b4f6f20a62c3c27c7aaf837764219f",
+    "tests/support/qualification_worker_window.py": "463c0ae49989973a162916951d357d293a715b940b50afd4e780eabf090035f6",
+    "tests/support/ligand_property_performance_qualification.py": "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6"
+  },
+  "verification": {
+    "meaningful_old_adapter_red_failures": 2,
+    "corrected_adapter_controls_pass": 17,
+    "integrated_adapter_teardown_controls_pass": 123,
+    "strict_types_and_lint_pass": true,
+    "original_native_cases_pass": 2,
+    "native_exclusions": 0,
+    "native_errors": 0,
+    "native_retries": 0,
+    "observer_samples": [
+      1016,
+      1080
+    ],
+    "observer_complete_exit0_each": true,
+    "trace_records": [
+      2106,
+      2268
+    ],
+    "request_to_actual_parent_wait_ms": [
+      432.213603,
+      395.448474
+    ],
+    "physical_store_continuity": true,
+    "source1336_unchanged": true,
+    "positive_owned_closure_each": true,
+    "forced_termination_actions": 0,
+    "scoped_architecture": "PASS",
+    "scoped_scientific_implementation": "PASS"
+  },
+  "actual_records": [
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-environment-correction1/actual-terminal.json",
+      "bytes": 401,
+      "sha256": "e52bd433d43429b41fdec3364e400943f4f982f233cdc2ba03db219688c6b82f"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-environment-correction1/native-review1/review.json",
+      "bytes": 10272,
+      "sha256": "c0173f4f6a5b9cf8ed7a8da26938bd25c775e0a0ed9f60f2cdab0bc97e0cb854"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-environment-correction1/integrated-controls1/execution.json",
+      "bytes": 1701,
+      "sha256": "b4a81fbc5939984f5d3d682e949cfda83f451ba2942f0731a0c6c1bebd3582f6"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-environment-correction1/source-equivalence.json",
+      "bytes": 165305,
+      "sha256": "70560f3d809a6528f8636f1422eaa17c40aa0f1af5c77a20635c6b390dc5b587"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-environment-correction1/source-assessments1/architecture-native-pass.json",
+      "bytes": 5546,
+      "sha256": "4231a7e4a95d5ed4aed6aa83f518f2cc17d9bc11b946ceb33120cd704cb35cf9"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-environment-correction1/source-assessments1/scientific-implementation-scoped-pass.json",
+      "bytes": 2957,
+      "sha256": "4f820eed13af45357f4700a3944927de8a871b3bec72468b8223a6dd887ad2a7"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-candidate8-failure-retention1/receipt.json",
+      "bytes": 1768,
+      "sha256": "1293dff70506b33888b5d468d43f90d27853995d8f25e0ec6e43126161cceb62"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-candidate8-failure-retention1/format-verification.json",
+      "bytes": 913,
+      "sha256": "a18fec9e3f1c685d4a61cc5099966aefe4edc83fc35063a7535560f3e9174279"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-candidate8-failure-retention1/scope-clarification.json",
+      "bytes": 726,
+      "sha256": "96e9fff7a5ef89b8e33b4964d43c7807cc89e1fd22bd73d9bff45e59395b44a7"
+    }
+  ],
+  "failed_candidate8_retained_as_failed": true,
+  "fresh_candidate_recipe": {
+    "local_path": "docs/assets/entry-filters/c4-candidate9-recipe.json",
+    "bytes": 55121,
+    "sha256": "d50e41f52e1d866da5ba8d896fe942add878a064009d90e4f5bdbfda1f47ab6a"
+  },
+  "exact_merged_recipe": {
+    "local_path": "docs/assets/entry-filters/c5-master3-recipe.json",
+    "bytes": 54611,
+    "sha256": "62f9c22fe2ac4607f954b27e0dcfcf44d7b85ed1d544dbf55897dc77a13f13dc"
+  },
+  "full_candidate43_complete": false,
+  "exact_merged43_complete": false,
+  "all_seven_final_candidate_approved": false,
+  "pushed": false,
+  "published": false,
+  "limitations": [
+    "Two ordinary-mode original cases are not complete766 execution, isolated cold qualification, full-window capacity or a released-runtime claim.",
+    "Actual execution is fe7 plus exact working bodies; no later commit is asserted as the launched HEAD.",
+    "Matching legacy alias unit control covers TypeScript adapter preservation only; Python still rejects that alias."
+  ]
+}

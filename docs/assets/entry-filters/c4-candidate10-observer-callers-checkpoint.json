@@ -1,0 +1,189 @@
+{
+  "schema": "remaining-observer-caller-correction-checkpoint-v1",
+  "candidate_during_native_execution": "039150b485d694e0fc14bb5e15231ff0061832a3",
+  "working_sources_during_native_execution": true,
+  "decision": "D-223",
+  "scope": "Use the existing strict ordinary context/path helpers and bind only the ordinary property observer child to its canonical settings directory. Preserve original caller bodies and absent-selector/default/cold/staging protocols.",
+  "source_pins": {
+    "tests/e2e/ligand-properties-performance.spec.ts": "064220f936870311206fd584406f18ebfa92bd088ab43dac3f263fd6939c6adb",
+    "tests/unit/test_property_observer_adapter.py": "c034057e5524439393723d6879dc4e9479b2fe55b1bd8f00092113afdaabbc4e",
+    "tests/e2e/support/profile-performance.ts": "1713be7a07c205abcef6b5d6641ad458c6b2d72d41bc88a6cbfeda1840425c5c",
+    "tests/support/ordinary-window-teardown.ts": "9e665b9fe7562a283f282e500a8a887ff0b4f6f20a62c3c27c7aaf837764219f",
+    "tests/support/ligand_property_performance_qualification.py": "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6"
+  },
+  "verification": {
+    "meaningful_old_adapter_red_failures": 12,
+    "old_red_passing_controls": 18,
+    "corrected_real_adapter_controls_pass": 32,
+    "ruff_format_strict_types_typed_lint_pass": true,
+    "original_native_cases_pass": 10,
+    "original_cases_per_runner": 5,
+    "errors": 0,
+    "exclusions": 0,
+    "flakes": 0,
+    "retries": 0,
+    "observer_samples_in_case_order": [
+      [
+        2272,
+        59,
+        879,
+        1393,
+        327
+      ],
+      [
+        2547,
+        62,
+        732,
+        1300,
+        293
+      ]
+    ],
+    "all_observers_complete": true,
+    "property_exit_basis": "Unchanged original finish() asserts actual child exit0 before literal native PASS; no separate direct process receipt is invented.",
+    "primary_exit_basis": "Actual original observer-execution.json code0/signalnull each runner.",
+    "trace_records": [
+      13439,
+      13692
+    ],
+    "request_to_actual_parent_wait_ms": [
+      356.621517,
+      594.84642
+    ],
+    "physical_store_continuity": true,
+    "current_physical_source1337_equal_actual_native": true,
+    "positive_owned_closure_each": true,
+    "forced_termination_actions": 0,
+    "scoped_architecture": "PASS",
+    "scoped_scientific_implementation": "PASS"
+  },
+  "actual_records": [
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-consumers-correction1/actual-terminal.json",
+      "bytes": 437,
+      "sha256": "0fa1854cd8b0ce83061cfe4bb698f38c327a4bf7939719a6b2e698b7f6be2f9c"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-consumers-correction1/native-review1/review.json",
+      "bytes": 16069,
+      "sha256": "79a2dab0d576e5a60dcf96e1d050194d5828d972a88c5479c0e18d4ba442e1bb"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-consumers-correction1/actual-performance-companions.json",
+      "bytes": 15897,
+      "sha256": "870e532d1b330199f36efdfa7f64ce527a90b6025cb6a018119d9aba8979e95e"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-consumers-correction1/source-equivalence.json",
+      "bytes": 165003,
+      "sha256": "7c6fd99619f62284d3e324d1d6237ddbf24d7613aee149ac4438831e75101be3"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-consumers-correction1/source-assessments1/architecture-complete-consumer-audit.json",
+      "bytes": 9009,
+      "sha256": "eebe9391750dec43a63f85f020a53e83fa0ec44f0e567909678f228908378e6a"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-consumers-correction1/source-assessments1/architecture-source-guard-pass.json",
+      "bytes": 4782,
+      "sha256": "7d24782bc65e87fa9a6c6a207eda8f4220ae5b21afd2e56879929fd54a77e7ab"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-consumers-correction1/source-assessments1/architecture-native-pass.json",
+      "bytes": 6011,
+      "sha256": "f2f9eeb6ba17931ae430588af779cd10008e8d2c2d777dd073b94bcd4535107f"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-consumers-correction1/source-assessments1/architecture-native-pass-origin.json",
+      "bytes": 520,
+      "sha256": "a8f903867b42e34617f1b12b65b50ce5cc054e59bbfc45cbed6c4e90408a62da"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-consumers-correction1/source-assessments1/scientific-source-pass.json",
+      "bytes": 2267,
+      "sha256": "32983fd3e814c5bc75fc96ca4b4cf08adb4781aa9eef467c154a24d00517ea36"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-consumers-correction1/source-assessments1/scientific-native-pass.json",
+      "bytes": 2287,
+      "sha256": "20e7aa18df1d5fa6f628530d44cf774c93e62149e59b7d4c2a91a2403d5c1b9d"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-observer-consumers-correction1/source-assessments1/scientific-native-pass-origin.json",
+      "bytes": 520,
+      "sha256": "acf5e9418832afd0c720e1fbb25be5c663e6054ff53ff264046607479ff704f3"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-lifetime-correction1/property-observer-adapter1/red2-execution.json",
+      "bytes": 456,
+      "sha256": "55d94d2b65cde8c4d2a371712fc194fb6a431e61ba370113798e1fda84c3afb0"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-lifetime-correction1/property-observer-adapter1/red2-source.json",
+      "bytes": 242,
+      "sha256": "f0f5dd01e7bf281ed66ee982d954fbd074acf2e02801aec105137c3c46b6d172"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-lifetime-correction1/property-observer-adapter1/green-execution.json",
+      "bytes": 2793,
+      "sha256": "6cc1ff73bb19da4b8cf98311e6e177d442749dc17e662f44dc05cafd8618ad20"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-lifetime-correction1/property-observer-adapter1/green-source-before.json",
+      "bytes": 603,
+      "sha256": "a1f2b43e8f445edc6afd7656f3f0700a2f1c3b2b6b5b3ea0c3538ac7ea13978c"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-lifetime-correction1/property-observer-adapter1/green-source-after.json",
+      "bytes": 603,
+      "sha256": "a1f2b43e8f445edc6afd7656f3f0700a2f1c3b2b6b5b3ea0c3538ac7ea13978c"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-candidate9-failure-retention1/receipt.json",
+      "bytes": 1770,
+      "sha256": "64f46a860037cdb46c3595f58f14c536f66eb682dfa34e499d4cba5048515881"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-candidate9-failure-retention1/format-verification.json",
+      "bytes": 792,
+      "sha256": "4e6108e38788275eda71a4bd7b07d7186d05e07efaae35c32f394087afaffc6c"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-candidate9-failure-retention1/actual-retention-terminal.json",
+      "bytes": 256,
+      "sha256": "f67ac18ec6870eb387c838c6c329579ca7dd5aafccf292238a3c1a4ae4b58e20"
+    },
+    {
+      "local_path": ".issue-11-evidence/issue162-candidate9-failure-retention1/actual-format-terminal.json",
+      "bytes": 837,
+      "sha256": "6c93597be53b390fcc2c7f2b4d77e96d0bc1542403f6fb9cd74436a3e8b4e5be"
+    }
+  ],
+  "failed_candidate9_retained_as_failed": true,
+  "fresh_candidate_recipe": {
+    "local_path": "docs/assets/entry-filters/c4-candidate10-recipe.json",
+    "bytes": 55291,
+    "sha256": "864ad0adaa53b1254e28d9677540e48d4a018eb48e2720217648ffb713606970"
+  },
+  "exact_merged_recipe": {
+    "local_path": "docs/assets/entry-filters/c5-master3-recipe.json",
+    "bytes": 54611,
+    "sha256": "62f9c22fe2ac4607f954b27e0dcfcf44d7b85ed1d544dbf55897dc77a13f13dc"
+  },
+  "current_postgate_operator": {
+    "local_path": ".issue-11-evidence/issue162-postgate-preparation6/complete_gate.py",
+    "bytes": 18813,
+    "sha256": "65fe527f096a4046d4f42d2da99e03be0548891831c496ef97906c8cee72285c"
+  },
+  "full_candidate43_complete": false,
+  "exact_merged43_complete": false,
+  "all_seven_final_candidate_approved": false,
+  "pushed": false,
+  "published": false,
+  "limitations": [
+    "Ten default-ordinary cases do not establish complete766 execution, complete43 qualification, full-window capacity or isolated cold qualification.",
+    "Actual launched HEAD is039150b4 plus the exact working source bodies; a later checkpoint commit is not relabelled as the launched HEAD.",
+    "Frozen Native10/private scientific evidence, membership and timing scope are unchanged and not renewed.",
+    "The interim recorded-source-delta remains desktop-only history. Final both-runner acceptance uses the later literal reports and closure evidence.",
+    "Final publication must retain both literal reports and all ten actual companion directories, followed by candidate10 and exact merged master3 gate evidence."
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "all_seven_scope_only_PASS": true,
+  "candidate": "ba5b2bb0d7cbc262a094b7888ec78a88360ca480",
+  "existing_exclusions": 3,
+  "full_release_qualification": false,
+  "native_passes": 45,
+  "ordinary_E2E_delta_count": 4,
+  "proof": {
+    "bytes": 7327957,
+    "file": "c4-drag-layout-correction-evidence.zip",
+    "outer_manifest_entries": 92,
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c4-drag-layout-correction-evidence.zip",
+    "sha256": "6df2b49e251894ea4d0fae251059b3d2fadcc8da4a1c9ae1096f518838adc401",
+    "verification_counts": {
+      "evidence_manifest_entries": 92,
+      "project_archive_files": 0,
+      "zip_archives": 1
+    }
+  },
+  "recorded_utc": "2026-11-29T00:59:09.045455+00:00",
+  "remaining": "Fresh43candidate, final7samecandidate/fullselfreview, normalPR/review/merge, exactmaster43, immutabletag/publishedassets/fullanonymousverification and closeout.163andparentendpoint remainrequired.",
+  "runtime_delta_count": 2,
+  "schema": "scoped-native-drag-correction-checkpoint-v1",
+  "source_count": 1324,
+  "state": "SCOPED_STATIC_NATIVE_VISUAL_PASS_NOT_FEATURE_READY",
+  "visual_passes": 2
+}

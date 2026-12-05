@@ -1,0 +1,239 @@
+[
+  {
+    "type": "pointerdown",
+    "label": "Projects",
+    "detail": 0,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "pointerup",
+    "label": "Projects",
+    "detail": 0,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "click",
+    "label": "Projects",
+    "detail": 1,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "pointerdown",
+    "label": "Pocket workflow 17959249475862 structures - unsaved",
+    "detail": 0,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "pointerup",
+    "label": "Pocket workflow 17959249475862 structures - unsaved",
+    "detail": 0,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "click",
+    "label": "Pocket workflow 17959249475862 structures - unsaved",
+    "detail": 1,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "pointerdown",
+    "label": "Dismiss message",
+    "detail": 0,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "pointerup",
+    "label": "Dismiss message",
+    "detail": 0,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "click",
+    "label": "Dismiss message",
+    "detail": 1,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "pointerdown",
+    "label": "string2 warnings; open Details for messagesModified",
+    "detail": 0,
+    "pressed": "false",
+    "active": []
+  },
+  {
+    "type": "pointerup",
+    "label": "string2 warnings; open Details for messagesModified",
+    "detail": 0,
+    "pressed": "false",
+    "active": []
+  },
+  {
+    "type": "click",
+    "label": "string2 warnings; open Details for messagesModified",
+    "detail": 1,
+    "pressed": "false",
+    "active": []
+  },
+  {
+    "type": "pointerdown",
+    "label": "Style selection",
+    "detail": 0,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "pointerup",
+    "label": "Style selection",
+    "detail": 0,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "click",
+    "label": "Style selection",
+    "detail": 1,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "pointerdown",
+    "label": "Create surface",
+    "detail": 0,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "pointerup",
+    "label": "Create surface",
+    "detail": 0,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "click",
+    "label": "Create surface",
+    "detail": 1,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "pointerdown",
+    "label": "Around selection",
+    "detail": 0,
+    "pressed": "false",
+    "active": []
+  },
+  {
+    "type": "pointerup",
+    "label": "Around selection",
+    "detail": 0,
+    "pressed": "false",
+    "active": []
+  },
+  {
+    "type": "click",
+    "label": "Around selection",
+    "detail": 1,
+    "pressed": "false",
+    "active": []
+  },
+  {
+    "type": "keydown",
+    "label": "Create pocket",
+    "key": "Enter",
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "click",
+    "label": "Create pocket",
+    "detail": 0,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "keyup",
+    "label": "Create pocket",
+    "key": "Enter",
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "pointerdown",
+    "label": "Create surface",
+    "detail": 0,
+    "pressed": null,
+    "active": [
+      "[\"01a22577-f2be-7e22-bd8b-c9906f075ad5\",\"01a22578-01d7-71fb-a582-afbebbbcd987\"]"
+    ]
+  },
+  {
+    "type": "pointerup",
+    "label": "Create surface",
+    "detail": 0,
+    "pressed": null,
+    "active": [
+      "[\"01a22577-f2be-7e22-bd8b-c9906f075ad5\",\"01a22578-01d7-71fb-a582-afbebbbcd987\"]"
+    ]
+  },
+  {
+    "type": "click",
+    "label": "Create surface",
+    "detail": 1,
+    "pressed": null,
+    "active": [
+      "[\"01a22577-f2be-7e22-bd8b-c9906f075ad5\",\"01a22578-01d7-71fb-a582-afbebbbcd987\"]"
+    ]
+  },
+  {
+    "type": "pointerdown",
+    "label": "Around selection",
+    "detail": 0,
+    "pressed": "false",
+    "active": []
+  },
+  {
+    "type": "pointerup",
+    "label": "Around selection",
+    "detail": 0,
+    "pressed": "false",
+    "active": []
+  },
+  {
+    "type": "click",
+    "label": "Around selection",
+    "detail": 1,
+    "pressed": "false",
+    "active": []
+  },
+  {
+    "type": "keydown",
+    "label": "Create pocket",
+    "key": "Enter",
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "click",
+    "label": "Create pocket",
+    "detail": 0,
+    "pressed": null,
+    "active": []
+  },
+  {
+    "type": "keyup",
+    "label": "Create pocket",
+    "key": "Enter",
+    "pressed": null,
+    "active": []
+  }
+]

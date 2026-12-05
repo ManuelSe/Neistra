@@ -1,0 +1,2205 @@
+{
+  "all_asset_bytes": 8669408482,
+  "all_assets_read_through_EOF": true,
+  "all_checksum_sidecars_bound": true,
+  "anonymous_pagination_repository_source_pin": {
+    "bytes": 4999,
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/canonical-repository-connected-body.json",
+    "sha256": "59c46204d926d0076efeaf5f8389df4cf6e1658d625d0931f44436f27e2fab15"
+  },
+  "asset_count": 138,
+  "assets": [
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 24453775,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 2131,
+          "project_archive_files": 10,
+          "zip_archives": 9
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-fairness-failure1-01.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-fairness-failure1-01.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838230496,
+      "sha256": "f7fca4e4a8da35df7cb059ef83f652d21e90923ef80c55931c98bc6ff1a1ce48"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 100,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-fairness-failure1-01.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-fairness-failure1-01.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838230692,
+      "sha256": "5fdd704cea77f4f287a7160be90b8aae06d4d30b91a19dc8df1f038930b7c05a"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 1367908,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-fairness-failure1-retention-index.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-fairness-failure1-retention-index.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838230736,
+      "sha256": "7bc2692cb5344585f1d6e879b926efe3380741112dd79480add038fa251aa286"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 14455981,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 313,
+          "project_archive_files": 10,
+          "zip_archives": 9
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-integrated-native-failure1-01.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-integrated-native-failure1-01.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838230821,
+      "sha256": "6a1f0a1b91f043a44030810dc8aaa48df596fa8e613a676141baf0e17878f312"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 109,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-integrated-native-failure1-01.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-integrated-native-failure1-01.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838230971,
+      "sha256": "7d954c370fed5d0a0079e80e4be93aaaf84d48c85ba32509268cd28af4aac45b"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 182132,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-integrated-native-failure1-retention-index.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-integrated-native-failure1-retention-index.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838231017,
+      "sha256": "3c5269502c258e160c56584c6aead0b0af72fb2bc9a318aa39f38b412b066c73"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 15835858,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 367,
+          "project_archive_files": 10,
+          "zip_archives": 9
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-integrated-native-failure2-01.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-integrated-native-failure2-01.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838231099,
+      "sha256": "5b852974a4ca6caec92db6be39b835d40729d61905d951dfb045fcb4111a1940"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 109,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-integrated-native-failure2-01.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-integrated-native-failure2-01.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838231365,
+      "sha256": "246f50ad96baeb56f220c543bfa7c6bd4526c7191cc1ce8913376067533a6bef"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 223177,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-integrated-native-failure2-retention-index.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-integrated-native-failure2-retention-index.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838231453,
+      "sha256": "6849888525aebf11fa046d5792a813c84b27abb633a577d9944ba67330a99450"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 234946301,
+      "format_verification": {
+        "all_nested_formats_valid": false,
+        "archive": {
+          "bytes": 234946301,
+          "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-public-anonymous-v040-2/neistra-v0.40.0-observer-qualification-diagnostics.zip",
+          "sha256": "4e414dfa7fad92ca9494fb2035c15c3e9ae4e025bc3419ca7f3a8f107b98ca74"
+        },
+        "artifact_manifest": {
+          "bytes": 1059385,
+          "exact_payloads_verified": 4036,
+          "payload_bytes_verified": 277233447,
+          "sha256": "dbfdb3e06fcd95a2c72a5bd4f3b373b46b1ab535c1217678fa285db91afa7fd7"
+        },
+        "expected_negative": {
+          "bytes": 19164687,
+          "error_message": "Compressed file ended before the end-of-stream marker was reached",
+          "error_type": "EOFError",
+          "member": "implementation-validation1/controls-disposable/test_preceding_baseline_reject5/docs/assets/ligand-profiles/preceding-v0.37.0/c5-master1-browser.json.gz",
+          "operation": "original[:-8]",
+          "original_bytes": 19164695,
+          "original_sha256": "fa35647586745cb95461f8368d3ae6c9f6f72c01543d0c7f7bb5877918980445",
+          "sha256": "394914b683b278595ff37ddd863de99cdeb34fbf15648e787ec8a37281a5dc10"
+        },
+        "full_feature_or_release_qualification": false,
+        "handoff": {
+          "bytes": 6523,
+          "sha256": "8285e6cd51e646b5c3784bdf4ee149f4fc66b86d3d007aeaef2debe02b22b402"
+        },
+        "other_members_strict_recursive_format_checks": 4037,
+        "other_members_verification_counts": {
+          "evidence_manifest_entries": 120,
+          "project_archive_files": 0,
+          "zip_archives": 86
+        },
+        "outer_safe_regular_unencrypted_members": 4038,
+        "outer_zip_crc_verified": true,
+        "python": "3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]",
+        "recursive_helper_sha256": "1b8cb8f80efc4840806b41bcd8c36ac9271937e57fd01eee44e4298e049ace09",
+        "schema": "source-bound-diagnostic-archive-validation-v1",
+        "scope": "Complete byte/outer-CRC/manifest integrity with one intentional malformed negative-control payload. Separate diagnostic asset; never nest it in the generic fully-valid qualification bundle.",
+        "source_test_sha256": "1c8a1c533255da8aa0ecd7c8d155eb398cf86d17ec00fdea6a568df6482cb70b",
+        "validated_utc": "2026-12-05T21:27:06.813425+00:00",
+        "validation_outcome": "INTEGRITY_VERIFIED_WITH_ONE_EXACT_INTENTIONAL_NEGATIVE_INPUT",
+        "validator": {
+          "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-release-supplement-preparation1/diagnostic-archive-v1.py",
+          "sha256": "46a3fc72612c56304be181ce754524490f28aed8d7ac54a5472e3cb1be5d3427"
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-observer-qualification-diagnostics.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-observer-qualification-diagnostics.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838231526,
+      "sha256": "4e414dfa7fad92ca9494fb2035c15c3e9ae4e025bc3419ca7f3a8f107b98ca74"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 108664084,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 1752,
+          "project_archive_files": 10,
+          "zip_archives": 11
+        }
+      },
+      "http_status": 200,
+      "name": "candidate2-failed-gate.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/candidate2-failed-gate.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838233174,
+      "sha256": "edbbc60ba17f7e0f3fedd95338f910c6ae2ff0ade9335831b201e0fa5b96df67"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 110391280,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 5,
+          "project_archive_files": 10,
+          "zip_archives": 11
+        }
+      },
+      "http_status": 200,
+      "name": "candidate3-failed-gate.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/candidate3-failed-gate.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838234043,
+      "sha256": "b3205f6acdc11bcf965cb8c624a47cb7a460e4d49ab1b7f32873f6e0f22fb077"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 12241896,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 74,
+          "project_archive_files": 20,
+          "zip_archives": 15
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-controlled-fairness-failure1-01.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-controlled-fairness-failure1-01.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838234693,
+      "sha256": "221c7abeb918642db3be9e005f5ec56d462825bd269e09d926d795fe282242c0"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 111,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-controlled-fairness-failure1-01.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-controlled-fairness-failure1-01.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838234848,
+      "sha256": "548802917422cf32b75c144143b02c6adf476ef1bad0053d672f9392afc7fa32"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 31637,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-controlled-fairness-failure1-retention-index.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-controlled-fairness-failure1-retention-index.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838234898,
+      "sha256": "70b838220c862e173f99674f2f920c9834d23ef9bc5ced9cb630f64a606951f0"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 12395310,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 94,
+          "project_archive_files": 20,
+          "zip_archives": 16
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-controlled-fairness-failure2-01.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-controlled-fairness-failure2-01.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838234943,
+      "sha256": "e142b73bd12d39b1c9b8725ae486b03bb79edcfe214a7a9d82bcc6c6e364d017"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 111,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-controlled-fairness-failure2-01.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-controlled-fairness-failure2-01.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838235060,
+      "sha256": "39c12e6ea3e98f13b2c188e227e9f3581054e280c2e48906fa5d925898889180"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 43271,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-controlled-fairness-failure2-retention-index.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-controlled-fairness-failure2-retention-index.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838235110,
+      "sha256": "f464c046d691297fcdde0b3a49cd8db3161744ada46b657b32f684a9fd0a11fb"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 53414123,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 10,
+          "project_archive_files": 20,
+          "zip_archives": 15
+        }
+      },
+      "http_status": 200,
+      "name": "native9-launch-unqualified.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/native9-launch-unqualified.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838235189,
+      "sha256": "ace00f3c18c158c08270178bc6edfcc821ae7b38c3ba820ffcc95d71070f4a72"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 24145078,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 2193,
+          "project_archive_files": 10,
+          "zip_archives": 9
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-natural-fairness-failure1-01.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-natural-fairness-failure1-01.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838235550,
+      "sha256": "5e5d395a8f3a7b010ce464bae26d94f7cd8072e0d4a50a2e5632972e7929e1cc"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 108,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-natural-fairness-failure1-01.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-natural-fairness-failure1-01.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838235758,
+      "sha256": "aec1fbcfe4a387b759a69b2ad7ead88aa0f4331440245f5e043c560d5e1fecaf"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 1422252,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-natural-fairness-failure1-retention-index.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-natural-fairness-failure1-retention-index.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838235811,
+      "sha256": "eb6790986b4f1adaab4af4fb5788adbe84f26d12f8fcbc8226ea6263e184acd5"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 41096167,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 8440,
+          "project_archive_files": 10,
+          "zip_archives": 9
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-natural-fairness-failure2-01.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-natural-fairness-failure2-01.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838235885,
+      "sha256": "4bbe9005ac4d948f31698e53de940eee4597927f515b9fbd87720105c418ed6a"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 108,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-natural-fairness-failure2-01.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-natural-fairness-failure2-01.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838236097,
+      "sha256": "c016d6eca0625ba0048b5036b5f92a8a5329a54ef7020a9e338c4de8ff44493f"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 5681662,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-natural-fairness-failure2-retention-index.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-natural-fairness-failure2-retention-index.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838236157,
+      "sha256": "d6d5d42e98e970466984616143701541a9f4cf93511c14ff0c5d94066ffc1424"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 28007611,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 2634,
+          "project_archive_files": 10,
+          "zip_archives": 9
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-natural-fairness-failure3-01.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-natural-fairness-failure3-01.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838236300,
+      "sha256": "d9aae1160b06dea766e7c9dd4bc5b96c861189e430ce96bef784084932d899bb"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 108,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-natural-fairness-failure3-01.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-natural-fairness-failure3-01.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838236572,
+      "sha256": "20000e66b54679b71acd2c2c7dda711aa24358a88295851790fcb5cb209bd96e"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 1751420,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-natural-fairness-failure3-retention-index.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-natural-fairness-failure3-retention-index.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838236620,
+      "sha256": "8892b58d55672c1caf7f3a28967a49cfe2e97aba91e602c2bd7ef8ed971c17a0"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 60245980,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 329,
+          "project_archive_files": 0,
+          "zip_archives": 1
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-historical-component-records.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-historical-component-records.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838236694,
+      "sha256": "f3fcbcc703eec35b2da38d9833db28762741339f6bac5c54b7900dad227ca418"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 67483737,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 12411,
+          "project_archive_files": 20,
+          "zip_archives": 15
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-current-fairness-scientific-evidence.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-current-fairness-scientific-evidence.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838237104,
+      "sha256": "4b56a87e6018991c3501adad74b0fb9c51972e52d085d095ffe4da52f5b6ce87"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 5358,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 0,
+          "project_archive_files": 0,
+          "zip_archives": 1
+        }
+      },
+      "http_status": 200,
+      "name": "trace.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/trace.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838237732,
+      "sha256": "98dd9fc0c05936194a5934d905db8eae8cb2849775cd5b10f409fcb2447a44ea"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 363308,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 0,
+          "project_archive_files": 0,
+          "zip_archives": 1
+        }
+      },
+      "http_status": 200,
+      "name": "c4-candidate1-failed-evidence.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-candidate1-failed-evidence.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838237844,
+      "sha256": "609ced7e128a312aae41797427d93b8e189e4ca368e6e742bd2576d92e5405f7"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 29506,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 31,
+          "project_archive_files": 0,
+          "zip_archives": 1
+        }
+      },
+      "http_status": 200,
+      "name": "c4-diagnostic-publication-evidence.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-diagnostic-publication-evidence.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838237950,
+      "sha256": "0b50e3d7b73d8bd1b9d1319ef0096e42c04e8e2f714ddf91bdec192a4ff4217b"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 1003884,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 0,
+          "project_archive_files": 0,
+          "zip_archives": 2
+        }
+      },
+      "http_status": 200,
+      "name": "c4-release-check-correction-evidence.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-release-check-correction-evidence.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838238001,
+      "sha256": "fc7738b828f9789b38b120f2b20a741ccd94ff483cfdaebdb06cd23c00bde9a0"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 11615084,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 5,
+          "project_archive_files": 10,
+          "zip_archives": 8
+        }
+      },
+      "http_status": 200,
+      "name": "c4-scheduler-correction-evidence.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-scheduler-correction-evidence.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838238105,
+      "sha256": "16cedd5bfe8a609213fdd2cd97ed6b753664c8770a9726f0cad115ea409534ac"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 613536,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 58,
+          "project_archive_files": 0,
+          "zip_archives": 1
+        }
+      },
+      "http_status": 200,
+      "name": "c4-stop-oracle-correction-evidence.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-stop-oracle-correction-evidence.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838238364,
+      "sha256": "5d0dc08af3c052b19133f5dac10fe842be6a1e7716c76ec1cf14ca83c9fbeafb"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 7358388,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 189,
+          "project_archive_files": 10,
+          "zip_archives": 8
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-native-acquisition-success3.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-acquisition-success3.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838238443,
+      "sha256": "183a216d28488a206cc673c8ecca36ea40ee387c3fcb60bb700f6b41a4ceee4b"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 107,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-native-acquisition-success3.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-acquisition-success3.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838238574,
+      "sha256": "007025d9f10e328b60a543ae1a8eabb450c3ed1843a6e183d4203fe2d1f02ec2"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 6862116,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 272,
+          "project_archive_files": 10,
+          "zip_archives": 9
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-native-browser-baseline-failure1-01.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-browser-baseline-failure1-01.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838238622,
+      "sha256": "a21f943121ca9d0d637b5c16307355fcaaa32036ef704159b3be3b8696b2e6e6"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 115,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-native-browser-baseline-failure1-01.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-browser-baseline-failure1-01.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838238792,
+      "sha256": "e4475f1d73373d2a64014f6603edbf56aa28517623b4b60bddd6980cf03dd46f"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 196945,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-native-browser-baseline-failure1-retention-index.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-browser-baseline-failure1-retention-index.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838238875,
+      "sha256": "36bb0971d06873fb24d09f19d3c3a7947756a46d33f103e4f0899ea40427a5f7"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 7339647,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 161,
+          "project_archive_files": 10,
+          "zip_archives": 9
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-native-controller-lifecycle-failure1.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-controller-lifecycle-failure1.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838238962,
+      "sha256": "d755fa9f7936e0e1c2a248fbf8cf69220ee680a8dba4975a1aeac4a1162cd560"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 116,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-native-controller-lifecycle-failure1.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-controller-lifecycle-failure1.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838239140,
+      "sha256": "4c2e87c5ff6d5f631aa3f86c64fdfa909c23bd5fbf3d48814981f7f7f48f1058"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 92765,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-native-controller-lifecycle-failure1-retention-index.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-controller-lifecycle-failure1-retention-index.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838239215,
+      "sha256": "fff4190efaa4db74ff62ae1083fd9b958029e4510f0d7375a817c3cf9925a40d"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 20360348,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 578,
+          "project_archive_files": 10,
+          "zip_archives": 9
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-native-family-failure1.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-family-failure1.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838239288,
+      "sha256": "11fb373d86c22f62f2627a00ad69a00854285854e324852211199068359c6e06"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 102,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-native-family-failure1.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-family-failure1.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838239551,
+      "sha256": "d2333857def8827a788ed04c4a39e7f9a7e0665f529045f3751cd198e62a17eb"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 25564239,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 4279,
+          "project_archive_files": 10,
+          "zip_archives": 9
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-native-family-failure2.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-family-failure2.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838239599,
+      "sha256": "61d73f5d73fc7b6d88b979a8eda66423d1bf20824bc1dd76f7e9698533275bff"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 102,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-native-family-failure2.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-family-failure2.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838239853,
+      "sha256": "8e0dec4699232539a6faebf03f28d97dacb3249e73c772c1cc964d4fac561fa3"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 39983151,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 3026,
+          "project_archive_files": 0,
+          "zip_archives": 1
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-native-resource-failure1-01.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-resource-failure1-01.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838239922,
+      "sha256": "1a619fc1c5b2eed4ca40475978cf036607c6bfe17055442c932560b8c89bcfd3"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 107,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-native-resource-failure1-01.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-resource-failure1-01.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838240247,
+      "sha256": "8377b9e599ef434d94f2738722ec630b78a28a28c63ecde1d65d9aca51b9188a"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 8124213,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-native-resource-failure1-retention-index.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-resource-failure1-retention-index.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838240286,
+      "sha256": "1ca408082f563bcd6bb7465adb49f9ae03b43cb12eb9d31552f731e7426e8e2c"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 77409449,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 9190,
+          "project_archive_files": 10,
+          "zip_archives": 9
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-native-resource-failure1-02.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-resource-failure1-02.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838240465,
+      "sha256": "bcc449909c358dbd59834b65465191d4174b6846389346486ba714e0006fbbbb"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 107,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-native-resource-failure1-02.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-resource-failure1-02.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838240984,
+      "sha256": "17a5c44917b649106f0f3ff9e3db8ac4126710a770ce51deac911b46b5bee5a7"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 77696729,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 12471,
+          "project_archive_files": 10,
+          "zip_archives": 9
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-native-resource-failure2-01.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-resource-failure2-01.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838241037,
+      "sha256": "4a6b2e81e3ff50ccaf70c35144ec20ca392d97d2d5ece8c4fac1c6c7b7c758b1"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 107,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-native-resource-failure2-01.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-resource-failure2-01.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838241686,
+      "sha256": "729e9c9e7137e01777c403fddb4748e6d6cf19122deadf319157138539861778"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 8342555,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-native-resource-failure2-retention-index.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-resource-failure2-retention-index.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838241765,
+      "sha256": "dfb1ee281a67f9b695adab7be3306429a263388a64958d54e78b405fad5889ad"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 95028,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 46,
+          "project_archive_files": 0,
+          "zip_archives": 1
+        }
+      },
+      "http_status": 200,
+      "name": "c2-acquisition-controller-evidence.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c2-acquisition-controller-evidence.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838241930,
+      "sha256": "c0ea5375c263956d14aefd8767b775040054ab199c781b321f20a7b609145529"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 121,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-observer-qualification-diagnostics.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-observer-qualification-diagnostics.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838241996,
+      "sha256": "1f52a2de2422ebec8f93208853a99ff20b916d405c743d27b3d0653fcc0bdcff"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 914,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-historical-component-release-asset1-packaging.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-historical-component-release-asset1-packaging.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838242040,
+      "sha256": "0e1cc613dda1fabbe40475a7a6067530ebb5c02fe65d6a8f421496826541c61e"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 960,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-native10-private4-release-asset1-packaging.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native10-private4-release-asset1-packaging.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838242101,
+      "sha256": "2dd5b5309aaac1566688a507115eaca3ad793399053f74e1ec0880656f3facb4"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 93,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "candidate2-failed-gate.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/candidate2-failed-gate.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838242176,
+      "sha256": "ddf5d36db91fd52afcb145fd06de6f07beccec67774c84f8eb9142fff733c847"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 93,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "candidate3-failed-gate.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/candidate3-failed-gate.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838242229,
+      "sha256": "bf500ecfc97ae53a4e59d145ad61cebe750e272cf52d0b937558f2c7ebce7816"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 97,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "native9-launch-unqualified.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/native9-launch-unqualified.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838242294,
+      "sha256": "d2945d3f611364cf2ced772a7f9ab55c04efdaf8b54e2e967b2ecdf4661e4f46"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 115,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-historical-component-records.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-historical-component-records.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838242366,
+      "sha256": "c391975d885307845255eb9fda312896485ef511db88d17004a13366435d3d04"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 123,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-current-fairness-scientific-evidence.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-current-fairness-scientific-evidence.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838242433,
+      "sha256": "4a2b5dbcd0eaeeb08494678abc661a7ac93145edb2359d1209f35314dfce2563"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 76,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "trace.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/trace.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838242519,
+      "sha256": "ed1535cbfd14ac3af0cd6b877c49d90da201401920e22f6fdf49eeee14c65569"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 100,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c4-candidate1-failed-evidence.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-candidate1-failed-evidence.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838242580,
+      "sha256": "470e52267966bc0f8b954e18cb4343adc80fee93fbc95a66eb1a29ea92fdb66a"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 105,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c4-diagnostic-publication-evidence.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-diagnostic-publication-evidence.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838242625,
+      "sha256": "16f32730168f2a9358749fda7a3bcd1268195e468cf2970664f0975cf3386828"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 107,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c4-release-check-correction-evidence.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-release-check-correction-evidence.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838242698,
+      "sha256": "fa69a2f61dff52b78f6f0e80c27e2f4d14d21da3e548d3500c9920db12ad28b2"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 103,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c4-scheduler-correction-evidence.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-scheduler-correction-evidence.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838242771,
+      "sha256": "a98b919107ba05f1b0bfb76a0822178a4d3d29c5f44c9585a345df320445e488"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 105,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c4-stop-oracle-correction-evidence.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-stop-oracle-correction-evidence.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838242846,
+      "sha256": "3e1a76b5135f511b20e18e22aadb50974bb25e1109e0bf0ee1d2c95a3372ad85"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 105,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c2-acquisition-controller-evidence.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c2-acquisition-controller-evidence.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838242907,
+      "sha256": "c7d2bba1983ce585717c32ddbfe0abf2fe1d020193a617540dd05cb402ef5173"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 499744056,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 5,
+          "project_archive_files": 14,
+          "zip_archives": 13
+        }
+      },
+      "http_status": 200,
+      "name": "candidate4-failed-gate.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/candidate4-failed-gate.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838242966,
+      "sha256": "2d83fdad8ef8e9dcb99f0fa29fe4be9c64ff1a0a68ac1385f51e630e57077793"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 93,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "candidate4-failed-gate.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/candidate4-failed-gate.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838245549,
+      "sha256": "ae219f1b5f09233a29fc21cd823647c0f85d167f9685f693e5736d180e15a6c2"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 1540,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-candidate4-failure-retention.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-candidate4-failure-retention.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838245630,
+      "sha256": "28740fabe5cf1035486b33a352f312fa84c274fec5020e1e8a84dc58cfbb9384"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 98612029,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 1434,
+          "project_archive_files": 10,
+          "zip_archives": 12
+        }
+      },
+      "http_status": 200,
+      "name": "issue162-filter-driver-native-failure1.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-filter-driver-native-failure1.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838245737,
+      "sha256": "1ec65d225f48ac0b5aa261fea91219406ae364f6f2767100acd951f14bc15dcb"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 109,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "issue162-filter-driver-native-failure1.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-filter-driver-native-failure1.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838246352,
+      "sha256": "669a72875ffaa6033212dfdc7373ee8750fb20bd273f10e3956d7866ba8925cf"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 1093,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-filter-driver-native-failure1-retention.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-filter-driver-native-failure1-retention.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838246421,
+      "sha256": "b6e6092da73f8d3d8636f8898f03300dfdc960dc1348eb7b2336fd87c7595c87"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 378129500,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 3532,
+          "project_archive_files": 8,
+          "zip_archives": 17
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-native-drag-correction-evidence.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-native-drag-correction-evidence.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838246480,
+      "sha256": "12f6ef1e3165e2f10714d181541e066611ab8571c691206952a958cb7e8d6a75"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 118,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-native-drag-correction-evidence.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-native-drag-correction-evidence.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838248377,
+      "sha256": "5b72c4ced709e3c79776722d29fc88e52daaf3907b25bbed23790514e6ae6489"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 903,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-native-drag-correction-retention.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-native-drag-correction-retention.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838248445,
+      "sha256": "faa2fa1c05753038830334f89b61cf5a3c93cfee80ddc81a45612803544e3895"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 953552852,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 5,
+          "project_archive_files": 18,
+          "zip_archives": 21
+        }
+      },
+      "http_status": 200,
+      "name": "candidate5-failed-gate.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/candidate5-failed-gate.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838248528,
+      "sha256": "9f79f556e7639ce6d0ffc4cc1aaa819705f7d862f9991bd9e48318ad39edc686"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 93,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "candidate5-failed-gate.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/candidate5-failed-gate.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838255256,
+      "sha256": "7d35ad0fe6ff2f039f6b09c4595fd772bcf9f7a3f5204e7719b433f37e53cb00"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 1767,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "issue162-candidate5-failure-retention.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/issue162-candidate5-failure-retention.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838255325,
+      "sha256": "6360838a03587ccadd1cbda5153480c9c162abd601f0de69eb5c3a21474f9b61"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 1804426365,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 5,
+          "project_archive_files": 22,
+          "zip_archives": 50
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate6-failed-gate.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate6-failed-gate.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838255376,
+      "sha256": "d7d8ecfbdbc773982378f8514b87e4dc7200c08dd6617070852e2223c584c8f5"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 109,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate6-failed-gate.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate6-failed-gate.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838264999,
+      "sha256": "8cb3ae3b9c24b4b5ccf922bb34efb7147f24c7d028bd91fcc4ded8f4679f5493"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 1143,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate6-failed-gate-format-verification.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate6-failed-gate-format-verification.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838265062,
+      "sha256": "41ba7b5f1f567341b8ee28e7ac9aca52127dd139cb60bdcee190a4ae5b87de10"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 283180833,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 5,
+          "project_archive_files": 26,
+          "zip_archives": 85
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate7-failed-gate.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate7-failed-gate.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838265126,
+      "sha256": "fa69aaec47808a1d259eb88dacd01f1b348db0c40387f18e27b9e4720fa44828"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 109,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate7-failed-gate.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate7-failed-gate.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838266600,
+      "sha256": "8c2c9232c69b05f674f2c81f2322f7d0428109a29cfc2b6610c5c97b26ff9ebd"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 810,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate7-failed-gate-format-verification.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate7-failed-gate-format-verification.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838266651,
+      "sha256": "b5ffac7edca043d3fcc322c2399594773be35dd3415f3949a0363cd53b4f9ae8"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 143449769,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 248,
+          "project_archive_files": 18,
+          "zip_archives": 22
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate8-failed-gate.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate8-failed-gate.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838266703,
+      "sha256": "9b892bc9f22babfbf8e29f30dc4ee8cb41da651b19cbec63bc884cdf4bb64a7c"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 109,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate8-failed-gate.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate8-failed-gate.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838267704,
+      "sha256": "a606f4cbf5d9c722099c7a337ebc62e05677285b145ad53cc288624c7d3e9a5a"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 913,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate8-failed-gate-format-verification.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate8-failed-gate-format-verification.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838267740,
+      "sha256": "a18fec9e3f1c685d4a61cc5099966aefe4edc83fc35063a7535560f3e9174279"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 726,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate8-failed-gate-scope-clarification.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate8-failed-gate-scope-clarification.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838267788,
+      "sha256": "96e9fff7a5ef89b8e33b4964d43c7807cc89e1fd22bd73d9bff45e59395b44a7"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 139287530,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 5,
+          "project_archive_files": 18,
+          "zip_archives": 21
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate9-failed-gate.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate9-failed-gate.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838267839,
+      "sha256": "570ae9a0ca5130f0b055bc520102f17b011a1ee21ebd9a198a430b66e2d6e451"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 109,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate9-failed-gate.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate9-failed-gate.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838268557,
+      "sha256": "8daaf0338b85616d237497363395001c39aa38c80b6729e237990662e3604252"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 792,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate9-failed-gate-format-verification.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate9-failed-gate-format-verification.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838268600,
+      "sha256": "4e6108e38788275eda71a4bd7b07d7186d05e07efaae35c32f394087afaffc6c"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 305189556,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 5,
+          "project_archive_files": 26,
+          "zip_archives": 66
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate10-failed-gate.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate10-failed-gate.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838268659,
+      "sha256": "8920b4cf94b528707b54bfb3088b97b7d7de6a3b9924d415313bccbc0970dab7"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 110,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate10-failed-gate.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate10-failed-gate.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838270219,
+      "sha256": "04ae98228811f2ad8527b443504f1f12f132615812143c14130628b3e6fcd69a"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 799,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate10-failed-gate-format-verification.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate10-failed-gate-format-verification.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838270304,
+      "sha256": "66691fec524093a9bf3a436fca85dc1292c7e39214f29dbfeb29550c48497908"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 218970560,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 5,
+          "project_archive_files": 20,
+          "zip_archives": 57
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate11-failed-gate.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate11-failed-gate.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838270359,
+      "sha256": "3a83c9d5a922e84e44aa4f7569ef27803140b1356155579264aeb429d5d3d2f7"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 110,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate11-failed-gate.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate11-failed-gate.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838271649,
+      "sha256": "39e4bde6c01467268bebc87b8beea2e3e45d7613fd513a8b0330f176c1e7d639"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 799,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate11-failed-gate-format-verification.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate11-failed-gate-format-verification.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838271755,
+      "sha256": "7d0d23ac9781d2a9aec6abf39afe8d5cf73947cba39c0845460d05163851b07a"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 96270270,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 5,
+          "project_archive_files": 10,
+          "zip_archives": 8
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate12-failed-gate.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate12-failed-gate.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838271815,
+      "sha256": "40bd0027ed000faec3fe192750660d36b0826277d0c90db861fdbaacf193f787"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 110,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate12-failed-gate.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate12-failed-gate.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838272418,
+      "sha256": "ee0949aceb634351d11c01fbc2ad12429b242558694ebcaba95e7e20839dad15"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 808,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate12-failed-gate-format-verification.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate12-failed-gate-format-verification.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838272477,
+      "sha256": "23a1742f2dfa6686b896c4bb242bccf8d05396048081c0fa5a7e07a54f1e1dce"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 294196675,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 5,
+          "project_archive_files": 681,
+          "zip_archives": 304
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate13-failed-gate.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate13-failed-gate.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838272522,
+      "sha256": "683b3c8abed98f7ffd7b0224507108494e6a728c2fae67a427d433e4cff8284c"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 110,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate13-failed-gate.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate13-failed-gate.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838273988,
+      "sha256": "71fe0342ebc3b75bc34c9e479cbc6ca90efd7ed7564c3116eb6b5de4acb2a607"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 838,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate13-failed-gate-format-verification.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate13-failed-gate-format-verification.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838274032,
+      "sha256": "35bd48d5bcd0e8c3bb9d1b59025d8c685b2264d664eff9bdd1f1ac4a4668ce57"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 96297728,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 1371,
+          "project_archive_files": 10,
+          "zip_archives": 7
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-d220-productive-worker-teardown-failure1.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-d220-productive-worker-teardown-failure1.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838274069,
+      "sha256": "97d623689f68c85f1cf2875b12a4adff142efa7744eea2ae4fe05eaa7ae8b0cc"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 127,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-d220-productive-worker-teardown-failure1.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-d220-productive-worker-teardown-failure1.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838274555,
+      "sha256": "ec47841cb46d766488bc07606ddb238ab0e9c8c4d6e1bd0e2d522222c3f569ad"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 1891102,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 33,
+          "project_archive_files": 0,
+          "zip_archives": 1
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-d220-productive-worker-teardown-failure2.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-d220-productive-worker-teardown-failure2.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838274593,
+      "sha256": "04453ea8ff94bf86dca9f6f8a40c49864559ffddbce4375d8c74cc770981eaa3"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 127,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-d220-productive-worker-teardown-failure2.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-d220-productive-worker-teardown-failure2.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838274661,
+      "sha256": "1c7e3e87b07912ea893749c7c0c2ea5ba6558d6d356ca82fe3d936a0e3bfeda2"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 1692,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-d220-productive-worker-teardown-format-verification.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-d220-productive-worker-teardown-format-verification.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838274712,
+      "sha256": "20c2d6593b18ddc1574f9498bf0fc776b1be98ea58ccd4e9b47158de91ec2658"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 350363830,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 5,
+          "project_archive_files": 2503,
+          "zip_archives": 1106
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate14-summary-refusal.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate14-summary-refusal.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838274766,
+      "sha256": "a6750ba39dd8b5c4c4636dff902a463e8c4f51fd32fe4ba4c9c252b1cc268eee"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 114,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate14-summary-refusal.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate14-summary-refusal.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838276530,
+      "sha256": "5c1edccb1bef23810ae9488fbe8ea584b2ee890d627cd2e031889d09b05ee6d7"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 882,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-candidate14-summary-refusal-format-verification.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-candidate14-summary-refusal-format-verification.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838276569,
+      "sha256": "50b57cb8f0c35df4fb06fe53d67cdd918b6fb97398cbdbbc54353614defe0177"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 81720802,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 902,
+          "project_archive_files": 1052,
+          "zip_archives": 551
+        }
+      },
+      "http_status": 200,
+      "name": "c4-candidate14-qualified-01.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-candidate14-qualified-01.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838276624,
+      "sha256": "cd2db8474acf72e88ed906d500148422675377d7da24477176f9c5555c632d9f"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 98,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c4-candidate14-qualified-01.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-candidate14-qualified-01.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838179837,
+      "sha256": "0e4608977f67be9c4a7c59d94b55589fadf46c9f4ec263275dd8645b9cbf36d3"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 83423324,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 620,
+          "project_archive_files": 0,
+          "zip_archives": 1
+        }
+      },
+      "http_status": 200,
+      "name": "c4-candidate14-qualified-02.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-candidate14-qualified-02.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838277089,
+      "sha256": "878dcddac58f416c29a6dc28e6a4801390db899d12980a911ce34de1fdd67f24"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 98,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c4-candidate14-qualified-02.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-candidate14-qualified-02.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838277398,
+      "sha256": "5f19701c8cedfa00809e284c470469c7db767fce30f68fcf925b45d8734055a9"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 77536420,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 881,
+          "project_archive_files": 770,
+          "zip_archives": 253
+        }
+      },
+      "http_status": 200,
+      "name": "c4-candidate14-qualified-03.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-candidate14-qualified-03.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838277428,
+      "sha256": "1b4c0d8ffe324db9b8928dd4ce08d56f5b809f0178d9f9a626e2cc06a0ab3dbb"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 98,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c4-candidate14-qualified-03.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-candidate14-qualified-03.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838277971,
+      "sha256": "1ccf124cbb960733d5b93aba86a466f19278b5ed109f211b291c584f778e122b"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 50642092,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 536,
+          "project_archive_files": 655,
+          "zip_archives": 215
+        }
+      },
+      "http_status": 200,
+      "name": "c4-candidate14-qualified-04.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-candidate14-qualified-04.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838278020,
+      "sha256": "5667adbe7a2301f70c477cc9b623c492e8b0f27d35457a952991918b8516c167"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 98,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c4-candidate14-qualified-04.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-candidate14-qualified-04.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838278407,
+      "sha256": "ea200c00b3cd0fbbbfc9eda7e736946577770874e8787504fa1f933d12d32d47"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 130517,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "c4-candidate14-packaging.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c4-candidate14-packaging.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838278467,
+      "sha256": "a43111dbd29f9611a17a66cefb27536c675640bc28c38aa640c9309e3ef149f9"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 81773275,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 902,
+          "project_archive_files": 1052,
+          "zip_archives": 551
+        }
+      },
+      "http_status": 200,
+      "name": "c5-master3-qualified-01.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c5-master3-qualified-01.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838278523,
+      "sha256": "f4b589dfcca6454bb5092849f632081baef1979b09cef17c1c87782cc627143d"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 94,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c5-master3-qualified-01.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c5-master3-qualified-01.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838278983,
+      "sha256": "abd2121d46634c99f4c9cb9aa4ee12d8faf349de1367e72e665898bf3048c6b2"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 83627409,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 619,
+          "project_archive_files": 0,
+          "zip_archives": 1
+        }
+      },
+      "http_status": 200,
+      "name": "c5-master3-qualified-02.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c5-master3-qualified-02.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838279012,
+      "sha256": "f9ce0404c245ee359b95af315321bed7c6f2c2d7ef505c5c71d7b4b5508db0de"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 94,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c5-master3-qualified-02.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c5-master3-qualified-02.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838279514,
+      "sha256": "ea1c904eb0cd0e5751982584b94a463dbf9f89b9b7383e89ae6a13720440d22f"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 77489775,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 881,
+          "project_archive_files": 770,
+          "zip_archives": 253
+        }
+      },
+      "http_status": 200,
+      "name": "c5-master3-qualified-03.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c5-master3-qualified-03.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838279582,
+      "sha256": "8d92390d4218b847766d14ac6c766bb9f32748ca7402b8996f6b23b7235f3e68"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 94,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c5-master3-qualified-03.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c5-master3-qualified-03.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838279987,
+      "sha256": "c6f9e3a2bf39160b37221c7ee106f1129dbef1fe84774960659236bed57148af"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 50632732,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 536,
+          "project_archive_files": 655,
+          "zip_archives": 215
+        }
+      },
+      "http_status": 200,
+      "name": "c5-master3-qualified-04.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c5-master3-qualified-04.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838280011,
+      "sha256": "77abd123909026a3f339d41fb41a12850b8767fb9711b1c096db1c06860290b3"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 94,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "c5-master3-qualified-04.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c5-master3-qualified-04.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838280231,
+      "sha256": "3c2e9b9c5a3b4c2c4c40bc986c35d8d7aecd9bdb8aa716c434220796e82561d2"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 129933,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "c5-master3-packaging.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/c5-master3-packaging.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838280298,
+      "sha256": "a1c276a438950b488aefc740a48906169e1193ebcca2865ab313d558a75202a5"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 1307162743,
+      "format_verification": {
+        "strict_qualified_recursive_zip_gzip_manifest_verification": true,
+        "verification_counts": {
+          "evidence_manifest_entries": 19400,
+          "project_archive_files": 7114,
+          "zip_archives": 3040
+        }
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-qualification.zip",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-qualification.zip",
+      "read_through_eof": true,
+      "remote_asset_id": 838280334,
+      "sha256": "257eaa09b363743851354cf2ea96497ce4b95dc0735d1e3eb45623aa5876cfb5"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 100,
+      "format_verification": {
+        "binding": "checked after all downloads",
+        "literal_sidecar_body_identity": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-qualification.zip.sha256",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-qualification.zip.sha256",
+      "read_through_eof": true,
+      "remote_asset_id": 838286432,
+      "sha256": "5ca11361a8d3a5988d164481ca28b5183dbce8a504b05a6c09a31a10f9bbae6e"
+    },
+    {
+      "anonymous_without_credentials": true,
+      "bytes": 16942,
+      "format_verification": {
+        "strict_top_level_JSON": true
+      },
+      "http_status": 200,
+      "name": "neistra-v0.40.0-qualification.zip.package.json",
+      "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.40.0/neistra-v0.40.0-qualification.zip.package.json",
+      "read_through_eof": true,
+      "remote_asset_id": 838286492,
+      "sha256": "2f18bfe4ffbc5a8aa7c333a1571a55b665e6ef24460745d24f5781bd3efc65c8"
+    }
+  ],
+  "diagnostic_all_nested_formats_valid": false,
+  "exact_expected_inventory_and_upload_ID_binding": true,
+  "qualified_master": "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9",
+  "release_id": 470641882,
+  "scope": "Public byte/format/identity readback only. No scientific, gate, merge, release or parent-closeout approval.",
+  "source_receipt_pins": {
+    "inventory": {
+      "bytes": 1125,
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/published-captures1/independent-inventory-snapshot.json",
+      "sha256": "71ddb4666bb1b59310fd5ad1dd6bd7f38c4290b20b65d4dd907ef768b78ba085"
+    },
+    "plan": {
+      "bytes": 40628,
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/public-download-plan.json",
+      "sha256": "4c5bf30a12c52652e0f5e0beaa6ae3d22e25e669c0f11c91ccae9385d8ef94a1"
+    },
+    "release": {
+      "bytes": 214739,
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/published-captures1/published-release.json",
+      "sha256": "34ff96875fd367e5e59fedbd1ab62b9cee87a04966b38fd76950c8aa4e4b081a"
+    },
+    "tag": {
+      "bytes": 1289,
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/published-captures1/tag-object.json",
+      "sha256": "9c0a24ba4a0eb8eba6b96528e2c3c8cc40fe3ba3c9ae04c3b6e4ec0a510372b3"
+    },
+    "tag_ref": {
+      "bytes": 331,
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/published-captures1/tag-ref.json",
+      "sha256": "22ca8d84057a06b52e292c37583f05f66853a742188eae7cc279b4f8a2831d28"
+    },
+    "uploads": {
+      "bytes": 242605,
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/published-binding-view1/published-upload-bindings.json",
+      "sha256": "0f08dcff9f01372960926c6e0d79428f5a9b00a9d41ed43b1819b568c5d53950"
+    }
+  },
+  "status": "ANONYMOUS_PUBLIC_BODY_READBACK_VERIFIED",
+  "tag": "v0.40.0",
+  "version": "0.40.0"
+}

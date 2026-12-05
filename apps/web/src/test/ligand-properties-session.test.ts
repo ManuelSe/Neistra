@@ -16,6 +16,34 @@ function setup(owns = () => true) {
 const settle = async () => { for (let index = 0; index < 12; index++) await Promise.resolve(); };
 
 describe("current property binding session", () => {
+  it.each(["model", "charge"] as const)("replaces cached coverage when the same digest has incompatible %s facts", async header => {
+    const { session, api } = setup(), full = fullCoverageTarget();
+    const subset = { ...full, descriptorIds: ["heavy_atom_count"] };
+    const incoming = propertyResult(subset);
+    if (header === "model") { incoming.entries[0].report!.model_status = "unavailable"; incoming.entries[0].report!.model_reason = "unknown_bond_orders"; }
+    else incoming.entries[0].report!.contains_formally_charged_atoms = true;
+    vi.mocked(api.read).mockResolvedValueOnce(propertyResult(full)).mockResolvedValueOnce(incoming);
+    session.connect(full); await settle(); expect(session.view(full).status).toBe("ready");
+    session.connect(subset); await settle();
+    expect(session.view(subset).status).toBe("ready");
+    expect(session.view(full).status).toBe("pending");
+    expect(session.view(full).current?.report?.coverage).toEqual(["heavy_atom_count"]);
+    expect(api.demand).not.toHaveBeenCalled();
+  });
+  it.each(["negative", "model", "charge", "binding", "duplicate envelope"] as const)("fences cached values for malformed %s without publishing physical damage", async control => {
+    const { session, api } = setup(), full = fullCoverageTarget();
+    const incoming = propertyResult(full), publish = vi.fn(); session.publishSourceFailuresTo(publish);
+    if (control === "negative") incoming.entries[0].report!.values[0].value = -1;
+    if (control === "model") { incoming.entries[0].report!.model_status = "unavailable"; incoming.entries[0].report!.model_reason = "unqualified_graph"; }
+    if (control === "charge") incoming.entries[0].report!.values.find(value => value.descriptor_id === "formal_charge")!.value = 1;
+    if (control === "binding") incoming.entries[0].binding_key = "unqualified";
+    if (control === "duplicate envelope") incoming.entries.push(structuredClone(incoming.entries[0]));
+    vi.mocked(api.read).mockResolvedValueOnce(propertyResult(full)).mockResolvedValueOnce(incoming);
+    session.connect(full); await settle(); expect(session.view(full).status).toBe("ready");
+    session.connect(full); await settle();
+    expect(session.view(full).status).toBe("failed"); expect(session.view(full).current).toBeUndefined();
+    expect(api.demand).not.toHaveBeenCalled(); expect(publish).not.toHaveBeenCalled();
+  });
   it("withholds incompatible numbers immediately and ignores a held earlier source", async () => {
     const { session, api } = setup(); const old = deferredProperty<PropertyAggregate>();
     vi.mocked(api.read).mockReturnValueOnce(old.promise).mockResolvedValueOnce(propertyResult(propertyTarget("source-c")));

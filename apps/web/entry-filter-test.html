@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- Development-only protocol harness; not a production build entry. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experimental entry property acquisition</title>
+  </head>
+  <body>
+    <main>
+      <h1>Experimental entry property acquisition</h1>
+      <p>This development harness requires explicit admission and polling parameters. It does not qualify a production policy or workload capacity.</p>
+      <div id="entry-filter-harness"></div>
+    </main>
+    <script type="module">
+      import { installEntryFilterAcquisitionHarness } from './src/test/entryFilterAcquisitionHarness.tsx';
+      if (import.meta.env.DEV) installEntryFilterAcquisitionHarness();
+    </script>
+  </body>
+</html>

@@ -20,19 +20,17 @@ import {
   Lock,
   LockOpen,
   Pencil,
-  Search,
   Trash2,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type {
   Entry,
   Project,
   Selection,
   SelectionMode,
-  StructureType,
   ViewerSettings,
 } from "../api/types";
-import { captureGroupScope, groupLabels, groupScopeSummary, type GroupScope } from "../groups/membership";
+import { groupLabels, groupScopeSummary, type GroupScope } from "../groups/membership";
 import { useGroupDrag } from "../groups/useGroupDrag";
 import type { DragEvent } from "react";
 import { emptySelection, selectionMode } from "../selection/selection";
@@ -44,8 +42,16 @@ import { useNavigationStore } from "../store/navigation";
 import { useWorkspaceStore } from "../store/workspace";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelHandle } from "react-resizable-panels";
+import type { FilterProjection } from "../entryFilters/types";
+import { EntryFilterControls, type EntryFilterControlsProps } from "./EntryFilterControls";
+
+export interface ProjectBrowserFilters {
+  readonly projection: FilterProjection;
+  readonly controls: Omit<EntryFilterControlsProps, "counts">;
+}
 
 interface ProjectBrowserProps {
+  filters: ProjectBrowserFilters;
   project: Project | undefined;
   selection?: Selection;
   selectedEntryIds?: Set<string>;
@@ -76,6 +82,7 @@ interface ProjectBrowserProps {
 type BrowserActions = Omit<
   ProjectBrowserProps,
   | "project"
+  | "filters"
   | "selection"
   | "selectedEntryIds"
   | "onSelectEntries"
@@ -86,10 +93,17 @@ type BrowserActions = Omit<
   | "onMoveMembership"
 >;
 
-function EntryRow({
+interface RowScopeBasis {
+  readonly projectId: string;
+  readonly revision: number;
+  readonly selectedEntryIds: readonly string[];
+  readonly selection: Omit<Selection, "atoms"> & { readonly atoms: readonly Readonly<Selection["atoms"][number]>[] };
+}
+
+const EntryRow = memo(function EntryRow({
   entry,
   selected,
-  onSelect,
+  onSelectEntries,
   onRename,
   onDuplicate,
   onVisibility,
@@ -100,9 +114,10 @@ function EntryRow({
   onRemoveGroup,
   onMembershipMenuClose,
   busy,
-  captureScope,
+  scopeBasis,
+  inCanonicalSelection,
+  hiddenCount,
   canUngroup,
-  scopeSummary,
   onDragStart,
   onDragEnd,
   onDelete,
@@ -114,17 +129,23 @@ function EntryRow({
   entry: Entry;
   selected: boolean;
   inspected: boolean;
-  onInspect: () => void;
-  onDetails: () => void;
-  captureScope: () => GroupScope;
+  onInspect: (entry: Entry, explicit?: boolean) => void;
+  onDetails: (entry: Entry) => void;
+  scopeBasis: RowScopeBasis;
+  inCanonicalSelection: boolean;
+  hiddenCount: number;
   canUngroup: boolean;
-  scopeSummary: string;
-  onDragStart?: (event: DragEvent) => void;
+  onDragStart?: (scope: GroupScope, event: DragEvent) => void;
   onDragEnd?: () => void;
-  onSelect: (mode: SelectionMode) => void;
+  onSelectEntries?: (entries: Entry[], mode: SelectionMode) => void;
 }) {
   const membershipMenuScope = useRef<GroupScope | null>(null);
   const openingDetails = useRef(false);
+  const entryIds = inCanonicalSelection ? scopeBasis.selectedEntryIds : [entry.id];
+  const scopeSummary = groupScopeSummary({ entryIds: [...entryIds], hiddenCount });
+  const captureScope = (): GroupScope => ({ projectId: scopeBasis.projectId, revision: scopeBasis.revision,
+    originEntryId: entry.id, entryIds: [...entryIds], hiddenCount,
+    selection: { ...scopeBasis.selection, atoms: scopeBasis.selection.atoms.map(atom => ({ ...atom })) } });
   return (
     <div
       className={`entry-row ${entry.visible ? "" : "entry-hidden"} ${selected ? "selected" : ""}`}
@@ -133,12 +154,12 @@ function EntryRow({
     >
       {onDragStart ? <span className="entry-drag-handle" draggable={!busy}
         aria-hidden="true" title={`Drag ${entry.name} to a group`}
-        onDragStart={onDragStart} onDragEnd={onDragEnd}><GripVertical size={14} /></span> : null}
+        onDragStart={event => onDragStart(captureScope(), event)} onDragEnd={onDragEnd}><GripVertical size={14} /></span> : null}
       <button
         type="button"
         className="entry-select"
         aria-pressed={selected}
-        onClick={(event) => onSelect(selectionMode(event.nativeEvent))}
+        onClick={(event) => { onInspect(entry); onSelectEntries?.([entry], selectionMode(event.nativeEvent)); }}
       >
         <FlaskConical size={16} className="entry-type-icon" />
         <span className="entry-copy">
@@ -168,7 +189,7 @@ function EntryRow({
             </IconButton>
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
-            <DropdownMenu.Content className="dropdown-content" sideOffset={5} align="end"
+            <DropdownMenu.Content className="dropdown-content" sideOffset={5} align="end" tabIndex={0}
               onCloseAutoFocus={event => {
                 if (openingDetails.current) { openingDetails.current = false; event.preventDefault(); return; }
                 const scope = membershipMenuScope.current;
@@ -179,10 +200,10 @@ function EntryRow({
                 event.preventDefault();
                 onMembershipMenuClose(scope);
               }}>
-              <DropdownMenu.Item className="dropdown-item" onSelect={() => { openingDetails.current = true; onInspect(); }}>
+              <DropdownMenu.Item className="dropdown-item" onSelect={() => { openingDetails.current = true; onInspect(entry, true); }}>
                 <ListTree size={15} /> Components
               </DropdownMenu.Item>
-              <DropdownMenu.Item className="dropdown-item" onSelect={() => { openingDetails.current = true; onDetails(); }}>
+              <DropdownMenu.Item className="dropdown-item" onSelect={() => { openingDetails.current = true; onDetails(entry); }}>
                 <Info size={15} /> Details
               </DropdownMenu.Item>
               <DropdownMenu.Separator className="dropdown-separator" />
@@ -234,10 +255,11 @@ function EntryRow({
       </div>
     </div>
   );
-}
+});
 
 export function ProjectBrowser({
   project,
+  filters,
   selection = emptySelection(),
   selectedEntryIds = new Set(),
   onSelectEntries,
@@ -252,7 +274,11 @@ export function ProjectBrowser({
   const coarse = useMediaQuery("(any-pointer: coarse), (max-width: 840px)");
   const browserRoot = useRef<HTMLElement>(null);
   const [componentContentMinimum, setComponentContentMinimum] = useState(64);
-  const [minimums, setMinimums] = useState([30, 25]);
+  const [paneGeometry, setPaneGeometry] = useState({
+    entryPercent: 30, componentPercent: 25, collapsedPercent: 7,
+    stackMinimum: 0, entryMinimum: 0, componentMinimum: 64,
+    editorMaximum: 320, outerOverflow: false,
+  });
   const navigation = useNavigationStore();
   const { browserLayout, componentsCollapsed, setBrowserLayout, setComponentsCollapsed } = useWorkspaceStore();
   const componentPanel = useRef<ImperativePanelHandle>(null);
@@ -274,7 +300,7 @@ export function ProjectBrowser({
   }, [compact, componentsCollapsed]);
   const inspected = project && navigation.projectId === project.id
     ? project.entries.find(entry => entry.id === navigation.inspectedEntryId) : undefined;
-  const inspect = (entry: Entry, explicit = false) => {
+  const inspect = useCallback((entry: Entry, explicit = false) => {
     if (!project) return;
     useNavigationStore.getState().inspect(project.id, entry.id, explicit && compact);
     if (explicit && componentsCollapsed) setComponentsCollapsed(false);
@@ -282,42 +308,49 @@ export function ProjectBrowser({
       const current = useNavigationStore.getState();
       if (current.projectId === project.id && current.inspectedEntryId === entry.id) paneHeading.current?.focus();
     });
-  };
+  }, [project, compact, componentsCollapsed, setComponentsCollapsed]);
+  const openDetails = useCallback((entry: Entry) => {
+    if (!project) return;
+    detailsReturn.current = { projectId: project.id, entryId: entry.id,
+      launcher: document.querySelector<HTMLElement>(`[data-entry-id="${entry.id}"] .entry-menu-trigger`) };
+    setDetailsEntryId(entry.id);
+  }, [project]);
   const drag = useGroupDrag(project, actions.busy ?? false, onMoveMembership);
-  const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState<StructureType | "all">("all");
-  const [sortBy, setSortBy] = useState<"name" | "type" | "atoms" | "modified">("name");
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
-  const entries = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase();
-    return [...(project?.entries ?? [])]
-      .filter(
-        (entry) =>
-          (typeFilter === "all" || entry.structure_type === typeFilter) &&
-          (!query ||
-            entry.name.toLocaleLowerCase().includes(query) ||
-            entry.original_filename?.toLocaleLowerCase().includes(query)),
-      )
-      .sort((left, right) => (
-        sortBy === "atoms"
-          ? right.atom_count - left.atom_count || left.name.localeCompare(right.name)
-          : sortBy === "modified"
-            ? right.modified_at.localeCompare(left.modified_at)
-            : sortBy === "type"
-              ? left.structure_type.localeCompare(right.structure_type) ||
-                left.name.localeCompare(right.name)
-              : left.name.localeCompare(right.name)
-      ) || left.id.localeCompare(right.id),
-      );
-  }, [project?.entries, search, sortBy, typeFilter]);
-  const labels = groupLabels(project?.groups ?? []);
-  const canonicalIds = new Set(selection.atoms.map((atom) => atom.structure_id));
-  const displayedIds = new Set(entries.map((entry) => entry.id));
-  const selectedEntries = project?.entries.filter((entry) => canonicalIds.has(entry.id)) ?? [];
-  const selectedSummary = groupScopeSummary({ entryIds: selectedEntries.map((entry) => entry.id), hiddenCount: selectedEntries.filter((entry) => !displayedIds.has(entry.id)).length });
+  const canonicalEntries = useMemo(() => new Map<string, Entry>((project?.entries ?? []).map(entry => [entry.id, entry])), [project?.entries]);
+  const entries = useMemo(() => filters.projection.matchingIds.flatMap(id => {
+    const entry = canonicalEntries.get(id);
+    return entry ? [entry] : [];
+  }), [canonicalEntries, filters.projection.matchingIds]);
+  const labels = useMemo(() => groupLabels(project?.groups ?? []), [project?.groups]);
+  const canonicalIds = useMemo(() => new Set(selection.atoms.map(atom => atom.structure_id)), [selection]);
+  const displayedIds = useMemo(() => new Set(entries.map(entry => entry.id)), [entries]);
+  const selectedEntries = useMemo(() => project?.entries.filter(entry => canonicalIds.has(entry.id)) ?? [], [project?.entries, canonicalIds]);
+  const selectedHiddenCount = selectedEntries.filter(entry => !displayedIds.has(entry.id)).length;
+  const scopeBasis = useMemo<RowScopeBasis | null>(() => project ? Object.freeze({ projectId: project.id, revision: project.revision,
+    selectedEntryIds: Object.freeze(selectedEntries.map(entry => entry.id).sort()),
+    selection: Object.freeze({ ...selection, atoms: Object.freeze(selection.atoms.map(atom => Object.freeze({ ...atom }))) }) }) : null,
+  [project, selectedEntries, selection]);
   const selectedGrouped = selectedEntries.some((entry) => entry.group_id !== null);
-  const captureScope = (entry: Entry) => captureGroupScope(project!, selection, entry.id, displayedIds, canonicalIds);
-  const ungrouped = entries.filter((entry) => entry.group_id === null);
+  const groupIndexes = useMemo(() => {
+    const index = (input: readonly Entry[]) => {
+      const groups = new Map<string | null, Entry[]>();
+      for (const entry of input) {
+        const existing = groups.get(entry.group_id);
+        if (existing) existing.push(entry); else groups.set(entry.group_id, [entry]);
+      }
+      return groups;
+    };
+    return { matching: index(entries), canonical: index(project?.entries ?? []) };
+  }, [entries, project?.entries]);
+  const ungrouped = groupIndexes.matching.get(null) ?? [];
+  const canonicalUngrouped = groupIndexes.canonical.get(null) ?? [];
+  const resultMessage = !project || project.entries.length === 0 || entries.length > 0 ? null
+    : filters.projection.counts.pending > 0 && filters.projection.counts.unavailable > 0
+      ? "Current properties are pending or unavailable."
+      : filters.projection.counts.pending > 0 ? "Waiting for current properties…"
+        : filters.projection.counts.unavailable > 0 ? "Required properties are unavailable. Review the filters."
+          : "No matching structures";
 
   const toggleGroup = (groupId: string) =>
     setCollapsedGroups((current) => {
@@ -331,6 +364,7 @@ export function ProjectBrowser({
     id: string,
     name: string,
     groupEntries: Entry[],
+    canonicalGroupEntries: Entry[],
   ) => (
     <div className="group-heading">
       <button
@@ -344,77 +378,48 @@ export function ProjectBrowser({
       <button
         type="button"
         className="group-select"
+        aria-label={`${name}: select all ${canonicalGroupEntries.length} entries (${groupEntries.length} matching)`}
+        title={`Select all ${canonicalGroupEntries.length} entries in ${name}`}
         onClick={(clickEvent) =>
-          onSelectEntries?.(groupEntries, selectionMode(clickEvent.nativeEvent))
+          onSelectEntries?.(canonicalGroupEntries, selectionMode(clickEvent.nativeEvent))
         }
       >
         <span>{name}</span>
-        <small>{groupEntries.length}</small>
+        <small>{groupEntries.length === canonicalGroupEntries.length
+          ? groupEntries.length : `${groupEntries.length}/${canonicalGroupEntries.length}`}</small>
       </button>
     </div>
   );
 
   const entryNode = (entry: Entry) => (
     <div className="entry-node" key={entry.id}>
-      <EntryRow
+      {scopeBasis ? <EntryRow
         entry={entry}
         selected={selectedEntryIds.has(entry.id)}
         inspected={inspected?.id === entry.id}
-        onSelect={(mode) => { inspect(entry); onSelectEntries?.([entry], mode); }}
-        onInspect={() => inspect(entry, true)}
-        onDetails={() => {
-          detailsReturn.current = { projectId: project!.id, entryId: entry.id, launcher: document.querySelector<HTMLElement>(`[data-entry-id="${entry.id}"] .entry-menu-trigger`) };
-          setDetailsEntryId(entry.id);
-        }}
+        onSelectEntries={onSelectEntries}
+        onInspect={inspect}
+        onDetails={openDetails}
         {...actions}
-        onDragStart={onMoveMembership ? (event) => drag.start(captureScope(entry), event) : undefined}
+        onDragStart={onMoveMembership ? drag.start : undefined}
         onDragEnd={drag.cancel}
-        captureScope={() => captureScope(entry)}
+        scopeBasis={scopeBasis}
+        inCanonicalSelection={canonicalIds.has(entry.id)}
+        hiddenCount={canonicalIds.has(entry.id) ? selectedHiddenCount : 0}
         canUngroup={canonicalIds.has(entry.id) ? selectedGrouped : entry.group_id !== null}
-        scopeSummary={canonicalIds.has(entry.id) ? selectedSummary : groupScopeSummary({ entryIds: [entry.id], hiddenCount: 0 })}
-      />
+      /> : null}
 
     </div>
   );
 
   const entryList = <div className="entry-pane">
       <div className="browser-controls">
-        <label className="browser-search">
-          <Search size={14} />
-          <span className="sr-only">Search structures</span>
-          <input
-            value={search}
-            placeholder="Search structures"
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-        <details className="browser-filter-details"><summary>Filter and sort{typeFilter !== "all" ? " · filtered" : ""}</summary>
-        <div className="browser-selects">
-          <select
-            aria-label="Filter structure type"
-            value={typeFilter}
-            onChange={(event) => setTypeFilter(event.target.value as StructureType | "all")}
-          >
-            <option value="all">All types</option>
-            <option value="protein">Protein</option>
-            <option value="ligand">Ligand</option>
-            <option value="complex">Complex</option>
-            <option value="solvent">Solvent</option>
-            <option value="unknown">Unknown</option>
-          </select>
-          <select
-            aria-label="Sort structures"
-            value={sortBy}
-            onChange={(event) => setSortBy(event.target.value as typeof sortBy)}
-          >
-            <option value="name">Name</option>
-            <option value="type">Type</option>
-            <option value="atoms">Atom count</option>
-            <option value="modified">Modified</option>
-          </select>
-        </div></details>
+        <fieldset className="browser-filter-fieldset" disabled={!project}>
+          <legend className="sr-only">Entry list filters</legend>
+          <EntryFilterControls {...filters.controls} counts={filters.projection.counts} />
+        </fieldset>
+        {drag.scope ? <p className="group-drag-status" role="status">{groupScopeSummary(drag.scope)} Drop on a group or Ungrouped. Escape cancels.</p> : null}
       </div>
-      {drag.scope ? <p className="group-drag-status" role="status">{groupScopeSummary(drag.scope)} Drop on a group or Ungrouped. Escape cancels.</p> : null}
       <div
         className="panel-scroll browser-results"
         aria-label="Project structures"
@@ -424,22 +429,23 @@ export function ProjectBrowser({
         ) : (
           <>
             {project.entries.length === 0 ? <div className="empty-panel"><FlaskConical size={28} /><p>No structures</p></div> :
-              entries.length === 0 ? <p className="empty-label">No matching structures</p> : null}
+              resultMessage ? <p className="empty-label browser-filter-feedback">{resultMessage}</p> : null}
             {project.groups.map((group) => {
-              const groupEntries = entries.filter((entry) => entry.group_id === group.id);
+              const groupEntries = groupIndexes.matching.get(group.id) ?? [];
+              const canonicalGroupEntries = groupIndexes.canonical.get(group.id) ?? [];
               return (
                 <div className={`entry-group ${drag.scope ? "group-drop-target" : ""} ${drag.hovered === group.id ? "group-drop-hover" : ""}`} key={group.id} data-group-id={group.id} {...drag.target(group.id)}>
-                  {groupHeading(group.id, labels.get(group.id)!, groupEntries)}
+                  {groupHeading(group.id, labels.get(group.id)!, groupEntries, canonicalGroupEntries)}
                   {!collapsedGroups.has(group.id)
                     ? groupEntries.map(entryNode)
                     : null}
                 </div>
               );
             })}
-            {ungrouped.length > 0 || drag.scope ? (
+            {canonicalUngrouped.length > 0 || project.groups.length > 0 ? (
               <div className={`entry-group ${drag.scope ? "group-drop-target" : ""} ${drag.hovered === "ungrouped" ? "group-drop-hover" : ""}`} data-group-id="ungrouped" {...drag.target(null)}>
-                {project.groups.length > 0 || drag.scope
-                  ? groupHeading("ungrouped", "Ungrouped", ungrouped)
+                {project.groups.length > 0
+                  ? groupHeading("ungrouped", "Ungrouped", ungrouped, canonicalUngrouped)
                   : null}
                 {!collapsedGroups.has("ungrouped")
                   ? ungrouped.map(entryNode)
@@ -451,32 +457,77 @@ export function ProjectBrowser({
       </div>
   </div>;
   useLayoutEffect(() => {
-    if (compact || !browserRoot.current) return;
     const root = browserRoot.current;
-    const group = root.querySelector<HTMLElement>("[data-panel-group]");
+    if (!root) return;
+    const viewport = compact
+      ? root.querySelector<HTMLElement>(".browser-tab-panel:not([hidden])")
+      : root.querySelector<HTMLElement>(".browser-panes-viewport");
+    const entryPane = root.querySelector<HTMLElement>(".entry-pane");
     const controls = root.querySelector<HTMLElement>(".browser-controls");
+    const editor = root.querySelector<HTMLElement>(".entry-filters-editor");
+    const firstEditorControl = root.querySelector<HTMLElement>(".entry-filters-name");
+    const summary = root.querySelector<HTMLElement>(".entry-filters-summary");
+    const results = root.querySelector<HTMLElement>(".browser-results");
+    const firstGroupHeading = root.querySelector<HTMLElement>(".browser-results .group-heading");
     const header = root.querySelector<HTMLElement>(".component-pane-header");
     const parent = root.querySelector<HTMLElement>(".component-parent");
+    const pixels = (value: string) => Number.parseFloat(value) || 0;
     const measure = () => {
-      const available = (group?.clientHeight ?? 0) - (root.querySelector<HTMLElement>("[data-panel-resize-handle-id]")?.offsetHeight ?? 0);
-      if (available <= 0) return;
-      const entries = root.querySelector<HTMLElement>(".entry-pane");
-      const results = root.querySelector<HTMLElement>(".browser-results");
-      const pane = root.querySelector<HTMLElement>(".component-pane");
-      const shell = root.querySelector<HTMLElement>(".hierarchy-shell");
-      const entryPixels = (entries && results ? entries.clientHeight - results.clientHeight : 0) + 2 * (coarse ? 44 : 32);
-      const componentPixels = (pane && shell ? pane.clientHeight - shell.clientHeight : 0) + componentContentMinimum;
-      const requested = [Math.max(30, Math.ceil(entryPixels / available * 100)), Math.max(25, Math.ceil(componentPixels / available * 100))];
-      // If the viewport cannot fit both minima, share available space without invalid panel constraints.
-      const scale = Math.min(1, 96 / (requested[0] + requested[1]));
-      const next = requested.map(value => value * scale);
-      setMinimums(previous => previous.every((value, index) => value === next[index]) ? previous : next);
+      const height = viewport?.clientHeight ?? 0;
+      if (height <= 0) return;
+      const rowReserve = coarse ? 88 : 64;
+      const editorStyle = editor ? getComputedStyle(editor) : null;
+      const resultStyle = results ? getComputedStyle(results) : null;
+      const editorInsets = editorStyle ? pixels(editorStyle.paddingTop) + pixels(editorStyle.paddingBottom)
+        + pixels(editorStyle.borderTopWidth) + pixels(editorStyle.borderBottomWidth) : 0;
+      // First labelled target only; never include the editor's full scrollHeight in minima.
+      const firstTarget = Math.max(coarse ? 44 : 32, firstEditorControl?.offsetHeight ?? 0);
+      const editorFloor = editor && !editor.hidden ? Math.ceil(firstTarget + editorInsets) : 0;
+      const controlsChrome = Math.max(0, (controls?.offsetHeight ?? 0) - (editor?.offsetHeight ?? 0));
+      const resultInsets = resultStyle ? pixels(resultStyle.paddingTop) + pixels(resultStyle.paddingBottom) : 0;
+      const entryChrome = controlsChrome + resultInsets + (firstGroupHeading?.offsetHeight ?? 0);
+      const entryMinimum = entryPane ? Math.ceil(entryChrome + editorFloor + rowReserve) : paneGeometry.entryMinimum;
+      const componentMinimum = Math.ceil((header?.offsetHeight ?? (coarse ? 50 : 34))
+        + (parent?.offsetHeight ?? 0) + componentContentMinimum);
+      const separator = root.querySelector<HTMLElement>("[data-panel-resize-handle-id]")?.offsetHeight ?? 5;
+      // Expand the scrollable stack instead of scaling away either pane's usable minimum.
+      const restoreMinimum = coarse ? 44 : 32;
+      const stackedComponentMinimum = !compact && componentsCollapsed ? restoreMinimum : componentMinimum;
+      const requiredStack = Math.ceil((entryMinimum + stackedComponentMinimum) / .96) + separator;
+      const stackMinimum = compact ? 0 : Math.max(height, requiredStack);
+      const available = Math.max(1, (compact ? height : stackMinimum) - (compact ? 0 : separator));
+      const entryPercent = compact ? paneGeometry.entryPercent : Math.ceil(entryMinimum / available * 100);
+      const collapsedPercent = compact ? paneGeometry.collapsedPercent
+        : Math.max(1, Math.ceil(restoreMinimum / available * 100));
+      const desiredComponentPercent = Math.ceil(componentMinimum / available * 100);
+      const componentPercent = compact ? paneGeometry.componentPercent
+        : Math.max(collapsedPercent + 1, componentsCollapsed
+          ? Math.min(desiredComponentPercent, 100 - entryPercent) : desiredComponentPercent);
+      const editorMaximum = Math.max(editorFloor,
+        Math.min(320, Math.floor((entryPane?.clientHeight ?? height) - entryChrome - rowReserve)));
+      const outerOverflow = compact ? (entryPane ? entryMinimum : componentMinimum) > height : requiredStack > height;
+      const next = { entryPercent, componentPercent, collapsedPercent, stackMinimum,
+        entryMinimum, componentMinimum, editorMaximum, outerOverflow };
+      setPaneGeometry(previous => previous.entryPercent === next.entryPercent
+        && previous.componentPercent === next.componentPercent && previous.collapsedPercent === next.collapsedPercent
+        && previous.stackMinimum === next.stackMinimum && previous.entryMinimum === next.entryMinimum
+        && previous.componentMinimum === next.componentMinimum && previous.editorMaximum === next.editorMaximum
+        && previous.outerOverflow === next.outerOverflow ? previous : next);
     };
     measure();
     const observer = new ResizeObserver(measure);
-    for (const element of [group, controls, header, parent]) if (element) observer.observe(element);
+    for (const element of [viewport, entryPane, controls, editor, firstEditorControl, summary, results, firstGroupHeading, header, parent]) {
+      if (element) observer.observe(element);
+    }
     return () => observer.disconnect();
-  }, [compact, coarse, componentContentMinimum, componentsCollapsed, inspected?.id, search, typeFilter, drag.scope]);
+  }, [compact, coarse, componentContentMinimum, componentsCollapsed, inspected?.id, navigation.tab, project?.id, project?.groups,
+    paneGeometry.entryMinimum, paneGeometry.entryPercent, paneGeometry.componentPercent, paneGeometry.collapsedPercent]);
+  const paneStyle = {
+    "--browser-stack-min-height": `${paneGeometry.stackMinimum}px`,
+    "--browser-entry-min-height": `${paneGeometry.entryMinimum}px`,
+    "--browser-components-min-height": `${paneGeometry.componentMinimum}px`,
+    "--entry-filter-editor-max-height": `${paneGeometry.editorMaximum}px`,
+  } as CSSProperties;
   const components = <section className="component-pane" aria-label="Component browser">
     <div className="component-pane-header">
       <h3 ref={paneHeading} tabIndex={-1}>Components</h3>
@@ -492,7 +543,8 @@ export function ProjectBrowser({
       onSelect={onSelectHierarchy} onSelectResidue={onSelectResidue} onVisibility={onHierarchyVisibility} onFocusFallback={() => paneHeading.current?.focus()} onMinimumHeight={setComponentContentMinimum} />
       : <p className="empty-label">{inspected ? "No normalized structure available" : "Choose an entry to browse components"}</p>}
   </section>;
-  return <section ref={browserRoot} className="panel-content project-browser" aria-label="Project browser">
+  return <section ref={browserRoot} className="panel-content project-browser" aria-label="Project browser"
+      style={paneStyle} data-pane-overflow={paneGeometry.outerOverflow || undefined}>
       <div className="panel-header">
         <div>
           <span className="panel-eyebrow">Project</span>
@@ -519,14 +571,14 @@ export function ProjectBrowser({
         role="tabpanel" aria-labelledby={`browser-${tab}-tab`} className="browser-tab-panel" hidden={navigation.tab !== tab}>
         {navigation.tab === tab ? tab === "entries" ? entryList : components : null}
       </div>)}
-    </> : <PanelGroup direction="vertical" id="project-navigation-panels" onLayout={setBrowserLayout}>
-      <Panel id="entry-list-panel" defaultSize={browserLayout[0]} minSize={minimums[0]}>{entryList}</Panel>
+    </> : <div className="browser-panes-viewport"><PanelGroup direction="vertical" id="project-navigation-panels" onLayout={setBrowserLayout}>
+      <Panel id="entry-list-panel" defaultSize={browserLayout[0]} minSize={paneGeometry.entryPercent}>{entryList}</Panel>
       <PanelResizeHandle className="resize-handle vertical" aria-label="Resize entries and components" />
       <Panel id="component-browser-panel" ref={componentPanel} defaultSize={browserLayout[1]}
-        minSize={minimums[1]} collapsible collapsedSize={7} onCollapse={() => setComponentsCollapsed(true)} onExpand={() => setComponentsCollapsed(false)}>
+        minSize={paneGeometry.componentPercent} collapsible collapsedSize={paneGeometry.collapsedPercent} onCollapse={() => setComponentsCollapsed(true)} onExpand={() => setComponentsCollapsed(false)}>
         {componentsCollapsed ? <button type="button" className="component-restore" onClick={() => componentPanel.current?.expand()}><ChevronUp size={15} /> Components</button> : components}
       </Panel>
-    </PanelGroup>}
+    </PanelGroup></div>}
     <EntryDetails entry={project?.entries.find(entry => entry.id === detailsEntryId)} onClose={() => setDetailsEntryId(null)}
       onReturnFocus={() => {
         const origin = detailsReturn.current;

@@ -1,0 +1,986 @@
+{
+  "project": "chromium",
+  "expected": [
+    {
+      "kind": "cation_pi",
+      "scope": "inter",
+      "participants": [
+        [
+          {
+            "structure_id": "01a22554-d1da-7e1d-b415-d26e261384ab",
+            "atom_id": 1
+          }
+        ],
+        [
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 1
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 2
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 3
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 4
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 5
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 6
+          }
+        ]
+      ],
+      "endpoints": [
+        [
+          0,
+          0,
+          4
+        ],
+        [
+          -3.700743415417188e-17,
+          0,
+          0
+        ]
+      ],
+      "geometry": {
+        "distance": 4,
+        "normal_angle": 0,
+        "offset": 3.700743415417188e-17,
+        "charge": 1
+      }
+    },
+    {
+      "kind": "cation_pi",
+      "scope": "inter",
+      "participants": [
+        [
+          {
+            "structure_id": "01a22554-d1da-7e1d-b415-d26e261384ab",
+            "atom_id": 1
+          }
+        ],
+        [
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 1
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 2
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 3
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 4
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 5
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 6
+          }
+        ]
+      ],
+      "endpoints": [
+        [
+          0,
+          0,
+          4
+        ],
+        [
+          -3.700743415417188e-17,
+          0,
+          3.5
+        ]
+      ],
+      "geometry": {
+        "distance": 0.5,
+        "normal_angle": 0,
+        "offset": 3.700743415417188e-17,
+        "charge": 1
+      }
+    },
+    {
+      "kind": "pi_pi",
+      "scope": "inter",
+      "participants": [
+        [
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 1
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 2
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 3
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 4
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 5
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 6
+          }
+        ],
+        [
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 1
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 2
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 3
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 4
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 5
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 6
+          }
+        ]
+      ],
+      "endpoints": [
+        [
+          -3.700743415417188e-17,
+          0,
+          0
+        ],
+        [
+          -3.700743415417188e-17,
+          0,
+          3.5
+        ]
+      ],
+      "geometry": {
+        "distance": 3.5,
+        "plane_angle": 0,
+        "offset_1": 0,
+        "offset_2": 0
+      }
+    }
+  ],
+  "firstContacts": [
+    {
+      "kind": "cation_pi",
+      "scope": "inter",
+      "participants": [
+        [
+          {
+            "structure_id": "01a22554-d1da-7e1d-b415-d26e261384ab",
+            "atom_id": 1
+          }
+        ],
+        [
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 1
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 2
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 3
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 4
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 5
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 6
+          }
+        ]
+      ],
+      "endpoints": [
+        [
+          0,
+          0,
+          4
+        ],
+        [
+          -3.700743415417188e-17,
+          0,
+          0
+        ]
+      ],
+      "geometry": {
+        "distance": 4,
+        "normal_angle": 0,
+        "offset": 3.700743415417188e-17,
+        "charge": 1
+      }
+    },
+    {
+      "kind": "pi_pi",
+      "scope": "inter",
+      "participants": [
+        [
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 1
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 2
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 3
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 4
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 5
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 6
+          }
+        ],
+        [
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 1
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 2
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 3
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 4
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 5
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 6
+          }
+        ]
+      ],
+      "endpoints": [
+        [
+          -3.700743415417188e-17,
+          0,
+          0
+        ],
+        [
+          -3.700743415417188e-17,
+          0,
+          3.5
+        ]
+      ],
+      "geometry": {
+        "distance": 3.5,
+        "plane_angle": 0,
+        "offset_1": 0,
+        "offset_2": 0
+      }
+    }
+  ],
+  "secondContacts": [
+    {
+      "kind": "cation_pi",
+      "scope": "inter",
+      "participants": [
+        [
+          {
+            "structure_id": "01a22554-d1da-7e1d-b415-d26e261384ab",
+            "atom_id": 1
+          }
+        ],
+        [
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 1
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 2
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 3
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 4
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 5
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 6
+          }
+        ]
+      ],
+      "endpoints": [
+        [
+          0,
+          0,
+          4
+        ],
+        [
+          -3.700743415417188e-17,
+          0,
+          3.5
+        ]
+      ],
+      "geometry": {
+        "distance": 0.5,
+        "normal_angle": 0,
+        "offset": 3.700743415417188e-17,
+        "charge": 1
+      }
+    },
+    {
+      "kind": "pi_pi",
+      "scope": "inter",
+      "participants": [
+        [
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 1
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 2
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 3
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 4
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 5
+          },
+          {
+            "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+            "atom_id": 6
+          }
+        ],
+        [
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 1
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 2
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 3
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 4
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 5
+          },
+          {
+            "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+            "atom_id": 6
+          }
+        ]
+      ],
+      "endpoints": [
+        [
+          -3.700743415417188e-17,
+          0,
+          0
+        ],
+        [
+          -3.700743415417188e-17,
+          0,
+          3.5
+        ]
+      ],
+      "geometry": {
+        "distance": 3.5,
+        "plane_angle": 0,
+        "offset_1": 0,
+        "offset_2": 0
+      }
+    }
+  ],
+  "observed": {
+    "analyses": 1,
+    "structureGets": 0,
+    "molecularWrites": []
+  },
+  "state": {
+    "selection": [
+      {
+        "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+        "atom_id": 1
+      }
+    ],
+    "targetMode": "selection",
+    "selectionTarget": {
+      "kind": "selection",
+      "atoms": [
+        {
+          "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+          "atom_id": 1
+        }
+      ]
+    },
+    "ligandTarget": {
+      "kind": "ligand",
+      "entryId": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+      "componentId": "cmp-9874873a180744b9cd9e",
+      "atoms": [
+        {
+          "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+          "atom_id": 1
+        },
+        {
+          "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+          "atom_id": 2
+        },
+        {
+          "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+          "atom_id": 3
+        },
+        {
+          "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+          "atom_id": 4
+        },
+        {
+          "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+          "atom_id": 5
+        },
+        {
+          "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+          "atom_id": 6
+        }
+      ]
+    },
+    "show": true,
+    "choices": {
+      "types": [
+        "pi_pi",
+        "cation_pi"
+      ],
+      "intra": false,
+      "inter": true
+    },
+    "appearance": {
+      "hydrogen_bond": {
+        "color": "#1597b0",
+        "width": 2.5
+      },
+      "hydrophobic": {
+        "color": "#a88836",
+        "width": 2.5
+      },
+      "pi_pi": {
+        "color": "#9567c4",
+        "width": 2.5
+      },
+      "cation_pi": {
+        "color": "#5079d3",
+        "width": 2.5
+      },
+      "salt_bridge": {
+        "color": "#d56b30",
+        "width": 2.5
+      },
+      "clash": {
+        "color": "#db3850",
+        "width": 2.5
+      }
+    }
+  },
+  "native": {
+    "queueError": null,
+    "queueErrorCode": null,
+    "records": [
+      {
+        "kind": "cation_pi",
+        "scope": "inter",
+        "participants": [
+          [
+            {
+              "structure_id": "01a22554-d1da-7e1d-b415-d26e261384ab",
+              "atom_id": 1
+            }
+          ],
+          [
+            {
+              "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+              "atom_id": 1
+            },
+            {
+              "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+              "atom_id": 2
+            },
+            {
+              "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+              "atom_id": 3
+            },
+            {
+              "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+              "atom_id": 4
+            },
+            {
+              "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+              "atom_id": 5
+            },
+            {
+              "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+              "atom_id": 6
+            }
+          ]
+        ],
+        "endpoints": [
+          [
+            0,
+            0,
+            4
+          ],
+          [
+            -3.700743415417188e-17,
+            0,
+            3.5
+          ]
+        ],
+        "geometry": {
+          "distance": 0.5,
+          "normal_angle": 0,
+          "offset": 3.700743415417188e-17,
+          "charge": 1
+        }
+      },
+      {
+        "kind": "pi_pi",
+        "scope": "inter",
+        "participants": [
+          [
+            {
+              "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+              "atom_id": 1
+            },
+            {
+              "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+              "atom_id": 2
+            },
+            {
+              "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+              "atom_id": 3
+            },
+            {
+              "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+              "atom_id": 4
+            },
+            {
+              "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+              "atom_id": 5
+            },
+            {
+              "structure_id": "01a22554-d1d8-7163-a7db-c31eb6a4a47d",
+              "atom_id": 6
+            }
+          ],
+          [
+            {
+              "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+              "atom_id": 1
+            },
+            {
+              "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+              "atom_id": 2
+            },
+            {
+              "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+              "atom_id": 3
+            },
+            {
+              "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+              "atom_id": 4
+            },
+            {
+              "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+              "atom_id": 5
+            },
+            {
+              "structure_id": "01a22554-d1d9-737a-b6a2-2625cbfc3d40",
+              "atom_id": 6
+            }
+          ]
+        ],
+        "endpoints": [
+          [
+            -3.700743415417188e-17,
+            0,
+            0
+          ],
+          [
+            -3.700743415417188e-17,
+            0,
+            3.5
+          ]
+        ],
+        "geometry": {
+          "distance": 3.5,
+          "plane_angle": 0,
+          "offset_1": 0,
+          "offset_2": 0
+        }
+      }
+    ],
+    "requestedDisplayKey": "[\"01a22554-cce7-7363-8d5c-138398b0f472\",\"[\\\"[\\\\\\\"01a22554-cce7-7363-8d5c-138398b0f472\\\\\\\",\\\\\\\"interaction-v1\\\\\\\",[{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a2254c-1a53-74e4-b861-41da2d47768b\\\\\\\"},{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a2254c-1a59-7f76-abb9-ae25a1e05546\\\\\\\"},{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a22554-d1da-7e1d-b415-d26e261384ab\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a2254c-1a5d-72e4-82e4-4d41462336a5\\\\\\\"}]]\\\",\\\"[[\\\\\\\"01a22554-d1da-7e1d-b415-d26e261384ab\\\\\\\",\\\\\\\"01a2254c-1a5d-72e4-82e4-4d41462336a5\\\\\\\"],[\\\\\\\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\\\\\\\",\\\\\\\"01a2254c-1a53-74e4-b861-41da2d47768b\\\\\\\"],[\\\\\\\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\\\\\\\",\\\\\\\"01a2254c-1a59-7f76-abb9-ae25a1e05546\\\\\\\"]]\\\"]\",\"selection\",{\"kind\":\"selection\",\"atoms\":[{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":1}]},{\"types\":[\"pi_pi\",\"cation_pi\"],\"intra\":false,\"inter\":true},{\"hydrogen_bond\":{\"color\":\"#1597b0\",\"width\":2.5},\"hydrophobic\":{\"color\":\"#a88836\",\"width\":2.5},\"pi_pi\":{\"color\":\"#9567c4\",\"width\":2.5},\"cation_pi\":{\"color\":\"#5079d3\",\"width\":2.5},\"salt_bridge\":{\"color\":\"#d56b30\",\"width\":2.5},\"clash\":{\"color\":\"#db3850\",\"width\":2.5}},true,false,true,0,[{\"kind\":\"cation_pi\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22554-d1da-7e1d-b415-d26e261384ab\",\"atom_id\":1}],[{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":1},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":2},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":3},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":4},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":5},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":6}]],\"endpoints\":[[0,0,4],[-3.700743415417188e-17,0,3.5]],\"geometry\":{\"distance\":0.5,\"normal_angle\":0,\"offset\":3.700743415417188e-17,\"charge\":1}},{\"kind\":\"pi_pi\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",\"atom_id\":1},{\"structure_id\":\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",\"atom_id\":2},{\"structure_id\":\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",\"atom_id\":3},{\"structure_id\":\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",\"atom_id\":4},{\"structure_id\":\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",\"atom_id\":5},{\"structure_id\":\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",\"atom_id\":6}],[{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":1},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":2},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":3},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":4},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":5},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":6}]],\"endpoints\":[[-3.700743415417188e-17,0,0],[-3.700743415417188e-17,0,3.5]],\"geometry\":{\"distance\":3.5,\"plane_angle\":0,\"offset_1\":0,\"offset_2\":0}}]]",
+    "sceneGeneration": 1,
+    "display": {
+      "displayKey": "[\"01a22554-cce7-7363-8d5c-138398b0f472\",\"[\\\"[\\\\\\\"01a22554-cce7-7363-8d5c-138398b0f472\\\\\\\",\\\\\\\"interaction-v1\\\\\\\",[{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a2254c-1a53-74e4-b861-41da2d47768b\\\\\\\"},{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a2254c-1a59-7f76-abb9-ae25a1e05546\\\\\\\"},{\\\\\\\"entry_id\\\\\\\":\\\\\\\"01a22554-d1da-7e1d-b415-d26e261384ab\\\\\\\",\\\\\\\"artifact_id\\\\\\\":\\\\\\\"01a2254c-1a5d-72e4-82e4-4d41462336a5\\\\\\\"}]]\\\",\\\"[[\\\\\\\"01a22554-d1da-7e1d-b415-d26e261384ab\\\\\\\",\\\\\\\"01a2254c-1a5d-72e4-82e4-4d41462336a5\\\\\\\"],[\\\\\\\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\\\\\\\",\\\\\\\"01a2254c-1a53-74e4-b861-41da2d47768b\\\\\\\"],[\\\\\\\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\\\\\\\",\\\\\\\"01a2254c-1a59-7f76-abb9-ae25a1e05546\\\\\\\"]]\\\"]\",\"selection\",{\"kind\":\"selection\",\"atoms\":[{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":1}]},{\"types\":[\"pi_pi\",\"cation_pi\"],\"intra\":false,\"inter\":true},{\"hydrogen_bond\":{\"color\":\"#1597b0\",\"width\":2.5},\"hydrophobic\":{\"color\":\"#a88836\",\"width\":2.5},\"pi_pi\":{\"color\":\"#9567c4\",\"width\":2.5},\"cation_pi\":{\"color\":\"#5079d3\",\"width\":2.5},\"salt_bridge\":{\"color\":\"#d56b30\",\"width\":2.5},\"clash\":{\"color\":\"#db3850\",\"width\":2.5}},true,false,true,0,[{\"kind\":\"cation_pi\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22554-d1da-7e1d-b415-d26e261384ab\",\"atom_id\":1}],[{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":1},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":2},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":3},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":4},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":5},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":6}]],\"endpoints\":[[0,0,4],[-3.700743415417188e-17,0,3.5]],\"geometry\":{\"distance\":0.5,\"normal_angle\":0,\"offset\":3.700743415417188e-17,\"charge\":1}},{\"kind\":\"pi_pi\",\"scope\":\"inter\",\"participants\":[[{\"structure_id\":\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",\"atom_id\":1},{\"structure_id\":\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",\"atom_id\":2},{\"structure_id\":\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",\"atom_id\":3},{\"structure_id\":\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",\"atom_id\":4},{\"structure_id\":\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",\"atom_id\":5},{\"structure_id\":\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",\"atom_id\":6}],[{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":1},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":2},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":3},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":4},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":5},{\"structure_id\":\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",\"atom_id\":6}]],\"endpoints\":[[-3.700743415417188e-17,0,0],[-3.700743415417188e-17,0,3.5]],\"geometry\":{\"distance\":3.5,\"plane_angle\":0,\"offset_1\":0,\"offset_2\":0}}]]",
+      "sceneGeneration": 1,
+      "status": "ready",
+      "installedRecordKeys": [
+        "[\"cation_pi\",\"inter\",[[[\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",1],[\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",2],[\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",3],[\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",4],[\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",5],[\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",6]],[[\"01a22554-d1da-7e1d-b415-d26e261384ab\",1]]]]",
+        "[\"pi_pi\",\"inter\",[[[\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",1],[\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",2],[\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",3],[\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",4],[\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",5],[\"01a22554-d1d8-7163-a7db-c31eb6a4a47d\",6]],[[\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",1],[\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",2],[\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",3],[\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",4],[\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",5],[\"01a22554-d1d9-737a-b6a2-2625cbfc3d40\",6]]]]"
+      ],
+      "countsByKind": {
+        "hydrogen_bond": 0,
+        "hydrophobic": 0,
+        "pi_pi": 1,
+        "cation_pi": 1,
+        "salt_bridge": 0,
+        "clash": 0
+      }
+    },
+    "projectedEndpoints": [
+      [
+        [
+          311.6130494123746,
+          185.47112780920963
+        ],
+        [
+          317.9994939883214,
+          189.42298407374332
+        ]
+      ],
+      [
+        [
+          353.7547887816903,
+          211.54793701729506
+        ],
+        [
+          317.9994939883214,
+          189.42298407374332
+        ]
+      ]
+    ],
+    "objects": [
+      {
+        "type": "lines",
+        "installed": true,
+        "pickable": false,
+        "drawCount": 42,
+        "indexCapacity": 102,
+        "starts": [
+          0,
+          0,
+          4,
+          0,
+          0,
+          4,
+          0,
+          0,
+          4,
+          0,
+          0,
+          4,
+          -3.700743525707937e-17,
+          0,
+          0,
+          -3.700743525707937e-17,
+          0,
+          0,
+          -3.700743525707937e-17,
+          0,
+          0,
+          -3.700743525707937e-17,
+          0,
+          0,
+          -3.700743525707937e-17,
+          0,
+          0.6499999761581421,
+          -3.700743525707937e-17,
+          0,
+          0.6499999761581421,
+          -3.700743525707937e-17,
+          0,
+          0.6499999761581421,
+          -3.700743525707937e-17,
+          0,
+          0.6499999761581421,
+          -3.700743525707937e-17,
+          0,
+          1.2999999523162842,
+          -3.700743525707937e-17,
+          0,
+          1.2999999523162842,
+          -3.700743525707937e-17,
+          0,
+          1.2999999523162842,
+          -3.700743525707937e-17,
+          0,
+          1.2999999523162842,
+          -3.700743525707937e-17,
+          0,
+          1.9500000476837158,
+          -3.700743525707937e-17,
+          0,
+          1.9500000476837158,
+          -3.700743525707937e-17,
+          0,
+          1.9500000476837158,
+          -3.700743525707937e-17,
+          0,
+          1.9500000476837158,
+          -3.700743525707937e-17,
+          0,
+          2.5999999046325684,
+          -3.700743525707937e-17,
+          0,
+          2.5999999046325684,
+          -3.700743525707937e-17,
+          0,
+          2.5999999046325684,
+          -3.700743525707937e-17,
+          0,
+          2.5999999046325684,
+          -3.700743525707937e-17,
+          0,
+          3.25,
+          -3.700743525707937e-17,
+          0,
+          3.25,
+          -3.700743525707937e-17,
+          0,
+          3.25,
+          -3.700743525707937e-17,
+          0,
+          3.25
+        ],
+        "ends": [
+          -3.3306692062243676e-17,
+          0,
+          3.549999952316284,
+          -3.3306692062243676e-17,
+          0,
+          3.549999952316284,
+          -3.3306692062243676e-17,
+          0,
+          3.549999952316284,
+          -3.3306692062243676e-17,
+          0,
+          3.549999952316284,
+          -3.700743525707937e-17,
+          0,
+          0.44999998807907104,
+          -3.700743525707937e-17,
+          0,
+          0.44999998807907104,
+          -3.700743525707937e-17,
+          0,
+          0.44999998807907104,
+          -3.700743525707937e-17,
+          0,
+          0.44999998807907104,
+          -3.700743525707937e-17,
+          0,
+          1.100000023841858,
+          -3.700743525707937e-17,
+          0,
+          1.100000023841858,
+          -3.700743525707937e-17,
+          0,
+          1.100000023841858,
+          -3.700743525707937e-17,
+          0,
+          1.100000023841858,
+          -3.700743525707937e-17,
+          0,
+          1.75,
+          -3.700743525707937e-17,
+          0,
+          1.75,
+          -3.700743525707937e-17,
+          0,
+          1.75,
+          -3.700743525707937e-17,
+          0,
+          1.75,
+          -3.700743525707937e-17,
+          0,
+          2.4000000953674316,
+          -3.700743525707937e-17,
+          0,
+          2.4000000953674316,
+          -3.700743525707937e-17,
+          0,
+          2.4000000953674316,
+          -3.700743525707937e-17,
+          0,
+          2.4000000953674316,
+          -3.700743525707937e-17,
+          0,
+          3.049999952316284,
+          -3.700743525707937e-17,
+          0,
+          3.049999952316284,
+          -3.700743525707937e-17,
+          0,
+          3.049999952316284,
+          -3.700743525707937e-17,
+          0,
+          3.049999952316284,
+          -3.700743525707937e-17,
+          0,
+          3.5,
+          -3.700743525707937e-17,
+          0,
+          3.5,
+          -3.700743525707937e-17,
+          0,
+          3.5,
+          -3.700743525707937e-17,
+          0,
+          3.5
+        ],
+        "groups": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "colors": [
+          80,
+          121,
+          211,
+          149,
+          103,
+          196,
+          149,
+          103,
+          196
+        ],
+        "sizeType": "groupInstance",
+        "uniformSize": 0,
+        "sizeFactor": 2.5,
+        "sizes": [
+          0,
+          0,
+          101,
+          0,
+          0,
+          101,
+          0,
+          0,
+          101
+        ]
+      }
+    ],
+    "representations": 4,
+    "previews": 0,
+    "camera": {
+      "mode": "perspective",
+      "position": [
+        5.616927918580882,
+        3.725570993339636,
+        17.374906422035703
+      ],
+      "target": [
+        0.028571428571428567,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ],
+      "radius": 7.128571476255145
+    }
+  }
+}

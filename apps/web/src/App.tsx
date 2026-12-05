@@ -1,12 +1,19 @@
 import { LigandIntentOwner, type LigandOwnerContext } from "./ligands/ownership";
 import { completeLegacyLigands } from "./ligands/resolve";
 import { LigandDesignationControls } from "./components/LigandDesignationControls";
+import { useEntryFilters } from "./entryFilters/useEntryFilters";
+import { createEntryDialogFocus, type EntryDialogFocusTicket } from "./entryFilters/entryDialogFocus";
 import { LigandProperties } from "./components/LigandProperties";
-import { LigandPropertySession } from "./ligandProperties/session";
+import { LigandInformation } from "./components/LigandInformation";
+import { InspectorPublications, inspectorQueryPublications } from "./components/inspectorPublications";
+import { useDesignatedLigandContext } from "./ligands/presentation";
 import { captureArtifactSource, getLigandInventoryOwner, ligandOperationSourceFailure } from "./ligands/inventoryQualification";
+import { LigandPropertySession } from "./ligandProperties/session";
 import { PropertyInputOwner, type PropertyOwnerContext } from "./ligandProperties/ownership";
 import { PROPERTY_PREFERENCES_KEY, PROPERTY_REGISTRY_KEY, propertyInputKey } from "./ligandProperties/context";
 import { useLigandProperties, usePropertySourceVerification } from "./ligandProperties/useProperties";
+import { ProfileSelection } from "./ligandProfiles/context";
+import { useLigandProfiles } from "./ligandProfiles/useProfiles";
 import type { DescriptorRegistry, PropertyPreferences } from "./ligandProperties/types";
 import { ligandApi } from "./ligands/api";
 import { useLegacyLigandResolution } from "./ligands/useLegacyLigandResolution";
@@ -37,7 +44,7 @@ import { assertSelectionTargetCurrent, type SelectionTargetCapture } from "./sel
 import { wholeResidueSelection } from "./editing/residues";
 import { expandByDistance } from "./selection/expansion";
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { replaceEqualDeep, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MutateOptions } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, History as HistoryIcon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -89,7 +96,9 @@ import { useGroupActionFocus } from "./groups/useGroupActionFocus";
 import { useSequenceNavigationStore } from "./store/sequenceNavigation";
 import { useNavigationStore } from "./store/navigation";
 import { ProjectBrowser } from "./components/ProjectBrowser";
-import { ProjectInspector } from "./components/ProjectInspector";
+import { ProjectInspector, type InspectorTask, type InspectorView } from "./components/ProjectInspector";
+import { InspectorReadingSession } from "./components/inspectorReadingPosition";
+import { containCompactPanelTab } from "./components/compactPanelKeyboard";
 import { TopBar } from "./components/TopBar";
 import { WorkspaceCanvas } from "./components/WorkspaceCanvas";
 import { JobSubmitDialog } from "./components/JobSubmitDialog";
@@ -115,7 +124,7 @@ import { applyTheme } from "./theme";
 import { useMovementSession } from "./coordinates/useMovementSession";
 import { ApplicationNotice, type ApplicationNoticeValue } from "./components/ApplicationNotice";
 
-type EntryDialog = { mode: "rename" | "delete"; entry: Entry } | null;
+type EntryDialog = { mode: "rename" | "delete"; entry: Entry; focus: EntryDialogFocusTicket } | null;
 
 function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : "The operation could not be completed.";
@@ -139,6 +148,10 @@ export default function App() {
     };
   }, [cameraPresentation]);
   const queryClient = useQueryClient();
+  const entryDialogFocus = useMemo(() => createEntryDialogFocus({
+    getWorkspaceProjectId: () => useWorkspaceStore.getState().activeProjectId,
+    getCachedProject: projectId => queryClient.getQueryData<Project>(["project", projectId]),
+  }), [queryClient]);
   const compact = useMediaQuery("(max-width: 840px)");
   const {
     theme,
@@ -164,6 +177,12 @@ export default function App() {
   const [newName, setNewName] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [entryDialog, setEntryDialog] = useState<EntryDialog>(null);
+  const lastEntryDialogFocus = useRef<EntryDialogFocusTicket | null>(null);
+  const entryDialogTicket = entryDialog?.focus ?? lastEntryDialogFocus.current;
+  const closeEntryDialog = useCallback((ticket: EntryDialogFocusTicket | null) => {
+    if (!ticket || !entryDialogFocus.close(ticket)) return;
+    setEntryDialog(current => current?.focus === ticket ? null : current);
+  }, [entryDialogFocus]);
   const [newMoleculeOpen, setNewMoleculeOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [archiveImportDialogOpen, setArchiveImportDialogOpen] = useState(false);
@@ -178,6 +197,9 @@ export default function App() {
   const [editedThisSession, setEditedThisSession] = useState(false);
   const recoveryClassifiedProjects = useRef(new Set<string>());
   const [selectionBusy, setSelectionBusy] = useState(false);
+  const [inspectorView, setInspectorView] = useState<InspectorView>("ligand");
+  const [inspectorTask, setInspectorTask] = useState<InspectorTask>("selection");
+  const [inspectorReadingSession] = useState(() => new InspectorReadingSession());
   const [selectionColorMode, setSelectionColorMode] =
     useState<SelectionColorMode>("carbon");
   const [coordinatePreview, setCoordinatePreviewState] =
@@ -187,10 +209,15 @@ export default function App() {
   const ligandOwnerPorts = useRef<(() => LigandOwnerContext) | null>(null);
   const [ligandOwner] = useState(() => new LigandIntentOwner(() => ligandOwnerPorts.current!()));
   const propertyOwnerPorts = useRef<(() => PropertyOwnerContext) | null>(null);
-  const [inventoryOwner] = useState(() => getLigandInventoryOwner(queryClient));
   const [propertyOwner] = useState(() => new PropertyInputOwner(() => propertyOwnerPorts.current!()));
+  const [profileSelection] = useState(() => new ProfileSelection(queryClient));
   const [propertySession] = useState(() => new LigandPropertySession(target => propertyOwner.capture(target)));
   useEffect(() => { propertySession.activate(); return () => propertySession.deactivate(); }, [propertySession]);
+  const ligandInventoryOwner = useMemo(() => getLigandInventoryOwner(queryClient), [queryClient]);
+  const inspectorPublicationContext = useRef<{ projectId: string | null; entryId: string | null }>({ projectId: null, entryId: null });
+  const [inspectorPublications] = useState(() => new InspectorPublications([propertySession.subscribe,
+    inspectorQueryPublications(queryClient, () => inspectorPublicationContext.current),
+  ]));
   const {
     selection,
     pickingGranularity,
@@ -200,6 +227,7 @@ export default function App() {
     clear: clearSelection,
     setPickingGranularity,
   } = useSelectionStore();
+  const selectionEntryIds = useMemo(() => selectedEntryIds(selection), [selection]);
 
   const leftRef = useRef<ImperativePanelHandle>(null);
   const rightRef = useRef<ImperativePanelHandle>(null);
@@ -221,15 +249,34 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (!mobilePanel) return;
-    requestAnimationFrame(() => {
-      mobilePanelRef.current
-        ?.querySelector<HTMLElement>(
-          'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]',
-        )
-        ?.focus();
+    if (!compact || !mobilePanel) return;
+    const panel = mobilePanelRef.current;
+    const openingFocus = document.activeElement;
+    if (!panel || panel.contains(openingFocus)) return;
+    let retired = false;
+    const frame = requestAnimationFrame(() => {
+      if (retired || !panel.isConnected || mobilePanelRef.current !== panel) return;
+      const currentFocus = document.activeElement;
+      if (currentFocus !== openingFocus
+        && !(currentFocus === document.body && !openingFocus?.isConnected)) return;
+      const firstAvailable = (selector: string) => Array.from(
+        panel.querySelectorAll<HTMLElement>(selector),
+      ).find(element => !element.matches(":disabled") && !element.closest("[hidden], [inert]"));
+      const readingResumed = mobilePanel === "inspector"
+        && !!panel.querySelector('.inspector-scroll[data-inspector-reading-resume="true"]');
+      const preferred = mobilePanel === "inspector" ? firstAvailable(readingResumed
+        ? ".inspector-heading h2"
+        : '.ligand-entry-choice select, .inspector-tools:not([hidden]) .inspector-tabs button[aria-selected="true"]',
+      ) : undefined;
+      (preferred ?? firstAvailable(
+        'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]',
+      ) ?? panel).focus({ preventScroll: readingResumed });
     });
-  }, [mobilePanel]);
+    return () => {
+      retired = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [compact, mobilePanel]);
 
   const projectsQuery = useQuery({
     queryKey: ["projects"],
@@ -238,9 +285,15 @@ export default function App() {
   });
   const projectQuery = useQuery({
     queryKey: ["project", activeProjectId],
-    queryFn: () => projectApi.get(activeProjectId ?? ""),
+    queryFn: ({ signal }) => projectApi.get(activeProjectId ?? "", signal),
     enabled: !!activeProjectId,
+    staleTime: 0,
     retry: false,
+    structuralSharing: (before: unknown, after: unknown) => {
+      const current = before as Project | undefined, next = after as Project;
+      if (current?.id === next.id && current.revision > next.revision) return current;
+      return replaceEqualDeep(before, after);
+    },
   });
   const project = projectQuery.data;
   const measurementPorts = useRef<MeasurementPorts | null>(null);
@@ -492,14 +545,17 @@ export default function App() {
     },
   });
   type CommandOptions = MutateOptions<Project, Error, ProjectCommand, { projectId: string }>;
+  const { mutate: dispatchCommand, mutateAsync: dispatchCommandAsync, isPending: projectMutationPending } = commandMutation;
+  const mutateProject = useCallback((operation: () => Promise<Project>, options?: CommandOptions) => {
+    if (project) dispatchCommand(captureProjectCommand(project.id, operation), options);
+  }, [project, dispatchCommand]);
+  const mutateProjectAsync = useCallback((operation: () => Promise<Project>, options?: CommandOptions) => project
+    ? dispatchCommandAsync(captureProjectCommand(project.id, operation), options)
+    : Promise.reject(new ApiError(409, "project_missing", "Open a project before editing.")), [project, dispatchCommandAsync]);
   const projectMutation = {
     ...commandMutation,
-    mutate: (operation: () => Promise<Project>, options?: CommandOptions) => {
-      if (project) commandMutation.mutate(captureProjectCommand(project.id, operation), options);
-    },
-    mutateAsync: (operation: () => Promise<Project>, options?: CommandOptions) => project
-      ? commandMutation.mutateAsync(captureProjectCommand(project.id, operation), options)
-      : Promise.reject(new ApiError(409, "project_missing", "Open a project before editing.")),
+    mutate: mutateProject,
+    mutateAsync: mutateProjectAsync,
   };
 
   const createMutation = useMutation({
@@ -571,7 +627,8 @@ export default function App() {
       sourceIdentity: active && entry ? { projectId: active, entryId: entry.id,
         currentArtifactId: entry.current_artifact_id, originalArtifactId: entry.original_artifact_id } : null,
       inputKey: propertyInputKey(active, entry, registry?.status === "success" ? registry.data : undefined,
-        preferences?.status === "success" ? preferences.data : undefined),
+        preferences?.status === "success" ? preferences.data : undefined,
+        profileSelection.dependencies(registry?.status === "success" ? registry.data : undefined)),
       paused: Boolean(coordinatePreviewRef.current)
         || Boolean(edit.projectId === active && (edit.placement?.result || edit.rotationDraft))
         || Boolean(minimize.projectId === active && (minimize.preview || minimize.applying))
@@ -592,9 +649,36 @@ export default function App() {
       })];
     return () => { for (const stop of release) stop(); propertyOwner.deactivate(); };
   }, [propertyOwner, movementSession, publication, editAttempts, queryClient]);
-  usePropertySourceVerification(inventoryOwner, propertySession, propertyOwner);
+  usePropertySourceVerification(ligandInventoryOwner, propertySession, propertyOwner);
+  const profileState = useLigandProfiles(!!project, profileSelection, propertyOwner);
+  const browserFilters = useEntryFilters({ project, inventory: ligandInventoryOwner, profiles: profileState,
+    committedBasis: !!ligandPausedReason });
   const propertyState = useLigandProperties({ project, entryId: ligandEntryId, pausedReason: ligandPausedReason,
-    session: propertySession, owner: propertyOwner });
+    session: propertySession, owner: propertyOwner, profileSelection });
+  const designatedContext = useDesignatedLigandContext({ project, entryId: ligandEntryId,
+    pausedReason: ligandPausedReason, owner: ligandInventoryOwner,
+    depiction: inspectorView === "ligand" && (compact ? mobilePanel === "inspector" : !rightCollapsed) });
+  const inspectorReadingScope = JSON.stringify([activeProjectId, project?.id ?? null,
+    ligandEntryId, designatedContext.entry?.current_artifact_id ?? null,
+    designatedContext.entry?.ligand_designation.instance_id ?? null,
+    designatedContext.entry?.ligand_designation.status ?? null, inspectorView, inspectorTask]);
+  useLayoutEffect(() => { inspectorReadingSession.enter(inspectorReadingScope); },
+    [inspectorReadingSession, inspectorReadingScope]);
+  const inspectorReadingContext = { session: inspectorReadingSession, scope: inspectorReadingScope,
+    continuityKey: JSON.stringify([activeProjectId, project?.id ?? null, ligandEntryId,
+      designatedContext.entry?.ligand_designation.instance_id ?? null,
+      designatedContext.entry?.ligand_designation.status ?? null, inspectorView, inspectorTask]),
+    publications: inspectorPublications,
+    isPending: () => {
+      if (inspectorView !== "ligand") return false;
+      if (propertyState.pausedReason || designatedContext.pending) return true;
+      if (propertyState.configurationError || propertyState.tooLarge || !propertyState.entry
+        || propertyState.entry.ligand_designation.status !== "resolved") return false;
+      if (!propertyState.registry || !propertyState.preferences) return true;
+      const target = propertyState.target;
+      return !!target && propertyState.owner.matches(target) && propertySession.view(target).status === "pending";
+    } };
+  inspectorPublicationContext.current = { projectId: project?.id ?? null, entryId: designatedContext.entry?.id ?? null };
   useLegacyLigandResolution({
     project, activeProjectId, priorityEntryId: ligandEntryId, openEpoch: ligandOwner.openVisit(),
     blocked: busy || !!ligandPausedReason,
@@ -614,7 +698,7 @@ export default function App() {
               try { return await ligandApi.resolve(projectId, revision, requestedIds); }
               catch (error) {
                 const proof = ligandOperationSourceFailure(error, sources, "resolve");
-                if (proof) inventoryOwner.recordSourceFailure(proof);
+                if (proof) ligandInventoryOwner.recordSourceFailure(proof);
                 throw error;
               }
             }, "quiet", context));
@@ -627,7 +711,13 @@ export default function App() {
       if (owner === useWorkspaceStore.getState().activeProjectId) setNotice({ kind: "error", text: errorMessage(error) });
     },
   });
-  const ligandControls = project ? <><LigandDesignationControls project={project} entryId={ligandEntryId}
+  const ligandControls = project ? <LigandInformation scope={JSON.stringify([project.id, designatedContext.entry?.id ?? null])}
+    publications={inspectorPublications} complex={designatedContext.entry?.structure_type === "complex"}>
+    <LigandDesignationControls project={project} entryId={ligandEntryId}
+    inventoryOwner={ligandInventoryOwner} context={designatedContext} informationHeader
+    outsideCurrentFilters={project.id === activeProjectId && !!designatedContext.entry
+      && browserFilters.projection.rows.some(row => row.entry.id === designatedContext.entry!.id && row.bucket === "excluded")}
+    onPublication={inspectorPublications.publish}
     onInspectEntry={id => useNavigationStore.getState().inspect(project.id, id)}
     onOpenChoices={() => measurementSession.cancelAcquisition("Atom picking stopped for ligand choice.")}
     ownsContext={ligandViewOwner.ownsFeedback}
@@ -651,13 +741,14 @@ export default function App() {
             });
           } catch (error) {
             const proof = ligandOperationSourceFailure(error, [source], candidateKey ? "use" : "clear");
-            if (proof) inventoryOwner.recordSourceFailure(proof);
+            if (proof) ligandInventoryOwner.recordSourceFailure(proof);
             throw error;
           }
         }, undefined, context));
       const current = queryClient.getQueryData<Project>(["project", captured.id]);
       return !context.ownsFeedback() || (current && current.revision > next.revision) ? "superseded" : "current";
-    }} /><LigandProperties state={propertyState} session={propertySession} /></> : null;
+    }} /><LigandProperties state={propertyState} session={propertySession} profiles={profileState} anchored={false} showComparison /></LigandInformation>
+    : <p className="empty-label">Open a project to inspect a ligand.</p>;
 
   measurementPorts.current = {
     context: () => {
@@ -713,9 +804,9 @@ export default function App() {
   }, [measurementSession, movementSession, queryClient]);
   useLayoutEffect(() => { measurementSession.guardContext(); }, [measurementSession, project, activeProjectId, coordinatePreview, busy]);
 
-  const moveMembership = (scope: GroupScope, groupId: string | null) => {
-    if (!project || project.id !== scope.projectId || projectMutation.isPending) return;
-    projectMutation.mutate(
+  const moveMembership = useCallback((scope: GroupScope, groupId: string | null) => {
+    if (!project || project.id !== scope.projectId || projectMutationPending) return;
+    mutateProject(
       () => projectApi.updateGroupMembership({ ...project, revision: scope.revision }, scope.entryIds, groupId, scope.selection),
       { onSuccess: (next) => {
         if (useWorkspaceStore.getState().activeProjectId !== scope.projectId) return;
@@ -723,30 +814,34 @@ export default function App() {
         focusGroupAction(scope, groupId, next.revision);
       } },
     );
-  };
+  }, [project, projectMutationPending, mutateProject, focusGroupAction]);
 
-  const entryActions = {
+  const entryActions = useMemo(() => ({
     onNewMolecule: () => { setMobilePanel(null); setNewMoleculeOpen(true); },
     onRename: (entry: Entry) => {
+      if (!project) return;
+      const focus = entryDialogFocus.capture({ projectId: project.id, entryId: entry.id, mode: "rename",
+        isCurrentScope: browserFilters.controls.isCurrentScope });
+      lastEntryDialogFocus.current = focus;
       setEntryName(entry.name);
       setEntryDescription(entry.description ?? "");
-      setEntryDialog({ mode: "rename", entry });
+      setEntryDialog({ mode: "rename", entry, focus });
     },
     onDuplicate: (entry: Entry) => {
-      if (project) projectMutation.mutate(() => projectApi.duplicateEntry(project, entry.id));
+      if (project) mutateProject(() => projectApi.duplicateEntry(project, entry.id));
     },
     onVisibility: (entry: Entry) => {
       if (project)
-        projectMutation.mutate(() =>
+        mutateProject(() =>
           projectApi.setEntryVisibility(project, entry.id, !entry.visible),
         );
     },
     onLock: (entry: Entry) => {
       if (project)
-        projectMutation.mutate(() => projectApi.setEntryLock(project, entry.id, !entry.locked));
+        mutateProject(() => projectApi.setEntryLock(project, entry.id, !entry.locked));
     },
     onIsolate: (entry: Entry) => {
-      if (project) projectMutation.mutate(() => projectApi.isolateEntry(project, entry.id));
+      if (project) mutateProject(() => projectApi.isolateEntry(project, entry.id));
     },
     onGroup: (_entry: Entry, scope: GroupScope) => setGroupDialog({ mode: "create", scope }),
     onMoveGroup: (scope: GroupScope) => setGroupDialog({ mode: "move", scope }),
@@ -755,14 +850,20 @@ export default function App() {
       if (useWorkspaceStore.getState().activeProjectId === scope.projectId) groupReturnFocus(scope, null)?.focus();
     },
     onMoveMembership: moveMembership,
-    onDelete: (entry: Entry) => setEntryDialog({ mode: "delete", entry }),
+    onDelete: (entry: Entry) => {
+      if (!project) return;
+      const focus = entryDialogFocus.capture({ projectId: project.id, entryId: entry.id, mode: "delete",
+        isCurrentScope: browserFilters.controls.isCurrentScope });
+      lastEntryDialogFocus.current = focus;
+      setEntryDialog({ mode: "delete", entry, focus });
+    },
     onExport: (entry: Entry) => {
       setExportEntry(entry);
       setExportDialogOpen(true);
     },
-  };
+  }), [project, mutateProject, moveMembership, setMobilePanel, entryDialogFocus, browserFilters.controls.isCurrentScope]);
 
-  const loadStructureProjections = async (
+  const loadStructureProjections = useCallback(async (
     entryIds: Iterable<string>,
   ): Promise<Map<string, StructureProjection>> => {
     if (!project) return new Map();
@@ -776,7 +877,7 @@ export default function App() {
       }),
     );
     return new Map(loaded.filter((item): item is NonNullable<typeof item> => item !== null));
-  };
+  }, [project, queryClient]);
 
   const minimization = useMinimization(project, selection,
     (operation, attempt?: QuickPublicationAttempt) => {
@@ -796,15 +897,15 @@ export default function App() {
     if (projectDialogOpen || createMode || newMoleculeOpen || importDialogOpen || archiveImportDialogOpen || exportDialogOpen || entryDialog || jobDialogOpen || groupDialog) useMinimizationStore.getState().dismiss();
   }, [projectDialogOpen, createMode, newMoleculeOpen, importDialogOpen, archiveImportDialogOpen, exportDialogOpen, entryDialog, jobDialogOpen, groupDialog]);
 
-  const loadStructures = async (entryIds: Iterable<string>): Promise<StructureMap> =>
+  const loadStructures = useCallback(async (entryIds: Iterable<string>): Promise<StructureMap> =>
     new Map(
       [...(await loadStructureProjections(entryIds))].map(([entryId, projection]) => [
         entryId,
         projection.structure,
       ]),
-    );
+    ), [loadStructureProjections]);
 
-  const runSelectionOperation = async (operation: () => Promise<void>) => {
+  const runSelectionOperation = useCallback(async (operation: () => Promise<void>) => {
     setSelectionBusy(true);
     try {
       await operation();
@@ -813,9 +914,9 @@ export default function App() {
     } finally {
       setSelectionBusy(false);
     }
-  };
+  }, []);
 
-  const selectEntries = (entries: Entry[], mode: SelectionMode) => {
+  const selectEntries = useCallback((entries: Entry[], mode: SelectionMode) => {
     const capturedProjectId = project?.id;
     const capturedEpoch = useSelectionStore.getState().projectEpoch;
     void runSelectionOperation(async () => {
@@ -838,7 +939,7 @@ export default function App() {
       );
       applySelection(operand, mode);
     });
-  };
+  }, [project?.id, runSelectionOperation, loadStructures, queryClient, applySelection]);
 
   const applyResidueSelection = (request: ResidueSelectionRequest) => {
     const state = useSelectionStore.getState();
@@ -1571,6 +1672,7 @@ export default function App() {
                     ref={mobilePanelRef}
                     className={`mobile-panel ${mobilePanel}`}
                     role="dialog"
+                    tabIndex={-1}
                     aria-modal="true"
                     aria-label={
                       mobilePanel === "projects"
@@ -1580,6 +1682,7 @@ export default function App() {
                           : "History and jobs panel"
                     }
                     onKeyDown={(event) => {
+                      containCompactPanelTab(event);
                       if (event.key === "Escape" && event.target instanceof Element
                         && event.target.closest('[role="dialog"]') === event.currentTarget) {
                         event.preventDefault();
@@ -1590,10 +1693,11 @@ export default function App() {
                   >
                     {mobilePanel === "projects" ? (
                       <ProjectBrowser
+                        filters={browserFilters}
                         busy={busy}
                         project={project}
                         selection={selection}
-                        selectedEntryIds={selectedEntryIds(selection)}
+                        selectedEntryIds={selectionEntryIds}
                         onSelectEntries={selectEntries}
                         onSelectHierarchy={applySelection}
                         onSelectResidue={applyResidueSelection}
@@ -1602,7 +1706,9 @@ export default function App() {
                       />
                     ) : mobilePanel === "inspector" ? (
                       <ProjectInspector
+                        readingPosition={inspectorReadingContext}
                         ligandControls={ligandControls}
+                        view={inspectorView} onViewChange={setInspectorView} task={inspectorTask} onTaskChange={setInspectorTask}
                         project={project}
                         busy={busy}
                         {...inspectorSelectionProps}
@@ -1664,10 +1770,11 @@ export default function App() {
                   </div>
                 ) : (
                   <ProjectBrowser
+                    filters={browserFilters}
                     busy={busy}
                     project={project}
                     selection={selection}
-                    selectedEntryIds={selectedEntryIds(selection)}
+                    selectedEntryIds={selectionEntryIds}
                     onSelectEntries={selectEntries}
                     onSelectHierarchy={applySelection}
                         onSelectResidue={applyResidueSelection}
@@ -1784,7 +1891,9 @@ export default function App() {
                   </div>
                 ) : (
                   <ProjectInspector
+                        readingPosition={inspectorReadingContext}
                         ligandControls={ligandControls}
+                    view={inspectorView} onViewChange={setInspectorView} task={inspectorTask} onTaskChange={setInspectorTask}
                     project={project}
                     busy={busy}
                     {...inspectorSelectionProps}
@@ -1931,7 +2040,7 @@ export default function App() {
         open={exportDialogOpen}
         project={project}
         initialEntry={exportEntry}
-        selectedEntryIds={selectedEntryIds(selection)}
+        selectedEntryIds={selectionEntryIds}
         onOpenChange={(open) => {
           setExportDialogOpen(open);
           if (!open) setExportEntry(null);
@@ -1970,10 +2079,12 @@ export default function App() {
         />
       ) : null}
       <Modal
+        key={entryDialogTicket?.id ?? "entry-dialog"}
         open={entryDialog !== null}
         onOpenChange={(open) => {
-          if (!open) setEntryDialog(null);
+          if (!open) closeEntryDialog(entryDialogTicket);
         }}
+        returnFocus={entryDialogTicket ? () => entryDialogFocus.resolve(entryDialogTicket) : undefined}
         title={
           entryDialog?.mode === "rename"
             ? "Rename structure"
@@ -1982,6 +2093,7 @@ export default function App() {
       >
         {entryDialog?.mode === "rename" ? (
           <form
+            ref={node => { if (entryDialogTicket) entryDialogFocus.bindDialog(entryDialogTicket, node); }}
             className="dialog-form"
             onSubmit={(event) => {
               event.preventDefault();
@@ -1993,7 +2105,7 @@ export default function App() {
                       description: entryDescription.trim() || null,
                       user_metadata: entryDialog.entry.user_metadata,
                     }),
-                  { onSuccess: () => setEntryDialog(null) },
+                  { onSuccess: () => closeEntryDialog(entryDialog.focus) },
                 );
               }
             }}
@@ -2017,7 +2129,7 @@ export default function App() {
               />
             </label>
             <div className="dialog-actions">
-              <button type="button" className="secondary-button" onClick={() => setEntryDialog(null)}>
+              <button type="button" className="secondary-button" onClick={() => closeEntryDialog(entryDialog.focus)}>
                 Cancel
               </button>
               <button className="primary-button" type="submit" disabled={!entryName.trim() || busy}>
@@ -2026,12 +2138,12 @@ export default function App() {
             </div>
           </form>
         ) : entryDialog ? (
-          <div className="confirm-dialog">
+          <div className="confirm-dialog" ref={node => { if (entryDialogTicket) entryDialogFocus.bindDialog(entryDialogTicket, node); }}>
             <p>
               Delete <strong>{entryDialog.entry.name}</strong> from this project?
             </p>
             <div className="dialog-actions">
-              <button type="button" className="secondary-button" onClick={() => setEntryDialog(null)}>
+              <button type="button" className="secondary-button" onClick={() => closeEntryDialog(entryDialog.focus)}>
                 Cancel
               </button>
               <button
@@ -2042,7 +2154,7 @@ export default function App() {
                   if (project)
                     projectMutation.mutate(
                       () => projectApi.deleteEntry(project, entryDialog.entry.id),
-                      { onSuccess: () => setEntryDialog(null) },
+                      { onSuccess: () => closeEntryDialog(entryDialog.focus) },
                     );
                 }}
               >

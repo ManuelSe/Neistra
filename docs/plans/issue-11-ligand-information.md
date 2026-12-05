@@ -6,8 +6,8 @@
 - Repository: `ManuelSe/Neistra`; [parent #11](https://github.com/ManuelSe/Neistra/issues/11).
 - Authority: owner's 2026-11-16 explicit personal issue-delivery invocation for parent #11 and all eight required children #156–#163, including one durable Goal through verified release and parent closeout. The wording of these plans has not been individually reviewed. Routine reversible implementation, checkpoint commits/pushes, normal PR/review/merge, release preparation/tag/publication/replies and owned cleanup are authorized within these boundaries.
 - Goal: existing active matching program Goal created in this conversation; no per-child Goal.
-- Observed fresh base: `62623a169f4e27da259c40ba1e74b1935b7c7775` on `origin/master`.
-- Latest verified release: stable v0.33.0, annotated tag `4bb78f11f20c63ce8e77459259d4862a8944b9c1` → `d8636064263f6221c402665da52a4a1738570845`.
+- Intake base: `62623a169f4e27da259c40ba1e74b1935b7c7775` on `origin/master`.
+- Intake verified release: stable v0.33.0, annotated tag `4bb78f11f20c63ce8e77459259d4862a8944b9c1` → `d8636064263f6221c402665da52a4a1738570845`. Current delivery state is recorded in the program ledger below.
 - Planning branch: `feat/issue-11-ligand-information`; owned reusable checkout `/datadisk/dev/neistra-worktrees/issue-11-ligand-information`. Do not switch/update the owner's original master or retained #147 checkout/branch/data/processes.
 - Snapshot: 2026-11-16 authenticated bodies/comments/native sub-issues and paginated blocked-by edges. All nine issues open; no application delivery is inferred from checkboxes. The sole parent comment is an archived proposal superseded by current parent/child briefs. No child comments.
 - Native membership exactly #156–#163. Parent, #156 and #158 have no blocked-by edges. Graph below matches every native required edge, is acyclic and has no external runtime prerequisite. #127 and #52 remain open but do not block bounded qualified/explicit-unavailable behavior here.
@@ -96,11 +96,24 @@ Tag only exact qualified merged commit, reverify remote annotated tag target and
 | #156 | [Contract](issue-156-viewer-information-strip.md); None | FULLY DELIVERED | reviewed20cf198b, runtimeab5e5fef; terminaldocs4b8ae716 | PR168; annotated7aacc228→ab5e5fef; stable/latestv0.34.0; reply6926458297; closedcompleted; PR169merged and ownedbranchabsence verified | Both35gates/7agentPASS; anonymousasset511ZIP2779hash870files; terminalc7delivery asset/comment verified; tag unchanged |
 | #157 | [Contract](issue-157-viewer-measurements.md); #156 | FULLY DELIVERED | Reviewed `c06c7248`; runtime `7542d1a1`; terminal docs `b038e4e6`; all 931 sources unchanged | [PR170](https://github.com/ManuelSe/Neistra/pull/170), [PR174](https://github.com/ManuelSe/Neistra/pull/174), [v0.35.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.35.0), [canonical reply](https://github.com/ManuelSe/Neistra/issues/157#issuecomment-6944161610); closed as completed; both owned branches absent | Both 42-command gates and all seven application/doc assessments pass. Primary/sidecars, 26 forensic assets, C6 and C7/checksum pass full anonymous verification. [Delivery receipt](https://github.com/ManuelSe/Neistra/releases/download/v0.35.0/neistra-v0.35.0-delivery.json), SHA `05c904dd…`; immutable tag `81963d29` targets runtime. Parent Goal remains active. |
 | #158 | [Contract](issue-158-durable-ligand-designation.md); none | FULLY DELIVERED | Reviewed c82004ce; runtime247ab651; terminal docs254babcd; all1013sources unchanged | [PR175](https://github.com/ManuelSe/Neistra/pull/175), [PR176](https://github.com/ManuelSe/Neistra/pull/176), [v0.36.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.36.0), annotated05ec6685; [canonical reply](https://github.com/ManuelSe/Neistra/issues/158#issuecomment-6976173710); closedcompleted; three owned branches absent | Both42gates/all7application and terminal assessments PASS; all payloads/C6/C7+checksum full anonymous verified. [Final delivery receipt](https://github.com/ManuelSe/Neistra/releases/download/v0.36.0/neistra-v0.36.0-delivery.json), SHA cf945c9a…; tag immutable; parent Goal active. |
-| #159 | [Contract](issue-159-live-ligand-properties.md); #158 | MERGED; exact-master qualification RUNNING | Reviewed `c169aa9f`; runtime `26e7cc1b`; complete trees equal; original43 candidate PASS/all7final PASS | [PR177](https://github.com/ManuelSe/Neistra/pull/177) normal merge verified; exactM first15commands PASS with3,589Python/1,584web/14supervisor; whole640native suite running; eightforensicassets pending | Finish sameoriginalmaster43gate/evidence, verified0.37release/closeout/terminaldocs/ownedcleanup; no tag/release yet. |
-| #160 | [Contract](issue-160-physicochemical-profiles.md); #159 | Passing LOCAL source/recovery and query-scaling preparation | Local0f54385c; 3new+122affected web/static/build PASS; scopedARCH/PERF PASS | Known-schema private rev2:278offline PASS/8SQLcases excluded; actual037actors unavailable | Actual released159integration, real compatibility actors, fixture/version/native/performance/fullgates/all7/release pending. |
-| #161 | [Contract](issue-161-ligand-information-sidebar.md); #158,#159,#160 | Passing LOCAL sidebar/query/native-navigation preparation | Locala6f48892; 28native PASS/6existing exclusions; prior4new+139affected web/static/build evidence reused only for unchanged app bodies | Seven explicit Tools→Selection navigation pairs preserve workflow assertions; scopedARCH/UX PASS | Actual released159/160integration, versions/readers/fullcurrentnative/performance/gates/all7/release pending. |
-| #162 | [Contract](issue-162-live-property-entry-filters.md); #159, #160 | Local technical plan refined; unimplemented | Local feat/issue-162-live-property-entry-filters;67e04cc5;931baseline sources unchanged | Seven early planning consultations; no app/native/performance/push | Implement accepted bounded committed-row/filter contract after actual prerequisites; all final gates remain. |
-| #163 | [Contract](issue-163-ligand-workflow-integration.md); #156,#157,#161,#162 | Local C0 technical plan refined; unimplemented | Owned `feat/issue-163-ligand-workflow-integration`; planning base `26e7cc1b`; all application bodies unchanged | Seven actual early planning consultations; exact query/edit scope, task ownership, legacy uncertainty and integrated acceptance recorded; no app/native/performance/push | Actual delivered161/162 reconciliation and measured loading bound before implementation; all final gates/releases and parent closeout remain. |
+| #159 | [Contract](issue-159-live-ligand-properties.md); #158 | FULLY DELIVERED | Reviewed `8c70ddb0`; runtime `9f774103`; terminal docs `3f873f50`; all 1,133 qualified sources unchanged | [PR178](https://github.com/ManuelSe/Neistra/pull/178), [PR179](https://github.com/ManuelSe/Neistra/pull/179), [v0.37.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.37.0), [canonical reply](https://github.com/ManuelSe/Neistra/issues/159#issuecomment-7026392950); all-seven feature and terminal documentation PASS; all 27 assets anonymously verified; three owned branches absent | Both 43-command gates pass; [publication evidence](../assets/ligand-properties/c5-master1-publication.json) preserves actual M2 results and explicit limits. Integrate delivered prerequisite into #160. |
+| #160 | [Contract](issue-160-physicochemical-profiles.md); #159 | FULLY DELIVERED | Reviewed `db6532b2`; runtime `c6f3e283`; terminal `5da5d465`; all1183qualifiedsources unchanged | PR180/181/182; annotated `7e535c06` fixed on runtime; [v0.38.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.38.0); [canonical final reply](https://github.com/ManuelSe/Neistra/issues/160#issuecomment-7047643999); closedcompleted and all3ownedbranches absent | Both43gates/all7feature+terminal assessments; all37assets2223691882B fullanonymousverified. Original evidence/worktrees retained; actual161integration next. |
+| #161 | [Contract](issue-161-ligand-information-sidebar.md); #158/#159/#160 | FULLY DELIVERED | Reviewed `ebdc43ad`; runtime `e3fd5858`; terminal docs `f3deefa6` | [PR183](https://github.com/ManuelSe/Neistra/pull/183), [PR184](https://github.com/ManuelSe/Neistra/pull/184), annotated `684ff95c`, [v0.39.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.39.0), [canonical reply](https://github.com/ManuelSe/Neistra/issues/161#issuecomment-7230929921); closedcompleted; owned branches absent | Both43gates/all7feature+terminal assessments and168 assets anonymously verified. [Final receipt](https://github.com/ManuelSe/Neistra/releases/download/v0.39.0/neistra-v0.39.0-final-delivery.json), SHA `033b4eee…`; tag remains immutable. |
+| #162 | [Contract](issue-162-live-property-entry-filters.md); #159/#160 | FULLY DELIVERED | Reviewed R `96f3334e`; runtime `9c1dfb1f`; terminal master `9cbb9673`; all1339 qualified sources unchanged | PR185/186; immutable annotated `35a07c50`; [v0.40.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.40.0); [canonical final reply](https://github.com/ManuelSe/Neistra/issues/162#issuecomment-7446972021); closedcompleted; both owned branches absent locally/remotely | Both43 gates/all-seven feature+terminal assessments and all138 assets/8669408482B anonymously verified. Exact diagnostic exception and portable misses retained; clean delivery checkout and archival evidence preserved. Integrate actual predecessor into full163. |
+| #163 | [Full contract](issue-163-ligand-workflow-integration.md); #156/#157/#161/#162 all closedcompleted | FULL C0 / RELEASED-SOURCE INTEGRATION; UNIMPLEMENTED | Owned `feat/issue-163-ligand-workflow-integration`; full3990752d plan/precode unchanged; actual terminal base `9cbb9673` with qualified runtime `9c1dfb1f` | Seven early C0 consultations and released-source planning reconciliation; no implementation/gate/release claimed | Bind actual0.40 entire1339 catalogue and two literal ordinary reports/derived index before broad reader/baseline execution. Run accepted measured workloads, then deliver all retained/integrated C0 operations and0.41; parent closes last. |
+
+### 2026-11-19 — completed candidate4 and scope reconciliation
+
+Authenticated parent/native-child and every blocked-by collection still show exactly
+the eight required children and the same acyclic graph. #156–#158 remain closed;
+#161–#163 and the parent remain open. No excluded issue is added. The original
+c5-candidate4 completes its full43-command campaign; independent complete retention
+and source readback pass before releasing its development freeze. Final common-
+candidate reviews, normal corrective merge, fresh exact merged qualification,
+verified037release and explicit159closeout remain work. Local160/161 preparation
+does not replace actual released-dependency integration. The same Goal continues
+through160–163 and verified parent closeout; exclusions and serial release order
+remain unchanged.
 
 ### Intake evidence (not implementation qualification)
 
@@ -156,3 +169,192 @@ Integrate into the original158feature branch and run fresh fullC13/exact-master;
 no implementation push or publication has occurred. The next159integration also
 needs typed verifier/result source facts; its performance preparations stay HOLD.
 Remaining required children, release order and all exclusions are unchanged.
+
+
+161 qualification continuation: the bounded12-case performance run retains
+1pass/1failure/10unrun. Five cold contexts pass; the first paired edit exposes
+connected reading loss during scientific withholding and artifact acknowledgement.
+A bounded presentation correction is in progress under D-193. No161release or
+final all-seven approval is claimed.162 remains three local foundation checkpoints
+through69f1c312;163 remains plan-only. Dependency order and exclusions are unchanged.
+
+
+161 continuation: native reading6 passes; the retained performance campaign has
+7passes/1mobilevisibilityfailure/4unrun. A compact-only benchmark presentation
+refinement preserves expected hidden-source resets and all timing budgets.
+162 local preparatory checkpointb778e266 passes211focused/2,235web/type/lint/build
+and bounded architecture/scientific review; it is not pushed or integrated with
+App. Controller, measured policy, UI and actual released161 remain prerequisites
+for162delivery.163 remains plan-only; all parent boundaries persist.
+
+
+162 independent preparation after69f1c312: real workspace/cache bridge and harness
+are implemented, unvalidated and unwired. Bounded scheduling-owner interfaces are
+being prepared after architecture consultation. Keep161performance resources
+isolated; run162checks after that campaign terminates. Actual released161/public039
+integration, acquisition, measured admission, UI, complete gates and release remain.
+163 stays plan-only; the required children, dependency order and exclusions persist.
+
+
+162 bridge/scheduling preparation now has actual211focused/2,235web/type/lint/build
+passes and independent bounded architecture/scientific PASS. The implementation
+remains local and unwired; controller, measurements, UI and all final gates follow
+actual161delivery. Scope, dependency order and all exclusions remain unchanged.
+
+
+
+### Current162 component and039 integration candidate — 2026-11-28
+
+Earlier continuation paragraphs retain their historical state. Required156–161
+are now delivered;161runtimee3fd5858/v0.39.0 and terminalmasterf3deefa6 have verified
+publication, final reply, completed closure and ownedcleanup. The local162component
+checkpoint9f173257 passes its scoped checks, with App filters unwired and remaining
+native/resource/production-policy/final gates open. The normal039integration
+candidate preserves upstream sidebar/readout/focus ownership and the162component;
+actual conflict resolution and integrated validation precede its merge commit.
+Capture legacy App baselines before wiring, then comparable integrated mode and
+fairness.163 remains plan-only. All eight required children, dependencies and
+explicit exclusions remain unchanged; parent closeout and the whole-program Goal
+remain open until the complete endpoint is verified.
+
+### Program checkpoint: #162 C10 failure retained — 2026-11-29
+
+Candidate `f2e58aae` passes15 commands, both isolated cold phases and the full
+375-pass/nine-exclusion desktop suite. Mobile records144 passes,23 observed
+exclusions, one disabled-command timeout and214 unrun identities;27 subsequent
+commands remain unrun. Complete failed-run custody retains7119 payloads,
+1337 sources, all four phases,13 actual performance companions and the fresh store
+in305,189,556 bytes (SHA256
+`8920b4cf94b528707b54bfb3088b97b7d7de6a3b9924d415313bccbc0970dab7`).
+All16 lossless logs, source/predecessor/DATA identities, four positive closures,
+CRC/payload/source identity and66-ZIP/five-manifest/26-project checks are verified.
+These are failed-run preservation facts, not release qualification.
+
+D-224 records the bounded test setup correction supported by architecture and
+scientific implementation. The actual query must establish its exact canonical
+atom target before navigation, with current chemistry and an enabled command
+before measured contention. Two old-helper native prerequisite failures are
+retained; two earlier discovery/fixture failures are explicitly excluded from that
+RED evidence. Four corrected native controls pass across both runners. The adapter
+registration count is updated for the two added cases; no observer seam changes.
+Original scientific workloads, complete fresh candidate/exact merged gates and
+all-seven final same-candidate review remain required. No PR/tag/release is claimed.
+#163 remains unimplemented beyond its authorized plan and waits for verified #162
+delivery. Parent exclusions, frozen evidence and closed analyses remain preserved.
+
+D224 focused follow-up: all14 cases now pass once, including all ten original
+caller workloads and four new controls, with zero exclusions/errors/flakes/retries.
+Source1337 is physically exact to both phases; complete desktop-after/mobile-before
+store metadata matches. Actual normal parent waits finish exit0 at671.867018 and
+689.172546ms, with13860/14158 records and positive closures without forced actions.
+Scoped architecture and scientific implementation accept the complete focused
+result. The actual execution identity remains `f2e58aae` plus recorded working
+sources. All290 timing annotations and70 portable target misses remain explicit;
+D148 policy and original targets are unchanged. This does not establish full770/43,
+strict-host performance, final all-seven readiness or publication. Commit this
+bounded checkpoint, then run the prepared candidate11 and fresh exact-merged
+master3 gates before final review/normal delivery. #163 still waits for actual162.
+
+### #162 candidate11 interruption — 2026-12-05
+
+Candidate11 remains failed after host hibernation interrupts its mobile surface
+case. Complete failed-run custody, journal/trace diagnosis and scoped assessments
+are retained in the [child checkpoint](../assets/entry-filters/c4-candidate12-environment-interruption-checkpoint.json).
+Fresh candidate12 preserves all selected sources and acceptance; complete candidate
+and exact-merged gates, final all-seven readiness and verified delivery remain pending.
+#156–#161 remain delivered. #163 retains its full authorized plan and actual #162
+release prerequisite. Exclusions and external dependencies are unchanged.
+
+### #162 clock-proof checkpoint — 2026-12-05
+
+Candidate12 passes its first 15 commands but refuses before browser launch.
+D225 separates mutable wall-clock provenance from exact process birth identity;
+579 controls and scoped architecture/scientific-implementation/performance reviews
+pass. The original four-pin proof and all production/scientific bodies remain
+unchanged. The [child checkpoint](../assets/entry-filters/c4-candidate13-clock-identity-checkpoint.json)
+retains failed-run custody and actual evidence. Complete candidate13/master3 gates
+and final all-seven readiness remain pending; #163 still waits for actual #162 release.
+
+### #162 predecessor-catalogue checkpoint — 2026-12-05
+
+Candidate13 passes40 commands and all four browser windows, then fails the strict
+predecessor catalogue comparison before editing-reader actors start. Full failure
+custody and recursive formats pass before D226 corrects the inherited catalogue
+authority while preserving all1222 source entries and original reader acceptance.
+The [child checkpoint](../assets/entry-filters/c4-candidate14-predecessor-catalogue-checkpoint.json)
+records515 passing controls, real catalogue acceptance, both fresh three-phase
+reader-family passes, unchanged739 production bodies and three scoped specialist
+assessments. This is focused correction evidence, not complete43 or final readiness.
+Fresh C14 and exact merged M3 gates and final same-R all-seven review remain pending.
+#156–#161 remain delivered; #163 retains full3990752d C0 and waits for verified162.
+Its later qualification must bind the actual released0.40 catalogue before broad
+execution; no future tag or source inventory is guessed. Parent exclusions and
+external dependencies remain unchanged; parent closeout follows all eight children.
+
+### #162 complete candidate14 qualification — 2026-12-05
+
+Candidate14 `eb7bc0b0` passes all43 commands,5,425 backend/3,185 frontend tests,
+both cold campaigns and ordinary695 passes/75 exact original exclusions. Source1339,
+predecessor1222 and DATA9 stay unchanged; all ownership closures and ordinary worker
+waits pass. D227 preserves a separate postprocessing import refusal in complete
+byte/recursive-format custody, then recovers with an identical guard and exact
+canonical process-local environment in a fresh namespace. Actual summary/package
+closeout passes without source, scientific, workload or acceptance changes.
+
+All699 timing annotations/151 misses remain explicit, including eight synthetic
+policy rows/four example misses;691 workflow rows contain147 portable target misses.
+No strict-host target attainment is inferred. The [child checkpoint](../assets/entry-filters/c4-candidate14-qualification-checkpoint.json)
+binds the actual completed run and recovered closeout. Final same-R all-seven review,
+normal protected merge, fresh exact-M3 qualification and verified0.40.0 release/
+anonymous assets/child closeout remain required. #156–#161 remain delivered;
+#163 retains full3990752d C0 and starts its released-source baseline only after
+verified #162. Parent #11 closes last, after all eight children and integrated0.41.0.
+Exclusions #153/#164/#165 and external dependency boundaries remain unchanged.
+
+
+### #162 merged qualification and publication — 2026-12-05
+
+All-seven same-R `96f3334e` assessment and primary complete-diff review pass.
+Normal PR #185 merges identical-tree M `9c1dfb1f`. Fresh M3 passes all43 commands,
+5,425 backend/3,185 frontend/14 supervisor tests, both cold campaigns and ordinary
+695 passes/75 exact original exclusions; source1339/predecessor1222/DATA9,
+four closures and both normal worker waits remain exact. Unchanged guarded
+summary/package closeout and recursive-format acceptance pass. All14 actual
+companions are retained; twelve ordinary companions are explicit main supplements.
+M3's699/141 timing export retains691 workflow rows/137 portable unenforced misses;
+C14's699/151 and691/147 remain unchanged. No strict-host or speedup claim follows.
+
+Immutable annotated v0.40.0 targets M. Actual release470641882 is published with
+all138 assets/8,669,408,482 bytes. Upload IDs/digests and actual published metadata
+bindings pass. The first anonymous inventory run refuses a canonical numeric Link
+before any asset body download; its exact source-pinned correction passes33 controls and
+architecture review. Actual fresh anonymousSDK47232 exits0: all138 assets and
+8,669,408,482 bytes pass EOF/source hashes, all checksum bindings and required
+formats, preserving the one exact diagnostic negative. Final live notes/tag/release
+and two complete independent inventory captures agree with all verified body IDs.
+See the [merged checkpoint](../assets/entry-filters/c5-master3-publication-checkpoint.json),
+[full readback](../assets/entry-filters/c5-anonymous-public-readback.json) and
+[final metadata](../assets/entry-filters/c5-publication-final-metadata.json). This
+technical checkpoint precedes normal documentation integration and the canonical
+#162 final reply/closure/safe owned cleanup; the runtime tag remains immutable.
+#156–#161 remain delivered, #163 has no application implementation and retains its
+full3990752d C0/actual released0.40 baseline prerequisite. Parent #11 remains active
+through all eight child closeouts and integrated0.41.0. Exclusions #153/#164/#165,
+external dependencies, frozen/private evidence and closed analyses are unchanged.
+
+
+### #163 actual predecessor integration — 2026-12-05
+
+#162 is fully delivered: verified immutable0.40 runtime/tag/release, all138 anonymous
+assets, normal terminal-doc PR186, final reply/closedcompleted and safe owned cleanup.
+Fresh native membership remains exactly156–163; all four163 prerequisites are
+closed and only163 remains open. Integrate actual terminal master9cbb9673 into the
+clean owned3990752d C0 branch, preserving its full plan and precode evidence. D229
+disambiguates both historical D202 decisions without deleting either contract.
+
+Actual source confirms the full C0 selection/legacy-outcome/retained-tool work is
+still required. Establish entire0.40/1339 catalogue and literal two-report/index
+authority before broad baseline/readers; measure accepted workloads before choosing
+loading concurrency or query algorithms. No163 application implementation, measured
+baseline or new scientific qualification is claimed. Full integrated0.41 delivery
+and parent closeout remain required; exclusions and external boundaries persist.

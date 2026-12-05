@@ -39,6 +39,7 @@ from neistra_api.ligand_property_schemas import (
     LigandPropertyCurrentRead,
     LigandPropertyPreferencesRead,
     LigandPropertyPreferencesUpdate,
+    LigandPropertyReadConstraint,
     LigandPropertyReadRequest,
     LigandPropertySource,
 )
@@ -462,6 +463,11 @@ class LigandPropertyService:
                 status=failure.status,
                 reason=failure.reason,
                 source_failure=failure.source_failure,
+                read_constraint=(
+                    LigandPropertyReadConstraint(code="verification_batch_bytes")
+                    if failure.capacity
+                    else None
+                ),
             )
         binding = self.session.get(LigandPropertyBinding, source.entry_id)
         if binding is not None:

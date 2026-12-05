@@ -1,0 +1,70 @@
+{
+  "archive": {
+    "bytes": 55292882,
+    "file": "c4-entry-menu-correction-evidence.zip",
+    "outer_manifest_entries": 336,
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c4-entry-menu-correction-evidence.zip",
+    "sha256": "fabde892a84bd24d5e9845cc3e8d7b691a77b640365e5da6ef9c235ac942b9dd",
+    "verification_counts": {
+      "evidence_manifest_entries": 458,
+      "project_archive_files": 0,
+      "zip_archives": 11
+    }
+  },
+  "base": "576e73b2ddd00562fc5dc96f0578aa93c14a4b57",
+  "bounded_assessments": {
+    "architecture-entry-dialog-implementation.json": {
+      "bytes": 5914,
+      "sha256": "35a7564576df3866481f44e62030e5610e23c5d7fb4b08ae9f88667964a26036"
+    },
+    "ui-focused-acceptance.json": {
+      "bytes": 3434,
+      "sha256": "42fc317365d75dadc1a5de1ba530ddeca49251399a4def76da8625193f286d98"
+    },
+    "ux-focused-acceptance.json": {
+      "bytes": 4756,
+      "sha256": "15bf74c266a9a87b0dbe6aefb91ab8db0c9724539dc8e4fab3e330358a573f1b"
+    }
+  },
+  "candidate6_full_gate_failed": true,
+  "failed_focused_attempts_retained": 5,
+  "focused": {
+    "actual_terminal_exit": 0,
+    "all760_original_identities_preserved": true,
+    "complete_inventory": 766,
+    "existing_exclusions": 1,
+    "failed": 0,
+    "flaky": 0,
+    "passed": 27,
+    "positive_closure": true,
+    "retries": 0,
+    "sdk": 25693
+  },
+  "frontend": {
+    "build": true,
+    "files": 179,
+    "lint": true,
+    "new_focus_guards": 30,
+    "stable_app_bodies": 437,
+    "tests": 3185,
+    "types": true
+  },
+  "full_gates_or_final_same_candidate_review_complete": false,
+  "limitations": [
+    "Focused native28 only; final all7 and both complete43 gates remain required.",
+    "Emulated touch; no physical-device or manual screen-reader certification.",
+    "Earlier domain/scientific evidence retains its original scope; no closed scientific analysis is reopened."
+  ],
+  "next_complete_gate": "c4-candidate7",
+  "next_exact_merged_gate": "c5-master3",
+  "no_SQL": true,
+  "schema": "entry-menu-correction-checkpoint-v1",
+  "source_count": 1329,
+  "source_overlays": {
+    "apps/web/src/App.tsx": "7c29e89af56f493b0b225dcbf2821f382c7a1a912e92986477ab2d5bade65476",
+    "apps/web/src/components/ProjectBrowser.tsx": "8bc0aac37ed75e2e1ff36e8dc7ab12498ab7d7151fcb3d15f8c2544fbc53a4b2",
+    "apps/web/src/entryFilters/entryDialogFocus.ts": "682194b2de8fd9447ae7ac41dddd80a99991c6b3aa2502e882ba3a6808f2c376",
+    "apps/web/src/test/entry-dialog-focus.test.ts": "8787884b20558bfbea4c2fab596300746e5cee18723e229dda3ab2f526d8831d",
+    "tests/e2e/entry-menu-accessibility.spec.ts": "2eff633010962bf324ea77ec84934ef0cc38a6bde2859446c40e527adef4fb51"
+  }
+}

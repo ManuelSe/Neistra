@@ -1,0 +1,121 @@
+{
+  "base": "39947e9ae3d2211884d750f08a9071d7d25d40e7",
+  "recorded_utc": "2026-11-25T14:33:54.070064+00:00",
+  "scope": "Local C2 source-qualified matrix authority and optional scheduling hint; no network/UI/final feature readiness claim",
+  "source_hashes": {
+    "apps/api/src/neistra_api/ligand_property_schemas.py": "72f34ce16280ee5a4afd45f20175591c34545e74d63b9dff59ff0f34af6e3bbf",
+    "apps/api/src/neistra_api/ligand_property_service.py": "3ba32ba0e674639ecb49e862ca36a3c285fef719ae3bd73a79998614c345663f",
+    "tests/unit/test_ligand_property_read_constraints.py": "8e580bbc5d12071e4f985d4ae48a792e85f239c0a6d9e60342f8dad204907b9a",
+    "apps/web/src/ligandProperties/types.ts": "974fa79877a40befeb03874c0b150a5a27429943ef36489b4f05329e0403dcda",
+    "apps/web/src/ligandProperties/qualification.ts": "424c274c2c427267e3b75835b257148ad99698a05a67af516abd6eb544f6b462",
+    "apps/web/src/test/ligand-property-qualification.test.ts": "9c659b4714b92f0896bd3cd57c62c4502d381cd44d774df4053b0138c2dfde99",
+    "apps/web/src/entryFilters/matrix.ts": "b37505553b4f82ea673725f070401a3917fa09a08762bfca11c36d3483ea6607",
+    "apps/web/src/ligandProperties/coverage.ts": "074e41b4aa34d6480302b3a1a7876afbd60ec25837f8268ffb359eeb285609a2",
+    "apps/web/src/test/entry-filter-matrix.test.ts": "45b9d6685853e64557b3213d6ad966fd8f613ef9aaed66196e3b0c4768eb900b",
+    "apps/web/src/test/ligand-property-compact-coverage.test.ts": "eca12069d1ac198f91a748bb96ba52a91bff3e9d47396ea1f5f6286fa773ee57"
+  },
+  "evidence_packet": {
+    "file": "c2-matrix-authority-evidence.zip",
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/docs/assets/entry-filters/c2-matrix-authority-evidence.zip",
+    "bytes": 391380,
+    "sha256": "9e71acdee85bc28cf326c8c42a82675b02994c3dba43c520f174f185b35f3ef1",
+    "outer_manifest_entries": 127,
+    "verification_counts": {
+      "zip_archives": 1,
+      "evidence_manifest_entries": 127,
+      "project_archive_files": 0
+    }
+  },
+  "checks": {
+    "focused2": {
+      "receipt": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c2-matrix-owner1/focused2.json",
+      "sha256": "85ec96e870048f09b2de47438044a4afc1f52dcfc59f3162596540647ffc348f",
+      "exit_code": 0
+    },
+    "lint2": {
+      "receipt": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c2-matrix-owner1/lint2.json",
+      "sha256": "66ca72ac42aa18a154edc9819c7165972621a3f25a83ce3ab8af5857dafe7c0c",
+      "exit_code": 0
+    },
+    "types2": {
+      "receipt": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c2-matrix-owner1/types2.json",
+      "sha256": "5259cafc2dcb93d7f438a853920cb7e12fc78b2b1229fddf83db07439d87bfa5",
+      "exit_code": 0
+    },
+    "web2": {
+      "receipt": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c2-matrix-owner1/web2.json",
+      "sha256": "dfd1aa1acc78991e9e3d7c649b7e71b89d1a6d0d5b20959399b4bd61f6065d9d",
+      "exit_code": 0
+    },
+    "build2": {
+      "receipt": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c2-matrix-owner1/build2.json",
+      "sha256": "13b9a089894c6d9e3e39fa3e2518bda1b927d8d39d0b2c749975bcac627c775b",
+      "exit_code": 0
+    },
+    "python-api1": {
+      "receipt": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c2-matrix-owner1/python-api1.json",
+      "sha256": "01131b4fb24a088bfe8fe7203daaafd7147edc8009f9815a6a232ac1086d8603",
+      "exit_code": 0
+    }
+  },
+  "focused_matrix_compact_cases": 46,
+  "focused_Python_cases": 130,
+  "frontend_cases": 2119,
+  "frontend_files": 147,
+  "worker_handoff": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c2-capacity-hint1/handoff-receipt.json",
+    "sha256": "87cd21e8b74959cfd4fd9ee94e9eedd852d63dede03ea9d8db891ce11294c69a",
+    "new_Python_cases": 29,
+    "focused_frontend_cases": 461
+  },
+  "scoped_assessments": {
+    "candidate": "39947e9a plus exact10source bodies",
+    "source_hashes": {
+      "apps/api/src/neistra_api/ligand_property_schemas.py": "72f34ce16280ee5a4afd45f20175591c34545e74d63b9dff59ff0f34af6e3bbf",
+      "apps/api/src/neistra_api/ligand_property_service.py": "3ba32ba0e674639ecb49e862ca36a3c285fef719ae3bd73a79998614c345663f",
+      "tests/unit/test_ligand_property_read_constraints.py": "8e580bbc5d12071e4f985d4ae48a792e85f239c0a6d9e60342f8dad204907b9a",
+      "apps/web/src/ligandProperties/types.ts": "974fa79877a40befeb03874c0b150a5a27429943ef36489b4f05329e0403dcda",
+      "apps/web/src/ligandProperties/qualification.ts": "424c274c2c427267e3b75835b257148ad99698a05a67af516abd6eb544f6b462",
+      "apps/web/src/test/ligand-property-qualification.test.ts": "9c659b4714b92f0896bd3cd57c62c4502d381cd44d774df4053b0138c2dfde99",
+      "apps/web/src/entryFilters/matrix.ts": "b37505553b4f82ea673725f070401a3917fa09a08762bfca11c36d3483ea6607",
+      "apps/web/src/ligandProperties/coverage.ts": "074e41b4aa34d6480302b3a1a7876afbd60ec25837f8268ffb359eeb285609a2",
+      "apps/web/src/test/entry-filter-matrix.test.ts": "45b9d6685853e64557b3213d6ad966fd8f613ef9aaed66196e3b0c4768eb900b",
+      "apps/web/src/test/ligand-property-compact-coverage.test.ts": "eca12069d1ac198f91a748bb96ba52a91bff3e9d47396ea1f5f6286fa773ee57"
+    },
+    "roles": [
+      {
+        "role": "software_architecture",
+        "agent": "/root/issue161_profile_access_timeout_trace",
+        "verdict": "PASS",
+        "scope": "Pure owner/compact seam and exact availability-correction diff; independent in-memory subscription controls",
+        "correction": "P2 unknown-context transitions had zero notifications; actual three red tests then known/unknown/reconciled events fixed, stable snapshot, retainedcells",
+        "limits": "Transport and actual workspace/cache ABA bridge not implemented or assessed"
+      },
+      {
+        "role": "scientific_theory",
+        "agent": "/root/issue162_c1_actual_contract_theory",
+        "verdict": "PASS",
+        "scope": "C2 pure owner/compact/capacity scientific contracts, then explicit notification-diff/capacity-fence reconfirmation",
+        "limits": "Network/UI/measured bounds and final feature gate pending"
+      }
+    ],
+    "final_all7_feature_gate_complete": false,
+    "recorded_utc": "2026-11-25T14:33:54.070064+00:00"
+  },
+  "meaningful_negative_control": "Actual original owner: three subscriber-notification failures and32passes; corrected owner:35matrix+11compactPASS. Logs retained in packet.",
+  "budget_module_unchanged": {
+    "apps/api/src/neistra_api/ligand_property_verification.py": "fbd0f5cfa33928ba03755efdd1ef683dc2ff2d02bf1cb431e4207b18b7898b2b"
+  },
+  "no_dependency_or_durable_schema_change": true,
+  "versions_unchanged": "0.38.0",
+  "final_all7_gate_complete": false,
+  "remaining": [
+    "Actual workspace/cache integration",
+    "One rotating reusable lease and independent maintenance",
+    "Finite exact-hint and semantic409 recovery",
+    "Measured admission and100/1000entry bounds",
+    "Accessible synchronized filters/native workflows",
+    "Actual released161/public039 integration",
+    "Full candidate/all7/PR/merged qualification/release/closeout"
+  ]
+}

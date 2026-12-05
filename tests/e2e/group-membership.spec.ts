@@ -50,6 +50,37 @@ async function action(page: Page, entryId: string, name: string) {
 }
 async function getProject(request: APIRequestContext, id: string) { return await (await request.get(`/api/v1/projects/${id}`)).json() as Project; }
 
+async function dragGeometry(page: Page, entryId: string) {
+  return await page.evaluate(id => [
+    `.entry-row[data-entry-id="${id}"] .entry-drag-handle`,
+    ".browser-controls", ".browser-results", '[aria-label="Resize entries and components"]',
+    '[data-group-id="ungrouped"] .group-heading',
+  ].map(selector => {
+    const element = document.querySelector(selector);
+    if (!element) throw new Error(`Missing drag geometry: ${selector}`);
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { selector, x, y, width, height };
+  }), entryId);
+}
+
+async function ungroupedDropPoint(page: Page) {
+  return await page.locator('[data-group-id="ungrouped"] .group-heading').evaluate(target => {
+    const box = target.getBoundingClientRect();
+    const x = box.x + Math.min(40, box.width / 2), y = box.y + box.height / 2;
+    let insideClips = x >= 0 && y >= 0 && x < innerWidth && y < innerHeight;
+    for (let ancestor = target.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      const style = getComputedStyle(ancestor), clip = ancestor.getBoundingClientRect();
+      if (/auto|scroll|hidden|clip/.test(style.overflowX)) {
+        insideClips &&= x >= clip.left + ancestor.clientLeft && x < clip.left + ancestor.clientLeft + ancestor.clientWidth;
+      }
+      if (/auto|scroll|hidden|clip/.test(style.overflowY)) {
+        insideClips &&= y >= clip.top + ancestor.clientTop && y < clip.top + ancestor.clientTop + ancestor.clientHeight;
+      }
+    }
+    return { x, y, reachable: insideClips && target.contains(document.elementFromPoint(x, y)) };
+  });
+}
+
 test("moves filtered selected batches, preserves molecular state, and supports keyboard/touch and history", async ({ page, request }, info) => {
   test.setTimeout(120000);
   const initial = await setup(page, request, info);
@@ -57,7 +88,7 @@ test("moves filtered selected batches, preserves molecular state, and supports k
   const other = initial.entries.find(entry => entry.id !== origin.id)!;
   await page.locator('[data-group-id]').filter({ has: page.getByText("Source", { exact: true }) }).locator(".group-select").click();
   const selectedStatus = await page.locator(".viewer-status").textContent();
-  await page.getByPlaceholder("Search structures").fill(origin.name);
+  await page.getByRole("searchbox", { name: "Search entry names", exact: true }).fill(origin.name);
   const requests: string[] = [];
   page.on("request", request => { if (/\/structure(?:\?|$)/.test(new URL(request.url()).pathname)) requests.push(request.url()); });
   let mutationCount = 0;
@@ -157,21 +188,32 @@ test("uses real desktop drags for batches, collapsed/empty destinations, Ungroup
   await page.locator(`[data-group-id="${source.id}"] .group-select`).click();
   const status = await page.locator(".viewer-status").textContent();
   await page.locator(`[data-group-id="${target.id}"] .group-toggle`).click();
-  await page.getByPlaceholder("Search structures").fill(origin.name);
+  await page.getByRole("searchbox", { name: "Search entry names", exact: true }).fill(origin.name);
   await row(page, origin.id).locator(".entry-drag-handle").dragTo(page.locator(`[data-group-id="${target.id}"] .group-heading`), { timeout: 10000 });
   await expect.poll(async () => (await getProject(request, initial.id)).entries.map(entry => entry.group_id)).toEqual([target.id, target.id]);
   await expect(page.locator(".viewer-status")).toHaveText(status!);
   expect(count).toBe(1);
   await page.locator(`[data-group-id="${target.id}"] .group-toggle`).click();
-  // The initially absent Ungrouped heading appears during a native drag.
+  // Ungrouped stays available before the gesture; feedback must not move the source or targets.
   const handle = row(page, origin.id).locator(".entry-drag-handle");
   await handle.hover();
+  const beforeDrag = await dragGeometry(page, origin.id);
   await page.mouse.down();
   await page.mouse.move(350, 300, { steps: 12 });
   await expect(page.locator('[data-group-id="ungrouped"] .group-heading')).toBeVisible();
   await expect(page.locator(".group-drag-status")).toContainText("2 complete structures (1 hidden");
-  const ungrouped = await page.locator('[data-group-id="ungrouped"] .group-heading').boundingBox();
-  await page.mouse.move(ungrouped!.x + 40, ungrouped!.y + ungrouped!.height / 2, { steps: 10 });
+  expect(await dragGeometry(page, origin.id)).toEqual(beforeDrag);
+  const feedback = await page.locator(".group-drag-status").boundingBox();
+  const search = await page.getByRole("searchbox", { name: "Search entry names", exact: true }).boundingBox();
+  const results = await page.locator(".browser-results").boundingBox();
+  expect(feedback!.y).toBeGreaterThanOrEqual(search!.y + search!.height);
+  expect(feedback!.y + feedback!.height).toBeLessThanOrEqual(results!.y);
+  // Scroll with the actual pointer while retaining the native drag, then hit-test the exposed target.
+  await page.mouse.move(results!.x + results!.width - 12, results!.y + results!.height - 12, { steps: 5 });
+  await page.mouse.wheel(0, results!.height);
+  await expect.poll(async () => (await ungroupedDropPoint(page)).reachable).toBe(true);
+  const ungrouped = await ungroupedDropPoint(page);
+  await page.mouse.move(ungrouped.x, ungrouped.y, { steps: 10 });
   await expect(page.locator('[data-group-id="ungrouped"]')).toHaveClass(/group-drop-hover/);
   await page.mouse.up();
   await expect.poll(async () => (await getProject(request, initial.id)).entries.map(entry => entry.group_id)).toEqual([null, null]);
@@ -214,11 +256,12 @@ test("keeps a live molecular viewer and prepared surface unchanged during member
   await page.addInitScript(() => {
     const stats = { surfaceJobs: 0 };
     Object.assign(window, { __groupWorkerStats: stats });
-    const original = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function(message: unknown, ...options: [Transferable[]] | [StructuredSerializeOptions] | []) {
+    const original = Object.getOwnPropertyDescriptor(Worker.prototype, "postMessage")?.value as Worker["postMessage"] | undefined;
+    if (typeof original !== "function") throw new Error("Missing Worker postMessage boundary.");
+    Worker.prototype.postMessage = function(this: Worker, message: unknown, ...options: [Transferable[]] | [StructuredSerializeOptions?]) {
       if (typeof message === "object" && message !== null && "x" in message && message.x instanceof Float64Array) stats.surfaceJobs++;
       // Preserve the actual overload and all worker behavior; observe inputs only.
-      return Reflect.apply(original, this, [message, ...options]);
+      return Reflect.apply(original, this, [message, ...options]) as ReturnType<Worker["postMessage"]>;
     };
   });
   const initial = await setup(page, request, info);
@@ -238,20 +281,20 @@ test("keeps a live molecular viewer and prepared surface unchanged during member
   await page.evaluate(async () => {
     const moduleUrl = "/src/viewer/MolstarEngine.ts";
     const { MolstarEngine } = await import(moduleUrl) as { MolstarEngine: { prototype: Record<string, (...args: unknown[]) => unknown> } };
-    let engine: { getCamera: () => unknown } | null = null;
+    let camera: (() => unknown) | null = null;
     const methods = ["syncStructures", "replaceStructure", "applyCoordinatePatch", "setCamera", "fitVisible", "loadStructure", "prepareSurfaces"];
     const counts: Record<string, number> = Object.fromEntries(methods.map(method => [method, 0]));
     for (const method of methods) {
       const original = MolstarEngine.prototype[method];
       if (typeof original !== "function") throw new Error(`Missing viewer boundary: ${method}`);
       MolstarEngine.prototype[method] = function(this: { getCamera: () => unknown }, ...args: unknown[]) {
-        engine = this;
+        camera = () => this.getCamera();
         counts[method]++;
         return original.apply(this, args);
       };
     }
     Object.assign(window, {
-      __groupViewerEvidence: () => ({ camera: engine?.getCamera(), counts: { ...counts }, surfaceJobs: (window as unknown as { __groupWorkerStats: { surfaceJobs: number } }).__groupWorkerStats.surfaceJobs }),
+      __groupViewerEvidence: () => ({ camera: camera?.(), counts: { ...counts }, surfaceJobs: (window as unknown as { __groupWorkerStats: { surfaceJobs: number } }).__groupWorkerStats.surfaceJobs }),
       __resetGroupViewerCounts: () => { for (const method of methods) counts[method] = 0; },
     });
   });
@@ -278,7 +321,9 @@ test("keeps a live molecular viewer and prepared surface unchanged during member
   expect(Object.values(after.counts)).toEqual(Object.values(after.counts).map(() => 0));
   expect(gets).toEqual([]);
   const state = await getProject(request, initial.id);
-  expect(state.entries.find(entry => entry.id === receptor.id)?.viewer_settings.surface_objects[0].source.atom_ids).toEqual(receptor.atom_ids);
+  const surfaceSource = state.entries.find(entry => entry.id === receptor.id)?.viewer_settings.surface_objects[0].source;
+  if (surfaceSource?.kind !== "fragment") throw new Error("Expected the original fragment surface source.");
+  expect(surfaceSource.atom_ids).toEqual(receptor.atom_ids);
   await info.attach("membership-viewer-invariance", { body: JSON.stringify({ before, after, normalizedRequests: gets }), contentType: "application/json" });
 });
 
@@ -306,17 +351,16 @@ for (const outcome of ["success", "conflict"] as const) {
       expect(changed.status()).toBe(200);
     }
     if (info.project.name === "mobile-chromium") {
-      await page.getByPlaceholder("Search structures").focus();
+      await page.getByRole("searchbox", { name: "Search entry names", exact: true }).focus();
       await page.keyboard.press("Escape");
       await expect(page.locator(".mobile-panel")).toBeHidden();
     }
     await page.getByRole("button", { name: "Projects", exact: true }).click();
     await page.getByRole("dialog", { name: "Projects" }).getByRole("button", { name: new RegExp(`^${other.name}`) }).click();
     if (info.project.name === "mobile-chromium") await page.getByRole("button", { name: "Project browser", exact: true }).click();
-    const search = page.getByPlaceholder("Search structures");
+    const search = page.getByRole("searchbox", { name: "Search entry names", exact: true });
     await search.fill("Keep this workspace focus");
-    await page.locator(".browser-filter-details summary").click();
-    const currentFocus = page.getByRole("combobox", { name: "Filter structure type" });
+    const currentFocus = page.getByRole("region", { name: "Project browser", exact: true }).getByRole("combobox", { name: "Type", exact: true });
     await currentFocus.focus();
     const noticeBefore = await page.locator(".notice").allTextContents();
     const reply = page.waitForResponse(response => response.request().method() === "POST" && response.url().endsWith("/group-membership"));

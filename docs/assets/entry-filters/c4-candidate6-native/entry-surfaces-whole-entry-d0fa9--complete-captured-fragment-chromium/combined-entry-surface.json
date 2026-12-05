@@ -1,0 +1,66 @@
+{
+  "fixtureSha256": "b3e141944cd8c746c4a99c46ff8ef916d7676964e1b9f685b45ecb946be27d5f",
+  "units": 3,
+  "atoms": [
+    1,
+    2,
+    3
+  ],
+  "ownerGroups": [
+    0,
+    1,
+    2
+  ],
+  "exactVertices": true,
+  "exactNormals": true,
+  "exactIndices": true,
+  "exactGroups": true,
+  "exactAtomIds": true,
+  "deeplyBuriedVertices": 0,
+  "trianglesInGap": 0,
+  "entryPixels": 48159,
+  "fragmentPixels": 48130,
+  "entryDraws": [
+    {
+      "type": "mesh",
+      "count": 2856
+    }
+  ],
+  "entryState": "ready",
+  "evidence": {
+    "cells": 2349,
+    "activeCells": 484,
+    "meshBytes": 28908,
+    "meshBoundBytes": 69868,
+    "workingBoundBytes": 2491736,
+    "durationMs": 8.200000047683716
+  },
+  "statuses": [
+    {
+      "entryId": "01a22551-7293-770a-8ea0-2c1d1f2e7bae",
+      "channel": "entry",
+      "surfaceId": "entry",
+      "label": "string · Test entry",
+      "state": "hidden",
+      "message": "Hidden"
+    },
+    {
+      "entryId": "01a22551-7293-770a-8ea0-2c1d1f2e7bae",
+      "channel": "fragment",
+      "surfaceId": "fragment",
+      "label": "string · Test fragment",
+      "state": "ready",
+      "message": "3 atoms · ready"
+    }
+  ],
+  "workers": {
+    "created": 2,
+    "terminated": 2,
+    "active": 0,
+    "maximum": 1
+  },
+  "activeAfterDispose": 0,
+  "canvasAfterDispose": 0,
+  "requestsAfterDispose": 0,
+  "componentsAfterDispose": 0
+}

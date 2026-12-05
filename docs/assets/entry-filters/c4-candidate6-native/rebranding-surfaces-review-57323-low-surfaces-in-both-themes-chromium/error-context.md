@@ -1,0 +1,454 @@
+# Page snapshot
+
+```yaml
+- generic:
+  - generic:
+    - generic:
+      - banner:
+        - button:
+          - generic: Neistra
+        - button:
+          - generic: Brand surfaces chromium 1795925374124
+        - generic:
+          - button:
+            - img
+          - button:
+            - img
+          - button:
+            - img
+          - button:
+            - img
+          - button [disabled]:
+            - img
+          - button:
+            - img
+          - button:
+            - img
+      - generic:
+        - generic:
+          - generic:
+            - region "Project browser":
+              - generic:
+                - generic:
+                  - generic: Project
+                  - heading [level=2]: Structures
+                - button: New molecule
+                - button:
+                  - img
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - generic:
+                        - group "Entry list filters":
+                          - generic: Entry list filters
+                          - region "Entry filters":
+                            - generic:
+                              - generic:
+                                - img
+                                - generic: Search entry names
+                                - searchbox
+                              - button:
+                                - img
+                                - generic: Filters 0
+                                - img
+                            - paragraph: Current names; commas match any term.
+                            - generic:
+                              - generic:
+                                - text: Type
+                                - combobox
+                              - generic:
+                                - text: Sort
+                                - combobox
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - term: Matching
+                                  - definition: "2"
+                                - generic:
+                                  - term: Excluded
+                                  - definition: "0"
+                                - generic:
+                                  - term: Pending
+                                  - definition: "0"
+                                - generic:
+                                  - term: Unavailable
+                                  - definition: "0"
+                              - generic:
+                                - generic: Updates idle
+                            - status:
+                              - generic: 2 matching, 0 excluded, 0 pending, 0 unavailable. 2 entries. Updates idle
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic:
+                              - generic:
+                                - img
+                              - button [pressed]:
+                                - img
+                                - generic:
+                                  - generic: Ethanol
+                                - generic:
+                                  - generic: Modified
+                              - generic:
+                                - button:
+                                  - img
+                                - button:
+                                  - img
+                                - button [expanded]:
+                                  - img
+                          - generic:
+                            - generic:
+                              - generic:
+                                - img
+                              - button:
+                                - img
+                                - generic:
+                                  - generic: string
+                                - generic:
+                                  - img
+                                  - generic: 3 warnings; open Details for messages
+                                - generic:
+                                  - generic: Modified
+                              - generic:
+                                - button:
+                                  - img
+                                - button:
+                                  - img
+                                - button:
+                                  - img
+                  - separator
+                  - generic:
+                    - region:
+                      - generic:
+                        - heading [level=3]: Components
+                        - button:
+                          - img
+                      - generic:
+                        - generic: Ethanol
+                      - generic:
+                        - generic: Use Up and Down, Home and End to navigate all expanded rows. Right expands or enters children; Left collapses or returns to the parent. Labels select. Disclosure arrows expand. Details shows provenance and warnings.
+                        - generic:
+                          - list:
+                            - listitem:
+                              - button [expanded]:
+                                - img
+                              - button [pressed]:
+                                - generic: Ligands / cofactors
+                                - generic: "1"
+                              - button:
+                                - img
+                              - button:
+                                - img
+                            - listitem:
+                              - button [pressed]:
+                                - generic: LIG 1 · chain (unnamed)
+                              - button:
+                                - img
+          - separator
+          - generic:
+            - generic:
+              - generic:
+                - main:
+                  - generic:
+                    - generic:
+                      - region
+                      - generic:
+                        - status:
+                          - generic: 2 visible / 2 loaded / 3 selected
+                          - button [ref=e1] [cursor=pointer]:
+                            - img [ref=e2] [cursor=pointer]
+                            - text: 3 warnings
+                        - toolbar [ref=e4]:
+                          - button [ref=e5] [cursor=pointer]:
+                            - img [ref=e6] [cursor=pointer]
+                          - generic [ref=e9]: Pick
+                          - group [ref=e10]:
+                            - button [pressed] [ref=e11] [cursor=pointer]: Atom
+                            - button [ref=e12] [cursor=pointer]: Residue
+                            - button [ref=e13] [cursor=pointer]: Chain
+                            - button [ref=e14] [cursor=pointer]: Structure
+                          - group [ref=e15]:
+                            - button [ref=e16] [cursor=pointer]:
+                              - img [ref=e17] [cursor=pointer]
+                            - button [ref=e23] [cursor=pointer]:
+                              - img [ref=e24] [cursor=pointer]
+                            - button [ref=e25] [cursor=pointer]:
+                              - img [ref=e26] [cursor=pointer]
+                            - button [ref=e32] [cursor=pointer]:
+                              - img [ref=e33] [cursor=pointer]
+                            - button [ref=e36] [cursor=pointer]:
+                              - img [ref=e37] [cursor=pointer]
+                            - button [ref=e44] [cursor=pointer]:
+                              - img [ref=e46] [cursor=pointer]
+                        - group [ref=e51]:
+                          - region [ref=e52]:
+                            - button [ref=e53] [cursor=pointer]:
+                              - img [ref=e54] [cursor=pointer]
+                          - button [ref=e60] [cursor=pointer]:
+                            - img [ref=e61] [cursor=pointer]
+                          - button [ref=e65] [cursor=pointer]:
+                            - img [ref=e66] [cursor=pointer]
+                      - generic:
+                        - button:
+                          - img
+                    - region:
+                      - generic:
+                        - generic:
+                          - generic: Selected atoms
+                          - button [ref=e68] [cursor=pointer]:
+                            - img [ref=e69] [cursor=pointer]
+                        - generic:
+                          - generic: Order targets
+                          - button [ref=e71] [cursor=pointer]:
+                            - img [ref=e72] [cursor=pointer]
+                            - generic [ref=e75] [cursor=pointer]: Order
+                    - region:
+                      - generic:
+                        - button [expanded]:
+                          - img
+                        - generic: Sequence
+                        - generic: 1 chain
+                        - button:
+                          - img
+                      - generic:
+                        - list:
+                          - generic:
+                            - listitem:
+                              - generic:
+                                - generic:
+                                  - generic: string
+                                  - generic: Chain A
+                                - generic:
+                                  - list:
+                                    - listitem:
+                                      - button:
+                                        - generic: G
+                                        - generic: "1"
+              - separator
+              - generic:
+                - region:
+                  - generic:
+                    - tablist:
+                      - tab [selected]:
+                        - img
+                        - text: Properties
+                      - tab:
+                        - img
+                        - text: History
+                      - tab:
+                        - img
+                        - text: Jobs
+                    - button:
+                      - img
+                  - region:
+                    - table:
+                      - rowgroup:
+                        - row:
+                          - cell: Structure
+                          - cell: Index
+                          - cell: Atom
+                          - cell: Element
+                          - cell: Residue
+                          - cell: Chain
+                          - cell: Charge
+                          - cell: X
+                          - cell: "Y"
+                          - cell: Z
+                      - rowgroup:
+                        - row:
+                          - cell: Ethanol
+                          - cell: "1"
+                          - cell: C1
+                          - cell: C
+                          - cell: LIG 1
+                          - cell: "-"
+                          - cell: "0"
+                          - cell: "-1.200"
+                          - cell: "0.000"
+                          - cell: "0.000"
+                        - row:
+                          - cell: Ethanol
+                          - cell: "2"
+                          - cell: C2
+                          - cell: C
+                          - cell: LIG 1
+                          - cell: "-"
+                          - cell: "0"
+                          - cell: "0.000"
+                          - cell: "0.000"
+                          - cell: "0.000"
+                        - row:
+                          - cell: Ethanol
+                          - cell: "3"
+                          - cell: O3
+                          - cell: O
+                          - cell: LIG 1
+                          - cell: "-"
+                          - cell: "0"
+                          - cell: "1.200"
+                          - cell: "0.000"
+                          - cell: "0.000"
+          - separator
+          - generic:
+            - region "Project inspector":
+              - generic:
+                - generic:
+                  - generic: Inspector
+                  - heading [level=2]: Ligand information
+                - generic:
+                  - button:
+                    - img
+                  - button:
+                    - img
+              - generic:
+                - generic:
+                  - region "Ligand information":
+                    - region "Ligand of interest":
+                      - generic:
+                        - img
+                        - strong: Ligand of interest
+                      - generic:
+                        - text: Entry
+                        - combobox
+                      - generic:
+                        - generic:
+                          - strong: LIG 1 · chain (unnamed)
+                          - generic: "LIG 1 · chain #1"
+                        - button: Change
+                        - button: Clear
+                      - group "Designated ligand information":
+                        - generic:
+                          - generic:
+                            - term: Instance
+                            - definition: 73d6ab17-4e51-411d-b4a3-3058f437bafc
+                          - generic:
+                            - term: Origin
+                            - definition: Automatic single instance
+                        - generic:
+                          - generic:
+                            - term: Formula
+                            - definition: C2H6O
+                          - generic:
+                            - term: Formal charge
+                            - definition: "0"
+                        - generic:
+                          - img
+                        - status
+                    - region:
+                      - generic:
+                        - strong: Properties
+                        - button:
+                          - img
+                      - generic:
+                        - paragraph: Properties current
+                      - generic:
+                        - generic:
+                          - generic: Profile
+                          - combobox
+                        - status:
+                          - generic: Properties current
+                          - text: No profile selected.
+                        - paragraph: Choose a profile to compare properties.
+                      - generic:
+                        - generic:
+                          - heading [level=3]: Composition
+                          - generic:
+                            - generic:
+                              - term: Molecular weight
+                              - definition:
+                                - text: "46.069"
+                                - generic: g/mol
+                            - generic:
+                              - term: Heavy atoms
+                              - definition: "3"
+                            - generic:
+                              - term: Heteroatoms
+                              - definition: "1"
+                            - generic:
+                              - term: Carbon atoms
+                              - definition: "2"
+                            - generic:
+                              - term: Formal charge
+                              - definition:
+                                - text: "0"
+                                - generic: e
+                        - generic:
+                          - heading [level=3]: Polarity
+                          - generic:
+                            - generic:
+                              - term: Hydrogen bond donors
+                              - definition: "1"
+                            - generic:
+                              - term: Hydrogen bond acceptors
+                              - definition: "1"
+                            - generic:
+                              - term: Topological polar surface area
+                              - definition:
+                                - text: "20.23"
+                                - generic: Å²
+                        - generic:
+                          - heading [level=3]: Lipophilicity
+                          - generic:
+                            - generic:
+                              - term: Calculated logP
+                              - definition: "-0.001"
+                            - generic:
+                              - term: Molar refractivity
+                              - definition:
+                                - text: "12.76"
+                                - generic: cm³/mol
+                        - generic:
+                          - heading [level=3]: Flexibility and rings
+                          - generic:
+                            - generic:
+                              - term: Rotatable bonds
+                              - definition: "0"
+                            - generic:
+                              - term: Rings
+                              - definition: "0"
+                            - generic:
+                              - term: Aromatic rings
+                              - definition: "0"
+                            - generic:
+                              - term: Fraction sp³ carbon
+                              - definition: "1"
+                      - group:
+                        - generic: Methods and limits
+  - menu "Actions for Ethanol" [active] [ref=e76]:
+    - menuitem "Components" [ref=e77] [cursor=pointer]:
+      - img [ref=e78] [cursor=pointer]
+      - text: Components
+    - menuitem "Details" [ref=e81] [cursor=pointer]:
+      - img [ref=e82] [cursor=pointer]
+      - text: Details
+    - separator [ref=e84]
+    - menuitem "Rename" [ref=e85] [cursor=pointer]:
+      - img [ref=e86] [cursor=pointer]
+      - text: Rename
+    - menuitem "Duplicate" [ref=e89] [cursor=pointer]:
+      - img [ref=e90] [cursor=pointer]
+      - text: Duplicate
+    - menuitem "Isolate" [ref=e93] [cursor=pointer]:
+      - img [ref=e94] [cursor=pointer]
+      - text: Isolate
+    - separator [ref=e100]
+    - generic [ref=e101]: 1 complete structure. Atom selection and molecular data stay unchanged.
+    - menuitem "Move to group…" [ref=e102] [cursor=pointer]:
+      - img [ref=e103] [cursor=pointer]
+      - text: Move to group…
+    - menuitem "Add to new group" [ref=e105] [cursor=pointer]:
+      - img [ref=e106] [cursor=pointer]
+      - text: Add to new group
+    - separator [ref=e108]
+    - menuitem "Export" [ref=e109] [cursor=pointer]:
+      - img [ref=e110] [cursor=pointer]
+      - text: Export
+    - menuitem "Download original" [ref=e116] [cursor=pointer]:
+      - img [ref=e117] [cursor=pointer]
+      - text: Download original
+    - separator [ref=e120]
+    - menuitem "Delete" [ref=e121] [cursor=pointer]:
+      - img [ref=e122] [cursor=pointer]
+      - text: Delete
+```

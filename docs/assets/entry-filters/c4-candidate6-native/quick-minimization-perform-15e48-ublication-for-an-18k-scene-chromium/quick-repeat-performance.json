@@ -1,0 +1,144 @@
+{
+  "copies": 8,
+  "phase": "repeat",
+  "atoms": 18208,
+  "commandAcceptedMs": 0.40000009536743164,
+  "nativeAppliedMs": 2738,
+  "longestTaskMs": 488,
+  "stages": [
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations",
+      "at": 1795925291603,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations",
+      "at": 1795925291776,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925291800,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925291810,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925291912,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925291921,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292033,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292042,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292143,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292152,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292254,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292265,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292366,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292377,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292552,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292562,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292678,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292689,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292922,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/live",
+      "at": 1795925292947,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/proposal",
+      "at": 1795925293207,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/proposal",
+      "at": 1795925293272,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/apply",
+      "at": 1795925293477,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/apply",
+      "at": 1795925293698,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-f2b7-772a-91cb-cf59e9d5bb6b/quick-minimizations/01a2257d-32d8-7eb2-bd58-8f6a7a26bba6/proposal",
+      "at": 1795925294189,
+      "kind": "request"
+    }
+  ],
+  "backend": {
+    "context_rebuild": 0,
+    "context_rebuilds": 0,
+    "force_field": 0.09797167801298201,
+    "interpretation": 0.26815397408790886,
+    "optimization": 0.3144473689608276
+  },
+  "elapsedBackendSeconds": 0.7114133210852742,
+  "jobId": "01a2257d-32d8-7eb2-bd58-8f6a7a26bba6"
+}

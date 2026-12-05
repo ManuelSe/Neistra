@@ -1,0 +1,90 @@
+{
+  "schema": "scheduler-correction-checkpoint-v1",
+  "base_candidate": "b983f92342b819bb3f50926011004ac306de0237",
+  "state": "PASSING_LOCAL_CORRECTION_NOT_FEATURE_READY_OR_PUSH_APPROVAL",
+  "production": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src/neistra_api/job_worker.py",
+    "bytes": 33827,
+    "sha256": "885e3aeed3ebf6ae0d0d38ece9a24357c9ce205e8b0003386b3f394b44e99d28"
+  },
+  "regression": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/integration/test_ligand_property_cross_project_fairness.py",
+    "bytes": 12238,
+    "sha256": "ac6fed2b49faafab7122f2f97aab741c3ee96f7e94edd9e6efc6c7d38fdd93d4"
+  },
+  "author_handoff": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-cross-project-fairness-correction1/author-tests/handoff.json",
+    "bytes": 12481,
+    "sha256": "bbb352e61ff7fe4216d3ea66ecb1024071fe325fa69da79ae39da01defc1cc47"
+  },
+  "primary_validation": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-cross-project-fairness-correction1/primary-author-validation-readback.json",
+    "bytes": 2763,
+    "sha256": "5511139773060f061971d947a31193af6c33b4d6571a7ddfbc1d06f5c00af260"
+  },
+  "shared_native": {
+    "summary": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-cross-project-fairness-correction1/shared-native1/summary.json",
+      "bytes": 3407,
+      "sha256": "9207d82b1879493c1d5c5eb3b4fe28eda7ad7d5d66308354f19f2abeee422280"
+    },
+    "pass": 20,
+    "skip": 0,
+    "fail": 0,
+    "flaky": 0,
+    "retries": 0,
+    "closure": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-cross-project-fairness-correction1/shared-native-positive-closure.json",
+      "bytes": 3328,
+      "sha256": "d9f4896be5350a6b3723ded1517c5d9ac6bc662c1f4d178e5fa608569c360c4f"
+    }
+  },
+  "independent_correction_verdicts": {
+    "software_architecture": {
+      "verdict": "PASS",
+      "assessment": {
+        "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-cross-project-fairness-correction1/software_architecture-correction-assessment.json",
+        "bytes": 6070,
+        "sha256": "bdc359d74552c3fe4596fbec286a8ac16e45220ad6affcfc985c3584e58676cf"
+      }
+    },
+    "scientific_implementation": {
+      "verdict": "PASS",
+      "assessment": {
+        "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-cross-project-fairness-correction1/scientific_implementation-correction-assessment.json",
+        "bytes": 4242,
+        "sha256": "19b19b3044642d1afaa61e61335075f6cdc6f0e227608d07577b6205e304bc31"
+      }
+    },
+    "performance": {
+      "verdict": "PASS",
+      "assessment": {
+        "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-cross-project-fairness-correction1/performance-correction-assessment.json",
+        "bytes": 6113,
+        "sha256": "1d120dfea049d67bfe8adb19618a34b2dfeefeb9b624858d150c63c2258fe209"
+      }
+    }
+  },
+  "proof": {
+    "archive": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c4-scheduler-correction-evidence.zip",
+      "bytes": 11615084,
+      "sha256": "16cedd5bfe8a609213fdd2cd97ed6b753664c8770a9726f0cad115ea409534ac"
+    },
+    "members": 87,
+    "payload_members": 86,
+    "all_payload_size_sha_crc": true,
+    "recursive_strict_format_counts": {
+      "zip_archives": 8,
+      "evidence_manifest_entries": 5,
+      "project_archive_files": 10
+    },
+    "no_SQL": true
+  },
+  "failed_candidate3_retention": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-candidate3-failure-retention1/receipt.json",
+    "bytes": 1536,
+    "sha256": "df4c6ec158111838b21b63e015abbd22c7e8d3644f5676df001987c7a4e09ea3"
+  },
+  "remaining": "Four fresh large-project fairness cases and new custody/private joins; complete43 candidate and exactmerged gates; final7samecandidate; normalPR/release/assets/closeout. Parent and163 remainopen."
+}
