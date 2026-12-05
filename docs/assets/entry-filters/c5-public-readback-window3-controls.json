@@ -1,0 +1,15 @@
+{
+  "scope": "Fresh window3 metadata/API-pagination adapter controls only; no network or realasset validation",
+  "source_sha256": "a82faa9ea23349708d968fedee91246df99bdfb7bf55075d7f4c0bdbf308ceef",
+  "test_sha256": "05baa15f86aad7fe5326614f2c2ab2ab3fc4cdd4f68cb70a746f7a2d0ef76171",
+  "changed_functions": [
+    "asset_pages",
+    "verify"
+  ],
+  "prior29_controls_rerun": true,
+  "new4_controls_ran": true,
+  "result": "33 tests PASS",
+  "network_calls": 0,
+  "original_window2_unchanged": true,
+  "actual_public_readback_qualified": false
+}

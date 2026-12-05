@@ -12033,3 +12033,50 @@ misses. Two synthetic enforced failures are intentionally caught policy controls
 All workflow rows are unenforced; no latency-target attainment follows from their
 functional passes. Final same-R all-seven assessment and normal verified delivery
 remain required.
+
+
+D-228 preserve immutable release provenance across draft publication, 2026-12-05:
+normal PR185 merges final all-seven-reviewed R into identical-tree M9c1dfb1f. Fresh
+exact-M3 full43 and unchanged guarded summary/package acceptance pass. Annotated
+v0.40.0 object35a07c50 peels to M; actual release470641882 publishes the complete
+source-bound138-asset union. Keep original failed campaigns, postprocessing refusal,
+all source identities, portable timing misses and closed scientific scopes intact.
+
+Transport recovery must preserve literal POST stdout/stderr/return metadata before
+JSON decoding and publish durable source/name/release-bound intent before network
+execution. An unresolved attempt plus remote absence refuses automatic replay;
+matching server identity may reconcile without POST. Accepted IDs cannot disappear
+or change silently. Exclusive fsynced finalization publishes complete readback before
+its completion receipt. The final uploader passes21 metadata-only recovery controls
+and scoped architecture assessment; actual bulk and complete draft audit pass.
+
+Actual draft upload responses carry a temporary download alias. Preserve them.
+An explicit source-pinned adapter may supply fresh published GET objects only after
+all138 names/IDs/sizes/states/API identities/mandatory digests equal retained accepted
+draft records. Its provenance pins every accepted/raw-attempt input and maps original
+draft URLs to literal published URLs; it never rewrites a response or calls GETs raw
+POSTs. A separate complete paginated inventory must use distinct resolved paths and
+physical files. The strict published verifier remains unchanged by this refinement.
+Both final adapter source and actual metadata/provenance reconstruction pass scoped
+architecture assessment; metadata acceptance establishes no anonymous body result.
+
+The first anonymous inventory request exposes GitHub's canonical numeric-repository
+next-page Link and fails before any asset body download. Preserve the failure. A literal
+connected repository response pins ID1319936299 to the named API repository. Permit
+only that exact alias alongside the original named URL for the same release, next
+page and query. Construct requests from the named repository; do not follow arbitrary
+Link targets. Preserve EOF/size/SHA, duplicate/extra/complete union, upload-ID, strict
+published URL, sidecar, recursive-format and exact diagnostic-negative predicates.
+All29 prior controls rerun plus four new controls pass; scoped architecture assessment
+passes. Fresh actual anonymousSDK47232 exits0 with all138 bodies/8,669,408,482 bytes
+verified through EOF/source hashes, all53 sidecars,52 strict ZIPs,32 strict top-level
+JSONs and the one exact intentional diagnostic exception. Preserve the full literal
+terminal receipt outside the asset union. Updated notes and fresh live release/tag/
+two complete inventory captures preserve every verified body ID and source digest.
+
+Keep terminal readback/provenance receipts outside the closed published asset union.
+Integrate current outcome documents through the normal protected process without
+moving the runtime tag or creating another release. Terminal issue reply/closure and
+safe owned cleanup follow verified body/notes/metadata acceptance. This is operational
+custody refinement, not a new scientific method, numerical qualification, host setting,
+retry, workload cap, exclusion, schema, dependency or product-scope change.

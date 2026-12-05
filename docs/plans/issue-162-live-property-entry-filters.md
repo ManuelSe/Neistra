@@ -6,9 +6,9 @@
 - Repository: `ManuelSe/Neistra`; [child #162](https://github.com/ManuelSe/Neistra/issues/162), required by [parent #11](https://github.com/ManuelSe/Neistra/issues/11).
 - Parent contract: [finite program, shared contracts and release gates](issue-11-ligand-information.md); it owns exclusions, dependency graph, shared state/API/scientific identity and program ledger. Do not duplicate or weaken those contracts here.
 - Authorization: owner's 2026-11-16 explicit plan-and-deliver invocation for parent11 and all eight required children; includes normal checkpoints/push/PR/review/protectedmerge/verifiedrelease/reply/ownedcleanup without another finished-plan approval. No claim of individually reviewed wording.
-- Native prerequisites: #159, #160. Current child open with no comments. No delivered behavior assumed.
-- Initial intake base: `62623a169f4e27da259c40ba1e74b1935b7c7775`. Documentation refinement uses the freshly verified master `b038e4e6cdb30cf4a296ca4dcd218a7ab5ced881`; its released runtime remains 0.35.0. Reconcile the delivered prerequisite contracts before implementation and final integration.
-- Branch: `feat/issue-162-live-property-entry-filters` in its owned child worktree. Parent Goal remains active throughout. Serial delivery remains #158 → #159 → #160 → #161 → #162 → #163; #161 is an integration predecessor, not an additional native issue dependency.
+- Native prerequisites: #159, #160, both subsequently delivered. Intake assumed no delivered behavior. Current application merged in PR #185; v0.40.0 publication, complete anonymous body readback and final live metadata/notes checks are verified. This technical record precedes the final issue workflow.
+- Initial intake base: `62623a169f4e27da259c40ba1e74b1935b7c7775`. Initial documentation refinement used master `b038e4e6cdb30cf4a296ca4dcd218a7ab5ced881`, whose released runtime was then 0.35.0. Delivered prerequisites were reconciled before implementation and final integration.
+- Application delivery branch: owned `feat/issue-162-fairness-progress`, reviewed R `96f3334e`, merged runtime `9c1dfb1f`. Terminal documentation uses owned `feat/issue-162-release-closeout` through the normal protected process; it does not move the runtime tag. Parent Goal remains active throughout. Serial delivery remains #158 → #159 → #160 → #161 → #162 → #163; #161 is an integration predecessor, not an additional native issue dependency.
 
 ## Problem, accepted outcome, and requirement disposition
 
@@ -4138,3 +4138,59 @@ child reply/closure and safe owned cleanup remain required. Include all twelve
 actual ordinary performance companions explicitly in release supplements; both
 cold companions are already packaged. #163 still waits for verified #162 release,
 then delivers its full accepted3990752d C0 scope before parent #11 closes.
+
+
+### Exact merged qualification and published release — 2026-12-05
+
+All seven final specialist agent assessments and the primary whole-diff review
+pass exact R `96f3334ea81ab05321e652acc3c8ef81c6141e35`. Normal [PR #185](https://github.com/ManuelSe/Neistra/pull/185)
+merge produces `9c1dfb1f9ea268d084b74fe5216f93afea72f5b9` with the identical tree.
+Fresh M3 runs all43 commands successfully, including5,425 backend/3,185 frontend
+and14 supervisor tests, complete readers, both isolated five-cold/twenty-warm
+campaigns and the770 ordinary identities:695 passes/75 exact original exclusions,
+zero failures/flakes/retries/new exclusions. Source1339, predecessor1222 and DATA9
+remain exact; four positive closures and both ordinary worker waits pass.
+Actual gateSDK79954 and identical guardSDK61703 finish exit0. Summary/package
+closeout and all four package parts pass the original custody/format predicates.
+All14 actual performance companions remain retained and twelve ordinary companions
+are explicitly included in the main archive.
+
+M3 retains all699 annotations/141 misses, classified as eight synthetic policy
+rows/four example misses and691 workflow rows/137 unenforced portable misses.
+C14 retains699/151 and691/147; these differences establish no speedup or strict-host
+target attainment. Original targets, all historical misses and scientific limits
+remain binding observations. Frozen Native10, five private consumers, closed
+analyses and original/audited stores remain unchanged and unreplayed.
+
+Immutable annotated `v0.40.0` object `35a07c50c53acf65ff0a73f91015c71795fd4f84`
+peels to qualified M. Actual [release470641882](https://github.com/ManuelSe/Neistra/releases/tag/v0.40.0)
+publishes at2026-12-05T21:18:08Z with the complete138-asset/8,669,408,482-byte union.
+Every accepted draft ID, size and mandatory server digest matches its expected
+source. Raw POST attempts/accepted records remain unchanged. Explicitly assessed
+actual published GET binding objects preserve those identities; a separate actual
+100/38-page inventory has distinct physical capture files. Strict published URL,
+union and tag checks pass. Terminal readback receipts stay outside the closed
+asset union; the immutable runtime tag is never advanced for documentation.
+
+The first optional anonymous API inventory check refuses the exact canonical
+numeric-repository Link before any asset body download. Preserve that failure.
+A connected repository identity pin supports only the exact numeric alias for this
+repository/release/next page/query. The narrow verifier correction preserves all
+EOF/hash/format/published-URL predicates;29 earlier and four new controls pass,
+and architecture independently assesses both the correction and actual published
+provenance PASS. Fresh anonymousSDK47232 then terminates exit0: all138 assets
+and8,669,408,482 bytes pass EOF/source SHA256,53 checksum bindings,52 strict ZIP
+checks,32 strict top-level JSON checks and the one exact diagnostic exception.
+The complete literal [receipt](../assets/entry-filters/c5-anonymous-public-readback.json)
+has SHA256 `ab557cafe1ec76bc0affbdabc898fae0e9881c39e8e684da266809f117fa7e5a`.
+No blanket nested-format-validity claim follows for the intentional negative.
+Updated notes and fresh tag/release/two independent inventory captures pass final
+metadata acceptance and preserve every verified body ID. No release asset changes.
+
+The [merged publication checkpoint](../assets/entry-filters/c5-master3-publication-checkpoint.json)
+records these actual results and the [final metadata receipt](../assets/entry-filters/c5-publication-final-metadata.json).
+This technical checkpoint precedes normal outcome-document integration, the final
+reply/closure and safe owned cleanup; consult the canonical final #162 reply. #163
+retains its full3990752d C0 and waits for verified #162 delivery; parent #11 closes
+only after integrated0.41.0 and all eight children. Exclusions and dependencies
+remain unchanged.

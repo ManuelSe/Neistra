@@ -1,0 +1,592 @@
+"""Offline adapter controls only. No network, real archives, stores or app imports."""
+from __future__ import annotations
+
+import hashlib
+import io
+import copy
+from pathlib import Path
+import runpy
+import tempfile
+import unittest
+from unittest import mock
+import warnings
+import zipfile
+
+import public_assets_window3 as public
+
+
+def row(name: str, body: bytes, kind: str = "packaging-receipt") -> dict:
+    return {"name": name, "bytes": len(body), "sha256": public.sha(body), "kind": kind}
+
+
+def remote(asset: dict, ident: int) -> dict:
+    return {"id": ident, "name": asset["name"], "size": asset["bytes"], "state": "uploaded",
+            "browser_download_url": public.PUBLIC + asset["name"], "url": f"{public.API}/releases/assets/{ident}"}
+
+
+def pin(path: Path, body: bytes) -> dict:
+    path.write_bytes(body)
+    return {"path": str(path), "bytes": len(body), "sha256": public.sha(body)}
+
+
+class Response(io.BytesIO):
+    def __init__(self, body: bytes, url: str, status: int = 200, link: str = ""):
+        super().__init__(body)
+        self.status, self.url, self.headers, self.eof = status, url, {"Link": link}, False
+
+    def geturl(self) -> str:
+        return self.url
+
+    def read(self, size: int = -1) -> bytes:
+        result = super().read(size)
+        if not result:
+            self.eof = True
+        return result
+
+
+class Controls(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="offline-public-controls-", dir=Path(__file__).parent)
+        self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name)
+
+    def test_literal_standalone_metadata_only_preserves_all_pinned_rows_and_counts(self):
+        actual = public.standalone_rows()
+        source = public.pinned_json(public.STANDALONE, public.STANDALONE_SHA)
+        self.assertEqual(len(actual), source["count"])
+        self.assertEqual(sum(r["bytes"] for r in actual), source["declared_bytes"])
+        self.assertEqual({(r["name"], r["bytes"], r["sha256"]) for r in actual},
+                         {(r["name"], r["bytes"], r["sha256"]) for r in source["assets"]})
+        self.assertTrue(all("verification_counts" in r for r in actual if r["kind"] == public.ARCHIVE))
+
+    def test_stream_reads_through_eof_without_credentials_and_preserves_body(self):
+        body = b'{"offline":true}\n'
+        expected = row("offline.json", body)
+        response = Response(body, public.PUBLIC + expected["name"])
+        seen = []
+
+        def transport(request):
+            seen.append(request)
+            self.assertFalse(request.has_header("Authorization"))
+            self.assertFalse(request.has_header("Cookie"))
+            return response
+
+        proof = public.download(expected, self.directory, transport)
+        self.assertTrue(response.eof)
+        self.assertTrue(proof["read_through_eof"])
+        self.assertEqual((self.directory / expected["name"]).read_bytes(), body)
+        self.assertEqual(len(seen), 1)
+
+    def test_truncated_wrong_hash_extra_body_status_and_redirect_are_refused(self):
+        expected = row("offline.json", b'{"value":1}\n')
+        cases = [(b"short", 200, public.PUBLIC), (b'{"value":2}\n', 200, public.PUBLIC),
+                 (b'{"value":1}\nextra', 200, public.PUBLIC), (b'{"value":1}\n', 206, public.PUBLIC),
+                 (b'{"value":1}\n', 200, "https://unapproved.example/")]
+        for index, (body, status, url) in enumerate(cases):
+            with self.subTest(index=index):
+                directory = self.directory / str(index)
+                directory.mkdir()
+                with self.assertRaises(ValueError):
+                    public.download(expected, directory, lambda request: Response(body, url + expected["name"], status))
+                self.assertFalse((directory / expected["name"]).exists())
+
+    def test_existing_destination_partial_or_symlink_never_clobbers_or_requests(self):
+        expected = row("offline.json", b"{}")
+        for index, suffix in enumerate(("", ".part", "dangling")):
+            directory = self.directory / str(index)
+            directory.mkdir()
+            destination = directory / (expected["name"] + (suffix if suffix == ".part" else ""))
+            if suffix == "dangling":
+                destination.symlink_to(directory / "absent")
+            else:
+                destination.write_bytes(b"existing")
+            seen = []
+            with self.assertRaises(ValueError):
+                public.download(expected, directory, lambda request: seen.append(request))
+            self.assertEqual(seen, [])
+            if suffix != "dangling":
+                self.assertEqual(destination.read_bytes(), b"existing")
+
+    def test_strict_json_refuses_duplicate_keys_nonfinite_and_truncation(self):
+        for body in (b'{"a":1,"a":2}', b'{"a":NaN}', b'{"a":Infinity}', b'{"a":1e999}', b'{"a":'):
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                public.strict_json(body)
+        self.assertEqual(public.strict_json(b'{"a":[1,2.5]}'), {"a": [1, 2.5]})
+
+    def test_expected_missing_extra_duplicate_and_orphan_asset_contracts(self):
+        body = b"{}"
+        expected = row("one.json", body)
+        with self.assertRaisesRegex(ValueError, "Duplicate expected"):
+            public.inventory([expected, expected])
+        archive = row("one.zip", b"tiny", public.ARCHIVE)
+        archive["verification_counts"] = {"zip_archives": 1, "evidence_manifest_entries": 0, "project_archive_files": 0}
+        with self.assertRaisesRegex(ValueError, "Missing archive checksum"):
+            public.inventory([archive])
+        with self.assertRaisesRegex(ValueError, "Orphan"):
+            public.inventory([row("one.zip.sha256", b"checksum", "literal-checksum-sidecar")])
+        for name in ("../one.json", "verification.json", "asset-page-1.json"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                public.asset(row(name, body))
+
+    def test_remote_inventory_requires_exact_actual_upload_ids_unique_names_and_no_extras(self):
+        rows = [row("one.json", b"{}"), row("two.json", b"{}")]
+        expected = public.inventory(rows)
+        uploads = [remote(r, i + 1) for i, r in enumerate(rows)]
+        self.assertEqual(set(public.remote_inventory(uploads, expected, uploads)), set(expected))
+        for changed in ([uploads[0]], uploads + [remote(row("extra.json", b"{}"), 3)],
+                        [uploads[0], uploads[0]], [uploads[0], {**uploads[1], "id": 1}],
+                        [uploads[0], {**uploads[1], "id": 3, "url": f"{public.API}/releases/assets/3"}]):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                public.remote_inventory(changed, expected, uploads)
+        for change in ({"size": 99}, {"state": "new"}, {"digest": "sha256:" + "0" * 64},
+                       {"browser_download_url": public.PUBLIC + "wrong.json"}, {"id": True}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                public.remote_inventory([{**uploads[0], **change}, uploads[1]], expected)
+
+    def snapshot(self, pages):
+        result = {"schema": "github-release-assets-snapshot-v1", "capture_method": "connected-github", "release_id": 7, "per_page": 1, "pages": []}
+        for index, records in enumerate(pages, 1):
+            result["pages"].append({"page": index, "request_url": f"{public.API}/releases/7/assets?per_page=1&page={index}",
+                                    "body": pin(self.directory / f"page-{index}.json", public.encoded(records)), "asset_field": None})
+        return result
+
+    def test_complete_connected_metadata_snapshot_including_terminal_page(self):
+        expected = public.inventory([row("one.json", b"{}"), row("two.json", b"{}")])
+        issued = [remote(r, i + 1) for i, r in enumerate(expected.values())]
+        snapshot = self.snapshot([[issued[0]], [issued[1]], []])
+        self.assertEqual(public.metadata_snapshot(snapshot, 7), issued)
+        for value in ({**snapshot, "pages": snapshot["pages"][:-1]}, {**snapshot, "release_id": 8},
+                      {**snapshot, "pages": [snapshot["pages"][1], snapshot["pages"][0], snapshot["pages"][2]]}):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                public.metadata_snapshot(value, 7)
+        (self.directory / "page-1.json").write_bytes(b"[]")
+        with self.assertRaisesRegex(ValueError, "Source pin mismatch"):
+            public.metadata_snapshot(snapshot, 7)
+
+    def test_optional_anonymous_pagination_cannot_stop_at_full_page_or_follow_foreign_link(self):
+        expected = public.inventory([row(f"one-{i}.json", b"{}") for i in range(100)])
+        issued = [remote(r, i + 1) for i, r in enumerate(expected.values())]
+        calls = []
+
+        def transport(request):
+            calls.append(request.full_url)
+            return Response(public.encoded(issued if len(calls) == 1 else []), request.full_url)
+
+        self.assertEqual(public.asset_pages(7, expected, self.directory, transport), issued)
+        self.assertEqual(len(calls), 2)
+        wrong = self.directory / "wrong"
+        wrong.mkdir()
+        with self.assertRaisesRegex(ValueError, "next-page"):
+            public.asset_pages(7, expected, wrong, lambda request: Response(public.encoded(issued), request.full_url,
+                               link='<https://unapproved.example/>; rel="next"'))
+
+    def test_sidecar_exact_digest_filename_newline_and_single_record_binding(self):
+        expected = row("tiny.zip", b"offline", public.ARCHIVE)
+        good = (expected["sha256"] + "  tiny.zip\n").encode()
+        public.sidecar(good, expected)
+        public.sidecar(good.replace(b"  ", b" *"), expected)
+        for changed in (good.replace(b"tiny.zip", b"other.zip"), good[:-1], good + good,
+                        good.replace(b"  ", b"\t"), b"0" * 64 + good[64:]):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                public.sidecar(changed, expected)
+
+    def test_pinned_generic_helper_checks_real_tiny_nested_archive_and_duplicates(self):
+        tools = public.qualified_tools()
+        child = io.BytesIO()
+        with zipfile.ZipFile(child, "w") as zipped:
+            zipped.writestr("payload.json", b"{}")
+        body = child.getvalue()
+        archive = self.directory / "nested.zip"
+        with zipfile.ZipFile(archive, "w") as zipped:
+            zipped.writestr("child.zip", body)
+            zipped.writestr("manifest.json", public.encoded({"child.zip": {"bytes": len(body), "sha256": public.sha(body)}}))
+        counts = tools["verify_layers"](archive, archive.name)
+        self.assertEqual(counts, {"zip_archives": 2, "evidence_manifest_entries": 1, "project_archive_files": 0})
+        duplicate = self.directory / "duplicate.zip"
+        with warnings.catch_warnings(record=True) as emitted, zipfile.ZipFile(duplicate, "w") as zipped:
+            zipped.writestr("same.txt", b"a")
+            zipped.writestr("same.txt", b"b")
+        self.assertEqual(len(emitted), 1)  # Expected duplicate-fixture construction warning.
+        with self.assertRaises(AssertionError):
+            tools["verify_layers"](duplicate, duplicate.name)
+
+    def test_exact_diagnostic_cannot_be_reclassified_generic_or_generalized_to_other_bytes(self):
+        special = {"name": public.DIAGNOSTIC, "bytes": public.DIAGNOSTIC_BYTES, "sha256": public.DIAGNOSTIC_SHA, "kind": public.SPECIAL}
+        public.asset(special)
+        for changed in ({**special, "kind": public.ARCHIVE}, {**special, "bytes": 10},
+                        {**special, "name": "other-diagnostic.zip"}, {**special, "sha256": "0" * 64}):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                public.asset(changed)
+        # Exact qualified validator rejects tiny wrong bytes before reading any
+        # helper/baseline/store. No real diagnostic archive is opened here.
+        pins = public.pinned_json(public.DIAGNOSTIC_INPUTS, public.DIAGNOSTIC_INPUTS_SHA)["inputs"]
+        validator_path = Path(pins["validator"]["path"])
+        self.assertEqual(public.fingerprint(validator_path)["sha256"], public.DIAGNOSTIC_PINS["validator"])
+        validator = runpy.run_path(str(validator_path))
+        tiny = self.directory / "tiny.zip"
+        tiny.write_bytes(b"wrong diagnostic bytes")
+        with self.assertRaisesRegex(AssertionError, "Exact diagnostic input identity"):
+            validator["validate"](tiny, self.directory / "absent-helper", self.directory / "absent-baseline", self.directory / "absent-test")
+
+    def test_intentional_negative_receipt_must_remain_explicitly_not_all_nested_valid(self):
+        receipt = {"schema": "source-bound-diagnostic-archive-validation-v1",
+                   "validation_outcome": "INTEGRITY_VERIFIED_WITH_ONE_EXACT_INTENTIONAL_NEGATIVE_INPUT",
+                   "all_nested_formats_valid": False, "full_feature_or_release_qualification": False,
+                   "other_members_strict_recursive_format_checks": 4037, "outer_safe_regular_unencrypted_members": 4038,
+                   "archive": {"bytes": public.DIAGNOSTIC_BYTES, "sha256": public.DIAGNOSTIC_SHA},
+                   "validator": {"sha256": public.DIAGNOSTIC_PINS["validator"]},
+                   "recursive_helper_sha256": public.DIAGNOSTIC_PINS["recursive_helper"], "source_test_sha256": public.DIAGNOSTIC_PINS["source_test"],
+                   "expected_negative": {"original_sha256": public.DIAGNOSTIC_PINS["original_baseline"], "operation": "original[:-8]",
+                                         "error_type": "EOFError", "error_message": "Compressed file ended before the end-of-stream marker was reached"}}
+        public.diagnostic_result(receipt)  # Synthetic contract check, never a downloaded-body verdict.
+        for field, value in (("all_nested_formats_valid", True), ("other_members_strict_recursive_format_checks", 4038),
+                             ("full_feature_or_release_qualification", True)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                public.diagnostic_result({**receipt, field: value})
+
+    def test_missing_future_real_sources_cannot_produce_a_plan(self):
+        with self.assertRaises(ValueError):
+            public.prepare({}, [])
+
+    def test_published_tag_and_qualified_commit_binding_uses_actual_receipt_fields(self):
+        # Deliberately synthetic unit data, never saved as a real release/M receipt.
+        master = hashlib.sha1(b"offline-control-only").hexdigest()
+        tag_id = hashlib.sha1(b"offline-annotated-tag-control-only").hexdigest()
+        release = {"id": 7, "tag_name": public.TAG, "draft": False, "prerelease": False, "published_at": "2000-01-01T00:00:00Z",
+                   "url": f"{public.API}/releases/7", "html_url": f"https://github.com/ManuelSe/Neistra/releases/tag/{public.TAG}"}
+        tag = {"tag": public.TAG, "sha": tag_id, "object": {"type": "commit", "sha": master}, "url": f"{public.API}/git/tags/{tag_id}"}
+        tag_ref = {"ref": "refs/tags/" + public.TAG, "url": f"{public.API}/git/refs/tags/{public.TAG}",
+                   "object": {"type": "tag", "sha": tag_id, "url": f"{public.API}/git/tags/{tag_id}"}}
+        self.assertEqual(public.published_receipts(release, tag, tag_ref, master), 7)
+        for r, t in (({**release, "draft": True}, tag), ({**release, "tag_name": "v0.39.0"}, tag),
+                     (release, {**tag, "object": {"type": "commit", "sha": "0" * 40}})):
+            with self.subTest(release=r, tag=t), self.assertRaises(ValueError):
+                public.published_receipts(r, t, tag_ref, master)
+
+    def publication_fixture(self):
+        """Synthetic metadata/control bodies only, never real M/API receipts."""
+        serial = getattr(self, "fixture_serial", 0) + 1
+        self.fixture_serial = serial
+        directory = self.directory / f"source-fixture-{serial}"
+        directory.mkdir()
+        master = hashlib.sha1(b"offline-control-not-real-M").hexdigest()
+        source_digest = public.sha(b"offline-control-not-real-source-digest")
+        tag_id = hashlib.sha1(b"offline-control-not-real-tag").hexdigest()
+        definitions = [("main", f"neistra-v{public.VERSION}-qualification.zip"),
+                       ("candidate-gate", "offline-candidate-qualified-01.zip"),
+                       ("merged-gate", "offline-merged-qualified-01.zip"), ("publication", "offline-publication.zip")]
+        assets, source_bodies, package_archives = [], [], {}
+        for role, name in definitions:
+            payload = io.BytesIO()
+            with zipfile.ZipFile(payload, "w") as zipped:
+                zipped.writestr("offline.txt", b"tiny synthetic source; no release qualification")
+            body = payload.getvalue()
+            path = directory / name
+            path.write_bytes(body)
+            counts = {"zip_archives": 1, "evidence_manifest_entries": 0, "project_archive_files": 0}
+            archive = {"file": name, "bytes": len(body), "sha256": public.sha(body), "verification_counts": counts}
+            package_archives[role] = archive
+            assets.append({"name": name, "bytes": len(body), "sha256": public.sha(body), "kind": public.ARCHIVE,
+                           "verification_counts": counts, "source_path": str(path), "role": role})
+            checksum = (archive["sha256"] + "  " + name + "\n").encode()
+            side = directory / (name + ".sha256")
+            side.write_bytes(checksum)
+            assets.append({**row(side.name, checksum, "literal-checksum-sidecar"), "source_path": str(side), "role": "metadata"})
+            source_bodies.extend([path, side])
+        common = {"packager_sha256": public.PRODUCER_SHA, "all_archive_hashes_and_crc_verified": True, "source_digest": source_digest}
+        receipts = {"main": {**common, "kind": "release asset", "version": public.VERSION, "qualified_master": master,
+                             "archive": package_archives["main"]},
+                    "candidate": {**common, "kind": "gate packages", "application_version": public.VERSION,
+                                  "qualified_commit": hashlib.sha1(b"offline-control-not-real-C").hexdigest(), "archives": [package_archives["candidate-gate"]]},
+                    "merged": {**common, "kind": "gate packages", "application_version": public.VERSION,
+                               "qualified_commit": master, "archives": [package_archives["merged-gate"]]}}
+        packages = {role: pin(directory / (role + ".json"), public.encoded(value)) for role, value in receipts.items()}
+        additional = {"schema": "neistra-publication-additional-assets-v1", "version": public.VERSION, "qualified_master": master,
+                      "source_digest": source_digest, "packages": packages, "assets": assets}
+        additional_pin = pin(directory / "additional.json", public.encoded(additional))
+        plan = public.prepare(additional_pin, public.standalone_rows())
+        issued = [remote(asset, index + 1) for index, asset in enumerate(plan["assets"])]
+        snapshot = {"schema": "github-release-assets-snapshot-v1", "capture_method": "connected-github", "release_id": 7,
+                    "per_page": 100, "pages": [{"page": 1, "request_url": f"{public.API}/releases/7/assets?per_page=100&page=1",
+                                               "body": pin(directory / "api-page.json", public.encoded(issued)), "asset_field": None}]}
+        release = {"id": 7, "tag_name": public.TAG, "draft": False, "prerelease": False, "published_at": "2000-01-01T00:00:00Z",
+                   "url": f"{public.API}/releases/7", "html_url": f"https://github.com/ManuelSe/Neistra/releases/tag/{public.TAG}"}
+        tag = {"tag": public.TAG, "sha": tag_id, "object": {"type": "commit", "sha": master}, "url": f"{public.API}/git/tags/{tag_id}"}
+        tag_ref = {"ref": "refs/tags/" + public.TAG, "url": f"{public.API}/git/refs/tags/{public.TAG}",
+                   "object": {"type": "tag", "sha": tag_id, "url": f"{public.API}/git/tags/{tag_id}"}}
+        return {"plan": plan, "release": release, "tag": tag, "tag_ref": tag_ref, "uploads": issued, "snapshot": snapshot,
+                "additional": additional, "directory": directory, "source_bodies": source_bodies}
+
+    def check_fixture(self, fixture):
+        return public.check_metadata(*(fixture[key] for key in ("plan", "release", "tag", "tag_ref", "uploads", "snapshot")))
+
+    def align_mock_remote_to_plan(self, fixture):
+        """Even forged matching remote/upload subsets cannot repair source omission."""
+        rows = [remote(asset, i + 1) for i, asset in enumerate(fixture["plan"]["assets"])]
+        fixture["uploads"] = rows
+        fixture["snapshot"]["pages"][0]["body"] = pin(fixture["directory"] / "api-page.json", public.encoded(rows))
+
+    def test_verification_replays_full_source_contract_without_reopening_asset_sources(self):
+        fixture = self.publication_fixture()
+        self.assertIn("additional_source_pin", fixture["plan"])
+        # All original/new asset sources are now inaccessible. Only immutable
+        # manifest/receipt/page JSON is available to metadata verification.
+        for path in fixture["source_bodies"]:
+            path.unlink()
+        expected, ident, remote_rows = self.check_fixture(fixture)
+        self.assertEqual(ident, 7)
+        self.assertEqual(set(expected), {r["name"] for r in remote_rows})
+        self.assertGreater(len(expected), len(public.standalone_rows()))
+        with self.assertRaises(ValueError):
+            public.prepare(fixture["plan"]["additional_source_pin"], public.standalone_rows())
+        with self.assertRaisesRegex(ValueError, "Metadata JSON path"):
+            public.source_pin({"path": str(self.directory / "closed-source.zip"), "bytes": 1, "sha256": "0" * 64})
+
+    def test_check_metadata_refuses_omitted_required_assets_even_with_matching_remote_uploads(self):
+        for role in ("main", "candidate-gate", "merged-gate", "publication"):
+            with self.subTest(role=role):
+                fixture = self.publication_fixture()
+                names = {asset["name"] for asset in fixture["additional"]["assets"] if asset["role"] == role}
+                names |= {name + ".sha256" for name in list(names)}
+                fixture["plan"]["assets"] = [asset for asset in fixture["plan"]["assets"] if asset["name"] not in names]
+                self.align_mock_remote_to_plan(fixture)
+                with self.assertRaisesRegex(ValueError, "complete source union"):
+                    self.check_fixture(fixture)
+
+    def test_check_metadata_refuses_missing_changed_package_and_additional_pins(self):
+        changes = [lambda f: f["plan"].pop("additional_source_pin"), lambda f: f["plan"].pop("package_source_pins"),
+                   lambda f: f["plan"]["package_source_pins"].pop("merged"),
+                   lambda f: f["plan"]["additional_source_pin"].update(sha256="0" * 64),
+                   lambda f: f["plan"].update(qualified_master="0" * 40), lambda f: f["plan"].update(source_digest="0" * 64)]
+        for index, change in enumerate(changes):
+            with self.subTest(index=index):
+                fixture = self.publication_fixture()
+                change(fixture)
+                with self.assertRaises(ValueError):
+                    self.check_fixture(fixture)
+        fixture = self.publication_fixture()
+        # Pin remains unchanged while the actual receipt JSON is altered.
+        Path(fixture["additional"]["packages"]["merged"]["path"]).write_bytes(b"{}")
+        with self.assertRaisesRegex(ValueError, "Source pin mismatch"):
+            self.check_fixture(fixture)
+
+    def test_check_metadata_refuses_extra_changed_or_missing_standalone_union(self):
+        for mode in ("extra", "changed", "missing-standalone"):
+            with self.subTest(mode=mode):
+                fixture = self.publication_fixture()
+                if mode == "extra":
+                    fixture["plan"]["assets"].append(row("extra.json", b"{}"))
+                elif mode == "changed":
+                    fixture["plan"]["assets"][-2]["sha256"] = "0" * 64
+                else:
+                    standalone = next(asset["name"] for asset in fixture["plan"]["assets"] if asset["kind"] in public.JSON_KINDS)
+                    fixture["plan"]["assets"] = [a for a in fixture["plan"]["assets"] if a["name"] != standalone]
+                self.align_mock_remote_to_plan(fixture)
+                with self.assertRaisesRegex(ValueError, "complete source union"):
+                    self.check_fixture(fixture)
+
+    def test_rebound_manifest_still_requires_all_roles_and_qualified_package_metadata(self):
+        for mode in ("publication", "package", "package-archive", "master", "version", "helper", "source"):
+            with self.subTest(mode=mode):
+                fixture = self.publication_fixture()
+                additional = copy.deepcopy(fixture["additional"])
+                if mode == "publication":
+                    additional["assets"] = [a for a in additional["assets"] if a["role"] != "publication"]
+                elif mode == "package":
+                    additional["packages"].pop("merged")
+                elif mode == "package-archive":
+                    name = "offline-candidate-qualified-01.zip"
+                    additional["assets"] = [a for a in additional["assets"] if a["name"] not in {name, name + ".sha256"}]
+                    # Keep the role present: the exact receipt-listed archive,
+                    # not just some candidate-gate-labelled asset, is mandatory.
+                    additional["assets"].append({**row("replacement.json", b"{}"), "role": "candidate-gate",
+                                                 "source_path": str(fixture["directory"] / "replacement.json")})
+                else:
+                    package_path = Path(additional["packages"]["merged"]["path"])
+                    package = public.strict_json(package_path.read_bytes())
+                    field = {"master": "qualified_commit", "version": "application_version", "helper": "packager_sha256", "source": "source_digest"}[mode]
+                    package[field] = "wrong"
+                    additional["packages"]["merged"] = pin(package_path, public.encoded(package))
+                new_pin = pin(fixture["directory"] / "additional-rebound.json", public.encoded(additional))
+                fixture["plan"].update(additional_source_pin=new_pin, additional_input_sha256=new_pin["sha256"], package_source_pins=additional["packages"])
+                with self.assertRaises(ValueError):
+                    self.check_fixture(fixture)
+
+    def test_check_metadata_requires_live_annotated_ref_not_just_a_valid_tag_object(self):
+        for mode in ("missing", "deleted", "wrong-ref", "wrong-repository", "lightweight", "moved", "wrong-object-url"):
+            with self.subTest(mode=mode):
+                fixture = self.publication_fixture()
+                if mode == "missing":
+                    fixture["tag_ref"] = None
+                elif mode == "deleted":
+                    fixture["tag_ref"] = {"message": "Not Found"}
+                elif mode == "wrong-ref":
+                    fixture["tag_ref"]["ref"] = "refs/tags/v0.39.0"
+                elif mode == "wrong-repository":
+                    fixture["tag_ref"]["url"] = "https://api.github.com/repos/other/project/git/refs/tags/" + public.TAG
+                elif mode == "lightweight":
+                    fixture["tag_ref"]["object"] = {"type": "commit", "sha": fixture["plan"]["qualified_master"], "url": fixture["tag"]["url"]}
+                elif mode == "moved":
+                    fixture["tag_ref"]["object"].update(sha="0" * 40, url=f"{public.API}/git/tags/" + "0" * 40)
+                else:
+                    fixture["tag_ref"]["object"]["url"] = "https://api.github.com/repos/other/project/git/tags/" + fixture["tag"]["sha"]
+                with self.assertRaises(ValueError):
+                    self.check_fixture(fixture)
+
+
+class ProducerIdentityControls(unittest.TestCase):
+    """Only new synthetic metadata, receipts and tiny source bodies are used."""
+
+    setUp = Controls.setUp
+    publication_fixture = Controls.publication_fixture
+    check_fixture = Controls.check_fixture
+
+    def rebound_producers(self, fixture, producers):
+        additional = copy.deepcopy(fixture["additional"])
+        for role, producer in producers.items():
+            path = Path(additional["packages"][role]["path"])
+            receipt = public.source_pin(additional["packages"][role])
+            receipt["packager_sha256"] = producer
+            additional["packages"][role] = pin(path, public.encoded(receipt))
+        source = pin(fixture["directory"] / "producer-rebound-additional.json",
+                     public.encoded(additional))
+        fixture["plan"].update(additional_source_pin=source,
+                               additional_input_sha256=source["sha256"],
+                               package_source_pins=additional["packages"])
+        return additional
+
+    def test_distinct_exact_decoder_and_current_producer_are_accepted(self):
+        self.assertNotEqual(public.PRODUCER_SHA, public.HELPER_SHA)
+        self.assertEqual(public.PRODUCER_SHA,
+                         "116c5861b4a43d869e2dcad1559577d8c1e648168da991bb28475456e1cde43f")
+        producer = public.ROOT / "docs/assets/entry-filters/release-evidence.py.txt"
+        self.assertEqual(public.fingerprint(producer)["sha256"], public.PRODUCER_SHA)
+        public.qualified_tools()  # Plain frozen decoder source only, no archive opened.
+        fixture = self.publication_fixture()
+        self.assertEqual(fixture["plan"]["schema"], "neistra-public-download-plan-v3")
+        self.assertEqual(fixture["plan"]["producer_sha256"], public.PRODUCER_SHA)
+        self.assertEqual(fixture["plan"]["helper_sha256"], public.HELPER_SHA)
+        for role in ("main", "candidate", "merged"):
+            self.assertEqual(public.source_pin(fixture["additional"]["packages"][role])[
+                "packager_sha256"], public.PRODUCER_SHA)
+        self.assertEqual(self.check_fixture(fixture)[1], 7)
+
+    def test_each_role_refuses_old_mixed_and_arbitrary_producer_after_full_rebinding(self):
+        # Every case has two valid current receipts, so a main-only pin check
+        # cannot accidentally pass the candidate or merged controls.
+        rejected = {"old": public.HELPER_SHA, "arbitrary": "f" * 64,
+                    "mixed-bytes": public.HELPER_SHA[:32] + public.PRODUCER_SHA[32:]}
+        for role in ("main", "candidate", "merged"):
+            for label, producer in rejected.items():
+                with self.subTest(role=role, producer=label):
+                    fixture = self.publication_fixture()
+                    self.rebound_producers(fixture, {role: producer})
+                    with self.assertRaisesRegex(ValueError, "Unqualified package receipt"):
+                        self.check_fixture(fixture)
+
+    def test_all_old_or_mixed_receipt_sets_remain_unqualified(self):
+        for current in (None, "main", "candidate", "merged"):
+            with self.subTest(current_role=current):
+                fixture = self.publication_fixture()
+                producers = {role: public.PRODUCER_SHA if role == current else public.HELPER_SHA
+                             for role in ("main", "candidate", "merged")}
+                self.rebound_producers(fixture, producers)
+                with self.assertRaisesRegex(ValueError, "Unqualified package receipt"):
+                    self.check_fixture(fixture)
+
+    def test_plan_requires_exact_producer_pin_and_current_closed_schema(self):
+        for fault in ("missing", "old", "arbitrary", "old-schema"):
+            with self.subTest(fault=fault):
+                fixture = self.publication_fixture()
+                if fault == "missing":
+                    fixture["plan"].pop("producer_sha256")
+                elif fault == "old-schema":
+                    fixture["plan"]["schema"] = "neistra-public-download-plan-v2"
+                else:
+                    fixture["plan"]["producer_sha256"] = (
+                        public.HELPER_SHA if fault == "old" else "f" * 64)
+                with self.assertRaises(ValueError):
+                    self.check_fixture(fixture)
+
+    def test_receipt_or_manifest_declared_allowlist_cannot_override_producer_constant(self):
+        fixture = self.publication_fixture()
+        additional = self.rebound_producers(fixture, {"merged": "f" * 64})
+        additional["producer_sha256"] = "f" * 64
+        source = pin(fixture["directory"] / "allowlist-additional.json", public.encoded(additional))
+        fixture["plan"].update(additional_source_pin=source,
+                               additional_input_sha256=source["sha256"])
+        with self.assertRaisesRegex(ValueError, "Closed future source manifest"):
+            self.check_fixture(fixture)
+
+    def test_wrong_decoder_plan_pin_is_refused_with_current_producer_receipts(self):
+        for decoder in (public.PRODUCER_SHA, "f" * 64):
+            with self.subTest(decoder=decoder):
+                fixture = self.publication_fixture()
+                fixture["plan"]["helper_sha256"] = decoder
+                with self.assertRaisesRegex(ValueError, "Unqualified expected plan"):
+                    self.check_fixture(fixture)
+
+    def test_wrong_decoder_source_is_refused_before_download_or_output_creation(self):
+        fixture = self.publication_fixture()
+        wrong = fixture["directory"] / "new-wrong-decoder.py"
+        wrong.write_bytes(b"raise AssertionError('unqualified source must never execute')\n")
+        destination = self.directory / "not-created-wrong-decoder"
+        with mock.patch.object(public, "HELPER", wrong), mock.patch.object(public, "download") as read:
+            with self.assertRaisesRegex(ValueError, "Unqualified generic verifier"):
+                public.verify(*(fixture[key] for key in
+                    ("plan", "release", "tag", "tag_ref", "uploads", "snapshot")), destination)
+            read.assert_not_called()
+        self.assertFalse(destination.exists())
+
+    def test_verify_entry_refuses_bad_role_producer_before_download_or_output(self):
+        for role in ("main", "candidate", "merged"):
+            with self.subTest(role=role):
+                fixture = self.publication_fixture()
+                self.rebound_producers(fixture, {role: public.HELPER_SHA})
+                destination = self.directory / ("not-created-" + role)
+                with mock.patch.object(public, "download") as read:
+                    with self.assertRaisesRegex(ValueError, "Unqualified package receipt"):
+                        public.verify(*(fixture[key] for key in
+                            ("plan", "release", "tag", "tag_ref", "uploads", "snapshot")),
+                            destination)
+                    read.assert_not_called()
+                self.assertFalse(destination.exists())
+
+
+
+class CanonicalPaginationControls(unittest.TestCase):
+    def exercise(self, link):
+        issued = [{"id": i + 1, "name": "asset-" + str(i)} for i in range(138)]
+        expected = {r["name"]: {} for r in issued}
+        with tempfile.TemporaryDirectory(prefix="canonical-page-controls-", dir=Path(__file__).parent) as directory:
+            requests = []
+            def transport(request):
+                requests.append(request.full_url)
+                page = 1 if len(requests) == 1 else 2
+                return Response(public.encoded(issued[:100] if page == 1 else issued[100:]), request.full_url,
+                                link=link if page == 1 else "")
+            actual = public.asset_pages(470641882, expected, Path(directory), transport)
+            self.assertEqual(actual, issued)
+            self.assertEqual(requests, [f"{public.API}/releases/470641882/assets?per_page=100&page={n}" for n in (1, 2)])
+    def test_exact_observed_numeric_alias_is_accepted_without_following_it(self):
+        self.exercise('<https://api.github.com/repositories/1319936299/releases/470641882/assets?per_page=100&page=2>; rel="next"')
+    def test_original_named_repository_link_remains_accepted(self):
+        self.exercise(f'<{public.API}/releases/470641882/assets?per_page=100&page=2>; rel="next"')
+    def test_foreign_repository_release_host_page_query_and_ambiguous_links_refuse(self):
+        good = 'https://api.github.com/repositories/1319936299/releases/470641882/assets?per_page=100&page=2'
+        cases = [good.replace('1319936299','1319936300'), good.replace('470641882','470641883'),
+                 good.replace('api.github.com','unapproved.example'), good.replace('page=2','page=3'),
+                 good + '&other=1']
+        for url in cases:
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                self.exercise('<' + url + '>; rel="next"')
+        with self.assertRaises(ValueError):
+            self.exercise('<' + good + '>; rel="next", <' + good + '>; rel="next"')
+    def test_repository_source_identity_is_required_before_transport(self):
+        with tempfile.TemporaryDirectory(prefix="canonical-repo-refusal-", dir=Path(__file__).parent) as directory:
+            with mock.patch.object(public, 'source_pin', return_value={'id': 1319936300, 'full_name': 'ManuelSe/Neistra', 'url': public.API}):
+                with self.assertRaises(ValueError):
+                    public.asset_pages(470641882, {}, Path(directory), lambda request: self.fail('network called'))
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
