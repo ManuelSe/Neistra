@@ -274,3 +274,19 @@ pass. The original four-pin proof and all production/scientific bodies remain
 unchanged. The [child checkpoint](../assets/entry-filters/c4-candidate13-clock-identity-checkpoint.json)
 retains failed-run custody and actual evidence. Complete candidate13/master3 gates
 and final all-seven readiness remain pending; #163 still waits for actual #162 release.
+
+### #162 predecessor-catalogue checkpoint — 2026-12-05
+
+Candidate13 passes40 commands and all four browser windows, then fails the strict
+predecessor catalogue comparison before editing-reader actors start. Full failure
+custody and recursive formats pass before D226 corrects the inherited catalogue
+authority while preserving all1222 source entries and original reader acceptance.
+The [child checkpoint](../assets/entry-filters/c4-candidate14-predecessor-catalogue-checkpoint.json)
+records515 passing controls, real catalogue acceptance, both fresh three-phase
+reader-family passes, unchanged739 production bodies and three scoped specialist
+assessments. This is focused correction evidence, not complete43 or final readiness.
+Fresh C14 and exact merged M3 gates and final same-R all-seven review remain pending.
+#156–#161 remain delivered; #163 retains full3990752d C0 and waits for verified162.
+Its later qualification must bind the actual released0.40 catalogue before broad
+execution; no future tag or source inventory is guessed. Parent exclusions and
+external dependencies remain unchanged; parent closeout follows all eight children.

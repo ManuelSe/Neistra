@@ -4050,3 +4050,44 @@ same-candidate readiness remain required.
 
 See the [checkpoint](../assets/entry-filters/c4-candidate13-clock-identity-checkpoint.json)
 for actual failed-run custody, unchanged proof, source identities and scoped assessments.
+
+### Candidate13 catalogue refusal and D226 correction — 2026-12-05
+
+Candidate13 remains failed after40 passing commands and the command41 predecessor
+catalogue refusal. Its four browser windows pass: desktop377/9 exclusions,
+mobile318/66 exclusions, zero failures/flakes/retries, and both genuine isolated
+five-cold/twenty-warm campaigns. All1338 selected sources,1222 predecessor sources
+and nine qualification-DATA bodies remain unchanged. All four positive closures
+and both actual ordinary worker waits pass without termination actions.
+
+The [checkpoint](../assets/entry-filters/c4-candidate14-predecessor-catalogue-checkpoint.json)
+retains complete294,196,675-byte/7891-payload failed-run custody, all14 actual
+companions,41 lossless logs and strict304-ZIP/five-manifest/681-project verification
+before correction. Editing actors never start; private readers and final diff are
+unrun. None of these prefixes completes43 commands.
+
+D226 keeps the full1222-entry receipt and corrects only the common v2 catalogue
+binding. Explicit0.39.0 uses the same pinned-publication/literal-tagged-helper
+catalogue authority as recipe generation and final summary; other supported
+versions keep their original profile branch. All exact tag/runtime/ancestry,
+receipt/extraction, actor/worker, scientific/history/original/archive and deadline
+checks remain. No fallback, reduced receipt, v1 change or new scientific method is
+introduced. The nine previously excluded information-family entries remain required.
+
+Meaningful real old-body failure and nine-fail/49-pass controls are retained.
+Corrected58 new/515 combined controls, Ruff/mypy and real full-catalogue verification
+pass. Fresh actual editing/private reader suites complete three phases each; both
+private origins and all nine states retain their original ten-descriptor scientific
+oracles. Aggregate85.573/107.938s suite times do not measure worker startup or READY
+latency. The existing30-second observation remains intact. All1339 source bodies
+stay equal throughout; only the reader helper changes and one unit module is added,
+with1337 earlier bodies and all739 production bodies unchanged. The executed
+identity is H13 plus those working bodies, not a later committed candidate.
+
+Scoped architecture/scientific-implementation/performance assessments pass D226.
+Guard10 is the exact label-only C14/master3 successor, with all older refusals and
+one added C13 refusal;54 synthetic controls, Ruff/mypy and architecture review pass.
+Fresh complete C14 and actual exact-merged M3 gates and final same-R all-seven review
+remain required before normal0.40.0 release/full anonymous verification/child
+closeout. All retained portable misses and scientific limits remain explicit.
+#163 still waits for actual verified #162 delivery and retains its full C0 scope.

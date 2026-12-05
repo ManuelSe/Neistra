@@ -477,10 +477,16 @@ def verify_predecessor(
     )
     record = load(receipt)
     assert record["commit"] == commit and record["tag"] == tag and record["files"]
-    runner = runpy.run_path(str(current / "docs/assets/ligand-profiles/qualification.py.txt"))
-    # tagged_identities uses Git in its caller's cwd, never in the extracted tree.
+    # Catalogue helpers use Git in the coordinator root, never in the extracted tree.
     assert Path.cwd().resolve() == current
-    expected = runner["tagged_identities"](tag)
+    if version == "0.39.0":
+        runner = runpy.run_path(str(current / "docs/assets/entry-filters/qualification.py.txt"))
+        preceding = {"root": str(previous), "version": version, "tag": tag, "commit": commit}
+        baseline = runner["preceding_browser_baseline"](current, preceding)
+        expected = runner["verify_predecessor_catalogue"](current, preceding, receipt, baseline)
+    else:
+        runner = runpy.run_path(str(current / "docs/assets/ligand-profiles/qualification.py.txt"))
+        expected = runner["tagged_identities"](tag)
     assert record["files"] == expected
     assert runner["extracted_identities"](previous, expected) == expected
     return {

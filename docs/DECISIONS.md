@@ -11950,3 +11950,50 @@ adds its clock controls; 1,336 prior selected bodies and all 739 production bodi
 remain exact. Preserve the failed C12 outcome and its actual exit1. Candidate13
 and exact-merged master3 still require fresh complete gates and final all-seven
 readiness before normal publication. No frozen/private scientific renewal is inferred.
+
+D-226 bind v2 readers to the actual released predecessor catalogue, 2026-12-05:
+candidate13 at `a8e8710d` passes40 commands, including both isolated five-cold/
+twenty-warm phases and all ordinary desktop377/mobile318 applicable cases. Its75
+ordinary exclusions remain explicit. Editing readers stop at command41 before
+workspace creation: the actual0.39.0 receipt and gate source maps agree on1222
+hashes, while the inherited profile selector projects1213 receipt paths. It omits
+six information-family tools and three preceding-release baseline records.
+No producer/source corruption or editing/private numerical failure is established.
+Property readers and final diff remain unrun; candidate13 stays failed.
+
+Complete294,196,675-byte failed-run custody retains7891 payloads, all1338 sources,
+14 actual performance companions,41 lossless logs and the full fresh store before
+correction. CRC/hash/original-identity and strict304-ZIP/five-manifest/681-project
+format checks pass. All four browser ownership closures and both ordinary worker
+waits are positive without termination actions. Original/audited stores and closed
+analyses are never SQL inputs or replay sources.
+
+Architecture and scientific implementation support reusing the existing canonical
+entry-filter predecessor verifier only for explicitly requested0.39.0. Preserve
+its pinned published baseline, annotated-tag object/runtime/ancestry, literal
+tagged information-helper identity, complete receipt/catalogue and extracted-source
+equalities. Keep common preliminary/final checks and returned binding shape.
+Other supported predecessor versions retain their original profile branch; no
+failure fallback, receipt trimming, subset acceptance or historical v1 change is
+allowed. Coordinator, actor and worker verification remain before application work.
+
+The real old-body control reproduces the manifest assertion; focused controls
+record nine failures/49 passes, representing the same binding defect rather than
+nine independent production defects. Corrected58 new controls and515 combined
+controls pass, with Ruff/mypy and actual full1222-source verification. Fresh actual
+editing and private-derived-state suites pass their original three phases, both
+private producer origins and all nine states with unchanged scientific, method,
+library, worker, history, original, allocation and archive oracles. All1339 source
+identities remain equal before/after; all739 production bodies remain unchanged.
+Actual execution is H13 plus the recorded working bodies. Aggregate85.573/107.938s
+suite times are not individual worker-start or READY measurements. The original
+30-second started-worker observation stays unchanged. Scoped architecture,
+scientific implementation and performance assessments pass the correction.
+
+Guard10 changes only candidate13 to candidate14 and retains master3, all original
+predicates and older refusals, adding one candidate13 refusal. Its54 synthetic
+controls, Ruff/mypy and scoped architecture assessment pass. This establishes no
+complete application gate. Fresh candidate14 and exact merged master3 full43 gates,
+final same-R all-seven assessment and normal verified publication remain mandatory.
+No method, workload, deadline, cap, retry, exclusion, schema or dependency changes
+or new frozen/private scientific qualification follow from this correction.
