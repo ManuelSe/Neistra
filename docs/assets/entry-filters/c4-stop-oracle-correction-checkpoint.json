@@ -1,0 +1,99 @@
+{
+  "schema": "issue162-strict-stop-oracle-correction-checkpoint-v1",
+  "recorded_utc": "2026-11-28T20:43:52.891688+00:00",
+  "comparison_base": "f3deefa6dd8faeead04e16b987f4fbf075bfc7f1",
+  "prior_candidate": "d58c542897e8ab3439392404c26792aa4d6c77df",
+  "status": "PASSING_LOCAL_QUALIFICATION_CORRECTION_NOT_FULL_FEATURE_READINESS",
+  "source_change": {
+    "file": "tests/e2e/entry-filter-acquisition.spec.ts",
+    "sha256": "f0222eca74bbe8334551225690a8b3931d5be2a9d7cb17ade73068c48dc25002",
+    "scope": "ExistingD200strictfullrowStoporacle; completeUndo/Retrycomparisons andactualreadbacks; no runtime/harness/oracleimplementation/method/limit change."
+  },
+  "actual_focused": {
+    "unit_controls_passed": 178,
+    "native_cases_passed": 6,
+    "native_projects": [
+      "chromium",
+      "mobile-chromium"
+    ],
+    "skips": 0,
+    "flakes": 0,
+    "retries": 0,
+    "summary": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-candidate2-stop-oracle-correction1/focused-summary.json",
+      "bytes": 2456,
+      "sha256": "8561747478001432f7128d507464c4c9d92b0227c641ab139b4dc9e8b4aaa3b0"
+    },
+    "primary_readback": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-candidate2-stop-oracle-correction1/primary-focused-readback.json",
+      "bytes": 1908,
+      "sha256": "6b1bc41ef806de50b42c5cce984a4819d34aa7c9c4afb27488715a009130e43b"
+    }
+  },
+  "affected_specialist_agent_assessments": {
+    "software_architecture": {
+      "verdict": "PASS",
+      "report": {
+        "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-candidate2-stop-oracle-correction1/software_architecture-assessment.json",
+        "bytes": 6363,
+        "sha256": "000913709a9c8ea871eebf1ef209876d060316d339a532943479f0f04e26f546"
+      }
+    },
+    "ux_design": {
+      "verdict": "PASS",
+      "report": {
+        "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-candidate2-stop-oracle-correction1/ux_design-assessment.json",
+        "bytes": 4293,
+        "sha256": "417f64ab48a3b99bd8173e156b4bbae12c4f619f0706115e176d174890252461"
+      }
+    }
+  },
+  "remaining_analogous_oracles_scan": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-candidate2-stop-oracle-correction1/explorer-remaining-oracles-scan.json",
+    "bytes": 3926,
+    "sha256": "2c5dbb4b73da1fa4cfc65b1562f315526c2be4069de23a9743cb4c52d4e72433"
+  },
+  "focused_evidence": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c4-stop-oracle-correction-evidence.zip",
+    "bytes": 613536,
+    "sha256": "5d0dc08af3c052b19133f5dac10fe842be6a1e7716c76ec1cf14ca83c9fbeafb"
+  },
+  "failed_candidate2": {
+    "state": "FAILED_FIRST15PASS_NATIVE38PASS1SKIP1FAIL720UNRUN_LATER27UNRUN",
+    "receipt": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-candidate2-failure-retention1/receipt.json",
+      "bytes": 1569,
+      "sha256": "9893cadd7d632354f7a9f21e5ade03ccf503345c1ae2aa6d7e3bd972758faa0c"
+    },
+    "archive_bytes": 108664084,
+    "archive_sha256": "edbbc60ba17f7e0f3fedd95338f910c6ae2ff0ade9335831b201e0fa5b96df67",
+    "required_separate_release_evidence": true
+  },
+  "diagnostic_publication_proof": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c4-diagnostic-publication-evidence.zip",
+    "bytes": 29506,
+    "sha256": "0b50e3d7b73d8bd1b9d1319ef0096e42c04e8e2f714ddf91bdec192a4ff4217b",
+    "strict_verification_counts": {
+      "zip_archives": 1,
+      "evidence_manifest_entries": 31,
+      "project_archive_files": 0
+    },
+    "scope": "Full4038member234946301BdiagnosticarchivepublishesSEPARATELY withoneexactintentionalmalformednegativeinput; localbyteCRCmanifestvalidation andsixrefusalsPASS/actualARCcodeevidencePASS. Generichelperunchanged; publicEOF/SHA+scopedrevalidationrequired."
+  },
+  "fresh_candidate3_recipe": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c4-candidate3-recipe.json",
+    "bytes": 49539,
+    "sha256": "cf40f767936dde88216a0327b168d5dd229e3b5d53c00e64b2904b02b9a000df"
+  },
+  "evidence_reuse_boundary": "Source/guidance snapshots cover their actual focusedchecks before subsequent factual progress updates. Runtime/science/sharedoracle bodies unchanged. All-seven finalsamecandidate and fullgatesremain.",
+  "remaining": [
+    "Freshcomplete43candidate3",
+    "Finalresultdocsandall7samecandidate",
+    "NormalPR/review/merge",
+    "Exactmerged43",
+    "Annotatedimmutabletag/publishedrelease",
+    "AllrequiredassetsanonymousEOF/SHA/CRCandscopeddiagnosticvalidation",
+    "162closeout/ownedcleanup",
+    "163fullintegration/release/parentcloseout"
+  ]
+}

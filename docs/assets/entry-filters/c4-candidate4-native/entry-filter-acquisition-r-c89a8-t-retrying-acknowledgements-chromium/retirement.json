@@ -1,0 +1,9 @@
+{
+  "status": "confirmed",
+  "state": "idle",
+  "mutation": null,
+  "consumerId": null,
+  "sequence": null,
+  "retained": false,
+  "reason": null
+}

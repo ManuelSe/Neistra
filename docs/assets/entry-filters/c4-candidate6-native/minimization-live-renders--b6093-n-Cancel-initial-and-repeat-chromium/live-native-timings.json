@@ -1,0 +1,20 @@
+[
+  {
+    "cache": "initial",
+    "atoms": 2272,
+    "movable": 30,
+    "firstVisibleMs": 3435,
+    "deliveryMs": 244.39453125,
+    "restoreMs": 104.60000014305115,
+    "frames": 6
+  },
+  {
+    "cache": "repeat",
+    "atoms": 2272,
+    "movable": 30,
+    "firstVisibleMs": 2206,
+    "deliveryMs": 263.20166015625,
+    "restoreMs": 105.69999980926514,
+    "frames": 3
+  }
+]

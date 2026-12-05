@@ -3,14 +3,12 @@ import type { Entry } from "../api/types";
 import { sameVerifiedArtifactSource, type InventoryVerificationFailure, type VerifiedArtifactSource, type VerifiedSourceFailure } from "../ligands/inventoryQualification";
 import { ligandPropertyApi } from "./api";
 import type { DescriptorRegistry, LigandPropertyApi, PropertyAggregate, PropertyCurrent, PropertySource } from "./types";
+import { capturePropertyBasis, mergeDescriptorReports, propertySourceIdentity, qualifyPropertyAggregate, type PropertyRowQualification, type PropertyQualificationBasis } from "./qualification";
+export { propertySourceIdentity, samePropertySource } from "./qualification";
 
 export interface PropertyTarget {
   projectId: string; source: PropertySource; originalArtifactId: string | null;
   descriptorIds: string[]; registry: DescriptorRegistry;
-}
-export function propertySourceIdentity(target: PropertyTarget): VerifiedArtifactSource {
-  return { projectId: target.projectId, entryId: target.source.entry_id,
-    currentArtifactId: target.source.source_artifact_id, originalArtifactId: target.originalArtifactId };
 }
 export interface PropertyView { status: PropertyCurrent["status"]; current?: PropertyCurrent; reason?: string; retryable?: boolean }
 export function propertySource(entry: Entry | undefined): PropertySource | null {
@@ -18,11 +16,6 @@ export function propertySource(entry: Entry | undefined): PropertySource | null 
   return entry?.current_artifact_id && designation?.status === "resolved" && designation.instance_id && designation.atom_ids.length
     ? { entry_id: entry.id, source_artifact_id: entry.current_artifact_id,
       instance_id: designation.instance_id, atom_ids: [...designation.atom_ids] } : null;
-}
-export function samePropertySource(left: PropertySource | null, right: PropertySource | null): boolean {
-  return !!left && !!right && left.entry_id === right.entry_id && left.source_artifact_id === right.source_artifact_id
-    && left.instance_id === right.instance_id && left.atom_ids.length === right.atom_ids.length
-    && left.atom_ids.every((id, index) => id === right.atom_ids[index]);
 }
 export function propertyTargetKey(target: PropertyTarget): string {
   return JSON.stringify([target.projectId, target.source, target.originalArtifactId, target.descriptorIds,
@@ -197,7 +190,7 @@ export class LigandPropertySession {
     }).catch(error => { pool.allocation = undefined; throw error; }).finally(() => { this.allocations--; });
     return pool.allocation;
   }
-  private async demand(active: ActiveTarget): Promise<PropertyAggregate> {
+  private async demand(active: ActiveTarget, basis: PropertyQualificationBasis): Promise<PropertyAggregate> {
     active.waitingForLease = true;
     const lease = await this.ensureLease(active.target.projectId);
     active.waitingForLease = false;
@@ -206,7 +199,7 @@ export class LigandPropertySession {
     active.lease = lease; active.demandSequence = sequence; active.demanded = true; active.renewed = Date.now();
     try {
       const response = await this.api.demand(active.target.projectId, lease.id,
-        { entries: [active.target.source], descriptor_ids: active.target.descriptorIds,
+        { entries: [basis.source], descriptor_ids: [...basis.descriptorIds],
           sequence, active_entry_id: active.target.source.entry_id }, active.abort.signal);
       if (response.expires_at && Number.isFinite(Date.parse(response.expires_at))) lease.expiresAt = Date.parse(response.expires_at);
       return response;
@@ -215,7 +208,7 @@ export class LigandPropertySession {
         active.recovered = true;
         const pool = this.pool(active.target.projectId);
         if (pool.lease === lease) pool.lease = undefined;
-        return this.demand(active);
+        return this.demand(active, basis);
       }
       throw error;
     }
@@ -233,73 +226,19 @@ export class LigandPropertySession {
     this.cancelledKey = null;
     this.begin(target); this.notify();
   }
-  private physicalFailure(result: PropertyCurrent, target: PropertyTarget): VerifiedSourceFailure | null {
-    const fact = result.source_failure;
-    if (fact === undefined || fact === null) return null;
-    const identity = fact.source_identity;
-    // Supplied but malformed or contradictory provenance must never become authority.
-    if (typeof fact !== "object" || Array.isArray(fact) || !identity || typeof identity !== "object" || Array.isArray(identity)
-      || result.status !== "failed" || result.report !== null || fact.reason !== "artifact_unavailable"
-      || (fact.source_verification !== "current" && fact.source_verification !== "original")
-      || typeof identity.project_id !== "string" || !identity.project_id
-      || typeof identity.entry_id !== "string" || !identity.entry_id
-      || typeof identity.current_artifact_id !== "string" || !identity.current_artifact_id
-      || (identity.original_artifact_id !== null && (typeof identity.original_artifact_id !== "string" || !identity.original_artifact_id))
-      || (fact.source_verification === "original" && identity.original_artifact_id === null)) {
-      throw new Error("Property physical-source provenance could not be qualified.");
-    }
-    const source = { projectId: identity.project_id, entryId: identity.entry_id,
-      currentArtifactId: identity.current_artifact_id, originalArtifactId: identity.original_artifact_id };
-    if (!sameVerifiedArtifactSource(source, propertySourceIdentity(target))) throw new Error("Property physical-source identity does not match this request.");
-    return { source, reason: fact.reason };
-  }
-  private emitPhysicalFailure(result: PropertyCurrent, active: ActiveTarget): boolean {
-    const proof = this.physicalFailure(result, active.target);
+  private emitPhysicalFailure(proof: VerifiedSourceFailure | null): boolean {
     if (!proof) return false;
     if (!this.sourceFailurePublisher) throw new Error("Property source verification publication is unavailable.");
-    // The canonical event synchronously retires this request and all matching aliases.
-    // Its response has no remaining authority to publish, poll, or create demand.
+    // Publication synchronously retires this request and all matching aliases.
     this.sourceFailurePublisher(proof);
     return true;
   }
-  private accept(response: PropertyAggregate, active: NonNullable<LigandPropertySession["active"]>): PropertyCurrent {
-    const { target } = active;
-    const result = response.entries.find(item => samePropertySource(item.source, target.source));
-    if (response.project_id !== target.projectId || !result || !result.binding_key) throw new Error("Property source qualification failed.");
-    const report = result.report;
-    if (result.status === "ready" && !report) throw new Error("A complete property report is missing.");
-    if (report) {
-      const registry = target.registry;
-      if (report.schema_version !== 1 || typeof report.input_hash !== "string" || !/^[0-9a-f]{64}$/.test(report.input_hash)
-        || !Array.isArray(report.coverage) || !Array.isArray(report.values) || !Array.isArray(report.provenance)
-        || !report.provenance.every(item => typeof item === "string")
-        || !["qualified", "unavailable"].includes(report.model_status) || !Number.isFinite(Date.parse(report.created_at))
-        || (report.model_status === "qualified" ? report.model_reason !== null : typeof report.model_reason !== "string" || !report.model_reason.trim())
-        || (report.contains_formally_charged_atoms !== null && typeof report.contains_formally_charged_atoms !== "boolean")
-        || report.implementation_version !== registry.implementation_version || report.policy_version !== registry.policy_version
-        || report.library_version !== registry.library_version
-        || report.coverage.length > registry.definitions.length || report.coverage.length !== report.values.length
-        || new Set(report.coverage).size !== report.coverage.length
-        || (result.status === "ready" && target.descriptorIds.some(id => !report.coverage.includes(id)))) {
-        throw new Error("Property method qualification failed.");
-      }
-      let previousOrder = -1;
-      for (const [index, value] of report.values.entries()) {
-        const definition = registry.definitions.find(item => item.id === value.descriptor_id);
-        if (!definition || value.descriptor_id !== report.coverage[index] || definition.order <= previousOrder
-          || !["ready", "unavailable", "error"].includes(value.status)
-          || (value.status === "ready" ? value.reason !== null
-            : value.value !== null || typeof value.reason !== "string" || !value.reason.trim())) {
-          throw new Error("A property outcome could not be qualified.");
-        }
-        previousOrder = definition.order;
-        if (value.status === "ready" && (typeof value.value !== "number" || !Number.isFinite(value.value)
-          || (definition.value_type === "integer" && !Number.isSafeInteger(value.value)))) {
-          throw new Error("A property result is not finite.");
-        }
-      }
-    }
-    return result;
+  private accept(response: unknown, basis: PropertyQualificationBasis): Extract<PropertyRowQualification, { ok: true }> {
+    const aggregate = qualifyPropertyAggregate(response, [basis]);
+    if (!aggregate.ok) throw new Error("Property source qualification failed.");
+    const row = aggregate.rows[0];
+    if (!row.ok) throw new Error(`Property qualification failed: ${row.reason}`);
+    return row;
   }
   private forgetRequests(inputKey: string) {
     for (const [key, request] of this.requests) if (request.inputKey === inputKey) this.requests.delete(key);
@@ -326,34 +265,34 @@ export class LigandPropertySession {
       this.fence(active.target, { status: result.status, reason: result.reason ?? undefined, retryable: result.status === "failed" });
     } else if (result.report && (result.status === "ready" || result.status === "pending")) {
       const previous = this.values.get(inputKey)?.current.report;
-      const matching = previous?.input_hash === result.report.input_hash ? previous : undefined;
-      const latest = new Map(matching?.values.map(value => [value.descriptor_id, value]));
-      for (const value of result.report.values) latest.set(value.descriptor_id, value);
-      const values = [...active.target.registry.definitions].sort((left, right) => left.order - right.order)
-        .flatMap(definition => { const value = latest.get(definition.id); return value ? [value] : []; });
+      const merged = mergeDescriptorReports(previous, result.report, active.target.registry);
+      if (!merged.ok) throw new Error(`Property coverage qualification failed: ${merged.reason}`);
       this.forgetRequests(inputKey);
       this.sourceFailures.delete(inputKey);
-      this.remember(this.values, inputKey, { identity, current: { ...result, report: { ...result.report,
-        coverage: values.map(value => value.descriptor_id), values } } });
+      this.remember(this.values, inputKey, { identity, current: { ...result, report: merged.report } });
     }
     this.remember(this.requests, active.key, { identity, inputKey, status: result.status, reason: result.reason });
     this.notify();
   }
   private async read(active: NonNullable<LigandPropertySession["active"]>): Promise<void> {
     if (!this.current(active)) return;
-    const body = { entries: [active.target.source], descriptor_ids: active.target.descriptorIds };
     try {
+      const { target } = active;
+      const basis = capturePropertyBasis(target.projectId, target.source, target.originalArtifactId, target.descriptorIds, target.registry);
+      const body = { entries: [basis.source], descriptor_ids: [...basis.descriptorIds] };
       let response = await this.api.read(active.target.projectId, body, active.abort.signal);
       if (!this.current(active)) return;
-      let result = this.accept(response, active);
-      if (this.emitPhysicalFailure(result, active)) return;
+      let accepted = this.accept(response, basis);
+      if (this.emitPhysicalFailure(accepted.physicalFailure)) return;
+      let result = accepted.current;
       let propertyRead = true;
       if (result.status === "pending" && (!active.demanded || Date.now() - active.renewed >= RENEW_MS)) {
         this.publish(result, active, true);
-        response = await this.demand(active);
+        response = await this.demand(active, basis);
         if (!this.current(active)) return;
-        result = this.accept(response, active);
-        if (this.emitPhysicalFailure(result, active)) return;
+        accepted = this.accept(response, basis);
+        if (this.emitPhysicalFailure(accepted.physicalFailure)) return;
+        result = accepted.current;
         propertyRead = false;
       }
       if (active.requiresVerifiedRead && !propertyRead && result.status === "ready") result = { ...result, status: "pending" };

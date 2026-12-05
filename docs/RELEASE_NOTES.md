@@ -1,5 +1,68 @@
 # Neistra Release Notes
 
+## 0.40.0 — Entry filters (unreleased)
+
+Adds one synchronized comma-OR name search and reversible current-property AND
+filters beside the entry list. Independent ranges, explicit preset Apply/Reset,
+current-input counts, committed-preview basis and Stop/Retry preserve canonical
+selection, groups, inspection and original molecular files. See the
+[filter guide](LIGAND_PROPERTIES.md#entry-filters).
+
+The release candidate uses32 entries/16384 atoms/250ms polling. Current evidence
+composes40 historical nonfairness identities with four fresh current-worker
+fairness cases, matched by exact file/title/runner. Seven selected passing prefixes
+retain their failed whole-attempt history. This is not a new combined44-case run.
+Historical24 workflow/theme/runner/boundary/zoom cases and current20 shared-backend
+workflow passes remain separate. All seven specialist domain assessments pass on
+the earlier application checkpoint. The qualification lifecycle corrections,
+completed gates and final same-candidate reconfirmation remain required before
+push readiness.
+
+All five version sources are prepared as0.40.0. Dependencies, descriptor methods,
+database head0017, project/archive schema3 and viewer schema2 are unchanged.
+The actual v0.39.0 producer/reader compatibility gate remains required. Criteria
+are transient view state. No publication, merged runtime or release asset is
+claimed by this preparation.
+
+The scheduler correction preserves source verification while allowing another
+project's pending work after bounded covered-active verification opportunities.
+It passes210 backend controls and20 shared-backend browser cases. Fresh native10
+and private4 each pass all four current-worker cases. Independent semantic review
+covers4004 current source reports and56056 finite values. Original/audited inputs
+remain unchanged and were never SQL inputs; only authorized additional copies
+were connected, then permanently closed. Historical worker-bound ordering and
+timing retain their original identities; complete release gates remain required.
+
+Portable timing misses remain explicit. Current ungated feedback107.9/74.7ms on
+desktop/emulated mobile includes a desktop miss of the100ms target. Automatic
+network READY3034.1/2855.0ms meets5000ms. Earlier98.4/71.4ms feedback and
+3891.9/2960.9ms READY remain historical; no strict-host or universal latency follows.
+The full1000-row DOM
+remains mounted, with several slower operations. Resource evidence qualifies its
+actual final/retained states, not peak or simultaneous totals. See the
+[limits](SCIENTIFIC_LIMITATIONS.md#entry-filter-qualification).
+
+Final general Inspector retirement/integrated parent acceptance remains #163.
+Interaction diagram #153, relocation #164/#165 and the other parent exclusions
+remain outside this delivery. Parent #11 stays open.
+
+Native group feedback stays outside layout measurements, with a stable Ungrouped
+destination and real scrolling/hit-tested native drops. Its45 passes with three
+original exclusions and two actual theme/zoom samples remain separate from
+the later menu/dialog recovery correction's27 passes and one original mobile
+drag exclusion. All original batch, molecular, history, cancellation and request
+assertions remain. The full release gate and final review are pending.
+
+Qualification uses two isolated genuine-cold campaigns and fixed desktop/mobile
+ordinary worker windows on one initially fresh store. The literal reports remain
+separate, with an ordered reconciliation index; no uninterrupted cross-runner
+worker claim follows. The per-trace caps and existing stop deadline stay unchanged.
+Focused productive-worker teardown passes the unchanged dark workflow on both
+runners, with normal housekeeping EOF/reaping and actual parent waits inside the
+existing deadline. Full qualification remains required under the
+[lifecycle contract](plans/issue-162-live-property-entry-filters.md#d-221--normal-housekeeping-shutdown-at-the-accepted-idle-boundary).
+All failed gates and lifecycle attempts retain their complete evidence.
+
 ## 0.39.0 — Ligand information sidebar
 
 Published as [v0.39.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.39.0)

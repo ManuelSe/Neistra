@@ -78,6 +78,24 @@ def publish_observation(path: Path, value: Any) -> None:
 
 
 def source_inventory() -> dict[str, str]:
+    optional_sources = (
+        ["tests/support/entry_filter_cache_observation.py"]
+        if os.environ.get("NEISTRA_ENTRY_FILTER_CACHE_TRACE") == "1"
+        else []
+    )
+    if os.environ.get("NEISTRA_ENTRY_FILTER_WORKER_STAGING") == "first-bulk-turn-v1":
+        optional_sources.append("tests/support/entry_filter_staging.py")
+    if os.environ.get("NEISTRA_ORDINARY_WINDOW") is not None:
+        from tests.support.qualification_worker_window import selector
+
+        selector()
+        optional_sources.extend(
+            [
+                "tests/support/qualification_worker_window.py",
+                "tests/support/entry_filter_campaign.py",
+                "tests/support/ordinary-window-teardown.ts",
+            ]
+        )
     paths = (
         subprocess.check_output(
             [
@@ -102,6 +120,7 @@ def source_inventory() -> dict[str, str]:
                 "playwright.config.ts",
                 "tests/support/ligand_property_performance_qualification.py",
                 "tests/e2e/ligand-properties-performance.spec.ts",
+                *optional_sources,
             ],
             cwd=ROOT,
         )
@@ -932,11 +951,37 @@ class WorkOrderTail:
     def __init__(
         self, trace: Path, output: Path, database: Path, inventory: dict[str, str]
     ) -> None:
-        trace = trace.resolve()
-        assert trace == database.resolve().parent / "qualification/worker-turns.jsonl"
+        window_owner = None
+        if os.environ.get("NEISTRA_ORDINARY_WINDOW") is not None:
+            from neistra_api.settings import Settings
+
+            from tests.support.qualification_worker_window import (
+                OWNER,
+                canonical,
+                digest,
+                environment,
+                load,
+                validate_owner,
+            )
+
+            canonical(trace)
+            expected = environment(Settings.from_env())
+            assert trace == Path(expected["trace"])
+            assert str(database) == expected["database"]
+            owner = load(trace.parent / OWNER)
+            window_owner = (
+                validate_owner(owner, expected, inventory),
+                digest(trace.parent / OWNER),
+            )
+        else:
+            trace = trace.resolve()
+            assert trace == database.resolve().parent / "qualification/worker-turns.jsonl"
         assert trace.is_file() and not trace.is_symlink()
         self.path = trace
+        self.window_owner = window_owner
         self.incomplete = trace.with_suffix(".jsonl.incomplete.json")
+        if window_owner is not None:
+            canonical(self.incomplete)
         assert not self.incomplete.exists()
         self.source = trace.open("rb")
         header_bytes = self.source.readline(QualificationWorkerTrace.MAX_RECORD_BYTES + 1)
@@ -945,6 +990,21 @@ class WorkOrderTail:
         assert header["event"] == "header" and header["format_version"] == 1
         assert header["database"] == str(database.resolve())
         assert header["source_digest"] == sha_json(inventory)
+        if window_owner is not None:
+            assert header["ordinary_window"] == window_owner[0]
+            assert header["owner_sha256"] == window_owner[1]
+            assert header["worker_pid"] == window_owner[0]["worker"]["pid"]
+            assert header["data_dir"] == window_owner[0]["data_dir"]
+            assert header["sources"] == trace.with_suffix(".sources.json").name
+            assert load(trace.with_suffix(".sources.json")) == inventory
+            assert header["record"] == 1 and header["turn"] is None
+            assert header["source_count"] == len(inventory)
+            assert header["caps"] == {
+                "bytes": QualificationWorkerTrace.MAX_BYTES,
+                "records": QualificationWorkerTrace.MAX_RECORDS,
+                "turns": QualificationWorkerTrace.MAX_TURNS,
+                "record_bytes": QualificationWorkerTrace.MAX_RECORD_BYTES,
+            }
         self.source.seek(0, 2)
         size = self.source.tell()
         start = max(0, size - 2 * QualificationWorkerTrace.MAX_RECORD_BYTES - 1)
@@ -973,6 +1033,10 @@ class WorkOrderTail:
         }
 
     def poll(self) -> None:
+        if self.window_owner is not None:
+            from tests.support.qualification_worker_window import canonical
+
+            canonical(self.incomplete)
         assert not self.incomplete.exists(), (
             "The worker trace explicitly reports incomplete evidence"
         )
@@ -993,6 +1057,16 @@ class WorkOrderTail:
 
     def finish(self) -> dict[str, Any]:
         self.poll()
+        if self.window_owner is not None:
+            from tests.support.qualification_worker_window import OWNER, birth, digest, load
+
+            binding, owner_sha = self.window_owner
+            assert digest(self.path.parent / OWNER) == owner_sha
+            assert (
+                sha_json(load(self.path.with_suffix(".sources.json"))) == binding["source_digest"]
+            )
+            assert birth(binding["worker"]["pid"]) == binding["worker"]
+            assert birth(binding["supervisor"]["pid"]) == binding["supervisor"]
         if self.buffer:
             partial = self.destination.with_suffix(".trailing-partial")
             partial.write_bytes(self.buffer)
@@ -1105,7 +1179,36 @@ class QualificationWorkerTrace:
     def __init__(self, path: Path, settings: Any) -> None:
         self.path = path.resolve()
         data = settings.data_dir.resolve()
-        assert self.path == data / "qualification/worker-turns.jsonl"
+        self.window: Any = None
+        window_inventory = None
+        if os.environ.get("NEISTRA_ORDINARY_WINDOW") is not None:
+            from tests.support.qualification_worker_window import (
+                ACK,
+                EXIT,
+                REQUEST,
+                WorkerWindow,
+                canonical,
+                selector,
+                trace_path,
+            )
+
+            canonical(path)
+            window = selector()
+            assert window is not None
+            assert path == trace_path(data, window)
+            for output in (
+                path,
+                path.with_suffix(".sources.json"),
+                path.with_suffix(".jsonl.incomplete.json"),
+                *(path.parent / name for name in (ACK, EXIT, REQUEST)),
+            ):
+                canonical(output)
+                assert not output.exists()
+            window_inventory = source_inventory()
+            self.window = WorkerWindow(self, settings, window_inventory)
+            assert {item.name for item in path.parent.iterdir()} == {"worker-owner.json"}
+        else:
+            assert self.path == data / "qualification/worker-turns.jsonl"
         assert not settings.data_dir.is_symlink()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         assert not any(
@@ -1125,10 +1228,15 @@ class QualificationWorkerTrace:
         self.failed = False
         assert settings.database_url.startswith("sqlite:///")
         database = Path(settings.database_url.removeprefix("sqlite:///")).resolve()
-        inventory = source_inventory()
+        inventory = source_inventory() if window_inventory is None else window_inventory
         inventory_path = self.path.with_suffix(".sources.json")
-        with inventory_path.open("x") as handle:
-            handle.write(json.dumps(inventory, sort_keys=True) + "\n")
+        if self.window is not None:
+            from tests.support.qualification_worker_window import publish
+
+            publish(inventory_path, inventory)
+        else:
+            with inventory_path.open("x") as handle:
+                handle.write(json.dumps(inventory, sort_keys=True) + "\n")
         self.emit(
             "header",
             format_version=1,
@@ -1138,6 +1246,11 @@ class QualificationWorkerTrace:
             sources=inventory_path.name,
             source_digest=sha_json(inventory),
             source_count=len(inventory),
+            **(
+                {"ordinary_window": self.window.binding, "owner_sha256": self.window.owner_sha}
+                if self.window is not None
+                else {}
+            ),
             caps={
                 "bytes": self.MAX_BYTES,
                 "records": self.MAX_RECORDS,
@@ -1289,8 +1402,46 @@ class QualificationWorkerTrace:
         original_owners: Any = LigandPropertyService._live_consumers
         original_live: Any = LigandPropertyService._target_live
         original_bind: Any = LigandPropertyService._bind
+        cache_observation = None
+        if os.environ.get("NEISTRA_ENTRY_FILTER_CACHE_TRACE") == "1":
+            from tests.support.entry_filter_cache_observation import CacheObservation
+
+            cache_observation = CacheObservation()
+            cache_observation.install()
+
+        def cache_incomplete(reason: str) -> None:
+            # Called only after the original turn has completed its ordinary
+            # transaction/session/cleanup. Never call the raising fail() path.
+            recorder.failed = True
+            try:
+                if not recorder.incomplete_path.exists():
+                    with recorder.incomplete_path.open("x") as handle:
+                        handle.write(
+                            json.dumps(
+                                {
+                                    "complete": False,
+                                    "reason": reason,
+                                    "scope": "optional worker cache observation",
+                                    "turn": recorder.turn,
+                                }
+                            )
+                            + "\n"
+                        )
+            except OSError:
+                pass  # The failed trace prevents subsequent qualification work.
+
+        def emit_after_cleanup(event: str, **fields: Any) -> None:
+            if cache_observation is None:
+                recorder.emit(event, **fields)
+            else:
+                try:
+                    recorder.emit(event, **fields)
+                except BaseException:
+                    cache_incomplete("worker trace emission failed after ordinary worker cleanup")
 
         def run_once(worker: Any) -> Any:
+            if cache_observation is not None:
+                cache_observation.preflight()
             if recorder.context is not None:
                 recorder.fail("overlapping run_once calls are outside this single-worker contract")
             recorder.turn += 1
@@ -1313,16 +1464,25 @@ class QualificationWorkerTrace:
             try:
                 result = original_run(worker)
             except BaseException as error:
-                recorder.emit("turn_error", exception=type(error).__name__)
+                if cache_observation is not None:
+                    cache_observation.finish(recorder.emit, cache_incomplete)
+                if cache_observation is None or not recorder.failed:
+                    emit_after_cleanup("turn_error", exception=type(error).__name__)
                 raise
             else:
-                recorder.emit(
+                if cache_observation is not None:
+                    cache_observation.finish(recorder.emit, cache_incomplete)
+                    if recorder.failed:
+                        return result
+                emit_after_cleanup(
                     "turn_end",
                     worked=result,
                     **{key: value for key, value in recorder.context.items() if key != "turn"},
                     streak_after=vars(worker).get("_property_streak"),
                     active_streak_after=vars(worker).get("_active_property_streak"),
                 )
+                if getattr(recorder, "window", None) is not None:
+                    recorder.window.completed = dict(recorder.context)
                 return result
             finally:
                 recorder.context = None
@@ -1385,6 +1545,8 @@ class QualificationWorkerTrace:
         def owners(service: Any, *args: Any, **kwargs: Any) -> Any:
             result = original_owners(service, *args, **kwargs)
             recorder.observe_active(result)
+            if getattr(recorder, "window", None) is not None and recorder.context is not None:
+                recorder.context["owners_observed"] = True
             return result
 
         def live(service: Any, target: dict[str, Any], *args: Any, **kwargs: Any) -> Any:
@@ -1428,20 +1590,57 @@ def sha_json(value: Any) -> str:
     ).hexdigest()
 
 
-def qualification_worker(path: Path) -> None:
+def qualification_worker(path: Path, staging: str | None = None) -> None:
     from neistra_api import worker
     from neistra_api.settings import Settings
 
+    ordinary_window = os.environ.get("NEISTRA_ORDINARY_WINDOW") is not None
+    if ordinary_window:
+        from tests.support.qualification_worker_window import WindowStopped, await_owner, selector
+
+        selector()
+        assert staging is None, "Ordinary window cannot use controlled staging"
+        await_owner()
     recorder = QualificationWorkerTrace(path, Settings.from_env())
     recorder.install()
+    gate = None
+    if staging is not None:
+        # Conditional import is part of the timing isolation contract.
+        from tests.support.entry_filter_staging import MODE, FirstBulkTurnGate
+
+        if staging != MODE:
+            raise ValueError("Unknown controlled worker staging mode")
+        gate = FirstBulkTurnGate(recorder, Settings.from_env().data_dir.resolve())
+        gate.install()  # OUTER wrapper after the ordinary tracer is installed.
+    elif os.environ.get("NEISTRA_ENTRY_FILTER_WORKER_STAGING") is not None:
+        raise ValueError("Staging environment requires explicit controlled worker option")
+    if recorder.window is not None:
+        recorder.window.install()  # OUTER boundary, after original tracer cleanup.
     try:
         # Keep the real settings/plugin registry/health/recovery/run_forever,
         # process ownership and idle sleeps. No qualification scheduler exists.
-        worker.main()
+        if ordinary_window:
+            try:
+                worker.main()
+            except WindowStopped:
+                recorder.window.seal()
+            else:
+                recorder.fail("ordinary worker returned before accepted stopping boundary")
+        else:
+            worker.main()
+    except BaseException as error:
+        if ordinary_window and not recorder.failed:
+            try:
+                recorder.fail("ordinary worker exited without sealed stopping boundary")
+            except (RuntimeError, OSError) as marker_error:
+                error.add_note(str(marker_error))
+        raise
     finally:
-        if not recorder.failed:
+        if not ordinary_window and not recorder.failed:
             recorder.emit("worker_stopped")
         recorder.handle.close()
+        if gate is not None and gate.directory is not None:
+            gate.directory.close()
 
 
 def main() -> None:
@@ -1449,6 +1648,7 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     worker_parser = commands.add_parser("worker")
     worker_parser.add_argument("--trace", type=Path, required=True)
+    worker_parser.add_argument("--staging", choices=["first-bulk-turn-v1"])
     fixture = commands.add_parser("fixture-preflight")
     fixture.add_argument("--database", type=Path, required=True)
     fixture.add_argument("--data-dir", type=Path, required=True)
@@ -1470,7 +1670,7 @@ def main() -> None:
     args = parser.parse_args()
     performance_enabled()
     if args.command == "worker":
-        qualification_worker(args.trace)
+        qualification_worker(args.trace, args.staging)
         return
     if args.command == "observe":
         observe(args.database, args.output, args.stop_file, args.project_id, args.turn_trace)

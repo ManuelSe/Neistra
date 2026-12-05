@@ -1,0 +1,25 @@
+{
+  "candidate": "ba5b2bb0d7cbc262a094b7888ec78a88360ca480",
+  "composition": {
+    "bytes": 54232,
+    "sha256": "bf8d6136e37a71732617517b278658da08429c8a8b71726f6e7c45f82a6c6626"
+  },
+  "full_release_gate": "LIVE",
+  "original_closed_inputs_unchanged": true,
+  "proof": {
+    "bytes": 4126352,
+    "file": "c4-current-fairness-evidence.zip",
+    "outer_manifest_entries": 93,
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/c4-current-fairness-evidence.zip",
+    "sha256": "719cbb1ee5fde99ebd9da000d2a6969af0b19bc971c7f8957a8ed5d4f97987a7",
+    "verification_counts": {
+      "evidence_manifest_entries": 93,
+      "project_archive_files": 0,
+      "zip_archives": 1
+    }
+  },
+  "remaining": "Complete43-step candidate gate, final all-seven samecandidate and selfreview, normal protected PR/merge, exactmerged43, immutable annotatedtag/publishedassets/fullanonymous verification and issue closeout. Then full163 and parent endpoint.",
+  "schema": "current-fairness-scientific-checkpoint-v1",
+  "status": "SCOPED_CURRENT_FAIRNESS_PASS_NOT_FEATURE_READY",
+  "whole_qualification_pass": false
+}

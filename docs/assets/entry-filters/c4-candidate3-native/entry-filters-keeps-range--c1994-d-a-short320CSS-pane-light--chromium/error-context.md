@@ -1,0 +1,233 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - button "Projects" [ref=e5] [cursor=pointer]:
+      - generic [ref=e7] [cursor=pointer]: Neistra
+    - generic [ref=e8]:
+      - button "Project browser" [ref=e9] [cursor=pointer]:
+        - img [ref=e10] [cursor=pointer]
+      - button "History" [ref=e15] [cursor=pointer]:
+        - img [ref=e16] [cursor=pointer]
+      - button "Inspector" [ref=e20] [cursor=pointer]:
+        - img [ref=e21] [cursor=pointer]
+      - button "Import structures" [ref=e23] [cursor=pointer]:
+        - img [ref=e24] [cursor=pointer]
+      - button "Export" [ref=e27] [cursor=pointer]:
+        - img [ref=e28] [cursor=pointer]
+      - button "Jobs" [ref=e34] [cursor=pointer]:
+        - img [ref=e35] [cursor=pointer]
+      - 'button "Undo: Group 2 entries as Filter fixtures" [ref=e39] [cursor=pointer]':
+        - img [ref=e40] [cursor=pointer]
+      - button "Redo" [disabled] [ref=e43]:
+        - img [ref=e44]
+      - button "Save checkpoint" [ref=e47] [cursor=pointer]:
+        - img [ref=e48] [cursor=pointer]
+      - button "Use dark theme" [ref=e52] [cursor=pointer]:
+        - img [ref=e53] [cursor=pointer]
+  - generic [ref=e55]:
+    - main [ref=e56]:
+      - generic [ref=e57]:
+        - generic [ref=e58]:
+          - region "3D molecular viewer" [ref=e59]
+          - generic:
+            - status:
+              - generic: 2 visible / 2 loaded / 0 selected
+            - toolbar "Viewer quick actions" [ref=e67]:
+              - button "Detach viewer" [ref=e68] [cursor=pointer]:
+                - img [ref=e69] [cursor=pointer]
+              - generic [ref=e72]: Pick
+              - generic [ref=e73]:
+                - generic [ref=e74]: Viewer picking mode
+                - combobox "Viewer picking mode" [ref=e75]:
+                  - option "Atom" [selected]
+                  - option "Residue"
+                  - option "Chain"
+                  - option "Structure"
+              - group "Viewer focus actions" [ref=e76]:
+                - button "Measurements" [ref=e77] [cursor=pointer]:
+                  - img [ref=e78] [cursor=pointer]
+                - button "Fit all visible" [ref=e84] [cursor=pointer]:
+                  - img [ref=e85] [cursor=pointer]
+                - button "Focus selection" [disabled] [ref=e86]:
+                  - img [ref=e87]
+                - button "Focus visible ligands" [ref=e93] [cursor=pointer]:
+                  - img [ref=e94] [cursor=pointer]
+                - button "Style selection" [disabled] [ref=e97]:
+                  - img [ref=e98]
+                - button "Interactions" [ref=e105] [cursor=pointer]:
+                  - img [ref=e107] [cursor=pointer]
+            - group "Molecular tools" [ref=e112]:
+              - region "Transformation tools" [ref=e113]:
+                - button "Transform selection" [disabled] [ref=e114]:
+                  - img [ref=e115]
+              - button "Edit molecule" [ref=e121] [cursor=pointer]:
+                - img [ref=e122] [cursor=pointer]
+              - button "Minimize selection" [disabled] [ref=e126]:
+                - img [ref=e127]
+          - button "Open viewer controls" [ref=e130] [cursor=pointer]:
+            - img [ref=e131] [cursor=pointer]
+        - region "Viewer information":
+          - generic:
+            - generic:
+              - generic: Hover or select an atom
+              - button "Atom details" [disabled] [ref=e135]:
+                - img [ref=e136]
+        - region "Protein sequence viewer" [ref=e138]:
+          - generic [ref=e139]:
+            - button "Collapse sequences" [expanded] [ref=e140] [cursor=pointer]:
+              - img [ref=e141] [cursor=pointer]
+            - generic [ref=e143]: Sequence
+            - generic [ref=e144]: No displayed protein chains
+            - button "Hide sequences" [ref=e145] [cursor=pointer]:
+              - img [ref=e146] [cursor=pointer]
+    - button "Close panel" [ref=e149]
+    - dialog "Project browser panel" [ref=e150]:
+      - region "Project browser" [ref=e151]:
+        - generic [ref=e152]:
+          - generic [ref=e153]:
+            - generic [ref=e154]: Project
+            - heading "Structures" [level=2] [ref=e155]
+          - button "New molecule" [ref=e156]
+        - tablist "Project navigation" [ref=e157]:
+          - tab "Entries" [selected] [ref=e158]
+          - tab "Components" [ref=e159]
+        - tabpanel "Entries" [ref=e160]:
+          - generic [ref=e161]:
+            - group "Entry list filters" [ref=e163]:
+              - generic [ref=e164]: Entry list filters
+              - region "Entry filters" [ref=e165]:
+                - generic [ref=e166]:
+                  - generic [ref=e167]:
+                    - img
+                    - generic [ref=e168]: Search entry names
+                    - searchbox "Search entry names" [ref=e169]
+                  - button "Filters 1" [expanded] [ref=e170] [cursor=pointer]:
+                    - img [ref=e171] [cursor=pointer]
+                    - generic [ref=e172] [cursor=pointer]: Filters 1
+                    - img [ref=e173] [cursor=pointer]
+                - paragraph [ref=e175]: Current names; commas match any term.
+                - generic [ref=e176]:
+                  - generic [ref=e177]:
+                    - text: Type
+                    - combobox "Type" [ref=e178]:
+                      - option "All" [selected]
+                      - option "Protein"
+                      - option "Ligand"
+                      - option "Complex"
+                      - option "Solvent"
+                      - option "Unknown"
+                  - generic [ref=e179]:
+                    - text: Sort
+                    - combobox "Sort" [ref=e180]:
+                      - option "Name" [selected]
+                      - option "Type"
+                      - option "Atom count"
+                      - option "Modified"
+                - generic [ref=e181]:
+                  - generic [ref=e182]:
+                    - text: Name
+                    - textbox "Name" [ref=e183]
+                  - generic [ref=e184]:
+                    - generic [ref=e185]:
+                      - text: Preset
+                      - combobox "Preset" [ref=e186]:
+                        - option "Choose a preset…" [selected]
+                        - option "Ro5 — all four"
+                        - option "Ro3 — core"
+                        - option "Veber — toolkit adaptation"
+                        - option "Ro5 + Veber"
+                        - option "Doak — outer envelope"
+                        - option "Gleeson — 4/400"
+                        - option "Teague — lead-library range"
+                        - option "CNS MPO — unavailable — unavailable" [disabled]
+                        - option "Scaffold/SOM method — unavailable — unavailable" [disabled]
+                    - generic [ref=e187]:
+                      - button "Apply preset" [disabled] [ref=e188]
+                      - button "Reset preset" [disabled] [ref=e189]:
+                        - img [ref=e190]
+                        - text: Reset preset
+                    - paragraph [ref=e193]: Custom ranges
+                  - group "Carbon atoms" [ref=e195]:
+                    - generic [ref=e196]: Carbon atoms
+                    - generic [ref=e197]:
+                      - generic [ref=e198]:
+                        - checkbox "Enable Carbon atoms" [checked] [active] [ref=e199]
+                        - text: Enable Carbon atoms
+                      - generic [ref=e200]:
+                        - button "Reset Carbon atoms" [ref=e201] [cursor=pointer]:
+                          - img [ref=e202] [cursor=pointer]
+                        - button "Remove Carbon atoms" [ref=e205] [cursor=pointer]:
+                          - img [ref=e206] [cursor=pointer]
+                    - generic [ref=e209]:
+                      - generic [ref=e210]:
+                        - generic [ref=e211]: Min
+                        - generic [ref=e212]:
+                          - combobox "Carbon atoms Min operator" [ref=e213]:
+                            - option "≥" [selected]
+                            - option ">"
+                          - textbox "Carbon atoms Min" [ref=e214]: "2"
+                        - generic [ref=e215]:
+                          - text: Min slider
+                          - slider "Carbon atoms Min slider" [ref=e216]: "2"
+                      - generic [ref=e217]:
+                        - generic [ref=e218]: Max
+                        - generic [ref=e219]:
+                          - combobox "Carbon atoms Max operator" [ref=e220]:
+                            - option "≤" [selected]
+                            - option "<"
+                          - textbox "Carbon atoms Max" [ref=e221]
+                        - generic [ref=e222]: No maximum
+                    - paragraph [ref=e223]: "Applied: ≥ 2"
+                    - group [ref=e224]
+                  - generic [ref=e226]:
+                    - text: Add property
+                    - combobox "Add property" [ref=e227]:
+                      - option "Choose a property…" [selected]
+                      - option "Molecular weight (g/mol)"
+                      - option "Heavy atoms"
+                      - option "Heteroatoms"
+                      - option "Formal charge (e)"
+                      - option "Hydrogen bond donors"
+                      - option "Hydrogen bond acceptors"
+                      - option "Topological polar surface area (Å²)"
+                      - option "Calculated logP"
+                      - option "Molar refractivity (cm³/mol)"
+                      - option "Rotatable bonds"
+                      - option "Rings"
+                      - option "Aromatic rings"
+                      - option "Fraction sp³ carbon"
+                  - generic [ref=e228]:
+                    - button "Clear property filters" [ref=e229] [cursor=pointer]
+                    - button "Clear search and property filters" [ref=e230] [cursor=pointer]
+                - 'generic "Filter results: 2 entries" [ref=e231]':
+                  - generic [ref=e232]:
+                    - generic [ref=e233]:
+                      - term [ref=e234]: Matching
+                      - definition [ref=e235]: "0"
+                    - generic [ref=e236]:
+                      - term [ref=e237]: Excluded
+                      - definition [ref=e238]: "0"
+                    - generic [ref=e239]:
+                      - term [ref=e240]: Pending
+                      - definition [ref=e241]: "2"
+                    - generic [ref=e242]:
+                      - term [ref=e243]: Unavailable
+                      - definition [ref=e244]: "0"
+                  - generic [ref=e245]:
+                    - generic [ref=e246]: Updating properties…
+                    - button "Stop updates" [ref=e247] [cursor=pointer]:
+                      - img [ref=e248] [cursor=pointer]
+                      - text: Stop updates
+                - status [ref=e250]:
+                  - generic [ref=e251]: 0 matching, 0 excluded, 2 pending, 0 unavailable. 2 entries. Updating properties…
+            - generic "Project structures" [ref=e252]:
+              - paragraph [ref=e253]: Waiting for current properties…
+              - generic [ref=e255]:
+                - button "Collapse Filter fixtures" [ref=e256] [cursor=pointer]:
+                  - img [ref=e257] [cursor=pointer]
+                - 'button "Filter fixtures: select all 2 entries (0 matching)" [ref=e259] [cursor=pointer]':
+                  - generic [ref=e260] [cursor=pointer]: Filter fixtures
+                  - generic [ref=e261] [cursor=pointer]: 0/2
+```

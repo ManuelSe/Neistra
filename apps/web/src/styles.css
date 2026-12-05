@@ -3633,8 +3633,14 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
 .entry-drag-handle:active { cursor: grabbing; }
 .group-drop-target { outline: 1px dashed var(--border-strong); outline-offset: -1px; }
 .group-drop-hover { outline: 2px solid var(--focus); background: var(--accent-soft); }
-.project-browser { position: relative; }
-.group-drag-status { position: absolute; bottom: 8px; left: 8px; right: 8px; z-index: 2; margin: 0; padding: 8px; font-size: var(--text-sm); color: var(--text-soft); background: var(--surface); border: 1px solid var(--border); pointer-events: none; }
+.project-browser {
+  position: relative;
+  --browser-stack-min-height: 0px;
+  --browser-entry-min-height: 0px;
+  --browser-components-min-height: 0px;
+}
+.project-browser .browser-controls { position: relative; }
+.group-drag-status { position: absolute; inset-inline: 8px; inset-block-end: 8px; z-index: 2; margin: 0; padding: 8px; font-size: var(--text-sm); color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-wrap: anywhere; pointer-events: none; }
 @media (pointer: coarse), (max-width: 840px) { .entry-drag-handle { display: none; } }
 
 /* On-demand surface objects; molecular browser/navigation retain their owners. */
@@ -3717,7 +3723,12 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
 }
 
 /* Application-owned entry/component navigation (issue #59). */
-.project-browser > [data-panel-group] { flex: 1; min-height: 0; }
+.browser-panes-viewport { flex: 1; min-height: 0; min-width: 0; overflow: auto; scroll-padding-block: 8px; }
+.browser-panes-viewport > [data-panel-group] { height: 100%; min-height: var(--browser-stack-min-height, 0px); }
+.browser-filter-fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.browser-filter-feedback { line-height: 1.45; overflow-wrap: anywhere; }
+.project-browser .group-select > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-browser .group-heading small { flex-shrink: 0; margin-inline-start: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .entry-pane, .component-pane, .browser-tab-panel {
   height: 100%; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
 }
@@ -3748,12 +3759,16 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
 .browser-tabs { display: flex; flex-shrink: 0; gap: 4px; padding: 0 8px 4px; }
 .browser-tabs button { flex: 1; min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
 .browser-tabs button[aria-selected="true"] { background: var(--accent-soft); }
-.browser-tab-panel { flex: 1; }
+.browser-tab-panel { flex: 1; overflow-y: auto; scroll-padding-block: 8px; }
+.browser-tab-panel > .entry-pane { min-height: var(--browser-entry-min-height, 0px); }
+.browser-tab-panel > .component-pane { min-height: var(--browser-components-min-height, 0px); }
 @media (any-pointer: coarse), (max-width: 840px) {
   .project-browser .entry-row { height: 44px; min-height: 44px; }
   .project-browser .entry-select { height: 44px; }
   .project-browser .entry-row .icon-button, .component-pane-header .icon-button { width: 44px; height: 44px; min-width: 44px; }
   .browser-filter-details summary { min-height: 44px; display: flex; align-items: center; }
+  .project-browser .group-heading, .project-browser .group-heading button { min-height: 44px; height: auto; }
+  .project-browser .group-toggle { flex-basis: 44px; min-width: 44px; }
 }
 .browser-tab-panel[hidden] { display: none; }
 

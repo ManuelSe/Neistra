@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Project } from "../api/types";
-import { matchesBrowserFilters } from "../browser/filtering";
+import { createFilterCriteria, setFilterName } from "../entryFilters/criteria";
+import { projectFilterEntries } from "../entryFilters/project";
 import { LigandDesignationControls } from "../components/LigandDesignationControls";
 import { LigandInformation } from "../components/LigandInformation";
 import { InspectorPublications } from "../components/inspectorPublications";
@@ -18,7 +19,7 @@ function rect(top: number): DOMRect {
 
 it("keeps a focused inspector control and task offset when retained filter feedback appears on rename and disappears on Undo", () => {
   const project = propertyProject(); project.entries[0].original_filename = "uploaded.sdf";
-  const initial = structuredClone(project), filters = { search: "ethanol", type: "all" } as const;
+  const initial = structuredClone(project), filters = setFilterName(createFilterCriteria(), "ethanol");
   vi.spyOn(ligandApi, "candidates").mockReturnValue(new Promise(() => {}));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); clients.push(client);
   const publications = new InspectorPublications();
@@ -26,7 +27,8 @@ it("keeps a focused inspector control and task offset when retained filter feedb
     <div className="inspector-scroll" data-inspector-visit="unchanged-current-task" aria-label="Current scroll owner"><div className="inspector-body">
       <LigandInformation scope={project.entries[0].id} publications={publications} complex={false}>
         <LigandDesignationControls project={current} entryId={current.entries[0].id} informationHeader
-          outsideCurrentFilters={!matchesBrowserFilters(current.entries[0], filters)} onInspectEntry={() => {}}
+          outsideCurrentFilters={projectFilterEntries([{ entry: current.entries[0],
+            facts: { state: "pending", reason: "No numeric criteria" } }], filters).rows[0].bucket === "excluded"} onInspectEntry={() => {}}
           busy={false} pausedReason={null} onDesignate={() => Promise.resolve()} />
         <details><summary>Current methods control</summary><p>Current method details</p></details>
       </LigandInformation>

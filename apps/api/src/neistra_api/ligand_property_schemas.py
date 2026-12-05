@@ -133,6 +133,12 @@ class LigandPropertySourceFailure(PropertyModel):
         return self
 
 
+class LigandPropertyReadConstraint(PropertyModel):
+    """Scheduling metadata only; never evidence of molecular source damage."""
+
+    code: Literal["verification_batch_bytes"]
+
+
 class LigandPropertyCurrentRead(PropertyModel):
     source: LigandPropertySource
     binding_key: str
@@ -140,7 +146,20 @@ class LigandPropertyCurrentRead(PropertyModel):
     report: DescriptorReport | None = None
     reason: str | None = None
     source_failure: LigandPropertySourceFailure | None = None
+    read_constraint: LigandPropertyReadConstraint | None = None
     progress: float = Field(default=0, ge=0, le=100, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def constraint_has_no_scientific_authority(self) -> LigandPropertyCurrentRead:
+        if self.read_constraint is not None and (
+            self.status != "unavailable"
+            or self.report is not None
+            or self.source_failure is not None
+        ):
+            raise ValueError(
+                "A read constraint requires an unavailable row without report or source failure"
+            )
+        return self
 
 
 class LigandPropertyAggregateRead(PropertyModel):

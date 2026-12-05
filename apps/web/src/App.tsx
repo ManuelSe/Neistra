@@ -1,7 +1,8 @@
 import { LigandIntentOwner, type LigandOwnerContext } from "./ligands/ownership";
 import { completeLegacyLigands } from "./ligands/resolve";
 import { LigandDesignationControls } from "./components/LigandDesignationControls";
-import { matchesBrowserFilters } from "./browser/filtering";
+import { useEntryFilters } from "./entryFilters/useEntryFilters";
+import { createEntryDialogFocus, type EntryDialogFocusTicket } from "./entryFilters/entryDialogFocus";
 import { LigandProperties } from "./components/LigandProperties";
 import { LigandInformation } from "./components/LigandInformation";
 import { InspectorPublications, inspectorQueryPublications } from "./components/inspectorPublications";
@@ -123,7 +124,7 @@ import { applyTheme } from "./theme";
 import { useMovementSession } from "./coordinates/useMovementSession";
 import { ApplicationNotice, type ApplicationNoticeValue } from "./components/ApplicationNotice";
 
-type EntryDialog = { mode: "rename" | "delete"; entry: Entry } | null;
+type EntryDialog = { mode: "rename" | "delete"; entry: Entry; focus: EntryDialogFocusTicket } | null;
 
 function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : "The operation could not be completed.";
@@ -147,11 +148,14 @@ export default function App() {
     };
   }, [cameraPresentation]);
   const queryClient = useQueryClient();
+  const entryDialogFocus = useMemo(() => createEntryDialogFocus({
+    getWorkspaceProjectId: () => useWorkspaceStore.getState().activeProjectId,
+    getCachedProject: projectId => queryClient.getQueryData<Project>(["project", projectId]),
+  }), [queryClient]);
   const compact = useMediaQuery("(max-width: 840px)");
   const {
     theme,
     activeProjectId,
-    browserFilters,
     horizontalLayout,
     verticalLayout,
     leftCollapsed,
@@ -173,6 +177,12 @@ export default function App() {
   const [newName, setNewName] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [entryDialog, setEntryDialog] = useState<EntryDialog>(null);
+  const lastEntryDialogFocus = useRef<EntryDialogFocusTicket | null>(null);
+  const entryDialogTicket = entryDialog?.focus ?? lastEntryDialogFocus.current;
+  const closeEntryDialog = useCallback((ticket: EntryDialogFocusTicket | null) => {
+    if (!ticket || !entryDialogFocus.close(ticket)) return;
+    setEntryDialog(current => current?.focus === ticket ? null : current);
+  }, [entryDialogFocus]);
   const [newMoleculeOpen, setNewMoleculeOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [archiveImportDialogOpen, setArchiveImportDialogOpen] = useState(false);
@@ -203,7 +213,7 @@ export default function App() {
   const [profileSelection] = useState(() => new ProfileSelection(queryClient));
   const [propertySession] = useState(() => new LigandPropertySession(target => propertyOwner.capture(target)));
   useEffect(() => { propertySession.activate(); return () => propertySession.deactivate(); }, [propertySession]);
-  const [ligandInventoryOwner] = useState(() => getLigandInventoryOwner(queryClient));
+  const ligandInventoryOwner = useMemo(() => getLigandInventoryOwner(queryClient), [queryClient]);
   const inspectorPublicationContext = useRef<{ projectId: string | null; entryId: string | null }>({ projectId: null, entryId: null });
   const [inspectorPublications] = useState(() => new InspectorPublications([propertySession.subscribe,
     inspectorQueryPublications(queryClient, () => inspectorPublicationContext.current),
@@ -217,6 +227,7 @@ export default function App() {
     clear: clearSelection,
     setPickingGranularity,
   } = useSelectionStore();
+  const selectionEntryIds = useMemo(() => selectedEntryIds(selection), [selection]);
 
   const leftRef = useRef<ImperativePanelHandle>(null);
   const rightRef = useRef<ImperativePanelHandle>(null);
@@ -274,7 +285,7 @@ export default function App() {
   });
   const projectQuery = useQuery({
     queryKey: ["project", activeProjectId],
-    queryFn: () => projectApi.get(activeProjectId ?? ""),
+    queryFn: ({ signal }) => projectApi.get(activeProjectId ?? "", signal),
     enabled: !!activeProjectId,
     staleTime: 0,
     retry: false,
@@ -534,14 +545,17 @@ export default function App() {
     },
   });
   type CommandOptions = MutateOptions<Project, Error, ProjectCommand, { projectId: string }>;
+  const { mutate: dispatchCommand, mutateAsync: dispatchCommandAsync, isPending: projectMutationPending } = commandMutation;
+  const mutateProject = useCallback((operation: () => Promise<Project>, options?: CommandOptions) => {
+    if (project) dispatchCommand(captureProjectCommand(project.id, operation), options);
+  }, [project, dispatchCommand]);
+  const mutateProjectAsync = useCallback((operation: () => Promise<Project>, options?: CommandOptions) => project
+    ? dispatchCommandAsync(captureProjectCommand(project.id, operation), options)
+    : Promise.reject(new ApiError(409, "project_missing", "Open a project before editing.")), [project, dispatchCommandAsync]);
   const projectMutation = {
     ...commandMutation,
-    mutate: (operation: () => Promise<Project>, options?: CommandOptions) => {
-      if (project) commandMutation.mutate(captureProjectCommand(project.id, operation), options);
-    },
-    mutateAsync: (operation: () => Promise<Project>, options?: CommandOptions) => project
-      ? commandMutation.mutateAsync(captureProjectCommand(project.id, operation), options)
-      : Promise.reject(new ApiError(409, "project_missing", "Open a project before editing.")),
+    mutate: mutateProject,
+    mutateAsync: mutateProjectAsync,
   };
 
   const createMutation = useMutation({
@@ -637,6 +651,8 @@ export default function App() {
   }, [propertyOwner, movementSession, publication, editAttempts, queryClient]);
   usePropertySourceVerification(ligandInventoryOwner, propertySession, propertyOwner);
   const profileState = useLigandProfiles(!!project, profileSelection, propertyOwner);
+  const browserFilters = useEntryFilters({ project, inventory: ligandInventoryOwner, profiles: profileState,
+    committedBasis: !!ligandPausedReason });
   const propertyState = useLigandProperties({ project, entryId: ligandEntryId, pausedReason: ligandPausedReason,
     session: propertySession, owner: propertyOwner, profileSelection });
   const designatedContext = useDesignatedLigandContext({ project, entryId: ligandEntryId,
@@ -700,7 +716,7 @@ export default function App() {
     <LigandDesignationControls project={project} entryId={ligandEntryId}
     inventoryOwner={ligandInventoryOwner} context={designatedContext} informationHeader
     outsideCurrentFilters={project.id === activeProjectId && !!designatedContext.entry
-      && !matchesBrowserFilters(designatedContext.entry, browserFilters)}
+      && browserFilters.projection.rows.some(row => row.entry.id === designatedContext.entry!.id && row.bucket === "excluded")}
     onPublication={inspectorPublications.publish}
     onInspectEntry={id => useNavigationStore.getState().inspect(project.id, id)}
     onOpenChoices={() => measurementSession.cancelAcquisition("Atom picking stopped for ligand choice.")}
@@ -788,9 +804,9 @@ export default function App() {
   }, [measurementSession, movementSession, queryClient]);
   useLayoutEffect(() => { measurementSession.guardContext(); }, [measurementSession, project, activeProjectId, coordinatePreview, busy]);
 
-  const moveMembership = (scope: GroupScope, groupId: string | null) => {
-    if (!project || project.id !== scope.projectId || projectMutation.isPending) return;
-    projectMutation.mutate(
+  const moveMembership = useCallback((scope: GroupScope, groupId: string | null) => {
+    if (!project || project.id !== scope.projectId || projectMutationPending) return;
+    mutateProject(
       () => projectApi.updateGroupMembership({ ...project, revision: scope.revision }, scope.entryIds, groupId, scope.selection),
       { onSuccess: (next) => {
         if (useWorkspaceStore.getState().activeProjectId !== scope.projectId) return;
@@ -798,30 +814,34 @@ export default function App() {
         focusGroupAction(scope, groupId, next.revision);
       } },
     );
-  };
+  }, [project, projectMutationPending, mutateProject, focusGroupAction]);
 
-  const entryActions = {
+  const entryActions = useMemo(() => ({
     onNewMolecule: () => { setMobilePanel(null); setNewMoleculeOpen(true); },
     onRename: (entry: Entry) => {
+      if (!project) return;
+      const focus = entryDialogFocus.capture({ projectId: project.id, entryId: entry.id, mode: "rename",
+        isCurrentScope: browserFilters.controls.isCurrentScope });
+      lastEntryDialogFocus.current = focus;
       setEntryName(entry.name);
       setEntryDescription(entry.description ?? "");
-      setEntryDialog({ mode: "rename", entry });
+      setEntryDialog({ mode: "rename", entry, focus });
     },
     onDuplicate: (entry: Entry) => {
-      if (project) projectMutation.mutate(() => projectApi.duplicateEntry(project, entry.id));
+      if (project) mutateProject(() => projectApi.duplicateEntry(project, entry.id));
     },
     onVisibility: (entry: Entry) => {
       if (project)
-        projectMutation.mutate(() =>
+        mutateProject(() =>
           projectApi.setEntryVisibility(project, entry.id, !entry.visible),
         );
     },
     onLock: (entry: Entry) => {
       if (project)
-        projectMutation.mutate(() => projectApi.setEntryLock(project, entry.id, !entry.locked));
+        mutateProject(() => projectApi.setEntryLock(project, entry.id, !entry.locked));
     },
     onIsolate: (entry: Entry) => {
-      if (project) projectMutation.mutate(() => projectApi.isolateEntry(project, entry.id));
+      if (project) mutateProject(() => projectApi.isolateEntry(project, entry.id));
     },
     onGroup: (_entry: Entry, scope: GroupScope) => setGroupDialog({ mode: "create", scope }),
     onMoveGroup: (scope: GroupScope) => setGroupDialog({ mode: "move", scope }),
@@ -830,14 +850,20 @@ export default function App() {
       if (useWorkspaceStore.getState().activeProjectId === scope.projectId) groupReturnFocus(scope, null)?.focus();
     },
     onMoveMembership: moveMembership,
-    onDelete: (entry: Entry) => setEntryDialog({ mode: "delete", entry }),
+    onDelete: (entry: Entry) => {
+      if (!project) return;
+      const focus = entryDialogFocus.capture({ projectId: project.id, entryId: entry.id, mode: "delete",
+        isCurrentScope: browserFilters.controls.isCurrentScope });
+      lastEntryDialogFocus.current = focus;
+      setEntryDialog({ mode: "delete", entry, focus });
+    },
     onExport: (entry: Entry) => {
       setExportEntry(entry);
       setExportDialogOpen(true);
     },
-  };
+  }), [project, mutateProject, moveMembership, setMobilePanel, entryDialogFocus, browserFilters.controls.isCurrentScope]);
 
-  const loadStructureProjections = async (
+  const loadStructureProjections = useCallback(async (
     entryIds: Iterable<string>,
   ): Promise<Map<string, StructureProjection>> => {
     if (!project) return new Map();
@@ -851,7 +877,7 @@ export default function App() {
       }),
     );
     return new Map(loaded.filter((item): item is NonNullable<typeof item> => item !== null));
-  };
+  }, [project, queryClient]);
 
   const minimization = useMinimization(project, selection,
     (operation, attempt?: QuickPublicationAttempt) => {
@@ -871,15 +897,15 @@ export default function App() {
     if (projectDialogOpen || createMode || newMoleculeOpen || importDialogOpen || archiveImportDialogOpen || exportDialogOpen || entryDialog || jobDialogOpen || groupDialog) useMinimizationStore.getState().dismiss();
   }, [projectDialogOpen, createMode, newMoleculeOpen, importDialogOpen, archiveImportDialogOpen, exportDialogOpen, entryDialog, jobDialogOpen, groupDialog]);
 
-  const loadStructures = async (entryIds: Iterable<string>): Promise<StructureMap> =>
+  const loadStructures = useCallback(async (entryIds: Iterable<string>): Promise<StructureMap> =>
     new Map(
       [...(await loadStructureProjections(entryIds))].map(([entryId, projection]) => [
         entryId,
         projection.structure,
       ]),
-    );
+    ), [loadStructureProjections]);
 
-  const runSelectionOperation = async (operation: () => Promise<void>) => {
+  const runSelectionOperation = useCallback(async (operation: () => Promise<void>) => {
     setSelectionBusy(true);
     try {
       await operation();
@@ -888,9 +914,9 @@ export default function App() {
     } finally {
       setSelectionBusy(false);
     }
-  };
+  }, []);
 
-  const selectEntries = (entries: Entry[], mode: SelectionMode) => {
+  const selectEntries = useCallback((entries: Entry[], mode: SelectionMode) => {
     const capturedProjectId = project?.id;
     const capturedEpoch = useSelectionStore.getState().projectEpoch;
     void runSelectionOperation(async () => {
@@ -913,7 +939,7 @@ export default function App() {
       );
       applySelection(operand, mode);
     });
-  };
+  }, [project?.id, runSelectionOperation, loadStructures, queryClient, applySelection]);
 
   const applyResidueSelection = (request: ResidueSelectionRequest) => {
     const state = useSelectionStore.getState();
@@ -1667,10 +1693,11 @@ export default function App() {
                   >
                     {mobilePanel === "projects" ? (
                       <ProjectBrowser
+                        filters={browserFilters}
                         busy={busy}
                         project={project}
                         selection={selection}
-                        selectedEntryIds={selectedEntryIds(selection)}
+                        selectedEntryIds={selectionEntryIds}
                         onSelectEntries={selectEntries}
                         onSelectHierarchy={applySelection}
                         onSelectResidue={applyResidueSelection}
@@ -1743,10 +1770,11 @@ export default function App() {
                   </div>
                 ) : (
                   <ProjectBrowser
+                    filters={browserFilters}
                     busy={busy}
                     project={project}
                     selection={selection}
-                    selectedEntryIds={selectedEntryIds(selection)}
+                    selectedEntryIds={selectionEntryIds}
                     onSelectEntries={selectEntries}
                     onSelectHierarchy={applySelection}
                         onSelectResidue={applyResidueSelection}
@@ -2012,7 +2040,7 @@ export default function App() {
         open={exportDialogOpen}
         project={project}
         initialEntry={exportEntry}
-        selectedEntryIds={selectedEntryIds(selection)}
+        selectedEntryIds={selectionEntryIds}
         onOpenChange={(open) => {
           setExportDialogOpen(open);
           if (!open) setExportEntry(null);
@@ -2051,10 +2079,12 @@ export default function App() {
         />
       ) : null}
       <Modal
+        key={entryDialogTicket?.id ?? "entry-dialog"}
         open={entryDialog !== null}
         onOpenChange={(open) => {
-          if (!open) setEntryDialog(null);
+          if (!open) closeEntryDialog(entryDialogTicket);
         }}
+        returnFocus={entryDialogTicket ? () => entryDialogFocus.resolve(entryDialogTicket) : undefined}
         title={
           entryDialog?.mode === "rename"
             ? "Rename structure"
@@ -2063,6 +2093,7 @@ export default function App() {
       >
         {entryDialog?.mode === "rename" ? (
           <form
+            ref={node => { if (entryDialogTicket) entryDialogFocus.bindDialog(entryDialogTicket, node); }}
             className="dialog-form"
             onSubmit={(event) => {
               event.preventDefault();
@@ -2074,7 +2105,7 @@ export default function App() {
                       description: entryDescription.trim() || null,
                       user_metadata: entryDialog.entry.user_metadata,
                     }),
-                  { onSuccess: () => setEntryDialog(null) },
+                  { onSuccess: () => closeEntryDialog(entryDialog.focus) },
                 );
               }
             }}
@@ -2098,7 +2129,7 @@ export default function App() {
               />
             </label>
             <div className="dialog-actions">
-              <button type="button" className="secondary-button" onClick={() => setEntryDialog(null)}>
+              <button type="button" className="secondary-button" onClick={() => closeEntryDialog(entryDialog.focus)}>
                 Cancel
               </button>
               <button className="primary-button" type="submit" disabled={!entryName.trim() || busy}>
@@ -2107,12 +2138,12 @@ export default function App() {
             </div>
           </form>
         ) : entryDialog ? (
-          <div className="confirm-dialog">
+          <div className="confirm-dialog" ref={node => { if (entryDialogTicket) entryDialogFocus.bindDialog(entryDialogTicket, node); }}>
             <p>
               Delete <strong>{entryDialog.entry.name}</strong> from this project?
             </p>
             <div className="dialog-actions">
-              <button type="button" className="secondary-button" onClick={() => setEntryDialog(null)}>
+              <button type="button" className="secondary-button" onClick={() => closeEntryDialog(entryDialog.focus)}>
                 Cancel
               </button>
               <button
@@ -2123,7 +2154,7 @@ export default function App() {
                   if (project)
                     projectMutation.mutate(
                       () => projectApi.deleteEntry(project, entryDialog.entry.id),
-                      { onSuccess: () => setEntryDialog(null) },
+                      { onSuccess: () => closeEntryDialog(entryDialog.focus) },
                     );
                 }}
               >

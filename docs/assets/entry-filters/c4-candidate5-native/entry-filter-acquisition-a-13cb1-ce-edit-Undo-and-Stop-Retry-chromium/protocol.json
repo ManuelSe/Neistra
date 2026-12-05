@@ -1,0 +1,2081 @@
+{
+  "scope": "Two-entry functional smoke; no cold/held-PUT capacity claim",
+  "experimental": {
+    "maxEntries": 2,
+    "maxAtoms": 256,
+    "pollMs": 100,
+    "releaseRetryMs": 100,
+    "disposeTimeoutMs": 5000
+  },
+  "mode": "observed automatic demand",
+  "inputProof": {
+    "manifestSha256": "7826731f86f04fe9b22a56fa35a5755885da041979cfc9938c315b1777a01421",
+    "fixtures": [
+      {
+        "id": "paired-chromium-10",
+        "filename": "paired-chromium-10.sdf",
+        "intended_smiles": "CCCCCCCCCC",
+        "sha256": "ecac8e90bbf07661a4ebecfd7562a52dc53103468e93166aff32aa62260daa60",
+        "bytes": 2633
+      },
+      {
+        "id": "paired-chromium-14",
+        "filename": "paired-chromium-14.sdf",
+        "intended_smiles": "CCCCCCCCCCCCCC",
+        "sha256": "2ec2af29afbc0b12029c07cf2db79f9104a238996d8539321e8470b94e53b7d3",
+        "bytes": 3577
+      }
+    ]
+  },
+  "verification": {
+    "project_id": "01a224ea-fead-7d15-aad8-e09ae021a3dc",
+    "entries": [
+      {
+        "source": {
+          "entry_id": "01a224ea-fee4-7654-92d3-c75eefddaebf",
+          "source_artifact_id": "01a224ea-fee3-7853-9d85-53a2a67374ef",
+          "instance_id": "f008c6f7-6757-4729-9de4-86435fba73ef",
+          "atom_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ]
+        },
+        "binding_key": "0710ff8413e90971967a29ece25bedf8906d3984e77bb58696ce677fa895b7ef",
+        "status": "ready",
+        "report": {
+          "schema_version": 1,
+          "input_hash": "83e2b3e75a2cee2c3e7e9f48f91fbe23c1be1d6da0ff6c49222b54b899efba47",
+          "implementation_version": "ligand-properties-v1",
+          "library_version": "2026.03.4",
+          "policy_version": "strict-current-graph-terminal-h-cip-v2",
+          "created_at": "2026-11-29T01:28:30.785716Z",
+          "model_status": "qualified",
+          "model_reason": null,
+          "provenance": [
+            "exact_immutable_source_match"
+          ],
+          "contains_formally_charged_atoms": false,
+          "coverage": [
+            "molecular_weight",
+            "heavy_atom_count",
+            "heteroatom_count",
+            "carbon_count",
+            "formal_charge",
+            "hbd",
+            "hba",
+            "tpsa",
+            "calculated_logp",
+            "molar_refractivity",
+            "rotatable_bond_count",
+            "ring_count",
+            "aromatic_ring_count",
+            "fraction_sp3"
+          ],
+          "values": [
+            {
+              "descriptor_id": "molecular_weight",
+              "status": "ready",
+              "value": 142.286,
+              "reason": null
+            },
+            {
+              "descriptor_id": "heavy_atom_count",
+              "status": "ready",
+              "value": 10,
+              "reason": null
+            },
+            {
+              "descriptor_id": "heteroatom_count",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "carbon_count",
+              "status": "ready",
+              "value": 10,
+              "reason": null
+            },
+            {
+              "descriptor_id": "formal_charge",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "hbd",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "hba",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "tpsa",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "calculated_logp",
+              "status": "ready",
+              "value": 4.147000000000004,
+              "reason": null
+            },
+            {
+              "descriptor_id": "molar_refractivity",
+              "status": "ready",
+              "value": 48.28400000000003,
+              "reason": null
+            },
+            {
+              "descriptor_id": "rotatable_bond_count",
+              "status": "ready",
+              "value": 7,
+              "reason": null
+            },
+            {
+              "descriptor_id": "ring_count",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "aromatic_ring_count",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "fraction_sp3",
+              "status": "ready",
+              "value": 1,
+              "reason": null
+            }
+          ]
+        },
+        "reason": null,
+        "source_failure": null,
+        "read_constraint": null,
+        "progress": 100
+      },
+      {
+        "source": {
+          "entry_id": "01a224ea-fee9-7cbc-9793-9b67b35d4155",
+          "source_artifact_id": "01a224ea-fee8-7b0d-b84d-719c2417e550",
+          "instance_id": "644133a8-0d40-4bea-81f4-f2198d0eaffc",
+          "atom_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44
+          ]
+        },
+        "binding_key": "05b4979292d13a7514d1ae047536b6131de34c7dd6fd6bf668f62985a599e95d",
+        "status": "ready",
+        "report": {
+          "schema_version": 1,
+          "input_hash": "cad1ea657f0e549eeffda129d70130380b2d902384a44fa24a17f25bf00e0b59",
+          "implementation_version": "ligand-properties-v1",
+          "library_version": "2026.03.4",
+          "policy_version": "strict-current-graph-terminal-h-cip-v2",
+          "created_at": "2026-11-29T01:28:30.781239Z",
+          "model_status": "qualified",
+          "model_reason": null,
+          "provenance": [
+            "exact_immutable_source_match"
+          ],
+          "contains_formally_charged_atoms": false,
+          "coverage": [
+            "molecular_weight",
+            "heavy_atom_count",
+            "heteroatom_count",
+            "carbon_count",
+            "formal_charge",
+            "hbd",
+            "hba",
+            "tpsa",
+            "calculated_logp",
+            "molar_refractivity",
+            "rotatable_bond_count",
+            "ring_count",
+            "aromatic_ring_count",
+            "fraction_sp3"
+          ],
+          "values": [
+            {
+              "descriptor_id": "molecular_weight",
+              "status": "ready",
+              "value": 198.39399999999995,
+              "reason": null
+            },
+            {
+              "descriptor_id": "heavy_atom_count",
+              "status": "ready",
+              "value": 14,
+              "reason": null
+            },
+            {
+              "descriptor_id": "heteroatom_count",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "carbon_count",
+              "status": "ready",
+              "value": 14,
+              "reason": null
+            },
+            {
+              "descriptor_id": "formal_charge",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "hbd",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "hba",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "tpsa",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "calculated_logp",
+              "status": "ready",
+              "value": 5.707400000000006,
+              "reason": null
+            },
+            {
+              "descriptor_id": "molar_refractivity",
+              "status": "ready",
+              "value": 66.75200000000007,
+              "reason": null
+            },
+            {
+              "descriptor_id": "rotatable_bond_count",
+              "status": "ready",
+              "value": 11,
+              "reason": null
+            },
+            {
+              "descriptor_id": "ring_count",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "aromatic_ring_count",
+              "status": "ready",
+              "value": 0,
+              "reason": null
+            },
+            {
+              "descriptor_id": "fraction_sp3",
+              "status": "ready",
+              "value": 1,
+              "reason": null
+            }
+          ]
+        },
+        "reason": null,
+        "source_failure": null,
+        "read_constraint": null,
+        "progress": 100
+      }
+    ],
+    "consumer_id": null,
+    "sequence": null,
+    "expires_at": null
+  },
+  "initialProject": {
+    "schema_version": 3,
+    "id": "01a224ea-fead-7d15-aad8-e09ae021a3dc",
+    "name": "Entry acquisition protocol 1795915710117",
+    "description": null,
+    "revision": 1,
+    "checkpoint_revision": 0,
+    "has_uncheckpointed_changes": true,
+    "created_at": "2026-11-29T01:28:30.125810",
+    "modified_at": "2026-11-29T01:28:30.189131Z",
+    "entries": [
+      {
+        "id": "01a224ea-fee4-7654-92d3-c75eefddaebf",
+        "group_id": null,
+        "name": "capacity",
+        "description": null,
+        "structure_type": "ligand",
+        "original_filename": "paired-chromium-10.sdf",
+        "source_format": "sdf",
+        "atom_count": 32,
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "bond_count": 31,
+        "residue_count": 1,
+        "conformer_count": 1,
+        "warnings": [],
+        "viewer_settings": {
+          "schema_version": 2,
+          "surface_objects": [],
+          "selection_hidden_atoms": [],
+          "representations": [
+            {
+              "id": "primary",
+              "style": "ball-and-stick",
+              "color_by": "element",
+              "custom_color": "#3b82f6",
+              "opacity": 1
+            }
+          ],
+          "selection_representations": [],
+          "selection_colors": [],
+          "selection_nonpolar_hydrogens": [],
+          "components": {
+            "hydrogens": true,
+            "nonpolar_hydrogens": true,
+            "solvent": true,
+            "ions": true,
+            "ligands": true,
+            "protein": true
+          },
+          "labels": {
+            "atoms": false,
+            "residues": false,
+            "chains": false,
+            "structure": false
+          }
+        },
+        "original_artifact_id": "01a224ea-fee1-7d90-ae1b-554ee7bf61ee",
+        "current_artifact_id": "01a224ea-fee3-7853-9d85-53a2a67374ef",
+        "visible": true,
+        "locked": false,
+        "user_metadata": {},
+        "dirty": true,
+        "job_links": [],
+        "generated_results": [],
+        "created_at": "2026-11-29T01:28:30.172881",
+        "modified_at": "2026-11-29T01:28:30.188540",
+        "ligand_designation": {
+          "schema_version": 1,
+          "status": "resolved",
+          "source_artifact_id": "01a224ea-fee3-7853-9d85-53a2a67374ef",
+          "instance_id": "f008c6f7-6757-4729-9de4-86435fba73ef",
+          "atom_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "origin": "automatic_single_candidate",
+          "selected_at": "2026-11-29T01:28:30.186588Z",
+          "reason_code": null,
+          "resolver_version": "ligand-instance-v3",
+          "assessed_at": "2026-11-29T01:28:30.186609Z",
+          "assessed_revision": null
+        }
+      },
+      {
+        "id": "01a224ea-fee9-7cbc-9793-9b67b35d4155",
+        "group_id": null,
+        "name": "capacity",
+        "description": null,
+        "structure_type": "ligand",
+        "original_filename": "paired-chromium-14.sdf",
+        "source_format": "sdf",
+        "atom_count": 44,
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44
+        ],
+        "bond_count": 43,
+        "residue_count": 1,
+        "conformer_count": 1,
+        "warnings": [],
+        "viewer_settings": {
+          "schema_version": 2,
+          "surface_objects": [],
+          "selection_hidden_atoms": [],
+          "representations": [
+            {
+              "id": "primary",
+              "style": "ball-and-stick",
+              "color_by": "element",
+              "custom_color": "#3b82f6",
+              "opacity": 1
+            }
+          ],
+          "selection_representations": [],
+          "selection_colors": [],
+          "selection_nonpolar_hydrogens": [],
+          "components": {
+            "hydrogens": true,
+            "nonpolar_hydrogens": true,
+            "solvent": true,
+            "ions": true,
+            "ligands": true,
+            "protein": true
+          },
+          "labels": {
+            "atoms": false,
+            "residues": false,
+            "chains": false,
+            "structure": false
+          }
+        },
+        "original_artifact_id": "01a224ea-fee6-7f6e-aeb7-ed358c4ff4ef",
+        "current_artifact_id": "01a224ea-fee8-7b0d-b84d-719c2417e550",
+        "visible": true,
+        "locked": false,
+        "user_metadata": {},
+        "dirty": true,
+        "job_links": [],
+        "generated_results": [],
+        "created_at": "2026-11-29T01:28:30.172881",
+        "modified_at": "2026-11-29T01:28:30.188967",
+        "ligand_designation": {
+          "schema_version": 1,
+          "status": "resolved",
+          "source_artifact_id": "01a224ea-fee8-7b0d-b84d-719c2417e550",
+          "instance_id": "644133a8-0d40-4bea-81f4-f2198d0eaffc",
+          "atom_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44
+          ],
+          "origin": "automatic_single_candidate",
+          "selected_at": "2026-11-29T01:28:30.187558Z",
+          "reason_code": null,
+          "resolver_version": "ligand-instance-v3",
+          "assessed_at": "2026-11-29T01:28:30.187569Z",
+          "assessed_revision": null
+        }
+      }
+    ],
+    "groups": [],
+    "saved_selections": [],
+    "measurements": [],
+    "scenes": [],
+    "history": {
+      "can_undo": true,
+      "can_redo": false,
+      "undo_description": "Import 2 structures from 2 files",
+      "redo_description": null,
+      "retained_commands": 1,
+      "limit": 200
+    },
+    "structure_patches": [],
+    "topology_patches": []
+  },
+  "moved": {
+    "schema_version": 3,
+    "id": "01a224ea-fead-7d15-aad8-e09ae021a3dc",
+    "name": "Entry acquisition protocol 1795915710117",
+    "description": null,
+    "revision": 2,
+    "checkpoint_revision": 0,
+    "has_uncheckpointed_changes": true,
+    "created_at": "2026-11-29T01:28:30.125810",
+    "modified_at": "2026-11-29T01:28:31.343758Z",
+    "entries": [
+      {
+        "id": "01a224ea-fee4-7654-92d3-c75eefddaebf",
+        "group_id": null,
+        "name": "capacity",
+        "description": null,
+        "structure_type": "ligand",
+        "original_filename": "paired-chromium-10.sdf",
+        "source_format": "sdf",
+        "atom_count": 32,
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "bond_count": 31,
+        "residue_count": 1,
+        "conformer_count": 1,
+        "warnings": [],
+        "viewer_settings": {
+          "schema_version": 2,
+          "surface_objects": [],
+          "selection_hidden_atoms": [],
+          "representations": [
+            {
+              "id": "primary",
+              "style": "ball-and-stick",
+              "color_by": "element",
+              "custom_color": "#3b82f6",
+              "opacity": 1
+            }
+          ],
+          "selection_representations": [],
+          "selection_colors": [],
+          "selection_nonpolar_hydrogens": [],
+          "components": {
+            "hydrogens": true,
+            "nonpolar_hydrogens": true,
+            "solvent": true,
+            "ions": true,
+            "ligands": true,
+            "protein": true
+          },
+          "labels": {
+            "atoms": false,
+            "residues": false,
+            "chains": false,
+            "structure": false
+          }
+        },
+        "original_artifact_id": "01a224ea-fee1-7d90-ae1b-554ee7bf61ee",
+        "current_artifact_id": "01a224eb-036b-75c0-ac09-26e33a9e377b",
+        "visible": true,
+        "locked": false,
+        "user_metadata": {},
+        "dirty": true,
+        "job_links": [],
+        "generated_results": [],
+        "created_at": "2026-11-29T01:28:30.172881",
+        "modified_at": "2026-11-29T01:28:31.343671Z",
+        "ligand_designation": {
+          "schema_version": 1,
+          "status": "resolved",
+          "source_artifact_id": "01a224eb-036b-75c0-ac09-26e33a9e377b",
+          "instance_id": "f008c6f7-6757-4729-9de4-86435fba73ef",
+          "atom_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "origin": "automatic_single_candidate",
+          "selected_at": "2026-11-29T01:28:30.186588Z",
+          "reason_code": null,
+          "resolver_version": "ligand-instance-v3",
+          "assessed_at": "2026-11-29T01:28:31.343110Z",
+          "assessed_revision": 2
+        }
+      },
+      {
+        "id": "01a224ea-fee9-7cbc-9793-9b67b35d4155",
+        "group_id": null,
+        "name": "capacity",
+        "description": null,
+        "structure_type": "ligand",
+        "original_filename": "paired-chromium-14.sdf",
+        "source_format": "sdf",
+        "atom_count": 44,
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44
+        ],
+        "bond_count": 43,
+        "residue_count": 1,
+        "conformer_count": 1,
+        "warnings": [],
+        "viewer_settings": {
+          "schema_version": 2,
+          "surface_objects": [],
+          "selection_hidden_atoms": [],
+          "representations": [
+            {
+              "id": "primary",
+              "style": "ball-and-stick",
+              "color_by": "element",
+              "custom_color": "#3b82f6",
+              "opacity": 1
+            }
+          ],
+          "selection_representations": [],
+          "selection_colors": [],
+          "selection_nonpolar_hydrogens": [],
+          "components": {
+            "hydrogens": true,
+            "nonpolar_hydrogens": true,
+            "solvent": true,
+            "ions": true,
+            "ligands": true,
+            "protein": true
+          },
+          "labels": {
+            "atoms": false,
+            "residues": false,
+            "chains": false,
+            "structure": false
+          }
+        },
+        "original_artifact_id": "01a224ea-fee6-7f6e-aeb7-ed358c4ff4ef",
+        "current_artifact_id": "01a224ea-fee8-7b0d-b84d-719c2417e550",
+        "visible": true,
+        "locked": false,
+        "user_metadata": {},
+        "dirty": true,
+        "job_links": [],
+        "generated_results": [],
+        "created_at": "2026-11-29T01:28:30.172881",
+        "modified_at": "2026-11-29T01:28:30.188967",
+        "ligand_designation": {
+          "schema_version": 1,
+          "status": "resolved",
+          "source_artifact_id": "01a224ea-fee8-7b0d-b84d-719c2417e550",
+          "instance_id": "644133a8-0d40-4bea-81f4-f2198d0eaffc",
+          "atom_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44
+          ],
+          "origin": "automatic_single_candidate",
+          "selected_at": "2026-11-29T01:28:30.187558Z",
+          "reason_code": null,
+          "resolver_version": "ligand-instance-v3",
+          "assessed_at": "2026-11-29T01:28:30.187569Z",
+          "assessed_revision": null
+        }
+      }
+    ],
+    "groups": [],
+    "saved_selections": [],
+    "measurements": [],
+    "scenes": [],
+    "history": {
+      "can_undo": true,
+      "can_redo": false,
+      "undo_description": "Translate structure in capacity",
+      "redo_description": null,
+      "retained_commands": 2,
+      "limit": 200
+    },
+    "structure_patches": [
+      {
+        "entry_id": "01a224ea-fee4-7654-92d3-c75eefddaebf",
+        "artifact_id": "01a224eb-036b-75c0-ac09-26e33a9e377b",
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "coordinates": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            2.24107480301,
+            0.877572409168,
+            0
+          ],
+          [
+            3.48214960602,
+            0,
+            0
+          ],
+          [
+            4.72322440903,
+            0.877572409168,
+            0
+          ],
+          [
+            5.964299212041,
+            0,
+            0
+          ],
+          [
+            7.205374015051,
+            0.877572409168,
+            0
+          ],
+          [
+            8.446448818061,
+            0,
+            0
+          ],
+          [
+            9.687523621071,
+            0.877572409168,
+            0
+          ],
+          [
+            10.928598424081,
+            0,
+            0
+          ],
+          [
+            12.169673227091,
+            0.877572409168,
+            0
+          ],
+          [
+            0.700621181109,
+            -0.211692792981,
+            1.037091357692
+          ],
+          [
+            0.182072023046,
+            0.521636083362,
+            -0.518545678846
+          ],
+          [
+            1.219160556825,
+            -0.94502858649,
+            -0.518545678846
+          ],
+          [
+            2.24107480301,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            2.24107480301,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            3.48214960602,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            3.48214960602,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            4.72322440903,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            4.72322440903,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            5.964299212041,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            5.964299212041,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            7.205374015051,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            7.205374015051,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            8.446448818061,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            8.446448818061,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            9.687523621071,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            9.687523621071,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            10.928598424081,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            10.928598424081,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            12.469052045982,
+            1.08926520215,
+            1.037091357692
+          ],
+          [
+            12.987601204046,
+            0.355936325806,
+            -0.518545678846
+          ],
+          [
+            11.950512670267,
+            1.822600995658,
+            -0.518545678846
+          ]
+        ]
+      }
+    ],
+    "topology_patches": []
+  },
+  "undone": {
+    "schema_version": 3,
+    "id": "01a224ea-fead-7d15-aad8-e09ae021a3dc",
+    "name": "Entry acquisition protocol 1795915710117",
+    "description": null,
+    "revision": 3,
+    "checkpoint_revision": 0,
+    "has_uncheckpointed_changes": true,
+    "created_at": "2026-11-29T01:28:30.125810",
+    "modified_at": "2026-11-29T01:28:31.480931Z",
+    "entries": [
+      {
+        "id": "01a224ea-fee4-7654-92d3-c75eefddaebf",
+        "group_id": null,
+        "name": "capacity",
+        "description": null,
+        "structure_type": "ligand",
+        "original_filename": "paired-chromium-10.sdf",
+        "source_format": "sdf",
+        "atom_count": 32,
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "bond_count": 31,
+        "residue_count": 1,
+        "conformer_count": 1,
+        "warnings": [],
+        "viewer_settings": {
+          "schema_version": 2,
+          "surface_objects": [],
+          "selection_hidden_atoms": [],
+          "representations": [
+            {
+              "id": "primary",
+              "style": "ball-and-stick",
+              "color_by": "element",
+              "custom_color": "#3b82f6",
+              "opacity": 1
+            }
+          ],
+          "selection_representations": [],
+          "selection_colors": [],
+          "selection_nonpolar_hydrogens": [],
+          "components": {
+            "hydrogens": true,
+            "nonpolar_hydrogens": true,
+            "solvent": true,
+            "ions": true,
+            "ligands": true,
+            "protein": true
+          },
+          "labels": {
+            "atoms": false,
+            "residues": false,
+            "chains": false,
+            "structure": false
+          }
+        },
+        "original_artifact_id": "01a224ea-fee1-7d90-ae1b-554ee7bf61ee",
+        "current_artifact_id": "01a224ea-fee3-7853-9d85-53a2a67374ef",
+        "visible": true,
+        "locked": false,
+        "user_metadata": {},
+        "dirty": true,
+        "job_links": [],
+        "generated_results": [],
+        "created_at": "2026-11-29T01:28:30.172881",
+        "modified_at": "2026-11-29T01:28:31.480912",
+        "ligand_designation": {
+          "schema_version": 1,
+          "status": "resolved",
+          "source_artifact_id": "01a224ea-fee3-7853-9d85-53a2a67374ef",
+          "instance_id": "f008c6f7-6757-4729-9de4-86435fba73ef",
+          "atom_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "origin": "automatic_single_candidate",
+          "selected_at": "2026-11-29T01:28:30.186588Z",
+          "reason_code": null,
+          "resolver_version": "ligand-instance-v3",
+          "assessed_at": "2026-11-29T01:28:30.186609Z",
+          "assessed_revision": null
+        }
+      },
+      {
+        "id": "01a224ea-fee9-7cbc-9793-9b67b35d4155",
+        "group_id": null,
+        "name": "capacity",
+        "description": null,
+        "structure_type": "ligand",
+        "original_filename": "paired-chromium-14.sdf",
+        "source_format": "sdf",
+        "atom_count": 44,
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44
+        ],
+        "bond_count": 43,
+        "residue_count": 1,
+        "conformer_count": 1,
+        "warnings": [],
+        "viewer_settings": {
+          "schema_version": 2,
+          "surface_objects": [],
+          "selection_hidden_atoms": [],
+          "representations": [
+            {
+              "id": "primary",
+              "style": "ball-and-stick",
+              "color_by": "element",
+              "custom_color": "#3b82f6",
+              "opacity": 1
+            }
+          ],
+          "selection_representations": [],
+          "selection_colors": [],
+          "selection_nonpolar_hydrogens": [],
+          "components": {
+            "hydrogens": true,
+            "nonpolar_hydrogens": true,
+            "solvent": true,
+            "ions": true,
+            "ligands": true,
+            "protein": true
+          },
+          "labels": {
+            "atoms": false,
+            "residues": false,
+            "chains": false,
+            "structure": false
+          }
+        },
+        "original_artifact_id": "01a224ea-fee6-7f6e-aeb7-ed358c4ff4ef",
+        "current_artifact_id": "01a224ea-fee8-7b0d-b84d-719c2417e550",
+        "visible": true,
+        "locked": false,
+        "user_metadata": {},
+        "dirty": true,
+        "job_links": [],
+        "generated_results": [],
+        "created_at": "2026-11-29T01:28:30.172881",
+        "modified_at": "2026-11-29T01:28:30.188967",
+        "ligand_designation": {
+          "schema_version": 1,
+          "status": "resolved",
+          "source_artifact_id": "01a224ea-fee8-7b0d-b84d-719c2417e550",
+          "instance_id": "644133a8-0d40-4bea-81f4-f2198d0eaffc",
+          "atom_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44
+          ],
+          "origin": "automatic_single_candidate",
+          "selected_at": "2026-11-29T01:28:30.187558Z",
+          "reason_code": null,
+          "resolver_version": "ligand-instance-v3",
+          "assessed_at": "2026-11-29T01:28:30.187569Z",
+          "assessed_revision": null
+        }
+      }
+    ],
+    "groups": [],
+    "saved_selections": [],
+    "measurements": [],
+    "scenes": [],
+    "history": {
+      "can_undo": true,
+      "can_redo": true,
+      "undo_description": "Import 2 structures from 2 files",
+      "redo_description": "Translate structure in capacity",
+      "retained_commands": 2,
+      "limit": 200
+    },
+    "structure_patches": [
+      {
+        "entry_id": "01a224ea-fee4-7654-92d3-c75eefddaebf",
+        "artifact_id": "01a224ea-fee3-7853-9d85-53a2a67374ef",
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "coordinates": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1.24107480301,
+            0.877572409168,
+            0
+          ],
+          [
+            2.48214960602,
+            0,
+            0
+          ],
+          [
+            3.72322440903,
+            0.877572409168,
+            0
+          ],
+          [
+            4.964299212041,
+            0,
+            0
+          ],
+          [
+            6.205374015051,
+            0.877572409168,
+            0
+          ],
+          [
+            7.446448818061,
+            0,
+            0
+          ],
+          [
+            8.687523621071,
+            0.877572409168,
+            0
+          ],
+          [
+            9.928598424081,
+            0,
+            0
+          ],
+          [
+            11.169673227091,
+            0.877572409168,
+            0
+          ],
+          [
+            -0.299378818891,
+            -0.211692792981,
+            1.037091357692
+          ],
+          [
+            -0.817927976954,
+            0.521636083362,
+            -0.518545678846
+          ],
+          [
+            0.219160556825,
+            -0.94502858649,
+            -0.518545678846
+          ],
+          [
+            1.24107480301,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            1.24107480301,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            2.48214960602,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            2.48214960602,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            3.72322440903,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            3.72322440903,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            4.964299212041,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            4.964299212041,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            6.205374015051,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            6.205374015051,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            7.446448818061,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            7.446448818061,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            8.687523621071,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            8.687523621071,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            9.928598424081,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            9.928598424081,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            11.469052045982,
+            1.08926520215,
+            1.037091357692
+          ],
+          [
+            11.987601204046,
+            0.355936325806,
+            -0.518545678846
+          ],
+          [
+            10.950512670267,
+            1.822600995658,
+            -0.518545678846
+          ]
+        ]
+      }
+    ],
+    "topology_patches": []
+  },
+  "beforeStop": [
+    {
+      "entryId": "01a224ea-fee4-7654-92d3-c75eefddaebf",
+      "state": "current",
+      "reason": null,
+      "values": [
+        {
+          "descriptorId": "heavy_atom_count",
+          "state": "ready",
+          "value": 10
+        },
+        {
+          "descriptorId": "molecular_weight",
+          "state": "ready",
+          "value": 142.286
+        }
+      ]
+    },
+    {
+      "entryId": "01a224ea-fee9-7cbc-9793-9b67b35d4155",
+      "state": "current",
+      "reason": null,
+      "values": [
+        {
+          "descriptorId": "heavy_atom_count",
+          "state": "ready",
+          "value": 14
+        },
+        {
+          "descriptorId": "molecular_weight",
+          "state": "ready",
+          "value": 198.39399999999995
+        }
+      ]
+    }
+  ],
+  "afterStop": [
+    {
+      "entryId": "01a224ea-fee4-7654-92d3-c75eefddaebf",
+      "state": "current",
+      "reason": "Update stopped",
+      "values": [
+        {
+          "descriptorId": "heavy_atom_count",
+          "state": "ready",
+          "value": 10
+        },
+        {
+          "descriptorId": "molecular_weight",
+          "state": "ready",
+          "value": 142.286
+        }
+      ]
+    },
+    {
+      "entryId": "01a224ea-fee9-7cbc-9793-9b67b35d4155",
+      "state": "current",
+      "reason": "Update stopped",
+      "values": [
+        {
+          "descriptorId": "heavy_atom_count",
+          "state": "ready",
+          "value": 14
+        },
+        {
+          "descriptorId": "molecular_weight",
+          "state": "ready",
+          "value": 198.39399999999995
+        }
+      ]
+    }
+  ],
+  "afterRetry": [
+    {
+      "entryId": "01a224ea-fee4-7654-92d3-c75eefddaebf",
+      "state": "current",
+      "reason": null,
+      "values": [
+        {
+          "descriptorId": "heavy_atom_count",
+          "state": "ready",
+          "value": 10
+        },
+        {
+          "descriptorId": "molecular_weight",
+          "state": "ready",
+          "value": 142.286
+        }
+      ]
+    },
+    {
+      "entryId": "01a224ea-fee9-7cbc-9793-9b67b35d4155",
+      "state": "current",
+      "reason": null,
+      "values": [
+        {
+          "descriptorId": "heavy_atom_count",
+          "state": "ready",
+          "value": 14
+        },
+        {
+          "descriptorId": "molecular_weight",
+          "state": "ready",
+          "value": 198.39399999999995
+        }
+      ]
+    }
+  ],
+  "traffic": [
+    {
+      "method": "GET",
+      "path": "/api/v1/ligand-properties/registry",
+      "entryIds": [],
+      "artifactIds": [],
+      "sequence": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/read",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf",
+        "01a224ea-fee9-7cbc-9793-9b67b35d4155"
+      ],
+      "artifactIds": [
+        "01a224ea-fee3-7853-9d85-53a2a67374ef",
+        "01a224ea-fee8-7b0d-b84d-719c2417e550"
+      ],
+      "sequence": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/consumers",
+      "entryIds": [],
+      "artifactIds": [],
+      "sequence": null
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/consumers/01a224ea-ffdd-7144-ad63-c121cd5cf321",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf",
+        "01a224ea-fee9-7cbc-9793-9b67b35d4155"
+      ],
+      "artifactIds": [
+        "01a224ea-fee3-7853-9d85-53a2a67374ef",
+        "01a224ea-fee8-7b0d-b84d-719c2417e550"
+      ],
+      "sequence": 1
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/read",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf",
+        "01a224ea-fee9-7cbc-9793-9b67b35d4155"
+      ],
+      "artifactIds": [
+        "01a224ea-fee3-7853-9d85-53a2a67374ef",
+        "01a224ea-fee8-7b0d-b84d-719c2417e550"
+      ],
+      "sequence": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/read",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf",
+        "01a224ea-fee9-7cbc-9793-9b67b35d4155"
+      ],
+      "artifactIds": [
+        "01a224ea-fee3-7853-9d85-53a2a67374ef",
+        "01a224ea-fee8-7b0d-b84d-719c2417e550"
+      ],
+      "sequence": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/read",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf",
+        "01a224ea-fee9-7cbc-9793-9b67b35d4155"
+      ],
+      "artifactIds": [
+        "01a224ea-fee3-7853-9d85-53a2a67374ef",
+        "01a224ea-fee8-7b0d-b84d-719c2417e550"
+      ],
+      "sequence": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/read",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf",
+        "01a224ea-fee9-7cbc-9793-9b67b35d4155"
+      ],
+      "artifactIds": [
+        "01a224ea-fee3-7853-9d85-53a2a67374ef",
+        "01a224ea-fee8-7b0d-b84d-719c2417e550"
+      ],
+      "sequence": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/read",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf",
+        "01a224ea-fee9-7cbc-9793-9b67b35d4155"
+      ],
+      "artifactIds": [
+        "01a224ea-fee3-7853-9d85-53a2a67374ef",
+        "01a224ea-fee8-7b0d-b84d-719c2417e550"
+      ],
+      "sequence": null
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/consumers/01a224ea-ffdd-7144-ad63-c121cd5cf321",
+      "entryIds": [],
+      "artifactIds": [],
+      "sequence": 2
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/read",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf"
+      ],
+      "artifactIds": [
+        "01a224eb-036b-75c0-ac09-26e33a9e377b"
+      ],
+      "sequence": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/consumers",
+      "entryIds": [],
+      "artifactIds": [],
+      "sequence": null
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/consumers/01a224eb-0389-7eb2-9545-b3e81e6c5d9c",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf"
+      ],
+      "artifactIds": [
+        "01a224eb-036b-75c0-ac09-26e33a9e377b"
+      ],
+      "sequence": 1
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/read",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf"
+      ],
+      "artifactIds": [
+        "01a224eb-036b-75c0-ac09-26e33a9e377b"
+      ],
+      "sequence": null
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/consumers/01a224eb-0389-7eb2-9545-b3e81e6c5d9c",
+      "entryIds": [],
+      "artifactIds": [],
+      "sequence": 2
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/read",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf"
+      ],
+      "artifactIds": [
+        "01a224ea-fee3-7853-9d85-53a2a67374ef"
+      ],
+      "sequence": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/consumers",
+      "entryIds": [],
+      "artifactIds": [],
+      "sequence": null
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/consumers/01a224eb-0412-74d9-8ff1-ef6f72126102",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf"
+      ],
+      "artifactIds": [
+        "01a224ea-fee3-7853-9d85-53a2a67374ef"
+      ],
+      "sequence": 1
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/read",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf"
+      ],
+      "artifactIds": [
+        "01a224ea-fee3-7853-9d85-53a2a67374ef"
+      ],
+      "sequence": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/read",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf"
+      ],
+      "artifactIds": [
+        "01a224ea-fee3-7853-9d85-53a2a67374ef"
+      ],
+      "sequence": null
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/consumers/01a224eb-0412-74d9-8ff1-ef6f72126102",
+      "entryIds": [],
+      "artifactIds": [],
+      "sequence": 2
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/01a224ea-fead-7d15-aad8-e09ae021a3dc/ligand-properties/read",
+      "entryIds": [
+        "01a224ea-fee4-7654-92d3-c75eefddaebf",
+        "01a224ea-fee9-7cbc-9793-9b67b35d4155"
+      ],
+      "artifactIds": [
+        "01a224ea-fee3-7853-9d85-53a2a67374ef",
+        "01a224ea-fee8-7b0d-b84d-719c2417e550"
+      ],
+      "sequence": null
+    }
+  ]
+}

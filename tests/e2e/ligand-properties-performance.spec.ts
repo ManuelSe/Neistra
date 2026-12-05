@@ -5,11 +5,13 @@ import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import type { Entry, Project } from "../../apps/web/src/api/types";
+import type * as SelectionStoreModule from "../../apps/web/src/store/selection";
 import { performanceBudget } from "./support/performance";
 import { maintainConsumerHeartbeats } from "./support/consumer-heartbeat";
 import { collectBulkPropertyValidationErrors } from "./support/bulk-property-validation";
 import { createObserverSnapshotReader } from "./support/observer-snapshot";
 import { openInspectorTools, openLigandInformation } from "./support/navigation";
+import { ordinaryTracePath, ordinaryWindowContext } from "../support/ordinary-window-teardown";
 
 interface Source { entry_id: string; source_artifact_id: string; instance_id: string; atom_ids: number[] }
 interface Report { input_hash: string; model_status: string; values: { descriptor_id: string; status: string; value: number | null }[] }
@@ -410,16 +412,37 @@ async function checkedRead(request: APIRequestContext, project: Project, entry: 
 }
 
 async function editControls(page: Page, entry: Entry) {
+  const captured = await canonicalEditSelection(page);
+  expect(captured.projectId).not.toBeNull();
+  const target = { ...captured, atoms: [{ structure_id: entry.id, atom_id: 1 }] };
   await openInspectorTools(page);
   await page.getByRole("tab", { name: "selection", exact: true }).click();
   await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
   await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
   await page.getByRole("button", { name: "Apply query", exact: true }).click();
+  // Query submission does not establish an edit target. Complete this setup
+  // before leaving its presentation or dispatching the measured bulk workload.
+  await expect.poll(() => canonicalEditSelection(page)).toEqual(target);
+  await expect(page.getByLabel("Running selection operation", { exact: true })).toBeHidden();
   await openLigandInformation(page);
   if (await page.evaluate(() => innerWidth > 840)) await carbon(page).scrollIntoViewIfNeeded();
   await closeInspector(page);
   await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
-  return page.getByRole("dialog", { name: "Edit molecule", exact: true }).getByRole("button", { name: "Replace selected atom with N", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Edit molecule", exact: true });
+  await expect(page.getByLabel("Current target chemistry", { exact: true })).toContainText(" · C · ");
+  const button = dialog.getByRole("button", { name: "Replace selected atom with N", exact: true });
+  await expect(button).toBeEnabled();
+  expect(await canonicalEditSelection(page)).toEqual(target);
+  return button;
+}
+
+async function canonicalEditSelection(page: Page) {
+  return page.evaluate(async () => {
+    const path = "/src/store/selection.ts";
+    const { useSelectionStore } = await import(/* @vite-ignore */ path) as typeof SelectionStoreModule;
+    const { projectId, projectEpoch, selection } = useSelectionStore.getState();
+    return { projectId, projectEpoch, atoms: selection.atoms };
+  });
 }
 
 async function actualEdit(page: Page, request: APIRequestContext, project: Project, oldCarbon: number, preparedButton?: Locator) {
@@ -456,7 +479,7 @@ async function actualEdit(page: Page, request: APIRequestContext, project: Proje
       hiddenRequests: currentRequests.filter(item => !item.carbonVisible).length } };
 }
 
-async function startObserver(info: TestInfo, projectId?: string, requireWorkOrder = false) {
+export async function startObserver(info: TestInfo, projectId?: string, requireWorkOrder = false) {
   const directory = resolve(".issue-11-evidence/issue159-performance", `${info.project.name}-${randomUUID()}`);
   await mkdir(directory, { recursive: true });
   const output = resolve(directory, "worker-observation.json"), stop = resolve(directory, "observer.stop");
@@ -465,10 +488,11 @@ async function startObserver(info: TestInfo, projectId?: string, requireWorkOrde
   const database = resolve(data, legacyStore ? "molweave.db" : "neistra.db");
   const turnTrace = process.env.NEISTRA_PROPERTY_WORKER_TRACE;
   if (requireWorkOrder) expect(turnTrace, "Actual productive-turn qualification requires the explicitly owned worker trace").toBeTruthy();
-  if (turnTrace) expect(resolve(turnTrace)).toBe(resolve(data, "qualification/worker-turns.jsonl"));
+  const window = ordinaryWindowContext();
+  if (turnTrace) expect(resolve(turnTrace)).toBe(ordinaryTracePath(data));
   const child = spawn(resolve(".venv/bin/python"), ["-m", "tests.support.ligand_property_performance_qualification", "observe",
     "--database", database, "--output", output, "--stop-file", stop,
-    ...(projectId ? ["--project-id", projectId] : []), ...(turnTrace ? ["--turn-trace", resolve(turnTrace)] : [])], { cwd: process.cwd(), env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+    ...(projectId ? ["--project-id", projectId] : []), ...(turnTrace ? ["--turn-trace", resolve(turnTrace)] : [])], { cwd: process.cwd(), env: window ? { ...process.env, NEISTRA_DATA_DIR: window.dataDir } : process.env, stdio: ["ignore", "pipe", "pipe"] });
   let log = "";
   child.stdout.on("data", chunk => { log += String(chunk); }); child.stderr.on("data", chunk => { log += String(chunk); });
   const completion = new Promise<number | null>((resolveExit, reject) => { child.once("exit", resolveExit); child.once("error", reject); });
@@ -1004,5 +1028,63 @@ for (const kind of ["repeated", "distinct"] as const) test(`prioritizes an actua
     // The hard ordinary bound is checked against actual productive coordinator
     // turns above, including warm/failure progress; child starts cannot prove it.
 
+  }
+});
+
+
+for (const outcome of ["released", "failed"] as const) test(`prepares an exact property edit only after ${outcome} selection acquisition settles`, async ({ page, request }, info) => {
+  const mobile = info.project.name.includes("mobile");
+  const activeSmiles = "C".repeat(41) + "O" + (mobile ? "O" : "C");
+  let project = await imported(request, `Property edit prerequisite ${outcome} ${randomUUID()}`,
+    [activeSmiles, activeSmiles, activeSmiles], "edit-prerequisite.sdf",
+    new Map([0, 1, 2].map(index => [index, `bulk-active-${info.project.name}-distinct`])));
+  const active = project.entries.at(-1)!;
+  const isolated = await request.post(`/api/v1/projects/${project.id}/entries/${active.id}/isolate`,
+    { data: { expected_revision: project.revision } });
+  expect(isolated.ok()).toBe(true); project = await isolated.json() as Project;
+  await open(page, project); await inspect(page, active.id);
+  const initial = await canonicalEditSelection(page);
+  expect(initial.projectId).toBe(project.id); expect(initial.atoms).toEqual([]);
+  let release!: () => void;
+  const barrier = new Promise<void>(resolve => { release = resolve; });
+  let acquired = false;
+  const path = `/api/v1/projects/${project.id}/entries/${project.entries[0].id}/structure`;
+  await page.route(url => url.pathname === path, async route => {
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    acquired = true;
+    await barrier;
+    if (outcome === "released") await route.fulfill({ response });
+    else await route.fulfill({ status: 503, contentType: "application/json",
+      body: JSON.stringify({ detail: { code: "controlled_projection_failure", message: "Required projection unavailable." } }) });
+  });
+  let settled = false;
+  const preparation = editControls(page, active).then(button => {
+    settled = true; return { button, error: null };
+  }, (error: unknown) => { settled = true; return { button: null, error }; });
+  try {
+    await expect.poll(() => acquired).toBe(true);
+    await expect(page.getByLabel("Running selection operation", { exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "selection", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("dialog", { name: "Edit molecule", exact: true })).toBeHidden();
+    expect(settled).toBe(false);
+    expect(await canonicalEditSelection(page)).toEqual(initial);
+    release();
+    const result = await preparation;
+    if (outcome === "released") {
+      expect(result.error).toBeNull(); expect(result.button).not.toBeNull();
+      expect(await canonicalEditSelection(page)).toEqual({ ...initial,
+        atoms: [{ structure_id: active.id, atom_id: 1 }] });
+      await expect(result.button!).toBeEnabled();
+      await expect(page.getByLabel("Current target chemistry", { exact: true })).toContainText(" · C · ");
+    } else {
+      expect(result.button).toBeNull(); expect(result.error).not.toBeNull();
+      expect(await canonicalEditSelection(page)).toEqual(initial);
+      await expect(page.getByRole("dialog", { name: "Edit molecule", exact: true })).toBeHidden();
+      await expect(page.getByRole("tab", { name: "selection", exact: true })).toHaveAttribute("aria-selected", "true");
+    }
+  } finally {
+    release();
+    await preparation;
   }
 });

@@ -1,0 +1,929 @@
+{
+  "label": "d218-focused1",
+  "application_version": "0.40.0",
+  "require_clean": true,
+  "compatibility_protocol": "private-derived-same-schema-v2",
+  "unset_environment": [
+    "NEISTRA_DATA_DIR",
+    "NEISTRA_DATABASE_URL",
+    "MOLWEAVE_DATA_DIR",
+    "MOLWEAVE_DATABASE_URL",
+    "DATABASE_URL"
+  ],
+  "preceding_reader": {
+    "tag": "v0.39.0",
+    "version": "0.39.0",
+    "commit": "e3fd5858763dfa37520b8d812e6df30d9c031a3d",
+    "root": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+    "schema_head": "0017",
+    "receipt": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/receipt.json"
+  },
+  "environment": {
+    "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+    "NEISTRA_AMBERTOOLS_PREFIX": "/datadisk/dev/.neistra-tools/ambertools-24.8",
+    "PLAYWRIGHT_BROWSERS_PATH": "/datadisk/dev/neistra/.playwright",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "NEISTRA_PERFORMANCE": "0",
+    "NEISTRA_PROFILE_REQUIRE_COLD": "1",
+    "NEISTRA_QUALIFICATION_VERSION": "0.40.0",
+    "NEISTRA_QUALIFICATION_BASE": "e3fd5858763dfa37520b8d812e6df30d9c031a3d",
+    "NEISTRA_E2E_API_PORT": "8340",
+    "NEISTRA_E2E_WORKER_PORT": "8341",
+    "NEISTRA_E2E_WEB_PORT": "5423",
+    "PLAYWRIGHT_JSON_OUTPUT_FILE": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-browser.json",
+    "NEISTRA_MINIMIZATION_EVIDENCE_DIR": "/tmp/neistra162-d218-focused1/native"
+  },
+  "steps": [
+    {
+      "label": "uv",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/uv",
+        "sync",
+        "--frozen"
+      ]
+    },
+    {
+      "label": "pnpm",
+      "command": [
+        "corepack",
+        "pnpm",
+        "install",
+        "--frozen-lockfile"
+      ]
+    },
+    {
+      "label": "migration",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/uv",
+        "run",
+        "alembic",
+        "upgrade",
+        "head"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/database",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/database/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/database",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/database/molweave.db"
+      }
+    },
+    {
+      "label": "downgrade",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/uv",
+        "run",
+        "alembic",
+        "downgrade",
+        "base"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/database",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/database/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/database",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/database/molweave.db"
+      }
+    },
+    {
+      "label": "remigration",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/uv",
+        "run",
+        "alembic",
+        "upgrade",
+        "head"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/database",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/database/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/database",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/database/molweave.db"
+      }
+    },
+    {
+      "label": "ruff",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/uv",
+        "run",
+        "ruff",
+        "check",
+        "."
+      ]
+    },
+    {
+      "label": "mypy",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/uv",
+        "run",
+        "mypy",
+        "apps/api",
+        "packages/neistra_core",
+        "packages/neistra_demo_plugin"
+      ]
+    },
+    {
+      "label": "reader-tool-types",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/uv",
+        "run",
+        "mypy",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/structure_editing_reader_qualification.py",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/rebranding_reader_qualification.py",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/current_connectivity_reader_qualification.py",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/measurement_reader_qualification.py",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/navigation_reader_qualification.py",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/project_document_compatibility.py",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/schema_boundary_refusal.py",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/schema_boundary_evidence.py",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/ligand_properties_reader_qualification.py",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/ligand_profiles_reader_qualification.py",
+        "--follow-imports=silent"
+      ]
+    },
+    {
+      "label": "python",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/uv",
+        "run",
+        "pytest"
+      ],
+      "environment": {
+        "NEISTRA_FIXTURE_QUALIFICATION_EVIDENCE": "/tmp/neistra162-d218-focused1/profile-fixtures"
+      }
+    },
+    {
+      "label": "lint",
+      "command": [
+        "corepack",
+        "pnpm",
+        "--dir",
+        "apps/web",
+        "lint"
+      ]
+    },
+    {
+      "label": "types",
+      "command": [
+        "corepack",
+        "pnpm",
+        "--dir",
+        "apps/web",
+        "typecheck"
+      ]
+    },
+    {
+      "label": "web",
+      "command": [
+        "corepack",
+        "pnpm",
+        "--dir",
+        "apps/web",
+        "test"
+      ]
+    },
+    {
+      "label": "supervisor",
+      "command": [
+        "corepack",
+        "pnpm",
+        "test:dev"
+      ]
+    },
+    {
+      "label": "build",
+      "command": [
+        "corepack",
+        "pnpm",
+        "--dir",
+        "apps/web",
+        "build"
+      ]
+    },
+    {
+      "label": "browser-inventory",
+      "command": [
+        "corepack",
+        "pnpm",
+        "exec",
+        "playwright",
+        "test",
+        "--list",
+        "--reporter=json"
+      ],
+      "environment": {
+        "NEISTRA_E2E_DATA_DIR": "/tmp/neistra162-d218-focused1/e2e",
+        "PLAYWRIGHT_JSON_OUTPUT_FILE": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-browser-inventory.json"
+      }
+    },
+    {
+      "label": "browser",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/browser-campaign.py.txt",
+        "--label",
+        "d218-focused1",
+        "--output",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-native"
+      ]
+    },
+    {
+      "label": "versions",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/versions.py.txt"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/database",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/database/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/database",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/database/molweave.db"
+      }
+    },
+    {
+      "label": "production",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/production-audit.py.txt"
+      ]
+    },
+    {
+      "label": "legacy-cli",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/uv",
+        "run",
+        "pytest",
+        "tests/unit/test_namespace_compatibility.py"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/database",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/database/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/database",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/database/molweave.db"
+      }
+    },
+    {
+      "label": "rich-current-migration",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-m",
+        "alembic",
+        "upgrade",
+        "head"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-current",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-current/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-current",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-current/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress"
+    },
+    {
+      "label": "rich-current-produce",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/rebranding_reader_qualification.py",
+        "produce",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/rich-current",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "--expected-version",
+        "0.40.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-rich-current-produce.json",
+        "--expect-new-names"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-current",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-current/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-current",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-current/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress"
+    },
+    {
+      "label": "rich-previous-migration-and-copy",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/.venv/bin/python",
+        "-c",
+        "import pathlib, runpy, subprocess, sys; source, copied = map(pathlib.Path, sys.argv[1:3]); assert source.is_dir() and not copied.exists(); runpy.run_path(sys.argv[3])['closed_copy'](source, copied); print('Copied current specimen without replacing existing data', flush=True); subprocess.run([sys.executable, '-m', 'alembic', 'upgrade', 'head'], check=True)",
+        "/tmp/neistra162-d218-focused1/rich-current",
+        "/tmp/neistra162-d218-focused1/rich-previous-read-current",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/ligand_profiles_reader_qualification.py"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-previous",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-previous/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-previous",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-previous/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source"
+    },
+    {
+      "label": "rich-previous-read-current",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/rebranding_reader_qualification.py",
+        "read",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/rich-previous-read-current",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "--expected-version",
+        "0.39.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-rich-previous-read-current.json",
+        "--expect-new-names"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-previous-read-current",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-previous-read-current/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-previous-read-current",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-previous-read-current/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source"
+    },
+    {
+      "label": "rich-previous-produce",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/rebranding_reader_qualification.py",
+        "produce",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/rich-previous",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "--expected-version",
+        "0.39.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-rich-previous-produce.json",
+        "--expect-new-names"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-previous",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-previous/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-previous",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-previous/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source"
+    },
+    {
+      "label": "rich-current-read-previous",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-c",
+        "import subprocess,sys; subprocess.run([sys.executable, '-m', 'alembic', 'upgrade', 'head'], check=True); subprocess.run([sys.executable, '-B', *sys.argv[1:]], check=True)",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/rebranding_reader_qualification.py",
+        "read",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/rich-previous",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "--expected-version",
+        "0.40.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-rich-current-read-previous.json",
+        "--expect-new-names"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-previous",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-previous/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-previous",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-previous/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress"
+    },
+    {
+      "label": "rich-current-reopen",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/rebranding_reader_qualification.py",
+        "read",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/rich-current",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "--expected-version",
+        "0.40.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-rich-current-reopen.json",
+        "--expect-new-names"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-current",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-current/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/rich-current",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/rich-current/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress"
+    },
+    {
+      "label": "connectivity-current-migration",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-m",
+        "alembic",
+        "upgrade",
+        "head"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-current",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-current/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-current",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-current/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress"
+    },
+    {
+      "label": "connectivity-current-produce",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/current_connectivity_reader_qualification.py",
+        "produce",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/connectivity-current",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "--expected-version",
+        "0.40.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-connectivity-current-produce.json",
+        "--expect-current-connectivity"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-current",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-current/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-current",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-current/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress"
+    },
+    {
+      "label": "connectivity-previous-migration-and-copy",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/.venv/bin/python",
+        "-c",
+        "import pathlib, runpy, subprocess, sys; source, copied = map(pathlib.Path, sys.argv[1:3]); assert source.is_dir() and not copied.exists(); runpy.run_path(sys.argv[3])['closed_copy'](source, copied); print('Copied current specimen without replacing existing data', flush=True); subprocess.run([sys.executable, '-m', 'alembic', 'upgrade', 'head'], check=True)",
+        "/tmp/neistra162-d218-focused1/connectivity-current",
+        "/tmp/neistra162-d218-focused1/connectivity-previous-read-current",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/ligand_profiles_reader_qualification.py"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-previous",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-previous/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-previous",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-previous/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source"
+    },
+    {
+      "label": "connectivity-previous-read-current",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/current_connectivity_reader_qualification.py",
+        "read",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/connectivity-previous-read-current",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "--expected-version",
+        "0.39.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-connectivity-previous-read-current.json",
+        "--expect-current-connectivity"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-previous-read-current",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-previous-read-current/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-previous-read-current",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-previous-read-current/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source"
+    },
+    {
+      "label": "connectivity-previous-produce",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/current_connectivity_reader_qualification.py",
+        "produce",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/connectivity-previous",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "--expected-version",
+        "0.39.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-connectivity-previous-produce.json",
+        "--expect-current-connectivity"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-previous",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-previous/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-previous",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-previous/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source"
+    },
+    {
+      "label": "connectivity-current-read-previous",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-c",
+        "import subprocess,sys; subprocess.run([sys.executable, '-m', 'alembic', 'upgrade', 'head'], check=True); subprocess.run([sys.executable, '-B', *sys.argv[1:]], check=True)",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/current_connectivity_reader_qualification.py",
+        "read",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/connectivity-previous",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "--expected-version",
+        "0.40.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-connectivity-current-read-previous.json",
+        "--expect-current-connectivity"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-previous",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-previous/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-previous",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-previous/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress"
+    },
+    {
+      "label": "connectivity-current-reopen",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/current_connectivity_reader_qualification.py",
+        "read",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/connectivity-current",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "--expected-version",
+        "0.40.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-connectivity-current-reopen.json",
+        "--expect-current-connectivity"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-current",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-current/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/connectivity-current",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/connectivity-current/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress"
+    },
+    {
+      "label": "measurements-current-migration",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-m",
+        "alembic",
+        "upgrade",
+        "head"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-current",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-current/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-current",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-current/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress"
+    },
+    {
+      "label": "measurements-current-produce",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/measurement_reader_qualification.py",
+        "produce",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/measurements-current",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "--expected-version",
+        "0.40.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-measurements-current-produce.json",
+        "--expect-ordered-measurements"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-current",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-current/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-current",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-current/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress"
+    },
+    {
+      "label": "measurements-previous-migration-and-copy",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/.venv/bin/python",
+        "-c",
+        "import pathlib, runpy, subprocess, sys; source, copied = map(pathlib.Path, sys.argv[1:3]); assert source.is_dir() and not copied.exists(); runpy.run_path(sys.argv[3])['closed_copy'](source, copied); print('Copied current specimen without replacing existing data', flush=True); subprocess.run([sys.executable, '-m', 'alembic', 'upgrade', 'head'], check=True)",
+        "/tmp/neistra162-d218-focused1/measurements-current",
+        "/tmp/neistra162-d218-focused1/measurements-previous-read-current",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/ligand_profiles_reader_qualification.py"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-previous",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-previous/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-previous",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-previous/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source"
+    },
+    {
+      "label": "measurements-previous-read-current",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/measurement_reader_qualification.py",
+        "read",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/measurements-previous-read-current",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "--expected-version",
+        "0.39.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-measurements-previous-read-current.json",
+        "--expect-ordered-measurements"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-previous-read-current",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-previous-read-current/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-previous-read-current",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-previous-read-current/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source"
+    },
+    {
+      "label": "measurements-previous-produce",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/measurement_reader_qualification.py",
+        "produce",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/measurements-previous",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "--expected-version",
+        "0.39.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-measurements-previous-produce.json",
+        "--expect-ordered-measurements"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-previous",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-previous/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-previous",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-previous/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source"
+    },
+    {
+      "label": "measurements-current-read-previous",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-c",
+        "import subprocess,sys; subprocess.run([sys.executable, '-m', 'alembic', 'upgrade', 'head'], check=True); subprocess.run([sys.executable, '-B', *sys.argv[1:]], check=True)",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/measurement_reader_qualification.py",
+        "read",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/measurements-previous",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "--expected-version",
+        "0.40.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-measurements-current-read-previous.json",
+        "--expect-ordered-measurements"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-previous",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-previous/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-previous",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-previous/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress"
+    },
+    {
+      "label": "measurements-current-reopen",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/measurement_reader_qualification.py",
+        "read",
+        "--data-dir",
+        "/tmp/neistra162-d218-focused1/measurements-current",
+        "--implementation-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "--expected-version",
+        "0.40.0",
+        "--evidence",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-measurements-current-reopen.json",
+        "--expect-ordered-measurements"
+      ],
+      "environment": {
+        "PYTHONPATH": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/apps/api/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_core/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/packages/neistra_demo_plugin/src:/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "NEISTRA_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-current",
+        "NEISTRA_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-current/molweave.db",
+        "MOLWEAVE_DATA_DIR": "/tmp/neistra162-d218-focused1/measurements-current",
+        "MOLWEAVE_DATABASE_URL": "sqlite:////tmp/neistra162-d218-focused1/measurements-current/molweave.db"
+      },
+      "cwd": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress"
+    },
+    {
+      "label": "editing-readers",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/ligand_profiles_reader_qualification.py",
+        "editing-run",
+        "--compatibility-protocol",
+        "private-derived-same-schema-v2",
+        "--current-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "--previous-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "--previous-receipt",
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/receipt.json",
+        "--python",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "--workspace",
+        "/tmp/neistra162-d218-focused1/editing-readers",
+        "--current-version",
+        "0.40.0",
+        "--previous-version",
+        "0.39.0",
+        "--previous-tag",
+        "v0.39.0",
+        "--previous-commit",
+        "e3fd5858763dfa37520b8d812e6df30d9c031a3d"
+      ]
+    },
+    {
+      "label": "property-readers",
+      "command": [
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "-B",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/ligand_profiles_reader_qualification.py",
+        "run",
+        "--compatibility-protocol",
+        "private-derived-same-schema-v2",
+        "--current-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress",
+        "--previous-root",
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/source",
+        "--previous-receipt",
+        "/datadisk/dev/neistra-worktrees/issue-162-browser-rendering/.issue-11-evidence/issue162-actual039-source1/receipt.json",
+        "--python",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.venv/bin/python",
+        "--workspace",
+        "/tmp/neistra162-d218-focused1/property-readers",
+        "--current-version",
+        "0.40.0",
+        "--previous-version",
+        "0.39.0",
+        "--previous-tag",
+        "v0.39.0",
+        "--previous-commit",
+        "e3fd5858763dfa37520b8d812e6df30d9c031a3d"
+      ]
+    },
+    {
+      "label": "diff",
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "e3fd5858763dfa37520b8d812e6df30d9c031a3d",
+        "HEAD"
+      ]
+    }
+  ],
+  "browser_campaigns": [
+    {
+      "name": "profile-cold-chromium",
+      "project": "chromium",
+      "command": [
+        "corepack",
+        "pnpm",
+        "exec",
+        "playwright",
+        "test",
+        "tests/e2e/ligand-profiles-performance.spec.ts",
+        "--project=chromium",
+        "--grep",
+        "measures\\ first\\ profile\\ selection,\\ warm\\ shared\\ dependencies,\\ source\\ reevaluation\\ and\\ metadata\\ recovery$",
+        "--reporter=list,json",
+        "--max-failures=1",
+        "--retries=0",
+        "--output",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-profile-cold-chromium-native"
+      ],
+      "environment": {
+        "NEISTRA_E2E_DATA_DIR": "/tmp/neistra162-d218-focused1/profile-cold-chromium/e2e",
+        "NEISTRA_PROPERTY_WORKER_TRACE": "/tmp/neistra162-d218-focused1/profile-cold-chromium/e2e/qualification/worker-turns.jsonl",
+        "NEISTRA_PROFILE_REQUIRE_COLD": "1",
+        "PLAYWRIGHT_JSON_OUTPUT_FILE": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-profile-cold-chromium-browser.json"
+      },
+      "log": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-profile-cold-chromium-campaign.log.gz"
+    },
+    {
+      "name": "profile-cold-mobile-chromium",
+      "project": "mobile-chromium",
+      "command": [
+        "corepack",
+        "pnpm",
+        "exec",
+        "playwright",
+        "test",
+        "tests/e2e/ligand-profiles-performance.spec.ts",
+        "--project=mobile-chromium",
+        "--grep",
+        "measures\\ first\\ profile\\ selection,\\ warm\\ shared\\ dependencies,\\ source\\ reevaluation\\ and\\ metadata\\ recovery$",
+        "--reporter=list,json",
+        "--max-failures=1",
+        "--retries=0",
+        "--output",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-profile-cold-mobile-chromium-native"
+      ],
+      "environment": {
+        "NEISTRA_E2E_DATA_DIR": "/tmp/neistra162-d218-focused1/profile-cold-mobile-chromium/e2e",
+        "NEISTRA_PROPERTY_WORKER_TRACE": "/tmp/neistra162-d218-focused1/profile-cold-mobile-chromium/e2e/qualification/worker-turns.jsonl",
+        "NEISTRA_PROFILE_REQUIRE_COLD": "1",
+        "PLAYWRIGHT_JSON_OUTPUT_FILE": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-profile-cold-mobile-chromium-browser.json"
+      },
+      "log": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-profile-cold-mobile-chromium-campaign.log.gz"
+    },
+    {
+      "name": "full-suite",
+      "project": null,
+      "command": [
+        "corepack",
+        "pnpm",
+        "exec",
+        "playwright",
+        "test",
+        "--reporter=list,json",
+        "--max-failures=1",
+        "--retries=0",
+        "--output",
+        "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-native"
+      ],
+      "environment": {
+        "NEISTRA_E2E_DATA_DIR": "/tmp/neistra162-d218-focused1/e2e",
+        "NEISTRA_PROPERTY_WORKER_TRACE": "/tmp/neistra162-d218-focused1/e2e/qualification/worker-turns.jsonl",
+        "NEISTRA_PROFILE_REQUIRE_COLD": "0",
+        "PLAYWRIGHT_JSON_OUTPUT_FILE": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-browser.json"
+      },
+      "log": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/docs/assets/entry-filters/d218-focused1-campaign.log.gz"
+    }
+  ],
+  "browser_supervision": {
+    "process_source": "tests/support/entry_filter_campaign.py",
+    "unrelated_process_proof": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-cold-launcher-correction1/unrelated-process-proof.json",
+      "sha256": "ac72a2ea6c326f84bb16a01a20b69f0ed22c6f7fb983948f1aa85d676229f205"
+    },
+    "exception_scope": "Reuse the existing four exact pre-program desktop process pins; no new exception."
+  }
+}

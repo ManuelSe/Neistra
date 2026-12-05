@@ -59,13 +59,14 @@ it.each(["import", "ligand", "protein"] as const)("classifies %s results from st
     }
   };
   await act(async () => { await emit([{ code: "uncertain_chemistry", message: "Check chemistry.", severity: "warning", operation: "test", field: null, blocking: false }]); });
-  expect(screen.getByRole("status")).toHaveTextContent(/warning/);
+  const noticeStatus = () => screen.queryAllByRole("status").find(node => node.classList.contains("notice")) ?? null;
+  expect(noticeStatus()).toHaveTextContent(/warning/);
   await act(() => vi.advanceTimersByTime(60_000));
-  expect(screen.getByRole("status")).toBeInTheDocument();
+  expect(noticeStatus()).toBeInTheDocument();
   await act(async () => { await emit([]); });
   await act(() => vi.advanceTimersByTime(9_999));
-  expect(screen.getByRole("status")).toBeInTheDocument();
+  expect(noticeStatus()).toBeInTheDocument();
   await act(() => vi.advanceTimersByTime(1));
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(noticeStatus()).not.toBeInTheDocument();
   client.clear();
 });

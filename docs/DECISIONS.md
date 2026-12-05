@@ -10709,3 +10709,1327 @@ and its complete intended change. A normal merge receives a fresh complete
 and package readbacks before an immutable release. Portable timing misses remain
 explicit under D-148; the new source-equivalent checkpoint is not a speedup or
 strict-host certification.
+
+
+## D-200 — Project-wide filters use bounded acquisition and row-scoped authority
+
+Date: 2026-11-18. Technical planning refinement for child #162 under parent #11's
+existing authorization. The [child plan](plans/issue-162-live-property-entry-filters.md)
+is the detailed contract. Seven early specialist consultations inform this decision;
+they are not final implementation assessments or runtime/performance evidence.
+This checkpoint changes documentation only. Preserve all earlier accepted decisions.
+
+One project-visit matrix above responsive mounts owns compact current outcomes and
+one projection for browser rows, order, counts and outside-result inspection hints.
+It does not own molecular truth or recompute chemistry. Capture exact committed
+current/original artifacts, entry/instance/membership, method/library/policy and
+per-row epochs. Opaque visits reject project ABA; draft/predicate generations cannot
+change source authority. Keep one current record and at most fourteen cells per
+current entry, without raw artifact bytes or historical response graphs.
+
+Use READ-first reuse and one stable rotating bulk consumer, separate from active
+sidebar priority. Identical same-sequence/body renewals preserve a wave's generation
+and failure latch. Replace only at wave completion or a real source/dependency change;
+PUT is complete replacement, not page append. Release idle/stopped/departed ownership
+and await acknowledgement/expiry after uncertain release rather than leaking leases.
+Preserve the existing request, atom, verified-byte, worker, consumer, demand and cache
+bounds. Maximum reports pinned by 200 entries can exceed cache capacity; legal
+current/original artifact pairs can exceed verification capacity even as singletons.
+Select wave/admission constants only after actual delivered-prerequisite measurements,
+including foreign pins, retirement overlap and sidebar headroom.
+
+Only qualified matching READs publish numbers. Consumer responses supply progress
+and valid typed facts followed by READ. Canonical D-198 physical facts synchronously
+retire all matching aliases; only a matching READ started after the newest failure
+may recover. Per-row epochs preserve healthy B alongside failed A. Neither transport
+failure nor whole-batch semantic 409 is per-row physical evidence. Refresh the actual
+DTO once and use bounded isolation when needed. Add only an optional nonphysical
+`read_constraint` code `verification_batch_bytes` at the existing source-verification
+capacity branch; split its deferred rows finitely, retain successful prefixes and
+terminate an unfittable singleton as Unavailable. Do not parse prose, split generic
+503/worker/chemistry failures or relax limits.
+
+Extract existing report/row/physical qualification and exact comparisons for reuse
+by Session, profiles and matrix; do not create a third validator or numeric engine.
+Align finite/domain/range checks to the existing backend policy, including safe
+integer counts/charge and fraction sp3 in [0, 1]. Reject a malformed incoming row
+whole while retaining independent previously READ-qualified cells when their source
+remains current. Accepted coherent terminal outcomes supersede affected cells.
+Never merge incompatible hashes or model/charge headers. Coverage readiness is not
+numeric success; independently valid observed counts/atomic charge can survive an
+unavailable model, while contradictory ready graph values invalidate the report.
+
+Filter bucket order is known name/type or qualified numeric failure → Excluded;
+otherwise terminal required value or extra-domain failure → Unavailable; otherwise
+required missing work → Pending; otherwise Matching. These disjoint counts cover
+all current entries. An incompatible domain alone is not numeric false. Preserve
+the named profile's separate overall domain-first verdict. Teague's domain requires
+`contains_formally_charged_atoms === false`, never net-zero/falsy inference. Keep the
+applied profile's nonempty dependency set for domain-only filtering. Per-value
+qualification is mandatory; an extra profile-domain condition remains removable.
+
+Keep raw synchronized name text separate from derived current-display-name comma-OR
+terms. Current-name-only matching intentionally changes old filename-inclusive
+semantics; provisional 0.40.0 is a pre-1.0 minor, not a purely additive claim. Preserve
+independent type/sort and scientific state on scoped clear. New ranges start disabled
+and empty; enabling requires a finite bound. Invalid drafts retain the last applied
+predicate. Preset browse, Apply, Reset and removable extra domain remain distinct.
+Metadata supplies presentation scale, never implicit bounds. Use labelled native
+Min/Max ranges with full numeric alternatives and registry units, bounded editor
+scrolling, preserved focus/caret and usable results at narrow/zoomed sizes.
+
+Stop updates preserves qualified facts/criteria and marks unfinished cancellation
+Unavailable with Update stopped. Name/range/sort changes do not resume it; Retry or
+a genuinely new molecular source can. Pure predicate changes add zero causal
+READ/demand/allocation/job work while existing background polling may continue.
+Preserve the existing strict targets under D-148: feedback/cache ≤ 100 ms,
+cold ≤ 2 s and bulk active ≤ 5 s. Measure actual 100/1000-entry acquisition, cache,
+DOM and interaction behavior before choosing rendering/admission optimizations.
+Preserve group, drag/drop, keyboard/range
+selection and inspection. Existing hierarchy virtualization does not cover entries.
+
+The parent dependency graph, serial order, exclusions, one active Goal and protected
+release/closeout gates remain unchanged. Reconcile actual released #159/#160 and the
+serial #161 integration before final #162 qualification. Prepared local runners and
+consultations do not establish executed performance, seven final verdicts or delivery.
+
+
+D-200 delivered-prerequisite reconciliation, 2026-11-25: integrate actual terminal
+master5da5d465 (releasedruntimec6f3e283,v0.38.0) into the owned162preparation branch.
+Preserve incoming accepted decisions and the entire prior filter technical contract.
+Only documentation conflicts require resolution; application/scientific/configuration
+source bodies must remain exactly the delivered baseline. Independent preparation
+is permitted by the parent during long qualification, while final162integration
+and release still follow actual released161. Keep its live qualification checkout,
+processes, sources and environments untouched. No matrix/API/resource policy is
+implemented or redefined by this reconciliation.
+
+
+D-200 C1 actual-contract clarification, 2026-11-25: fresh science/architecture
+inspection confirms Session and profiles currently validate different subsets of
+report consistency. Consolidate their union, align nonnegative descriptor domains
+with the backend, and retain frontend safe integers as a representation safeguard.
+Share exact comparison and reject malformed aggregate identities/rows. Coverage
+merging requires compatible method/model/charge headers, not only a shared hash.
+Correct nominal fixtures that violate those real contracts while retaining negative
+controls and a physically valid out-of-display-domain clipping oracle. Owner
+currentness and the singleton's recovery policy remain outside this extraction.
+Pure filter contracts consume guarded compact facts; acquisition, capacity hints,
+UI and measured bounds follow later. No new chemistry, durable schema or competing
+validator is introduced.
+
+
+D-200 C2 owner and capacity seam, 2026-11-25: actual-contract architecture and
+performance consultations confirm one App-lifetime matrix with opaque project
+visits, per-row source/physical-failure epochs and READ-start captures. Rotate on
+actual workspace transitions, including batched A→B→A. Synchronously mask against
+current DTO identities. Canonical physical retirement precedes individual healthy
+row publication. Consumer results cannot publish numbers. Keep criteria separate
+from scientific current cells and predicate changes outside acquisition identity.
+
+Use one stable rotating bulk wave and one serial consumer slot across visits,
+with independent renewal and acknowledgement/expiry after uncertain release.
+Split only validated typed verification-byte hints; preserve every healthy row,
+including a later row that benefits from operation-local artifact reuse. Semantic
+batch409 permits one actual DTO refresh and finite isolation, not physical damage
+inference. The optional read_constraint code is emitted only at the existing
+aggregate source-verification capacity branch and carries scheduling authority only.
+Preserve status/reason/physical-source semantics and all production limits.
+
+No wave size is qualified. At maximum128KiB envelopes,200distinct reports need25MiB,
+exceeding the16MiB cache before sidebar/retiring/foreign pins. Effective requests
+can include all14installation-category descriptors; entry DTOs provide no reliable
+artifact-byte budget. Keep admission parameterized for deterministic owner tests,
+then measure actual100/1000entry cold/warm/partial/foreign-pressure workflows before
+choosing policy. Existing five-consumer bulk evidence does not certify this owner.
+D-148 targets and explicit portable-versus-strict-host limitations remain unchanged.
+
+
+D-200 row-local Stop and compact authority: Stop closes acquisition eligibility
+for every existing row, including currently complete rows, while retaining their
+qualified values. New molecular input reopens only that changed row; criteria,
+dependency and method-metadata edits cannot resume unchanged paused rows. Explicit
+Retry reopens work and begins with READ. Known physical failures still retire
+matching facts while paused. Local pending/Stop/transport outcomes remain separate
+from exact producer descriptor outcomes. Compact coverage retains cohort headers
+and at most14original terminal descriptor outcomes, reusing shared validation and
+merging through a private transient report adapter; no reconstructed report becomes
+a producer artifact, source proof or public provenance claim.
+
+D-200 availability publication: independent source/runtime control finds the pure
+owner can mask an unknown DTO/registry without notifying subscribers. Record
+known/unknown-context availability as owner state, invalidate snapshot and advance
+acquisition revision once in each direction. Preserve previously qualified cells
+through temporary uncertainty, but expose none until current context reconciles.
+Separate opaque visit mutation from notification so getSnapshot cannot flush
+listeners during rendering. Three independent subscriber controls fail before
+correction and pass afterward. Transport and actual workspace/cache subscriptions
+remain required before claiming an integrated workflow.
+
+
+D-200 descriptor-local uncertainty: a MW-only request failure cannot make a newly
+required TPSA unavailable. Retain per-descriptor local pending/unavailable outcomes
+without inventing model/charge headers in an unverified projection variant. New
+missing descriptors default Pending; existing independently qualified values and
+headers remain valid. Without a cohort, domain carriers are alternative opportunities
+to obtain a header: remain Pending while any carrier is unresolved, and become
+Unavailable only when the nonempty carrier set is entirely terminal. Qualified
+header facts remain independent of carrier numeric availability. Eleven independent
+controls fail before correction and pass afterward.
+
+Keep canonical physical failure as a distinct source-wide latch. Preserve its token
+and reason across method/designation/membership changes for the same project/entry/
+current/original artifact tuple. Hints, consumer results, pending-without-report,
+generic failures and malformed rows cannot clear it. Only a matching post-failure
+READ with a qualified report recovers it. Source epochs still reject older captures.
+
+D-200 bulk lease recovery: keep one serialized mutation lane independent of READs,
+coalesce latest desired work, renew stable membership at its same sequence and
+reserve DELETE above every issued PUT. A lost PUT can extend expiry; a later
+same-sequence ACK cannot fence its late arrival. Restore expiry proof only after
+a higher-sequence ACK, or close with the exact higher DELETE acknowledgement.
+
+The existing nonidempotent allocation API cannot prove expiry of a permanently
+lost allocation ID. Quarantine automatic allocation for that adapter instance;
+retain READ-only reuse and offer explicit session/reload recovery. A60second client
+delay is not proof. Allocation alone creates empty demand and cannot enqueue
+chemistry, but may consume a server record until its own expiry. No broader API
+or job-platform extension is introduced. Exact typed404/project_not_found is
+different: existing project checks and cascading consumer deletion prove absence.
+It permits allocation noncommit or terminal known-consumer retirement. Generic404
+and ambiguous transport responses retain uncertainty. Independent deletion controls
+fail before this bounded exception and pass afterward.
+
+
+D-200 matrix acquisition preparation: a real workspace/cache bridge subscribes
+to synchronous active-project transitions and exact canonical project/registry
+cache events, including batched ABA and removal. Its lifetime owns only matrix
+subscriptions and connection; the shared inventory owner remains active for other
+consumers. Dependencies are owned canonical content, committed before reconciliation.
+The bridge and its real QueryClient/store harness are implemented but unvalidated.
+
+Independent architecture consultation identifies the minimum scheduling boundary.
+Filter facts alone cannot tell a physically blocked row with a qualified pending
+READ from terminal unavailability. Expose only qualified current scheduling
+dispositions from the existing matrix second phase, plus opaque per-row attempt
+identity. These are not numeric facts or recovery authority. Preserve the shared
+qualifier: ready reports incomplete for their captured request remain malformed.
+A valid older smaller request can still contribute qualified cells after current
+dependencies grow; scheduling must respect the newer attempt and frozen wave body.
+
+Own physical-failure publication can rotate a row's attempt. Return its exact
+post-retirement attempt only while the same source, method, dependencies, visit
+and work remain current; a synchronous retarget must not terminalize replacement
+work. The future controller consumes that attempt before asynchronously reconciling,
+preventing an automatic physical-failure READ loop. A qualified singleton READ
+byte hint settles missing requested work locally and terminally during its guarded
+apply. Larger deferred subsets split finitely, preserving all healthy prefix and
+suffix results. No unguarded setter or consumed-ticket reuse is introduced.
+
+The planned controller owns serial READ progression and one stable rotating wave,
+while the retained lease owns independent renewal and mutation serialization.
+Admission and polling remain required injected policies until actual measurement;
+hard request/atom bounds do not prove byte or cache fitness. Do not recreate an
+occupied or quarantined lease on a matrix/client binding change. Typed semantic
+source409 permits one actual project refresh per originating attempt, then finite
+isolation; generic faults and consumer protocol errors do not grant that recovery.
+This preparation changes no method, schema, resource limit or positive-recovery bus.
+
+
+D-200 required-coverage scheduling: a qualified READ report may already cover
+every current requested descriptor while the producer still reports pending work
+for additional installation categories. That required coverage can end this matrix
+attempt; do not demand or poll solely for unrelated extras. Pending without a
+report or with missing required coverage remains schedulable. Consumer readiness
+never completes a READ attempt. Own READ or consumer physical retirement carries
+only its guarded post-retirement scheduling token, allowing the controller to end
+that attempt without an automatic READ/PUT/failure loop. External retirement may
+create one new READ opportunity; Retry or a new source can explicitly reopen work.
+
+
+D-200 controller lifetime: construct one App-lifetime acquisition controller with
+one internally retained lease. Bind the matrix together with its immutable,
+QueryClient-specific actual project-refresh operation. Binding changes retire
+READs, subscriptions, queues, timers and desired waves synchronously, while keeping
+that same lease and its uncertainty/quarantine. The controller does not own the
+matrix or inventory lifecycle. This avoids callback-wrapper duplication and
+prevents a retired refresh from publishing through a replacement cache owner.
+
+Ordinary demand faults settle only their exact dispatched missing work and permit
+healthy later groups to progress. Known allocation noncommit may suppress repeated
+POSTs within the same acquisition epoch; a new meaningful binding/project/work
+cause gets a finite opportunity. Ambiguous allocation quarantine remains owned by
+the retained adapter across every binding and Retry. Consumed READ tickets cannot
+be reused for local failure feedback. Canonical transport comparison accounts for
+registry versus lexical ordering without weakening source-ABA attempt fences.
+
+
+D-200 view-criteria lifetime: retain one App-level ephemeral criteria session per
+stable QueryClient ownership binding, separate from scientific matrix and lease
+lifetimes. Observe every actual workspace project-ID transition synchronously,
+including batched A→B→A; a real transition resets criteria and rotates an opaque
+visit. Same-project DTO refresh, edit, revision, cache removal or temporary unknown
+state does not imply a new user visit and cannot reset drafts. Browser reload
+naturally constructs a new App session. No extra cache observer is needed here.
+
+Expose a cached pure snapshot without reconciliation, listener publication or
+React updates during rendering. Subscribe to canonical workspace transitions
+before activation. Cleanup invalidates connection-bound callbacks while retaining
+same-project criteria; reconnect publishes a new connection without discarding
+search, drafts, preset, type or sort. Bind UI actions to the rendered owner/visit/
+connection ticket and apply accepted transitions to latest criteria. A delayed
+callback cannot acquire a newer ticket to cross visits. Recheck canonical project
+identity outside rendering before applying. Own copied nested preset bounds rather
+than retaining mutable registry objects. This adds no persistent store, molecular
+mutation, scientific authority, production admission policy or polling default.
+
+
+D-200 parsed-registry clarification: the supported profile parser already copies
+and deeply freezes registry metadata, and compiled references require that parsed
+identity. The additional two preset-bound copies are a defensive ownership choice,
+not evidence of a reachable mutable-registry defect. Preserve actual parser
+qualification in tests; do not bypass it to manufacture such a production path.
+
+
+D-200 cache accounting: use an opt-in qualification-only observer of already-loaded
+ordinary worker cache locals, without production method/API edits, extra queries,
+lazy loads or duplicated pruning logic. Scoped profiling matches exact code and
+cache instance in one thread, preserves existing profiler ownership and restores
+it in every exit path. Copy bounded scalar observations only; retain no frames,
+ORM rows, results, tracebacks or historical response graphs. A Python profile
+return event also occurs during exception unwinding, so exact-call wrappers attach
+actual outcome/exception provenance separately.
+
+Observation failure cannot alter cache return/exception or induce a different
+transaction/cleanup outcome. Capture incomplete status without emitting/raising
+inside callbacks or cache wrappers. Process it at the enclosing qualification
+boundary after the ordinary worker turn finishes, or let the external campaign
+refuse incomplete evidence and shut down normally. Disable the opt-in by default
+and preserve existing tracing behavior. Record sampled worker-process precommit
+before/planned-remaining/victim/pin/proof-count meanings precisely; they are not
+API/global peaks or commit proof. Preserve profiled capacity observations separately
+from uninstrumented timing and prove equivalent real-store outcomes/query sequences
+before relying on this instrumentation. No production policy is selected here.
+
+
+D-200 filter-control composition: both browser mounts consume the same criteria
+session and projection; remove local filename-inclusive search/type/sort ownership
+at integration. Controls own only disclosure/DOM/focus/reading presentation. Keep
+numeric drafts as raw text with decimal input mode so partial tokens survive;
+invalid drafts show Not applied and the last valid interval. An absent bound has
+no range thumb. Preset browsing, Apply, Reset, custom ranges and retained removable
+eligibility remain distinct. Scoped clears preserve independent type/sort.
+
+Count active filters as one normalized nonempty name query, one non-All type,
+each enabled numeric row and one retained extra domain. Sort, disabled drafts and
+a browsed-only preset do not count. Keep disjoint result counts outside the bounded
+editor. Preserve the two-row results reserve and exclude full editor scrollHeight
+from panel minima; use an outer-pane scroll fallback at physically insufficient
+heights without clipping focus or silently collapsing Components. These controls
+still require integrated short-height/coarse/320px/actual-zoom verification. Do not
+choose debounce, entry windowing or acquisition constants before real baseline
+measurements. Stable DOM keys and project-visit-scoped focus recovery must prevent
+asynchronous facts or retired callbacks from moving focus to another visit.
+
+
+D-200 deferred interface authority, 2026-11-25: currentness is a read-only captured
+owner/visit/connection capability, separate from criteria revision. Keep hook action
+and authority callbacks stable across ordinary criteria updates. Capture exact
+capability on each queued focus action and announcement record; a ref to later
+currentness cannot authorize old work. Check authority before admission and delivery,
+with mounted-root/scope and newer-focus protections. Coalescing may deliver a new
+current record through an older scheduled frame using the record's own authority.
+A retired pointer-completion listener must also reject before changing shared drag
+state, otherwise it can enable announcements during the current gesture. These are
+transient ownership safeguards, with no new persistence, molecular state, acquisition
+identity, production policy or resource limit. Source controls and independent
+assessments remain distinct from required runtime/native qualification.
+
+
+D-200 actual sidebar integration boundary, 2026-11-25: reconcile the delivered
+serial predecessor before final integration. Replace the earlier browser filter
+store and local sort with the one ephemeral criteria session above both responsive
+mounts; do not mirror two authorities. One projection consumes canonical entry
+metadata as well as current matrix facts, so rename updates matching/order without
+changing chemistry inputs. Keep full canonical project membership for navigation,
+grouping and molecular actions, and preserve deliberately inspected entries with
+accurate outside-result explanations. Filter revisions cannot enter scientific,
+inspection or reading-position identities.
+
+Retain one App-lifetime acquisition/lease owner and independent primary consumer.
+Its refresh callback owns its exact canonical client/project visit/connection,
+uses AbortSignal and rejects publication after later or equal intervening cache
+updates. Do not route a retired refresh through the latest callback. Stop/Retry
+must check captured authority before acting, outside pure criteria updaters.
+Production admission and polling remain measurement-dependent. This records the
+existing contract's concrete integration seams, not completed App wiring or a new
+resource/persistence design.
+
+
+D-200 sealed-envelope accounting clarification, 2026-11-25: independent scientific
+source assessment confirms the cache stores retained qualified raw-source proof
+associations alongside descriptor outcomes. Locator-index eviction does not remove
+those sealed associations. Large SD annotation text is not copied into descriptor
+values, while genuinely qualified annotation variants may grow the envelope through
+distinct proof fingerprints. Retain both distinctions; neither zero cache pressure
+nor byte saturation follows from annotation size alone. A minimal three-variant
+public-producer experiment is scientifically defensible only with identical
+qualified molecular identity/facts/method/provenance, distinct actual raw proofs,
+immutable originals and final committed-copy verification. Architecture/retention
+planning and execution remain required; this changes no scientific producer or limit.
+
+
+D-200 explicit Retry across known-owner retirement, 2026-11-26: source review finds
+that a fresh Retry READ can consume the still-current failed consumer's terminal
+status before that consumer retires. Its later DELETE acknowledgement alone does
+not reopen the terminal attempt. Confirm this with a meaningful focused red before
+changing production. Preserve the single user Retry intent; do not add another
+Retry to obtain recovery or introduce general automatic retries.
+
+The accepted minimal correction is one bounded intent for the exact current
+binding/controller generation/project and candidate attempt tokens, only when the
+captured known lease belongs to that project. Defer those exact Retry attempts
+until the existing adapter qualifies retirement of that exact old consumer, then
+continue from a fresh READ. Other project/source attempts, ordinary held-PUT reads
+and healthy independent work remain independent. Unknown allocation without a known
+lease cannot block warm READ-only reuse. Stop/deactivate/binding replacement clear
+intent; repeated Retry replaces it. Retain the bounded map through temporary
+DTO/registry uncertainty; stale source/ABA attempt tokens cannot match again.
+No new scientific authority, persistence, service, API or expiry rule is introduced.
+The original native assertion demanding a READ during the hold was an extra test
+constraint: READ-only inspection or bounded deferral is allowed, while fresh
+postproof READ, exact retirement, eventual recovery and one user Retry remain
+required. Source preparation is not executed red or corrected implementation proof.
+
+D-200 harness startup identity acquisition, 2026-11-26: an actual live component
+experiment captures a transient empty command line immediately after direct
+Popen. The same child's ready record then has the intended command and stable
+kernel identity. Preserve the original failure and strict cleanup refusal; do
+not relax a granted pin or infer signalling authority from a ready file.
+
+Independent architecture accepts a bounded initial acquisition step for harness
+children only. Copy exact argv before Popen and hash its NUL-terminated filesystem
+encoding. Require current UID, direct parent, PID-owned session, positive stable
+birth and Popen liveness across every observation. Within one fixed existing
+deadline, only an empty command may retry before the first expected observation.
+Require a second independent expected observation; any later empty or different
+command refuses. Until then the cleanup pin remains absent. Constructor failure
+records and no-unobserved-child signalling remain intact.
+
+The original behavioral oracle fails meaningfully, then passes unchanged after
+correction. All48 harness safety cases and65 unchanged proof cases pass with lint
+and typing; independent source/evidence review passes. A fresh actual five-case
+component experiment and independent readback pass, including exact ownership,
+marker-only refusal, sentinel survival and byte custody. Original failed evidence
+remains. This changes no production ownership, scientific method, capacity policy,
+API or durable data; component signal handling is not production CLI qualification.
+
+
+D-200 native preservation oracle clarification, 2026-11-28: Stop retains current
+scientific values while setting the acquisition missing-work fallback reason to
+`Update stopped`. A complete-row oracle must retain every field and explicitly
+require only that reason transition; unfinished outcomes are assessed separately.
+Canonical project preservation uses full GET snapshots captured after accepted
+imports or edits and before the subsequent unchanged interval. Raw operation
+responses remain separate because their timestamp serializer can differ. Keep
+all fields and timestamps exact within canonical comparisons, reject missing
+checkpoints, and never create a substitute baseline during final cleanup. This
+changes qualification logic only, not scientific or persistence semantics.
+
+
+D-200 test-only effective property readout, 2026-11-28: actual lifecycle tracing
+shows sparse current coverage with a pending matrix fallback reported as literal
+missing by the qualification harness. Production projection already interprets
+the guarded fallback. Correct the test formatter rather than changing molecular
+or acquisition authority. Preserve explicit cells and exact ready numbers; map
+sparse current through its declared fallback, unverified/pending to pending/null,
+unavailable to unavailable/null and absent authority to missing/null. No property
+work, numeric inference or publication grant follows from observation. Reconcile
+the source-byte terminal oracle explicitly with unavailable/null, and require
+mounted component red/green plus complete typed fallback controls before fresh
+native Stop/recovery qualification.
+
+
+D-201 demand-driven cache pin hints and qualification evidence, 2026-11-28:
+the first actual 2049-content resource experiment fails its unchanged initial
+qualification deadline with 144 foreign entries pending. Its 1,905 prune calls are
+all below both eviction thresholds, yet scan 3,852,289 requested source IDs for
+unused pin hints. Complete failed originals and two forensic parts remain retained;
+a passing prefix is not a complete capacity result.
+
+Controlled disposable SQLite measurements separate growing production lookup cost
+from optional observation overhead. Compute the existing exact pin set once only
+when a prune invocation first needs an eviction victim. Keep the same session,
+replacement exclusion, count/byte predicates, victim order, limits, pressure errors
+and deferred retirement. Never retain a pin set across invocations. An unused
+below-capacity query and its possible errors are intentionally no longer executed;
+do not claim universal old/new exception equivalence. No scientific method, report
+authority, durable format or production admission policy changes.
+
+Optional observation distinguishes an observed set, including a genuinely empty
+set, from an uncomputed set with explicit unobserved/null metrics. A raised lookup
+can leave an uncomputed local; that does not prove the lookup was unnecessary.
+Normal-return evidence validates retained rows excluding replacement and the exact
+byte predicate. Observers never query to manufacture facts. A below-capacity native
+witness establishes live ownership/report preservation through exact source, hash,
+owner, generation and successful-worker-turn joins; it does not establish computed
+pins or eviction protection. Full2049 pressure still requires 2,048 actually observed
+loaded pins, the genuine capacity error and all retirement/recovery/private joins.
+
+Test clock fixtures also scope and restore both memoized default descriptions and
+their callable arguments. Prewarmed INSERT/UPDATE descriptions otherwise bypass
+an argument-only clock patch. Cold/warm and normal/raised restoration controls
+keep every timestamp, SQL parameter, table and sealed-byte comparison exact.
+Neither timestamps nor failed evidence are normalized away. Local prune timings
+do not establish native deadline recovery, integrated responsiveness or strict-host
+performance; fresh unchanged native qualification remains mandatory.
+
+
+D-201 qualification episode and clock clarification, 2026-11-28: one retained bulk
+consumer is a continuous-acquisition constraint, not a lifetime allocation ceiling.
+A completed cold reference followed by a later capacity action may allocate again
+only after exact old ownership retirement. Preserve each episode's existing bounds,
+complete traffic and source/scientific/byte predicates; do not change production to
+satisfy a whole-history assertion accidentally spanning both episodes.
+
+A response-header observation precedes body capture. It is neither completed
+acknowledgement nor the client's internal validation timestamp. Require actual
+correct-project idle inspection and full captured-body drain, then capture a new
+Node monotonic boundary before the later action. Validate exact issued-owner/higher-
+sequence DELETE acknowledgement and require later Node request times after that
+boundary; never compare browser and Node performance clocks. Existing failed evidence
+and earlier timestamp interpretations remain immutable with this clarification.
+A new fence absent from a historical run cannot be invented after execution.
+
+Selected-pass private analysis may truthfully preserve an outer failed/incomplete
+attempt while selecting only exact native-passed, source-qualified cases with full
+prospective/terminal/forensic custody. Use explicit profiles rather than a generic
+allow-failed bypass; reject affected, failed and unrun selections. Fresh closure/raw
+audit and additional disjoint analysis copies still precede SQL. Keep proof3's stronger
+complete-PASS authority unchanged. This records permitted evidence composition, not
+completed private joins or whole-feature acceptance.
+
+
+D-201 baseline fixture contract, 2026-11-28: a retained empty group need not be
+created by an invalid empty group-create request. Use the existing nonempty creation
+contract with one original Ungrouped sentinel, then move it back using the normal
+membership operation and actual returned revisions. Require the new group by ID
+difference, exact final memberships/counts and unchanged molecular cohort. Keep setup
+outside interaction clocks and shared by both baseline modes; preserve actual history
+and timestamps rather than normalizing them. This corrects qualification setup without
+changing the API, product behavior or empty-group coverage.
+
+For short native attempts, record the actual start and perform all prospective
+captures in one awaited orchestration sequence before a model boundary. A capture
+that occurs after terminal refusal remains failed evidence; it cannot be recreated
+as a genuine prospective attachment or qualify baseline coverage.
+
+
+D-202 App filter integration, 2026-11-28: four fresh legacy App baseline native passes and independent custody precede wiring. Keep the original qualification checkout frozen while integrating in a second owned worktree. One App-level criteria session, matrix and lifetime acquisition controller serve both responsive views. Remove the obsolete workspace filter state and local sort; canonical project entries remain authoritative for actions, groups, navigation, selection and inspection. The projection alone controls matching display rows; only an excluded bucket grants the outside-filter hint.
+
+A refresh captures its exact QueryClient, session visit/connection and Query identity. Any intervening successful publication, removal or setState retires it, even when counters/pointers return to earlier values. Forward its own AbortSignal without cancelling another consumer. Retain parsed filter metadata and drafts through refetch errors, show committed-input basis during previews, and distinguish active lifetime from actual pending work. Stop/Retry remain captured current-scope actions outside criteria updaters. Unknown allocation requires explicit reload recovery rather than a misleading Retry action.
+
+Ordered prefix admission must admit a legal16,384-atom first source, preserve input order and stay within200 entries/65,536 atoms. The local32-entry/16,384-atom candidate and250ms polling are implementation inputs pending measured admission, boundary and fairness qualification; they are not a qualified shipping policy. Existing experimental8,192-atom results do not establish coverage for larger legal sources. No scientific method, service capacity, API/schema, original data or parent exclusion changes.
+
+
+D-203 measured browser rendering, 2026-11-28: both legacy and first integrated App100/1000 desktop/mobile native baselines complete. Legacy measurements establish all1000 entry rows mounted and roughly41000 browser nodes with substantial input latency; attribution to React work remains a hypothesis. Independent workflow and architecture design assessments recommend a bounded row memoization and group-indexing experiment first. Preserve every matching mounted row and all19 native baseline operations/order assertions. Avoid a new navigation/windowing contract at this checkpoint.
+
+Measure the real App/browser callback integration with identical React Profiler instrumentation and1000-row fixtures before/after. Keep commit-work duration distinct from painted latency. Default shallow row memoization must compare every authority/callback prop; no comparator omissions or latest-action refs. Stabilize callbacks against their actual captured project/command/selection dependencies. Share a canonical group scope basis with per-row selection/hidden-count scalars rather than the matching-set identity; preserve complete canonical targets and cloned captured selection. Group indexing preserves group order, empty groups, sorted rows and Ungrouped. Existing drag, selection epoch/artifact, stale callback and focus recovery controls remain required. No speedup, bounded DOM, peak-memory or feature-completion claim follows from a mechanism experiment.
+
+
+D-204 resource qualification source contracts, 2026-11-28: preserve raw evidence
+bytes while comparing the exact pending natural-eviction wire row against the
+production-qualified current snapshot. Only an explicitly null source_failure field
+may be omitted at that phase; source, binding, remaining fields/types, status and
+order stay exact. JSON numeric0/0.0 equivalence grants no boolean/nonfinite coercion.
+
+Ordinary worker ownership uses canonical effective descriptor coverage: raw requested
+IDs union enabled installation categories. One qualified demand authority serves
+public publication and private capture joins. For the controlled source-byte cases,
+an exact-schema empty preferences table on an additional analysis copy, pinned
+production defaults and absence of a preference-delete mutation support explicitly
+labelled historical continuity inference; this is not an observed settings snapshot.
+Any persisted override, including restored defaults, refuses that inference. An
+explicit full-registry request is a separate settings-independent route. Never derive
+coverage from the trace or replace missing-descriptor capture subsets with all IDs.
+Historical owner-row absence can be legitimate pruning: require actual issued/accepted
+ownership, an exact higher-sequence successful DELETE ACK above every PUT and no
+later reactivation, alongside qualified final absence. Do not invent a retained SQL
+release flag. These decisions correct qualification predicates only; production,
+scientific values, limits, original evidence and historical failed statuses stay intact.
+
+D-205 atom admission and scientific availability, 2026-11-28: the16384-atom source/API
+limit and1024-atom descriptor-kernel limit serve different contracts. Native admission
+qualification must exercise the real App and ordered wave advancement using actual
+resolved committed sources. A large source can legitimately finish with an API-ready
+report whose model and numeric outcomes are unavailable under property_atom_limit;
+source atom counts never grant numeric matrix cells. Distinct small graphs preserve
+a meaningful later wave. Use explicit connected V3000 source graphs, label supplied
+coordinates synthetic/unoptimized, verify original/normalized bytes and measure import
+cost separately under existing deadlines. The kernel's early size refusal does not
+prove import avoids canonicalization. A null current-entry READ report establishes
+binding absence, not globally cold semantic content or a chemistry-job requirement.
+
+
+### D-208 — Qualify fairness across naturally advancing bounded bulk work
+
+The first #162 held-acknowledgement experiment remains failed. Its entire32-source
+wave finished before ordinary claim and changed-source active publication; holding
+that acknowledgement prevented the controller from admitting the remaining968
+inputs. This observes a missing overlap, not a scheduler-priority violation.
+Complete failed evidence and original errors remain retained.
+
+For a separate natural-progress qualification, retain the same1000 distinct inputs,
+active editable fixture,32/16384 bounds, scientific methods and deadlines. Trigger
+one ordinary submission and the same trusted edit after the first complete genuine
+pending PUT acknowledgement and prospective unsettled observation, then allow
+serialized waves to progress. Do not search for a favourable wave or retry an
+unsuccessful overlap. Actual performance, scientific-theory and architecture
+consultations support this method refinement; they do not qualify its runtime.
+
+Freeze completed public control bodies/history and the exact producer prefix.
+Independently join accepted sequence transitions to observed producer generations;
+equal identical renewals preserve generation, and sequence is not generation.
+Preserve ordinary ≤4 productive derived turns and active ≤1 permitted preferred-
+bulk delay. Prove pending-at-active through a source-bound binding interval, with
+no earlier successful binding or intervening generation/membership revocation;
+label the reconstruction honestly. Separately require a completed authorized bulk
+binding after active publication and ordinary claim inside the fence. These two
+witnesses may belong to different individually authorized waves. Unknown authority,
+client counts alone and post-fence repair are rejected. Preserve held-v1 replay
+while dispatching the new closed natural-progress schema explicitly.
+
+All supported cohort reports must be model-qualified with all14 requested finite
+outcomes. Preserve exact source/original/history/canonical facts and full closed-
+trace/private/resource joins. Traced order and untraced portable timing remain
+separate. No chemistry algorithm, tolerance, production default or feature
+acceptance is reduced by changing this technical experiment.
+
+
+D-209 exact UTC creation identity, 2026-11-28: the API serializes UTC with `Z`
+while the worker observer uses `+00:00`. Compare the exact UTC instant through
+microsecond precision, normalizing only that suffix and fractional zero padding.
+Validate calendar fields, refuse unsupported offsets/precision and preserve all
+original raw timestamps. Do not round through JavaScript milliseconds or allow a
+time tolerance. A one-microsecond mismatch remains a failure. This corrects a
+qualification representation predicate; production clocks, scientific methods,
+work-order requirements, timeouts and historical failed results remain unchanged.
+
+
+D-210 prospective visible-publication sampling, 2026-11-28: native mobile evidence
+shows that scrolling can bring the current descriptor row into view without a DOM
+mutation. Preserve the qualification sampler's current visibility predicate and
+mutation observations for immediate feedback, raw values and retirement. Add one
+pending document-owned animation frame after the same first trusted input timestamp
+to sample current geometry prospectively, including presenter remounts. Stop on
+completion, cancellation, error/finally, replacement and page teardown; retain raw
+state before cleanup. Never backfill from text assertions, screenshots or trace
+timestamps. Use the same installer in meaningful old-sampler RED and browser
+regressions. No product workflow, scientific method, clock domain, timeout, target
+or historical failed status changes.
+
+
+D-211 strict trace validation without instrumented row assertions, 2026-11-28:
+actual qualification traces identify seven instrumented assertions per row and
+25.634s validation span at1522 rows. Replace only traceRecords assertions with
+plain strict checks, retaining numeric type guards, exact JSON caps/scalars, every
+limit, BigInt conversion semantics, accepted negative/fractional numeric cases,
+complete/partial newline handling and exact return values. Do not silently harden
+or loosen the accepted input language. Require old/new differential controls and
+three fresh-worker trials each on identical closed trace bytes under identical
+Playwright tracing, with fixed balanced order and parser-only monotonic timing.
+Retain all results and distinguish this mechanism from application performance.
+This cannot repair the missing fairness witness or change science/order/deadlines.
+
+
+D-212 controlled first-turn contention qualification, 2026-11-28: actual natural5
+evidence shows all first-wave bindings before the changed active observation and
+the next generation afterward. Preserve that failed overlap and the independent
+later-progress/priority facts. For traced order only, adopt the exact controlled
+contract persisted in the issue162 plan, SHA256
+a04411b3986fb7ccffadfb172439fc0cb6688a415a11108c866da67d85e8d261,
+after actual theory/performance/architecture design PASS. Prospectively arm the
+first cohort wave, park after its first genuine eight-source productive turn has
+returned and closed production resources, then freeze the first ACK's24 unbound
+members before one ordinary submission and trusted edit. Release concurrently on
+the genuine changed-source active PUT ACK. Preserve the same worker/counters,
+source-bound interval, separate later progress, science/private/resource checks and
+all existing bounds. Use one shared30s Node observation budget from bulk opening,
+not a new post-edit allowance. Staging markers supplement the unchanged producer
+proof. Keep untraced timing ungated and label conditional controlled order clearly.
+No production endpoint, scheduler, molecule, durable schema, clock pause or later-
+wave fallback is introduced. Implementation and fresh qualification remain pending.
+
+
+D-212 implementation clarification, 2026-11-28: bulk owner/generation/membership/
+coverage continuity applies to the parked cohort. Preserve genuine active READY
+release and edited-source reacquisition with exact sequence/ACK validation.
+Independent SCI review requires exact ordinary-job and active-request identity
+joins plus original shared-deadline enforcement on the retained witness fence,
+through a shared complete validator before live/private acceptance. A new analysis
+I/O budget cannot extend the experiment. Require complete positive/counterfactual
+controls; preserve all historical failures and source-qualified evidence.
+
+A twenty-trial synthetic browser experiment confirms that observer body-retrieval
+completion can follow the browser's causally later request. Keep exact source and
+request identity, both full acknowledgements before release, each request's own
+ordering and the original deadline. Cross-request observer retrieval completion
+is not a browser causal barrier. This clarifies the existing method; no science,
+scheduler, product state or experimental budget changes.
+
+D-212 cold-start monitor correction, 2026-11-28: actual first controlled native
+launch fails before the cold store can be created because the observer requires
+its existence. Allow only expected absence during asynchronous startup after
+canonical/no-symlink path validation. The observer never creates/warms the store
+or grants actor authority from absence. Keep strict non-directory/protocol/kernel/
+nonce/source checks, existing sole process cleanup and every qualification bound.
+Verify the actual launcher with deterministic child/monitor handshakes. Complete
+failed eight-root custody passes before source correction; failed evidence stays
+immutable and a new fresh campaign is required.
+
+D-212 conditional qualification-loader correction, 2026-11-28: the next native
+attempt starts successfully but the root CommonJS Playwright1.55 runner rejects
+the conditional native import of the TypeScript staging helper before scenario
+setup. Load that helper only inside the existing traced branch through Node's
+standard createRequire and the runner's registered TypeScript require hook. Keep
+the checked module interface and leave untraced cases unevaluated. Preserve the
+failed attempt and completed independent custody, including the reviewer’s explicit
+nested-manifest correction. Require an isolated actual-runner old RED/new GREEN
+mechanism check bound to the production loader expression, with no application
+services, browser work, store construction or scientific claim. No global module
+mode, staging semantics, scheduler, experimental bound or acceptance changes.
+
+D-213 bounded rejected-input observation, 2026-11-28: the successful native
+fairness cases each retain one old-source READ409 whose response body is unavailable
+to the passive observer. Accepted theory/architecture design and actual three-role
+verifier review allow only the fixed fairness App observation with exact old
+fixture/initial READY identity, unique successful same-entry edit, changed canonical
+source/hash, unambiguous two-observer ordinal and complete current READ/PUT/READY.
+Order each observer only within its own clock. Retain the literal rejection as a
+nonnumeric diagnostic with zero report/availability/physical-failure authority;
+unknown body, server error code and cancellation cause stay unknown. Every later
+scientific, immutable-source, sealed-report, owner, resource and original-deadline
+join remains mandatory. Preserve both prior failed private invocations and use
+only fresh exact-body-authorized additional copies. Actual four-case private
+execution and independent semantic assessment pass; no production API behavior,
+scientific method or tolerance changes.
+
+D-214 measured filter default and evidence composition, 2026-11-28: adopt32 entries,
+16384 source atoms and250ms polling for the0.40.0 candidate within the documented
+portable workload envelope. Independent scientific/performance/architecture reviews
+accept44 exact selected native cases across nine actual launches, preserving seven
+closed passing prefixes of failed whole runs and their complete failed history.
+The older8192 cap was inactive: observed sources are at most44 atoms and any
+32-source wave is at most1408 atoms. Separate real8193/16384-source tests qualify
+the admission boundary with truthful kernel unavailability; current exact-tuple
+fairness cases and current-runtime baselines supply complementary evidence.
+No new combined44 run, general large-source-mixture guarantee, optimum, statistical
+speedup or strict-host certification is inferred. Keep portable misses, full row
+DOM and unknown peak/complete-history limits explicit. Final all-seven review and
+the two complete release gates remain required.
+
+D-215 exact offline qualification observer evolution, 2026-11-28: the first
+0.40.0 full Python gate correctly refuses the older current-observer pin. Preserve
+the immutable generation manifest and all44 original SDF bodies. The original
+generation observer `dac492eb…` and D-194 atomic publisher `f5d41610…` remain
+historical identities; admit only the independently reviewed current observer
+`3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e`.
+Record that second transition explicitly as opt-in cache observation and controlled
+staging. All other nine declared scientific/generator/service sources and every
+library identity retain exact equality. Independent theory review confirms
+fixture_manifest, fixture_trial and fixture_preflight unchanged; the offline
+driver does not invoke the controlled worker. No scientific method, original
+fixture or comparison changes. Keep pre-work/post-run provenance validation,
+legacy refusal, corruption and added/missing identity controls. Actual all44
+offline requalification and225 focused controls now pass, with independent theory,
+scientific implementation, architecture and performance correction assessments.
+A fresh complete gate remains required. Candidate1 remains failed; the correction
+scope does not establish full feature or release readiness.
+
+D-216 active/bulk opportunity accounting, 2026-11-28: candidate3 exposes a
+cross-project progress defect under a valid live covered active owner. Its
+source verification can correctly return no change, but the worker advances the
+active/bulk counter only for productive results. Repeated no-change turns keep
+another project's accepted pending demand from the existing bulk opportunity.
+Architecture and scientific implementation consultations place the correction in
+JobWorker: count non-None materialization opportunities, including False, toward
+the existing four-opportunity rotation. None remains empty; False remains
+nonproductive. Keep productive-only ordinary-job accounting and its fallback,
+active-source physical verification, single-project publication locks, source and
+owner generations, leases and all resource/deadline limits. Do not skip covered
+active sources, lengthen timeouts or release the old owner to hide the condition.
+Require a fresh real two-project old-RED/new-GREEN regression, physical-fault and
+ordinary-job controls, renewed affected native scheduling evidence and complete
+release gates. Historical worker-bound results keep their exact original source
+identity and do not establish corrected scheduling. Scientific methods and the
+immutable fixture generation inputs remain unchanged. The failed candidate3 is
+retained separately and is not a qualification pass.
+
+D-216 correction evidence: actual unchanged-worker regression yields6 failures
+and5 passes. The minimal worker correction passes all11 new checks,199 related
+lifecycle/source-authority/ownership/staging/observer controls, full lint and
+280-file API/core/plugin typing. A single shared backend then passes all20 native
+workflow/theme/runner instances with zero skips, failures, flakes or retries.
+Independent architecture, scientific implementation and performance assessments
+pass this exact correction scope. The evidence capsule is
+`c4-scheduler-correction-evidence.zip`, SHA256
+`16cedd5bfe8a609213fdd2cd97ed6b753664c8770a9726f0cad115ea409534ac`.
+Renew current-worker large-project order/timing and fresh private joins before
+final acceptance; historical scheduling evidence does not carry forward. No
+full-feature, all-seven or release qualification follows from these scoped checks.
+
+
+D-216 renewed source qualification: the corrected worker has four fresh canonical
+native10 cases and four exact-body-authorized private4 executions. Actual
+independent scientific, performance and architecture assessments accept the
+current-source reports, controlled order, ordinary-job input and retained-resource
+joins. Preserve immutable old composition350c6f12 and its original worker/result
+identities. The renewed compositionbf8d6136 retains40 historical nonfairness cases
+only for unchanged component/scientific/source-proof/service contracts and matches
+four current fairness replacements by exact file/title/runner, never row position.
+At that component checkpoint all238 frontend runtime bodies match its catalogue.
+Subsequent presentation corrections require explicit source-impact reconciliation. Separate real large-source
+admission and current shared20 renewal complement these records. This is evidence
+composition, not a new combined44-case execution or old scheduling acceptance.
+
+The32/16384/250 default remains within D-214's portable workload envelope. Current
+desktop feedback107.9ms misses100ms; mobile74.7ms and automatic network
+READY3034.1/2855.0ms retain their actual scopes. D-148's existing portable/strict
+policy is unchanged. Keep unavailable retirement, other target misses, full DOM,
+unknown peaks/history and lack of physical-device/manual screen-reader evidence
+explicit. No scientific method, tolerance, timeout, resource ceiling or original
+input changes. Full candidate/exact-merged gates and final same-candidate review
+remain independent obligations.
+
+
+D-217 stable native group feedback, 2026-11-29: candidate4 stops on obsolete
+ordinary browser-test contracts. Preserve its full failed outcome; migrate the
+four native families to the accepted name/type/session boundaries, including the
+actual captured retired updater rather than an invented session ticket. Strict
+checks retain canonical counts, selection, hidden-member, history and focus guards.
+
+The next native run exposes immediate trusted drag end after accepted drag start.
+Lossless protocol evidence identifies the runner waiting for missing native
+interception; passive events retain the connected source and full application
+marker while feedback insertion changes pane minima. A source-preserving diagnostic
+removes the feedback's combined flow/measured-height footprint and restores the
+first native drop and exact batch result. Its later clipped Ungrouped failure
+remains a failure. Neither the runner nor deadlines or native gesture is patched.
+
+Keep the full readable feedback as an opaque noninteractive card in existing
+filter chrome, outside flow, minimum calculations and resize observation. Temporary
+coverage of secondary Type/Sort/count controls during the native gesture is the
+accepted task tradeoff; the query and every source/drop target must remain clear.
+Keep Ungrouped stable when named groups exist and preserve heading-free zero-group
+presentation. Retain all capture/cancellation/consume-once authority. Actual pointer
+wheel scrolling and clipping-aware hit testing qualify reachability without
+claiming automatic scrolling. Require unchanged source/controls/results/divider
+geometry across native start, actual membership/history/cancellation checks and
+readable constrained/theme/actual-zoom evidence.
+
+Architecture accepts bounded reuse of native10/private4 scientific, scheduler,
+source-proof and retained-resource results: those experiments use zero named
+groups and no drag, and transitive scientific/backend/private bodies are unchanged.
+Two frontend runtime bodies now differ; old catalogues and timings retain their
+original identities. Fresh correction checks, final all-seven same-candidate
+assessment and both complete release gates remain mandatory.
+
+D-217 scoped verification: all34 focused unit tests and five static commands pass.
+The fresh native campaign passes45 cases with the same three mobile exclusions
+across48 original identities, without failures/flakes/retries. Two actual theme/
+zoom/minimum-pane samples pass with unchanged geometry and exact full-GET project
+preservation after Escape. Independent UI/UX acceptance and architecture/performance
+source-impact assessments pass this bounded correction. Failed native/protocol/
+passive/counterfactual/visual attempts stay literal and retained. Final complete
+feature gates and all-seven same-candidate review remain separate requirements.
+
+D-218 mandatory isolated cold profile qualification, 2026-11-29: candidate5
+passes its first15 steps and144 native cases, with three observed exclusions,
+then correctly refuses a required cold profile sample that creates no job. The
+same run previously calculated identical immutable numerical content. Its new
+entry has no binding, but the worker verifies and binds the existing report.
+The trace records one warm binding and zero child reports. A pending entry READ
+does not prove absent reusable numerical content. No production cache, scientific
+method or worker correction follows from this failure.
+
+Refine the inherited issue161 global cold/order guard explicitly: retain43
+top-level release responsibilities, with three mandatory serial browser phases.
+Run the unchanged complete profile benchmark separately for each existing runner
+in its own never-used owned store with REQUIRE_COLD=1, followed by the unchanged
+complete ordinary inventory/order on a third never-used store. Keep global cold
+mode1; only the declared full-suite phase uses classification mode0. This replaces
+the invalid inference that all first selections in a shared complete suite must
+be cold; it does not remove or weaken genuine cold acceptance. Both candidate
+and exact merged gates must independently require both cold campaigns, all five
+cold and twenty warm samples per runner, original exact job/allocation/demand
+assertions, fixtures, deadlines, resources and zero retries. No cache deletion,
+input variation, scientific hash salting or ordinary-suite reordering is allowed.
+
+Classify a first selection only after exact-source READY and actual producer/job
+evidence. Missing entry coverage followed by zero-job verified reuse is a separate
+shared-reuse observation, never a cold latency sample. A required cold sample
+still fails when the expected new job/allocation/demand is absent, and failed
+samples must not enter successful distributions. Validate all three phase
+contracts, source identities, independent absent stores, real terminal results,
+lossless logs, report identities, artifacts and positive process/port closure in
+the runner, summary and release package. An outer exit0 alone is insufficient.
+Candidate5 remains failed and its complete953,552,852-byte forensic archive is
+retained separately. Scoped design consultations do not establish readiness.
+
+D-219 keyboard access for constrained entry menus, 2026-11-29: candidate6 passes
+its first15 commands and both mandatory isolated cold-profile campaigns, then the
+ordinary suite stops at a real scrollable-region accessibility failure. The open
+entry menu and all10 items have tabindex minus one; the menu itself has focus.
+Its final action lies below the visible clipping boundary. This establishes the
+missing tab-order entry, not complete keyboard lockout or an audit timing race.
+The existing content/scroll styles predate this child. Taller filter chrome may
+expose the condition; no executed base/current comparison proves the sole cause.
+
+Independent UI, workflow and reference consultations support an explicit tabIndex
+zero on this entry menu's content. Preserve the existing accessible name, bounded
+scrolling, action order/scope, roving item navigation and close-focus recovery.
+Keep the original accessibility audit unchanged. Require real pointer opening
+before audit, keyboard opening, Arrow/Home/End navigation to a clipped final
+action, Escape/focus return, Rename and contextual recovery, both themes and
+constrained/narrow/actual-zoom layouts. Do not focus an item solely to satisfy the
+audit or relax exclusions, deadlines, target sizes or containment. No scientific,
+state ownership, molecular action or persistence contract changes. Preserve the
+complete failed run before correction; renew affected checks and complete gates
+and all-seven same-candidate review before readiness.
+
+D-219 recovery clarification, 2026-11-29: the new focused test initially mistakes
+a collision-positioned menu's top-left corner for an outside point. Retain that
+failed run; replace the assumption with current geometry, hit testing and trusted
+pointer/touch evidence while preserving dismissal/focus assertions. A subsequent
+Rename-Cancel failure lacks the actual destination, so no production change or
+oracle relaxation follows until a bounded passive diagnostic completes. That
+diagnostic now records the connected entry launcher before opening, dialog input
+focus, Cancel and then BODY after the original assertion timeout, without a later
+focusin. This is a demonstrated entry-workflow recovery gap, with no causal claim
+that the tab-order correction introduced it.
+
+Use the existing Modal returnFocus seam only for the shared entry Rename/Delete
+caller. Capture an immutable local dialog instance, entry/project identities and
+the original synchronous browser visit capability; retain it beyond nullable
+render state and bind the closing Modal to that instance. Resolve current visible
+entry presentation or a deliberate same-project navigation fallback. Reject old
+visits, superseded instances and hidden/disconnected targets; preserve newer task
+focus. Modal's null resolver result falls back to its captured element, so preserve
+current active focus explicitly when restoration is unauthorized. Keep generic
+Modal semantics, molecular commands, payloads, mutation authority, history and
+scientific data unchanged. Guard Cancel/Apply/Delete presentation closure against
+an older instance closing a newer dialog. Verify accepted metadata updates, missing
+entries, row replacement, newer focus and synchronous A-to-B-to-A retirement, plus
+actual dialog dismissal and keyboard continuation. No global epoch or wider dialog
+redesign is introduced. All focused failures remain retained and no complete
+focused case or release gate has passed at this clarification.
+
+D-219 focused outcome, 2026-11-29: the caller-specific implementation passes30
+ownership/recovery guards and integrated lint/types/build/3,185 frontend tests.
+The final focused campaign passes27 cases with one exact original mobile drag
+exclusion, no failures/flakes/retries and positive process/port closure on1329
+unchanged selected sources. It covers both themes, actual100/200% desktop zoom,
+narrow320px touch, keyboard scrolling and three Rename dismissals, plus actual
+accepted/refused/held-response commands, newer-dialog survival, filtered/deleted
+origin recovery, canonical state and original bytes. Earlier failures remain
+retained. A fixture theme-readiness correction and exact optional-UTC-Z timestamp
+comparison correction preserve all other oracles. These results establish this
+bounded correction; complete candidate/merged gates and final same-candidate
+specialist assessments remain required.
+
+D-220 bounded ordinary qualification process lifetimes, 2026-11-29: candidate7
+remains failed after15 passing release commands, two separate genuine-cold profile
+passes,594 ordinary passes,52 observed exclusions, one failure and119 unrun cases;
+27 later commands are unrun. Its recorder reaches200,000 records at turn88,896,
+99,557,283 bytes, then raises from turn_begin through the real worker.main. A new
+job submitted afterward remains queued in32 recorded GET200 responses. Preserve
+this evidence; no production scheduler or chemistry defect follows from it.
+
+Use two prospectively fixed ordinary process windows, desktop then mobile, on the
+same initially fresh ordinary store. Architecture, performance and scientific
+consultations accept this smaller correction after measured desktop headroom and
+contract inspection. No accepted scenario requires one worker PID across the
+independent runners; every continuous-worker/cross-project scenario stays intact
+within its original test. Do not claim uninterrupted cross-runner lifetime. Expose
+new process identity/counters and legitimate startup recovery. Preserve molecular
+inputs, cache/store continuity, all766 ordinary identities/order exactly once,
+original exclusions, retries0, assertions, timing/resource targets and deadlines.
+Both isolated genuine-cold campaigns and their independent fresh stores stay exact.
+
+Each trace retains128MiB,200,000 records,100,000 turns and256KiB per record, exclusive
+creation and fail-closed overflow. Four fixed campaign lifetimes bound aggregate
+trace retention to512MiB/800,000 records/400,000 turns; that is evidence storage,
+not an application memory bound or peak claim. No adaptive subdivision, trace
+rotation/truncation, discarded prefix, swallowed exception or cap inflation.
+
+A fresh worker-side stop acknowledgement must be sealed at an actual completed
+idle original run_once boundary, outside its transaction and child cleanup. Require
+no admitted target, ordinary claim, active owner or live child. Bind the request,
+acknowledgement and contiguous terminal trace to runner/candidate/source/store,
+nonce and actual PID/birth. Do not continue another turn after acknowledgement.
+An owning parent must record the actual child-wait result; exit0 alone without
+matching boundary evidence is insufficient. A conditional globalTeardown hook
+runs before built-in service teardown in installed1.55.0 source, but source order
+is not executed lifecycle proof. Use the existing10-second ownership grace as the
+finite request-to-exit deadline; do not cancel work, expire leases, reset counters,
+force idle or extend that deadline. Missing/unsafe/interrupted evidence fails.
+
+Use an explicit finite ordinary-window selector and disjoint canonical trace paths;
+no selector preserves the legacy path/protocol/default signatures and staging
+behavior. Keep literal per-window reports and an explicitly derived ordered
+reconciliation index, never a manufactured combined provider report. Launcher,
+validators, summary, packager and raw-preservation guard independently enforce
+all required windows, exact inventory/order, traces, same-store continuity and
+positive closure before continuation. The43 top-level responsibilities remain.
+
+An observer-body change requires an exact reviewed next provenance transition,
+retaining immutable fixture generations, the historical transition chain, all
+other scientific/library identities and fixture_manifest/trial/preflight semantics.
+Preserve the five private consumers and production/numerical bodies. Closed
+native10/private4 evidence keeps its original sources, captures and timing scope;
+no reopening, replay, new chemical copy or current whole-gate inference follows.
+Meaningful default/path/cap/ownership/refusal/provenance controls, actual candidate
+and exact-merged gates and all-seven final review remain required. This decision
+records an authorized protocol refinement; no implementation acceptance is claimed.
+
+D-221 complete qualification housekeeping before idle acknowledgement, 2026-11-29:
+the first two actual application smoke runs pass the original desktop dark
+warning/failure/recovery/job-state case but fail the new global teardown at its
+unchanged10-second deadline. The empty-worker controls do not establish this
+productive lifecycle. Both failures, literal reports, complete fresh stores,
+source identity and positive owned closure are retained before correction.
+
+The first trace records98 completed idle turns after the request, with no claims,
+owners or admissions. The second run's passive process sampler independently
+identifies the sole remaining child as the worker's multiprocessing resource
+tracker after the spawned job children finish. The no-child guard correctly
+refuses it. Do not exempt housekeeping children from that acceptance requirement.
+
+After a prospectively requested, genuinely completed original idle turn, allow
+the qualification-only window adapter to complete normal EOF shutdown and bounded
+actual reaping of the precisely owned, already-existing tracker. Require no active
+multiprocessing Process or other child; bind the singleton PID/birth/boot/PPID,
+exact interpreter/argv and its owned write pipe to the child's read descriptor.
+Guard the inspected CPython3.12.3 private implementation/source and lock state;
+refuse unsupported implementations. Acquire the lock and perform WNOHANG waitpid
+within the remaining original request deadline. Close only the proven alive pipe,
+require actual exit0, and clear private state only at the corresponding normal
+cleanup boundary. Recheck zero children and original cleanup before acceptance.
+Never start a replacement tracker, signal a child, cancel work, force idle or
+extend the deadline. A failure stays incomplete and cannot produce a successful
+acknowledgement through later containment.
+
+Record the exact housekeeping identity, pipe, compatibility pin, normal EOF,
+actual wait status and clocks as optional metadata on the existing terminal trace
+row; preserve the empty-worker terminal when no cleanup is needed. Producer,
+TypeScript and historical consumers independently validate any present metadata,
+including idle-end/EOF/tracker-wait/terminal/parent-wait clock order. Successful
+reaping does not prove absence of leaked named resources. Keep the observer312c
+body, production/scientific methods, default/staging paths, caps and controls
+unchanged. Renew meaningful refusal, actual spawned-worker and both-runner
+application lifecycle checks, then complete the original candidate/merged gates
+and final reviews. Architecture supports this bounded design; implementation
+acceptance and the actual lifecycle P1 remain unresolved at this decision.
+
+D-221 focused outcome, 2026-11-29: the integrated correction passes976 controls,
+full Ruff, helper Ruff, mypy and strict TypeScript with unchanged24-file source
+maps. A separate actual SIGTERM visibility race is preserved and corrected: hash
+the exact shared canonical owner encoding before publication, then require the
+real published owner to match before writing an exit receipt. Deterministic
+interruption after hardlink visibility and after publisher return fails against
+the old body; five corrected publication/absence/tampering controls pass without
+delaying the original immediate-interruption test.
+
+The final application renewal passes both unchanged original dark workflow cases
+once, with zero exclusions, failures, flakes, retries or report errors. Both
+worker traces end at a genuine fresh idle boundary, then normal tracker EOF and
+actual successful tracker wait, followed by actual successful parent wait.
+Request-to-parent-wait times are424.709149ms and422.860860ms. Distinct worker and
+tracker births, complete closed-store snapshot equality, preserved physical store
+identity, exact sources and positive process/port closure are verified; no forced
+termination occurs. Architecture and scientific implementation independently
+assess the corrected source and plain evidence as PASS within this scope. The
+fresh44-case offline numerical result also passes independent source/provenance
+and numerical inspection. These results resolve the demonstrated focused lifecycle
+defects; they do not establish complete766 execution, future capacity, all four
+campaign phases, candidate/exact-merged43 gates or final all-seven readiness.
+
+D-222 bind the ordinary observer's settings to its validated store, 2026-11-29:
+candidate8 passes15 commands and both isolated cold phases, then the ordinary
+desktop profile test fails before the observer's first sample. Actual observer
+stderr and exit1 identify `WorkOrderTail` settings validation refusing
+`E2E/settings store differs`. The test process lacks `NEISTRA_DATA_DIR`; the
+worker receives it through an inline server assignment that does not propagate
+back to the observer's parent. The explicit database argument alone does not
+establish the settings identity required by the new ordinary-window protocol.
+Architecture confirms the source/runtime diagnosis. The complete failed run,
+source1335, fresh store, three companions, literal reports and lossless logs are
+retained and byte/format verified before any correction.
+
+Retain the result of the existing strict `ordinaryWindowContext` validation and,
+only for the ordinary observer child, copy its canonical data directory into
+`NEISTRA_DATA_DIR`. Reject conflicting inherited settings/overrides before making
+that copy. Preserve the parent environment, cold/default behavior and every
+database/trace/candidate/nonce/source/process-owner join. Do not weaken Python
+validation, change scientific or production behavior, raise caps or alter any
+original sampling, assertion, timeout, retry or case-order requirement. Meaningful
+adapter regression controls and both original native profile cases must verify
+the actual seam; an empty-worker teardown check cannot establish observer startup.
+Use fresh candidate9 for the complete43 gate and retain candidate8 as failed.
+Exact merged43, all-seven same-final-candidate review and verified publication
+remain required. This decision supports the bounded correction, not readiness.
+
+D-222 focused outcome: meaningful old-adapter RED fails both runner controls;
+the corrected real-adapter spawn controls pass17 cases. Integrated adapter and
+ordinary teardown controls pass123, with unchanged sources, strict typing and
+lint. Both original native profile cases pass once with no exclusions, flakes,
+retries or provider errors. Observers publish1016/1080 samples and finish exit0
+with empty stderr; actual worker-parent waits complete at432.213603/395.448474ms.
+Literal reports, contiguous2106/2268-record traces, source1336, physical store
+continuity and positive closure are verified without forced termination.
+Architecture and scientific implementation independently assess this bounded
+correction PASS. Candidate8 remains failed; candidate9/exact merged full43 and
+all-seven final readiness remain outstanding.
+
+D-223 complete native observer adapter coverage, 2026-11-29: candidate9 passes
+its first15 commands and both isolated cold campaigns; the original profile case
+also passes with its corrected observer. The ordinary run then fails at the first
+property benchmark because its separate `startObserver` still asserts the old
+nonordinary trace path. No Python observer is launched by that failed call. Its
+unchanged `process.env` would also lack the settings binding fixed in D-222.
+Preserve the failed gate, complete source/fresh store/outputs and four companions
+(including the empty failed-constructor directory) before correction. All three
+owned closures and source/predecessor/DATA identities are verified.
+
+A comprehensive architecture audit identifies exactly two observe constructors
+within the application qualification scope. The profile constructor is already
+corrected and is reused by primary-information measurements. The property
+constructor serves paired edits, cancellation and repeated/distinct workloads.
+Use the existing strict ordinary context and path helpers in this last constructor,
+then copy canonical DATA_DIR only into its ordinary child environment. Preserve
+the exact signature, optional project target, mandatory work-order trace guard,
+observer completion/attachments and all surrounding benchmark bodies. Keep the
+absent-selector default, cold, legacy and controlled-staging paths unchanged.
+Intentional nonordinary Python/controlled/private proof paths are separate
+protocols and must not be migrated. No new observer framework is needed.
+
+Preserve all original test identities, fixtures, numerical procedures, assertions,
+deadlines, caps and retries. A named test-only export permits real-constructor
+controls with intercepted child launch, rather than a copied adapter. Meaningful
+preceding-body failures, corrected controls and actual original property/primary
+callers on both runners must verify this seam. Fresh ordinary fixtures are separate
+from frozen native/private analyses: do not reopen or replay those analyses, alter
+their membership/environment, rewrite source identities or renew historical timing
+claims. The five private consumers and scientific bodies remain unchanged.
+Candidate10 retains the complete43/four-phase contract; master3 remains the
+mandatory fresh exact-merged gate. Final all-seven review and publication remain
+required, regardless of focused results.
+
+D-223 focused outcome, 2026-11-29: the original-adapter RED reproduces12 failures
+with18 passing controls. The corrected constructor passes32 controls, Ruff/format,
+strict TypeScript and typed lint. All ten unchanged original caller cases pass:
+four property workloads and the shared primary workflow on each runner, with no
+exclusions, errors, flakes or retries. Each observer completes with positive samples.
+The property cases retain their original asserted child-exit acceptance; no separate
+process receipt is invented. The primary cases retain their direct actual execution
+receipts. Actual worker-parent waits finish at356.621517/594.846420ms, within the
+unchanged deadline, and both closures are positive without termination actions.
+
+All1337 selected current source bodies equal the actual native capture. Relative
+to failed candidate9, only this native constructor changes and its adapter unit is
+added; all other selected sources, production/scientific bodies and private consumers
+remain exact. Complete physical-store snapshots match across the runner boundary.
+This focused result does not establish complete766/43 execution, full-window recorder
+capacity, isolated cold qualification or renewed frozen/private scientific evidence.
+Candidate10 and exact merged master3 remain fresh required gates, followed by final
+same-candidate all-seven review, normal merge and verified immutable publication.
+
+D-224 verified edit prerequisite before measured contention, 2026-11-29:
+candidate10 at `f2e58aae` passes15 commands, both isolated cold campaigns and the
+complete desktop375-pass/nine-exclusion suite. Mobile stops at144 passes,
+23 observed exclusions and one timeout, leaving214 identities and27 later gate
+commands unrun. The original distinct1000 benchmark reaches its unchanged20-minute
+limit while waiting for a disabled N replacement command. Its snapshot shows no
+selected atom or editor target; no edit acknowledgement/current-source/final bulk
+READ qualification is established. Complete305,189,556-byte failed-run custody
+retains7119 payloads,1337 sources, all four phases,13 actual performance companions,
+all16 lossless logs and the complete fresh store. Byte/CRC/source and recursive
+66-ZIP/five-manifest/26-project checks pass. All four owned closures are positive;
+this does not establish a successful mobile boundary or store-continuity acceptance.
+
+The native setup submits an asynchronous all-project atom-reference query, then
+immediately leaves and closes its presentation without checking the canonical
+result. The disabled command correctly refuses the observed empty target. The
+retained trace contains39 aborted structure requests, but records request-start
+rather than abort clocks and no caught selection error identity. Shared cancellation
+on presentation departure remains a hypothesis, not a uniquely established cause.
+
+Architecture and scientific implementation support the bounded prerequisite repair:
+keep the query presentation mounted until the real query establishes exactly the
+captured project's active-entry atom1, then retain the original information return,
+close and editor opening. Require the current carbon target and enabled replacement
+command before returning to bulk allocation. Use the original selection expectation
+and test deadlines; do not inject selection, force commands, retry queries, reduce
+scope, or change production query ownership, scientific methods or scheduling.
+All checks precede the existing measured gesture and remain setup cost. Preserve
+all original workloads, demand order, assertions, clocks, caps and retries.
+
+A focused native control must hold an actual required projection response, proving
+that setup cannot advance to another view/editor while selection is unresolved,
+then release unchanged content and verify exact selection and enabled command.
+A failed required read must refuse setup. Retain meaningful old-helper failures
+before correction, then rerun original native callers, including mobile distinct1000.
+Broader presentation-independent selection operation lifetime remains the accepted
+#163 obligation; this correction does not claim to implement it. Candidate10 stays
+failed; a fresh complete candidate gate, exact merged gate and all-seven final
+same-candidate assessments remain mandatory.
+
+D-224 focused outcome, 2026-11-29: the ten unchanged original caller cases and
+four prerequisite controls pass once across desktop/mobile with zero exclusions,
+errors, flakes or retries. Both bulk workloads reach1000 current ready entries,
+retain repeated1/distinct1000 input hashes and pass the original real-edit,
+automatic-current, final-READ and productive-order assertions. All ten observers
+complete; property exit0 rests on the original finish assertion, while primary
+also retains its direct actual exit receipt. Actual parent waits finish exit0 at
+671.867018/689.172546ms, with13860/14158 contiguous trace records, unchanged caps,
+positive closure and no termination actions. Complete physical store metadata
+matches across the runner boundary; all1337 selected physical source bodies equal
+both phases' before/after maps. Scoped architecture and scientific implementation
+assessments pass this full focused result. The actual launched identity remains
+`f2e58aae` plus the recorded working bodies, not a later checkpoint commit.
+
+Preserve all290 literal timing annotations and70 portable target misses. Desktop
+feedback misses23/42 (max1035.2ms against100ms), cold-edit current READY6/20
+(max2087.9ms against2000ms), and bulk READY2/2 (6195.4/7074.1ms against5000ms).
+Mobile cold-edit READY misses19/20 (max2243.5ms against2000ms) and matching-cache
+presentation20/20 (max179.3ms against100ms); mobile bulk READY3712.9/4119.3ms
+meets5000ms. These remain unenforced reference-host targets under the unchanged
+D148 portable policy. No timing waiver, threshold change, speedup, universal
+performance or strict-host certification is claimed. Fresh candidate11/master3
+full43 gates and final same-candidate all-seven review remain required.
+
+Qualification interruption disposition, 2026-12-05: retained journal and trace
+evidence establish host hibernation during candidate11, followed by a wake-time
+connection/reload interrupting the original mobile surface evaluation. The
+screen-locker at wake matches the unknown-process cleanup refusal; no birth pin
+or historical positive closure is inferred. Preserve candidate11 as failed with
+complete byte/format custody and unknown historical SDK exit. Architecture and
+performance accept a fresh complete canonical candidate12 qualification, keeping
+all1337 selected source bodies, original workloads/assertions/deadlines/caps,
+zero retries and exact fail-closed supervision exceptions unchanged. No product
+fix, reload suppression, host-setting change or isolated substitute is justified.
+Require both complete candidate/exact-merged gates and final all-seven readiness.
+
+D-225 separate pinned birth identity from mutable boot wall time, 2026-12-05:
+candidate12 passes its first 15 commands, then refuses before any browser phase.
+Its original unrelated-process proof has btime 1793182181; the current kernel
+reports 1793182174. The boot UUID, 100Hz tick frequency and every field of the
+same four pinned desktop processes are unchanged. The seven-second drift is
+observed; its particular clock-adjustment cause is not established. Complete
+96,270,270-byte failed-run custody and recursive eight-ZIP/five-manifest/ten-project
+format checks pass before correction. SDK85318 actually terminates exit1.
+
+Architecture and performance support the bounded correction: keep the original
+proof bytes/hash, four exact pins, boot UUID and tick-frequency checks. Treat its
+btime as the historical wall-clock anchor for the original strict birth-before-
+program predicate, not an immutable current boot identity. Linux documents that
+boot's reported wall timestamp can change with wall-time correction. Do not add a
+drift tolerance, refresh the proof, expand exceptions or change exact PID/UID/
+PPID/session/birth-tick/command/cgroup matching, unknown-process refusal, launch
+boundaries, scientific clocks, workload, deadlines, caps, retries or production.
+Retain meaningful old-body failures and corrected positive/negative identity,
+historical-boundary and denied-process closure controls. Fresh complete candidate
+and exact-merged gates and final all-seven readiness remain mandatory.
+
+D225 focused outcome: old-body controls report six failures/sixteen passes; the
+corrected integrated set passes 579 controls in 53.37s, Ruff and mypy. The current
+host prelaunch check accepts the same four exact pins and reports positive closure.
+Architecture, scientific implementation and performance independently assess the
+bounded correction PASS. Source1338 changes only the qualification helper and
+adds its clock controls; 1,336 prior selected bodies and all 739 production bodies
+remain exact. Preserve the failed C12 outcome and its actual exit1. Candidate13
+and exact-merged master3 still require fresh complete gates and final all-seven
+readiness before normal publication. No frozen/private scientific renewal is inferred.
+
+D-226 bind v2 readers to the actual released predecessor catalogue, 2026-12-05:
+candidate13 at `a8e8710d` passes40 commands, including both isolated five-cold/
+twenty-warm phases and all ordinary desktop377/mobile318 applicable cases. Its75
+ordinary exclusions remain explicit. Editing readers stop at command41 before
+workspace creation: the actual0.39.0 receipt and gate source maps agree on1222
+hashes, while the inherited profile selector projects1213 receipt paths. It omits
+six information-family tools and three preceding-release baseline records.
+No producer/source corruption or editing/private numerical failure is established.
+Property readers and final diff remain unrun; candidate13 stays failed.
+
+Complete294,196,675-byte failed-run custody retains7891 payloads, all1338 sources,
+14 actual performance companions,41 lossless logs and the full fresh store before
+correction. CRC/hash/original-identity and strict304-ZIP/five-manifest/681-project
+format checks pass. All four browser ownership closures and both ordinary worker
+waits are positive without termination actions. Original/audited stores and closed
+analyses are never SQL inputs or replay sources.
+
+Architecture and scientific implementation support reusing the existing canonical
+entry-filter predecessor verifier only for explicitly requested0.39.0. Preserve
+its pinned published baseline, annotated-tag object/runtime/ancestry, literal
+tagged information-helper identity, complete receipt/catalogue and extracted-source
+equalities. Keep common preliminary/final checks and returned binding shape.
+Other supported predecessor versions retain their original profile branch; no
+failure fallback, receipt trimming, subset acceptance or historical v1 change is
+allowed. Coordinator, actor and worker verification remain before application work.
+
+The real old-body control reproduces the manifest assertion; focused controls
+record nine failures/49 passes, representing the same binding defect rather than
+nine independent production defects. Corrected58 new controls and515 combined
+controls pass, with Ruff/mypy and actual full1222-source verification. Fresh actual
+editing and private-derived-state suites pass their original three phases, both
+private producer origins and all nine states with unchanged scientific, method,
+library, worker, history, original, allocation and archive oracles. All1339 source
+identities remain equal before/after; all739 production bodies remain unchanged.
+Actual execution is H13 plus the recorded working bodies. Aggregate85.573/107.938s
+suite times are not individual worker-start or READY measurements. The original
+30-second started-worker observation stays unchanged. Scoped architecture,
+scientific implementation and performance assessments pass the correction.
+
+Guard10 changes only candidate13 to candidate14 and retains master3, all original
+predicates and older refusals, adding one candidate13 refusal. Its54 synthetic
+controls, Ruff/mypy and scoped architecture assessment pass. This establishes no
+complete application gate. Fresh candidate14 and exact merged master3 full43 gates,
+final same-R all-seven assessment and normal verified publication remain mandatory.
+No method, workload, deadline, cap, retry, exclusion, schema or dependency changes
+or new frozen/private scientific qualification follow from this correction.
+
+D-227 preserve complete qualification separately from postprocessing invocation,
+2026-12-05: candidate14 `eb7bc0b0` completes all43 commands at actualSDK57259 exit0.
+All1339 current sources,1222 predecessor sources and nine DATA bodies remain exact;
+both cold phases and ordinary695 passes/75 original exclusions retain their full
+source, ownership and worker-boundary acceptance. The subsequent guard71569 exits1
+because its absolute-script summary child cannot import `tests.support`. The
+failure precedes summary writes/compression/package; both raw reports and derived
+index had already crossed the required file/directory fsync boundary.
+
+Keep that refusal unchanged. Complete350,363,830-byte custody retains9093 payloads,
+all43 logs, all14 actual companions, source1339, fresh stores and failed-guard
+copies; CRC/hash/original identities and recursive1106-ZIP/five-manifest/2503-project
+verification pass before recovery. Clarify the inherited C13 scope-label typo in a
+separate record; never rewrite the retained receipt or archive.
+
+Architecture and scientific implementation accept a byte-identical guard10 copy
+at the same depth in a fresh ignored sibling namespace. Launch it with the selected
+virtual environment, same cwd/candidate/SDK terminal, exact canonical recipe
+environment and eight unsets, all process-local. Replace inherited import paths;
+add no fallback, dependency, scientific-module `sys.path` edit or host setting.
+The old-context control reproduces the import refusal; exact current-root module
+binding and parent/child environment probes pass, as do54 guard controls. Probes
+load named module definitions but invoke no scientific method or provenance call.
+
+Actual recoverySDK22611 exits0. Unchanged source/terminal/deep-campaign/custody
+predicates, summary and packaging pass; compressed reports equal protected literal
+bytes and all four package parts pass hash/CRC/recursive-format checks. Reuse the
+completed C14 execution for its exact unchanged source and recipe; this operational
+recovery does not renew frozen Native10/private numerical evidence or replace fresh
+exact-merged M3 qualification. Preserve all699 timing annotations/151 misses: eight
+synthetic policy rows/four example misses and691 workflow rows/147 portable target
+misses. Two synthetic enforced failures are intentionally caught policy controls.
+All workflow rows are unenforced; no latency-target attainment follows from their
+functional passes. Final same-R all-seven assessment and normal verified delivery
+remain required.

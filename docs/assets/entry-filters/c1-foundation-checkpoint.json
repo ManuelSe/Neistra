@@ -1,0 +1,76 @@
+{
+  "candidate_base": "8200ddfe8236a5b98d74f8981ae88ca2756e5dd9",
+  "recorded_utc": "2026-11-25T14:05:37.061560+00:00",
+  "scope": "Local C1 shared scientific qualification/comparison and pure filter criteria/projection; no complete feature or readiness claim",
+  "source_hashes": {
+    "apps/web/src/components/ProjectBrowser.tsx": "fe4d6c5ebb013e7b870ba23537932465156b85b6a46816b04b2443b53e405bea",
+    "apps/web/src/ligandProfiles/evaluate.ts": "adac1e23d2217c2b8dffd3985ba1a208a2d54edbef678950b11cacf7f3aa9028",
+    "apps/web/src/ligandProperties/session.ts": "51c5e8f92b8f4ab8dab481b8eb5f76ade04ce05f37a17d2088d07362ca05fe9a",
+    "apps/web/src/ligandProperties/qualification.ts": "8b496774ae7e8516ad65a4005166ef5cfec11f4bac6a896b60df63c51f700515",
+    "apps/web/src/ligandProperties/comparison.ts": "e6294db13f6703184b4d8fc96fba6ffd0e22d264267316f76a9ab9e3dc8f5f91",
+    "apps/web/src/entryFilters/types.ts": "560a8cad90ba6b9370dd4abb6cf0ee3c2b8fc1714727ff98816020ff98cbfdd1",
+    "apps/web/src/entryFilters/criteria.ts": "c00f1076dd6645237ee08587c345efcb3f600ba723062a6db3ec1c5c1d22f33b",
+    "apps/web/src/entryFilters/project.ts": "cf9153a25a3f6ee2f9f7671ef819d256a98a37622d90cb20fd4c50fab99cc4d7",
+    "apps/web/src/test/entry-filter-criteria.test.ts": "7af34606d8166827a4d8b2ef6109c7b855c559473479a884c067758239a6db6c",
+    "apps/web/src/test/entry-filter-projection.test.ts": "f843ce15353d9788bc7cac391fcfe90a082090b22914966bcdfa211a06435b19",
+    "apps/web/src/test/ligand-property-qualification.test.ts": "0ebc0596bf727976f2a045e1bc7d2202218b507349a415bf3e34852553f97091",
+    "apps/web/src/test/ligand-profiles-domain.test.ts": "e6efb9f7b1a0f33c7803e0a74e73c838a4f579c6207384584a26697556c56f28",
+    "apps/web/src/test/ligand-properties-fixtures.ts": "d70549e554052973c9a4ce0dccc281b2fd26e3190e138147a2629bf389e819b1",
+    "apps/web/src/test/ligand-properties-session.test.ts": "592786779159f47f4145b231d4eb9cfe712c3eb47572bcd174b11c75b1f4ecdd",
+    "apps/web/src/test/ligand-properties.test.tsx": "60ba950651ef67efe77b32e8911d01257cdf4126faf3f665f3dec0c31dc597ad"
+  },
+  "shared_qualification": {
+    "handoff": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c1-shared-qualification1/handoff-receipt.json",
+    "sha256": "f18b3c071e626d3f9ad2586c4bd86688f0c7e166756b1497971e26a3fab216d3",
+    "focused_tests": 567,
+    "new_boundary_cases": 115
+  },
+  "integrated_checks": {
+    "focused3": {
+      "receipt": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c1-projection1/focused3.json",
+      "sha256": "442d19c919b72914c925233f5bc89d57bc65913d7600e8baa45532cf696a21d1",
+      "exit_code": 0
+    },
+    "lint2": {
+      "receipt": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c1-projection1/lint2.json",
+      "sha256": "5e34622f041840e957a6ba4e15cb75869e1727c2269db29228f17c4e84c852c3",
+      "exit_code": 0
+    },
+    "types2": {
+      "receipt": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c1-projection1/types2.json",
+      "sha256": "b87b0ffc927f8450102d0f31975af9b325272af6e55dfd5dccfa5eaf47a1f540",
+      "exit_code": 0
+    },
+    "web2": {
+      "receipt": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c1-projection1/web2.json",
+      "sha256": "d0b60a96b7e6320c81eaa966476c588da8ee53a56774804e9b049b7da2396915",
+      "exit_code": 0
+    },
+    "build2": {
+      "receipt": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c1-projection1/build2.json",
+      "sha256": "ccd3c694374f8a21c2abc18006951e3abe71cc7273539b87a9c3ae000043fe1f",
+      "exit_code": 0
+    }
+  },
+  "frontend_tests": 2050,
+  "frontend_files": 145,
+  "criteria_projection_cases": 49,
+  "scientific_specialist": {
+    "agent": "/root/issue162_c1_actual_contract_theory",
+    "verdict": "PASS",
+    "scope": "C1 scientific source and independent controls only",
+    "corrected_finding": "Both present limits expand both plot scale extrema; two actual pre-fix failures retained, post-fix controls pass"
+  },
+  "no_chemistry_method_change": true,
+  "no_dependency_or_schema_change": true,
+  "application_version_unchanged": "0.38.0",
+  "final_all7_feature_gate_complete": false,
+  "remaining": [
+    "Matrix source-currentness and acquisition owner",
+    "Filter UI and native behavior",
+    "Actual released161/public039 integration",
+    "Scientific/performance/resource/full candidate and merged qualification",
+    "All seven final same-candidate assessments",
+    "Protected PR/merge/release and closeout"
+  ]
+}

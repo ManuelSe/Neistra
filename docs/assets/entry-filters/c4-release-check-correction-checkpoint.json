@@ -1,0 +1,92 @@
+{
+  "schema": "issue162-release-check-correction-checkpoint-v1",
+  "base_commit": "b33b928f839c34f2e6d31205dcccea6aae9df197",
+  "comparison_base": "f3deefa6dd8faeead04e16b987f4fbf075bfc7f1",
+  "recorded_utc": "2026-11-28T19:47:33.589099+00:00",
+  "state": "PASSING_FOCUSED_CORRECTION_CHECKPOINT_NOT_FULL_FEATURE_READINESS",
+  "changes": [
+    "Archive current assertion0.40.0; retain49historical and add0.39.0 predecessor.",
+    "Admit exact reviewed current observer3dee; retain generation/previous transitions, all other source/library/original/manifest/prepost guards.",
+    "Meaningful identity/corruption/postrun/interrupted-prefix controls and actual fresh44 scientific requalification."
+  ],
+  "actual_validation": {
+    "archive_cases_passed": 54,
+    "focused_controls_passed": 225,
+    "offline_scientific_history_cases_passed": 44,
+    "ruff_files": 2,
+    "strict_mypy_files": 2
+  },
+  "affected_specialist_agent_assessments": {
+    "scientific_theory": {
+      "agent": "/root/issue162_stale_read_theory",
+      "verdict": "PASS",
+      "assessment": {
+        "bytes": 5261,
+        "sha256": "d46aac24193040b8edd9167b6522d850ebda687faabca88c10d555cbc771070a"
+      },
+      "scope": "Corrections only; full43 and all7samefinalcandidate remain."
+    },
+    "scientific_implementation": {
+      "agent": "/root/issue162_loader_private_scientific_reuse",
+      "verdict": "PASS",
+      "assessment": {
+        "bytes": 6478,
+        "sha256": "4b125e1f677d68a8e4448b361531731271b583519df353030befd45b258e4f6a"
+      },
+      "scope": "Corrections only; full43 and all7samefinalcandidate remain."
+    },
+    "software_architecture": {
+      "agent": "/root/issue162_native7_custody_architecture",
+      "verdict": "PASS",
+      "assessment": {
+        "bytes": 6258,
+        "sha256": "c4a64ff93cf470d6a0e227e35d52eced18ab7963ea5fe4e8c0365aba5d39becc"
+      },
+      "scope": "Corrections only; full43 and all7samefinalcandidate remain."
+    },
+    "performance": {
+      "agent": "/root/issue162_loader_private_performance_reuse",
+      "verdict": "PASS",
+      "assessment": {
+        "bytes": 5670,
+        "sha256": "3789b92faa7dad9d8480ce109935a9ac5cf6279f997e2c985cc60ce22d3fe748"
+      },
+      "scope": "Corrections only; full43 and all7samefinalcandidate remain."
+    }
+  },
+  "primary_readback": {
+    "bytes": 727,
+    "sha256": "45694060d6b5dcc83bb1b7f7f1e4ffc3cdd3d65fa8038585cb41b2fb5aca1774"
+  },
+  "failed_candidate1": {
+    "state": "FAILED_103_FAILED_4598_PASSED_FIRST8_STEPS_PASS_LATER_UNRUN",
+    "retention": {
+      "bytes": 363308,
+      "sha256": "609ced7e128a312aae41797427d93b8e189e4ca368e6e742bd2576d92e5405f7"
+    },
+    "sdk": "65632_TERMINAL_EXIT1_NEVER_REPOLL"
+  },
+  "compact_correction_evidence": {
+    "bytes": 1003884,
+    "sha256": "fc7738b828f9789b38b120f2b20a741ccd94ff483cfdaebdb06cd23c00bde9a0"
+  },
+  "full_author_evidence_required_at_release": {
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-candidate1-correction-review1/offline-author-validation-evidence.zip",
+    "bytes": 234946301,
+    "sha256": "4e414dfa7fad92ca9494fb2035c15c3e9ae4e025bc3419ca7f3a8f107b98ca74"
+  },
+  "fresh_candidate2_recipe": {
+    "bytes": 49539,
+    "sha256": "6cf9e21701b106e14a9eaa2463baf662c26a08154c10219a195b64c60544a1b2"
+  },
+  "remaining": [
+    "Freshcomplete43candidate2",
+    "Allsevenfinalsamecandidateassessments",
+    "ProtectedPR/merge",
+    "Exactmerged43",
+    "Annotatedtag/publishedrelease/downloadverification",
+    "Childcloseout/ownedcleanup",
+    "163integrationandparentendpoint"
+  ],
+  "no_runtime_science_schema_dependency_or_threshold_change": true
+}

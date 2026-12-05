@@ -1,89 +1,69 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { emptyBrowserFilters, matchesBrowserFilters, type BrowserFilterScope } from "../browser/filtering";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import { createFilterCriteria, setFilterName } from "../entryFilters/criteria";
+import { projectFilterEntries } from "../entryFilters/project";
+import { useEntryFilterSession } from "../entryFilters/useEntryFilterSession";
 import { useWorkspaceStore } from "../store/workspace";
 import { WORKSPACE_STORAGE_KEY } from "../theme";
 import { molecularEntry } from "./molecular-fixtures";
 
-const state = () => useWorkspaceStore.getState();
-const scope = (): BrowserFilterScope => ({ projectId: state().activeProjectId, visit: state().browserFilterVisit });
-beforeEach(() => { state().setActiveProjectId(null); state().setActiveProjectId("A"); localStorage.clear(); });
-afterEach(() => { state().setActiveProjectId(null); localStorage.clear(); });
-
-describe("existing shared browser matching semantics", () => {
-  const entry = { ...molecularEntry("ethanol", "Ethanol", "ligand"), original_filename: "Archived_INPUT.SDF" };
-  for (const [search, type, expected] of [
-    ["", "all", true], ["  EthANOL  ", "all", true], ["archived_input", "all", true],
-    [".sdf", "ligand", true], ["ethanol", "protein", false], ["missing", "all", false],
-    ["  ", "ligand", true], ["ethanol archived", "all", false],
-  ] as const) it(`matches ${JSON.stringify(search)} / ${type}: ${expected}`, () => {
-    expect(matchesBrowserFilters(entry, { search, type })).toBe(expected);
-  });
-  it("handles null filenames without manufacturing a match", () => {
-    expect(matchesBrowserFilters({ ...entry, name: "Other", original_filename: null }, { search: "archived", type: "all" })).toBe(false);
-  });
-  it("keeps visibility and group membership independent of predicate membership", () => {
-    const hidden = { ...entry, visible: false, group_id: "collapsed" };
-    expect(matchesBrowserFilters(hidden, emptyBrowserFilters)).toBe(true);
-  });
-  it("recomputes rename and Undo against the current entry without changing inputs", () => {
-    const filters = { search: "ethanol", type: "all" } as const;
-    expect(matchesBrowserFilters(entry, filters)).toBe(true);
-    expect(matchesBrowserFilters({ ...entry, name: "Renamed" }, filters)).toBe(false);
-    expect(matchesBrowserFilters(entry, filters)).toBe(true);
-    expect(filters).toEqual({ search: "ethanol", type: "all" });
-  });
+const clients: QueryClient[] = [];
+afterEach(() => {
+  cleanup(); clients.splice(0).forEach(client => client.clear());
+  useWorkspaceStore.getState().setActiveProjectId(null); localStorage.clear();
 });
+function currentSession() {
+  useWorkspaceStore.getState().setActiveProjectId("A");
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } }); clients.push(client);
+  return renderHook(() => useEntryFilterSession(), { wrapper: ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client }, children) });
+}
 
-describe("transient project-visit filter intent", () => {
-  it("merges rapid captured patches into the current fields", () => {
-    const captured = scope();
-    expect(state().patchBrowserFilters(captured, { search: "ethanol" })).toBe(true);
-    expect(state().patchBrowserFilters(captured, { type: "ligand" })).toBe(true);
-    expect(state().browserFilters).toEqual({ search: "ethanol", type: "ligand" });
-    expect(state().patchBrowserFilters(captured, { search: "eth" })).toBe(true);
-    expect(state().browserFilters).toEqual({ search: "eth", type: "ligand" });
+describe("display-name projection after replacing legacy browser preferences", () => {
+  it("matches comma-separated current names rather than original filenames", () => {
+    const entry = { ...molecularEntry("ethanol", "Ethanol", "ligand"), original_filename: "Archived_INPUT.SDF" };
+    const project = (name: string) => projectFilterEntries([{ entry,
+      facts: { state: "pending", reason: "No numeric constraint" } }], setFilterName(createFilterCriteria(), name));
+    expect(project("archived_input,.sdf").matchingIds).toEqual([]);
+    expect(project(" missing, ETHANOL ").matchingIds).toEqual([entry.id]);
+    expect(entry.original_filename).toBe("Archived_INPUT.SDF");
   });
-  it("resets atomically only on an actual active-project switch", () => {
-    state().patchBrowserFilters(scope(), { search: "ethanol", type: "ligand" });
-    const previousVisit = state().browserFilterVisit, previous = state().browserFilters;
-    state().setActiveProjectId("A");
-    expect(state().browserFilterVisit).toBe(previousVisit); expect(state().browserFilters).toBe(previous);
-    const publications: unknown[] = [], release = useWorkspaceStore.subscribe(value => publications.push({
-      id: value.activeProjectId, filters: value.browserFilters, differentVisit: value.browserFilterVisit !== previousVisit,
-    }));
-    state().setActiveProjectId("B"); release();
-    expect(publications).toEqual([{ id: "B", filters: { search: "", type: "all" }, differentVisit: true }]);
-  });
-  it("rejects old callbacks through A to B to A without losing newer intent", () => {
-    const oldA = scope(); state().setActiveProjectId("B"); const oldB = scope(); state().setActiveProjectId("A");
-    const current = scope(); state().patchBrowserFilters(current, { search: "current", type: "protein" });
-    expect(state().patchBrowserFilters(oldA, { search: "late A" })).toBe(false);
-    expect(state().patchBrowserFilters(oldB, { type: "ligand" })).toBe(false);
-    expect(state().browserFilters).toEqual({ search: "current", type: "protein" });
-  });
-  it("rejects a mismatched project even with the current visit token", () => {
-    expect(state().patchBrowserFilters({ projectId: "B", visit: state().browserFilterVisit }, { search: "stale" })).toBe(false);
-    expect(state().browserFilters).toEqual(emptyBrowserFilters);
-  });
-  it("excludes filter inputs and tokens from persisted preferences", () => {
-    state().patchBrowserFilters(scope(), { search: "not durable", type: "complex" });
+
+  it("does not serialize current filter criteria into workspace preferences", () => {
+    const h = currentSession();
+    act(() => { h.result.current.transition(latest => ({ ...latest, name: "Session only", type: "complex", sort: "atoms" })); });
+    useWorkspaceStore.getState().setTheme("dark");
     const saved = JSON.parse(localStorage.getItem(WORKSPACE_STORAGE_KEY)!) as { state: Record<string, unknown> };
     expect(saved.state).not.toHaveProperty("browserFilters"); expect(saved.state).not.toHaveProperty("browserFilterVisit");
-    expect(saved.state.activeProjectId).toBe("A");
+    expect(saved.state).not.toHaveProperty("criteria"); expect(saved.state.activeProjectId).toBe("A");
+    expect(h.result.current.snapshot.criteria).toMatchObject({ name: "Session only", type: "complex", sort: "atoms" });
   });
-  it("ignores injected stored filters and tokens while retaining current same-project intent", async () => {
-    state().patchBrowserFilters(scope(), { search: "current", type: "protein" }); const visit = state().browserFilterVisit;
+
+  it("ignores injected legacy filters while preserving current same-project session intent", async () => {
+    const h = currentSession();
+    act(() => { h.result.current.transition(latest => ({ ...latest, name: "Current", type: "protein" })); });
+    const before = h.result.current.snapshot;
     localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify({ state: { activeProjectId: "A",
-      browserFilters: { search: "injected", type: "complex" }, browserFilterVisit: "injected-token" }, version: 0 }));
-    await useWorkspaceStore.persist.rehydrate();
-    expect(state().browserFilters).toEqual({ search: "current", type: "protein" }); expect(state().browserFilterVisit).toBe(visit);
+      browserFilters: { search: "Injected", type: "complex" }, browserFilterVisit: "injected" }, version: 0 }));
+    await act(async () => { await useWorkspaceStore.persist.rehydrate(); });
+    expect(h.result.current.snapshot).toBe(before);
+    expect(useWorkspaceStore.getState()).not.toHaveProperty("browserFilters");
+    expect(useWorkspaceStore.getState()).not.toHaveProperty("browserFilterVisit");
   });
-  it("restoring a different active project starts an empty fresh visit", async () => {
-    state().patchBrowserFilters(scope(), { search: "current", type: "ligand" }); const visit = state().browserFilterVisit;
+
+  it("restoring a different project retires the current visit and resets criteria", async () => {
+    const h = currentSession();
+    act(() => { h.result.current.transition(latest => ({ ...latest, name: "Current", type: "ligand", sort: "atoms" })); });
+    const old = h.result.current.transition, visit = h.result.current.snapshot.visit;
     localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify({ state: { activeProjectId: "B",
-      browserFilters: { search: "injected", type: "protein" }, browserFilterVisit: {} }, version: 0 }));
-    await useWorkspaceStore.persist.rehydrate();
-    expect(state().activeProjectId).toBe("B"); expect(state().browserFilters).toEqual(emptyBrowserFilters);
-    expect(state().browserFilterVisit).not.toBe(visit);
+      browserFilters: { search: "Injected", type: "protein" }, browserFilterVisit: {} }, version: 0 }));
+    await act(async () => { await useWorkspaceStore.persist.rehydrate(); });
+    expect(h.result.current.snapshot.projectId).toBe("B");
+    expect(h.result.current.snapshot.criteria).toEqual(createFilterCriteria());
+    expect(h.result.current.snapshot.visit).not.toBe(visit);
+    act(() => { expect(old(latest => setFilterName(latest, "Late A"))).toBeNull(); });
+    expect(h.result.current.snapshot.criteria.name).toBe("");
   });
 });

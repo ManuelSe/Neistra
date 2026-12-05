@@ -28,24 +28,25 @@ export function useGroupDrag(project: Project | undefined, busy: boolean, onMove
       session.current = null;
     };
   }, [cancel]);
-  const valid = (scope: GroupScope | null) => !!scope && !!onMove && !busy &&
-    scope.projectId === project?.id && scope.revision === project.revision;
+  const valid = useCallback((scope: GroupScope | null) => !!scope && !!onMove && !busy &&
+    scope.projectId === project?.id && scope.revision === project.revision, [onMove, busy, project?.id, project?.revision]);
+  const start = useCallback((captured: GroupScope, event: DragEvent) => {
+    if (!valid(captured) || window.matchMedia("(pointer: coarse)").matches) {
+      event.preventDefault();
+      return;
+    }
+    session.current = captured;
+    setDraft(captured);
+    event.dataTransfer.effectAllowed = "move";
+    // Marker only. No molecular bytes, selection contents, or entry IDs travel externally.
+    event.dataTransfer.setData("text/plain", "Neistra structure group membership");
+  }, [valid]);
   const scope = valid(draft) ? draft : null;
   return {
     scope,
     hovered,
     cancel,
-    start: (captured: GroupScope, event: DragEvent) => {
-      if (!valid(captured) || window.matchMedia("(pointer: coarse)").matches) {
-        event.preventDefault();
-        return;
-      }
-      session.current = captured;
-      setDraft(captured);
-      event.dataTransfer.effectAllowed = "move";
-      // Marker only. No molecular bytes, selection contents, or entry IDs travel externally.
-      event.dataTransfer.setData("text/plain", "Neistra structure group membership");
-    },
+    start,
     target: (groupId: string | null) => {
       const hover = (event: DragEvent) => {
         if (!valid(session.current)) return;

@@ -1,0 +1,22 @@
+{
+  "firstFrameMs": 774.2000000476837,
+  "cancelMs": 114,
+  "startedWall": 1795925302422,
+  "frames": [
+    {
+      "sequence": 1,
+      "iteration": 1,
+      "published_at": 1795925302.9676125
+    },
+    {
+      "sequence": 2,
+      "iteration": 179,
+      "published_at": 1795925303.16875
+    },
+    {
+      "sequence": 3,
+      "iteration": 303,
+      "published_at": 1795925303.3687923
+    }
+  ]
+}

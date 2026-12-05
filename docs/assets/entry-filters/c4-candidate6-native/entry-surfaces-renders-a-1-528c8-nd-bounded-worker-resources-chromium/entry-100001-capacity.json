@@ -1,0 +1,61 @@
+{
+  "fixtureSha256": "1e163e2ac3029430776eae5c000cf1e5eb4ddf47fbc3af34fd28d962bc2226ee",
+  "cells": 13366314,
+  "activeCells": 428158,
+  "meshBytes": 49639576,
+  "meshBoundBytes": 49680536,
+  "workingBoundBytes": 381668608,
+  "durationMs": 8183.400000095367,
+  "dimensions": [
+    239,
+    239,
+    234
+  ],
+  "profile": {
+    "id": "molecular-v1",
+    "probeRadius": 1.4,
+    "resolution": 0.5,
+    "probePositions": 36,
+    "opacity": 0.45
+  },
+  "inputKind": "entry",
+  "atoms": 100001,
+  "exactCoordinates": true,
+  "exactMembership": true,
+  "vertices": 1391567,
+  "triangles": 856308,
+  "greenPixels": 202918,
+  "readyMs": 9043.799999952316,
+  "longestSurfaceTaskMs": 195,
+  "retainedBytes": 55605848,
+  "appearanceOnly": {
+    "appearanceMs": 64.5,
+    "redPixels": 202993,
+    "geometryRetained": true,
+    "molecularStructureRetained": true,
+    "componentRetained": true,
+    "representationRetained": true,
+    "extraWorkers": 0,
+    "retainedBytesAfter": 55605848
+  },
+  "statuses": [
+    {
+      "entryId": "01a22551-8c0d-715f-8846-b630231c3536",
+      "channel": "entry",
+      "surfaceId": "entry",
+      "label": "entry_surface_100001 · Renamed bounded entry",
+      "state": "ready",
+      "message": "100,001 atoms · ready"
+    }
+  ],
+  "workers": {
+    "created": 1,
+    "terminated": 1,
+    "active": 0,
+    "maximum": 1
+  },
+  "activeAfterDispose": 0,
+  "canvasAfterDispose": 0,
+  "requestsAfterDispose": 0,
+  "componentsAfterDispose": 0
+}

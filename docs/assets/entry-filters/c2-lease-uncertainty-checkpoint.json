@@ -1,0 +1,98 @@
+{
+  "base": "e628f845d2cdda5a1c1dd953485824740c110d11",
+  "recorded_utc": "2026-11-25T15:16:58.053018+00:00",
+  "scope": "Local descriptor-local uncertainty correction and standalone bulk lease; controller/bridge/UI and final readiness unfinished",
+  "source_hashes": {
+    "apps/web/src/entryFilters/matrix.ts": "4b9ee735cc60eb7a545c6c655ae1e0ddefccc15ab839f5a6f0bfb265756d4579",
+    "apps/web/src/entryFilters/types.ts": "8d5dd2ab9292a482dfb632e2f4d521e3aa248c1e4161066708eb3549077936bb",
+    "apps/web/src/entryFilters/project.ts": "4ac53cd6468a63f4cd1903053ee2484dd7426fcba84bb56dde78d71373ee52f2",
+    "apps/web/src/test/entry-filter-matrix.test.ts": "7e43792d36ff82e8d4d0ebcd5c7503e42bd04f15ba97aced84346e8c18080c7f",
+    "apps/web/src/test/entry-filter-projection.test.ts": "2c44e84ae017a411167f5c9603f8dceaf7ff9434f3ac4a0ed32c3a77dec6810e",
+    "apps/web/src/entryFilters/bulkLease.ts": "a70b963ab6eba9095dd1c353f7d3729db11261325930093410a9550dfa9118b5",
+    "apps/web/src/test/entry-filter-bulk-lease.test.ts": "b0f1a73d1fb39f14a298736698828a872111dee07b39c69519abb7fa92281b3e"
+  },
+  "source_bodies_fixed": true,
+  "evidence_packet": {
+    "file": "c2-lease-uncertainty-evidence.zip",
+    "path": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/docs/assets/entry-filters/c2-lease-uncertainty-evidence.zip",
+    "bytes": 352900,
+    "sha256": "139dc86d013c73183f64cc27d8d351c39e376b6842706d6a07b45cb83cc4c925",
+    "outer_manifest_entries": 108,
+    "verification_counts": {
+      "zip_archives": 1,
+      "evidence_manifest_entries": 108,
+      "project_archive_files": 0
+    }
+  },
+  "checks": {
+    "lint1": {
+      "sha256": "c872bcc9b4aac9f82c8116315e35c03fb41d9c907e82559075de032e9561641e",
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c2-integrated-lease2/lint1.json",
+      "exit_code": 0
+    },
+    "types1": {
+      "sha256": "4414133955369c08e6724b17e5cbe302c7fa72eedd93e900a90c080a6b9658e6",
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c2-integrated-lease2/types1.json",
+      "exit_code": 0
+    },
+    "web1": {
+      "sha256": "d27d944f8309b5f3bf2dd434fc8e6802b26e351a15dc4cd5db6172a735895ec8",
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c2-integrated-lease2/web1.json",
+      "exit_code": 0
+    },
+    "build1": {
+      "sha256": "e1e26bd0d97cee5456a4f2b6c8c2c17ca0d524e179e5e0e64d9b55144491b855",
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-live-property-entry-filters/.issue-11-evidence/issue162-c2-integrated-lease2/build1.json",
+      "exit_code": 0
+    }
+  },
+  "frontend_cases": 2185,
+  "frontend_files": 148,
+  "matrix_projection_compact_controls": 85,
+  "lease_controls": 46,
+  "prior_API_Python_cases_reused": 130,
+  "prior_API_source_unchanged": true,
+  "scoped_assessments": {
+    "source_hashes": {
+      "apps/web/src/entryFilters/matrix.ts": "4b9ee735cc60eb7a545c6c655ae1e0ddefccc15ab839f5a6f0bfb265756d4579",
+      "apps/web/src/entryFilters/types.ts": "8d5dd2ab9292a482dfb632e2f4d521e3aa248c1e4161066708eb3549077936bb",
+      "apps/web/src/entryFilters/project.ts": "4ac53cd6468a63f4cd1903053ee2484dd7426fcba84bb56dde78d71373ee52f2",
+      "apps/web/src/test/entry-filter-matrix.test.ts": "7e43792d36ff82e8d4d0ebcd5c7503e42bd04f15ba97aced84346e8c18080c7f",
+      "apps/web/src/test/entry-filter-projection.test.ts": "2c44e84ae017a411167f5c9603f8dceaf7ff9434f3ac4a0ed32c3a77dec6810e",
+      "apps/web/src/entryFilters/bulkLease.ts": "a70b963ab6eba9095dd1c353f7d3729db11261325930093410a9550dfa9118b5",
+      "apps/web/src/test/entry-filter-bulk-lease.test.ts": "b0f1a73d1fb39f14a298736698828a872111dee07b39c69519abb7fa92281b3e"
+    },
+    "scope": "Descriptor-scoped uncertainty correction and new standalone lease adapter; no controller/UI or final readiness claim",
+    "descriptor_assessments": [
+      {
+        "role": "scientific_theory",
+        "agent": "/root/issue162_c1_actual_contract_theory",
+        "verdict": "PASS",
+        "evidence": "Five exact hashes;11actual old failures/36passes;85focused/type/lint source-bound controls; no fake numerical headers; strict physical latch and carrier opportunity semantics"
+      },
+      {
+        "role": "software_architecture",
+        "agent": "/root/issue161_profile_access_timeout_trace",
+        "verdict": "PASS",
+        "evidence": "Independent memory controls for MW/TPSA with/without cohort and five non-recovery paths; same-artifact aliases retain physical latch and epoch guards"
+      }
+    ],
+    "lease_assessment": {
+      "role": "software_architecture",
+      "agent": "/root/issue161_profile_access_timeout_trace",
+      "verdict": "PASS",
+      "evidence": "Independent deleted-project control now2allocations/1DELETE/Bactive/no timer, original121DELETE/noB; exact typed404 server/FK proof; source hashes and46cases checked",
+      "corrected_findings": "Deleted project absence must release the known slot and prove allocation noncommit; near matches remain uncertain"
+    },
+    "final_all7_feature_gate_complete": false,
+    "recorded_utc": "2026-11-25T15:16:58.053018+00:00"
+  },
+  "limitations": [
+    "Ambiguous allocation ID cannot be recovered in place by this API; quarantine and explicit session/reload recovery",
+    "No real acquisition controller or workspace/cache bridge yet",
+    "No measured admission constant or native filter UI qualification",
+    "No all-seven final feature assessment, PR, merge or release"
+  ],
+  "final_all7_gate_complete": false,
+  "no_dependency_version_durable_schema_changes": true
+}

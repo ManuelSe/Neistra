@@ -354,11 +354,15 @@ class LigandPropertyCache:
         )
         retained = [row for row in rows if row.input_hash != replacing]
         size = sum(row.size for row in retained)
-        pinned = self._pinned_inputs()
+        pinned: set[str] | None = None
         victims: list[LigandPropertyContent] = []
         while retained and (
             len(retained) >= MAX_CONTENT_RECORDS or size + required_bytes > MAX_CONTENT_BYTES
         ):
+            # Ownership is an eviction hint. Consult it only when a victim is
+            # needed, once for this prune call, including a genuinely empty set.
+            if pinned is None:
+                pinned = self._pinned_inputs()
             record = next(
                 (candidate for candidate in retained if candidate.input_hash not in pinned), None
             )

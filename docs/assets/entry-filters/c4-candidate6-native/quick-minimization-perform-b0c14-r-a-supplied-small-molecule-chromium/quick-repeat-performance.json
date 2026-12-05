@@ -1,0 +1,114 @@
+{
+  "copies": 0,
+  "phase": "repeat",
+  "atoms": 18,
+  "commandAcceptedMs": 0.20000004768371582,
+  "nativeAppliedMs": 889.7000000476837,
+  "longestTaskMs": 82,
+  "stages": [
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations",
+      "at": 1795925260185,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations",
+      "at": 1795925260209,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/live",
+      "at": 1795925260226,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/live",
+      "at": 1795925260234,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/live",
+      "at": 1795925260336,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/live",
+      "at": 1795925260342,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/live",
+      "at": 1795925260443,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/live",
+      "at": 1795925260447,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/live",
+      "at": 1795925260549,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/live",
+      "at": 1795925260554,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/live",
+      "at": 1795925260655,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/live",
+      "at": 1795925260660,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/live",
+      "at": 1795925260762,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/live",
+      "at": 1795925260766,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/proposal",
+      "at": 1795925260848,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/proposal",
+      "at": 1795925260857,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/apply",
+      "at": 1795925260875,
+      "kind": "request"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/apply",
+      "at": 1795925260915,
+      "kind": "response"
+    },
+    {
+      "path": "/api/v1/projects/01a2257c-9535-74d0-aa00-f567bc952494/quick-minimizations/01a2257c-b7a1-7f99-aa5c-270fe5efbaa5/proposal",
+      "at": 1795925260981,
+      "kind": "request"
+    }
+  ],
+  "backend": {
+    "context_rebuild": 0,
+    "context_rebuilds": 0,
+    "force_field": 0.0031348359771072865,
+    "interpretation": 0.0019294240046292543,
+    "optimization": 0.011086910031735897
+  },
+  "elapsedBackendSeconds": 0.019698766991496086,
+  "jobId": "01a2257c-b7a1-7f99-aa5c-270fe5efbaa5"
+}

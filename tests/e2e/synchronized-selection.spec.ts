@@ -226,9 +226,9 @@ test("keeps browser, sequence, inspector, viewer, and saved selection synchroniz
   );
   await expect(proteinRow.locator(".entry-select")).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByPlaceholder("Search structures").fill("does-not-exist");
+  await page.getByRole("searchbox", { name: "Search entry names", exact: true }).fill("does-not-exist");
   await expect(page.getByText("No matching structures")).toBeVisible();
-  await page.getByPlaceholder("Search structures").clear();
+  await page.getByRole("searchbox", { name: "Search entry names", exact: true }).clear();
 
   await proteinRow.getByRole("button", { name: `Actions for ${protein!.name}` }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();

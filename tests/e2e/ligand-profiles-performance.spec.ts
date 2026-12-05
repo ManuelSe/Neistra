@@ -10,8 +10,8 @@ import { performanceBudget } from "./support/performance";
 import { openInspectorTools, openLigandInformation } from "./support/navigation";
 import { arm, assertReport, cacheBasis, check, classifyFirstSelection, coldRequirement, COMPOSITE_DESCRIPTORS, consumerState, digest, distribution, durations, evidence,
   expectedCriteria, fixture, fixtureSizes, installObservation, matchingReady, observedReady, observer, preflight, PROFILE_DESCRIPTORS, publishedContext,
-  requestCounts, sameSource, source, sourceIdentities, sourceMap, store,
-  type WorkerObservation } from "./support/profile-performance";
+  recordFirstSelectionSample, requestCounts, sameSource, source, sourceIdentities, sourceMap, store,
+  type FirstSelectionWork, type WorkerObservation } from "./support/profile-performance";
 
 const preferencePath = "/api/v1/workspace/ligand-property-preferences";
 const region = (page: Page) => page.getByRole("region", { name: "Properties", exact: true });
@@ -108,7 +108,7 @@ test("measures first profile selection, warm shared dependencies, source reevalu
   const ownedProjectIds: string[] = [];
   const failures: string[] = [], cleanup: Record<string, unknown> = { contexts: [], preferences_restored: false };
   const requireCold = coldRequirement(process.env.NEISTRA_PROFILE_REQUIRE_COLD);
-  const cold: number[] = [], warm: number[] = [], cacheReadyFirst: number[] = [], partialFirst: number[] = [];
+  const cold: number[] = [], warm: number[] = [], cacheReadyFirst: number[] = [], partialFirst: number[] = [], unestablishedFirst: number[] = [];
   const environment = { node: process.version, platform: platform(), release: osRelease(), cpu: cpus()[0]?.model ?? null,
     logical_cpus: cpus().length, total_memory_bytes: totalmem(), load_before: loadavg(), browser: browser.version(),
     project: info.project.name, viewport: mobile ? { width: 320, height: 700 } : info.project.use.viewport,
@@ -153,8 +153,8 @@ test("measures first profile selection, warm shared dependencies, source reevalu
         expect(await region(page).locator(".ligand-properties-groups dt").count()).toBe(0);
         const baselineRead = await read(request, project, entry, PROFILE_DESCRIPTORS);
         const baseline = cacheBasis(baselineRead, source(entry), PROFILE_DESCRIPTORS);
-        const firstClass = classifyFirstSelection(baseline, requireCold);
-        const initialJobs = jobs(await sampleBoundary(), project), start = (await evidence(page)).requests.length;
+        // Entry coverage is a provisional pre-gesture observation, not global cold evidence.
+        const initialObservation = await sampleBoundary(), initialJobs = jobs(initialObservation, project), start = (await evidence(page)).requests.length;
         const rows = expectedCriteria(registry, "ro5", before);
         await arm(page, choice(page), `first-${size}`, "ro5", rows); await selectProfile(page, "ro5");
         await readyRows(page, rows);
@@ -162,30 +162,39 @@ test("measures first profile selection, warm shared dependencies, source reevalu
         const firstEvidence = await evidence(page), first = firstEvidence.samples.at(-1)!;
         const proof = matchingReady(firstEvidence.requests.slice(start), source(entry), before, PROFILE_DESCRIPTORS, qualified.context.before_report)!;
         const times = durations(first); check(times.current_criteria_ms !== null && times.feedback_ms !== null, "First-selection measurements unavailable");
-        performanceBudget(times.feedback_ms, 100, "profile first selection feedback ms", true);
-        if (firstClass === "numerical-cold-missing") {
-          cold.push(times.current_criteria_ms);
-          performanceBudget(times.current_criteria_ms, 2000, "profile cold first selection to current criteria ms", true);
-        } else if (firstClass === "shared-cache-ready") {
-          cacheReadyFirst.push(times.current_criteria_ms);
-          performanceBudget(times.current_criteria_ms, 100, "profile cache-ready first selection to current criteria ms", true);
-        } else partialFirst.push(times.current_criteria_ms);
-        const settledJobs = jobs(await sampleBoundary(), project), newJobs = settledJobs.filter(id => !initialJobs.includes(id));
+        const settledObservation = await sampleBoundary(), settledJobs = jobs(settledObservation, project), newJobs = settledJobs.filter(id => !initialJobs.includes(id));
+        const firstRequests = firstEvidence.requests.slice(start), firstCounts = requestCounts(firstRequests);
+        const firstRecord = { phase: "first-selection", specimen: { id: specimen.id, sha256: specimen.sha256, manifest_sha256: specimen.manifest_sha256,
+          heavy_atoms: size, geometry: "Frozen idealized unoptimized SDF; no runtime embedding" },
+          project_id: project.id, source: source(entry), original_artifact_id: entry.original_artifact_id,
+          cache: baseline, cache_read: baselineRead, cache_classification: "first-selection-unestablished", classification_final: false,
+          context: "Fresh browser context, not a cache classification", sample: first, durations: times,
+          proof, profile_id: "ro5", profile_version: registry.profiles.find(p => p.id === "ro5")!.definition_version,
+          request_delta: firstCounts, new_jobs: newJobs,
+          classification_work: { before_sample: initialObservation.samples, after_sample: settledObservation.samples,
+            initial_job_ids: initialJobs, settled_job_ids: settledJobs, new_job_evidence: newJobs.map(id => settledObservation.jobs[id]),
+            limitation: "Zero new jobs for an unbound source does not establish warm reuse without source-bound producer trace evidence." },
+          preflight: { directory: qualified.directory, result_sha256: qualified.result_sha256, source_sha256: qualified.result.source_sha256 } };
+        // Retain failed first-selection observations, but append no successful timing yet.
+        records.push(firstRecord);
         expect(newJobs.length).toBeLessThanOrEqual(1);
-        const firstCounts = requestCounts(firstEvidence.requests.slice(start)); expect(firstCounts.allocations).toBeLessThanOrEqual(1);
-        if (firstClass === "shared-cache-ready") { expect(newJobs).toHaveLength(0); expect(firstCounts.allocations).toBe(0); expect(firstCounts.demands).toBe(0); }
+        expect(firstCounts.allocations).toBeLessThanOrEqual(1);
+        if (baseline.numerical_cache === "matching-ready") { expect(newJobs).toHaveLength(0); expect(firstCounts.allocations).toBe(0); expect(firstCounts.demands).toBe(0); }
         if (requireCold) { expect(newJobs).toHaveLength(1); expect(firstCounts.allocations).toBe(1); }
         const firstDemands = firstEvidence.requests.slice(start).filter(r => r.method === "PUT");
         if (requireCold) expect(firstDemands.length).toBeGreaterThan(0);
         expect(firstDemands.every(r => JSON.stringify((r.body as { descriptor_ids: string[] }).descriptor_ids) === JSON.stringify(PROFILE_DESCRIPTORS))).toBe(true);
-        records.push({ phase: "first-selection", specimen: { id: specimen.id, sha256: specimen.sha256, manifest_sha256: specimen.manifest_sha256,
-          heavy_atoms: size, geometry: "Frozen idealized unoptimized SDF; no runtime embedding" },
-          project_id: project.id, source: source(entry), original_artifact_id: entry.original_artifact_id,
-          cache: baseline, cache_read: baselineRead, cache_classification: firstClass,
-          context: "Fresh browser context, not a cache classification", sample: first, durations: times,
-          proof, profile_id: "ro5", profile_version: registry.profiles.find(p => p.id === "ro5")!.definition_version,
-          request_delta: requestCounts(firstEvidence.requests.slice(start)), new_jobs: newJobs,
-          preflight: { directory: qualified.directory, result_sha256: qualified.result_sha256, source_sha256: qualified.result.source_sha256 } });
+        const work: FirstSelectionWork = { before: initialObservation, after: settledObservation, ready: proof,
+          independent: before, context: qualified.context.before_report, requests: firstRequests };
+        const firstClass = classifyFirstSelection(baseline, requireCold, work);
+        firstRecord.cache_classification = firstClass; firstRecord.classification_final = true;
+        performanceBudget(times.feedback_ms, 100, "profile first selection feedback ms", true);
+        if (firstClass === "numerical-cold-missing") {
+          performanceBudget(times.current_criteria_ms, 2000, "profile cold first selection to current criteria ms", true);
+        } else if (firstClass === "shared-cache-ready") {
+          performanceBudget(times.current_criteria_ms, 100, "profile cache-ready first selection to current criteria ms", true);
+        }
+        recordFirstSelectionSample({ cold, cacheReadyFirst, partialFirst, unestablishedFirst }, baseline, requireCold, work, times.current_criteria_ms);
         await showCriteria(page);
         for (const [index, profileId] of ["ro3", "ro5", "ro3", "ro5"].entries()) {
           const beforeRequests = (await evidence(page)).requests.length, beforeJobs = jobs(await sampleBoundary(), project);
@@ -361,7 +370,7 @@ test("measures first profile selection, warm shared dependencies, source reevalu
     } finally {
       release(); await closeContext(page, context, "metadata", "metadata-browser.json");
     }
-    expect(cold.length + cacheReadyFirst.length + partialFirst.length).toBe(5);
+    expect(cold.length + cacheReadyFirst.length + partialFirst.length + unestablishedFirst.length).toBe(5);
     if (requireCold) expect(cold).toHaveLength(5);
     expect(warm).toHaveLength(20);
   } catch (error) { failures.push(String(error)); firstFailure = error instanceof Error ? error : new Error("Non-Error benchmark failure; see retained failures"); }
@@ -396,16 +405,18 @@ test("measures first profile selection, warm shared dependencies, source reevalu
       store: store(), environment: { ...environment, load_after: loadavg() }, registry_version: registry.registry_version,
       descriptor_method: registry.descriptor_method, require_cold: requireCold, records,
       summary: { cold: cold.length ? distribution(cold, 2000) : null,
-        cold_unavailable_reason: cold.length ? null : "No genuinely missing-coverage first selections observed",
+        cold_unavailable_reason: cold.length ? null : "No first selection supplied complete numerical-cold work proof",
         cache_ready_first: cacheReadyFirst.length ? distribution(cacheReadyFirst, 100) : null,
         partial_first: { n: partialFirst.length, raw_ms: partialFirst, target: null,
-          reason: "Partial or pending coverage is reported separately from cold and cache-ready samples" },
+          reason: "Initially partial entry coverage is reported separately from cold and cache-ready samples" },
+        unestablished_first: { n: unestablishedFirst.length, raw_ms: unestablishedFirst, target: null,
+          reason: "Unbound zero-job or incomplete work authority is not established as cold or verified warm reuse" },
         warm: warm.length ? distribution(warm, 100) : null }, cleanup, failures, companions,
       targets: info.annotations.filter(a => a.type === "performance").map(a => JSON.parse(a.description!) as unknown),
       timing_definitions: { selection: "Trusted native change to actual current exact unrounded criterion DOM; visibility is recorded separately",
         edit: "Trusted command click to automatic App exact-source READY; deliberate presenter reopening is separate",
         request_counts: "Actual App fetches; explicit read-only setup/verification API requests are excluded",
-        sampling: "Five first selections classified by actual cache basis and twenty warm switches per browser; focused REQUIRE_COLD=1 proves five numerical-cold samples; singleton/edit records remain separate" },
+        sampling: "Five first selections classified only after exact-source READY and source-bound work evidence; entry coverage alone is provisional. Twenty warm switches per browser; focused REQUIRE_COLD=1 proves five numerical-cold samples; singleton/edit records remain separate" },
       measurement_gaps: { browser_gpu_peak_memory: "Unavailable; read-only observer supplies discrete worker/store samples only",
         simultaneous_peak_memory: "Unavailable; no simultaneous-memory claim", strict_host_certification: "Not inferred from portable run",
         inherited_bulk: "Unchanged property benchmarks independently qualify scheduler; one active profile evaluator adds no extra bulk campaign" } };

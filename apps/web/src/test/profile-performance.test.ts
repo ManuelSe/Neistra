@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import metadata from "../../../../tests/fixtures/profiles/registry.json";
 import { assertReport, cacheBasis, classifyFirstSelection, coldRequirement, distribution, durations, expectedCriteria, installObservation, matchingReady, requestCounts,
-  sameSource, type FetchRecord, type Sample } from "../../../../tests/e2e/support/profile-performance";
+  recordFirstSelectionSample, sameSource, type FetchRecord, type FirstSelectionWork, type JobObservation, type Sample, type WorkerObservation } from "../../../../tests/e2e/support/profile-performance";
 import { parseProfileRegistry } from "../ligandProfiles/validate";
 import type { DescriptorReport, PropertyAggregate } from "../ligandProperties/types";
 
@@ -21,8 +21,33 @@ function aggregate(): PropertyAggregate {
   return { project_id: "project", entries: [{ source, binding_key: "binding", status: "ready", reason: null, progress: 100, report: report() }] };
 }
 const ids = ["molecular_weight", "hbd", "hba", "calculated_logp"];
+function selectionWork(child = true): FirstSelectionWork {
+  const base = "/api/v1/projects/project/ligand-properties";
+  const allocation: FetchRecord = { at: 1, timeOrigin: 1000, method: "POST", path: `${base}/consumers`, body: null, status: 200, responseAt: 2 };
+  const pending = aggregate(); pending.entries[0].report = null; pending.entries[0].status = "pending";
+  pending.consumer_id = "consumer"; pending.sequence = 1;
+  const demand: FetchRecord = { at: 3, timeOrigin: 1000, method: "PUT", path: `${base}/consumers/consumer`,
+    body: { entries: [source], descriptor_ids: ids, active_entry_id: source.entry_id, sequence: 1 },
+    status: 200, responseAt: 4, observedAt: 5, response: pending };
+  const ready: FetchRecord = { at: 10, timeOrigin: 1000, method: "POST", path: `${base}/read`,
+    body: { entries: [source], descriptor_ids: ids }, status: 200, responseAt: 20, observedAt: 21, response: aggregate() };
+  const job: JobObservation = { id: "job", project_id: "project", purpose: "ligand_properties", job_type: "ligand.properties",
+    status: "completed", execution_id: "execution", child_pid: 123, child_start_token: "456", reaped: true,
+    captures: [{ semantic_fingerprint: "b".repeat(64), targets: [{ source: { ...source, atom_ids: [...source.atom_ids] } }] }],
+    provenance: { source_capture: { child_reports: 1, warm_bindings: 0 } } };
+  const before: WorkerObservation = { complete: false, samples: 1, jobs: {}, retained: {}, max_running_property_jobs: 0 };
+  const after: WorkerObservation = { ...before, samples: 2, jobs: child ? { job } : {} };
+  return { before, after, ready: matchingReady([ready], source, report(), ids), independent: report(), context: report(), requests: [allocation, demand, ready] };
+}
+function missingBasis() { const body = aggregate(); body.entries[0].report = null; body.entries[0].status = "pending"; return cacheBasis(body, source, ids); }
+function matchingWork() { const work = selectionWork(false); return { ...work, requests: work.requests.slice(2) }; }
+function samples() { return { cold: [] as number[], cacheReadyFirst: [] as number[], partialFirst: [] as number[], unestablishedFirst: [] as number[] }; }
 
 describe("profile performance evidence qualification", () => {
+  it("never treats pending unbound coverage as numerical cold without actual work evidence", () => {
+    const body = aggregate(); body.entries[0].report = null; body.entries[0].status = "pending";
+    expect(classifyFirstSelection(cacheBasis(body, source, ids), false)).toBe("first-selection-unestablished");
+  });
   it("reports observed spread, nearest-rank p95 and actual misses without averaging away outliers", () => {
     expect(distribution([2001, 90, 100, 110, 120], 2000)).toEqual({ n: 5, median: 110, p95_nearest_rank: 2001, max: 2001, target: 2000, misses: 1 });
     expect(distribution(Array.from({ length: 20 }, (_, i) => (i + 1) * 10), 100))
@@ -38,11 +63,11 @@ describe("profile performance evidence qualification", () => {
   });
   it("keeps ready and partial first selections out of numerical-cold samples in combined suites", () => {
     const body = aggregate();
-    expect(classifyFirstSelection(cacheBasis(body, source, ids), false)).toBe("shared-cache-ready");
+    expect(classifyFirstSelection(cacheBasis(body, source, ids), false, matchingWork())).toBe("shared-cache-ready");
     body.entries[0].report!.values[1].status = "unavailable";
-    expect(classifyFirstSelection(cacheBasis(body, source, ids), false)).toBe("shared-cache-partial");
+    expect(classifyFirstSelection(cacheBasis(body, source, ids), false, selectionWork())).toBe("shared-cache-partial");
     body.entries[0].report = null; body.entries[0].status = "pending";
-    expect(classifyFirstSelection(cacheBasis(body, source, ids), false)).toBe("numerical-cold-missing");
+    expect(classifyFirstSelection(cacheBasis(body, source, ids), false, selectionWork())).toBe("numerical-cold-missing");
   });
   it("requires a positive cold-store opt-in and refuses ready or partial focused specimens", () => {
     expect(coldRequirement(undefined)).toBe(false); expect(coldRequirement("0")).toBe(false); expect(coldRequirement("1")).toBe(true);
@@ -51,7 +76,64 @@ describe("profile performance evidence qualification", () => {
     body.entries[0].report!.values[1].status = "unavailable";
     expect(() => classifyFirstSelection(cacheBasis(body, source, ids), true)).toThrow(/Focused cold/);
     body.entries[0].report = null; body.entries[0].status = "pending";
-    expect(classifyFirstSelection(cacheBasis(body, source, ids), true)).toBe("numerical-cold-missing");
+    expect(classifyFirstSelection(cacheBasis(body, source, ids), true, selectionWork())).toBe("numerical-cold-missing");
+  });
+  it("separates an unbound zero-job READY/rebind observation from verified numerical-child cold work", () => {
+    const basis = missingBasis();
+    expect(classifyFirstSelection(basis, false, selectionWork(false))).toBe("first-selection-unestablished");
+    expect(() => classifyFirstSelection(basis, true, selectionWork(false))).toThrow(/Focused cold/);
+    expect(classifyFirstSelection(basis, true, selectionWork())).toBe("numerical-cold-missing");
+  });
+  it("never appends a failed required cold sample, and keeps unestablished timing only in its separate raw bucket", () => {
+    const observed = samples(), basis = missingBasis();
+    expect(() => recordFirstSelectionSample(observed, basis, true, selectionWork(false), 123)).toThrow(/Focused cold/);
+    expect(observed).toEqual(samples());
+    expect(recordFirstSelectionSample(observed, basis, false, selectionWork(false), 123)).toBe("first-selection-unestablished");
+    expect(observed.cold).toEqual([]); expect(observed.cacheReadyFirst).toEqual([]); expect(observed.unestablishedFirst).toEqual([123]);
+    expect(recordFirstSelectionSample(observed, basis, true, selectionWork(), 456)).toBe("numerical-cold-missing");
+    expect(observed.cold).toEqual([456]);
+  });
+  const incompleteWork: [string, (work: FirstSelectionWork) => void][] = [
+    ["missing READY", work => { Object.assign(work, { ready: null }); }],
+    ["wrong READY source", work => { work.ready!.source = { ...source, source_artifact_id: "old" }; }],
+    ["partial READY coverage", work => { work.ready!.report.values[1].status = "unavailable"; }],
+    ["missing new job", work => { delete work.after.jobs.job; }],
+    ["preexisting job", work => { work.before.jobs.job = work.after.jobs.job; }],
+    ["wrong job project", work => { work.after.jobs.job.project_id = "other"; }],
+    ["wrong job source", work => { work.after.jobs.job.captures![0].targets[0].source = { ...source, instance_id: "other" }; }],
+    ["missing capture proof", work => { delete work.after.jobs.job.captures; }],
+    ["running child", work => { work.after.jobs.job.status = "running"; }],
+    ["unreaped child", work => { work.after.jobs.job.reaped = false; }],
+    ["missing execution", work => { work.after.jobs.job.execution_id = null; }],
+    ["missing child identity", work => { work.after.jobs.job.child_pid = null; }],
+    ["no numerical child reports", work => { work.after.jobs.job.provenance.source_capture!.child_reports = 0; }],
+    ["missing actual allocation", work => { (work.requests as FetchRecord[]).shift(); }],
+    ["missing actual PUT", work => { (work.requests as FetchRecord[]).splice(1, 1); }],
+    ["inflight PUT body", work => { delete work.requests[1].observedAt; }],
+    ["failed PUT", work => { work.requests[1].status = 409; }],
+    ["wrong PUT source", work => { work.requests[1].body = { sequence: 1, entries: [{ ...source, source_artifact_id: "old" }], descriptor_ids: ids }; }],
+    ["wrong PUT coverage", work => { work.requests[1].body = { sequence: 1, entries: [source], descriptor_ids: ids.slice(1) }; }],
+    ["wrong accepted owner", work => { work.requests[1].response!.consumer_id = "other"; }],
+    ["stale observer publication", work => { work.after.samples = work.before.samples; }],
+  ];
+  it.each(incompleteWork)("does not certify cold with %s", (_label, change) => {
+    const work = selectionWork(); change(work);
+    expect(classifyFirstSelection(missingBasis(), false, work)).toBe("first-selection-unestablished");
+    const observed = samples(); expect(() => recordFirstSelectionSample(observed, missingBasis(), true, work, 10)).toThrow(/Focused cold/);
+    expect(observed.cold).toEqual([]);
+  });
+  it("keeps failed and pending-with-old-numbers baselines unknown, and refuses extra work for a matching-ready baseline", () => {
+    const body = aggregate(); body.entries[0].status = "pending";
+    expect(cacheBasis(body, source, ids).numerical_cache).toBe("unknown-required-coverage");
+    expect(classifyFirstSelection(cacheBasis(body, source, ids), false, selectionWork())).toBe("first-selection-unestablished");
+    body.entries[0].status = "failed"; body.entries[0].report = null;
+    expect(classifyFirstSelection(cacheBasis(body, source, ids), false, selectionWork())).toBe("first-selection-unestablished");
+    expect(() => classifyFirstSelection(cacheBasis(aggregate(), source, ids), false, selectionWork())).toThrow(/zero new jobs/);
+  });
+  it("rejects a numerically wrong current report before recording a cold timing", () => {
+    const work = selectionWork(); work.ready!.report.values[0].value! += 1;
+    const observed = samples(); expect(() => recordFirstSelectionSample(observed, missingBasis(), true, work, 10)).toThrow(/molecular_weight/);
+    expect(observed.cold).toEqual([]);
   });
   it("refuses stale source membership and multi-entry baseline ambiguity", () => {
     expect(sameSource(source, { ...source, atom_ids: [3, 1] })).toBe(false);

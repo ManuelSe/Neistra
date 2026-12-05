@@ -1,0 +1,1069 @@
+{
+  "moved": {
+    "schema_version": 3,
+    "id": "01a2254f-6ace-7bda-b8d8-dd547b971498",
+    "name": "Entry stale acknowledgement 1795922291399",
+    "description": null,
+    "revision": 2,
+    "checkpoint_revision": 0,
+    "has_uncheckpointed_changes": true,
+    "created_at": "2026-11-29T03:18:11.407094",
+    "modified_at": "2026-11-29T03:18:12.023107Z",
+    "entries": [
+      {
+        "id": "01a2254f-6b02-7b42-b8e9-9d1b294d1c7f",
+        "group_id": null,
+        "name": "capacity",
+        "description": null,
+        "structure_type": "ligand",
+        "original_filename": "paired-chromium-10.sdf",
+        "source_format": "sdf",
+        "atom_count": 32,
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "bond_count": 31,
+        "residue_count": 1,
+        "conformer_count": 1,
+        "warnings": [],
+        "viewer_settings": {
+          "schema_version": 2,
+          "surface_objects": [],
+          "selection_hidden_atoms": [],
+          "representations": [
+            {
+              "id": "primary",
+              "style": "ball-and-stick",
+              "color_by": "element",
+              "custom_color": "#3b82f6",
+              "opacity": 1
+            }
+          ],
+          "selection_representations": [],
+          "selection_colors": [],
+          "selection_nonpolar_hydrogens": [],
+          "components": {
+            "hydrogens": true,
+            "nonpolar_hydrogens": true,
+            "solvent": true,
+            "ions": true,
+            "ligands": true,
+            "protein": true
+          },
+          "labels": {
+            "atoms": false,
+            "residues": false,
+            "chains": false,
+            "structure": false
+          }
+        },
+        "original_artifact_id": "01a2254f-609e-7427-adb0-36309c32d234",
+        "current_artifact_id": "01a2254f-6534-7271-a1ff-a85424b089df",
+        "visible": true,
+        "locked": false,
+        "user_metadata": {},
+        "dirty": true,
+        "job_links": [],
+        "generated_results": [],
+        "created_at": "2026-11-29T03:18:11.457405",
+        "modified_at": "2026-11-29T03:18:12.023012Z",
+        "ligand_designation": {
+          "schema_version": 1,
+          "status": "resolved",
+          "source_artifact_id": "01a2254f-6534-7271-a1ff-a85424b089df",
+          "instance_id": "97dd2e5a-d1e1-40db-98a3-52d6d6d54378",
+          "atom_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "origin": "automatic_single_candidate",
+          "selected_at": "2026-11-29T03:18:11.460299Z",
+          "reason_code": null,
+          "resolver_version": "ligand-instance-v3",
+          "assessed_at": "2026-11-29T03:18:12.022491Z",
+          "assessed_revision": 2
+        }
+      },
+      {
+        "id": "01a2254f-6b03-73f5-9fff-5ec221ba8431",
+        "group_id": null,
+        "name": "capacity",
+        "description": null,
+        "structure_type": "ligand",
+        "original_filename": "paired-chromium-14.sdf",
+        "source_format": "sdf",
+        "atom_count": 44,
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44
+        ],
+        "bond_count": 43,
+        "residue_count": 1,
+        "conformer_count": 1,
+        "warnings": [],
+        "viewer_settings": {
+          "schema_version": 2,
+          "surface_objects": [],
+          "selection_hidden_atoms": [],
+          "representations": [
+            {
+              "id": "primary",
+              "style": "ball-and-stick",
+              "color_by": "element",
+              "custom_color": "#3b82f6",
+              "opacity": 1
+            }
+          ],
+          "selection_representations": [],
+          "selection_colors": [],
+          "selection_nonpolar_hydrogens": [],
+          "components": {
+            "hydrogens": true,
+            "nonpolar_hydrogens": true,
+            "solvent": true,
+            "ions": true,
+            "ligands": true,
+            "protein": true
+          },
+          "labels": {
+            "atoms": false,
+            "residues": false,
+            "chains": false,
+            "structure": false
+          }
+        },
+        "original_artifact_id": "01a2254f-60a3-70ae-acb5-2f6c56f7437c",
+        "current_artifact_id": "01a2254f-60a6-70b3-b5fb-b3bb38f8c6c9",
+        "visible": true,
+        "locked": false,
+        "user_metadata": {},
+        "dirty": true,
+        "job_links": [],
+        "generated_results": [],
+        "created_at": "2026-11-29T03:18:11.457405",
+        "modified_at": "2026-11-29T03:18:11.463410",
+        "ligand_designation": {
+          "schema_version": 1,
+          "status": "resolved",
+          "source_artifact_id": "01a2254f-60a6-70b3-b5fb-b3bb38f8c6c9",
+          "instance_id": "cac55d6d-e556-472c-bb41-969b371b17da",
+          "atom_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44
+          ],
+          "origin": "automatic_single_candidate",
+          "selected_at": "2026-11-29T03:18:11.461263Z",
+          "reason_code": null,
+          "resolver_version": "ligand-instance-v3",
+          "assessed_at": "2026-11-29T03:18:11.461274Z",
+          "assessed_revision": null
+        }
+      }
+    ],
+    "groups": [],
+    "saved_selections": [],
+    "measurements": [],
+    "scenes": [],
+    "history": {
+      "can_undo": true,
+      "can_redo": false,
+      "undo_description": "Translate structure in capacity",
+      "redo_description": null,
+      "retained_commands": 2,
+      "limit": 200
+    },
+    "structure_patches": [
+      {
+        "entry_id": "01a2254f-6b02-7b42-b8e9-9d1b294d1c7f",
+        "artifact_id": "01a2254f-6534-7271-a1ff-a85424b089df",
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "coordinates": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            2.24107480301,
+            0.877572409168,
+            0
+          ],
+          [
+            3.48214960602,
+            0,
+            0
+          ],
+          [
+            4.72322440903,
+            0.877572409168,
+            0
+          ],
+          [
+            5.964299212041,
+            0,
+            0
+          ],
+          [
+            7.205374015051,
+            0.877572409168,
+            0
+          ],
+          [
+            8.446448818061,
+            0,
+            0
+          ],
+          [
+            9.687523621071,
+            0.877572409168,
+            0
+          ],
+          [
+            10.928598424081,
+            0,
+            0
+          ],
+          [
+            12.169673227091,
+            0.877572409168,
+            0
+          ],
+          [
+            0.700621181109,
+            -0.211692792981,
+            1.037091357692
+          ],
+          [
+            0.182072023046,
+            0.521636083362,
+            -0.518545678846
+          ],
+          [
+            1.219160556825,
+            -0.94502858649,
+            -0.518545678846
+          ],
+          [
+            2.24107480301,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            2.24107480301,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            3.48214960602,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            3.48214960602,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            4.72322440903,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            4.72322440903,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            5.964299212041,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            5.964299212041,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            7.205374015051,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            7.205374015051,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            8.446448818061,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            8.446448818061,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            9.687523621071,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            9.687523621071,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            10.928598424081,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            10.928598424081,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            12.469052045982,
+            1.08926520215,
+            1.037091357692
+          ],
+          [
+            12.987601204046,
+            0.355936325806,
+            -0.518545678846
+          ],
+          [
+            11.950512670267,
+            1.822600995658,
+            -0.518545678846
+          ]
+        ]
+      }
+    ],
+    "topology_patches": []
+  },
+  "undone": {
+    "schema_version": 3,
+    "id": "01a2254f-6ace-7bda-b8d8-dd547b971498",
+    "name": "Entry stale acknowledgement 1795922291399",
+    "description": null,
+    "revision": 3,
+    "checkpoint_revision": 0,
+    "has_uncheckpointed_changes": true,
+    "created_at": "2026-11-29T03:18:11.407094",
+    "modified_at": "2026-11-29T03:18:12.120349Z",
+    "entries": [
+      {
+        "id": "01a2254f-6b02-7b42-b8e9-9d1b294d1c7f",
+        "group_id": null,
+        "name": "capacity",
+        "description": null,
+        "structure_type": "ligand",
+        "original_filename": "paired-chromium-10.sdf",
+        "source_format": "sdf",
+        "atom_count": 32,
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "bond_count": 31,
+        "residue_count": 1,
+        "conformer_count": 1,
+        "warnings": [],
+        "viewer_settings": {
+          "schema_version": 2,
+          "surface_objects": [],
+          "selection_hidden_atoms": [],
+          "representations": [
+            {
+              "id": "primary",
+              "style": "ball-and-stick",
+              "color_by": "element",
+              "custom_color": "#3b82f6",
+              "opacity": 1
+            }
+          ],
+          "selection_representations": [],
+          "selection_colors": [],
+          "selection_nonpolar_hydrogens": [],
+          "components": {
+            "hydrogens": true,
+            "nonpolar_hydrogens": true,
+            "solvent": true,
+            "ions": true,
+            "ligands": true,
+            "protein": true
+          },
+          "labels": {
+            "atoms": false,
+            "residues": false,
+            "chains": false,
+            "structure": false
+          }
+        },
+        "original_artifact_id": "01a2254f-609e-7427-adb0-36309c32d234",
+        "current_artifact_id": "01a2254f-60a1-7413-b88d-20c51cc2580c",
+        "visible": true,
+        "locked": false,
+        "user_metadata": {},
+        "dirty": true,
+        "job_links": [],
+        "generated_results": [],
+        "created_at": "2026-11-29T03:18:11.457405",
+        "modified_at": "2026-11-29T03:18:12.120325",
+        "ligand_designation": {
+          "schema_version": 1,
+          "status": "resolved",
+          "source_artifact_id": "01a2254f-60a1-7413-b88d-20c51cc2580c",
+          "instance_id": "97dd2e5a-d1e1-40db-98a3-52d6d6d54378",
+          "atom_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ],
+          "origin": "automatic_single_candidate",
+          "selected_at": "2026-11-29T03:18:11.460299Z",
+          "reason_code": null,
+          "resolver_version": "ligand-instance-v3",
+          "assessed_at": "2026-11-29T03:18:11.460320Z",
+          "assessed_revision": null
+        }
+      },
+      {
+        "id": "01a2254f-6b03-73f5-9fff-5ec221ba8431",
+        "group_id": null,
+        "name": "capacity",
+        "description": null,
+        "structure_type": "ligand",
+        "original_filename": "paired-chromium-14.sdf",
+        "source_format": "sdf",
+        "atom_count": 44,
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44
+        ],
+        "bond_count": 43,
+        "residue_count": 1,
+        "conformer_count": 1,
+        "warnings": [],
+        "viewer_settings": {
+          "schema_version": 2,
+          "surface_objects": [],
+          "selection_hidden_atoms": [],
+          "representations": [
+            {
+              "id": "primary",
+              "style": "ball-and-stick",
+              "color_by": "element",
+              "custom_color": "#3b82f6",
+              "opacity": 1
+            }
+          ],
+          "selection_representations": [],
+          "selection_colors": [],
+          "selection_nonpolar_hydrogens": [],
+          "components": {
+            "hydrogens": true,
+            "nonpolar_hydrogens": true,
+            "solvent": true,
+            "ions": true,
+            "ligands": true,
+            "protein": true
+          },
+          "labels": {
+            "atoms": false,
+            "residues": false,
+            "chains": false,
+            "structure": false
+          }
+        },
+        "original_artifact_id": "01a2254f-60a3-70ae-acb5-2f6c56f7437c",
+        "current_artifact_id": "01a2254f-60a6-70b3-b5fb-b3bb38f8c6c9",
+        "visible": true,
+        "locked": false,
+        "user_metadata": {},
+        "dirty": true,
+        "job_links": [],
+        "generated_results": [],
+        "created_at": "2026-11-29T03:18:11.457405",
+        "modified_at": "2026-11-29T03:18:11.463410",
+        "ligand_designation": {
+          "schema_version": 1,
+          "status": "resolved",
+          "source_artifact_id": "01a2254f-60a6-70b3-b5fb-b3bb38f8c6c9",
+          "instance_id": "cac55d6d-e556-472c-bb41-969b371b17da",
+          "atom_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44
+          ],
+          "origin": "automatic_single_candidate",
+          "selected_at": "2026-11-29T03:18:11.461263Z",
+          "reason_code": null,
+          "resolver_version": "ligand-instance-v3",
+          "assessed_at": "2026-11-29T03:18:11.461274Z",
+          "assessed_revision": null
+        }
+      }
+    ],
+    "groups": [],
+    "saved_selections": [],
+    "measurements": [],
+    "scenes": [],
+    "history": {
+      "can_undo": true,
+      "can_redo": true,
+      "undo_description": "Import 2 structures from 2 files",
+      "redo_description": "Translate structure in capacity",
+      "retained_commands": 2,
+      "limit": 200
+    },
+    "structure_patches": [
+      {
+        "entry_id": "01a2254f-6b02-7b42-b8e9-9d1b294d1c7f",
+        "artifact_id": "01a2254f-60a1-7413-b88d-20c51cc2580c",
+        "atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "coordinates": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1.24107480301,
+            0.877572409168,
+            0
+          ],
+          [
+            2.48214960602,
+            0,
+            0
+          ],
+          [
+            3.72322440903,
+            0.877572409168,
+            0
+          ],
+          [
+            4.964299212041,
+            0,
+            0
+          ],
+          [
+            6.205374015051,
+            0.877572409168,
+            0
+          ],
+          [
+            7.446448818061,
+            0,
+            0
+          ],
+          [
+            8.687523621071,
+            0.877572409168,
+            0
+          ],
+          [
+            9.928598424081,
+            0,
+            0
+          ],
+          [
+            11.169673227091,
+            0.877572409168,
+            0
+          ],
+          [
+            -0.299378818891,
+            -0.211692792981,
+            1.037091357692
+          ],
+          [
+            -0.817927976954,
+            0.521636083362,
+            -0.518545678846
+          ],
+          [
+            0.219160556825,
+            -0.94502858649,
+            -0.518545678846
+          ],
+          [
+            1.24107480301,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            1.24107480301,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            2.48214960602,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            2.48214960602,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            3.72322440903,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            3.72322440903,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            4.964299212041,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            4.964299212041,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            6.205374015051,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            6.205374015051,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            7.446448818061,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            7.446448818061,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            8.687523621071,
+            1.512659434566,
+            -0.898145016226
+          ],
+          [
+            8.687523621071,
+            1.512657128847,
+            0.898146646618
+          ],
+          [
+            9.928598424081,
+            -0.635087025397,
+            0.898145016226
+          ],
+          [
+            9.928598424081,
+            -0.635084719679,
+            -0.898146646618
+          ],
+          [
+            11.469052045982,
+            1.08926520215,
+            1.037091357692
+          ],
+          [
+            11.987601204046,
+            0.355936325806,
+            -0.518545678846
+          ],
+          [
+            10.950512670267,
+            1.822600995658,
+            -0.518545678846
+          ]
+        ]
+      }
+    ],
+    "topology_patches": []
+  },
+  "staleMutation": {
+    "name": "AbortError",
+    "attempt": {
+      "outcome": "retired",
+      "suppliedProjectId": "01a2254f-6ace-7bda-b8d8-dd547b971498",
+      "suppliedRevision": 2,
+      "capturedProjectId": "01a2254f-6ace-7bda-b8d8-dd547b971498",
+      "canonicalRevision": null,
+      "reason": "retired_authority"
+    }
+  },
+  "staleUndo": {
+    "name": "AbortError",
+    "attempt": {
+      "outcome": "retired",
+      "suppliedProjectId": "01a2254f-6ace-7bda-b8d8-dd547b971498",
+      "suppliedRevision": 3,
+      "capturedProjectId": "01a2254f-6ace-7bda-b8d8-dd547b971498",
+      "canonicalRevision": null,
+      "reason": "retired_authority"
+    }
+  },
+  "note": "Full moved/undone bodies are actual public responses retained externally. Scalar attempt diagnostics only describe retired publication authority; neither acknowledgement was published or retried after its original visit retired."
+}

@@ -1481,3 +1481,17 @@ a normal protected PR/merge. Recheck merged source equivalence; retain the immut
 runtime tag. Only afterward post the canonical child reply, explicitly close #161,
 safely clean up owned branches and finalize external delivery evidence. Parent #11
 stays open through #162/#163 and final integrated acceptance.
+
+
+### Subsequent issue162 qualification refinement — D-218
+
+The earlier global REQUIRE_COLD=1/order guard remains historical evidence for
+this delivered release. Issue162 candidate5 shows that an earlier entry-filter
+case can legitimately prewarm an identical immutable source despite the retained
+profile/property-before-sidebar order. D-218 explicitly refines future issue162
+gates: global cold mode1, two mandatory per-runner fresh-store full profile
+campaigns in mode1, then the unchanged complete shared suite in classification
+mode0. Both candidate and exact merged gates must prove every original cold
+assertion and workload in those isolated campaigns, with no fixture changes,
+cache clearing, weaker thresholds or reordered ordinary inventory. This adds
+source-qualified cold evidence; it does not retrospectively alter v0.39.0 results.

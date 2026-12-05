@@ -36,18 +36,20 @@ export function fullCoverageTarget(): PropertyTarget {
     "rotatable_bond_count", "ring_count", "aromatic_ring_count"]);
   target.registry = { ...propertyRegistry, definitions: keys.map((id, order) => ({ ...propertyRegistry.definitions[1],
     ...propertyRegistry.definitions.find(definition => definition.id === id), id, order,
-    value_type: integerKeys.has(id) ? "integer" : "float" })) };
+    value_type: integerKeys.has(id) ? "integer" : "float",
+    depends_on: ["heavy_atom_count", "heteroatom_count", "carbon_count"].includes(id) ? "observed_elements"
+      : id === "formal_charge" ? "qualified_atomic_charge" : "qualified_graph" })) };
   target.descriptorIds = keys;
   return target;
 }
 export function propertyResult(target = propertyTarget(), status: PropertyCurrent["status"] = "ready"): PropertyAggregate {
-  return { project_id: target.projectId, entries: [{ source: target.source, binding_key: `binding-${target.source.source_artifact_id}`,
+  return { project_id: target.projectId, entries: [{ source: target.source, binding_key: "b".repeat(64),
     status, reason: status === "unavailable" ? "unsupported_source" : null, progress: status === "ready" ? 100 : 0,
     report: status === "ready" ? { schema_version: 1, input_hash: "a".repeat(64), implementation_version: target.registry.implementation_version,
       policy_version: target.registry.policy_version, library_version: target.registry.library_version, created_at: "2026-11-17T00:00:00Z", model_status: "qualified", model_reason: null,
       contains_formally_charged_atoms: false, coverage: [...target.descriptorIds], provenance: ["source_qualified"],
       values: target.descriptorIds.map(id => ({ descriptor_id: id, status: "ready", reason: null,
-        value: id === "heavy_atom_count" ? 3 : id === "tpsa" ? 20.23 : target.registry.definitions.find(definition => definition.id === id)?.value_type === "integer" ? 1 : 46.069 })) } : null }] };
+        value: id === "formal_charge" ? 0 : id === "fraction_sp3" ? 0.5 : id === "heavy_atom_count" ? 3 : id === "tpsa" ? 20.23 : target.registry.definitions.find(definition => definition.id === id)?.value_type === "integer" ? 1 : 46.069 })) } : null }] };
 }
 export function propertyAllocation(projectId = "project-1", consumerId = "test-consumer"): PropertyAggregate {
   return { project_id: projectId, entries: [], consumer_id: consumerId, sequence: 0, expires_at: "2099-01-01T00:00:00Z" };

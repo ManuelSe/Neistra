@@ -4,9 +4,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import type { Entry, Project } from "../../../apps/web/src/api/types";
-import type { DescriptorReport, PropertyAggregate, PropertySource } from "../../../apps/web/src/ligandProperties/types";
+import type { DescriptorReport, PropertyAggregate, PropertyDemand, PropertySource } from "../../../apps/web/src/ligandProperties/types";
 import type { ProfileConstraint, ProfileRegistry } from "../../../apps/web/src/ligandProfiles/types";
 import { createObserverSnapshotReader } from "./observer-snapshot";
+import { ordinaryTracePath, ordinaryWindowContext } from "../../support/ordinary-window-teardown";
 
 export const PROFILE_DESCRIPTORS = ["molecular_weight", "hbd", "hba", "calculated_logp"];
 export const COMPOSITE_DESCRIPTORS = [...PROFILE_DESCRIPTORS.slice(0, 3), "tpsa", "calculated_logp", "rotatable_bond_count"];
@@ -36,22 +37,94 @@ export function cacheBasis(body: PropertyAggregate, wanted: PropertySource, ids:
   check(body.entries.length === 1 && sameSource(body.entries[0].source, wanted), "Read-only cache baseline must match the complete exact source");
   const row = body.entries[0];
   const ready = ids.filter(id => row.report?.values.some(v => v.descriptor_id === id && v.status === "ready" && typeof v.value === "number" && Number.isFinite(v.value)));
-  return { status: row.status, binding_key: row.binding_key, input_hash: row.report?.input_hash ?? null,
+  const qualified = row.report?.model_status === "qualified" && /^[a-f0-9]{64}$/.test(row.report.input_hash);
+  return { project_id: body.project_id, source: { ...wanted, atom_ids: [...wanted.atom_ids] }, descriptor_ids: [...ids],
+    status: row.status, binding_key: row.binding_key, input_hash: row.report?.input_hash ?? null,
     ready_descriptor_ids: ready, missing_descriptor_ids: ids.filter(id => !ready.includes(id)),
-    numerical_cache: ready.length === ids.length && row.status === "ready" ? "matching-ready"
-      : ready.length === 0 ? "missing-required-coverage" : "partial-required-coverage" };
+    numerical_cache: qualified && ready.length === ids.length && row.status === "ready" ? "matching-ready"
+      : row.status === "pending" && row.report === null && !row.source_failure && !row.read_constraint ? "missing-required-coverage"
+      : qualified && ready.length > 0 && ready.length < ids.length ? "partial-required-coverage" : "unknown-required-coverage" };
 }
 export function coldRequirement(raw: string | undefined) {
   check(raw === undefined || raw === "0" || raw === "1", "NEISTRA_PROFILE_REQUIRE_COLD must be 0 or 1");
   return raw === "1";
 }
-export function classifyFirstSelection(basis: ReturnType<typeof cacheBasis>, requireCold: boolean) {
-  const classification = basis.numerical_cache === "matching-ready" ? "shared-cache-ready"
-    : basis.ready_descriptor_ids.length === 0 && basis.missing_descriptor_ids.length > 0 ? "numerical-cold-missing"
-    : "shared-cache-partial";
+export interface FirstSelectionWork {
+  readonly before: WorkerObservation;
+  readonly after: WorkerObservation;
+  readonly ready: ReturnType<typeof observedReady>;
+  readonly independent: DescriptorReport;
+  readonly context: DescriptorReport;
+  readonly requests: readonly FetchRecord[];
+}
+export type FirstSelectionClassification = "numerical-cold-missing" | "shared-cache-ready" | "shared-cache-partial" | "first-selection-unestablished";
+function demandBody(value: unknown): value is PropertyDemand {
+  if (!value || typeof value !== "object" || !("entries" in value) || !Array.isArray(value.entries)
+    || !("descriptor_ids" in value) || !Array.isArray(value.descriptor_ids) || !value.descriptor_ids.every(id => typeof id === "string")
+    || !("sequence" in value) || !Number.isSafeInteger(value.sequence) || Number(value.sequence) <= 0) return false;
+  return value.entries.every((item: unknown) => item !== null && typeof item === "object"
+    && "entry_id" in item && typeof item.entry_id === "string" && "source_artifact_id" in item && typeof item.source_artifact_id === "string"
+    && "instance_id" in item && typeof item.instance_id === "string" && "atom_ids" in item && Array.isArray(item.atom_ids)
+    && item.atom_ids.every(id => Number.isSafeInteger(id)));
+}
+/** A pre-gesture entry READ is provisional. Only completed source-bound work
+ * and the exact independently qualified automatic READY can establish cold. */
+export function classifyFirstSelection(basis: ReturnType<typeof cacheBasis>, requireCold: boolean, work?: FirstSelectionWork): FirstSelectionClassification {
+  let classification: FirstSelectionClassification = "first-selection-unestablished";
+  if (work && Number.isSafeInteger(work.before.samples) && Number.isSafeInteger(work.after.samples)
+    && work.after.samples > work.before.samples && typeof work.before.complete === "boolean" && typeof work.after.complete === "boolean") {
+    const counts = requestCounts(work.requests), base = `/api/v1/projects/${basis.project_id}/ligand-properties`;
+    const previous = new Set(Object.values(work.before.jobs).map(job => job.id));
+    const newJobs = Object.values(work.after.jobs).filter(job => job.project_id === basis.project_id && !previous.has(job.id));
+    const ready = work.ready;
+    const qualified = !!ready && sameSource(ready.source, basis.source) && /^[a-f0-9]{64}$/.test(ready.input_hash)
+      && ready.report.input_hash === ready.input_hash && ready.report.model_status === "qualified"
+      && basis.descriptor_ids.length > 0 && basis.descriptor_ids.every(id => ready.report.coverage.includes(id)
+        && ready.report.values.some(value => value.descriptor_id === id && value.status === "ready"
+          && typeof value.value === "number" && Number.isFinite(value.value)));
+    if (qualified) assertReport(ready.report, work.independent, basis.descriptor_ids, work.context);
+    const complete = work.requests.every(row => row.status === 200 && row.responseAt !== undefined && Number.isFinite(row.responseAt)
+      && row.responseAt >= row.at && !row.error
+      && (!(row.method === "PUT" || row.method === "POST" && row.path.endsWith("/read"))
+        || row.observedAt !== undefined && Number.isFinite(row.observedAt) && row.observedAt >= row.responseAt && !!row.response));
+    const observed = qualified && work.requests.some(row => row.path.startsWith(`${base}/`) && row.status === 200
+      && row.observedAt === ready.observed_at && row.response?.project_id === basis.project_id
+      && row.response.entries.some(entry => sameSource(entry.source, basis.source) && entry.status === "ready"
+        && entry.binding_key === ready.binding_key && entry.report?.input_hash === ready.input_hash));
+    const demands = work.requests.filter(row => row.method === "PUT");
+    const acceptedDemands = demands.length > 0 && demands.every(row => {
+      const body = row.body, response = row.response;
+      return row.path.startsWith(`${base}/consumers/`) && demandBody(body) && body.entries.length === 1
+        && sameSource(body.entries[0], basis.source) && JSON.stringify(body.descriptor_ids) === JSON.stringify(basis.descriptor_ids)
+        && response?.project_id === basis.project_id && response.consumer_id === row.path.slice(row.path.lastIndexOf("/") + 1)
+        && response.sequence === body.sequence && response.entries.length === 1 && sameSource(response.entries[0].source, basis.source);
+    });
+    if (basis.numerical_cache === "matching-ready") {
+      check(newJobs.length === 0 && counts.allocations === 0 && counts.demands === 0, "Matching-ready first selection requires zero new jobs, allocations and demands");
+      if (complete && observed && ready?.input_hash === basis.input_hash) classification = "shared-cache-ready";
+    } else if (complete && observed && basis.numerical_cache === "partial-required-coverage") classification = "shared-cache-partial";
+    else if (complete && observed && basis.numerical_cache === "missing-required-coverage" && newJobs.length === 1
+      && counts.allocations === 1 && work.requests.some(row => row.method === "POST" && row.path === `${base}/consumers`) && acceptedDemands) {
+      const job = newJobs[0], captures = job.captures;
+      if (job.purpose === "ligand_properties" && job.job_type === "ligand.properties" && job.status === "completed" && job.reaped
+        && !!job.execution_id && Number.isSafeInteger(job.child_pid) && Number(job.child_pid) > 0
+        && typeof job.child_start_token === "string" && /^\d+$/.test(job.child_start_token)
+        && job.provenance.source_capture?.child_reports === 1 && captures?.length === 1 && captures[0].targets.length === 1
+        && sameSource(captures[0].targets[0].source, basis.source)) classification = "numerical-cold-missing";
+    }
+  }
   check(!requireCold || classification === "numerical-cold-missing",
-    "Focused cold qualification requires genuinely missing numerical coverage; fresh context is insufficient");
+    "Focused cold qualification requires missing initial coverage and completed exact-source numerical child, READY, allocation and demand proof");
   return classification;
+}
+export interface FirstSelectionSamples { cold: number[]; cacheReadyFirst: number[]; partialFirst: number[]; unestablishedFirst: number[] }
+export function recordFirstSelectionSample(samples: FirstSelectionSamples, basis: ReturnType<typeof cacheBasis>, requireCold: boolean,
+  work: FirstSelectionWork, milliseconds: number): FirstSelectionClassification {
+  const classification = classifyFirstSelection(basis, requireCold, work);
+  check(Number.isFinite(milliseconds) && milliseconds >= 0, "First-selection timing must be observed and nonnegative");
+  const target = classification === "numerical-cold-missing" ? samples.cold : classification === "shared-cache-ready" ? samples.cacheReadyFirst
+    : classification === "shared-cache-partial" ? samples.partialFirst : samples.unestablishedFirst;
+  target.push(milliseconds); return classification;
 }
 export function constraints(registry: ProfileRegistry, id: string): ProfileConstraint[] {
   const found = new Map<string, ProfileConstraint>(), visited = new Set<string>();
@@ -337,15 +410,18 @@ export async function consumerState(directory: string, projectIds: string[]) {
   return { directory: out, result_sha256: digest(body), ...result };
 }
 export interface JobObservation { id: string; project_id: string; purpose: string; job_type: string; status: string; execution_id: string | null;
-  reaped: boolean; provenance: { source_capture?: Record<string, number>; input_materialization?: Record<string, number>; publication_verification?: Record<string, number> } }
+  reaped: boolean; child_pid?: number | null; child_start_token?: string | null;
+  captures?: { semantic_fingerprint?: string; targets: { source: PropertySource }[] }[] | null;
+  provenance: { source_capture?: Record<string, number>; input_materialization?: Record<string, number>; publication_verification?: Record<string, number> } }
 export interface WorkerObservation { complete: boolean; samples: number; jobs: Record<string, JobObservation>; retained: Record<string, number>; max_running_property_jobs: number }
 export function observer(directory: string) {
   const owned = store(), output = resolve(directory, "worker-observation.json"), stop = resolve(directory, "observer.stop");
   const trace = process.env.NEISTRA_PROPERTY_WORKER_TRACE;
-  if (trace) check(resolve(trace) === resolve(owned.data, "qualification/worker-turns.jsonl"), "Unowned worker trace");
+  const window = ordinaryWindowContext();
+  if (trace) check(resolve(trace) === ordinaryTracePath(owned.data), "Unowned worker trace");
   const args = ["-m", "tests.support.ligand_property_performance_qualification", "observe", "--database", owned.database,
     "--output", output, "--stop-file", stop, ...(trace ? ["--turn-trace", resolve(trace)] : [])];
-  const child = spawn(resolve(".venv/bin/python"), args, { env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(resolve(".venv/bin/python"), args, { env: window ? { ...process.env, NEISTRA_DATA_DIR: window.dataDir } : process.env, stdio: ["ignore", "pipe", "pipe"] });
   let stdout = "", stderr = ""; child.stdout.on("data", b => { stdout += String(b); }); child.stderr.on("data", b => { stderr += String(b); });
   const completion = new Promise<{ code: number | null; signal: string | null }>((done, fail) => { child.once("error", fail); child.once("close", (code, signal) => done({ code, signal })); });
   const read = createObserverSnapshotReader<WorkerObservation>(() => readFile(output, "utf8"));
