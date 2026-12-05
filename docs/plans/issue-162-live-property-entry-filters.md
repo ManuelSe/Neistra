@@ -4005,3 +4005,48 @@ publication remain outstanding.
 The [checkpoint](../assets/entry-filters/c4-candidate12-environment-interruption-checkpoint.json)
 links the actual failed-run custody, diagnosis and scoped assessments. No passing
 full-gate, surface acceptance, performance improvement or release is inferred.
+
+### Candidate12 clock refusal and bounded correction — 2026-12-05
+
+D-225 separate pinned birth identity from mutable boot wall time, 2026-12-05:
+candidate12 passes its first 15 commands, then refuses before any browser phase.
+Its original unrelated-process proof has btime 1793182181; the current kernel
+reports 1793182174. The boot UUID, 100Hz tick frequency and every field of the
+same four pinned desktop processes are unchanged. The seven-second drift is
+observed; its particular clock-adjustment cause is not established. Complete
+96,270,270-byte failed-run custody and recursive eight-ZIP/five-manifest/ten-project
+format checks pass before correction. SDK85318 actually terminates exit1.
+
+Architecture and performance support the bounded correction: keep the original
+proof bytes/hash, four exact pins, boot UUID and tick-frequency checks. Treat its
+btime as the historical wall-clock anchor for the original strict birth-before-
+program predicate, not an immutable current boot identity. Linux documents that
+boot's reported wall timestamp can change with wall-time correction. Do not add a
+drift tolerance, refresh the proof, expand exceptions or change exact PID/UID/
+PPID/session/birth-tick/command/cgroup matching, unknown-process refusal, launch
+boundaries, scientific clocks, workload, deadlines, caps, retries or production.
+Retain meaningful old-body failures and corrected positive/negative identity,
+historical-boundary and denied-process closure controls. Fresh complete candidate
+and exact-merged gates and final all-seven readiness remain mandatory.
+
+D225 focused outcome:
+
+Candidate12 passes its first 15 commands (5,345 Python, 3,185 frontend and
+14 supervisor tests, lint/types/build and the 770-identity inventory), then refuses
+before any browser phase because the current wall-clock boot epoch differs from
+its historical proof. All 770 native identities and 27 later commands remain
+unrun. Complete 96,270,270-byte failed-run custody and recursive eight-ZIP,
+five-manifest/ten-project format checks pass; actual SDK85318 terminates exit1.
+
+D225 keeps the original proof and four exact pins, boot UUID and tick frequency,
+using its historical epoch for the strict birth-before-program predicate.
+Meaningful old-body controls fail six cases and pass sixteen; the corrected
+integrated set passes 579 controls, Ruff and mypy. The actual host prelaunch check
+matches all four pins and reports positive closure. Architecture, scientific
+implementation and performance assess this bounded correction PASS. Only the
+qualification helper and its new unit controls change; all 739 production bodies
+remain exact. Fresh candidate13/master3 complete gates and final all-seven
+same-candidate readiness remain required.
+
+See the [checkpoint](../assets/entry-filters/c4-candidate13-clock-identity-checkpoint.json)
+for actual failed-run custody, unchanged proof, source identities and scoped assessments.

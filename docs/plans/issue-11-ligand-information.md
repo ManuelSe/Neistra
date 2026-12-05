@@ -264,3 +264,13 @@ Fresh candidate12 preserves all selected sources and acceptance; complete candid
 and exact-merged gates, final all-seven readiness and verified delivery remain pending.
 #156–#161 remain delivered. #163 retains its full authorized plan and actual #162
 release prerequisite. Exclusions and external dependencies are unchanged.
+
+### #162 clock-proof checkpoint — 2026-12-05
+
+Candidate12 passes its first 15 commands but refuses before browser launch.
+D225 separates mutable wall-clock provenance from exact process birth identity;
+579 controls and scoped architecture/scientific-implementation/performance reviews
+pass. The original four-pin proof and all production/scientific bodies remain
+unchanged. The [child checkpoint](../assets/entry-filters/c4-candidate13-clock-identity-checkpoint.json)
+retains failed-run custody and actual evidence. Complete candidate13/master3 gates
+and final all-seven readiness remain pending; #163 still waits for actual #162 release.

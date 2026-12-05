@@ -11919,3 +11919,34 @@ all1337 selected source bodies, original workloads/assertions/deadlines/caps,
 zero retries and exact fail-closed supervision exceptions unchanged. No product
 fix, reload suppression, host-setting change or isolated substitute is justified.
 Require both complete candidate/exact-merged gates and final all-seven readiness.
+
+D-225 separate pinned birth identity from mutable boot wall time, 2026-12-05:
+candidate12 passes its first 15 commands, then refuses before any browser phase.
+Its original unrelated-process proof has btime 1793182181; the current kernel
+reports 1793182174. The boot UUID, 100Hz tick frequency and every field of the
+same four pinned desktop processes are unchanged. The seven-second drift is
+observed; its particular clock-adjustment cause is not established. Complete
+96,270,270-byte failed-run custody and recursive eight-ZIP/five-manifest/ten-project
+format checks pass before correction. SDK85318 actually terminates exit1.
+
+Architecture and performance support the bounded correction: keep the original
+proof bytes/hash, four exact pins, boot UUID and tick-frequency checks. Treat its
+btime as the historical wall-clock anchor for the original strict birth-before-
+program predicate, not an immutable current boot identity. Linux documents that
+boot's reported wall timestamp can change with wall-time correction. Do not add a
+drift tolerance, refresh the proof, expand exceptions or change exact PID/UID/
+PPID/session/birth-tick/command/cgroup matching, unknown-process refusal, launch
+boundaries, scientific clocks, workload, deadlines, caps, retries or production.
+Retain meaningful old-body failures and corrected positive/negative identity,
+historical-boundary and denied-process closure controls. Fresh complete candidate
+and exact-merged gates and final all-seven readiness remain mandatory.
+
+D225 focused outcome: old-body controls report six failures/sixteen passes; the
+corrected integrated set passes 579 controls in 53.37s, Ruff and mypy. The current
+host prelaunch check accepts the same four exact pins and reports positive closure.
+Architecture, scientific implementation and performance independently assess the
+bounded correction PASS. Source1338 changes only the qualification helper and
+adds its clock controls; 1,336 prior selected bodies and all 739 production bodies
+remain exact. Preserve the failed C12 outcome and its actual exit1. Candidate13
+and exact-merged master3 still require fresh complete gates and final all-seven
+readiness before normal publication. No frozen/private scientific renewal is inferred.

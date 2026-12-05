@@ -236,16 +236,9 @@ def load_unrelated_proof(record: Json | None, started: str) -> Json | None:
         proof["boot_id"] == Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
         "Unrelated-process boot identity differs",
     )
-    btime = int(
-        next(
-            line.split()[1]
-            for line in Path("/proc/stat").read_text().splitlines()
-            if line.startswith("btime ")
-        )
-    )
     require(
-        proof["btime"] == btime and proof["clock_ticks"] == os.sysconf("SC_CLK_TCK"),
-        "Unrelated-process clock identity differs",
+        proof["clock_ticks"] == os.sysconf("SC_CLK_TCK"),
+        "Unrelated-process tick frequency differs",
     )
     require(
         datetime.fromisoformat(proof["program_start_upper_bound_utc"])
@@ -254,9 +247,11 @@ def load_unrelated_proof(record: Json | None, started: str) -> Json | None:
     )
     rows = proof["processes"]
     require(len({row["pid"] for row in rows}) == len(rows), "Duplicate unrelated-process identity")
+    # Keep the pinned historical wall epoch: current /proc/stat btime can change
+    # with wall-clock correction without changing this boot or a process's birth.
     for row in rows:
         require(
-            btime + row["start_ticks"] / proof["clock_ticks"]
+            proof["btime"] + row["start_ticks"] / proof["clock_ticks"]
             < datetime.fromisoformat(proof["program_start_upper_bound_utc"]).timestamp(),
             "Unrelated process does not predate the program",
         )

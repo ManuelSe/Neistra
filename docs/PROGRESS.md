@@ -136,6 +136,23 @@ and performance assessments support fresh qualification with unchanged sources,
 acceptance and supervision. Candidate12/master3 and final all-seven readiness
 remain required; see the [interruption checkpoint](assets/entry-filters/c4-candidate12-environment-interruption-checkpoint.json).
 
+Candidate12 passes its first 15 commands (5,345 Python, 3,185 frontend and
+14 supervisor tests, lint/types/build and the 770-identity inventory), then refuses
+before any browser phase because the current wall-clock boot epoch differs from
+its historical proof. All 770 native identities and 27 later commands remain
+unrun. Complete 96,270,270-byte failed-run custody and recursive eight-ZIP,
+five-manifest/ten-project format checks pass; actual SDK85318 terminates exit1.
+
+D225 keeps the original proof and four exact pins, boot UUID and tick frequency,
+using its historical epoch for the strict birth-before-program predicate.
+Meaningful old-body controls fail six cases and pass sixteen; the corrected
+integrated set passes 579 controls, Ruff and mypy. The actual host prelaunch check
+matches all four pins and reports positive closure. Architecture, scientific
+implementation and performance assess this bounded correction PASS. Only the
+qualification helper and its new unit controls change; all 739 production bodies
+remain exact. Fresh candidate13/master3 complete gates and final all-seven
+same-candidate readiness remain required.
+
 #163 retains its full authorized3990752d C0 plan and has no application
 implementation. Integrate it only after actual #162 delivery. Original worktrees,
 closed scientific analyses, frozen environments and parent exclusions stay preserved.
