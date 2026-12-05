@@ -254,3 +254,13 @@ D148 policy and original targets are unchanged. This does not establish full770/
 strict-host performance, final all-seven readiness or publication. Commit this
 bounded checkpoint, then run the prepared candidate11 and fresh exact-merged
 master3 gates before final review/normal delivery. #163 still waits for actual162.
+
+### #162 candidate11 interruption — 2026-12-05
+
+Candidate11 remains failed after host hibernation interrupts its mobile surface
+case. Complete failed-run custody, journal/trace diagnosis and scoped assessments
+are retained in the [child checkpoint](../assets/entry-filters/c4-candidate12-environment-interruption-checkpoint.json).
+Fresh candidate12 preserves all selected sources and acceptance; complete candidate
+and exact-merged gates, final all-seven readiness and verified delivery remain pending.
+#156–#161 remain delivered. #163 retains its full authorized plan and actual #162
+release prerequisite. Exclusions and external dependencies are unchanged.

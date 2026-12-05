@@ -11907,3 +11907,15 @@ meets5000ms. These remain unenforced reference-host targets under the unchanged
 D148 portable policy. No timing waiver, threshold change, speedup, universal
 performance or strict-host certification is claimed. Fresh candidate11/master3
 full43 gates and final same-candidate all-seven review remain required.
+
+Qualification interruption disposition, 2026-12-05: retained journal and trace
+evidence establish host hibernation during candidate11, followed by a wake-time
+connection/reload interrupting the original mobile surface evaluation. The
+screen-locker at wake matches the unknown-process cleanup refusal; no birth pin
+or historical positive closure is inferred. Preserve candidate11 as failed with
+complete byte/format custody and unknown historical SDK exit. Architecture and
+performance accept a fresh complete canonical candidate12 qualification, keeping
+all1337 selected source bodies, original workloads/assertions/deadlines/caps,
+zero retries and exact fail-closed supervision exceptions unchanged. No product
+fix, reload suppression, host-setting change or isolated substitute is justified.
+Require both complete candidate/exact-merged gates and final all-seven readiness.

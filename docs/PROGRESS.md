@@ -127,6 +127,15 @@ without termination actions. Scoped architecture/scientific implementation revie
 pass. Complete candidate/exact merged qualification remains pending. Presentation-independent
 selection lifetime remains #163 scope, not a behavior claimed by this correction.
 
+Candidate11 passes the first 15 commands, both isolated cold campaigns and all
+377 applicable desktop cases. Host hibernation interrupts the mobile surface
+case after 50 passes; 319 mobile cases and 27 later commands remain unrun. The
+failed run has complete byte/format custody, with no historical positive mobile
+closure or known SDK terminal exit. Journal/trace evidence and scoped architecture
+and performance assessments support fresh qualification with unchanged sources,
+acceptance and supervision. Candidate12/master3 and final all-seven readiness
+remain required; see the [interruption checkpoint](assets/entry-filters/c4-candidate12-environment-interruption-checkpoint.json).
+
 #163 retains its full authorized3990752d C0 plan and has no application
 implementation. Integrate it only after actual #162 delivery. Original worktrees,
 closed scientific analyses, frozen environments and parent exclusions stay preserved.

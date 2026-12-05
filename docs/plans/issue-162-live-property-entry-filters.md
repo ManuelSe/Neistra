@@ -3978,3 +3978,30 @@ D148 policy and original targets are unchanged. This does not establish full770/
 strict-host performance, final all-seven readiness or publication. Commit this
 bounded checkpoint, then run the prepared candidate11 and fresh exact-merged
 master3 gates before final review/normal delivery. #163 still waits for actual162.
+
+### Candidate11 host interruption and fresh candidate12 — 2026-12-05
+
+Candidate11 at `13814295` passes15 commands, both isolated cold campaigns and
+the complete desktop377-pass/nine-exclusion suite. Mobile stops at50 passes,
+14 observed exclusions and one interrupted100001-atom surface evaluation;319
+identities and27 later commands remain unrun. Retained journal and browser clocks
+establish host hibernation during the case, with a wake-time development-server
+reconnection/reload interrupting evaluation. The contemporaneous screen-locker
+also matches the refused unknown-process inspection; historical mobile positive
+closure remains absent. Complete218,970,560-byte failed-run custody retains5473
+payloads, all1337 sources, eight actual performance companions, all16 lossless
+logs and the fresh store. CRC/hash/original identities and recursive57-ZIP,
+five-manifest/20-project format checks pass. The old SDK handle is unavailable;
+its historical terminal exit is unknown. Candidate11 remains failed.
+
+Architecture and performance assessments support fresh complete qualification
+without production/scientific/test, workload, deadline, cap, retry, host-setting
+or supervision-exception changes. Candidate12 uses a new canonical label and
+fresh output/store paths; reversing its label reproduces candidate11's recipe.
+All1337 selected physical source bodies remain exact. Complete candidate12 and
+exact merged master3 gates, final same-candidate all-seven readiness and verified
+publication remain outstanding.
+
+The [checkpoint](../assets/entry-filters/c4-candidate12-environment-interruption-checkpoint.json)
+links the actual failed-run custody, diagnosis and scoped assessments. No passing
+full-gate, surface acceptance, performance improvement or release is inferred.
