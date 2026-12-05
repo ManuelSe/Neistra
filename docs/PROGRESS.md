@@ -8,11 +8,12 @@ all-seven assessments, publication/168 anonymous asset checks, closeout and owne
 branch cleanup. Exclusions #153/#164/#165 and external dependencies are unchanged.
 
 #162 is implemented on owned `feat/issue-162-fairness-progress`, with five versions
-at0.40.0. Candidate13 at `a8e8710d` remains failed:40 commands pass, then command41
-rejects a mismatched predecessor catalogue before editing actors start. D226 now
-passes focused controls and both actual reader families using the complete released
-catalogue. Fresh candidate14 and exact-merged master3 full43 qualification and
-final same-R all-seven readiness remain required. No0.40.0 PR/tag/release is claimed.
+at0.40.0. Candidate14 `eb7bc0b0` passes all43 commands, all four browser phases and
+guarded summary/package closeout. D226 retains the complete released predecessor
+catalogue. D227 recovers a subsequent postprocessing import refusal using the same
+guard and canonical process-local environment. Final same-R all-seven readiness
+and fresh exact-merged master3 qualification remain required. No0.40.0 PR/tag/release
+is claimed.
 
 #163 retains its full authorized3990752d C0 plan and has no application
 implementation. Begin its actual released-source baseline and integration only
@@ -39,6 +40,22 @@ method, worker authority, schema, dependency or workload change is introduced.
 
 ## Verification performed
 
+- Candidate14 passes5,425 backend tests,3,185 frontend tests,14 supervisor tests,
+  lint/types/build, migrations, CLI and scientific/compatibility readers, and the
+  complete770-identity browser inventory. Both isolated five-cold/twenty-warm
+  campaigns pass; ordinary desktop377/9 exclusions and mobile318/66 exclusions
+  retain zero failures/flakes/retries and the exact original exclusion identities.
+  All1339 current sources,1222 predecessor sources and nine DATA bodies remain
+  unchanged. All four ownership closures and both ordinary worker waits pass.
+  ActualSDK57259 terminates exit0; all43 lossless logs are verified.
+- Guard71569 then refuses a missing `tests.support` import before summary writes
+  or compression. Its raw2/index fsync boundary and complete350,363,830-byte
+  custody remain preserved. Strict1106-ZIP/five-manifest/2503-project checks pass.
+  Byte-identical guard10 in a fresh directory, under the exact canonical recipe
+  environment/eight unsets, passes actual summary/package closeout atSDK22611
+  exit0. Old-context refusal, exact current-root import controls and54 guard
+  controls pass. Four qualified package parts pass hash/CRC/recursive-format
+  verification; compressed reports match protected literal bytes.
 - Candidate13 passes backend5,367 tests, frontend3,185 tests,14 supervisor tests,
   lint/types/build, migrations and770-identity inventory before browser execution.
   Both genuine isolated five-cold/twenty-warm campaigns pass. Ordinary desktop
@@ -75,9 +92,12 @@ workload envelope. Older8192-atom cohorts contain at most44 atoms per source, so
 that atom cap was inactive. Admission does not enlarge numerical chemistry or the
 1024-atom per-source chemistry limit. Larger sources retain truthful unavailability.
 
-All original portable timings and misses remain explicit. Historical focused D224
-retains290 annotations/70 misses; C13 literal timing values remain in complete
-failed-run custody. Portable correctness does not establish strict-host targets,
+All original portable timings and misses remain explicit. C14 retains all699
+annotations/151 misses, including eight synthetic policy annotations/four expected
+example misses. Its691 workflow annotations contain147 target misses;
+these remain portable, unenforced observations. Historical focused D224 retains
+290 annotations/70 misses; C13 timings remain in complete failed-run custody.
+Portable correctness does not establish strict-host targets,
 physical-device/manual screen-reader certification, universal latency, statistical
 speedup, complete capture history, process peaks or leak-freedom. Qualification's
 additional baseline parsing does not establish new memory or startup margins.
@@ -89,22 +109,21 @@ and explicit product-spec supersession belong to #163.
 
 ## Blockers
 
-No external blocker. The failed C13 gate is preserved; D226 focused acceptance does
-not promote it. Full C14/M3 gates, final same-R all-seven assessment and verified
-publication/closeout remain incomplete.
+No external blocker. Failed C13 and the distinct C14 postprocessing refusal remain
+preserved. C14 complete qualification and guarded closeout pass; final same-R
+all-seven assessment, fresh exact-merged M3 and verified publication/closeout remain
+incomplete.
 
 ## Next action
 
-Commit the coherent D226 checkpoint, then run fresh canonical candidate14 with all
-43 commands/four phases/770 identities and original order/exclusions/assertions/
-deadlines/caps/retries. On actual success, run guard10 first with the exact actual
-SDK terminal-response object before HEAD/source/outcome-document changes, preserving
-both literal ordinary reports and derived index durably before compression.
-Preserve all annotations/misses and derive actual companion inputs from reports.
+Prepare the coherent C14 outcome/artifact checkpoint and obtain all seven final
+assessments on the same R. Preserve all annotations/misses and all14 actual
+performance companions derived from literal reports; include the twelve ordinary
+companions explicitly in release supplements.
 
 Complete final same-R all-seven/primary review, normal PR/review/merge, fresh exact
-M3 full43/guard10, immutable0.40.0 tag/published release/full anonymous asset
+M3 full43/guard10 under its canonical environment, immutable0.40.0 tag/published release/full anonymous asset
 verification, child reply/closure and safe owned cleanup. Continue full #163 from
 actual released162 and close parent #11 only after all eight children and final
 integrated0.41.0 delivery are verified. See the [parent ledger](plans/issue-11-ligand-information.md)
-and [D226 checkpoint](assets/entry-filters/c4-candidate14-predecessor-catalogue-checkpoint.json).
+and [C14 qualification checkpoint](assets/entry-filters/c4-candidate14-qualification-checkpoint.json).

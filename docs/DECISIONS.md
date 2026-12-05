@@ -11997,3 +11997,39 @@ complete application gate. Fresh candidate14 and exact merged master3 full43 gat
 final same-R all-seven assessment and normal verified publication remain mandatory.
 No method, workload, deadline, cap, retry, exclusion, schema or dependency changes
 or new frozen/private scientific qualification follow from this correction.
+
+D-227 preserve complete qualification separately from postprocessing invocation,
+2026-12-05: candidate14 `eb7bc0b0` completes all43 commands at actualSDK57259 exit0.
+All1339 current sources,1222 predecessor sources and nine DATA bodies remain exact;
+both cold phases and ordinary695 passes/75 original exclusions retain their full
+source, ownership and worker-boundary acceptance. The subsequent guard71569 exits1
+because its absolute-script summary child cannot import `tests.support`. The
+failure precedes summary writes/compression/package; both raw reports and derived
+index had already crossed the required file/directory fsync boundary.
+
+Keep that refusal unchanged. Complete350,363,830-byte custody retains9093 payloads,
+all43 logs, all14 actual companions, source1339, fresh stores and failed-guard
+copies; CRC/hash/original identities and recursive1106-ZIP/five-manifest/2503-project
+verification pass before recovery. Clarify the inherited C13 scope-label typo in a
+separate record; never rewrite the retained receipt or archive.
+
+Architecture and scientific implementation accept a byte-identical guard10 copy
+at the same depth in a fresh ignored sibling namespace. Launch it with the selected
+virtual environment, same cwd/candidate/SDK terminal, exact canonical recipe
+environment and eight unsets, all process-local. Replace inherited import paths;
+add no fallback, dependency, scientific-module `sys.path` edit or host setting.
+The old-context control reproduces the import refusal; exact current-root module
+binding and parent/child environment probes pass, as do54 guard controls. Probes
+load named module definitions but invoke no scientific method or provenance call.
+
+Actual recoverySDK22611 exits0. Unchanged source/terminal/deep-campaign/custody
+predicates, summary and packaging pass; compressed reports equal protected literal
+bytes and all four package parts pass hash/CRC/recursive-format checks. Reuse the
+completed C14 execution for its exact unchanged source and recipe; this operational
+recovery does not renew frozen Native10/private numerical evidence or replace fresh
+exact-merged M3 qualification. Preserve all699 timing annotations/151 misses: eight
+synthetic policy rows/four example misses and691 workflow rows/147 portable target
+misses. Two synthetic enforced failures are intentionally caught policy controls.
+All workflow rows are unenforced; no latency-target attainment follows from their
+functional passes. Final same-R all-seven assessment and normal verified delivery
+remain required.

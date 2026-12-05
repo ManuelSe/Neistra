@@ -4091,3 +4091,50 @@ Fresh complete C14 and actual exact-merged M3 gates and final same-R all-seven r
 remain required before normal0.40.0 release/full anonymous verification/child
 closeout. All retained portable misses and scientific limits remain explicit.
 #163 still waits for actual verified #162 delivery and retains its full C0 scope.
+
+### Candidate14 complete qualification and operational recovery — 2026-12-05
+
+Candidate14 `eb7bc0b0` completes all43 canonical commands at actualSDK57259 exit0:
+5,425 backend tests,3,185 frontend tests,14 supervisor controls, lint/types/build,
+migrations, CLI, scientific and complete compatibility readers. The770-identity
+browser inventory retains both isolated genuine five-cold/twenty-warm phases,
+desktop377 passes/9 original exclusions and mobile318 passes/66 original exclusions.
+There are no failures/flakes/retries or new exclusions. All1339 current sources,
+1222 predecessor sources and nine DATA bodies stay exact; all four ownership
+closures and both actual ordinary worker waits pass without termination actions.
+
+The subsequent guard71569 retains raw2/index durably, then exits1 on an unresolved
+`tests.support` import before summary writes/compression/package. D227 preserves
+that attempt and complete350,363,830-byte/9093-payload custody, all43 logs and all14
+actual companions before recovery. CRC/hash/original identities and strict1106-ZIP,
+five-manifest/2503-project verification pass. The retained receipt's inherited C13
+scope-label typo has a separate explicit clarification; its bytes remain unchanged.
+
+Architecture and scientific implementation assess the bounded recovery preparation
+PASS. The identical guard10 runs in a fresh ignored sibling directory with exact
+canonical recipe environment/eight unsets and unchanged candidate/terminal authority.
+Old-context refusal and corrected current-root import/environment controls pass,
+alongside54 guard controls. ActualSDK22611 exits0: summary11.464s and package32.514s
+pass every original predicate. Those times concern evidence processing. All four
+qualified package parts pass CRC/hash/recursive formats; compressed ordinary reports
+match the preserved literal bytes. No selected source, recipe, method, library,
+deadline, cap, retry, exclusion or host configuration changes.
+
+The literal timing export retains all699 annotations and151 target misses.
+Eight synthetic policy rows include four example misses and two intentionally
+caught enforced failures. The691 workflow rows contain147 unenforced portable
+target misses. Performance assessment confirms the classification and all literal
+values, flags and comparison arithmetic. These counts are annotation rows, not
+independent samples or failed tests; no strict-host or universal latency claim is
+made. Original targets, historical misses, frozen Native10/five private consumers
+and closed analyses remain preserved without replay or renewed qualification.
+
+The [complete C14 checkpoint](../assets/entry-filters/c4-candidate14-qualification-checkpoint.json)
+binds actual terminals, custody, summary, packages and timing export. Final outcome
+and artifact review must obtain all seven assessments on the same R before push.
+Normal PR review/merge, fresh exact-merged M3 full43 plus guarded closeout under its
+canonical environment, immutable0.40.0 publication/full anonymous asset verification,
+child reply/closure and safe owned cleanup remain required. Include all twelve
+actual ordinary performance companions explicitly in release supplements; both
+cold companions are already packaged. #163 still waits for verified #162 release,
+then delivers its full accepted3990752d C0 scope before parent #11 closes.
