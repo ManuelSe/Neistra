@@ -1,0 +1,258 @@
+{
+  "schema": "neistra-issue162-merged-publication-checkpoint-v1",
+  "status": "PUBLISHED_ANONYMOUS_BODY_READBACK_VERIFIED",
+  "qualified_candidate": "eb7bc0b0a7fde6253b13b5f44395cd0238a7cfd6",
+  "reviewed_R": "96f3334ea81ab05321e652acc3c8ef81c6141e35",
+  "qualified_merged_master": "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9",
+  "selected_source_count": 1339,
+  "selected_source_digest": "fff4e5aa0066e8bc3db5ebf8b3d31b9acae9649341ba5d83661726249d655a31",
+  "same_R_all_seven": "PASS",
+  "normal_merge_PR": 185,
+  "complete_gates": {
+    "candidate_commands": 43,
+    "merged_commands": 43,
+    "backend_tests": 5425,
+    "frontend_tests": 3185,
+    "supervisor_controls": 14,
+    "ordinary_inventory": 770,
+    "ordinary_passes": 695,
+    "original_exclusions": 75,
+    "failures": 0,
+    "flakes": 0,
+    "retries": 0,
+    "new_exclusions": 0,
+    "cold_campaigns_each_runner": {
+      "genuine_cold": 5,
+      "warm": 20
+    },
+    "current_source_identities_unchanged": 1339,
+    "predecessor_identities_unchanged": 1222,
+    "qualification_DATA_identities_unchanged": 9,
+    "positive_ownership_closures": 4,
+    "normal_ordinary_worker_waits_exit0": 2
+  },
+  "timings": {
+    "candidate": {
+      "all_annotations": 699,
+      "all_misses": 151,
+      "workflow_annotations": 691,
+      "workflow_misses": 147
+    },
+    "merged": {
+      "all_annotations": 699,
+      "all_misses": 141,
+      "workflow_annotations": 691,
+      "workflow_misses": 137
+    },
+    "synthetic_policy_rows_each": 8,
+    "synthetic_example_misses_each": 4,
+    "workflow_enforced": 0,
+    "statistical_or_target_attainment_claim": false
+  },
+  "publication": {
+    "version": "0.40.0",
+    "tag": "v0.40.0",
+    "annotated_tag_object": "35a07c50c53acf65ff0a73f91015c71795fd4f84",
+    "release_id": 470641882,
+    "release_url": "https://github.com/ManuelSe/Neistra/releases/tag/v0.40.0",
+    "published_at": "2026-12-05T21:18:08Z",
+    "draft": false,
+    "prerelease": false,
+    "asset_count": 138,
+    "all_asset_bytes": 8669408482,
+    "all_upload_ids_and_mandatory_server_digests_verified": true,
+    "actual_published_identity_binding": "PASS",
+    "main_archive": {
+      "name": "neistra-v0.40.0-qualification.zip",
+      "bytes": 1307162743,
+      "sha256": "257eaa09b363743851354cf2ea96497ce4b95dc0735d1e3eb45623aa5876cfb5"
+    },
+    "raw_POST_records_preserved": true,
+    "published_GET_binding_view_is_not_raw_POST": true,
+    "terminal_receipts_outside_closed_asset_union": true,
+    "final_notes_sha256": "ea49308291a61d08a1fb5b665158e7cdf14e9dea314663ab9ac78dbd2f274aa0",
+    "post_readback_live_notes_tag_complete_assets_verified": true
+  },
+  "anonymous_body_readback": {
+    "status": "ANONYMOUS_PUBLIC_BODY_READBACK_VERIFIED",
+    "actual_SDK": 47232,
+    "terminal_exit_code": 0,
+    "actual_terminal_chunk": "790596",
+    "asset_count": 138,
+    "all_asset_bytes": 8669408482,
+    "all_assets_read_through_EOF": true,
+    "all_source_SHA256_match": true,
+    "all_checksum_sidecars_bound": true,
+    "required_formats_verified": true,
+    "diagnostic_all_nested_formats_valid": false,
+    "operator_sha256": "a82faa9ea23349708d968fedee91246df99bdfb7bf55075d7f4c0bdbf308ceef",
+    "receipt": {
+      "path": "docs/assets/entry-filters/c5-anonymous-public-readback.json",
+      "bytes": 91546,
+      "sha256": "ab557cafe1ec76bc0affbdabc898fae0e9881c39e8e684da266809f117fa7e5a"
+    },
+    "first_failed_run": "Preserved: optional API pagination refused the exact observed canonical repository numeric Link before any asset body download. Narrow source-pinned correction passes33 offline controls and independent architecture assessment."
+  },
+  "inputs": {
+    ".issue-11-evidence/issue162-final-candidate-reviews1/index.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-final-candidate-reviews1/index.json",
+      "bytes": 5449,
+      "sha256": "8cdd441515fcf41fa3961d7a03c446cbf8d5da424036fa0856945ec9a050e0a7"
+    },
+    ".issue-11-evidence/issue162-final-candidate-reviews1/assessments.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-final-candidate-reviews1/assessments.json",
+      "bytes": 56283,
+      "sha256": "ef9ce40b738d833a07ddbb700e7c6aa80941f3c013d4d54cd4081ddba0696a72"
+    },
+    ".issue-11-evidence/issue162-primary-final-R-review1/primary-review.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-primary-final-R-review1/primary-review.json",
+      "bytes": 3597,
+      "sha256": "00162db4d1ec2e13f57dab46e71a3e8d6a39110841dcb65205d6755f44ef3a6d"
+    },
+    ".issue-11-evidence/issue162-pr185-merge1/merge-receipt.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-pr185-merge1/merge-receipt.json",
+      "bytes": 1145,
+      "sha256": "11ef47cc983f76aabe5703499e84037b52e5177c9a8563825c717d2c765b680d"
+    },
+    ".issue-11-evidence/issue162-master3-gate-execution1/actual-tool-terminal.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-master3-gate-execution1/actual-tool-terminal.json",
+      "bytes": 279,
+      "sha256": "6ac9c016a038b4d2168319e94898e8c9a850f259adf3b7c1be9aab2d3b330c8b"
+    },
+    ".issue-11-evidence/issue162-postgate-master3-preparation1/actual-tool-terminal.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-postgate-master3-preparation1/actual-tool-terminal.json",
+      "bytes": 436,
+      "sha256": "587c35a3bd475f4c2865bc5429d4df03138b6f68f32e18d4570ef58689a772d9"
+    },
+    ".issue-11-evidence/issue162-postgate-master3-preparation1/c5-master3/receipt.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-postgate-master3-preparation1/c5-master3/receipt.json",
+      "bytes": 6213,
+      "sha256": "3da142c86c0a7a8f6e7ae69f345020216dcefebebf098484deafd267f0b89a3c"
+    },
+    ".issue-11-evidence/issue162-postgate-master3-preparation1/c5-master3/packages/c5-master3-packaging.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-postgate-master3-preparation1/c5-master3/packages/c5-master3-packaging.json",
+      "bytes": 129933,
+      "sha256": "a1c276a438950b488aefc740a48906169e1193ebcca2865ab313d558a75202a5"
+    },
+    ".issue-11-evidence/issue162-postgate-master3-preparation1/timing-annotations.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-postgate-master3-preparation1/timing-annotations.json",
+      "bytes": 779270,
+      "sha256": "0347224aa5df11ed77583b20ca98a83bc1bbc31b4769858e510fdb333a1c1837"
+    },
+    ".issue-11-evidence/issue162-merged-performance-assessment1/performance.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-merged-performance-assessment1/performance.json",
+      "bytes": 5884,
+      "sha256": "e35eccd9fdaad39156109beeab961736aec2451cf2333e2ac55a72845d53004a"
+    },
+    "tag-ref.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/tag-ref.json",
+      "bytes": 370,
+      "sha256": "a0f2d567d670e478e703fcfd6807e28a07cf3589451ba94dc8a58b6530c14d27"
+    },
+    "tag-object.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/tag-object.json",
+      "bytes": 1401,
+      "sha256": "e52076a0edd30a5d283365eb7cc16029c7cee8b3eba668a567ba85189ff10133"
+    },
+    "publish-release-response.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/publish-release-response.json",
+      "bytes": 214739,
+      "sha256": "34ff96875fd367e5e59fedbd1ab62b9cee87a04966b38fd76950c8aa4e4b081a"
+    },
+    "bulk-upload-v3-terminal-tool.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/bulk-upload-v3-terminal-tool.json",
+      "bytes": 210,
+      "sha256": "eb7427ee2a4b6c3677799ff33efc5c54215166c2411a392c296f62d641da71aa"
+    },
+    "prepublication-audit1/audit.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/prepublication-audit1/audit.json",
+      "bytes": 2431,
+      "sha256": "1a34798aceb2c0a5ab699d1678af5e7a794abef2ed4ce340d295583f9ba517fe"
+    },
+    "published-binding-view1/provenance.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/published-binding-view1/provenance.json",
+      "bytes": 347313,
+      "sha256": "b0e659dddaebc633ba78735448c9833402d6a7cf0f0b97f105d35b9393bf2c58"
+    },
+    "published-captures1/binding-inputs.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/published-captures1/binding-inputs.json",
+      "bytes": 217957,
+      "sha256": "da7ec78bd0b2d62d83960defb6ab4a70a0334119219dd1e7c88207f35adeacf7"
+    },
+    "metadata-before-anonymous.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/metadata-before-anonymous.json",
+      "bytes": 10879,
+      "sha256": "811e08a1935453d842458c71b353d64f23584a3a3679487698d871679c82378d"
+    },
+    "operational-reviews/publication-chain-and-window3.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/operational-reviews/publication-chain-and-window3.json",
+      "bytes": 4516,
+      "sha256": "b41f61afaab521baae92aac87f2a94a78b5d9e32b298d980e870e2419a9d13d7"
+    },
+    "anonymous-readback2-terminal-tool.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/anonymous-readback2-terminal-tool.json",
+      "bytes": 210,
+      "sha256": "64ecd6d7afde87803cec2d48e88171fb44ac2945eb5dce15a2732f269e4533a0"
+    },
+    "post-readback-finalization-terminals.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/post-readback-finalization-terminals.json",
+      "bytes": 805,
+      "sha256": "f87809e06e7e0cf3f1c869ace138da3692e48c1ee1db5ab0bc22ff22937c4a99"
+    },
+    "update-verified-notes-response.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/update-verified-notes-response.json",
+      "bytes": 215051,
+      "sha256": "eb6b321345ebc22dbad6cfd6440d4d2349ee205000026c207d8a3b399b00782c"
+    },
+    "post-readback-binding-view1/provenance.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/post-readback-binding-view1/provenance.json",
+      "bytes": 347337,
+      "sha256": "d7372fa0aff3aec6044dfcc894dce6a990c2ad404e6160164250c05eb7b1c367"
+    },
+    "post-readback-captures1/binding-inputs.json": {
+      "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/post-readback-captures1/binding-inputs.json",
+      "bytes": 217977,
+      "sha256": "404db74666c5f8dc8e71a11bb2e4cda499fdc5f0a3b40ebcd0cfbf198eecf95c"
+    }
+  },
+  "unchanged_scope": [
+    "Frozen Native10 and five private consumers retain their existing acceptance without replay or renewed numerical qualification.",
+    "Closed analyses remain closed; original and audited stores are not SQL or replay inputs.",
+    "No method, dependency, workload cap, retry, host setting, exclusion, schema or Jobs placement changes.",
+    "Parent11 remains active;163 retains its full3990752d C0 and no application implementation. Exclusions153/164/165 and external boundaries remain."
+  ],
+  "terminal_issue_reply_closure_and_owned_cleanup": "This technical checkpoint precedes normal documentation integration and final issue workflow. The canonical final reply in #162 will record closure and safe owned cleanup; immutable runtime tag remains unchanged.",
+  "retained_operational_sources": [
+    {
+      "path": "docs/assets/entry-filters/c5-public-readback-window3.py.txt",
+      "bytes": 34978,
+      "sha256": "a82faa9ea23349708d968fedee91246df99bdfb7bf55075d7f4c0bdbf308ceef"
+    },
+    {
+      "path": "docs/assets/entry-filters/c5-public-readback-window3-controls.py.txt",
+      "bytes": 37655,
+      "sha256": "05baa15f86aad7fe5326614f2c2ab2ab3fc4cdd4f68cb70a746f7a2d0ef76171"
+    },
+    {
+      "path": "docs/assets/entry-filters/c5-public-readback-window3-controls.json",
+      "bytes": 544,
+      "sha256": "9f4de050240315095217921e666205607b6a90d0d3beff5675e15e582de021f9"
+    },
+    {
+      "path": "docs/assets/entry-filters/c5-public-repository-identity.json",
+      "bytes": 4999,
+      "sha256": "59c46204d926d0076efeaf5f8389df4cf6e1658d625d0931f44436f27e2fab15"
+    },
+    {
+      "path": "docs/assets/entry-filters/c5-publication-chain-window3-architecture.json",
+      "bytes": 4516,
+      "sha256": "b41f61afaab521baae92aac87f2a94a78b5d9e32b298d980e870e2419a9d13d7"
+    }
+  ],
+  "final_metadata_receipt": {
+    "path": "docs/assets/entry-filters/c5-publication-final-metadata.json",
+    "bytes": 10899,
+    "sha256": "8588ae4e8c35ea20da84b917df39341c625c556a0ecc467d3338ffc705cefdda",
+    "same138_IDs_as_verified_bodies": true
+  }
+}

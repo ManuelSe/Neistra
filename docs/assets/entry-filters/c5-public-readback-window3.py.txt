@@ -1,0 +1,558 @@
+"""Source-bound public asset readback adapter. No publication or scientific analysis.
+
+Preparation requires real additional assets and qualified packaging receipts.
+Verification additionally requires actual upload/release/annotated-tag receipts.
+No placeholder merged commit, remote ID, release receipt or asset is generated.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import runpy
+import sys
+from typing import Any, Callable
+import urllib.parse
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[2]
+VERSION = "0.40.0"
+TAG = "v" + VERSION
+API = "https://api.github.com/repos/ManuelSe/Neistra"
+PUBLIC = "https://github.com/ManuelSe/Neistra/releases/download/" + TAG + "/"
+HELPER = Path(__file__).with_name("generic-format-helper-d6d8.py")
+# Decoder and package producer have independent, exact source identities.
+HELPER_SHA = "d6d8d0cfd767cff8e9e1ad86a8ef4c0ca286e893ac5d8961d0d1358b3314db39"
+PRODUCER_SHA = "116c5861b4a43d869e2dcad1559577d8c1e648168da991bb28475456e1cde43f"
+SUPPLEMENT = ROOT / ".issue-11-evidence/issue162-release-supplement-preparation1"
+STANDALONE = SUPPLEMENT / "standalone-publication-inputs5/inputs.json"
+STANDALONE_SHA = "dc8786df3ca18e2fcc0dcde3beb0bce0ff91b6ca8bdf591304c2bd1ba99fdfb8"
+DIAGNOSTIC_INPUTS = SUPPLEMENT / "current-context-preparation2/diagnostic-public-verification-inputs.json"
+DIAGNOSTIC_INPUTS_SHA = "ca60a365361e5ff35f77119dd1699670d08aeaed8dc56d3dd9a30ff18ac866d1"
+DIAGNOSTIC = "neistra-v0.40.0-observer-qualification-diagnostics.zip"
+DIAGNOSTIC_SHA = "4e414dfa7fad92ca9494fb2035c15c3e9ae4e025bc3419ca7f3a8f107b98ca74"
+DIAGNOSTIC_BYTES = 234946301
+DIAGNOSTIC_PINS = {
+    "validator": "46a3fc72612c56304be181ce754524490f28aed8d7ac54a5472e3cb1be5d3427",
+    "recursive_helper": "1b8cb8f80efc4840806b41bcd8c36ac9271937e57fd01eee44e4298e049ace09",
+    "original_baseline": "fa35647586745cb95461f8368d3ae6c9f6f72c01543d0c7f7bb5877918980445",
+    "source_test": "1c8a1c533255da8aa0ecd7c8d155eb398cf86d17ec00fdea6a568df6482cb70b",
+}
+ARCHIVE = "strict-recursive-archive"
+SPECIAL = "scoped-intentional-negative-diagnostic"
+CHECKSUMS = {"literal-checksum-sidecar", "new-exact-archive-checksum-sidecar"}
+JSON_KINDS = {"literal-retention-index", "packaging-receipt"}
+KINDS = {ARCHIVE, SPECIAL} | CHECKSUMS | JSON_KINDS
+BLOCK = 1024 * 1024
+METADATA_LIMIT = 16 * BLOCK
+
+
+def require(condition: Any, message: str) -> None:
+    if not condition:
+        raise ValueError(message)
+
+
+def sha(body: bytes) -> str:
+    return hashlib.sha256(body).hexdigest()
+
+
+def encoded(value: Any) -> bytes:
+    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+
+
+def strict_json(body: bytes) -> Any:
+    def pairs(rows: list[tuple[str, Any]]) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        for key, value in rows:
+            require(key not in result, "Duplicate JSON key: " + key)
+            result[key] = value
+        return result
+
+    def constant(value: str) -> Any:
+        raise ValueError("Nonfinite JSON: " + value)
+
+    def number(value: str) -> float:
+        result = float(value)
+        require(math.isfinite(result), "Nonfinite JSON number")
+        return result
+
+    return json.loads(body, object_pairs_hook=pairs, parse_constant=constant, parse_float=number)
+
+
+def regular(path: Path) -> None:
+    require(path.is_file() and not path.is_symlink(), "Expected regular nonsymlink input: " + str(path))
+
+
+def fingerprint(path: Path) -> dict[str, Any]:
+    regular(path)
+    digest, size = hashlib.sha256(), 0
+    with path.open("rb") as stream:
+        while chunk := stream.read(BLOCK):
+            size += len(chunk)
+            digest.update(chunk)
+    return {"bytes": size, "sha256": digest.hexdigest()}
+
+
+def metadata_bytes(path: Path) -> bytes:
+    require(path.suffix == ".json", "Metadata JSON path required; archive/store inputs prohibited")
+    regular(path)
+    require(0 < path.stat().st_size <= METADATA_LIMIT, "Metadata JSON size outside finite contract")
+    body = path.read_bytes()
+    require(len(body) <= METADATA_LIMIT, "Metadata grew beyond finite contract")
+    return body
+
+
+def pinned_json(path: Path, expected: str) -> Any:
+    body = metadata_bytes(path)
+    require(sha(body) == expected, "JSON source pin mismatch: " + str(path))
+    return strict_json(body)
+
+
+def source_pin(row: dict[str, Any]) -> Any:
+    require(set(row) == {"path", "bytes", "sha256"}, "Closed source pin required")
+    require(type(row["bytes"]) is int and 0 < row["bytes"] <= METADATA_LIMIT and isinstance(row["sha256"], str)
+            and re.fullmatch(r"[a-f0-9]{64}", row["sha256"]), "Exact source byte/hash types required")
+    path = Path(row["path"])
+    body = metadata_bytes(path)
+    require({"bytes": len(body), "sha256": sha(body)} == {key: row[key] for key in ("bytes", "sha256")}, "Source pin mismatch")
+    return strict_json(body)
+
+
+def asset(row: dict[str, Any]) -> dict[str, Any]:
+    require(isinstance(row, dict), "Asset object required")
+    name, size, digest, kind = (row[key] for key in ("name", "bytes", "sha256", "kind"))
+    require(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name), "Unsafe asset basename")
+    require(name not in {"verification.json", "failure.json", "metadata-snapshot.json"}
+            and not re.fullmatch(r"asset-page-\d+(?:\.http)?\.json", name), "Verifier receipts must remain outside the published asset set")
+    require(type(size) is int and size > 0, "Positive exact asset size required")
+    require(isinstance(digest, str) and re.fullmatch(r"[a-f0-9]{64}", digest), "Exact asset SHA required")
+    require(kind in KINDS, "Unknown verification kind")
+    require((name.endswith(".zip") and kind in {ARCHIVE, SPECIAL})
+            or (name.endswith(".sha256") and kind in CHECKSUMS)
+            or (name.endswith(".json") and kind in JSON_KINDS), "Kind/suffix mismatch")
+    require((name == DIAGNOSTIC) == (kind == SPECIAL), "Only the exact diagnostic has special handling")
+    if kind == SPECIAL:
+        require((size, digest) == (DIAGNOSTIC_BYTES, DIAGNOSTIC_SHA), "Diagnostic identity differs")
+    result = {"name": name, "bytes": size, "sha256": digest, "kind": kind}
+    if "verification_counts" in row:
+        counts = row["verification_counts"]
+        require(set(counts) == {"zip_archives", "evidence_manifest_entries", "project_archive_files"}
+                and all(type(value) is int and value >= 0 for value in counts.values()), "Invalid recursive counts")
+        result["verification_counts"] = counts
+    return result
+
+
+def inventory(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    for raw in rows:
+        row = asset(raw)
+        require(row["kind"] != ARCHIVE or "verification_counts" in row, "Qualified recursive counts required")
+        require(row["name"] not in result, "Duplicate expected asset: " + row["name"])
+        result[row["name"]] = row
+    for name, row in result.items():
+        if row["kind"] in {ARCHIVE, SPECIAL}:
+            require(name + ".sha256" in result, "Missing archive checksum sidecar: " + name)
+        if row["kind"] in CHECKSUMS:
+            require(name[:-7] in result and result[name[:-7]]["kind"] in {ARCHIVE, SPECIAL}, "Orphan checksum sidecar")
+    return result
+
+
+def qualified_tools() -> dict[str, Any]:
+    require(not sys.flags.optimize, "Qualified helpers require assertions enabled")
+    require(fingerprint(HELPER)["sha256"] == HELPER_SHA, "Unqualified generic verifier")
+    tools = runpy.run_path(str(HELPER))
+    require(all(callable(tools.get(name)) for name in ("verify_layers", "fingerprint", "safe_name")), "Missing finite helper API")
+    return tools
+
+
+def standalone_rows() -> list[dict[str, Any]]:
+    source = pinned_json(STANDALONE, STANDALONE_SHA)
+    prior_pin = source["original72"]["local_validation"]
+    # Metadata only: never follow the closed/original native asset paths.
+    require(Path(prior_pin["path"]).is_relative_to(SUPPLEMENT), "Unexpected validation metadata root")
+    prior = pinned_json(Path(prior_pin["path"]), prior_pin["sha256"])
+    require(prior["status"] == "PASS" and prior["complete"] is True, "Original byte-check metadata incomplete")
+    known = {row["name"]: row for row in prior["records"]}
+    result = []
+    for raw in source["assets"]:
+        row = asset(raw)
+        if row["kind"] == ARCHIVE and "verification_counts" not in row:
+            previous = known[row["name"]]
+            require(all(previous[key] == row[key] for key in ("bytes", "sha256")), "Historical archive metadata mismatch")
+            row["verification_counts"] = previous["verification_counts"]
+        result.append(row)
+    require(len(result) == source["count"] and sum(row["bytes"] for row in result) == source["declared_bytes"], "Pinned standalone inventory mismatch")
+    inventory(result)
+    return result
+
+
+def additional_inventory(additional: dict[str, Any], original: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Validate the complete source/receipt metadata contract without opening
+    any asset body. Used both before preparation and on every later readback."""
+    require(set(additional) == {"schema", "version", "qualified_master", "source_digest", "packages", "assets"}, "Closed future source manifest required")
+    require(additional["schema"] == "neistra-publication-additional-assets-v1" and additional["version"] == VERSION, "Wrong source manifest/version")
+    master, source_digest = additional["qualified_master"], additional["source_digest"]
+    require(re.fullmatch(r"[a-f0-9]{40}", master) and re.fullmatch(r"[a-f0-9]{64}", source_digest), "Actual qualified commit/source digest required")
+    require(set(additional["packages"]) == {"main", "candidate", "merged"}, "Actual main and both gate receipts required")
+    packages = {role: source_pin(pin) for role, pin in additional["packages"].items()}
+    main = packages["main"]
+    require(main["kind"] == "release asset" and main["version"] == VERSION and main["qualified_master"] == master
+            and main["source_digest"] == source_digest, "Main is not bound to qualified merged runtime")
+    require(main["archive"]["file"] == f"neistra-v{VERSION}-qualification.zip", "Wrong main asset name")
+    expected_packages = [(main["archive"], "main")]
+    for role, record in packages.items():
+        require(record["packager_sha256"] == PRODUCER_SHA and record["all_archive_hashes_and_crc_verified"] is True, "Unqualified package receipt")
+        if role != "main":
+            require(record["kind"] == "gate packages" and record["application_version"] == VERSION
+                    and record["source_digest"] == source_digest and record["archives"], "Gate source/version differs")
+            require(re.fullmatch(r"[a-f0-9]{40}", record["qualified_commit"]), "Actual gate commit required")
+            if role == "merged":
+                require(record["qualified_commit"] == master, "Merged gate commit differs")
+            expected_packages.extend((item, role + "-gate") for item in record["archives"])
+    additional_rows = []
+    roles = set()
+    role_by_name = {}
+    for raw in additional["assets"]:
+        require(set(raw) <= {"name", "bytes", "sha256", "kind", "verification_counts", "source_path", "role"}
+                and {"source_path", "role"} <= set(raw), "Closed actual additional asset row required")
+        require(raw["role"] in {"main", "candidate-gate", "merged-gate", "publication", "metadata"}, "Unknown additional role")
+        roles.add(raw["role"])
+        row = asset(raw)
+        path = Path(raw["source_path"])
+        require(path.suffix == Path(row["name"]).suffix, "Source alias suffix differs")
+        additional_rows.append(row)
+        require(row["name"] not in role_by_name, "Duplicate additional source asset")
+        role_by_name[row["name"]] = raw["role"]
+    require({"main", "candidate-gate", "merged-gate", "publication"} <= roles, "Actual main/gate/publication assets remain required")
+    complete = inventory(original + additional_rows)
+    for package, role in expected_packages:
+        require(package["file"] in complete and role_by_name.get(package["file"]) == role, "Required package archive or role omitted")
+        row = complete[package["file"]]
+        require(all(row[key] == package[key] for key in ("bytes", "sha256", "verification_counts")), "Packaged archive differs from expected public body")
+    return complete
+
+
+def prepare(additional_pin: dict[str, Any], original: list[dict[str, Any]]) -> dict[str, Any]:
+    additional = source_pin(additional_pin)
+    complete = additional_inventory(additional, original)
+    # Only initial preparation opens actual new asset source bodies. Verification
+    # replays immutable metadata and checks newly downloaded bodies instead.
+    for raw in additional["assets"]:
+        require(fingerprint(Path(raw["source_path"])) == {key: raw[key] for key in ("bytes", "sha256")}, "Actual additional source body differs")
+    return {"schema": "neistra-public-download-plan-v3", "version": VERSION, "tag": TAG,
+            "qualified_master": additional["qualified_master"], "source_digest": additional["source_digest"], "helper_sha256": HELPER_SHA, "producer_sha256": PRODUCER_SHA,
+            "standalone_input_sha256": STANDALONE_SHA, "additional_input_sha256": additional_pin["sha256"],
+            "additional_source_pin": dict(additional_pin),
+            "package_source_pins": additional["packages"], "standalone_count": len(original),
+            "assets": list(complete.values()), "status": "EXPECTED_ASSETS_PREPARED_NOT_PUBLICLY_VERIFIED"}
+
+
+def remote_asset(row: dict[str, Any], expected: dict[str, Any]) -> tuple[int, str]:
+    require(type(row["id"]) is int and row["id"] > 0, "Actual positive remote asset ID required")
+    require(row["name"] == expected["name"] and type(row["size"]) is int and row["size"] == expected["bytes"] and row["state"] == "uploaded", "Remote name/size/state differs")
+    require(row["browser_download_url"] == PUBLIC + expected["name"], "Wrong public asset URL")
+    require(row["url"] == f"{API}/releases/assets/{row['id']}", "Wrong API asset identity")
+    if row.get("digest") is not None:
+        require(row["digest"] == "sha256:" + expected["sha256"], "Optional remote digest contradicts source")
+    return row["id"], row["name"]
+
+
+def remote_inventory(rows: list[dict[str, Any]], expected: dict[str, dict[str, Any]], uploads: list[dict[str, Any]] | None = None) -> dict[str, dict[str, Any]]:
+    result, ids = {}, set()
+    for row in rows:
+        require(row["name"] in expected, "Extra remote asset: " + row["name"])
+        ident, name = remote_asset(row, expected[row["name"]])
+        require(name not in result and ident not in ids, "Duplicate remote name or ID")
+        result[name] = row
+        ids.add(ident)
+    require(set(result) == set(expected), "Missing remote assets")
+    if uploads is not None:
+        issued = remote_inventory(uploads, expected)
+        require(all(result[name]["id"] == issued[name]["id"] for name in result), "Remote IDs differ from actual upload receipts")
+    return result
+
+
+def published_receipts(release: dict[str, Any], tag: dict[str, Any], tag_ref: dict[str, Any], master: str) -> int:
+    require(isinstance(master, str) and re.fullmatch(r"[a-f0-9]{40}", master), "Actual qualified commit required")
+    require(release["tag_name"] == TAG and release["draft"] is False and release["prerelease"] is False
+            and isinstance(release["published_at"], str) and release["published_at"], "Actual published final release required")
+    require(datetime.fromisoformat(release["published_at"].replace("Z", "+00:00")).tzinfo is not None, "Published timestamp needs an actual timezone")
+    ident = release["id"]
+    require(type(ident) is int and ident > 0 and release["url"] == f"{API}/releases/{ident}"
+            and release["html_url"] == f"https://github.com/ManuelSe/Neistra/releases/tag/{TAG}", "Wrong release identity")
+    require(tag["tag"] == TAG and tag["object"]["type"] == "commit" and tag["object"]["sha"] == master
+            and re.fullmatch(r"[a-f0-9]{40}", tag["sha"])
+            and tag["url"] == f"{API}/git/tags/{tag['sha']}", "Actual annotated tag does not peel to qualified commit")
+    require(isinstance(tag_ref, dict) and tag_ref.get("ref") == "refs/tags/" + TAG
+            and tag_ref.get("url") == f"{API}/git/refs/tags/{TAG}"
+            and isinstance(tag_ref.get("object"), dict), "Actual live version tag ref required")
+    require(tag_ref["object"].get("type") == "tag" and tag_ref["object"].get("sha") == tag["sha"]
+            and tag_ref["object"].get("url") == f"{API}/git/tags/{tag['sha']}", "Live tag ref moved, is lightweight, or identifies another annotated object")
+    return ident
+
+
+def metadata_snapshot(snapshot: dict[str, Any], release_id: int) -> list[dict[str, Any]]:
+    """Actual source-pinned connected-tool/gh/API captures; API anonymity is not
+    an extra delivery gate. Each page body remains its literal captured JSON."""
+    require(set(snapshot) == {"schema", "capture_method", "release_id", "per_page", "pages"}
+            and snapshot["schema"] == "github-release-assets-snapshot-v1"
+            and snapshot["capture_method"] in {"connected-github", "authorized-gh", "anonymous-api"}
+            and type(snapshot["release_id"]) is int and snapshot["release_id"] == release_id, "Actual complete metadata snapshot required")
+    count, pages = snapshot["per_page"], snapshot["pages"]
+    require(type(count) is int and 1 <= count <= 100 and isinstance(pages, list) and pages, "Finite pagination required")
+    rows = []
+    for number, page in enumerate(pages, 1):
+        require(set(page) == {"page", "request_url", "body", "asset_field"} and type(page["page"]) is int and page["page"] == number
+                and page["request_url"] == f"{API}/releases/{release_id}/assets?per_page={count}&page={number}", "Missing/reordered/wrong-release metadata page")
+        body = source_pin(page["body"])
+        require(page["asset_field"] in {None, "assets"}, "Unsupported finite metadata response shape")
+        payload = body if page["asset_field"] is None else body["assets"]
+        require(isinstance(payload, list) and len(payload) <= count, "Actual metadata page array required")
+        require(len(payload) == count if number < len(pages) else len(payload) < count, "Pagination needs full intermediate and short/empty terminal page")
+        rows.extend(payload)
+    return rows
+
+
+class PublicRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request: Any, response: Any, code: Any, message: Any, headers: Any, url: str) -> Any:
+        target = urllib.parse.urlsplit(url)
+        require(target.scheme == "https" and target.hostname in {"github.com", "api.github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}
+                and target.username is None and target.password is None, "Unapproved anonymous redirect")
+        return super().redirect_request(request, response, code, message, headers, url)
+
+
+def anonymous(request: urllib.request.Request) -> Any:
+    require(not request.has_header("Authorization") and not request.has_header("Cookie"), "Credentials prohibited")
+    # No environment proxy credentials, cookie jar, authentication handler or netrc.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), PublicRedirects())
+    return opener.open(request, timeout=60)
+
+
+def request(url: str) -> urllib.request.Request:
+    parsed = urllib.parse.urlsplit(url)
+    require(parsed.scheme == "https" and parsed.username is None and parsed.password is None and not parsed.fragment, "Public HTTPS request required")
+    return urllib.request.Request(url, headers={"User-Agent": "Neistra-release-verification"})
+
+
+def read_eof(response: Any, limit: int, target: Any = None) -> tuple[bytes, dict[str, Any]]:
+    require(response.status == 200, "Anonymous HTTP status must be200")
+    digest, size, chunks = hashlib.sha256(), 0, []
+    while chunk := response.read(BLOCK):
+        size += len(chunk)
+        require(size <= limit, "Public body exceeds expected size")
+        digest.update(chunk)
+        if target is not None:
+            target.write(chunk)
+        else:
+            chunks.append(chunk)
+    return b"".join(chunks), {"bytes": size, "sha256": digest.hexdigest(), "read_through_eof": True}
+
+
+ANONYMOUS_PAGINATION_REPOSITORY_PIN = {'path': '/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue162-publication-v040-1/canonical-repository-connected-body.json', 'bytes': 4999, 'sha256': '59c46204d926d0076efeaf5f8389df4cf6e1658d625d0931f44436f27e2fab15'}
+
+
+def asset_pages(release_id: int, expected: dict[str, dict[str, Any]], output: Path, transport: Callable[..., Any] = anonymous) -> list[dict[str, Any]]:
+    repository = source_pin(ANONYMOUS_PAGINATION_REPOSITORY_PIN)
+    require(repository.get("id") == 1319936299 and repository.get("full_name") == "ManuelSe/Neistra"
+            and repository.get("url") == API, "Actual canonical repository identity required")
+    rows = []
+    for page in range(1, math.ceil(len(expected) / 100) + 2):
+        url = f"{API}/releases/{release_id}/assets?per_page=100&page={page}"
+        with transport(request(url)) as response:
+            body, proof = read_eof(response, 16 * BLOCK)
+            require(response.geturl() == url, "Asset inventory redirected")
+            link = response.headers.get("Link", "")
+        payload = strict_json(body)
+        require(isinstance(payload, list) and len(payload) <= 100, "Asset page must be an array of at most100 records")
+        with (output / f"asset-page-{page}.json").open("xb") as handle:
+            handle.write(body)
+        with (output / f"asset-page-{page}.http.json").open("xb") as handle:
+            handle.write(encoded({"url": url, "link": link, **proof, "anonymous": True}))
+        rows.extend(payload)
+        # Check duplicates/extra rows immediately, even on a nonterminal page.
+        require(len({r["id"] for r in rows}) == len(rows) and len({r["name"] for r in rows}) == len(rows), "Duplicate paginated asset")
+        require(all(row["name"] in expected for row in rows), "Extra paginated asset")
+        next_links = re.findall(r'<([^>]+)>;\s*rel="next"', link)
+        require(len(next_links) <= 1, "Ambiguous next page")
+        if next_links:
+            require(next_links[0] in {f"{API}/releases/{release_id}/assets?per_page=100&page={page + 1}",
+                                      f"https://api.github.com/repositories/1319936299/releases/{release_id}/assets?per_page=100&page={page + 1}"},
+                    "Unexpected next-page URL")
+        if len(payload) < 100 and not next_links:
+            return rows
+    raise ValueError("Asset pagination did not terminate within expected inventory bound")
+
+
+def download(row: dict[str, Any], directory: Path, transport: Callable[..., Any] = anonymous) -> dict[str, Any]:
+    row = asset(row)
+    destination = directory / row["name"]
+    partial = destination.with_name(destination.name + ".part")
+    require(not destination.exists() and not destination.is_symlink() and not partial.exists() and not partial.is_symlink(), "Refuse asset clobber")
+    with transport(request(PUBLIC + row["name"])) as response, partial.open("xb") as target:
+        _, proof = read_eof(response, row["bytes"], target)
+        final = urllib.parse.urlsplit(response.geturl())
+        require(final.scheme == "https" and final.hostname in {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}
+                and final.username is None and final.password is None and final.port in {None, 443}, "Unapproved final response URL")
+    require({key: proof[key] for key in ("bytes", "sha256")} == {key: row[key] for key in ("bytes", "sha256")}, "Anonymous body truncated or hash differs")
+    # Atomic no-replace publication, unlike an overwrite-capable rename.
+    os.link(partial, destination)
+    partial.unlink()
+    return {"name": row["name"], "public_url": PUBLIC + row["name"], "anonymous_without_credentials": True, "http_status": 200, **proof}
+
+
+def sidecar(body: bytes, row: dict[str, Any]) -> None:
+    require(re.fullmatch(rb"[a-f0-9]{64} [ *]" + re.escape(row["name"].encode("ascii")) + rb"\n", body)
+            and body[:64].decode("ascii") == row["sha256"], "Malformed or unbound SHA256 sidecar")
+
+
+def diagnostic_result(record: dict[str, Any]) -> None:
+    require(record["schema"] == "source-bound-diagnostic-archive-validation-v1"
+            and record["validation_outcome"] == "INTEGRITY_VERIFIED_WITH_ONE_EXACT_INTENTIONAL_NEGATIVE_INPUT"
+            and record["all_nested_formats_valid"] is False and record["full_feature_or_release_qualification"] is False
+            and record["other_members_strict_recursive_format_checks"] == 4037
+            and record["archive"]["bytes"] == DIAGNOSTIC_BYTES and record["archive"]["sha256"] == DIAGNOSTIC_SHA
+            and record["validator"]["sha256"] == DIAGNOSTIC_PINS["validator"]
+            and record["recursive_helper_sha256"] == DIAGNOSTIC_PINS["recursive_helper"]
+            and record["source_test_sha256"] == DIAGNOSTIC_PINS["source_test"]
+            and record["outer_safe_regular_unencrypted_members"] == 4038
+            and record["expected_negative"]["original_sha256"] == DIAGNOSTIC_PINS["original_baseline"]
+            and record["expected_negative"]["operation"] == "original[:-8]"
+            and record["expected_negative"]["error_type"] == "EOFError"
+            and record["expected_negative"]["error_message"] == "Compressed file ended before the end-of-stream marker was reached", "Exact diagnostic contract differs")
+
+
+def verify_format(row: dict[str, Any], path: Path, tools: dict[str, Any]) -> dict[str, Any]:
+    row = asset(row)
+    if row["kind"] == SPECIAL:
+        pins = pinned_json(DIAGNOSTIC_INPUTS, DIAGNOSTIC_INPUTS_SHA)["inputs"]
+        require(set(pins) == set(DIAGNOSTIC_PINS), "Diagnostic input set differs")
+        for name, pin in pins.items():
+            require(pin["sha256"] == DIAGNOSTIC_PINS[name] and fingerprint(Path(pin["path"])) == {key: pin[key] for key in ("bytes", "sha256")}, "Diagnostic source pin differs")
+        validator = runpy.run_path(pins["validator"]["path"])
+        result = validator["validate"](path, Path(pins["recursive_helper"]["path"]), Path(pins["original_baseline"]["path"]), Path(pins["source_test"]["path"]))
+        diagnostic_result(result)
+        return result
+    if row["kind"] == ARCHIVE:
+        counts = tools["verify_layers"](path, row["name"])
+        require(counts == row["verification_counts"], "Downloaded recursive counts differ")
+        return {"strict_qualified_recursive_zip_gzip_manifest_verification": True, "verification_counts": counts}
+    if row["kind"] in JSON_KINDS:
+        require(isinstance(strict_json(path.read_bytes()), dict), "Top-level public JSON object required")
+        return {"strict_top_level_JSON": True}
+    return {"literal_sidecar_body_identity": True, "binding": "checked after all downloads"}
+
+
+def check_metadata(plan: dict[str, Any], release: dict[str, Any], tag: dict[str, Any], tag_ref: dict[str, Any], uploads: list[dict[str, Any]], snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], int, list[dict[str, Any]]]:
+    require(set(plan) == {"schema", "version", "tag", "qualified_master", "source_digest", "helper_sha256", "producer_sha256", "standalone_input_sha256",
+                          "additional_input_sha256", "additional_source_pin", "package_source_pins", "standalone_count", "assets", "status"}, "Complete closed source-bound plan required")
+    require(plan["schema"] == "neistra-public-download-plan-v3" and plan["version"] == VERSION and plan["tag"] == TAG
+            and plan["helper_sha256"] == HELPER_SHA and plan["producer_sha256"] == PRODUCER_SHA and plan["standalone_input_sha256"] == STANDALONE_SHA
+            and re.fullmatch(r"[a-f0-9]{40}", plan["qualified_master"])
+            and re.fullmatch(r"[a-f0-9]{64}", plan["source_digest"]), "Unqualified expected plan")
+    expected = inventory(plan["assets"])
+    original = standalone_rows()
+    additional = source_pin(plan["additional_source_pin"])
+    require(plan["additional_input_sha256"] == plan["additional_source_pin"]["sha256"]
+            and plan["package_source_pins"] == additional["packages"]
+            and plan["qualified_master"] == additional["qualified_master"]
+            and plan["source_digest"] == additional["source_digest"]
+            and plan["standalone_count"] == len(original)
+            and plan["status"] == "EXPECTED_ASSETS_PREPARED_NOT_PUBLICLY_VERIFIED", "Plan/source manifest binding differs")
+    required = additional_inventory(additional, original)
+    require(expected == required, "Expected asset plan omits, adds or changes the mandatory complete source union")
+    ident = published_receipts(release, tag, tag_ref, plan["qualified_master"])
+    remote_inventory(uploads, expected)
+    remote = metadata_snapshot(snapshot, ident)
+    remote_inventory(remote, expected, uploads)
+    return expected, ident, remote
+
+
+def verify(plan: dict[str, Any], release: dict[str, Any], tag: dict[str, Any], tag_ref: dict[str, Any], uploads: list[dict[str, Any]], snapshot: dict[str, Any], output: Path,
+           anonymous_inventory: bool = False, input_pins: dict[str, Any] | None = None) -> dict[str, Any]:
+    expected, ident, remote = check_metadata(plan, release, tag, tag_ref, uploads, snapshot)
+    tools = qualified_tools()
+    output.mkdir(parents=True, exist_ok=False)
+    records = []
+    active_asset = None
+    try:
+        with (output / "metadata-snapshot.json").open("xb") as handle:
+            handle.write(encoded(snapshot))
+        if anonymous_inventory:
+            # Explicit optional cross-check, never an automatic auth fallback.
+            remote_inventory(asset_pages(ident, expected, output), expected, uploads)
+        for row in expected.values():
+            active_asset = row
+            record = download(row, output)
+            record["format_verification"] = verify_format(row, output / row["name"], tools)
+            record["remote_asset_id"] = next(item["id"] for item in remote if item["name"] == row["name"])
+            records.append(record)
+        for row in expected.values():
+            if row["kind"] in CHECKSUMS:
+                sidecar((output / row["name"]).read_bytes(), expected[row["name"][:-7]])
+        result = {"status": "ANONYMOUS_PUBLIC_BODY_READBACK_VERIFIED", "version": VERSION, "tag": TAG,
+                  "qualified_master": plan["qualified_master"], "release_id": ident, "assets": records,
+                  "asset_count": len(expected), "all_asset_bytes": sum(row["bytes"] for row in expected.values()),
+                  "exact_expected_inventory_and_upload_ID_binding": True, "all_checksum_sidecars_bound": True,
+                  "all_assets_read_through_EOF": True, "diagnostic_all_nested_formats_valid": False,
+                  "source_receipt_pins": input_pins,
+                  "anonymous_pagination_repository_source_pin": ANONYMOUS_PAGINATION_REPOSITORY_PIN if anonymous_inventory else None,
+                  "scope": "Public byte/format/identity readback only. No scientific, gate, merge, release or parent-closeout approval."}
+        with (output / "verification.json").open("xb") as handle:
+            handle.write(encoded(result))
+        return result
+    except BaseException as error:
+        with (output / "failure.json").open("xb") as handle:
+            handle.write(encoded({"status": "FAILED", "error_type": type(error).__name__, "error": str(error), "completed_assets": records,
+                                  "active_asset": active_asset, "qualified_master": plan["qualified_master"], "release_id": ident,
+                                  "source_receipt_pins": input_pins}))
+        raise
+
+
+def main() -> None:
+    require(not sys.flags.optimize, "Assertions must remain enabled")
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    build = commands.add_parser("prepare")
+    build.add_argument("--additional-manifest", type=Path, required=True)
+    build.add_argument("--additional-sha256", required=True)
+    build.add_argument("--output", type=Path, required=True)
+    for command in ("verify", "metadata"):
+        check = commands.add_parser(command)
+        for label in ("plan", "release", "tag", "tag-ref", "uploads", "inventory"):
+            check.add_argument("--" + label, type=Path, required=True)
+            check.add_argument("--" + label + "-sha256", required=True)
+        if command == "verify":
+            check.add_argument("--output-directory", type=Path, required=True)
+            check.add_argument("--anonymous-inventory", action="store_true", help="Optional anonymous API cross-check; asset bodies are always anonymous")
+        else:
+            check.add_argument("--output", type=Path, required=True, help="Fresh metadata-only receipt before/after body readback; never an asset-body PASS")
+    args = parser.parse_args()
+    if args.command == "prepare":
+        qualified_tools()
+        result = prepare({"path": str(args.additional_manifest.resolve()), "bytes": args.additional_manifest.stat().st_size,
+                          "sha256": args.additional_sha256}, standalone_rows())
+        with args.output.open("xb") as handle:
+            handle.write(encoded(result))
+    else:
+        bodies = {label: pinned_json(getattr(args, label), getattr(args, label + "_sha256")) for label in ("plan", "release", "tag", "tag_ref", "uploads", "inventory")}
+        pins = {label: {"path": str(getattr(args, label).resolve()), "bytes": getattr(args, label).stat().st_size,
+                        "sha256": getattr(args, label + "_sha256")} for label in bodies}
+        if args.command == "verify":
+            result = verify(bodies["plan"], bodies["release"], bodies["tag"], bodies["tag_ref"], bodies["uploads"], bodies["inventory"], args.output_directory, args.anonymous_inventory, pins)
+        else:
+            expected, ident, rows = check_metadata(bodies["plan"], bodies["release"], bodies["tag"], bodies["tag_ref"], bodies["uploads"], bodies["inventory"])
+            result = {"status": "COMPLETE_METADATA_SNAPSHOT_MATCHES_EXPECTED_ASSETS_NO_BODY_DOWNLOAD",
+                      "qualified_master": bodies["plan"]["qualified_master"], "release_id": ident,
+                      "asset_count": len(expected), "asset_ids": {row["name"]: row["id"] for row in rows}, "source_receipt_pins": pins}
+            with args.output.open("xb") as handle:
+                handle.write(encoded(result))
+    print(encoded(result).decode())
+
+
+if __name__ == "__main__":
+    main()

@@ -99,7 +99,7 @@ Tag only exact qualified merged commit, reverify remote annotated tag target and
 | #159 | [Contract](issue-159-live-ligand-properties.md); #158 | FULLY DELIVERED | Reviewed `8c70ddb0`; runtime `9f774103`; terminal docs `3f873f50`; all 1,133 qualified sources unchanged | [PR178](https://github.com/ManuelSe/Neistra/pull/178), [PR179](https://github.com/ManuelSe/Neistra/pull/179), [v0.37.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.37.0), [canonical reply](https://github.com/ManuelSe/Neistra/issues/159#issuecomment-7026392950); all-seven feature and terminal documentation PASS; all 27 assets anonymously verified; three owned branches absent | Both 43-command gates pass; [publication evidence](../assets/ligand-properties/c5-master1-publication.json) preserves actual M2 results and explicit limits. Integrate delivered prerequisite into #160. |
 | #160 | [Contract](issue-160-physicochemical-profiles.md); #159 | FULLY DELIVERED | Reviewed `db6532b2`; runtime `c6f3e283`; terminal `5da5d465`; all1183qualifiedsources unchanged | PR180/181/182; annotated `7e535c06` fixed on runtime; [v0.38.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.38.0); [canonical final reply](https://github.com/ManuelSe/Neistra/issues/160#issuecomment-7047643999); closedcompleted and all3ownedbranches absent | Both43gates/all7feature+terminal assessments; all37assets2223691882B fullanonymousverified. Original evidence/worktrees retained; actual161integration next. |
 | #161 | [Contract](issue-161-ligand-information-sidebar.md); #158/#159/#160 | FULLY DELIVERED | Reviewed `ebdc43ad`; runtime `e3fd5858`; terminal docs `f3deefa6` | [PR183](https://github.com/ManuelSe/Neistra/pull/183), [PR184](https://github.com/ManuelSe/Neistra/pull/184), annotated `684ff95c`, [v0.39.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.39.0), [canonical reply](https://github.com/ManuelSe/Neistra/issues/161#issuecomment-7230929921); closedcompleted; owned branches absent | Both43gates/all7feature+terminal assessments and168 assets anonymously verified. [Final receipt](https://github.com/ManuelSe/Neistra/releases/download/v0.39.0/neistra-v0.39.0-final-delivery.json), SHA `033b4eee…`; tag remains immutable. |
-| #162 | [Contract](issue-162-live-property-entry-filters.md); #159/#160 delivered | LOCAL IMPLEMENTATION; FULL QUALIFICATION PENDING | Owned `feat/issue-162-fairness-progress`; base `f3deefa6`, application checkpoint `7eb13505`, qualification checkpoint `039150b4` plus D-223 correction | Five versions0.40.0; no PR/tag/release claimed | C7/C8 remain failed and fully retained. D-220/D-221 passes976 controls and both original dark workflow cases; fresh numerical44 passes. C8 passes15 commands (5,296 Python/3,185 frontend/14 supervisor) and both isolated cold campaigns, then ordinary desktop147 passes/3 exclusions/1 observer failure leaves615 ordinary cases and27 later commands unrun. Positive closures and exact source/predecessor/DATA verified. Actual stderr confirms observer settings/store mismatch; bounded D-222 correction passes123 controls and both original profile cases with1016/1080 observer samples, actual wait0, source/store continuity and positive closure. Scoped architecture/scientific implementation PASS. C9 passes15 commands, both isolated cold campaigns and profile case151, then fails the separate property-observer trace adapter after163 ordinary passes/3 exclusions, leaving599 cases and27 commands unrun. Complete source/store/raw custody is verified. D-223 ports that remaining constructor with32 passing controls; all ten unchanged original property/shared-primary cases pass on both runners without exclusions/retries, with complete observers, source1337/store continuity and actual successful parent waits356.6/594.8ms. Scoped source/native assessments pass; fresh C10/exact Master3 remain required. Complete candidate/exact merged43/all7/normalmerge/verifiedrelease/closeout required before163. |
+| #162 | [Contract](issue-162-live-property-entry-filters.md); #159/#160 delivered | VERIFIED RELEASE | Reviewed R `96f3334e`; qualified runtime M `9c1dfb1f`; source1339 unchanged; outcome docs on owned `feat/issue-162-release-closeout` | [PR185](https://github.com/ManuelSe/Neistra/pull/185); immutable annotated `35a07c50` targets M; [v0.40.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.40.0); all138 assets/8669408482B anonymously verified; final reply/closure and owned cleanup follow this technical checkpoint | Both43 gates, all-seven same-R feature assessment and primary review pass. Actual anonymous47232 exit0 verifies all138 EOF/source hashes/sidecars/formats with exact diagnostic exception; fresh notes/tag/release/inventory checks preserve all IDs. Normal documentation integration and terminal issue workflow follow this technical checkpoint, then full163. |
 | #163 | [Contract](issue-163-ligand-workflow-integration.md); #156, #157, #161, #162 | Local C0 technical refinement; unimplemented | Local3990752d on feat/issue-163-ligand-workflow-integration; integration base must be refreshed after actual prerequisites | Seven early technical consultations; no application delivery | Preserve/rebase accepted retirement contract after released161/162, then implement and qualify the complete parent outcome. |
 
 ### 2026-11-19 — completed candidate4 and scope reconciliation
@@ -310,3 +310,34 @@ anonymous assets/child closeout remain required. #156–#161 remain delivered;
 #163 retains full3990752d C0 and starts its released-source baseline only after
 verified #162. Parent #11 closes last, after all eight children and integrated0.41.0.
 Exclusions #153/#164/#165 and external dependency boundaries remain unchanged.
+
+
+### #162 merged qualification and publication — 2026-12-05
+
+All-seven same-R `96f3334e` assessment and primary complete-diff review pass.
+Normal PR #185 merges identical-tree M `9c1dfb1f`. Fresh M3 passes all43 commands,
+5,425 backend/3,185 frontend/14 supervisor tests, both cold campaigns and ordinary
+695 passes/75 exact original exclusions; source1339/predecessor1222/DATA9,
+four closures and both normal worker waits remain exact. Unchanged guarded
+summary/package closeout and recursive-format acceptance pass. All14 actual
+companions are retained; twelve ordinary companions are explicit main supplements.
+M3's699/141 timing export retains691 workflow rows/137 portable unenforced misses;
+C14's699/151 and691/147 remain unchanged. No strict-host or speedup claim follows.
+
+Immutable annotated v0.40.0 targets M. Actual release470641882 is published with
+all138 assets/8,669,408,482 bytes. Upload IDs/digests and actual published metadata
+bindings pass. The first anonymous inventory run refuses a canonical numeric Link
+before any asset body download; its exact source-pinned correction passes33 controls and
+architecture review. Actual fresh anonymousSDK47232 exits0: all138 assets and
+8,669,408,482 bytes pass EOF/source hashes, all checksum bindings and required
+formats, preserving the one exact diagnostic negative. Final live notes/tag/release
+and two complete independent inventory captures agree with all verified body IDs.
+See the [merged checkpoint](../assets/entry-filters/c5-master3-publication-checkpoint.json),
+[full readback](../assets/entry-filters/c5-anonymous-public-readback.json) and
+[final metadata](../assets/entry-filters/c5-publication-final-metadata.json). This
+technical checkpoint precedes normal documentation integration and the canonical
+#162 final reply/closure/safe owned cleanup; the runtime tag remains immutable.
+#156–#161 remain delivered, #163 has no application implementation and retains its
+full3990752d C0/actual released0.40 baseline prerequisite. Parent #11 remains active
+through all eight child closeouts and integrated0.41.0. Exclusions #153/#164/#165,
+external dependencies, frozen/private evidence and closed analyses are unchanged.

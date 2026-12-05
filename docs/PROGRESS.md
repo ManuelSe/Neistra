@@ -2,128 +2,115 @@
 
 ## Current milestone
 
-One active parent #11 program covers exactly #156–#163. #156–#161 are delivered;
-0.39.0 runtime `e3fd5858` and terminal master `f3deefa6` have verified gates,
-all-seven assessments, publication/168 anonymous asset checks, closeout and owned
-branch cleanup. Exclusions #153/#164/#165 and external dependencies are unchanged.
+Parent #11 covers exactly #156–#163. #156–#161 are delivered. #162's synchronized
+entry/property filters and acquisition workflow merged normally in [PR #185](https://github.com/ManuelSe/Neistra/pull/185).
+Runtime `9c1dfb1f` has a verified complete merged gate and immutable published
+[v0.40.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.40.0). Complete anonymous
+readback verifies all138 assets/8,669,408,482 bytes through EOF, source hashes,
+sidecars and required formats. This technical record precedes normal documentation
+integration and the final issue workflow to be recorded in #162.
 
-#162 is implemented on owned `feat/issue-162-fairness-progress`, with five versions
-at0.40.0. Candidate14 `eb7bc0b0` passes all43 commands, all four browser phases and
-guarded summary/package closeout. D226 retains the complete released predecessor
-catalogue. D227 recovers a subsequent postprocessing import refusal using the same
-guard and canonical process-local environment. Final same-R all-seven readiness
-and fresh exact-merged master3 qualification remain required. No0.40.0 PR/tag/release
-is claimed.
-
-#163 retains its full authorized3990752d C0 plan and has no application
-implementation. Begin its actual released-source baseline and integration only
-after verified #162 delivery; parent #11 closes after the full integrated program.
+#163 retains its full authorized `3990752d` C0 and has no application implementation.
+Begin its actual released-source baseline only after verified #162 delivery.
+Parent #11 closes last, after all eight children and integrated0.41.0 delivery.
+Exclusions #153/#164/#165 and external dependency boundaries remain unchanged.
 
 ## Completed work
 
 One App-owned criteria session, qualified matrix and acquisition controller serve
-both responsive browsers. Display-name comma OR combines property constraints with
-AND. Reversible ranges, explicit preset Apply/Reset, eligibility/counts, Stop/Retry
-and committed-preview basis preserve canonical selection, inspection, groups,
-molecular state and original uploads. Obsolete publication and premature Retry
-are refused. Cache pins are read only when eviction needs them.
+both responsive browsers. Display-name comma OR combines property constraints
+with AND. Reversible ranges, explicit preset Apply/Reset, eligibility/counts,
+Stop/Retry and committed-preview basis preserve canonical selection, inspection,
+groups, molecular state and original uploads. Obsolete publication and premature
+Retry are refused; cache pins are read only when eviction needs them.
 
 Productive ordinary-job accounting, active/bulk opportunity rotation, fixed serial
 ordinary windows and precise worker retirement retain their accepted contracts.
-Frozen Native10, five private consumers and closed analyses remain preserved;
-D226 performs no renewal or replay of that scientific evidence.
+D226 binds the complete actual predecessor catalogue without trimming it; D227
+preserves a distinct postprocessing refusal and recovers under the unchanged
+canonical process-local environment. Frozen Native10, five private consumers,
+closed analyses and original/audited stores retain their boundaries without replay.
 
-D226 corrects only common v2 reader catalogue verification. Exact0.39.0 uses the
-existing pinned-publication/literal-tagged-helper/full1222/extraction authority;
-older supported contracts and historical v1 remain unchanged. No subset/fallback,
-method, worker authority, schema, dependency or workload change is introduced.
+All seven specialist agent assessments and the primary complete-diff review pass
+on exact final R `96f3334e`. Normal merge produces M `9c1dfb1f` with an identical tree.
+The annotated tag and actual published release target that exact qualified M.
+All138 upload identities and mandatory server digests match the closed source-bound
+8,669,408,482-byte asset union. Actual published GET objects are explicitly bound
+to retained draft records, with separate complete paginated inventory captures.
 
 ## Verification performed
 
-- Candidate14 passes5,425 backend tests,3,185 frontend tests,14 supervisor tests,
-  lint/types/build, migrations, CLI and scientific/compatibility readers, and the
-  complete770-identity browser inventory. Both isolated five-cold/twenty-warm
-  campaigns pass; ordinary desktop377/9 exclusions and mobile318/66 exclusions
-  retain zero failures/flakes/retries and the exact original exclusion identities.
-  All1339 current sources,1222 predecessor sources and nine DATA bodies remain
-  unchanged. All four ownership closures and both ordinary worker waits pass.
-  ActualSDK57259 terminates exit0; all43 lossless logs are verified.
-- Guard71569 then refuses a missing `tests.support` import before summary writes
-  or compression. Its raw2/index fsync boundary and complete350,363,830-byte
-  custody remain preserved. Strict1106-ZIP/five-manifest/2503-project checks pass.
-  Byte-identical guard10 in a fresh directory, under the exact canonical recipe
-  environment/eight unsets, passes actual summary/package closeout atSDK22611
-  exit0. Old-context refusal, exact current-root import controls and54 guard
-  controls pass. Four qualified package parts pass hash/CRC/recursive-format
-  verification; compressed reports match protected literal bytes.
-- Candidate13 passes backend5,367 tests, frontend3,185 tests,14 supervisor tests,
-  lint/types/build, migrations and770-identity inventory before browser execution.
-  Both genuine isolated five-cold/twenty-warm campaigns pass. Ordinary desktop
-  records377 passes/9 exclusions and mobile318 passes/66 exclusions, with zero
-  failures/flakes/retries. All1338 sources,1222 predecessor sources and nine DATA
-  bodies remain unchanged; all four closures and both worker waits are positive.
-- Command41 fails because an older selector projects1213 paths from the valid1222
-  predecessor receipt. Private readers and final diff remain unrun. Complete
-  294,196,675-byte failure custody retains7891 payloads, all14 actual companions,
-  41 lossless logs and the fresh store. CRC/hash/original identities and strict
-  304-ZIP/five-manifest/681-project format checks pass before correction.
-- D226 retains a meaningful real old-body failure and nine-fail/49-pass controls.
-  Corrected58 new/515 combined controls, Ruff/mypy and real full-catalogue
-  acceptance pass. Fresh actual editing/private suites complete all three phases
-  each, both private producer origins and all nine states with their original
-  scientific/history/original/archive/worker oracles. Source1339 stays exact
-  before/after; all739 production bodies are unchanged. Aggregate85.573/107.938s
-  are suite runtimes, not individual startup or READY measurements. The original
-  30-second started-worker observation is unchanged.
-- Architecture, scientific implementation and performance pass the scoped D226
-  correction. Guard10 preserves all predicates, raw-report custody and older
-  refusals with label-only C14/master3 adaptation;54 synthetic controls,
-  Ruff/mypy and scoped architecture review pass. These are not final all-seven
-  readiness or successful complete candidate/merged qualification.
-- Earlier scientific/component/default qualification and failure scopes remain
-  documented in the [child contract](plans/issue-162-live-property-entry-filters.md).
-  Four current controlled native/private replacements retain their accepted joins;
-  no new combined44 execution or frozen/private numerical renewal is asserted here.
+- Candidate14 and exact merged M3 each pass all43 canonical commands:5,425 backend
+  tests,3,185 frontend tests,14 supervisor controls, lint/types/build, migrations,
+  CLI and complete scientific/compatibility readers. Each complete770-identity
+  ordinary inventory has695 passes/75 exact original exclusions, zero failures,
+  flakes, retries or new exclusions. Both runners retain five genuine cold and
+  twenty warm samples. All1339 current sources,1222 predecessor sources and nine
+  DATA bodies remain exact. All four ownership closures and both normal ordinary
+  worker waits pass without termination actions.
+- Actual merged gateSDK79954 and unchanged guardSDK61703 finish exit0. Summary
+  and package closeout pass; four merged package parts retain hash/CRC/recursive
+  formats and compressed reports equal protected literal bytes. All14 actual
+  performance companions are retained; twelve ordinary companions are explicitly
+  included in the main release archive. Four candidate parts and earlier failed
+  campaigns retain their separate qualified scopes and failure custody.
+- Main archive has1,307,162,743 bytes and SHA256
+  `257eaa09b363743851354cf2ea96497ce4b95dc0735d1e3eb45623aa5876cfb5`.
+  Its recorded strict counts are3040 ZIPs,19400 manifest entries and7114 project
+  files. Source-bound asset preparation and complete draft audit pass before
+  actual publication. Immutable annotated object `35a07c50` peels to M.
+- The first anonymous attempt refuses the API's canonical numeric-repository Link
+  before any asset body download. Its failure remains unchanged. A connected
+  repository response binds ID1319936299 to this repository. A narrow adapter
+  accepts that exact next-page alias, retains all prior predicates, passes all29
+  earlier controls plus four new controls, and receives architecture assessment
+  PASS. Actual published identity/provenance reconstruction also passes.
+- Fresh anonymousSDK47232 terminates exit0 and verifies every138-asset body through
+  EOF against its source SHA256, all53 checksum bindings,52 strict ZIPs,32 strict
+  top-level JSON records and the one exact diagnostic exception. The complete
+  [readback receipt](assets/entry-filters/c5-anonymous-public-readback.json) has
+  SHA256 `ab557cafe1ec76bc0affbdabc898fae0e9881c39e8e684da266809f117fa7e5a`.
+  Updated release notes and fresh live tag/release/two complete inventory captures
+  retain all138 names/IDs/sizes/states/URLs/server digests. The
+  [final metadata receipt](assets/entry-filters/c5-publication-final-metadata.json)
+  agrees with every verified body ID. No asset is added after union closure.
+
+See the [merged publication checkpoint](assets/entry-filters/c5-master3-publication-checkpoint.json)
+and [child contract](plans/issue-162-live-property-entry-filters.md) for source pins,
+complete candidate/merged evidence, custody and retained historical limits.
 
 ## Known limitations
 
 The32-entry/16384-atom/250ms default is qualified only within its documented portable
 workload envelope. Older8192-atom cohorts contain at most44 atoms per source, so
-that atom cap was inactive. Admission does not enlarge numerical chemistry or the
-1024-atom per-source chemistry limit. Larger sources retain truthful unavailability.
+that cap was inactive. Admission does not enlarge chemistry or its1024-atom
+per-source limit; larger sources retain truthful unavailability.
 
-All original portable timings and misses remain explicit. C14 retains all699
-annotations/151 misses, including eight synthetic policy annotations/four expected
-example misses. Its691 workflow annotations contain147 target misses;
-these remain portable, unenforced observations. Historical focused D224 retains
-290 annotations/70 misses; C13 timings remain in complete failed-run custody.
-Portable correctness does not establish strict-host targets,
-physical-device/manual screen-reader certification, universal latency, statistical
-speedup, complete capture history, process peaks or leak-freedom. Qualification's
-additional baseline parsing does not establish new memory or startup margins.
+Candidate14 retains699 timing annotations/151 misses; its691 workflow annotations
+contain147 target misses. M3 retains699/141 and691/137 respectively. Each includes
+eight synthetic policy annotations/four example misses; all workflow rows remain
+unenforced portable observations. Differences establish no statistical speedup,
+strict-host target attainment, universal latency, physical-device/manual
+screen-reader certification, complete history/peaks or leak-freedom. Original
+historical misses and scientific limits remain explicit.
 
-Migration0017, archive3, viewer2, dependency locks, scientific methods and original
-uploads remain unchanged. Filters are transient view state. Full1000-row DOM and
-other previously recorded limits remain in the child plan. Inspector retirement
-and explicit product-spec supersession belong to #163.
+The exact source-bound observer diagnostic retains one intentional truncated-gzip
+negative and4037 strict other-member checks. Never claim all nested formats valid
+for it. Migration0017, archive3, viewer2, dependency locks, methods, original uploads
+and Jobs placement remain unchanged. Filters are transient view state. Full1000-row
+DOM and other recorded limits remain. Inspector retirement and explicit product-spec
+supersession belong to the full #163 plan.
 
 ## Blockers
 
-No external blocker. Failed C13 and the distinct C14 postprocessing refusal remain
-preserved. C14 complete qualification and guarded closeout pass; final same-R
-all-seven assessment, fresh exact-merged M3 and verified publication/closeout remain
-incomplete.
+No external blocker. Technical release verification is complete. This snapshot
+precedes normal documentation integration, final issue reply/closure and safe owned
+cleanup; the canonical #162 reply will record that terminal workflow.
 
 ## Next action
 
-Prepare the coherent C14 outcome/artifact checkpoint and obtain all seven final
-assessments on the same R. Preserve all annotations/misses and all14 actual
-performance companions derived from literal reports; include the twelve ordinary
-companions explicitly in release supplements.
-
-Complete final same-R all-seven/primary review, normal PR/review/merge, fresh exact
-M3 full43/guard10 under its canonical environment, immutable0.40.0 tag/published release/full anonymous asset
-verification, child reply/closure and safe owned cleanup. Continue full #163 from
-actual released162 and close parent #11 only after all eight children and final
-integrated0.41.0 delivery are verified. See the [parent ledger](plans/issue-11-ligand-information.md)
-and [C14 qualification checkpoint](assets/entry-filters/c4-candidate14-qualification-checkpoint.json).
+Integrate this verified outcome documentation through the normal protected process,
+post the final #162 issue reply/closure and verify safe owned-branch cleanup. Deliver the
+full #163 C0 from the actual released0.40 baseline, binding its complete catalogue
+before broad reader execution. Close parent #11 only after verified integrated
+0.41.0 delivery and all eight child closeouts.
