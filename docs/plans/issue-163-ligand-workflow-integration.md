@@ -493,3 +493,23 @@ before the remaining release documentation and clean-commit gates. Both 1STP
 runner arms pass four selection chains, twelve queries and positive closure.
 Navigation and repeated-SDF results, all-seven review, full candidate and merged
 gates, publication and parent closeout remain required.
+
+### C3 parent journeys and integrated observation checkpoint — 2026-12-08
+
+All six focused desktop/mobile parent journeys passed. The standalone case
+checks real preview, apply and history, with source-bound information and filter
+readback. The complex case selects a specific repeated ligand occurrence and
+checks retained inspection, measurements, contacts and reversible editing. The
+A/B/C case gates real property responses for three successive sources and checks
+that older responses leave the corrected C geometry and availability intact.
+The complete clean and merged browser gates still run these same cases.
+
+The original desktop 30,000-atom run exceeded its 240-second case limit after
+per-coordinate validation emitted 60,000 traced steps. D249–D251 record the
+source-bound correction to observation overhead. The corrected desktop case
+passes all twelve queries within the same case limit. Corrected mobile
+navigation, both 1STP cases and both repeated-SDF cases also pass. The complete
+72-query audit verifies full row oracles, query clocks, source pins and positive
+process closure on all six arms. The final ordinary inventory preserves 770
+released registrations and lists 34 new ones, including six parent cases.
+Clean-candidate and exact merged gates govern runtime exclusion parity.

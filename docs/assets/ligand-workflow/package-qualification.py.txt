@@ -180,6 +180,211 @@ def closed(receipt: dict[str, Any]) -> bool:
     return receipt.get("positive_closed") is True and receipt.get("live_owned_pids") == []
 
 
+READER_FAMILIES = ("rich", "connectivity", "measurements")
+READER_OUTPUT_PHASES = (
+    "current-produce",
+    "previous-read-current",
+    "previous-produce",
+    "current-read-previous",
+    "current-reopen",
+)
+ACTOR_PHASES = ("produce-current", "old-write", "reopen-current")
+ORDINARY_FILES = {
+    "worker-owner.json",
+    "stop-request.json",
+    "stop-ack.json",
+    "worker-exit.json",
+    "worker-turns.jsonl",
+    "worker-turns.sources.json",
+}
+FIXTURE_MANIFEST = Path("tests/fixtures/ligand-properties-performance/editable/manifest.json")
+
+
+def option(vector: list[str], flag: str) -> str:
+    require(vector.count(flag) == 1, f"Recipe must select exactly one {flag}")
+    return vector[vector.index(flag) + 1]
+
+
+def collect_result_evidence(
+    root: Path, run: Path, recipe: dict[str, Any], inputs: Inventory
+) -> None:
+    """Pin the named reader and offline fixture reports without opening their stores."""
+    label = recipe["label"]
+    steps = {step["label"]: step for step in recipe["steps"]}
+    for family in READER_FAMILIES:
+        for phase in READER_OUTPUT_PHASES:
+            step = steps[f"{family}-{phase}"]
+            argv = step["command"]
+            report = run / f"{label}-{family}-{phase}.json"
+            require(option(argv, "--evidence") == str(report), "Unexpected reader result path")
+            member = inputs.add(f"readers/{family}/{phase}.json", report)
+            result = metadata(member.source)
+            require(
+                result["protocol"] == "retention-v1"
+                and result["database_heads"] == ["0017"]
+                and result["application_version"] == option(argv, "--expected-version")
+                and result["implementation_root"] == option(argv, "--implementation-root")
+                and result["mode"] == ("produce" if phase.endswith("-produce") else "read"),
+                f"Reader proof differs from the qualified phase: {family}/{phase}",
+            )
+    for name, suite in (("editing-readers", "editing"), ("property-readers", "properties")):
+        workspace = run / name
+        require(
+            option(steps[name]["command"], "--workspace") == str(workspace),
+            "Unexpected reader workspace",
+        )
+        member = inputs.add(f"readers/{name}/summary.json", workspace / "summary.json")
+        summary = metadata(member.source)
+        require(
+            summary["suite"] == suite
+            and summary["protocol"] == recipe["compatibility_protocol"]
+            and summary["schema_head"] == "0017"
+            and summary["release_qualification"] is True
+            and summary["complete"] is True
+            and summary["all_actor_reports_verified"] is True
+            and summary["current_version"] == VERSION
+            and all(
+                summary[f"previous_{field}"] == recipe["preceding_reader"][field]
+                for field in ("version", "tag", "commit")
+            ),
+            "Incomplete or mismatched reader actor summary",
+        )
+        phases = summary["phases"]
+        require(
+            tuple(phase["phase"] for phase in phases) == ACTOR_PHASES,
+            "Wrong reader actor phase set",
+        )
+        for row in phases:
+            phase = row["phase"]
+            require(
+                type(row["exit_code"]) is int and row["exit_code"] == 0,
+                f"Reader actor failed: {phase}",
+            )
+            for field, suffix in (("report", "json"), ("log", "log")):
+                path = workspace / f"{phase}.{suffix}"
+                require(row[field] == str(path), "Unexpected reader actor artifact")
+                inputs.add(
+                    f"readers/{name}/{phase}.{suffix}", path, {"sha256": row[f"{field}_sha256"]}
+                )
+    manifest_path = root / FIXTURE_MANIFEST
+    generation = metadata(manifest_path)
+    manifest_sha = fingerprint(manifest_path)["sha256"]
+    expected = {row["id"]: row["sha256"] for row in generation["fixtures"]}
+    require(len(generation["fixtures"]) == len(expected) == 44, "Wrong inherited fixture scope")
+    directory = run / "profile-fixtures"
+    require(
+        steps["python"]["environment"]["NEISTRA_FIXTURE_QUALIFICATION_EVIDENCE"] == str(directory),
+        "Unexpected fixture qualification directory",
+    )
+    for name, sha in sorted(expected.items()):
+        require(
+            re.fullmatch(r"[a-zA-Z0-9_-]+", name) and valid_sha256(sha), "Unsafe fixture identity"
+        )
+        member = inputs.add(f"fixtures/{name}/results.json", directory / name / "results.json")
+        result = metadata(member.source)
+        require(
+            result["complete"] is True
+            and result["count"] == 1
+            and len(result["cases"]) == 1
+            and result["provenance"]["generation_manifest_sha256"] == manifest_sha
+            and {key: pin["sha256"] for key, pin in result["provenance"]["fixtures"].items()}
+            == expected,
+            f"Incomplete fixture qualification: {name}",
+        )
+        case = result["cases"][0]
+        history = case["history"]
+        require(
+            case["id"] == name
+            and case["sha256"] == history["original_sha256"] == sha
+            and history["original_preserved"] is True
+            and history["canonical_bytes_ids_graph_coordinates_restored"] is True
+            and history["before_artifact_id"] == history["restored_artifact_id"]
+            and history["edited_artifact_id"] != history["before_artifact_id"],
+            f"Failed fixture retention proof: {name}",
+        )
+
+
+def pin_result_evidence(root: Path, run: Path, recipe: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Capture the exact result inventory at gate completion, before packaging."""
+    inputs = Inventory()
+    collect_result_evidence(root, run, recipe, inputs)
+    return {member.source.relative_to(run).as_posix(): member.pin for member in inputs.members}
+
+
+def collect_browser_proofs(
+    root: Path, run: Path, phase: dict[str, Any], commit: str, inputs: Inventory
+) -> None:
+    spec = phase["contract"]
+    runner, prefix = spec["project"], f"browser/proofs/{spec['name']}"
+    if "ordinary_window" in spec:
+        proof = phase["worker_boundary"]
+        directory = run / "e2e" / "qualification" / f"ordinary-{runner}"
+        require(
+            spec["environment"]["NEISTRA_PROPERTY_WORKER_TRACE"]
+            == str(directory / "worker-turns.jsonl")
+            and proof["candidate"] == commit
+            and proof["window"] == runner
+            and proof["format"] == "ordinary-worker-boundary-proof-v1"
+            and proof["actual_wait_exit"] == 0
+            and set(proof["files"]) == ORDINARY_FILES,
+            f"Wrong ordinary worker proof: {runner}",
+        )
+        for filename in sorted(ORDINARY_FILES):
+            path = directory / filename
+            inputs.add(
+                f"{prefix}/{filename}", path, check_pinned_path(proof["files"][filename], path)
+            )
+        return
+    proof = phase["cold_proof"]
+    directory = canonical(Path(proof["directory"]))
+    require(
+        directory.parent == root / ".issue-11-evidence" / "issue160-profile-performance"
+        and re.fullmatch(
+            re.escape(runner) + r"-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", directory.name
+        )
+        and proof["cold_samples"] == 5
+        and proof["warm_samples"] == 20,
+        "Invalid cold proof scope",
+    )
+    member = inputs.add(
+        f"{prefix}/profile-performance-v1.json",
+        directory / "profile-performance-v1.json",
+        {"sha256": proof["attachment_sha256"]},
+    )
+    profile = metadata(member.source)
+    require(
+        profile["format"] == "profile-performance-v1"
+        and profile["candidate"] == commit
+        and profile["environment"]["project"] == runner
+        and profile["require_cold"] is True,
+        "Cold proof is not from the qualified runner",
+    )
+    companions = profile["companions"]
+    required = {"source-map.json", "registry.json", "worker-observation.json"}
+    names = {companion["path"] for companion in companions}
+    require(
+        len(companions) == len(names) and required < names, "Incomplete cold companion inventory"
+    )
+    for companion in companions:
+        name = companion["path"]
+        require(
+            name in required or re.fullmatch(r"[a-zA-Z0-9_-]+-browser\.json", name),
+            f"Unlisted cold companion: {name}",
+        )
+        inputs.add(f"{prefix}/{name}", directory / name, {"sha256": companion["sha256"]})
+    consumer = profile["cleanup"]["consumer_state"]
+    require(
+        consumer["directory"] == str(directory / "consumer-state")
+        and consumer["owned_live_count"] == 0,
+        "Wrong cold consumer closure",
+    )
+    inputs.add(
+        f"{prefix}/consumer-state/result.json",
+        directory / "consumer-state/result.json",
+        {"sha256": consumer["result_sha256"]},
+    )
+
+
 def collect_gate(
     root: Path, commit: str, label: str, inputs: Inventory
 ) -> tuple[Path, dict[str, Any], dict[str, Any]]:
@@ -236,6 +441,15 @@ def collect_gate(
         )
         log = run / f"{name}.log"
         inputs.add(f"gate/logs/{name}.log", log, check_pinned_path(step["log"], log))
+    results = Inventory()
+    collect_result_evidence(root, run, recipe, results)
+    require(
+        {member.source.relative_to(run).as_posix(): member.pin for member in results.members}
+        == gate["result_evidence"],
+        "Reader or fixture result catalogue differs from the gate seal",
+    )
+    for member in results.members:
+        inputs.add(member.name, member.source, member.pin)
     return run, gate, recipe
 
 
@@ -306,6 +520,7 @@ def collect_browser(
             require(
                 stream_pin(handle)["sha256"] == phase["log_sha256"], f"Changed phase log: {name}"
             )
+        collect_browser_proofs(root, run, phase, commit, inputs)
     return index, phases
 
 

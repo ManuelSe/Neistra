@@ -260,6 +260,7 @@ def build_recipe(
         DIRECTORY / "release-recipe.py.txt",
         DIRECTORY / "qualification.py.txt",
         DIRECTORY / "browser-campaign.py.txt",
+        DIRECTORY / "package-qualification.py.txt",
         INHERITED_DIRECTORY / "qualification.py.txt",
         INHERITED_DIRECTORY / "browser-campaign.py.txt",
         INHERITED_DIRECTORY / "qualification-summary.py.txt",

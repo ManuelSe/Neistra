@@ -167,24 +167,62 @@ four desktop access cases, all eleven mobile layout cases, and both additional
 Chromium touch and real divider drag cases. Source and both proof records remain
 unchanged with positive closure. The reboot refusal remains preserved separately.
 
-The 0.41.0 preparation agrees across all five version sources and checks the
-unchanged dependency locks, all seventeen migrations and head 0017. The native
-inventory preserves every one of the 770 released registrations and their static
-expectations, timeouts and annotations. It adds 28 registrations for the new
-workflows. The complete ordinary run still needs to prove its runtime exclusions.
-An isolated extraction binds 1,424 selected current files for the integrated
-matrix. Both 1STP runner arms complete four chains and twelve queries each, with
-trusted query publication, full row oracles and positive process closure. Large
-navigation and repeated-SDF cases remain in progress. The new 43-step release
-recipe and four-phase browser driver have source-only checks and actual v0.40.0
-predecessor binding, with clean-candidate execution still pending.
+The 0.41.0 preparation agrees across all five version sources and checks
+dependency resolution, all seventeen migrations and head 0017. The native
+inventory lists 804 registrations. It preserves all 770 released registrations
+and their static expectations, timeouts and annotations. The 34 new registrations
+include the six integrated parent cases. The complete ordinary run verifies
+runtime exclusions.
+The first integrated matrix binds 1,424 selected files. Both 1STP runners, the
+30,000-atom mobile runner and both repeated-SDF runners complete four chains and
+twelve queries each. The qualification captures trusted query publication, full
+row oracles and positive process closure. The 43-step release recipe and
+four-phase browser driver pass source-only checks and actual v0.40.0 predecessor
+binding. Clean-candidate execution remains pending.
+
+The 30,000-atom desktop measurement timed out under its unchanged 240-second
+limit. One chain completed with exact results and positive owned-process closure.
+Before app navigation, one coordinate validation line produced 60,000 traced
+assertion steps over 121.327 seconds. D249 records a bounded correction to its
+observation cost, with every coordinate checked within the same timed case.
+Existing results and source pins are retained. Both original repeated-SDF arms
+pass. The first batched desktop navigation attempt reaches three complete chains
+before the unchanged deadline and still fails. D250 removes repeated whole-page
+control lookup and already-active mode clicks from setup without changing the
+actual interaction and measurement requirements. The resulting desktop rerun still fails at the fourth chain's small-distance
+publication wait. Its three full chains, fourth carbon query, unchanged source
+and positive closure remain recorded. D251 reuses already observed browser
+milestones and combines the completed result/cache reads. Both fallback waits
+retain their original bounds. The new snapshot binds 1,431 files. Desktop
+30,000-atom navigation passes all twelve queries in 239.329 seconds within the
+240-second case limit. Both navigation, both 1STP and both repeated-SDF arms
+pass on this snapshot. The complete audit covers 72 queries with full row
+evidence, original case limits and positive process closure in all six arms.
+
+All six focused parent case/runner pairs now pass. The standalone journey keeps
+real preview and history synchronized with both the information pane and filters.
+The complex case chooses a specific repeated occurrence, preserves another
+source and verifies retained measurements, contacts, inspection and editing.
+The A/B/C race retains genuine earlier responses across three distinct artifacts.
+It verifies the corrected C source, its four added hydrogens and explicitly
+unavailable formula, depiction and profile both before and after releasing older
+responses. Focused passes do not replace the complete exact-commit native gate.
+
+The release qualification coordinator now records and reaps interrupted step
+processes, including detached reader workers. Synthetic interruption checks
+verify cleanup and refusal to act on preexisting children. The packager seals
+73 explicit reader and fixture results with the browser proof bodies. Synthetic
+archive and refusal cases pass. The clean-candidate gate will verify these paths
+against the actual outputs.
 
 ## Known limitations
 
 The general Inspector, old selection handlers, standalone numerical widget and
 measurement fallback are removed after retained-home native qualification. The sole
-information pane is mounted; its complete integrated native/layout qualification and
-the full current-candidate performance matrix remain pending.
+information pane passes focused desktop and mobile layout checks. Native
+qualification has passed the standalone and complex journeys and held A/B/C
+source race as focused cases. The six-arm performance matrix is complete. The
+full exact-commit native gate remains pending.
 Generic numeric transform and saved-selection UI are explicitly removed by C0;
 models/APIs/history/archive compatibility remain. Metadata and superposition UI
 remain deferred to excluded issues. No extra tool home or Jobs relocation is added.
@@ -196,17 +234,14 @@ No strict-host timing or speedup claim follows from admission limits.
 
 ## Blockers
 
-No external blocker. Native migration, retained-home verification, final information
-integration, complete qualification and final specialist/release gates remain work.
+The matrix is complete. The clean-candidate gate and final specialist
+assessments are pending.
 
 ## Next action
 
-Finish the integrated C2 unit/static gate and native reading/focus/compact/actual-zoom
-qualification for the mounted sole information pane. Preserve the completed retained-
-home desktop/mobile controls and qualify notice coexistence at bounded viewports. Preserve exact
-service/history assertions for explicitly removed UI and update PRODUCT_SPEC with
-those explicit supersessions. Qualify the full candidate under original caps,
-resolve consequential findings, obtain all seven same-final-candidate assessments,
-then normal protected merge, exact-commit gates, annotated0.41 tag, published release
-and complete public asset readback. Close163 and clean owned branches; close parent
-#11 last after the complete program endpoint is verified.
+Preserve the focused parent results and performance outcomes. Complete the clean
+candidate gate and obtain all seven final
+specialist assessments, merge through GitHub protections, and run the same gate
+on the exact merged commit. Verify the annotated v0.41.0 tag, published release
+and anonymous asset readback before closing #163 and cleaning its owned branch.
+Close parent #11 after all eight deliveries and the integrated release are verified.

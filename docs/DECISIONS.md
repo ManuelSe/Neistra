@@ -12667,3 +12667,76 @@ sits above it, below tool panels and notices. The layer spans only the button ro
 and takes no pointer events. The button alone receives input. The existing rail
 sizes, focus order, resize handle, and fine/coarse button geometry are preserved.
 Verify actual edge activation and ordinary divider interaction.
+
+## D-249 — Batch the per-atom workload validation in the integrated matrix
+
+2026-12-08, child 163. The 30,000-atom desktop case reached its unchanged
+240-second deadline after one complete chain. The trace attributes 60,000
+assertion steps to the same per-atom coordinate line. Their start times span
+121.327 seconds before the app opens. The completed queries preserve exact
+results and process closure. This is a retained failed case.
+
+Prepare a separate current workload source that checks each coordinate triple
+for length three and finite values, with the first offending atom reported in
+one assertion. The five original comparison sources stay byte-identical. Keep
+setup inside the same case deadline, native trace capture, fixture/scientific
+oracles and full DOM rows. Rebind the source family and rerun under the same
+limits. Record any remaining timing failure independently. No product speedup
+follows from reducing the observation overhead.
+
+## D-250 — Resolve timed workflow controls within their native presenter
+
+2026-12-08, child 163. Batching the coordinate assertions preserved every check
+and progressed the unchanged desktop navigation case from one complete chain to
+three complete chains. The fourth carbon query and row checks approach the same
+240-second cutoff. The fourth distance queries and final preservation did not
+qualify. The failed attempt, unchanged source identities and positive process
+closure remain separately recorded.
+
+The trace records repeated whole-page role resolution while tens of thousands of
+property rows are mounted, plus repeated clicks on the already selected Replace
+mode. Those driver intervals include browser work and tracing. They do not isolate
+product rendering or selector cost. Bind the same exact named native launcher and
+task, verify their accessible names, and keep normal actionability, native Close
+and the closed-state check. Verify the active Replace mode, using a native click
+when the mode requires a change. Preserve the complete row, query, cache, source,
+visibility, worker, tracing, clock and deadline controls. The revised harness uses
+a distinct observation label under the inherited browser boundary and receives a
+fresh source-bound run before any acceptance claim.
+
+## D-251 — Reuse the milestones already observed by the browser probe
+
+2026-12-08, child 163. Restricting control lookup did not clear the desktop
+navigation cap. The sealed second batched attempt completes three chains and the
+fourth carbon query. It fails while waiting for the next publication. Its source
+and process closure remain verified. The first status response with a publication
+already includes readiness in all ten observed completed operations. Four also
+include the second animation frame. A later response after timeout is excluded
+from that completed-operation count.
+
+Keep the original publication poll. Use the same status object when it already
+establishes readiness or paint. Otherwise run the existing separate readiness
+poll and literal paint wait with their original bounds. Once paint is established,
+read the native selection and its qualified cache snapshot together in one browser
+turn. Keep the full independent row visibility, count, order and value checks;
+native gestures, source and owner identities, timings, cleanup and case caps
+remain exact. The five shared source files retain their verified hashes. Use a
+new observation label, check both fallback branches, and qualify every arm before
+using this change as release evidence.
+
+## D-252 — Close interrupted qualification processes and seal result evidence
+
+2026-12-08, child 163. The outer release qualification starts individual steps
+in separate sessions. The compatibility readers and their worker can establish
+further sessions. On interruption, latch the signal until the gate captures its
+direct child. While each synchronous step runs, use Linux child subreaping to
+retain custody of detached descendants. Verify process birth and ownership
+before signaling with a pidfd, preserve the browser coordinator's cleanup time,
+then independently verify the reap, port closure and failure receipt. The step
+commands, verification responsibilities and test limits retain their contracts.
+
+Pin the explicit reader and fixture results before marking the gate complete.
+Publish those sealed results and the already pinned ordinary and cold browser
+proof files with the qualification receipts. The package verifies exact paths,
+hashes, archive contents and checksums. Evidence is drawn from named proof files
+and logs, with raw stores outside the package scope.

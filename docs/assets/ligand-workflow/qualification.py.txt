@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import hashlib
 import json
 import os
 import runpy
+import select
+import signal
 import subprocess
 import sys
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -20,6 +26,8 @@ VERSION = "0.41.0"
 PREDECESSOR = "0.40.0"
 PREDECESSOR_TAG = "v0.40.0"
 PREDECESSOR_COMMIT = "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9"
+PR_SET_CHILD_SUBREAPER = 36
+PR_GET_CHILD_SUBREAPER = 37
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from tests.support import entry_filter_campaign as custody  # noqa: E402
@@ -102,7 +110,296 @@ def result_path(run_root: Path, label: str, name: str) -> Path:
     return run_root / f"{label}-{name}.json"
 
 
+class Interruption:
+    signum: int | None = None
+
+    def record(self, signum: int, _frame: Any) -> None:
+        # Defer the exception until after the runner has captured the newly launched child.
+        if self.signum is None:
+            self.signum = signum
+
+    def check(self) -> None:
+        if self.signum is not None:
+            raise KeyboardInterrupt(
+                f"Qualification interrupted by {signal.Signals(self.signum).name}"
+            )
+
+
+def birth(process: custody.ProcessIdentity | custody.ProcessMetadata) -> tuple[int, int, int, int]:
+    return process.pid, process.uid, process.session, process.start_ticks
+
+
+def require_no_children() -> None:
+    try:
+        os.waitid(os.P_ALL, 0, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+    except ChildProcessError:
+        return
+    raise custody.Refusal("Gate coordinator still has children outside the proved step closure")
+
+
+@contextmanager
+def adopt_step_orphans() -> Iterator[None]:
+    custody.require(
+        len(list(Path("/proc/self/task").iterdir())) == 1
+        and signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL,
+        "Gate child adoption requires a single-threaded coordinator with waitable children",
+    )
+    require_no_children()
+    prctl = ctypes.CDLL(None, use_errno=True).prctl
+    prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+    previous = ctypes.c_int()
+    if prctl(PR_GET_CHILD_SUBREAPER, ctypes.addressof(previous), 0, 0, 0) != 0:
+        raise custody.Refusal(f"Cannot inspect gate subreaper setting: errno {ctypes.get_errno()}")
+    if prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) != 0:
+        raise custody.Refusal(f"Cannot enable gate subreaper setting: errno {ctypes.get_errno()}")
+    try:
+        yield
+    finally:
+        if prctl(PR_SET_CHILD_SUBREAPER, previous.value, 0, 0, 0) != 0:
+            raise custody.Refusal(
+                f"Cannot restore gate subreaper setting: errno {ctypes.get_errno()}"
+            )
+
+
+@dataclass(frozen=True)
+class StepMember:
+    process: custody.ProcessMetadata
+    basis: str
+
+
+def step_members(
+    leader: custody.ProcessIdentity,
+    adopted_reaps: list[dict[str, Any]],
+) -> list[StepMember]:
+    # The single synchronous launch owns all newly adopted children of this coordinator.
+    # The unreaped leader also reserves its session ID through inspection and cleanup.
+    members = []
+    for path in Path("/proc").iterdir():
+        if not path.name.isdigit():
+            continue
+        item = custody.process_metadata(int(path.name))
+        if item is None or item.pid == leader.pid:
+            continue
+        adopted = item.ppid == leader.ppid
+        if not adopted and item.session != leader.session:
+            continue
+        basis = "adopted-descendant" if adopted else "step-session"
+        if not adopted and item.state in {"Z", "X", "x"}:
+            continue
+        custody.require(
+            item.uid == leader.uid and item.start_ticks >= leader.start_ticks,
+            f"Gate {basis} cannot be proved owned: {item.pid}",
+        )
+        if adopted and item.state in {"Z", "X", "x"}:
+            # Our sole thread has not waited on this child, so its PID remains reserved.
+            pid, status = os.waitpid(item.pid, os.WNOHANG)
+            if pid == item.pid:
+                adopted_reaps.append(
+                    {
+                        "owner": asdict(item),
+                        "basis": basis,
+                        "exit_code": os.waitstatus_to_exitcode(status),
+                    }
+                )
+                continue
+        members.append(StepMember(item, basis))
+    return members
+
+
+def signal_owned(
+    descriptor: int,
+    owner: custody.ProcessIdentity | custody.ProcessMetadata,
+    sig: signal.Signals,
+    actions: list[dict[str, Any]],
+    basis: str,
+) -> None:
+    action = {"owner": asdict(owner), "basis": basis, "signal": sig.name, "outcome": "refused"}
+    actions.append(action)
+    current = custody.process_metadata(owner.pid)
+    if current is None or current.state in {"Z", "X", "x"}:
+        action["outcome"] = "already-exited"
+        return
+    custody.require(
+        birth(current) == birth(owner) and (basis == "step-session" or current.ppid == owner.ppid),
+        f"Gate process birth or custody changed before {sig.name}: {owner.pid}",
+    )
+    try:
+        signal.pidfd_send_signal(descriptor, sig)
+    except ProcessLookupError:
+        action["outcome"] = "already-exited"
+    else:
+        action["outcome"] = "signal-sent"
+
+
+def terminate_step(
+    leader: custody.ProcessIdentity,
+    descriptor: int,
+    name: str,
+    children: list[custody.ProcessIdentity],
+    cleanup: dict[str, Any],
+) -> None:
+    actions, adopted_reaps = cleanup["actions"], cleanup["adopted_reaps"]
+    readiness = select.poll()
+    readiness.register(descriptor, select.POLLIN)
+    if not readiness.poll(0):
+        signal_owned(descriptor, leader, signal.SIGTERM, actions, "step-leader")
+        # The browser coordinator owns detached services and needs its own cleanup interval.
+        readiness.poll(30000 if name == "browser" else 3000)
+
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        if sig == signal.SIGKILL and not readiness.poll(0):
+            signal_owned(descriptor, leader, sig, actions, "step-leader")
+        attempted: set[tuple[int, int, int, int]] = set()
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            leader_exited = bool(readiness.poll(0))
+            members = step_members(leader, adopted_reaps)
+            if leader_exited and not members:
+                return
+            for member in members:
+                item = member.process
+                key = birth(item)
+                if key in attempted:
+                    continue
+                attempted.add(key)
+                try:
+                    member_fd = os.pidfd_open(item.pid)
+                except ProcessLookupError:
+                    continue
+                try:
+                    if member.basis == "adopted-descendant" and not any(
+                        birth(child) == key for child in children
+                    ):
+                        observed = custody.process_identity(item.pid)
+                        custody.require(
+                            observed is not None
+                            and birth(observed) == key
+                            and observed.ppid == leader.ppid,
+                            f"Gate adopted child identity changed: {item.pid}",
+                        )
+                        assert observed is not None
+                        children.append(observed)
+                    signal_owned(member_fd, item, sig, actions, member.basis)
+                finally:
+                    os.close(member_fd)
+            time.sleep(0.1)
+    custody.require(readiness.poll(0), f"Gate step did not exit after bounded cleanup: {name}")
+    survivors = [member.process.pid for member in step_members(leader, adopted_reaps)]
+    custody.require(not survivors, f"Gate step has surviving descendants: {survivors}")
+
+
+def execute_step(
+    step: dict[str, Any],
+    root: Path,
+    env: dict[str, str],
+    log: Path,
+    children: list[custody.ProcessIdentity],
+    receipt: dict[str, Any],
+    interruption: Interruption,
+) -> tuple[int, int]:
+    name = step["label"]
+    custody.require(
+        hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal"),
+        "Identity-stable gate step supervision is unavailable",
+    )
+    with log.open("xb") as stream, adopt_step_orphans():
+        interruption.check()
+        floor = int(time.clock_gettime(time.CLOCK_BOOTTIME) * os.sysconf("SC_CLK_TCK"))
+        process = subprocess.Popen(
+            step["command"],
+            cwd=step.get("cwd", str(root)),
+            env=env,
+            stdout=stream,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        identity: custody.ProcessIdentity | None = None
+        descriptor: int | None = None
+        adopted_reaps: list[dict[str, Any]] = []
+        try:
+            observed = custody.process_identity(process.pid)
+            custody.require(
+                observed is not None
+                and observed.uid == os.getuid()
+                and observed.ppid == os.getpid()
+                and observed.session == process.pid
+                and observed.start_ticks >= floor,
+                f"Actual isolated gate child birth is missing: {name} ({process.pid})",
+            )
+            assert observed is not None
+            identity = observed
+            children.append(identity)
+            descriptor = os.pidfd_open(process.pid)
+            readiness = select.poll()
+            readiness.register(descriptor, select.POLLIN)
+            while not readiness.poll(200):
+                interruption.check()
+            interruption.check()
+            survivors = [member.process.pid for member in step_members(identity, adopted_reaps)]
+            custody.require(not survivors, f"Gate step left live descendants: {survivors}")
+            code = process.wait(timeout=3)
+        except BaseException:
+            cleanup: dict[str, Any] = {
+                "label": name,
+                "pid": process.pid,
+                "actions": [],
+                "adopted_reaps": adopted_reaps,
+            }
+            receipt["step_cleanup"] = cleanup
+            if identity is not None:
+                cleanup["process"] = asdict(identity)
+            try:
+                custody.require(
+                    identity is not None and descriptor is not None,
+                    f"Gate step ownership could not be secured: {name} ({process.pid})",
+                )
+                assert identity is not None and descriptor is not None
+                terminate_step(identity, descriptor, name, children, cleanup)
+            except Exception as error:
+                cleanup["cleanup_error"] = f"{type(error).__name__}: {error}"
+            try:
+                cleanup["reaped_exit_code"] = process.wait(timeout=3)
+                require_no_children()
+            except Exception as error:
+                cleanup["reap_error"] = f"{type(error).__name__}: {error}"
+            raise
+        finally:
+            if descriptor is not None:
+                os.close(descriptor)
+        try:
+            require_no_children()
+        except custody.Refusal as error:
+            receipt["step_cleanup"] = {
+                "label": name,
+                "pid": process.pid,
+                "adopted_reaps": adopted_reaps,
+                "reaped_exit_code": code,
+                "cleanup_error": str(error),
+            }
+            raise
+        return process.pid, code
+
+
 def run(recipe: dict[str, Any], root: Path, run_root: Path, recipe_path: Path) -> None:
+    interruption = Interruption()
+    previous = {
+        sig: signal.signal(sig, interruption.record)
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+    }
+    try:
+        qualify(recipe, root, run_root, recipe_path, interruption)
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+
+
+def qualify(
+    recipe: dict[str, Any],
+    root: Path,
+    run_root: Path,
+    recipe_path: Path,
+    interruption: Interruption,
+) -> None:
     label, commit = recipe["label"], recipe["candidate_commit"]
     require_clean_commit(root, commit)
     custody.require(
@@ -145,47 +442,35 @@ def run(recipe: dict[str, Any], root: Path, run_root: Path, recipe_path: Path) -
         "steps": [],
     }
     target = result_path(run_root, label, "gate")
-    custody.save(result_path(run_root, label, "running"), receipt)
-    step_results = run_root / "steps"
-    custody.fresh_directory(step_results)
-    inherited = runpy.run_path(str(root / INHERITED_DIRECTORY / "qualification.py.txt"))
-    parent_env = {
-        key: value
-        for key, value in os.environ.items()
-        if key not in {*recipe["unset_environment"], "VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT"}
-        and not key.startswith(("NEISTRA_", "MOLWEAVE_", "PLAYWRIGHT_JSON_"))
-    }
     children: list[custody.ProcessIdentity] = []
+    browser_ports: tuple[int, ...] = ()
     try:
+        custody.save(result_path(run_root, label, "running"), receipt)
+        step_results = run_root / "steps"
+        custody.fresh_directory(step_results)
+        inherited = runpy.run_path(str(root / INHERITED_DIRECTORY / "qualification.py.txt"))
+        parent_env = {
+            key: value
+            for key, value in os.environ.items()
+            if key not in {*recipe["unset_environment"], "VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT"}
+            and not key.startswith(("NEISTRA_", "MOLWEAVE_", "PLAYWRIGHT_JSON_"))
+        }
         for step in steps:
+            interruption.check()
             name = step["label"]
             env = {**parent_env, **recipe["environment"], **step.get("environment", {})}
             log = run_root / f"{name}.log"
             if name == "browser":
                 inventory = read_json(result_path(run_root, label, "browser-inventory"))
                 receipt["benchmark_order"] = inherited["validate_benchmark_order"](inventory)
+                browser_ports = tuple(int(env[key]) for key in custody.PORT_NAMES)
             custody.require(current_identities(root) == before, f"Source changed before {name}")
             print(f"START {name}", flush=True)
             began = time.monotonic()
-            with log.open("xb") as stream:
-                with subprocess.Popen(
-                    step["command"],
-                    cwd=step.get("cwd", str(root)),
-                    env=env,
-                    stdout=stream,
-                    stderr=subprocess.STDOUT,
-                    start_new_session=True,
-                ) as process:
-                    identity = custody.process_identity(process.pid)
-                    if identity is not None:
-                        custody.require(
-                            identity.session == process.pid, "Gate step session differs"
-                        )
-                        children.append(identity)
-                    code = process.wait()
+            pid, code = execute_step(step, root, env, log, children, receipt, interruption)
             step_receipt = {
                 "label": name,
-                "isolated_child_pid": process.pid,
+                "isolated_child_pid": pid,
                 "isolated_session_requested": True,
                 "exit_code": code,
                 "seconds": time.monotonic() - began,
@@ -201,6 +486,7 @@ def run(recipe: dict[str, Any], root: Path, run_root: Path, recipe_path: Path) -
                 f"Preceding source changed during {name}",
             )
             require_clean_commit(root, commit)
+        interruption.check()
         browser = read_json(result_path(run_root, label, "browser-campaign"))
         custody.require(
             browser.get("candidate") == commit
@@ -222,23 +508,37 @@ def run(recipe: dict[str, Any], root: Path, run_root: Path, recipe_path: Path) -
         closure = custody.inspect_closure(
             [run_root], (), children, custody.coordinator_lineage(), proof
         )
+        packager = runpy.run_path(str(root / GATE_DIRECTORY / "package-qualification.py.txt"))
+        result_evidence = packager["pin_result_evidence"](root, run_root, recipe)
+        custody.require(current_identities(root) == before, "Source changed during result pinning")
+        require_clean_commit(root, commit)
         receipt.update(
             closure=closure,
-            complete=True,
+            result_evidence=result_evidence,
             source_after=before,
             preceding_source_after=after_previous,
             qualification_data_after=after_baseline["data_files"],
             browser_receipt=custody.fingerprint(result_path(run_root, label, "browser-campaign")),
         )
+        interruption.check()
+        receipt["complete"] = True
     except BaseException as error:
         receipt["failure"] = f"{type(error).__name__}: {error}"
         raise
     finally:
         if not receipt["complete"]:
+            if interruption.signum is not None:
+                receipt["interrupted_signal"] = signal.Signals(interruption.signum).name
             try:
-                receipt["closure_after_failure"] = custody.inspect_closure(
-                    [run_root], (), children, custody.coordinator_lineage(), proof
+                closure = custody.inspect_closure(
+                    [run_root], browser_ports, children, custody.coordinator_lineage(), proof
                 )
+                cleanup = receipt.get("step_cleanup", {})
+                custody.require(
+                    "cleanup_error" not in cleanup and "reap_error" not in cleanup,
+                    "Gate step cleanup or reap remains unproved",
+                )
+                receipt["closure_after_failure"] = closure
             except Exception as error:
                 receipt["closure_error"] = f"{type(error).__name__}: {error}"
         receipt["finished_utc"] = clock()
