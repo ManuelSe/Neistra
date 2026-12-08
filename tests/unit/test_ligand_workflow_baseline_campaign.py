@@ -910,12 +910,12 @@ def write_integrated_harness(root: Path) -> None:
     "mode",
     ["exact", "missing", "extra", "renamed", "body-change", "symlink-file", "symlink-folder"],
 )
-def test_integrated_requires_exact_eight_source_paths_and_audits_bodies(
+def test_integrated_requires_exact_ten_source_paths_and_audits_bodies(
     tmp_path: Path, mode: str
 ) -> None:
     write_integrated_harness(tmp_path)
     initial = campaign.integrated_harness_sources(tmp_path)
-    assert len(initial) == 8
+    assert len(initial) == 10
     expected = {
         f"tests/qualification/{directory}/{name}"
         for directory, names in campaign.INTEGRATED_HARNESS_NAMES.items()
@@ -1047,7 +1047,7 @@ def test_integrated_launch_binds_current_manifest_exact_title_config_and_family(
     assert "NEISTRA_ADMISSION_BOUND" not in environment
     title = f"{workload}: integrated Selection tools cold chain and three warm chains"
     assert preparation["title"] == title
-    assert len(preparation["harness"]) == 8
+    assert len(preparation["harness"]) == 10
     assert preparation["integrated_selection"] is terminal["integrated_selection"] is True
     assert (
         preparation["observation_protocol"]

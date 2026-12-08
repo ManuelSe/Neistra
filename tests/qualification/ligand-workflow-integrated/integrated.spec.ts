@@ -2,8 +2,8 @@ import { expect, test, type Request, type Worker } from "@playwright/test";
 import { cpus, loadavg, platform, release, totalmem } from "node:os";
 import { armSelectionMeasurement, installCacheProbe, MEASUREMENT_PROTOCOL, releaseSelectionMeasurement } from "../ligand-workflow/cache-probe";
 import type { Workload } from "../ligand-workflow/types";
-import { prepareWorkload, verifyWorkload } from "../ligand-workflow/workload";
-import { armLauncher, candidateIdentity, OBSERVATION_PROTOCOL, releaseLauncher, seed, verifyPropertyRows, verifySharedSources } from "./adapter";
+import { prepareWorkload, verifyWorkload } from "./workload-observation";
+import { armLauncher, candidateIdentity, OBSERVATION_PROTOCOL, readQualifiedSelection, releaseLauncher, seed, verifyPropertyRows, verifySharedSources, waitForSelectionPaint } from "./adapter";
 
 const measuredSource = candidateIdentity();
 
@@ -120,16 +120,19 @@ for (const workload of ["real1STP", "navigation30000", "sdf1000"] satisfies Work
         let launcher: Awaited<ReturnType<typeof launch.read>>;
         try { await launch.click(); launcher = await launch.read(); }
         finally { launcherCleanups.push(await launch.dispose()); }
-        const task = page.getByRole("dialog", { name: "Selection tools", exact: true });
+        const task = page.locator('.selection-tools[role="dialog"]');
         await expect(task).toBeVisible();
+        await expect(task).toHaveAccessibleName("Selection tools");
         const afterLauncher = await probe.snapshot(`chain${chain}-launcher-usable`);
         // An empty selection task reads cached facts; opening alone must not acquire project inputs.
         expect(afterLauncher.rows).toEqual(before.rows);
         const launcherReads = network.filter(row => row.phase === phase && row.method === "GET"
           && /\/entries\/[^/]+\/structure$/.test(new URL(row.url).pathname));
         expect(launcherReads).toEqual([]);
-        await task.getByRole("group", { name: "Selection operation mode", exact: true })
-          .getByRole("button", { name: "Replace", exact: true }).click();
+        const replace = task.getByRole("group", { name: "Selection operation mode", exact: true })
+          .getByRole("button", { name: "Replace", exact: true });
+        if (await replace.getAttribute("aria-pressed") !== "true") await replace.click();
+        await expect(replace).toHaveAttribute("aria-pressed", "true");
         const operations = [];
         for (const kind of ["carbon", "small", "large"] as const) {
           phase = `chain${chain}-${kind}`;
@@ -149,10 +152,8 @@ for (const workload of ["real1STP", "navigation30000", "sdf1000"] satisfies Work
             task.locator(".selection-tools-counts > div:first-child dd"), expected.length, `integrated-chain${chain}-${kind}`);
           try {
             await measurement.click();
-            await expect.poll(async () => (await measurement.status()).publicationAt).not.toBeNull();
-            await expect.poll(async () => (await measurement.status()).readyAt).not.toBeNull();
-            await measurement.waitForPaint();
-            const actual = await measurement.read();
+            await waitForSelectionPaint(measurement);
+            const { actual, completed } = await readQualifiedSelection(page, `chain${chain}-${kind}-qualified`);
             // Scientific and complete DOM oracles run after the browser records completion.
             expect(actual.atoms).toEqual(expected);
             expect(actual.projectId).toBe(prepared.project.id);
@@ -165,7 +166,6 @@ for (const workload of ["real1STP", "navigation30000", "sdf1000"] satisfies Work
                 && row.fetchStatus !== "fetching")).toBe(true);
             } else expect(actual.gestureCoverage!.rows.every(row => row.complete)).toBe(true);
             expect(actual.publicationAt!).toBeGreaterThanOrEqual(actual.trustedAt!);
-            const completed = await probe.snapshot(`chain${chain}-${kind}-qualified`);
             expect(completed.rows.every(row => row.complete)).toBe(true);
             const properties = compact ? { mounted: false, reason: "Native compact presentation; full final rows checked after task Close" }
               : { mounted: true, ...await verifyPropertyRows(page, prepared, expected) };

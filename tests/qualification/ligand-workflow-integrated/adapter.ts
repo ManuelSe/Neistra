@@ -7,7 +7,7 @@ import type * as SelectionModule from "../../../apps/web/src/store/selection";
 import { measurementIdentity, required } from "../ligand-workflow/cache-probe";
 import type { PreparedWorkload } from "../ligand-workflow/types";
 
-export const OBSERVATION_PROTOCOL = "integrated-selection-browser-boundary-v2" as const;
+export const OBSERVATION_PROTOCOL = "integrated-selection-batched-observation-v3" as const;
 export const sharedSourcePins = {
   "baseline.spec.ts": "0f7411265ed08c283dbdf76aa48b0155fd1e47bc120170f7b2000d3cf59dd6fe",
   "cache-probe.ts": "0dfd8b5d835f919aad83b764a1e3c3e5cf715b8d2128813e43d4a976c60efe45",
@@ -66,7 +66,10 @@ declare global {
 
 /** Native launcher; one passive RAF at a time, without driver role walks inside the interval. */
 export async function armLauncher(page: Page) {
-  const handle = await page.getByRole("button", { name: "Selection tools", exact: true }).elementHandle();
+  // Bind the actual named button without traversing the full Properties table.
+  const launcher = page.locator('button[aria-label="Selection tools"]');
+  await expect(launcher).toHaveAccessibleName("Selection tools");
+  const handle = await launcher.elementHandle();
   if (!handle) throw new Error("Native Selection tools launcher required");
   try {
     await page.evaluate(button => {
@@ -134,9 +137,45 @@ export async function releaseLauncher(page: Page): Promise<LauncherCleanup> {
   } catch (error) { return { status: "UNCONFIRMED" as const, failure: String(error) }; }
 }
 
+export async function waitForSelectionPaint(measurement: {
+  status(): Promise<{ publicationAt: number | null; readyAt: number | null; paintedAt: number | null }>;
+  waitForPaint(): Promise<void>;
+}) {
+  const observed = { readyAt: null as number | null, paintedAt: null as number | null };
+  await expect.poll(async () => {
+    const status = await measurement.status();
+    observed.readyAt = status.readyAt;
+    observed.paintedAt = status.paintedAt;
+    return status.publicationAt;
+  }).not.toBeNull();
+  // The same status read may have already established readiness or paint.
+  // Otherwise keep the original readiness and paint waits in their original order.
+  if (observed.readyAt === null) {
+    await expect.poll(async () => {
+      const status = await measurement.status();
+      observed.paintedAt = status.paintedAt;
+      return status.readyAt;
+    }).not.toBeNull();
+  }
+  if (observed.paintedAt === null) await measurement.waitForPaint();
+}
+
+/** Capture the completed browser read and its qualified cache state in one turn. */
+export async function readQualifiedSelection(page: Page, label: string) {
+  return page.evaluate(label => {
+    const measurement = window.__neistra163Measurement;
+    const cache = window.__neistra163Cache;
+    if (!measurement || !cache || measurement.row.paintedAt === null) {
+      throw new Error("Completed selection observation and cache probe required");
+    }
+    if (measurement.row.refusal) throw new Error(measurement.row.refusal);
+    return { actual: measurement.read(), completed: cache.snapshot(label) };
+  }, label);
+}
+
 /** Full native rows and order, outside every measured interval; no windowing or truncation. */
 export async function verifyPropertyRows(page: Page, prepared: PreparedWorkload, expected: AtomReference[]) {
-  const region = page.getByRole("region", { name: "Selected atom properties", exact: true });
+  const region = page.locator('.lower-panel .property-table-wrap[role="region"][aria-label="Selected atom properties"]');
   await expect(region).toBeVisible();
   const rows = region.locator("tbody > tr");
   await expect(rows).toHaveCount(expected.length);

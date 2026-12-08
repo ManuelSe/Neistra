@@ -29,7 +29,7 @@ RELEASED_RUNTIME = "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9"
 MEASUREMENT_PROTOCOL = "selection-browser-boundary-v2"
 CANDIDATE_SCHEMA = "ligand-workflow-candidate-source-v1"
 DEADLINES = {"real1STP": 60, "navigation30000": 240, "sdf1000": 900}
-INTEGRATED_OBSERVATION_PROTOCOL = "integrated-selection-browser-boundary-v2"
+INTEGRATED_OBSERVATION_PROTOCOL = "integrated-selection-batched-observation-v3"
 INTEGRATED_HARNESS_NAMES = {
     "ligand-workflow": {
         "baseline.spec.ts",
@@ -38,12 +38,15 @@ INTEGRATED_HARNESS_NAMES = {
         "workload.ts",
         "playwright.config.ts",
     },
-    "ligand-workflow-integrated": {"adapter.ts", "integrated.spec.ts", "playwright.config.ts"},
+    "ligand-workflow-integrated": {
+        "adapter.ts", "integrated.spec.ts", "playwright.config.ts",
+        "coordinate-observation.ts", "workload-observation.ts",
+    },
 }
 
 
 def integrated_harness_sources(root: Path) -> dict[str, Any]:
-    """Audit exactly the five unchanged helpers and three integrated source files."""
+    """Audit exactly the five unchanged helpers and five integrated source files."""
     before: dict[str, Any] = {}
     for directory, names in INTEGRATED_HARNESS_NAMES.items():
         folder = custody.safe_path(root / "tests/qualification" / directory)
@@ -557,8 +560,10 @@ def main() -> int:
     custody.require(
         len(before)
         == (
-            8
-            if args.integrated_selection or args.admission_bound is not None
+            10
+            if args.integrated_selection
+            else 8
+            if args.admission_bound is not None
             else 7
             if args.diagnostic_profile
             else 5
