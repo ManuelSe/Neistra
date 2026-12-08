@@ -22,7 +22,7 @@ CATALOGUE = "docs/assets/ligand-workflow"
 RUNNERS = ("chromium", "mobile-chromium")
 PHASES = tuple(f"{mode}-{runner}" for mode in ("profile-cold", "full-suite") for runner in RUNNERS)
 LIMITS = {"real1STP": 60_000, "navigation30000": 240_000, "sdf1000": 900_000}
-MATRIX_OBSERVATION_PROTOCOL = "integrated-selection-batched-observation-v3"
+MATRIX_OBSERVATION_PROTOCOL = "integrated-selection-batched-observation-v4"
 MATRIX_SOURCE_PROTOCOL = "selection-browser-boundary-v2"
 PARENT_CASES = {
     f"ligand-workflow-parent-{name}.spec.ts" for name in ("standalone", "complex", "race")

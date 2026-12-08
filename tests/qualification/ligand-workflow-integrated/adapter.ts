@@ -7,7 +7,7 @@ import type * as SelectionModule from "../../../apps/web/src/store/selection";
 import { measurementIdentity, required } from "../ligand-workflow/cache-probe";
 import type { PreparedWorkload } from "../ligand-workflow/types";
 
-export const OBSERVATION_PROTOCOL = "integrated-selection-batched-observation-v3" as const;
+export const OBSERVATION_PROTOCOL = "integrated-selection-batched-observation-v4" as const;
 export const sharedSourcePins = {
   "baseline.spec.ts": "0f7411265ed08c283dbdf76aa48b0155fd1e47bc120170f7b2000d3cf59dd6fe",
   "cache-probe.ts": "0dfd8b5d835f919aad83b764a1e3c3e5cf715b8d2128813e43d4a976c60efe45",
@@ -160,36 +160,67 @@ export async function waitForSelectionPaint(measurement: {
   if (observed.paintedAt === null) await measurement.waitForPaint();
 }
 
-/** Capture the completed browser read and its qualified cache state in one turn. */
-export async function readQualifiedSelection(page: Page, label: string) {
-  return page.evaluate(label => {
-    const measurement = window.__neistra163Measurement;
-    const cache = window.__neistra163Cache;
-    if (!measurement || !cache || measurement.row.paintedAt === null) {
-      throw new Error("Completed selection observation and cache probe required");
-    }
-    if (measurement.row.refusal) throw new Error(measurement.row.refusal);
-    return { actual: measurement.read(), completed: cache.snapshot(label) };
-  }, label);
+type PropertyRowSnapshot = { visible: boolean; count: number; rows: [string | null, string | null][] | null };
+
+async function captureBrowserState(page: Page, label: string | null, propertyCount: number | null) {
+  return page.evaluate(({ label, propertyCount }) => {
+    const readSelection = () => {
+      if (label === null) return null;
+      const measurement = window.__neistra163Measurement;
+      const cache = window.__neistra163Cache;
+      if (!measurement || !cache || measurement.row.paintedAt === null) {
+        throw new Error("Completed selection observation and cache probe required");
+      }
+      if (measurement.row.refusal) throw new Error(measurement.row.refusal);
+      return { actual: measurement.read(), completed: cache.snapshot(label) };
+    };
+    const readProperties = (): PropertyRowSnapshot | null => {
+      if (propertyCount === null) return null;
+      const regions = document.querySelectorAll('.lower-panel .property-table-wrap[role="region"][aria-label="Selected atom properties"]');
+      if (regions.length !== 1) return { visible: false, count: 0, rows: null };
+      const [region] = regions;
+      const bounds = region.getBoundingClientRect();
+      const visible = bounds.width > 0 && bounds.height > 0 && getComputedStyle(region).visibility === "visible";
+      const rows = region.querySelectorAll("tbody > tr");
+      return { visible, count: rows.length, rows: visible && rows.length === propertyCount
+        ? Array.from(rows, row => {
+          const cells = row.querySelectorAll("td");
+          return [cells[0]?.textContent ?? null, cells[1]?.textContent ?? null];
+        }) : null };
+    };
+    return { qualified: readSelection(), properties: readProperties() };
+  }, { label, propertyCount });
+}
+
+/** Read the completed observations and any mounted Properties rows after paint. */
+export async function readQualifiedSelection(page: Page, label: string, propertyCount: number | null) {
+  const { qualified, properties } = await captureBrowserState(page, label, propertyCount);
+  if (!qualified) throw new Error("Missing completed selection snapshot");
+  return { ...qualified, properties };
 }
 
 /** Full native rows and order, outside every measured interval; no windowing or truncation. */
-export async function verifyPropertyRows(page: Page, prepared: PreparedWorkload, expected: AtomReference[]) {
-  const region = page.locator('.lower-panel .property-table-wrap[role="region"][aria-label="Selected atom properties"]');
-  await expect(region).toBeVisible();
-  const rows = region.locator("tbody > tr");
-  await expect(rows).toHaveCount(expected.length);
+export async function verifyPropertyRows(
+  page: Page, prepared: PreparedWorkload, expected: AtomReference[], captured: PropertyRowSnapshot | null = null,
+) {
+  let snapshot = captured;
+  if (!snapshot?.rows) {
+    await expect.poll(async () => {
+      const { properties } = await captureBrowserState(page, null, expected.length);
+      snapshot = properties;
+      return { visible: properties?.visible, count: properties?.count };
+    }).toEqual({ visible: true, count: expected.length });
+  }
+  if (!snapshot?.visible || snapshot.count !== expected.length || !snapshot.rows) {
+    throw new Error("Complete visible Properties rows required");
+  }
   const names = new Map(prepared.project.entries.map(entry => [entry.id, entry.name]));
   const expectedRows = expected.map(atom => {
     const name = names.get(atom.structure_id);
     if (name === undefined) throw new Error("Unknown entry in full row oracle");
     return [name, String(atom.atom_id)];
   });
-  const actual = await rows.evaluateAll(rows => rows.map(row => {
-    const cells = row.querySelectorAll("td");
-    return [cells[0]?.textContent ?? null, cells[1]?.textContent ?? null];
-  }));
-  expect(actual).toEqual(expectedRows);
-  return { count: actual.length, orderedEntryAndAtomIds: "EXACT", fullRows: true,
+  expect(snapshot.rows).toEqual(expectedRows);
+  return { count: snapshot.rows.length, orderedEntryAndAtomIds: "EXACT", fullRows: true,
     scope: "Untimed complete DOM oracle; names alone do not establish molecular identity" };
 }

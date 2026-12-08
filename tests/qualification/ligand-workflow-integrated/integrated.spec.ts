@@ -131,8 +131,10 @@ for (const workload of ["real1STP", "navigation30000", "sdf1000"] satisfies Work
         expect(launcherReads).toEqual([]);
         const replace = task.getByRole("group", { name: "Selection operation mode", exact: true })
           .getByRole("button", { name: "Replace", exact: true });
-        if (await replace.getAttribute("aria-pressed") !== "true") await replace.click();
-        await expect(replace).toHaveAttribute("aria-pressed", "true");
+        if (await replace.getAttribute("aria-pressed") !== "true") {
+          await replace.click();
+          await expect(replace).toHaveAttribute("aria-pressed", "true");
+        }
         const operations = [];
         for (const kind of ["carbon", "small", "large"] as const) {
           phase = `chain${chain}-${kind}`;
@@ -153,7 +155,9 @@ for (const workload of ["real1STP", "navigation30000", "sdf1000"] satisfies Work
           try {
             await measurement.click();
             await waitForSelectionPaint(measurement);
-            const { actual, completed } = await readQualifiedSelection(page, `chain${chain}-${kind}-qualified`);
+            const { actual, completed, properties: capturedRows } = await readQualifiedSelection(
+              page, `chain${chain}-${kind}-qualified`, compact ? null : expected.length,
+            );
             // Scientific and complete DOM oracles run after the browser records completion.
             expect(actual.atoms).toEqual(expected);
             expect(actual.projectId).toBe(prepared.project.id);
@@ -168,7 +172,7 @@ for (const workload of ["real1STP", "navigation30000", "sdf1000"] satisfies Work
             expect(actual.publicationAt!).toBeGreaterThanOrEqual(actual.trustedAt!);
             expect(completed.rows.every(row => row.complete)).toBe(true);
             const properties = compact ? { mounted: false, reason: "Native compact presentation; full final rows checked after task Close" }
-              : { mounted: true, ...await verifyPropertyRows(page, prepared, expected) };
+              : { mounted: true, ...await verifyPropertyRows(page, prepared, expected, capturedRows) };
             operations.push({ kind, coverage, coverageScope: "BEFORE_FORM_SETUP_NOT_GESTURE", completed, properties,
               observationProtocol: OBSERVATION_PROTOCOL, measurementProtocol: MEASUREMENT_PROTOCOL,
               armed: actual.armedAt, trustedAt: actual.trustedAt, gestureCoverage: actual.gestureCoverage,

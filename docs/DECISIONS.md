@@ -12793,3 +12793,22 @@ Preserve the compact bottom-sheet layout. Verify the pointer can open
 Selection tools and clear the live selection while Style selection stays
 open and reflects the empty target. The palette keeps an in-viewport frame
 and the primary color actions remain accessible.
+
+## D-256 — Read the complete Properties rows with the finished selection
+
+2026-12-08, child 163. The source-bound desktop navigation case exceeds
+its 240-second limit during the last status read. Browser cleanup records
+one publication and a paint for that twelfth query. The deadline leaves its
+row and preservation checks unverified. Eleven completed Properties row
+checks take 30.055 seconds across 33 driver calls. The earlier successful
+case and this failed attempt remain separate in the evidence.
+
+Capture the unique visible Properties table's count and all ordered entry
+and atom values in the existing browser read after paint. Compare every
+row in the driver with the independent expected result. Retain the
+15-second polling fallback when the browser snapshot has no complete
+rows, and check compact rows after native Close. Reuse the exact Replace
+button state when it is already active. Use a new observation version and
+repeat all six arms with the same real actions, full tables, clock
+boundaries, tracing, source checks and case deadlines. This change reduces
+observation calls, with no application performance claim.

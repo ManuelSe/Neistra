@@ -277,6 +277,13 @@ focused control inside the drawer verifies dismissal and focus return. The
 four focused mobile cases pass with three expected skips. All diagnostic
 runs record positive process closure. Scoped lint and web type-check pass.
 
+The next source-bound desktop navigation run reaches its last trusted query.
+The browser records the publication and paint, but the 240-second case
+deadline leaves the final row and preservation checks incomplete. D256
+reads the complete visible Properties rows alongside the existing post-paint
+snapshot and reuses the observed Replace state. The next observation version
+must pass all six arms before the exact clean-commit gate.
+
 ## Known limitations
 
 The general Inspector, old selection handlers, standalone numerical widget and

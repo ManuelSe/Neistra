@@ -29,7 +29,7 @@ RELEASED_RUNTIME = "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9"
 MEASUREMENT_PROTOCOL = "selection-browser-boundary-v2"
 CANDIDATE_SCHEMA = "ligand-workflow-candidate-source-v1"
 DEADLINES = {"real1STP": 60, "navigation30000": 240, "sdf1000": 900}
-INTEGRATED_OBSERVATION_PROTOCOL = "integrated-selection-batched-observation-v3"
+INTEGRATED_OBSERVATION_PROTOCOL = "integrated-selection-batched-observation-v4"
 INTEGRATED_HARNESS_NAMES = {
     "ligand-workflow": {
         "baseline.spec.ts",
