@@ -150,7 +150,7 @@ test("expands from styling across hidden entries without durable changes", async
   await dialog.getByRole("button", { name: "All atoms" }).click();
   await expect(dialog.getByRole("button", { name: "All atoms" })).toHaveAttribute("aria-pressed", "true");
   await expect(dialog.getByRole("button", { name: "Apply blue color" })).toBeInViewport();
-  expect(await dialog.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  await expect(dialog).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("selection-palette-desktop.png") });
   await dialog.getByText("Expand by distance", { exact: true }).click();
   await expect(dialog.getByLabel("Distance (Å)")).toHaveValue("4");
@@ -172,7 +172,8 @@ test("expands from styling across hidden entries without durable changes", async
     expect(entry.viewer_settings.selection_colors).toEqual([{ color: "#ff00ff", atom_ids: entry.atom_ids }]);
     expect(entry.viewer_settings.selection_representations).toEqual([]);
   }
-  await page.keyboard.press("Escape");
+  await dialog.press("Escape");
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("button", { name: "Style selection", exact: true })).toBeFocused();
   await (await openSelectionTools(page)).getByRole("button", { name: "Clear selection", exact: true }).click();
   await expect(page.locator(".viewer-status")).toContainText("/ 0 selected");
@@ -207,7 +208,8 @@ test("expands from styling across hidden entries without durable changes", async
     .toEqual([{ color: "#ff00ff", atom_ids: [1, 2] }, { color: "element", atom_ids: [3] }]);
   expect(carbon.entries.find((entry) => entry.id === duplicate.id)!.viewer_settings)
     .toEqual(colored.entries.find((entry) => entry.id === duplicate.id)!.viewer_settings);
-  await page.keyboard.press("Escape");
+  await dialog.press("Escape");
+  await expect(dialog).toBeHidden();
   await (await openSelectionTools(page)).getByRole("button", { name: "Clear selection", exact: true }).click();
   await expect(page.locator(".viewer-status")).toContainText("/ 0 selected");
   await closeSelectionTools(page);
@@ -229,7 +231,8 @@ test("expands from styling across hidden entries without durable changes", async
   await expect(dialog.getByRole("button", { name: "Carbon only" })).toHaveAttribute("aria-pressed", "true");
   await dialog.getByRole("button", { name: "Reset color" }).click();
   await expect(dialog.getByRole("status")).toHaveText("Selection color reset.");
-  await page.keyboard.press("Escape");
+  await dialog.press("Escape");
+  await expect(dialog).toBeHidden();
   await (await openSelectionTools(page)).getByRole("button", { name: "Clear selection", exact: true }).click();
   await expect(page.locator(".viewer-status")).toContainText("/ 0 selected");
   await closeSelectionTools(page);

@@ -12783,3 +12783,13 @@ honoring the existing project visit, presentation and focus guards. For native
 200% zoom, use the visual viewport bounds in the panel oracle. The measured
 viewport extends to 430.5 CSS pixels even when the integer inner height reports
 430, and the fully visible information panel ends at 430.5 CSS pixels.
+
+## D-255 — Keep the viewer toolbar reachable while styling a selection
+
+2026-12-08, child 163. A tall desktop Style selection palette covers the
+Selection tools launcher after a held appearance request completes. Reserve
+space below both viewer control groups and let long palette content scroll.
+Preserve the compact bottom-sheet layout. Verify the pointer can open
+Selection tools and clear the live selection while Style selection stays
+open and reflects the empty target. The palette keeps an in-viewport frame
+and the primary color actions remain accessible.

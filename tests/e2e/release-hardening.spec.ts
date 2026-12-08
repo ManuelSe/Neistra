@@ -134,7 +134,6 @@ test("supports keyboard focus and bounded responsive controls", async ({
     await expect(profileChoice).toHaveValue("");
     await page.keyboard.press("Tab");
     await expect(methodsSummary).toBeFocused();
-    await drawer.getByRole("button", { name: "Close panel", exact: true }).focus();
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect(inspectorButton).toBeFocused();

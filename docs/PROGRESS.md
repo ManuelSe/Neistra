@@ -263,6 +263,20 @@ run passes ten desktop cases and eight mobile cases with positive process
 closure. Desktop coverage includes real 100% and 200% zoom, both responsive
 breakpoints, and keyboard entry into edit recovery.
 
+The later ordinary-suite sweep covers 59 registered cases on each runner.
+Desktop initially passes 52, skips four and exposes three failures. The
+release journey now mutates the selected residue in Edit and verifies the
+warning and undo/redo. The 1STP styling case expands the selected residue
+with Selection tools. Both pass their focused rerun. The remaining desktop
+trace shows a tall Style selection palette covering the Selection tools
+launcher. D255 adds toolbar clearance. The next eight desktop cases pass,
+including real browser zoom and clearing a selection while styling stays
+open. The mobile sweep passes 45, skips 13 and finds one keyboard case that
+tries to focus the drawer's external scrim. Pressing Escape from the last
+focused control inside the drawer verifies dismissal and focus return. The
+four focused mobile cases pass with three expected skips. All diagnostic
+runs record positive process closure. Scoped lint and web type-check pass.
+
 ## Known limitations
 
 The general Inspector, old selection handlers, standalone numerical widget and
@@ -270,8 +284,8 @@ measurement fallback are removed after retained-home native qualification. The s
 information pane passes focused desktop and mobile layout checks. Native
 qualification has passed the standalone and complex journeys and held A/B/C
 source race as focused cases. The source-bound matrix passed on the prior
-runtime. The current focus and viewport correction needs fresh measurement
-and the exact-commit native gate.
+runtime. The current focus and tool placement corrections need fresh
+measurement and the exact-commit native gate.
 Generic numeric transform and saved-selection UI are explicitly removed by C0;
 models/APIs/history/archive compatibility remain. Metadata and superposition UI
 remain deferred to excluded issues. No extra tool home or Jobs relocation is added.
@@ -283,16 +297,15 @@ No strict-host timing or speedup claim follows from admission limits.
 
 ## Blockers
 
-The desktop focus and Selection tools viewport correction passed focused
-verification. The migrated browser cases beyond the prior gate failure,
-source-bound matrix, clean-candidate gate and final specialist assessments
-are pending.
+The migrated browser cases beyond the prior gate failure and the focused
+layout checks pass across the diagnostic runs. The source-bound matrix,
+clean-candidate gate and final specialist assessments are pending.
 
 ## Next action
 
-Preserve the focused parent results and performance outcomes. Complete the clean
-candidate gate and obtain all seven final
-specialist assessments, merge through GitHub protections, and run the same gate
-on the exact merged commit. Verify the annotated v0.41.0 tag, published release
-and anonymous asset readback before closing #163 and cleaning its owned branch.
+Measure all six Selection arms against the current candidate source map.
+Complete the clean candidate gate and obtain all seven final specialist
+assessments, merge through GitHub protections, and run the same gate on the
+exact merged commit. Verify the annotated v0.41.0 tag, published release and
+anonymous asset readback before closing #163 and cleaning its owned branch.
 Close parent #11 after all eight deliveries and the integrated release are verified.

@@ -290,14 +290,16 @@ test("styles a 1STP complex without changing scientific or transient state", asy
     .filter((atom) => atom.residue_id === bindingResidueId)
     .map((atom) => atom.id);
   await selectAtom(page, entry.id, bindingAtoms[0]);
-  await page
-    .getByRole("group", { name: "Expand current" })
-    .getByRole("button", { name: "residue" })
+  const selectionTools = await openSelectionTools(page);
+  await selectionTools
+    .getByRole("group", { name: "Expand current selection", exact: true })
+    .getByRole("button", { name: "To residue", exact: true })
     .click();
   await expect(page.locator(".viewer-status")).toContainText(`/ ${bindingAtoms.length} selected`);
+  await closeSelectionTools(page);
   const picking = page
-    .getByRole("group", { name: "Viewer pick", exact: true })
-    .getByRole("button", { name: "residue" });
+    .getByRole("group", { name: "Viewer picking mode", exact: true })
+    .getByRole("button", { name: "Pick residues", exact: true });
   await picking.click();
   const revisionBeforeBinding = styled.revision;
   await styleSelection(page, "Thin sticks");

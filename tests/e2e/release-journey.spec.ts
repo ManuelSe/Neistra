@@ -30,7 +30,7 @@ interface ProjectRead {
 }
 
 interface StructureRead {
-  atoms: { id: number; element: string; coordinates: [number, number, number] }[];
+  atoms: { id: number; element: string; coordinates: [number, number, number]; residue_id: number | null }[];
   bonds: { atom_1_id: number; atom_2_id: number; order: number | null }[];
   residues: { id: number; name: string }[];
 }
@@ -344,20 +344,26 @@ test("completes the MolWeave v0.1 definition-of-done journey", async ({
   expect(addedBonds.every(bond => bond.order === 1)).toBe(true);
   await expect(page.locator(".viewer-error")).toBeHidden({ timeout: 30_000 });
 
-  await openMoreEditingTools(page, "Protein");
-  await page.getByRole("combobox", { name: "Protein", exact: true }).selectOption(protein!.id);
-  await page.getByRole("combobox", { name: "Residue", exact: true }).selectOption("1");
-  const targetAminoAcid = page.getByRole("combobox", { name: "Target amino acid" });
-  await expect(targetAminoAcid).toHaveValue("ARG");
-  await page.getByRole("button", { name: "Apply mutation" }).click();
+  const editor = page.getByRole("dialog", { name: "Edit molecule", exact: true });
+  await editor.getByRole("button", { name: "Close molecular editor", exact: true }).click();
+  const proteinBeforeMutation = await structure(request, project!.id, protein!.id);
+  expect(proteinBeforeMutation.residues.find((residue) => residue.id === 1)?.name).toBe("ALA");
+  const residueAtoms = proteinBeforeMutation.atoms.filter((atom) => atom.residue_id === 1);
+  expect(residueAtoms.length).toBeGreaterThan(0);
+  await selectAtomReferences(page, residueAtoms.map((atom) => ({ entryId: protein!.id, atomId: atom.id })));
+  await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
+  await editor.getByRole("button", { name: "Residues", exact: true }).click();
+  await editor.getByRole("button", { name: "Mutate residue to ARG", exact: true }).click();
   await expect.poll(async () => (await structure(request, project!.id, protein!.id)).residues.find((residue) => residue.id === 1)?.name)
     .toBe("ARG");
-  await expect(page.getByRole("region", { name: "Confirmed captured edit result", exact: true })).toContainText("not searched across rotamers");
+  const mutationWarnings = editor.locator("details.edit-scientific-note").filter({ hasText: "chemistry warnings" });
+  await mutationWarnings.locator("summary").click();
+  await expect(mutationWarnings).toContainText("not searched across rotamers");
   await expect(page.locator(".viewer-error")).toBeHidden({ timeout: 30_000 });
-  await page.getByRole("button", { name: /Undo: Mutate residue/ }).click();
+  await page.getByRole("button", { name: /Undo: Mutate selected residue to ARG/ }).click();
   await expect.poll(async () => (await structure(request, project!.id, protein!.id)).residues.find((residue) => residue.id === 1)?.name)
     .toBe("ALA");
-  await page.getByRole("button", { name: /Redo: Mutate residue/ }).click();
+  await page.getByRole("button", { name: /Redo: Mutate selected residue to ARG/ }).click();
   await expect.poll(async () => (await structure(request, project!.id, protein!.id)).residues.find((residue) => residue.id === 1)?.name)
     .toBe("ARG");
 
