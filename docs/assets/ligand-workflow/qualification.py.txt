@@ -150,8 +150,12 @@ def run(recipe: dict[str, Any], root: Path, run_root: Path, recipe_path: Path) -
     custody.fresh_directory(step_results)
     inherited = runpy.run_path(str(root / INHERITED_DIRECTORY / "qualification.py.txt"))
     parent_env = {
-        key: value for key, value in os.environ.items() if key not in recipe["unset_environment"]
+        key: value
+        for key, value in os.environ.items()
+        if key not in {*recipe["unset_environment"], "VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT"}
+        and not key.startswith(("NEISTRA_", "MOLWEAVE_", "PLAYWRIGHT_JSON_"))
     }
+    children: list[custody.ProcessIdentity] = []
     try:
         for step in steps:
             name = step["label"]
@@ -164,24 +168,38 @@ def run(recipe: dict[str, Any], root: Path, run_root: Path, recipe_path: Path) -
             print(f"START {name}", flush=True)
             began = time.monotonic()
             with log.open("xb") as stream:
-                process = subprocess.run(
+                with subprocess.Popen(
                     step["command"],
                     cwd=step.get("cwd", str(root)),
                     env=env,
                     stdout=stream,
                     stderr=subprocess.STDOUT,
-                    check=False,
-                )
+                    start_new_session=True,
+                ) as process:
+                    identity = custody.process_identity(process.pid)
+                    if identity is not None:
+                        custody.require(
+                            identity.session == process.pid, "Gate step session differs"
+                        )
+                        children.append(identity)
+                    code = process.wait()
             step_receipt = {
                 "label": name,
-                "exit_code": process.returncode,
+                "isolated_child_pid": process.pid,
+                "isolated_session_requested": True,
+                "exit_code": code,
                 "seconds": time.monotonic() - began,
                 "log": {"path": str(log), **custody.fingerprint(log)},
             }
             receipt["steps"].append(step_receipt)
             custody.save(step_results / f"{name}.json", step_receipt)
-            custody.require(process.returncode == 0, f"Qualification step failed: {name}")
+            custody.require(code == 0, f"Qualification step failed: {name}")
             custody.require(current_identities(root) == before, f"Source changed during {name}")
+            old_root = Path(recipe["preceding_reader"]["root"])
+            custody.require(
+                predecessor.extracted_identities(old_root, previous_sources) == previous_sources,
+                f"Preceding source changed during {name}",
+            )
             require_clean_commit(root, commit)
         browser = read_json(result_path(run_root, label, "browser-campaign"))
         custody.require(
@@ -201,7 +219,9 @@ def run(recipe: dict[str, Any], root: Path, run_root: Path, recipe_path: Path) -
         )
         proof_end = custody.load_unrelated_proof(proof_pin, custody.now())
         custody.require(proof_end == proof, "Host proof changed during qualification")
-        closure = custody.inspect_closure([run_root], (), [], custody.coordinator_lineage(), proof)
+        closure = custody.inspect_closure(
+            [run_root], (), children, custody.coordinator_lineage(), proof
+        )
         receipt.update(
             closure=closure,
             complete=True,
@@ -214,6 +234,13 @@ def run(recipe: dict[str, Any], root: Path, run_root: Path, recipe_path: Path) -
         receipt["failure"] = f"{type(error).__name__}: {error}"
         raise
     finally:
+        if not receipt["complete"]:
+            try:
+                receipt["closure_after_failure"] = custody.inspect_closure(
+                    [run_root], (), children, custody.coordinator_lineage(), proof
+                )
+            except Exception as error:
+                receipt["closure_error"] = f"{type(error).__name__}: {error}"
         receipt["finished_utc"] = clock()
         custody.save(target, receipt)
 
