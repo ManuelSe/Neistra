@@ -823,7 +823,8 @@ for (const value of ["light", "dark"] as const) {
 
   test(`rejects a held old-source READY after project A B A and a real edit while away (${value})`, async ({ page, request }, info) => {
     test.setTimeout(120_000);
-    if (info.project.name === "mobile-chromium") await page.setViewportSize({ width: 320, height: 700 });
+    const compact = info.project.name === "mobile-chromium";
+    if (compact) await page.setViewportSize({ width: 320, height: 700 });
     const preference = await preferences(request, ["composition"]), held = deferred(), captured = deferred(), settled = deferred();
     let oldReady: Delivery | null = null, returned = false, endpoint = "", originalArtifact = "";
     const currentReady: Delivery[] = [];
@@ -855,7 +856,16 @@ for (const value of ["light", "dark"] as const) {
         .toMatchObject({ status: "ready", value: 46.069 });
       expect(actualOld!.response.entries[0].report!.values.find(item => item.descriptor_id === "carbon_count"))
         .toMatchObject({ status: "ready", value: 2 });
-      await selectProject(page, other.name); await openLigandInformation(page); await expect(entryChoice(page)).toHaveValue("");
+      await selectProject(page, other.name);
+      const projectName = { name: other.name, exact: true };
+      const activeProject = compact ? page.getByRole("main").getByRole("heading", projectName)
+        : page.getByRole("banner").getByRole("button", projectName);
+      await expect(activeProject).toBeVisible();
+      await openLigandInformation(page);
+      await expect(information(page).getByText("Import a structure to view ligand information.", { exact: true })).toBeVisible();
+      await expect(entryChoice(page)).toHaveCount(0);
+      await expect(header(page)).toHaveCount(0);
+      await expect(properties(page)).toHaveCount(0);
       const beforeEdit = await (await request.get(endpoint)).json() as Project;
       const editedResponse = await request.post(`${endpoint}/entries/${entry.id}/model-edits`, { data: {
         expected_revision: beforeEdit.revision, expected_artifact_id: originalArtifact,

@@ -236,6 +236,14 @@ queries and positive process closure. The desktop navigation case completes in
 release interpreter. The qualification package can bind each arm's native
 report and a public terminal summary to the recorded source and closure.
 
+The next ordinary Chromium run passes the Move case and reaches the held
+response journey. Its empty project shows the import prompt. The test now checks
+that project's identity and empty information state before editing the original
+source during the visit and releasing the held response after returning. The
+failed window could not seal while an older property owner was active. The gate
+recorded positive outer process closure. The corrected lifecycle suite passes
+all twelve cases in each browser, including the held response in both themes.
+
 ## Known limitations
 
 The general Inspector, old selection handlers, standalone numerical widget and
