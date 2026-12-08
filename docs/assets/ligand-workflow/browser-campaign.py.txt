@@ -1,0 +1,474 @@
+"""Qualify the current browser inventory in four isolated runner phases."""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import runpy
+import shlex
+import signal
+import subprocess
+import sys
+from pathlib import Path
+from types import FunctionType, SimpleNamespace
+from typing import Any
+
+HISTORICAL = "docs/assets/entry-filters"
+ASSETS = "docs/assets/ligand-workflow"
+BROWSER = "browser-campaign.py.txt"
+QUALIFICATION = "qualification.py.txt"
+SUMMARY = "qualification-summary.py.txt"
+HISTORICAL_PINS = {
+    BROWSER: "3ddf20a06a5cd21e8086c0bea342e1d169561247402391391881e8879987dcfb",
+    QUALIFICATION: "9a36a7ef24cf384b139417a2aa67273c0e0260d2d02edd4d1d48bb3470c065de",
+    SUMMARY: "81847afc9680252c8735095061869a45470309f7c26fe7f60d5ef485508d727c",
+}
+PROCESS_SOURCE = "tests/support/entry_filter_campaign.py"
+DESKTOP_ROLES = {
+    "(sd-pam)",
+    "kwin_wayland",
+    "polkit-kde-authentication-agent-1",
+    "org_kde_powerdevil",
+}
+PHASE_NAMES = (
+    "profile-cold-chromium",
+    "profile-cold-mobile-chromium",
+    "full-suite-chromium",
+    "full-suite-mobile-chromium",
+)
+CLEARED_PHASE_VARIABLES = {
+    "NEISTRA_ORDINARY_WINDOW",
+    "NEISTRA_QUALIFICATION_CANDIDATE",
+    "NEISTRA_ORDINARY_OWNER_FD",
+}
+
+
+def require(condition: Any, message: str) -> None:
+    if not condition:
+        raise ValueError(message)
+
+
+def digest(body: bytes) -> str:
+    return hashlib.sha256(body).hexdigest()
+
+
+def canonical(path: Path) -> Path:
+    require(path.is_absolute() and path.resolve() == path, f"Noncanonical path: {path}")
+    return path
+
+
+def run_directory(root: Path, run_root: Path) -> Path:
+    canonical(root)
+    canonical(run_root)
+    scope = root / ".issue-11-evidence"
+    require(scope in run_root.parents, "Browser output must be under this checkout's evidence root")
+    return run_root
+
+
+def historical(root: Path, name: str) -> dict[str, Any]:
+    path = canonical(root / HISTORICAL / name)
+    body = path.read_bytes()
+    require(digest(body) == HISTORICAL_PINS[name], f"Released browser helper changed: {name}")
+    namespace = {"__file__": str(path), "__name__": "neistra_released_browser_helper"}
+    exec(compile(body, str(path), "exec"), namespace)
+    return namespace
+
+
+def bind(function: FunctionType, **dependencies: Any) -> FunctionType:
+    """Bind existing algorithms to current evidence without mutating their module."""
+    require(set(dependencies) <= function.__globals__.keys(), "Unknown inherited dependency")
+    return FunctionType(
+        function.__code__,
+        {**function.__globals__, **dependencies},
+        function.__name__,
+        function.__defaults__,
+        function.__closure__,
+    )
+
+
+def campaigns(root: Path, label: str, run_root: Path) -> list[dict[str, Any]]:
+    """Reuse literal runner selectors and flags, with a private destination for their outputs."""
+    out = run_directory(root, run_root)
+    templates = historical(root, BROWSER)["campaigns"](root, label)
+    if not isinstance(templates, list) or not all(isinstance(spec, dict) for spec in templates):
+        raise ValueError("Inherited campaign contract must be a list of phase objects")
+    require(tuple(spec["name"] for spec in templates) == PHASE_NAMES, "Wrong inherited phase order")
+    for spec in templates:
+        env = spec["environment"]
+        prior_data = Path(env["NEISTRA_E2E_DATA_DIR"])
+        data = out / "e2e" if "ordinary_window" in spec else out / spec["name"] / "e2e"
+        trace = Path(env["NEISTRA_PROPERTY_WORKER_TRACE"]).relative_to(prior_data)
+        env["NEISTRA_E2E_DATA_DIR"] = str(data)
+        env["NEISTRA_PROPERTY_WORKER_TRACE"] = str(data / trace)
+        env["PLAYWRIGHT_JSON_OUTPUT_FILE"] = str(
+            out / Path(env["PLAYWRIGHT_JSON_OUTPUT_FILE"]).name
+        )
+        spec["command"][-1] = str(out / Path(spec["command"][-1]).name)
+        spec["log"] = str(out / Path(spec["log"]).name)
+    return templates
+
+
+def supervision_policy(root: Path, proof: dict[str, str]) -> dict[str, Any]:
+    canonical(root)
+    require(set(proof) == {"path", "sha256"}, "Expected a closed host-proof path/hash pair")
+    canonical(Path(proof["path"]))
+    require(
+        re.fullmatch(r"[0-9a-f]{64}", proof["sha256"]) is not None, "Invalid host-proof SHA-256"
+    )
+    return {
+        "process_source": PROCESS_SOURCE,
+        "unrelated_process_proof": dict(proof),
+        "exception_scope": "Explicit current-boot pins for the four desktop roles",
+    }
+
+
+def verify_boot_proof(policy: dict[str, Any], tools: dict[str, Any]) -> dict[str, Any]:
+    record = policy["unrelated_process_proof"]
+    body = canonical(Path(record["path"])).read_bytes()
+    require(digest(body) == record["sha256"], "Host proof bytes changed")
+    proof = tools["strict_json"](body)
+    if not isinstance(proof, dict):
+        raise ValueError("Host proof must be an object")
+    rows = proof["processes"]
+    require(
+        len(rows) == 4
+        and len({row["pid"] for row in rows}) == 4
+        and {Path(shlex.split(row["cmdline_display"])[0]).name for row in rows} == DESKTOP_ROLES,
+        "Host proof must contain exactly the four established desktop roles",
+    )
+    return proof
+
+
+def inventory_metadata(
+    inventory: dict[str, Any],
+) -> dict[tuple[str, str, tuple[str, ...], str], Any]:
+    """Use source path, full suite ancestry, title and project as one registration identity."""
+    rows = {}
+
+    def walk(suite: dict[str, Any], parents: tuple[str, ...]) -> None:
+        ancestry = (*parents, suite["title"])
+        for spec in suite.get("specs", []):
+            for test in spec["tests"]:
+                key = test["projectName"], spec["file"], ancestry, spec["title"]
+                require(key not in rows, "Duplicate listed browser identity")
+                rows[key] = (test["expectedStatus"], test["timeout"], test["annotations"])
+        for child in suite.get("suites", []):
+            walk(child, ancestry)
+
+    require(not inventory.get("errors"), "Browser inventory lists errors")
+    for suite in inventory["suites"]:
+        walk(suite, ())
+    require(rows, "Browser inventory is empty")
+    return rows
+
+
+def validate_inventory(
+    root: Path,
+    recipe: dict[str, Any],
+    baseline: dict[str, Any],
+    tools: dict[str, Any],
+) -> tuple[str, dict[str, Any]]:
+    path = Path(recipe["run_root"]) / f"{recipe['label']}-browser-inventory.json"
+    body = canonical(path).read_bytes()
+    inventory = tools["strict_json"](body)
+    order = historical(root, QUALIFICATION)["validate_benchmark_order"](inventory)
+    previous_path = f"{ASSETS}/preceding-v040/qualified-merged-inventory.json"
+    previous = canonical(root / previous_path).read_bytes()
+    pin = baseline["data_files"][previous_path]
+    require(
+        (len(previous), digest(previous)) == (pin["bytes"], pin["sha256"]),
+        "Released browser inventory changed",
+    )
+    previous_rows = inventory_metadata(tools["strict_json"](previous))
+    current_rows = inventory_metadata(inventory)
+    require(
+        all(current_rows.get(key) == value for key, value in previous_rows.items()),
+        "Released browser identities, statuses, deadlines or annotations changed",
+    )
+    require(
+        all(
+            metadata[0] == "passed"
+            for key, metadata in current_rows.items()
+            if key not in previous_rows
+        ),
+        "A new browser identity must be executable",
+    )
+    return digest(body), order
+
+
+def contract(
+    root: Path, recipe: dict[str, Any]
+) -> tuple[Path, list[dict[str, Any]], dict[str, Any]]:
+    out = run_directory(root, Path(recipe["run_root"]))
+    expected = campaigns(root, recipe["label"], out)
+    proof = recipe["browser_supervision"]["unrelated_process_proof"]
+    policy = supervision_policy(root, proof)
+    require(recipe["browser_campaigns"] == expected, "Browser phase contract differs")
+    require(recipe["browser_supervision"] == policy, "Browser supervision differs")
+    require(
+        recipe["environment"]["NEISTRA_PROFILE_REQUIRE_COLD"] == "1", "Cold obligation weakened"
+    )
+    return out, expected, policy
+
+
+def inherited_validators(
+    root: Path,
+    recipe: dict[str, Any],
+    baseline: dict[str, Any],
+    tools: dict[str, Any],
+) -> tuple[FunctionType, FunctionType, FunctionType]:
+    out, expected, policy = contract(root, recipe)
+    qualification = historical(root, QUALIFICATION)
+    summary = historical(root, SUMMARY)
+    directory = out.relative_to(root).as_posix()
+
+    def phase_contract(implementation: Path, label: str) -> list[dict[str, Any]]:
+        require((implementation, label) == (root, recipe["label"]), "Wrong browser recipe context")
+        return expected
+
+    def phase_supervision(implementation: Path) -> dict[str, Any]:
+        require(implementation == root, "Wrong browser supervisor context")
+        return policy
+
+    def actual_predecessor(implementation: Path, preceding: dict[str, Any]) -> dict[str, Any]:
+        require(
+            implementation == root and preceding == recipe["preceding_reader"],
+            "Wrong released predecessor context",
+        )
+        return baseline
+
+    # The literal index reader loads two helpers from its own output location.
+    # Resolve only those two interfaces against the pinned current-run inputs.
+    # No ambient runpy changes or substitutions in the inherited source bytes.
+    def index_helper(path: str) -> dict[str, Any]:
+        if Path(path) == out / QUALIFICATION:
+            return {
+                "validate_benchmark_order": qualification["validate_benchmark_order"],
+                "preceding_browser_baseline": actual_predecessor,
+            }
+        require(Path(path) == out / SUMMARY, "Unexpected inherited inventory helper")
+        return summary
+
+    index = bind(
+        tools["ordinary_index"],
+        campaigns=phase_contract,
+        DIRECTORY=directory,
+        runpy=SimpleNamespace(run_path=index_helper),
+    )
+    validate = bind(
+        tools["validate_campaign"],
+        campaigns=phase_contract,
+        supervision_policy=phase_supervision,
+        ordinary_index=index,
+        DIRECTORY=directory,
+    )
+    launch = bind(tools["owned_launch"], supervision_policy=phase_supervision)
+    return index, validate, launch
+
+
+def validate_campaign(
+    root: Path,
+    recipe: dict[str, Any],
+    receipt: dict[str, Any],
+    candidate: str,
+    source: dict[str, str],
+    baseline: dict[str, Any],
+) -> list[dict[str, Any]]:
+    tools = historical(root, BROWSER)
+    _, _, policy = contract(root, recipe)
+    require(
+        receipt["supervision_proof"] == policy["unrelated_process_proof"], "Campaign proof differs"
+    )
+    proof = verify_boot_proof(policy, tools)
+    process_fields = ("pid", "uid", "ppid", "session", "start_ticks")
+    approved = {
+        (*[row[field] for field in process_fields], row["cmdline_sha256"])
+        for row in proof["processes"]
+    }
+    inventory_pin, order = validate_inventory(root, recipe, baseline, tools)
+    require(
+        receipt["inventory_sha256"] == inventory_pin and receipt["benchmark_order"] == order,
+        "Browser inventory changed during qualification",
+    )
+    for phase in receipt["phases"]:
+        for name in ("closure_before", "closure_after"):
+            closure = phase["ownership"][name]
+            exceptions = closure["pinned_denied_inspection_exceptions"]
+            observed = {
+                (*[row[field] for field in process_fields], row["command_sha256"])
+                for row in exceptions
+            }
+            require(
+                len(exceptions) == len(approved) and observed == approved,
+                "Closure proof differs from the admitted desktop instances",
+            )
+        worker = phase.get("worker_boundary")
+        if worker is not None:
+            require(
+                worker["binding"]["worker"]["boot_id"] == proof["boot_id"],
+                "Worker boundary belongs to another host boot",
+            )
+    _, validate, _ = inherited_validators(root, recipe, baseline, tools)
+    cold_proofs = validate(root, recipe, receipt, candidate, source)
+    if not isinstance(cold_proofs, list):
+        raise ValueError("Inherited cold proofs must be a list")
+    require(
+        len(cold_proofs) == 2 and all(isinstance(proof, dict) for proof in cold_proofs),
+        "Each inherited cold phase must return a proof object",
+    )
+    return cold_proofs
+
+
+def fresh(path: Path) -> None:
+    canonical(path)
+    require(not path.exists() and not path.is_symlink(), f"Preserve earlier evidence at {path}")
+
+
+def main() -> None:
+    require(
+        sys.flags.optimize == 0 and os.environ.get("PYTHONOPTIMIZE", "0") in ("", "0"),
+        "Optimized qualification is refused",
+    )
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--recipe", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    root = Path.cwd().resolve()
+    sys.path.insert(0, str(root))
+    tools = historical(root, BROWSER)
+    recipe = tools["strict_json"](canonical(args.recipe).read_bytes())
+    out, specs, policy = contract(root, recipe)
+    require(args.recipe == out / "recipe.json", "Wrong browser recipe location")
+    require(canonical(args.output) == Path(specs[-1]["command"][-1]), "Wrong browser artifact path")
+    require(os.environ.get("NEISTRA_PROFILE_REQUIRE_COLD") == "1", "Cold environment missing")
+    proof = verify_boot_proof(policy, tools)
+    require(
+        Path("/proc/sys/kernel/random/boot_id").read_text().strip() == proof["boot_id"],
+        "Browser supervision proof belongs to another boot",
+    )
+    qualification = runpy.run_path(str(canonical(root / ASSETS / QUALIFICATION)))
+    candidate = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    require(
+        candidate == recipe["candidate_commit"], " Browser recipe targets a different candidate"
+    )
+    baseline, _ = qualification["validate_predecessor"](root, recipe["preceding_reader"])
+    inventory_pin, order = validate_inventory(root, recipe, baseline, tools)
+    index, _, launch = inherited_validators(root, recipe, baseline, tools)
+    current_identities = qualification["current_identities"]
+    sources = current_identities(root)
+    require(
+        all(sources.get(path) == pin for path, pin in recipe["source_pins"].items()),
+        "Browser recipe source pins differ from the committed candidate",
+    )
+    target = out / f"{recipe['label']}-browser-campaign.json"
+    index_path = out / f"{recipe['label']}-browser-index.json"
+    for output in (target, index_path):
+        fresh(output)
+    receipt = {
+        "format": "mandatory-browser-campaign-v2",
+        "candidate": candidate,
+        "supervision_proof": policy["unrelated_process_proof"],
+        "inventory_sha256": inventory_pin,
+        "benchmark_order": order,
+        "complete": False,
+        "phases": [],
+    }
+    tools["save"](target, receipt)
+    for position, spec in enumerate(specs):
+        baseline_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in CLEARED_PHASE_VARIABLES and k not in recipe["unset_environment"]
+        }
+        env = {**baseline_env, **recipe["environment"], **spec["environment"]}
+        ordinary = "ordinary_window" in spec
+        if ordinary:
+            env["NEISTRA_QUALIFICATION_CANDIDATE"] = candidate
+        data = Path(env["NEISTRA_E2E_DATA_DIR"])
+        before_store, continuity = None, None
+        if position < 3:
+            fresh(data)
+        else:
+            before_store = tools["store_snapshot"](data)
+            continuity = tools["store_link"](before_store, receipt["phases"][-1]["store_after"])
+        report_path = Path(env["PLAYWRIGHT_JSON_OUTPUT_FILE"])
+        for output in (report_path, Path(spec["log"]), Path(spec["command"][-1])):
+            fresh(output)
+        before_ports = tools["ports_closed"](env)
+        before = current_identities(root)
+        require(before == sources, "Source changed before browser phase")
+        print("BROWSER_PHASE_START", spec["name"], flush=True)
+        ownership = launch(root, spec, env, sources, policy)
+        code = ownership["exit_code"]
+        phase = {
+            "contract": spec,
+            "exit_code": code,
+            "ownership": ownership,
+            "seconds": ownership["seconds"],
+            "log_sha256": ownership["log_sha256"],
+            "fresh_store_before": position < 3,
+            "ports_before": before_ports,
+            "source_before": before,
+            "source_after": current_identities(root),
+            "browser_sha256": digest(report_path.read_bytes()) if report_path.is_file() else None,
+        }
+        receipt["phases"].append(phase)
+        tools["save"](target, receipt)
+        if (
+            code != 0
+            or ownership["error"]
+            or ownership.get("cleanup_error")
+            or ownership["unexpected_survivors"]
+        ):
+            raise SystemExit(code if type(code) is int and code != 0 else 2)
+        phase["ports_after"] = tools["ports_closed"](env)
+        require(phase["source_after"] == sources, "Source changed during browser phase")
+        if ordinary:
+            phase["worker_boundary"] = tools["window_proof"](root, spec, phase, candidate, sources)
+            phase["store_before"] = before_store
+            phase["store_after"] = tools["store_snapshot"](data)
+            if continuity is not None:
+                phase["store_continuity_before"] = continuity
+        else:
+            phase["cold_proof"] = tools["cold_report"](
+                root,
+                tools["strict_json"](report_path.read_bytes()),
+                spec,
+                candidate,
+                sources,
+            )
+        tools["save"](target, receipt)
+        print("BROWSER_PHASE_PASS", spec["name"], flush=True)
+    index_value = index(root, recipe, receipt, candidate)
+    index_body = (json.dumps(index_value, indent=2) + "\n").encode()
+    with index_path.open("xb") as handle:
+        handle.write(index_body)
+        handle.flush()
+        os.fsync(handle.fileno())
+    directory = os.open(out, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+    receipt["ordinary_index"] = {
+        "path": index_path.relative_to(root).as_posix(),
+        "sha256": digest(index_body),
+        "format": "ordered-ordinary-browser-index-v1",
+    }
+    receipt["complete"] = True
+    validate_campaign(root, recipe, receipt, candidate, sources, baseline)
+    tools["save"](target, receipt)
+
+
+if __name__ == "__main__":
+
+    def interrupted(signum: int, _frame: Any) -> None:
+        raise KeyboardInterrupt(f"Browser coordinator received signal {signum}")
+
+    previous = {sig: signal.signal(sig, interrupted) for sig in (signal.SIGTERM, signal.SIGHUP)}
+    try:
+        main()
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)

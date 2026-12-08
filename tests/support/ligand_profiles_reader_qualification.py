@@ -479,7 +479,12 @@ def verify_predecessor(
     assert record["commit"] == commit and record["tag"] == tag and record["files"]
     # Catalogue helpers use Git in the coordinator root, never in the extracted tree.
     assert Path.cwd().resolve() == current
-    if version == "0.39.0":
+    if version == "0.40.0":
+        runner = runpy.run_path(str(current / "tests/support/ligand_workflow_predecessor.py"))
+        preceding = {"root": str(previous), "version": version, "tag": tag, "commit": commit}
+        baseline = runner["load_released040_baseline"](current, preceding)
+        expected = runner["verify_released040_catalogue"](current, preceding, receipt, baseline)
+    elif version == "0.39.0":
         runner = runpy.run_path(str(current / "docs/assets/entry-filters/qualification.py.txt"))
         preceding = {"root": str(previous), "version": version, "tag": tag, "commit": commit}
         baseline = runner["preceding_browser_baseline"](current, preceding)

@@ -1,0 +1,430 @@
+"""Build the 0.41.0 release qualification recipe without launching its steps."""
+
+import hashlib
+import re
+import runpy
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+SCHEMA = "ligand-workflow-release-recipe-v1"
+CURRENT_VERSION = "0.41.0"
+PREVIOUS_VERSION = "0.40.0"
+PREVIOUS_TAG = f"v{PREVIOUS_VERSION}"
+PREVIOUS_COMMIT = "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9"
+SCHEMA_HEAD = "0017"
+PROTOCOL = "private-derived-same-schema-v2"
+DIRECTORY = Path("docs/assets/ligand-workflow")
+INHERITED_DIRECTORY = Path("docs/assets/entry-filters")
+SUPPORT = Path("tests/support")
+
+BASE_LABELS = (
+    "uv",
+    "pnpm",
+    "migration",
+    "downgrade",
+    "remigration",
+    "ruff",
+    "mypy",
+    "reader-tool-types",
+    "python",
+    "lint",
+    "types",
+    "web",
+    "supervisor",
+    "build",
+    "browser-inventory",
+    "browser",
+    "versions",
+    "production",
+    "legacy-cli",
+)
+FAMILIES = (
+    ("rich", "rebranding_reader_qualification.py", "--expect-new-names"),
+    (
+        "connectivity",
+        "current_connectivity_reader_qualification.py",
+        "--expect-current-connectivity",
+    ),
+    ("measurements", "measurement_reader_qualification.py", "--expect-ordered-measurements"),
+)
+READER_PHASES = (
+    "current-migration",
+    "current-produce",
+    "previous-migration-and-copy",
+    "previous-read-current",
+    "previous-produce",
+    "current-read-previous",
+    "current-reopen",
+)
+REQUIRED_STEPS = (
+    BASE_LABELS
+    + tuple(f"{family}-{phase}" for family, _, _ in FAMILIES for phase in READER_PHASES)
+    + ("editing-readers", "property-readers", "diff")
+)
+READER_TYPES = (
+    "structure_editing_reader_qualification.py",
+    "rebranding_reader_qualification.py",
+    "current_connectivity_reader_qualification.py",
+    "measurement_reader_qualification.py",
+    "navigation_reader_qualification.py",
+    "project_document_compatibility.py",
+    "schema_boundary_refusal.py",
+    "schema_boundary_evidence.py",
+    "ligand_properties_reader_qualification.py",
+    "ligand_profiles_reader_qualification.py",
+)
+CURRENT_COPY_AND_MIGRATE = """
+import pathlib
+import runpy
+import subprocess
+import sys
+source, copied = map(pathlib.Path, sys.argv[1:3])
+assert source.is_dir() and not copied.exists()
+runpy.run_path(sys.argv[3])["closed_copy"](source, copied)
+print("Copied current specimen without replacing existing data", flush=True)
+subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=True)
+""".strip()
+MIGRATE_AND_READ = """
+import subprocess
+import sys
+subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=True)
+subprocess.run([sys.executable, "-B", *sys.argv[1:]], check=True)
+""".strip()
+
+
+def canonical(path: Path) -> Path:
+    if not path.is_absolute() or path.resolve() != path:
+        raise ValueError(f"Absolute canonical path required: {path}")
+    return path
+
+
+def file_sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def interpreter(root: Path) -> str:
+    return str(root / ".venv/bin/python")
+
+
+def module_paths(root: Path) -> str:
+    return ":".join(
+        str(root / part)
+        for part in (
+            "apps/api/src",
+            "packages/neistra_core/src",
+            "packages/neistra_demo_plugin/src",
+            ".",
+        )
+    )
+
+
+def database_environment(root: Path, data: Path) -> dict[str, str]:
+    database = f"sqlite:///{data}/molweave.db"
+    return {
+        "PYTHONPATH": module_paths(root),
+        "NEISTRA_DATA_DIR": str(data),
+        "NEISTRA_DATABASE_URL": database,
+        "MOLWEAVE_DATA_DIR": str(data),
+        "MOLWEAVE_DATABASE_URL": database,
+    }
+
+
+def add_family_steps(
+    root: Path,
+    old: Path,
+    run: Path,
+    label: str,
+    family: str,
+    name: str,
+    flag: str,
+    add: Callable[[str, list[str], dict[str, str], Path], None],
+) -> None:
+    python = interpreter(root)
+    old_python = interpreter(old)
+    copier = str(root / SUPPORT / "ligand_profiles_reader_qualification.py")
+
+    wrapper = str(root / SUPPORT / name)
+    current = run / f"{family}-current"
+    previous = run / f"{family}-previous"
+    retained = run / f"{family}-previous-read-current"
+    current_env = database_environment(root, current)
+    previous_env = database_environment(old, previous)
+
+    def command(mode: str, implementation: Path, data: Path, phase: str) -> list[str]:
+        version = CURRENT_VERSION if implementation == root else PREVIOUS_VERSION
+        return [
+            interpreter(implementation),
+            "-B",
+            wrapper,
+            mode,
+            "--data-dir",
+            str(data),
+            "--implementation-root",
+            str(implementation),
+            "--expected-version",
+            version,
+            "--evidence",
+            str(run / f"{label}-{family}-{phase}.json"),
+            flag,
+        ]
+
+    add(
+        f"{family}-current-migration",
+        [python, "-m", "alembic", "upgrade", "head"],
+        current_env,
+        root,
+    )
+    add(
+        f"{family}-current-produce",
+        command("produce", root, current, "current-produce"),
+        current_env,
+        root,
+    )
+    add(
+        f"{family}-previous-migration-and-copy",
+        [old_python, "-c", CURRENT_COPY_AND_MIGRATE, str(current), str(retained), copier],
+        previous_env,
+        old,
+    )
+    add(
+        f"{family}-previous-read-current",
+        command("read", old, retained, "previous-read-current"),
+        database_environment(old, retained),
+        old,
+    )
+    add(
+        f"{family}-previous-produce",
+        command("produce", old, previous, "previous-produce"),
+        previous_env,
+        old,
+    )
+    add(
+        f"{family}-current-read-previous",
+        [
+            python,
+            "-c",
+            MIGRATE_AND_READ,
+            *command("read", root, previous, "current-read-previous")[2:],
+        ],
+        database_environment(root, previous),
+        root,
+    )
+    add(
+        f"{family}-current-reopen",
+        command("read", root, current, "current-reopen"),
+        current_env,
+        root,
+    )
+
+
+def build_recipe(
+    root: Path,
+    label: str,
+    run_root: Path,
+    preceding: dict[str, Any],
+    unrelated_process_proof: dict[str, str],
+    *,
+    candidate_commit: str,
+) -> dict[str, Any]:
+    """Return the exact ordered recipe for an owned gate run."""
+    root, run = canonical(root), canonical(run_root)
+    owned = root / ".issue-11-evidence"
+    if owned not in run.parents:
+        raise ValueError("Run root must be below the candidate's owned evidence directory")
+    if not re.fullmatch(r"[a-z0-9-]+", label):
+        raise ValueError("Invalid gate label")
+    if not re.fullmatch(r"[a-f0-9]{40}", candidate_commit) or candidate_commit == PREVIOUS_COMMIT:
+        raise ValueError("Exact current candidate commit required")
+    required_preceding = {
+        "tag": PREVIOUS_TAG,
+        "version": PREVIOUS_VERSION,
+        "commit": PREVIOUS_COMMIT,
+        "schema_head": SCHEMA_HEAD,
+    }
+    if set(preceding) != {*required_preceding, "root", "receipt"} or any(
+        preceding[key] != value for key, value in required_preceding.items()
+    ):
+        raise ValueError("The actual 0.40.0 runtime and schema head are required")
+    old, receipt = canonical(Path(preceding["root"])), canonical(Path(preceding["receipt"]))
+    if old == root or old in run.parents or run in old.parents or run in receipt.parents:
+        raise ValueError("Candidate, predecessor and output need independent custody")
+    if set(unrelated_process_proof) != {"path", "sha256"}:
+        raise ValueError("Exact host-epoch proof path and SHA256 required")
+    proof = canonical(Path(unrelated_process_proof["path"]))
+    if run in proof.parents or file_sha256(proof) != unrelated_process_proof["sha256"]:
+        raise ValueError("Host-epoch proof must be unchanged and outside run output")
+
+    authoritative_sources = (
+        DIRECTORY / "release-recipe.py.txt",
+        DIRECTORY / "qualification.py.txt",
+        DIRECTORY / "browser-campaign.py.txt",
+        INHERITED_DIRECTORY / "qualification.py.txt",
+        INHERITED_DIRECTORY / "browser-campaign.py.txt",
+        INHERITED_DIRECTORY / "qualification-summary.py.txt",
+        INHERITED_DIRECTORY / "versions.py.txt",
+        INHERITED_DIRECTORY / "production-audit.py.txt",
+        SUPPORT / "entry_filter_campaign.py",
+        SUPPORT / "ligand_workflow_predecessor.py",
+        *(SUPPORT / name for name in READER_TYPES),
+        Path("tools/ambertools-linux-64.lock"),
+        Path("playwright.config.ts"),
+    )
+    source_pins = {
+        name.as_posix(): file_sha256(canonical(root / name)) for name in authoritative_sources
+    }
+    native_tool = root / DIRECTORY / "browser-campaign.py.txt"
+    browser = runpy.run_path(str(native_tool))
+    browser_campaigns = browser["campaigns"](root, label, run)
+    browser_supervision = browser["supervision_policy"](root, unrelated_process_proof)
+
+    python, uv = interpreter(root), str(root / ".venv/bin/uv")
+    database = database_environment(root, run / "database")
+    steps: list[dict[str, Any]] = []
+
+    def add(
+        name: str,
+        command: list[str],
+        env: dict[str, str] | None = None,
+        cwd: Path | None = None,
+    ) -> None:
+        step: dict[str, Any] = {"label": name, "command": command}
+        if env is not None:
+            step["environment"] = env
+        if cwd is not None:
+            step["cwd"] = str(cwd)
+        steps.append(step)
+
+    add("uv", [uv, "sync", "--frozen"])
+    add("pnpm", ["corepack", "pnpm", "install", "--frozen-lockfile"])
+    for name, command in (
+        ("migration", ["upgrade", "head"]),
+        ("downgrade", ["downgrade", "base"]),
+        ("remigration", ["upgrade", "head"]),
+    ):
+        add(name, [uv, "run", "alembic", *command], database)
+    add("ruff", [uv, "run", "ruff", "check", "."])
+    add(
+        "mypy",
+        [uv, "run", "mypy", "apps/api", "packages/neistra_core", "packages/neistra_demo_plugin"],
+    )
+    add(
+        "reader-tool-types",
+        [
+            uv,
+            "run",
+            "mypy",
+            *(str(root / SUPPORT / name) for name in READER_TYPES),
+            "--follow-imports=silent",
+        ],
+    )
+    add(
+        "python",
+        [uv, "run", "pytest"],
+        {"NEISTRA_FIXTURE_QUALIFICATION_EVIDENCE": str(run / "profile-fixtures")},
+    )
+    for name, web_command in (("lint", "lint"), ("types", "typecheck"), ("web", "test")):
+        add(name, ["corepack", "pnpm", "--dir", "apps/web", web_command])
+    add("supervisor", ["corepack", "pnpm", "test:dev"])
+    add("build", ["corepack", "pnpm", "--dir", "apps/web", "build"])
+    add(
+        "browser-inventory",
+        ["corepack", "pnpm", "exec", "playwright", "test", "--list", "--reporter=json"],
+        {
+            "NEISTRA_E2E_DATA_DIR": str(run / "e2e"),
+            "PLAYWRIGHT_JSON_OUTPUT_FILE": str(run / f"{label}-browser-inventory.json"),
+        },
+    )
+    add(
+        "browser",
+        [
+            python,
+            str(native_tool),
+            "--recipe",
+            str(run / "recipe.json"),
+            "--output",
+            browser_campaigns[-1]["command"][-1],
+        ],
+    )
+    add("versions", [python, str(root / INHERITED_DIRECTORY / "versions.py.txt")], database)
+    add("production", [python, str(root / INHERITED_DIRECTORY / "production-audit.py.txt")])
+    add("legacy-cli", [uv, "run", "pytest", "tests/unit/test_namespace_compatibility.py"], database)
+
+    for family, name, flag in FAMILIES:
+        add_family_steps(root, old, run, label, family, name, flag, add)
+
+    for workload, entry in (("editing-readers", "editing-run"), ("property-readers", "run")):
+        add(
+            workload,
+            [
+                python,
+                "-B",
+                str(root / SUPPORT / "ligand_profiles_reader_qualification.py"),
+                entry,
+                "--compatibility-protocol",
+                PROTOCOL,
+                "--current-root",
+                str(root),
+                "--previous-root",
+                str(old),
+                "--previous-receipt",
+                str(receipt),
+                "--python",
+                python,
+                "--workspace",
+                str(run / workload),
+                "--current-version",
+                CURRENT_VERSION,
+                "--previous-version",
+                PREVIOUS_VERSION,
+                "--previous-tag",
+                PREVIOUS_TAG,
+                "--previous-commit",
+                PREVIOUS_COMMIT,
+            ],
+        )
+    add("diff", ["git", "diff", "--check", PREVIOUS_COMMIT, "HEAD"])
+    if tuple(step["label"] for step in steps) != REQUIRED_STEPS or len(steps) != 43:
+        raise RuntimeError("Incomplete release qualification recipe")
+
+    return {
+        "schema": SCHEMA,
+        "label": label,
+        "run_root": str(run),
+        "candidate_commit": candidate_commit,
+        "application_version": CURRENT_VERSION,
+        "require_clean": True,
+        "compatibility_protocol": PROTOCOL,
+        "unset_environment": [
+            "NEISTRA_DATA_DIR",
+            "NEISTRA_DATABASE_URL",
+            "MOLWEAVE_DATA_DIR",
+            "MOLWEAVE_DATABASE_URL",
+            "DATABASE_URL",
+            "NEISTRA_ORDINARY_WINDOW",
+            "NEISTRA_QUALIFICATION_CANDIDATE",
+            "NEISTRA_ORDINARY_OWNER_FD",
+        ],
+        "preceding_reader": {**required_preceding, "root": str(old), "receipt": str(receipt)},
+        "source_pins": source_pins,
+        "environment": {
+            "PYTHONPATH": module_paths(root),
+            "NEISTRA_AMBERTOOLS_PREFIX": "/datadisk/dev/.neistra-tools/ambertools-24.8",
+            "PLAYWRIGHT_BROWSERS_PATH": "/datadisk/dev/neistra/.playwright",
+            "OPENBLAS_NUM_THREADS": "1",
+            "OMP_NUM_THREADS": "1",
+            "NEISTRA_PERFORMANCE": "0",
+            "NEISTRA_PROFILE_REQUIRE_COLD": "1",
+            "NEISTRA_QUALIFICATION_VERSION": CURRENT_VERSION,
+            "NEISTRA_QUALIFICATION_BASE": PREVIOUS_COMMIT,
+            "NEISTRA_E2E_API_PORT": "8340",
+            "NEISTRA_E2E_WORKER_PORT": "8341",
+            "NEISTRA_E2E_WEB_PORT": "5423",
+            "PLAYWRIGHT_JSON_OUTPUT_FILE": str(run / f"{label}-browser.json"),
+            "NEISTRA_MINIMIZATION_EVIDENCE_DIR": str(run / "native"),
+        },
+        "steps": steps,
+        "browser_campaigns": browser_campaigns,
+        "browser_supervision": browser_supervision,
+    }

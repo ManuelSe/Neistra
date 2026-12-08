@@ -1,0 +1,1751 @@
+{
+  "commit": "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9",
+  "application_version": "0.40.0",
+  "branch": "",
+  "clean_start": true,
+  "complete_steps": 43,
+  "source_count": 1339,
+  "source_inventory_unchanged": true,
+  "source_digest": "fff4e5aa0066e8bc3db5ebf8b3d31b9acae9649341ba5d83661726249d655a31",
+  "sources_unchanged": true,
+  "all_lossless_log_hashes_valid": true,
+  "python": 5425,
+  "python_skips": 0,
+  "frontend": 3185,
+  "supervisor": 14,
+  "browser_evidence_format": "serial-runner-windows-v1",
+  "ordinary_browser_index": {
+    "path": "docs/assets/entry-filters/c5-master3-browser-index.json",
+    "sha256": "e2571e3fda1ab3e8a9d926398171d8a57c96b484f69f14d102832f0d2a8fa9a4",
+    "format": "ordered-ordinary-browser-index-v1"
+  },
+  "ordinary_window_reports": [
+    {
+      "window": "full-suite-chromium",
+      "project": "chromium",
+      "literal_report": "docs/assets/entry-filters/c5-master3-full-suite-chromium-browser.json",
+      "literal_report_sha256": "ae8e9a415fb0fa6239ba134d0569c2750abd77135a3abeaccff283e4c68d83b2",
+      "lossless_log": "docs/assets/entry-filters/c5-master3-full-suite-chromium-campaign.log.gz",
+      "lossless_log_sha256": "94862ae2a7b8b24dca46a773932a33d27ea2df17d762fe63320755d786f46a5f",
+      "cases": 386,
+      "passed": 377,
+      "existing_exclusions": 9
+    },
+    {
+      "window": "full-suite-mobile-chromium",
+      "project": "mobile-chromium",
+      "literal_report": "docs/assets/entry-filters/c5-master3-full-suite-mobile-chromium-browser.json",
+      "literal_report_sha256": "b8602fd83d373dbe74ec420a1081d355407d44b52fd62c76c5812fc518b6f51e",
+      "lossless_log": "docs/assets/entry-filters/c5-master3-full-suite-mobile-chromium-campaign.log.gz",
+      "lossless_log_sha256": "95f0675e4955e6f9d2e29da662220309fdb307c5a9430f6de98af10fd5fe61d0",
+      "cases": 384,
+      "passed": 318,
+      "existing_exclusions": 66
+    }
+  ],
+  "ordinary_window_proofs": [
+    {
+      "window": "full-suite-chromium",
+      "project": "chromium",
+      "worker_boundary": {
+        "format": "ordinary-worker-boundary-proof-v1",
+        "window": "chromium",
+        "candidate": "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9",
+        "binding": {
+          "campaign_nonce": "6673e4dcb19e110c841f27cdb1535e98486a8d9ff0bfe9402563d96f22d3b390",
+          "candidate": "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9",
+          "data_dir": "/tmp/neistra162-c5-master3/e2e",
+          "database": "/tmp/neistra162-c5-master3/e2e/neistra.db",
+          "source_count": 888,
+          "source_digest": "885f3f92cfa9327af46df1b4d5fd5cc444c5cfd13168246acd108c18843768b9",
+          "supervisor": {
+            "boot_id": "76cb1c57-47b2-4afc-a0a9-7cc905513c51",
+            "pid": 2982191,
+            "start_ticks": "330709636"
+          },
+          "trace": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-chromium/worker-turns.jsonl",
+          "window": "chromium",
+          "worker": {
+            "boot_id": "76cb1c57-47b2-4afc-a0a9-7cc905513c51",
+            "pid": 2982194,
+            "start_ticks": "330709651"
+          }
+        },
+        "owner_sha256": "8e7a53b9dc7f8d2f9c8d8df38aa56142c41e6d6dbad45c3b86afec2856cc2aa4",
+        "request_sha256": "894004c24c44ba492cac3834beb2f75ac4c73988c1228046148aed280428a4a5",
+        "ack_sha256": "fd68e5e7927f9a419508c907c061f0ea3875b3cfa5da91d2a0edc1c74d855b5e",
+        "exit_sha256": "779025f458882f14264203ecce4fce707563ac58bb0cdae760173020ac128e82",
+        "actual_wait_exit": 0,
+        "waited_monotonic_ns": "1342380861519881",
+        "trace_records": 111797,
+        "trace_bytes": 53066869,
+        "trace_sha256": "bd35c112b5eeba716e30df9cd8b5015f6bbbb30a3a8a52d2fcc385949aacc1f6",
+        "files": {
+          "stop-ack.json": {
+            "path": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-chromium/stop-ack.json",
+            "bytes": 1154,
+            "sha256": "fd68e5e7927f9a419508c907c061f0ea3875b3cfa5da91d2a0edc1c74d855b5e"
+          },
+          "stop-request.json": {
+            "path": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-chromium/stop-request.json",
+            "bytes": 1005,
+            "sha256": "894004c24c44ba492cac3834beb2f75ac4c73988c1228046148aed280428a4a5"
+          },
+          "worker-exit.json": {
+            "path": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-chromium/worker-exit.json",
+            "bytes": 1000,
+            "sha256": "779025f458882f14264203ecce4fce707563ac58bb0cdae760173020ac128e82"
+          },
+          "worker-owner.json": {
+            "path": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-chromium/worker-owner.json",
+            "bytes": 1002,
+            "sha256": "8e7a53b9dc7f8d2f9c8d8df38aa56142c41e6d6dbad45c3b86afec2856cc2aa4"
+          },
+          "worker-turns.jsonl": {
+            "path": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-chromium/worker-turns.jsonl",
+            "bytes": 53066869,
+            "sha256": "bd35c112b5eeba716e30df9cd8b5015f6bbbb30a3a8a52d2fcc385949aacc1f6"
+          },
+          "worker-turns.sources.json": {
+            "path": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-chromium/worker-turns.sources.json",
+            "bytes": 106808,
+            "sha256": "33104314db5cee625d6c86d88a3621d6554a6110f54ed803ff2a82b0b75840c6"
+          }
+        }
+      },
+      "store_before_sha256": null,
+      "store_after_sha256": "7ebaa6e481881c1ff312ac6eae392d3337241d5856eb70d59c3da99bf3999c80",
+      "store_root_identity": {
+        "device": 66308,
+        "inode": 31601360,
+        "mode": 16893
+      },
+      "store_nodes_after": 4465,
+      "store_continuity_before": null
+    },
+    {
+      "window": "full-suite-mobile-chromium",
+      "project": "mobile-chromium",
+      "worker_boundary": {
+        "format": "ordinary-worker-boundary-proof-v1",
+        "window": "mobile-chromium",
+        "candidate": "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9",
+        "binding": {
+          "campaign_nonce": "d94f1f53f7499be1417ff44e25b1d2a5b282358703ba696fecc3b7d77b6678b6",
+          "candidate": "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9",
+          "data_dir": "/tmp/neistra162-c5-master3/e2e",
+          "database": "/tmp/neistra162-c5-master3/e2e/neistra.db",
+          "source_count": 888,
+          "source_digest": "885f3f92cfa9327af46df1b4d5fd5cc444c5cfd13168246acd108c18843768b9",
+          "supervisor": {
+            "boot_id": "76cb1c57-47b2-4afc-a0a9-7cc905513c51",
+            "pid": 3010331,
+            "start_ticks": "331259801"
+          },
+          "trace": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-mobile-chromium/worker-turns.jsonl",
+          "window": "mobile-chromium",
+          "worker": {
+            "boot_id": "76cb1c57-47b2-4afc-a0a9-7cc905513c51",
+            "pid": 3010334,
+            "start_ticks": "331259815"
+          }
+        },
+        "owner_sha256": "a4cc3fa72a74890f96f2098db9528ce07b3019948c1cb7b190507bc5c8970f2a",
+        "request_sha256": "8e1c31ce5d3caf517df0cef55fe36246406254a4c4905f39c96b1ed26f3c733d",
+        "ack_sha256": "03230ef06def913f32ebcac388d55689396613c639c7ce9b012cffaacd0141f9",
+        "exit_sha256": "caee99be2dbfbc34b4f6753c275e7a496891b61209dba092f54360fdc61b0a71",
+        "actual_wait_exit": 0,
+        "waited_monotonic_ns": "1348357463219071",
+        "trace_records": 123299,
+        "trace_bytes": 58186031,
+        "trace_sha256": "986a21294d197a34d9f15506877dbb6c04b229fe0b7a6b6d42078b427e06702d",
+        "files": {
+          "stop-ack.json": {
+            "path": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-mobile-chromium/stop-ack.json",
+            "bytes": 1168,
+            "sha256": "03230ef06def913f32ebcac388d55689396613c639c7ce9b012cffaacd0141f9"
+          },
+          "stop-request.json": {
+            "path": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-mobile-chromium/stop-request.json",
+            "bytes": 1019,
+            "sha256": "8e1c31ce5d3caf517df0cef55fe36246406254a4c4905f39c96b1ed26f3c733d"
+          },
+          "worker-exit.json": {
+            "path": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-mobile-chromium/worker-exit.json",
+            "bytes": 1014,
+            "sha256": "caee99be2dbfbc34b4f6753c275e7a496891b61209dba092f54360fdc61b0a71"
+          },
+          "worker-owner.json": {
+            "path": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-mobile-chromium/worker-owner.json",
+            "bytes": 1023,
+            "sha256": "a4cc3fa72a74890f96f2098db9528ce07b3019948c1cb7b190507bc5c8970f2a"
+          },
+          "worker-turns.jsonl": {
+            "path": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-mobile-chromium/worker-turns.jsonl",
+            "bytes": 58186031,
+            "sha256": "986a21294d197a34d9f15506877dbb6c04b229fe0b7a6b6d42078b427e06702d"
+          },
+          "worker-turns.sources.json": {
+            "path": "/tmp/neistra162-c5-master3/e2e/qualification/ordinary-mobile-chromium/worker-turns.sources.json",
+            "bytes": 106808,
+            "sha256": "33104314db5cee625d6c86d88a3621d6554a6110f54ed803ff2a82b0b75840c6"
+          }
+        }
+      },
+      "store_before_sha256": "7ebaa6e481881c1ff312ac6eae392d3337241d5856eb70d59c3da99bf3999c80",
+      "store_after_sha256": "89264ca05c84d268a6c22b2250580e50a338cd397ea4ed7340f095fa8a9780bf",
+      "store_root_identity": {
+        "device": 66308,
+        "inode": 31601360,
+        "mode": 16893
+      },
+      "store_nodes_after": 5886,
+      "store_continuity_before": {
+        "previous_window": "full-suite-chromium",
+        "previous_snapshot_sha256": "7ebaa6e481881c1ff312ac6eae392d3337241d5856eb70d59c3da99bf3999c80",
+        "current_snapshot_sha256": "7ebaa6e481881c1ff312ac6eae392d3337241d5856eb70d59c3da99bf3999c80",
+        "same_root_identity": true,
+        "complete_file_inventory_equal": true
+      }
+    }
+  ],
+  "browser_passed": 695,
+  "browser_exclusions": 75,
+  "browser_inventory_count": 770,
+  "browser_inventory_sha256": "4e9c62b65f8354bd423cb05d0c31b9d9339691bafa7282ce2fa4cef027e5e7f8",
+  "complete_browser_inventory_executed": true,
+  "mandatory_browser_campaign_sha256": "297ed91824157bc495d126891ba3a0cfbe6954a5b42b9dda543e04849a55817e",
+  "isolated_cold_campaigns": [
+    {
+      "directory": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue160-profile-performance/chromium-adf88ae0-0a31-4a00-996f-e7d70fd61fd5",
+      "attachment_sha256": "569cabba3cc6aff67da2857f6e3e3b397d8765268f10f8c9907b94d3ee7155c0",
+      "cold_samples": 5,
+      "warm_samples": 20
+    },
+    {
+      "directory": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/.issue-11-evidence/issue160-profile-performance/mobile-chromium-6a7f7d08-05bf-4647-a5e3-27bf99fc6faa",
+      "attachment_sha256": "0add3d2c00d96547d7d2c5ca10c949422b4b146714871081d54f6eaa645425ca",
+      "cold_samples": 5,
+      "warm_samples": 20
+    }
+  ],
+  "exclusion_baseline": "docs/assets/entry-filters/preceding-v0.39.0/qualified-merged-browser.json.gz",
+  "exclusion_baseline_sha256": "fc7a7c378d971eb24327513b7cf37dcdda01bf93d3fe6f480a2a66c7b24f66c5",
+  "preceding_browser_baseline": {
+    "predecessor": {
+      "commit": "e3fd5858763dfa37520b8d812e6df30d9c031a3d",
+      "source_count": 1222,
+      "tag": "v0.39.0",
+      "version": "0.39.0"
+    },
+    "data_files": {
+      "docs/assets/entry-filters/preceding-v0.39.0/provenance.json": {
+        "bytes": 2934,
+        "sha256": "91988458a300d6a719e850b4622119db0a899b1c4fecdc4731505e4a55696c66"
+      },
+      "docs/assets/entry-filters/preceding-v0.39.0/qualified-merged-browser.json.gz": {
+        "bytes": 46608169,
+        "sha256": "fc7a7c378d971eb24327513b7cf37dcdda01bf93d3fe6f480a2a66c7b24f66c5"
+      },
+      "docs/assets/entry-filters/preceding-v0.39.0/qualified-merged-summary.json": {
+        "bytes": 84379,
+        "sha256": "e98a9c96280f1c637d471a856c91096f85507215887f7f797a6ae9b7e6463136"
+      }
+    },
+    "provenance": "docs/assets/entry-filters/preceding-v0.39.0/provenance.json",
+    "summary": "docs/assets/entry-filters/preceding-v0.39.0/qualified-merged-summary.json",
+    "browser": "docs/assets/entry-filters/preceding-v0.39.0/qualified-merged-browser.json.gz",
+    "publication_verification": {
+      "annotated_tag_object": "684ff95c228ce429b051afdcd67545b7acc23b95",
+      "asset_id": 802364713,
+      "download": {
+        "all_zip_crcs_and_internal_manifest_hashes_valid": true,
+        "anonymous_request_without_authorization_header": true,
+        "bytes": 595740732,
+        "downloaded_path": "/datadisk/dev/neistra-worktrees/issue-161-merged-qualification1/.issue-11-evidence/issue161-publication-preparation1/public-runtime-readback1/neistra-v0.39.0-qualification.zip",
+        "http_status": 200,
+        "matches_local_release_asset": true,
+        "public_url": "https://github.com/ManuelSe/Neistra/releases/download/v0.39.0/neistra-v0.39.0-qualification.zip",
+        "qualified_master": "e3fd5858763dfa37520b8d812e6df30d9c031a3d",
+        "sha256": "d9b2cc17dcda82e6e747818650b25b17e0ccfeec16eab8f720fef8f3288e521d",
+        "verification_counts": {
+          "evidence_manifest_entries": 11640,
+          "project_archive_files": 5252,
+          "zip_archives": 2179
+        }
+      },
+      "draft": false,
+      "prerelease": false,
+      "published": true,
+      "published_at": "2026-11-27T23:07:07Z",
+      "reachable_on_remote_master": true,
+      "release_id": 461129059,
+      "remote_master_observed": "f3deefa6dd8faeead04e16b987f4fbf075bfc7f1",
+      "verified_utc": "2026-11-28T11:17:03.228462+00:00"
+    },
+    "browser_inventory_count": 716,
+    "browser_passed": 641,
+    "browser_exclusions": 75,
+    "excluded_identities": [
+      "[chromium] \u203a tests/e2e/demonstration-job.spec.ts \u203a runs a demonstration job in the mobile workspace without overlap",
+      "[chromium] \u203a tests/e2e/export-archive.spec.ts \u203a keeps complete export and archive controls usable on a mobile viewport",
+      "[chromium] \u203a tests/e2e/ligand-editing.spec.ts \u203a keeps ligand editing functional in the mobile inspector",
+      "[chromium] \u203a tests/e2e/protein-editing.spec.ts \u203a keeps protein editing usable in the mobile inspector",
+      "[chromium] \u203a tests/e2e/selection-styling.spec.ts \u203a keeps the selection styling dialog bounded and keyboard-operable on Pixel 7",
+      "[chromium] \u203a tests/e2e/structure-hierarchy.spec.ts \u203a keeps the hierarchy keyboard-operable and bounded in the Pixel 7 drawer",
+      "[chromium] \u203a tests/e2e/viewer-click-selection.spec.ts \u203a uses the compact trigger path for selection and empty clearing",
+      "[chromium] \u203a tests/e2e/viewer-controls.spec.ts \u203a keeps compact picking and focus controls bounded and keyboard reachable",
+      "[chromium] \u203a tests/e2e/viewer-transform-toolbar.spec.ts \u203a qualifies native touch navigation, secondary tools and accessible theme layouts",
+      "[mobile-chromium] \u203a tests/e2e/coordinate-editing.spec.ts \u203a edits coordinates, reverses gestures, and validates protein superposition",
+      "[mobile-chromium] \u203a tests/e2e/demonstration-job.spec.ts \u203a completes, fails, cancels, downloads, imports, and undoes demonstration jobs",
+      "[mobile-chromium] \u203a tests/e2e/detached-presentation-resources.spec.ts \u203a keeps large-scene capture bounded across repeated opening, navigation and closure",
+      "[mobile-chromium] \u203a tests/e2e/detached-presentation-workflows.spec.ts \u203a maps the leader pointer, preserves keyboard access and supports ordinary desktop windows",
+      "[mobile-chromium] \u203a tests/e2e/detached-presentation-workflows.spec.ts \u203a mirrors appearance, surfaces, interaction markers, isolation, visibility and named scenes",
+      "[mobile-chromium] \u203a tests/e2e/detached-presentation-workflows.spec.ts \u203a mirrors placement, atomic edits, undo/redo, interactive movement and numerical preview",
+      "[mobile-chromium] \u203a tests/e2e/detached-presentation-workflows.spec.ts \u203a mirrors real native minimization frames and restores committed output on cancel",
+      "[mobile-chromium] \u203a tests/e2e/detached-presentation-zoom.spec.ts \u203a keeps presentation and its launcher usable at actual 100% and 200% browser zoom",
+      "[mobile-chromium] \u203a tests/e2e/detached-presentation.spec.ts \u203a captures native molecular annotation raster and coordinate previews",
+      "[mobile-chromium] \u203a tests/e2e/detached-presentation.spec.ts \u203a keeps two owning workspaces and their presentation sessions isolated",
+      "[mobile-chromium] \u203a tests/e2e/detached-presentation.spec.ts \u203a mirrors native molecular frames, stays read-only and reuses its window",
+      "[mobile-chromium] \u203a tests/e2e/detached-presentation.spec.ts \u203a reports blocked popups and real WebGL source loss without mutating the project",
+      "[mobile-chromium] \u203a tests/e2e/detached-presentation.spec.ts \u203a reports viewer initialization failure in the presentation shell",
+      "[mobile-chromium] \u203a tests/e2e/detached-presentation.spec.ts \u203a retires stale output across reload, responsive remounts, projects and owner reload",
+      "[mobile-chromium] \u203a tests/e2e/export-archive.spec.ts \u203a cancels intercepted export and archive import work without a stale result",
+      "[mobile-chromium] \u203a tests/e2e/export-archive.spec.ts \u203a exports all, selected, and visible structures with deterministic filters and records",
+      "[mobile-chromium] \u203a tests/e2e/export-archive.spec.ts \u203a round-trips a deterministic archive and rejects an unsafe archive without switching",
+      "[mobile-chromium] \u203a tests/e2e/group-membership.spec.ts \u203a uses real desktop drags for batches, collapsed/empty destinations, Ungrouped, and exact no-ops",
+      "[mobile-chromium] \u203a tests/e2e/import-display-export.spec.ts \u203a reports malformed input and can cancel an import before commit",
+      "[mobile-chromium] \u203a tests/e2e/interactions-lifecycle.spec.ts \u203a keeps centroid overlays current through scenes, deletion and project changes",
+      "[mobile-chromium] \u203a tests/e2e/interactive-transform-performance.spec.ts \u203a bounds native authored draft protein/ligand preview work and measures exact cancellation",
+      "[mobile-chromium] \u203a tests/e2e/interactive-transform-performance.spec.ts \u203a bounds native original protein/ligand preview work and measures exact cancellation",
+      "[mobile-chromium] \u203a tests/e2e/ligand-editing.spec.ts \u203a edits draft chemistry with warnings, retains helper refusals, and round-trips history",
+      "[mobile-chromium] \u203a tests/e2e/measurements.spec.ts \u203a creates and manages reference measurements with synchronized inspection",
+      "[mobile-chromium] \u203a tests/e2e/minimization-accessibility.spec.ts \u203a preserves capture and keyboard focus across responsive remounts at actual 100\u2013200% browser zoom",
+      "[mobile-chromium] \u203a tests/e2e/minimization-live.spec.ts \u203a renders accepted native steps for partial protein and restores immediately on Cancel, initial and repeat",
+      "[mobile-chromium] \u203a tests/e2e/minimization-live.spec.ts \u203a renders accepted native steps for whole heavy protein and restores immediately on Cancel, initial and repeat",
+      "[mobile-chromium] \u203a tests/e2e/minimization-performance.spec.ts \u203a bounds real 18k-atom assembly minimization and native preview work",
+      "[mobile-chromium] \u203a tests/e2e/minimization-performance.spec.ts \u203a bounds real prepared1STP pocket minimization and native preview work",
+      "[mobile-chromium] \u203a tests/e2e/polar-hydrogen-visibility.spec.ts \u203a a hydrogen-free structure remains hydrogen-free in polar-only mode",
+      "[mobile-chromium] \u203a tests/e2e/polar-hydrogen-visibility.spec.ts \u203a persists polar-only mode across viewer workflows without transient or molecular drift",
+      "[mobile-chromium] \u203a tests/e2e/polar-hydrogen-visibility.spec.ts \u203a polar_hydrogens_ligand.mol renders all, polar-only, and no-hydrogen modes",
+      "[mobile-chromium] \u203a tests/e2e/polar-hydrogen-visibility.spec.ts \u203a polar_hydrogens_protein.pdb renders all, polar-only, and no-hydrogen modes",
+      "[mobile-chromium] \u203a tests/e2e/polar-hydrogen-visibility.spec.ts \u203a selection-local hydrogen precedence and full-graph classification: polar_hydrogens_ligand.mol",
+      "[mobile-chromium] \u203a tests/e2e/polar-hydrogen-visibility.spec.ts \u203a selection-local hydrogen precedence and full-graph classification: polar_hydrogens_protein.pdb",
+      "[mobile-chromium] \u203a tests/e2e/project-lifecycle.spec.ts \u203a entry commands are durable and reversible through the workspace",
+      "[mobile-chromium] \u203a tests/e2e/project-navigation.spec.ts \u203a retains two component rows at the minimum expanded desktop pane height",
+      "[mobile-chromium] \u203a tests/e2e/protein-editing.spec.ts \u203a edits protein hierarchy and chemistry with exact history and validation",
+      "[mobile-chromium] \u203a tests/e2e/quick-minimization-performance.spec.ts \u203a bounds cold quick publication for a 1STP pocket",
+      "[mobile-chromium] \u203a tests/e2e/quick-minimization-performance.spec.ts \u203a bounds cold quick publication for a supplied small molecule",
+      "[mobile-chromium] \u203a tests/e2e/quick-minimization-performance.spec.ts \u203a bounds cold quick publication for an 18k scene",
+      "[mobile-chromium] \u203a tests/e2e/quick-minimization-performance.spec.ts \u203a renders genuine quick steps and clears native preview within500ms on Cancel",
+      "[mobile-chromium] \u203a tests/e2e/quick-minimization.spec.ts \u203a preserves quick settings through actual 100\u2013200% browser zoom and responsive remounts",
+      "[mobile-chromium] \u203a tests/e2e/rebranding-zoom.spec.ts \u203a keeps actions and dialogs reachable at real 100% and 200% browser zoom",
+      "[mobile-chromium] \u203a tests/e2e/rebranding-zoom.spec.ts \u203a keeps expanded protein residues selectable at actual 100% and 200% browser zoom",
+      "[mobile-chromium] \u203a tests/e2e/rebranding-zoom.spec.ts \u203a keeps shell and inspector controls bounded around both responsive breakpoints",
+      "[mobile-chromium] \u203a tests/e2e/rebranding-zoom.spec.ts \u203a keeps the molecular editor keyboard controls reachable at actual browser zoom",
+      "[mobile-chromium] \u203a tests/e2e/release-hardening.spec.ts \u203a keeps representative-project interactions responsive and projection-scoped",
+      "[mobile-chromium] \u203a tests/e2e/release-journey.spec.ts \u203a completes the MolWeave v0.1 definition-of-done journey",
+      "[mobile-chromium] \u203a tests/e2e/selection-appearance.spec.ts \u203a expands from styling across hidden entries without durable changes",
+      "[mobile-chromium] \u203a tests/e2e/selection-appearance.spec.ts \u203a remembers coloring mode across panels and projects until reload",
+      "[mobile-chromium] \u203a tests/e2e/selection-styling.spec.ts \u203a keeps ion, water, and covalent-boundary targets exact",
+      "[mobile-chromium] \u203a tests/e2e/selection-styling.spec.ts \u203a styles a 1STP complex without changing scientific or transient state",
+      "[mobile-chromium] \u203a tests/e2e/selection-surfaces.spec.ts \u203a adds and removes saved surfaces from the compact palette with reload and undo",
+      "[mobile-chromium] \u203a tests/e2e/structure-hierarchy.spec.ts \u203a synchronizes hierarchy selection, visibility, focus, persistence, and WebGL",
+      "[mobile-chromium] \u203a tests/e2e/synchronized-selection.spec.ts \u203a keeps browser, sequence, inspector, viewer, and saved selection synchronized",
+      "[mobile-chromium] \u203a tests/e2e/viewer-click-selection.spec.ts \u203a keeps primary selection and empty clearing independent from the camera",
+      "[mobile-chromium] \u203a tests/e2e/viewer-controls.spec.ts \u203a applies complete representations, navigation, isolation, and named scenes",
+      "[mobile-chromium] \u203a tests/e2e/viewer-controls.spec.ts \u203a explains unavailable ligand focus for protein-only content",
+      "[mobile-chromium] \u203a tests/e2e/viewer-controls.spec.ts \u203a shows a usable WebGL failure instead of a blank viewer",
+      "[mobile-chromium] \u203a tests/e2e/viewer-controls.spec.ts \u203a synchronizes picking and keeps selection, focus actions, and project state independent",
+      "[mobile-chromium] \u203a tests/e2e/viewer-hover.spec.ts \u203a native hover matches all modes and preserves selection (dark)",
+      "[mobile-chromium] \u203a tests/e2e/viewer-hover.spec.ts \u203a native hover matches all modes and preserves selection (light)",
+      "[mobile-chromium] \u203a tests/e2e/viewer-hover.spec.ts \u203a protein/individual complex hover preserves hidden membership, anchors and lifecycle ownership",
+      "[mobile-chromium] \u203a tests/e2e/viewer-theme.spec.ts \u203a keeps the persisted theme through the real viewer lifecycle",
+      "[mobile-chromium] \u203a tests/e2e/viewer-warning-details-zoom.spec.ts \u203a keeps warning details reachable at actual 100% and 200% browser zoom"
+    ],
+    "excluded_identities_sha256": "e0be11747678c886bb8be4ab5bcbf8c86b184edfd1a81120c5a3af68f24516c7",
+    "inventory_identities_sha256": "a6c583a54d51a49096e50ab7848046515fd2d4b9c8560f9984dc6533e73a5d30"
+  },
+  "qualification_data": {
+    "docs/assets/entry-filters/preceding-v0.39.0/provenance.json": {
+      "bytes": 2934,
+      "sha256": "91988458a300d6a719e850b4622119db0a899b1c4fecdc4731505e4a55696c66"
+    },
+    "docs/assets/entry-filters/preceding-v0.39.0/qualified-merged-browser.json.gz": {
+      "bytes": 46608169,
+      "sha256": "fc7a7c378d971eb24327513b7cf37dcdda01bf93d3fe6f480a2a66c7b24f66c5"
+    },
+    "docs/assets/entry-filters/preceding-v0.39.0/qualified-merged-summary.json": {
+      "bytes": 84379,
+      "sha256": "e98a9c96280f1c637d471a856c91096f85507215887f7f797a6ae9b7e6463136"
+    },
+    "docs/assets/ligand-information/preceding-v0.38.0/provenance.json": {
+      "bytes": 2941,
+      "sha256": "154b7e057f67c07a30c653124d95e670fce713cf8c509a25de6038e5f1f163a0"
+    },
+    "docs/assets/ligand-information/preceding-v0.38.0/qualified-merged-browser.json.gz": {
+      "bytes": 23052981,
+      "sha256": "262f7fb28c225483aa3e409d5ed24f9f8e5d7b65aa71afcac47040b59289a180"
+    },
+    "docs/assets/ligand-information/preceding-v0.38.0/qualified-merged-summary.json": {
+      "bytes": 81083,
+      "sha256": "1ced7152746254d8213102f54f0cfda0040e6b18bfcb21017b3c3351d86c39bd"
+    },
+    "docs/assets/ligand-profiles/preceding-v0.37.0/c5-master1-browser.json.gz": {
+      "bytes": 19164695,
+      "sha256": "fa35647586745cb95461f8368d3ae6c9f6f72c01543d0c7f7bb5877918980445"
+    },
+    "docs/assets/ligand-profiles/preceding-v0.37.0/c5-master1-summary.json": {
+      "bytes": 1578,
+      "sha256": "127e9a548fac36005386d8eec242f1848cc2680d0625dbb1f0e9b72cbb484f57"
+    },
+    "docs/assets/ligand-profiles/preceding-v0.37.0/provenance.json": {
+      "bytes": 1342,
+      "sha256": "232562a821a6036a677be5b012e305ecbdecf494bbdfa3c367d7e3d16c6e90d3"
+    }
+  },
+  "serial_fresh_store_benchmark_order": {
+    "workers": 1,
+    "fully_parallel": false,
+    "projects": {
+      "chromium": {
+        "inherited_last_indexes": {
+          "ligand-profiles-performance.spec.ts": 150,
+          "ligand-properties-performance.spec.ts": 171
+        },
+        "complement_first_index": 178
+      },
+      "mobile-chromium": {
+        "inherited_last_indexes": {
+          "ligand-profiles-performance.spec.ts": 148,
+          "ligand-properties-performance.spec.ts": 169
+        },
+        "complement_first_index": 176
+      }
+    }
+  },
+  "existing_exclusion_identities_unchanged": true,
+  "new_exclusions": 0,
+  "failures_flakes_retries": 0,
+  "profile": "portable correctness; no strict reference-host timing claim",
+  "offline_frozen_fixture_qualification": {
+    "directory": "/tmp/neistra162-c5-master3/profile-fixtures",
+    "count": 44,
+    "provenance": {
+      "schema": "profile-fixture-qualification-source-v1",
+      "scope": "Current source-bound offline requalification, separate from original generation",
+      "generation_manifest_sha256": "7826731f86f04fe9b22a56fa35a5755885da041979cfc9938c315b1777a01421",
+      "generation_source_identities": {
+        "repository_sources": {
+          "tests/support/ligand_property_performance_fixtures.py": "ceb8408afae2aa3cf4dc76610784d75b602df6408a1c939afc34fc6a1fc096c6",
+          "packages/neistra_core/src/neistra_core/editing/geometry.py": "9be6326175350bd468bdd9255d3906791af19827e86eca7787f171c66598d3ad",
+          "packages/neistra_core/src/neistra_core/adapters/ligand.py": "c18bc71c941590efdde94204ceb4c42eb701dc5cf1708080de06f7e8265ea699",
+          "packages/neistra_core/src/neistra_core/adapters/rdkit_common.py": "03a3af28555f550c700f4b011d10eeabb2118390857a98c11c7468e39de76229",
+          "packages/neistra_core/src/neistra_core/editing/model.py": "0c926ad8a182df8d61afacdfca0df3b59ba923b8c7acdd041a9b15e0cb2f5f20",
+          "tests/support/ligand_property_performance_qualification.py": "dac492eb8a681f31acca9067bdd7b5711fe0d982002a9b2b52ebbd35c69fcb4a",
+          "apps/api/src/neistra_api/project_service.py": "fdc799f27504f6c1ed497080ecb3cee8725b9fc32b36d34172e504f3e160fefd",
+          "apps/api/src/neistra_api/model_edit_service.py": "a8bb79ec0de7680c81736205e7100c18e87b3faa9c5b7ccf32f37f1fbef5a97c",
+          "packages/neistra_core/src/neistra_core/ligand_properties/calculate.py": "696b4f634db97ab0bbb11ab04c4ccd3cd405a950d0150712d5c11824a636d432",
+          "packages/neistra_core/src/neistra_core/ligand_properties/input.py": "d67db6eb51ff9754cecc7f0338a658ff3c7ead00532b706feda099f5e08cf99c"
+        },
+        "rdkit_version": "2026.03.4",
+        "rdkit_python_sha256": "eca4a895c02c16eadbe7887ed1463c7ed75b86b222f0843d1c090c331e7c40a7",
+        "rdmolops_binary_sha256": "aea853018e7bbd4bf05eca47678beb2d4ecfd187905b92e3b3d1efb148e8d353"
+      },
+      "current_qualification_source_identities": {
+        "repository_sources": {
+          "tests/support/ligand_property_performance_fixtures.py": "ceb8408afae2aa3cf4dc76610784d75b602df6408a1c939afc34fc6a1fc096c6",
+          "packages/neistra_core/src/neistra_core/editing/geometry.py": "9be6326175350bd468bdd9255d3906791af19827e86eca7787f171c66598d3ad",
+          "packages/neistra_core/src/neistra_core/adapters/ligand.py": "c18bc71c941590efdde94204ceb4c42eb701dc5cf1708080de06f7e8265ea699",
+          "packages/neistra_core/src/neistra_core/adapters/rdkit_common.py": "03a3af28555f550c700f4b011d10eeabb2118390857a98c11c7468e39de76229",
+          "packages/neistra_core/src/neistra_core/editing/model.py": "0c926ad8a182df8d61afacdfca0df3b59ba923b8c7acdd041a9b15e0cb2f5f20",
+          "tests/support/ligand_property_performance_qualification.py": "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6",
+          "apps/api/src/neistra_api/project_service.py": "fdc799f27504f6c1ed497080ecb3cee8725b9fc32b36d34172e504f3e160fefd",
+          "apps/api/src/neistra_api/model_edit_service.py": "a8bb79ec0de7680c81736205e7100c18e87b3faa9c5b7ccf32f37f1fbef5a97c",
+          "packages/neistra_core/src/neistra_core/ligand_properties/calculate.py": "696b4f634db97ab0bbb11ab04c4ccd3cd405a950d0150712d5c11824a636d432",
+          "packages/neistra_core/src/neistra_core/ligand_properties/input.py": "d67db6eb51ff9754cecc7f0338a658ff3c7ead00532b706feda099f5e08cf99c"
+        },
+        "rdkit_version": "2026.03.4",
+        "rdkit_python_sha256": "eca4a895c02c16eadbe7887ed1463c7ed75b86b222f0843d1c090c331e7c40a7",
+        "rdmolops_binary_sha256": "aea853018e7bbd4bf05eca47678beb2d4ecfd187905b92e3b3d1efb148e8d353"
+      },
+      "reviewed_observer_evolution": {
+        "path": "tests/support/ligand_property_performance_qualification.py",
+        "generation_sha256": "dac492eb8a681f31acca9067bdd7b5711fe0d982002a9b2b52ebbd35c69fcb4a",
+        "previous_qualification_sha256": "3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e",
+        "current_sha256": "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6",
+        "scope": "Explicit qualification-only observer evolution; fixture methods unchanged",
+        "transitions": [
+          {
+            "from_sha256": "dac492eb8a681f31acca9067bdd7b5711fe0d982002a9b2b52ebbd35c69fcb4a",
+            "to_sha256": "f5d416101faa4a9bd91307f765d8ccb54db770e9223eeee7e7aa3eaf4b80f4fb",
+            "scope": "Atomic observer publication; scientific fixture functions unchanged",
+            "decision": "D-194 #160 generation/current qualification clarification"
+          },
+          {
+            "from_sha256": "f5d416101faa4a9bd91307f765d8ccb54db770e9223eeee7e7aa3eaf4b80f4fb",
+            "to_sha256": "3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e",
+            "scope": "Opt-in cache observation and controlled staging; fixture methods unchanged",
+            "basis": "Reviewed bounded observer-provenance evolution"
+          },
+          {
+            "from_sha256": "3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e",
+            "to_sha256": "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6",
+            "scope": "Finite ordinary-window ownership and source-bound observation; fixture methods unchanged",
+            "decision": "D-220 fixed ordinary runner qualification lifetimes"
+          }
+        ]
+      },
+      "qualification_driver": {
+        "path": "/datadisk/dev/neistra-worktrees/issue-162-fairness-progress/tests/support/ligand_profiles_fixture_qualification.py",
+        "sha256": "64c92d4376340a3ab9a2a5aacd1da02c7ed6078877e8eb6b95770e1bb313fe03"
+      },
+      "fixtures": {
+        "paired-chromium-10": {
+          "bytes": 2633,
+          "sha256": "ecac8e90bbf07661a4ebecfd7562a52dc53103468e93166aff32aa62260daa60"
+        },
+        "paired-chromium-14": {
+          "bytes": 3577,
+          "sha256": "2ec2af29afbc0b12029c07cf2db79f9104a238996d8539321e8470b94e53b7d3"
+        },
+        "paired-chromium-18": {
+          "bytes": 4521,
+          "sha256": "3ac04b2381dadf4951191012ccc6a03e9aea8bc2417cf4fea18bc59bb289cd39"
+        },
+        "paired-chromium-22": {
+          "bytes": 5465,
+          "sha256": "7e04bbbfa9ef0c46c86b14f72a833dfb1ae6e092ce6e8d72bfb990d3b672dd95"
+        },
+        "paired-chromium-26": {
+          "bytes": 6409,
+          "sha256": "6b6259600eca8f6aee6286b589abea0ebd76f5e8581f5273ad1d88678a35c494"
+        },
+        "paired-chromium-30": {
+          "bytes": 7353,
+          "sha256": "55fe2f7d0fa3c63affe25bef9e23eb7be4f2fbf1c948ca930a7d6f5a335b0392"
+        },
+        "paired-chromium-34": {
+          "bytes": 8313,
+          "sha256": "644c6904840f0e14f134d1dbf94654d428bd56aed610af2f86499428ef128c5d"
+        },
+        "paired-chromium-38": {
+          "bytes": 9293,
+          "sha256": "968f722a01da4f454248dfe577e8b494631e1793ca1619cf33c214e8ffd6f290"
+        },
+        "paired-chromium-42": {
+          "bytes": 10273,
+          "sha256": "570bf3fe25f90381562f9d0a734196ba0fc702bad758c5d37d158f98d0aee546"
+        },
+        "paired-chromium-46": {
+          "bytes": 11253,
+          "sha256": "6bf23a452f546718e36e22ede836d80e4f0f0ceb3d5c9b5af6c8ba9588abbc89"
+        },
+        "paired-chromium-50": {
+          "bytes": 12233,
+          "sha256": "bd5a9f7f4750146c2c5ab254d7505a57893478574ea4aa252f54f3995d579b60"
+        },
+        "paired-chromium-54": {
+          "bytes": 13213,
+          "sha256": "926b35c0fa3d836016dcf480949fc00335556d6eec0b81fdb764e4b7e26537f0"
+        },
+        "paired-chromium-58": {
+          "bytes": 14193,
+          "sha256": "e30f86ea51215f0f14a6cc2bf3d71d2875cb9825f16327ee54dbfd563bec20ad"
+        },
+        "paired-chromium-62": {
+          "bytes": 15173,
+          "sha256": "a1b3ecae689a42f07b7d857cd71dcc7a3f2cecbf01d4c47dc2934e715cfb1db6"
+        },
+        "paired-chromium-66": {
+          "bytes": 16153,
+          "sha256": "9b46925d31624adcf9962101744fefa95607ff9b910a96a08d2ad97d956da148"
+        },
+        "paired-chromium-70": {
+          "bytes": 17133,
+          "sha256": "1200015bfacda8ebb91ac7f6998aa7b9c0476b369e409819d01ce8ee4b94457d"
+        },
+        "paired-chromium-74": {
+          "bytes": 18113,
+          "sha256": "d77a574c4a47d3cb97389a73e10a20151e63da6c122ddbd061ef8f81212c7ded"
+        },
+        "paired-chromium-78": {
+          "bytes": 19093,
+          "sha256": "9d7503a928ee2ea81423ae438a87be16435a529348e3481f039d02328dcb34c8"
+        },
+        "paired-chromium-82": {
+          "bytes": 20077,
+          "sha256": "60267c3ca4c9e0d5a93310dd9cd1a9b6951f8a930eccf8c0c7791b49f8162680"
+        },
+        "paired-chromium-86": {
+          "bytes": 21069,
+          "sha256": "3ecf3e3c8391821efbf2091d569ca0330ed7ae2f472b2584f211f21dcec152ab"
+        },
+        "bulk-active-chromium-repeated": {
+          "bytes": 10438,
+          "sha256": "978cd00fbbfb31949fc8fbe1fb738731ba9524e1a2af3c12ffba8755a0cb0b86"
+        },
+        "bulk-active-chromium-distinct": {
+          "bytes": 10356,
+          "sha256": "6798d2c5ee28afb2c4d7d760817ab23864b55535a229a20f8557b8e2a98c1b33"
+        },
+        "paired-mobile-chromium-10": {
+          "bytes": 2480,
+          "sha256": "b6e523b556f912c0175ae52a575661c49a874056d350dbd90b623079e6040c7c"
+        },
+        "paired-mobile-chromium-14": {
+          "bytes": 3424,
+          "sha256": "58d7a10dcf914807dfc22f107ae81faaf5ab4ac854ff1d04ed6f334058ce963c"
+        },
+        "paired-mobile-chromium-18": {
+          "bytes": 4364,
+          "sha256": "549d90d231b372b14db8faba4f3c0596f41d96fd7e86db988391128b6176e282"
+        },
+        "paired-mobile-chromium-22": {
+          "bytes": 5308,
+          "sha256": "0a3a13cd168cf3d839e68537b38ec81824d4c970d7bc77f9e84c093d931a167d"
+        },
+        "paired-mobile-chromium-26": {
+          "bytes": 6252,
+          "sha256": "27618da3f0d594f637a4c0bccab86daea23383ee519025441dd93533b44364c4"
+        },
+        "paired-mobile-chromium-30": {
+          "bytes": 7196,
+          "sha256": "b89b2a19cf20cfb3eae473ca5aa3190e10819f073ce9b2216e90e4ab76091de0"
+        },
+        "paired-mobile-chromium-34": {
+          "bytes": 8150,
+          "sha256": "4bcc429732746377f47a95360a9bccdf68ca75fe9f70d3f673e7cf6113c66506"
+        },
+        "paired-mobile-chromium-38": {
+          "bytes": 9130,
+          "sha256": "9a69d0cbf73e2c389616d1bad9ccfb9400bfc249f679f7137b610488b8a0ccae"
+        },
+        "paired-mobile-chromium-42": {
+          "bytes": 10110,
+          "sha256": "72dad31190aacc4c753274c1d1a80058b2217f226b2f444a711f10418c1c4ccc"
+        },
+        "paired-mobile-chromium-46": {
+          "bytes": 11090,
+          "sha256": "b7b0de33f657c2f0650f1620bed5e56c1835f4857055d534d53c633a303cb6b3"
+        },
+        "paired-mobile-chromium-50": {
+          "bytes": 12070,
+          "sha256": "ea2c2b33aa7bd8b47a7eb5bbbf090f7591277cd39363a05b1fc20a5e85cd37bb"
+        },
+        "paired-mobile-chromium-54": {
+          "bytes": 13050,
+          "sha256": "a10d397cdfb3f09df38af92d05646bf143c519e3b4ac682b599c773f67636544"
+        },
+        "paired-mobile-chromium-58": {
+          "bytes": 14030,
+          "sha256": "ba66d264ba53c0430455fb025e00adb2d8f0742b214d077d19dad027a2ec2958"
+        },
+        "paired-mobile-chromium-62": {
+          "bytes": 15010,
+          "sha256": "5d712419632d86a80703666017df761326371eb7da21914218d8ac7af14fde00"
+        },
+        "paired-mobile-chromium-66": {
+          "bytes": 15990,
+          "sha256": "6fbbbfdfbfc417b08464e545c425fba01dfde714e8706be62c3e6e4c0212b6d8"
+        },
+        "paired-mobile-chromium-70": {
+          "bytes": 16970,
+          "sha256": "43eb96180f8dacf9a3560aa2ba9bca8983fd0c5c5ede73ee6d904dd41a70c2cc"
+        },
+        "paired-mobile-chromium-74": {
+          "bytes": 17950,
+          "sha256": "259ba234be0af026bbded4a4eb734b53a10217f38b0dc7590aadb934d999e9ac"
+        },
+        "paired-mobile-chromium-78": {
+          "bytes": 18930,
+          "sha256": "ed16fbbce3769bbe442c8c3aa618d1c03216d624e5c19197e461ce2ccd58a726"
+        },
+        "paired-mobile-chromium-82": {
+          "bytes": 19914,
+          "sha256": "063b77a9f90e57495ce9dd00e9aef1aa1d5a2b80afc1a3c1b37e921f7d7238ad"
+        },
+        "paired-mobile-chromium-86": {
+          "bytes": 20906,
+          "sha256": "02c8da544d7002416b36fd62b9ce50534377e71c886b13be0f123f992d7c7f60"
+        },
+        "bulk-active-mobile-chromium-repeated": {
+          "bytes": 10273,
+          "sha256": "397250720201176e1236d9c5f2df4e64fd55b7bf28f73f298469646a8ddc648b"
+        },
+        "bulk-active-mobile-chromium-distinct": {
+          "bytes": 10191,
+          "sha256": "dff347c6fb4034a53812d1653949905bf65721061aa76a62b0e9f6dc7c5e1f1d"
+        }
+      },
+      "fixture_count": 44,
+      "original_generation_manifest_and_artifacts_unchanged": true,
+      "native_performance_qualification": false
+    },
+    "reports": {
+      "bulk-active-chromium-distinct": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/bulk-active-chromium-distinct/results.json",
+        "bytes": 43054,
+        "sha256": "f564b09e672062fd59c65da21d5c4a3acd9598b0d5bdfec4619301878e802cb2",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/bulk-active-chromium-distinct/bulk-active-chromium-distinct",
+        "store_files": {
+          "artifacts/sha256/67/6798d2c5ee28afb2c4d7d760817ab23864b55535a229a20f8557b8e2a98c1b33": {
+            "bytes": 10356,
+            "sha256": "6798d2c5ee28afb2c4d7d760817ab23864b55535a229a20f8557b8e2a98c1b33"
+          },
+          "artifacts/sha256/75/752af61b98af770848eeb77b4666a3144e3a6f2f35c7789a936188c8c0dac00a": {
+            "bytes": 61203,
+            "sha256": "752af61b98af770848eeb77b4666a3144e3a6f2f35c7789a936188c8c0dac00a"
+          },
+          "artifacts/sha256/81/8137f34b6bd6d34d7705860fa9ecea75820d26e5b6c6241c45f8011cf2b62fea": {
+            "bytes": 61802,
+            "sha256": "8137f34b6bd6d34d7705860fa9ecea75820d26e5b6c6241c45f8011cf2b62fea"
+          },
+          "history.db": {
+            "bytes": 241664,
+            "sha256": "eb6c7581cc9600b515f8b212e90d3693cdaafc91a5ed8d2c826d1a218c654374"
+          }
+        }
+      },
+      "bulk-active-chromium-repeated": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/bulk-active-chromium-repeated/results.json",
+        "bytes": 43132,
+        "sha256": "0ebfbcedb0034bc46345ab92762db946b8f237be7e7a03e97a5718defef6989c",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/bulk-active-chromium-repeated/bulk-active-chromium-repeated",
+        "store_files": {
+          "artifacts/sha256/89/89931dd430c435dbb664be7084ae0f4a3386398a18e42ac86aeb6817fdf467e8": {
+            "bytes": 61694,
+            "sha256": "89931dd430c435dbb664be7084ae0f4a3386398a18e42ac86aeb6817fdf467e8"
+          },
+          "artifacts/sha256/97/978cd00fbbfb31949fc8fbe1fb738731ba9524e1a2af3c12ffba8755a0cb0b86": {
+            "bytes": 10438,
+            "sha256": "978cd00fbbfb31949fc8fbe1fb738731ba9524e1a2af3c12ffba8755a0cb0b86"
+          },
+          "artifacts/sha256/b5/b5f468f0dc7c42fee5eabb027ba9832ba3d65e6c9c6b4bf3f12051e849d133c3": {
+            "bytes": 62288,
+            "sha256": "b5f468f0dc7c42fee5eabb027ba9832ba3d65e6c9c6b4bf3f12051e849d133c3"
+          },
+          "history.db": {
+            "bytes": 241664,
+            "sha256": "823a4eb3486e831646d3bcf31bba3cb8e7b97a64c353fd7d827b782175115afe"
+          }
+        }
+      },
+      "bulk-active-mobile-chromium-distinct": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/bulk-active-mobile-chromium-distinct/results.json",
+        "bytes": 42949,
+        "sha256": "07991f730f3f0503a21156b9f63715827c6a84234af6e84ae53b5aa111997265",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/bulk-active-mobile-chromium-distinct/bulk-active-mobile-chromium-distinct",
+        "store_files": {
+          "artifacts/sha256/1e/1ebad0e20023223be27fd8cf24772f6eafe6ea5db65b4013347bf5befa4bf708": {
+            "bytes": 60256,
+            "sha256": "1ebad0e20023223be27fd8cf24772f6eafe6ea5db65b4013347bf5befa4bf708"
+          },
+          "artifacts/sha256/cf/cfbd81b2ca466b5fe61cf140ea2f9b9978fe8196ac656567785d980565f8c83d": {
+            "bytes": 60865,
+            "sha256": "cfbd81b2ca466b5fe61cf140ea2f9b9978fe8196ac656567785d980565f8c83d"
+          },
+          "artifacts/sha256/df/dff347c6fb4034a53812d1653949905bf65721061aa76a62b0e9f6dc7c5e1f1d": {
+            "bytes": 10191,
+            "sha256": "dff347c6fb4034a53812d1653949905bf65721061aa76a62b0e9f6dc7c5e1f1d"
+          },
+          "history.db": {
+            "bytes": 241664,
+            "sha256": "e4b59f77390657fa9da199b43cb5bbdd1b9bc2a4de57e021d936bb5c62c3f2e2"
+          }
+        }
+      },
+      "bulk-active-mobile-chromium-repeated": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/bulk-active-mobile-chromium-repeated/results.json",
+        "bytes": 42995,
+        "sha256": "38b28d529991e8f47f4debbb05dcc011a2fb5853eb23ce165e06fb8335d9adfd",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/bulk-active-mobile-chromium-repeated/bulk-active-mobile-chromium-repeated",
+        "store_files": {
+          "artifacts/sha256/39/397250720201176e1236d9c5f2df4e64fd55b7bf28f73f298469646a8ddc648b": {
+            "bytes": 10273,
+            "sha256": "397250720201176e1236d9c5f2df4e64fd55b7bf28f73f298469646a8ddc648b"
+          },
+          "artifacts/sha256/6c/6cbdee34b4c98405e7621f5ade9da726c79d4dbd5248ac321d18fd33518c6e0d": {
+            "bytes": 60743,
+            "sha256": "6cbdee34b4c98405e7621f5ade9da726c79d4dbd5248ac321d18fd33518c6e0d"
+          },
+          "artifacts/sha256/e4/e4284ce20a5cfee122aa89fb74ae14fc843824a9c014473c26b3ebd656e03462": {
+            "bytes": 61347,
+            "sha256": "e4284ce20a5cfee122aa89fb74ae14fc843824a9c014473c26b3ebd656e03462"
+          },
+          "history.db": {
+            "bytes": 241664,
+            "sha256": "ab17e4ba6bef0ec7659856b76c10ec0cc0042ce78380f462bea4b1228815b4ab"
+          }
+        }
+      },
+      "paired-chromium-10": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-10/results.json",
+        "bytes": 36275,
+        "sha256": "86c224d9cf7b1f5c724b25c77deb9ddd306fd6ac8ec28f92815db05c9975af60",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-10/paired-chromium-10",
+        "store_files": {
+          "artifacts/sha256/50/503a70c8a0f6a66ab8aa565dd2206d616e5722a9a421d88a67b08eccc8e5361d": {
+            "bytes": 15527,
+            "sha256": "503a70c8a0f6a66ab8aa565dd2206d616e5722a9a421d88a67b08eccc8e5361d"
+          },
+          "artifacts/sha256/6f/6f1bff505f32e0fc2b673ab68e08babbd66f47509c927a0230cb250a4f166184": {
+            "bytes": 16479,
+            "sha256": "6f1bff505f32e0fc2b673ab68e08babbd66f47509c927a0230cb250a4f166184"
+          },
+          "artifacts/sha256/ec/ecac8e90bbf07661a4ebecfd7562a52dc53103468e93166aff32aa62260daa60": {
+            "bytes": 2633,
+            "sha256": "ecac8e90bbf07661a4ebecfd7562a52dc53103468e93166aff32aa62260daa60"
+          },
+          "history.db": {
+            "bytes": 245760,
+            "sha256": "740119c203c6fdc057a3d4111c8a80af04d00e63eabe318bf0aa7fb5d063109b"
+          }
+        }
+      },
+      "paired-chromium-14": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-14/results.json",
+        "bytes": 37139,
+        "sha256": "230628b51345e73e5567de8790283d16307a28ef79fd92da8a433989d4b69982",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-14/paired-chromium-14",
+        "store_files": {
+          "artifacts/sha256/2e/2ec2af29afbc0b12029c07cf2db79f9104a238996d8539321e8470b94e53b7d3": {
+            "bytes": 3577,
+            "sha256": "2ec2af29afbc0b12029c07cf2db79f9104a238996d8539321e8470b94e53b7d3"
+          },
+          "artifacts/sha256/7e/7e814e58a341bc79994c26e410e1aaf007d2bf5bf0e6b695a020ab04baaf5730": {
+            "bytes": 21155,
+            "sha256": "7e814e58a341bc79994c26e410e1aaf007d2bf5bf0e6b695a020ab04baaf5730"
+          },
+          "artifacts/sha256/f2/f2c15ce02a48baf27564ffe65c1d888ab07d5f8a2ebad1d44176618674839cbd": {
+            "bytes": 22063,
+            "sha256": "f2c15ce02a48baf27564ffe65c1d888ab07d5f8a2ebad1d44176618674839cbd"
+          },
+          "history.db": {
+            "bytes": 245760,
+            "sha256": "27ddfcc8c829d6b9c63370dc6d89c858532474e9df20fd4ff13ef4b00a7a6847"
+          }
+        }
+      },
+      "paired-chromium-18": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-18/results.json",
+        "bytes": 37951,
+        "sha256": "725a3ef7973efc66d994b31015e4fb30a1364b0ec547e7b261d1ac295b702fa3",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-18/paired-chromium-18",
+        "store_files": {
+          "artifacts/sha256/3a/3ac04b2381dadf4951191012ccc6a03e9aea8bc2417cf4fea18bc59bb289cd39": {
+            "bytes": 4521,
+            "sha256": "3ac04b2381dadf4951191012ccc6a03e9aea8bc2417cf4fea18bc59bb289cd39"
+          },
+          "artifacts/sha256/64/644eaff63fa75a6b0751dc833610dd68f160d8cb1b3e8ec61b911f16b364fda2": {
+            "bytes": 26783,
+            "sha256": "644eaff63fa75a6b0751dc833610dd68f160d8cb1b3e8ec61b911f16b364fda2"
+          },
+          "artifacts/sha256/9b/9b184e2a0301517db88c8e82436547c11b9f114062da3e89941e49f59ad3b4e3": {
+            "bytes": 27647,
+            "sha256": "9b184e2a0301517db88c8e82436547c11b9f114062da3e89941e49f59ad3b4e3"
+          },
+          "history.db": {
+            "bytes": 245760,
+            "sha256": "2c5f93eb7179977825bab9ca32a50d8ca729bfd48e8e5ac0a837d9c1e330f2f5"
+          }
+        }
+      },
+      "paired-chromium-22": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-22/results.json",
+        "bytes": 38727,
+        "sha256": "32fa29547b82a352858ee565f92762064cfdb664c0e47e8d622ddf24189fc339",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-22/paired-chromium-22",
+        "store_files": {
+          "artifacts/sha256/6c/6cf997bfef17a5f70fdd3a4c49692ebae8e51e4ac23d283524892c82b47d4898": {
+            "bytes": 32411,
+            "sha256": "6cf997bfef17a5f70fdd3a4c49692ebae8e51e4ac23d283524892c82b47d4898"
+          },
+          "artifacts/sha256/7e/7e04bbbfa9ef0c46c86b14f72a833dfb1ae6e092ce6e8d72bfb990d3b672dd95": {
+            "bytes": 5465,
+            "sha256": "7e04bbbfa9ef0c46c86b14f72a833dfb1ae6e092ce6e8d72bfb990d3b672dd95"
+          },
+          "artifacts/sha256/b9/b9752423571db42ed84afa4c502337e0f87ca28ef5a23a7e5a2d05c774ade164": {
+            "bytes": 33231,
+            "sha256": "b9752423571db42ed84afa4c502337e0f87ca28ef5a23a7e5a2d05c774ade164"
+          },
+          "history.db": {
+            "bytes": 245760,
+            "sha256": "1feae3c91dcaf11e737a3cc5d3d9ad2169c9c76252eb87b3a943eb8a599edeb8"
+          }
+        }
+      },
+      "paired-chromium-26": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-26/results.json",
+        "bytes": 39589,
+        "sha256": "8aae9843ee53e40efa5b3ca75acc5374faa045ea5b15b2b14fa1cc35750b5344",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-26/paired-chromium-26",
+        "store_files": {
+          "artifacts/sha256/62/62e1abdc4faee7e7a989b50de61767c4a1b9cf861efb34c7658da7ee42540a6d": {
+            "bytes": 38815,
+            "sha256": "62e1abdc4faee7e7a989b50de61767c4a1b9cf861efb34c7658da7ee42540a6d"
+          },
+          "artifacts/sha256/6b/6b6259600eca8f6aee6286b589abea0ebd76f5e8581f5273ad1d88678a35c494": {
+            "bytes": 6409,
+            "sha256": "6b6259600eca8f6aee6286b589abea0ebd76f5e8581f5273ad1d88678a35c494"
+          },
+          "artifacts/sha256/f3/f3f4315f12bab051078502543ce2a1246eae4f0b4e8a6e5a9593c76da47d2913": {
+            "bytes": 38039,
+            "sha256": "f3f4315f12bab051078502543ce2a1246eae4f0b4e8a6e5a9593c76da47d2913"
+          },
+          "history.db": {
+            "bytes": 245760,
+            "sha256": "a81e985dc2b589aa11e56cfc1b9c8b7f7a2ef1cf41d5e4a50316ef7abf54a587"
+          }
+        }
+      },
+      "paired-chromium-30": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-30/results.json",
+        "bytes": 40411,
+        "sha256": "83601c794b43af2c2e283bb068b50308c483d2af07eea67e8ae74fa5da9334fc",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-30/paired-chromium-30",
+        "store_files": {
+          "artifacts/sha256/55/55fe2f7d0fa3c63affe25bef9e23eb7be4f2fbf1c948ca930a7d6f5a335b0392": {
+            "bytes": 7353,
+            "sha256": "55fe2f7d0fa3c63affe25bef9e23eb7be4f2fbf1c948ca930a7d6f5a335b0392"
+          },
+          "artifacts/sha256/f6/f64ac4031dfa2a2fe58880ca7ef453171718b0992373bd670001b652810f4261": {
+            "bytes": 43665,
+            "sha256": "f64ac4031dfa2a2fe58880ca7ef453171718b0992373bd670001b652810f4261"
+          },
+          "artifacts/sha256/f7/f7ceeb84d6b833ec375cb08cb2277e8f3f3e5835d103f81b80a357ad1e7bd479": {
+            "bytes": 44397,
+            "sha256": "f7ceeb84d6b833ec375cb08cb2277e8f3f3e5835d103f81b80a357ad1e7bd479"
+          },
+          "history.db": {
+            "bytes": 241664,
+            "sha256": "c3487ef860a76bbb73d302fd599aec8149d128ae3628df8039d45feb0eabff6d"
+          }
+        }
+      },
+      "paired-chromium-34": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-34/results.json",
+        "bytes": 41249,
+        "sha256": "6d90e62397b349f2fda0c47fe8e95f3188fcaa0d3f6bf6592134d0d6d5385649",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-34/paired-chromium-34",
+        "store_files": {
+          "artifacts/sha256/26/26f440e2472475c486f583578605e2865e02ce71f26e95ab5488c11b7d95a9c5": {
+            "bytes": 49325,
+            "sha256": "26f440e2472475c486f583578605e2865e02ce71f26e95ab5488c11b7d95a9c5"
+          },
+          "artifacts/sha256/64/644c6904840f0e14f134d1dbf94654d428bd56aed610af2f86499428ef128c5d": {
+            "bytes": 8313,
+            "sha256": "644c6904840f0e14f134d1dbf94654d428bd56aed610af2f86499428ef128c5d"
+          },
+          "artifacts/sha256/f8/f8c12c03d0b17c3cab67c84d8adfc1dc635127603e87b7e66a94e46945ce35df": {
+            "bytes": 50013,
+            "sha256": "f8c12c03d0b17c3cab67c84d8adfc1dc635127603e87b7e66a94e46945ce35df"
+          },
+          "history.db": {
+            "bytes": 241664,
+            "sha256": "89c5ceaeebd172f271a44d4a7666e89370ce215336c582c5af568928928158ed"
+          }
+        }
+      },
+      "paired-chromium-38": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-38/results.json",
+        "bytes": 42107,
+        "sha256": "1b3938233531dd4a139316acd465cfbf9d8f0d12399f9e05dda08dc0d6363626",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-38/paired-chromium-38",
+        "store_files": {
+          "artifacts/sha256/44/44de05de20667d4fbe8e569a02e2d7c3155eada83f42f859397435d16262a0fa": {
+            "bytes": 55037,
+            "sha256": "44de05de20667d4fbe8e569a02e2d7c3155eada83f42f859397435d16262a0fa"
+          },
+          "artifacts/sha256/4a/4ae02bb2c899c6301461cb4873fee51072ccd3108d3940ad16182bfbb62d6fb4": {
+            "bytes": 55681,
+            "sha256": "4ae02bb2c899c6301461cb4873fee51072ccd3108d3940ad16182bfbb62d6fb4"
+          },
+          "artifacts/sha256/96/968f722a01da4f454248dfe577e8b494631e1793ca1619cf33c214e8ffd6f290": {
+            "bytes": 9293,
+            "sha256": "968f722a01da4f454248dfe577e8b494631e1793ca1619cf33c214e8ffd6f290"
+          },
+          "history.db": {
+            "bytes": 241664,
+            "sha256": "f480c2863ef312ae0f6b7ded7a12bf2b497f7121d4fa07c88b3c7416b115ddb0"
+          }
+        }
+      },
+      "paired-chromium-42": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-42/results.json",
+        "bytes": 42973,
+        "sha256": "f9123eaa62438c9cbdf8e0527f5c6f9121674d127703bb7f1f30a469c858f181",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-42/paired-chromium-42",
+        "store_files": {
+          "artifacts/sha256/08/0844fd24059e15d09ab7991d06f23ebec6c16feccca5d172fd067f63dac23eb6": {
+            "bytes": 61349,
+            "sha256": "0844fd24059e15d09ab7991d06f23ebec6c16feccca5d172fd067f63dac23eb6"
+          },
+          "artifacts/sha256/51/5163c6fed7be0fbaf3a414a0895b6cd225c9b7aee9194a6485ccde8b869321eb": {
+            "bytes": 60749,
+            "sha256": "5163c6fed7be0fbaf3a414a0895b6cd225c9b7aee9194a6485ccde8b869321eb"
+          },
+          "artifacts/sha256/57/570bf3fe25f90381562f9d0a734196ba0fc702bad758c5d37d158f98d0aee546": {
+            "bytes": 10273,
+            "sha256": "570bf3fe25f90381562f9d0a734196ba0fc702bad758c5d37d158f98d0aee546"
+          },
+          "history.db": {
+            "bytes": 241664,
+            "sha256": "eef7385007fb9e5bec3af356d8afe15eac6061adb40b1c0fcea6ca3643db1ed6"
+          }
+        }
+      },
+      "paired-chromium-46": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-46/results.json",
+        "bytes": 43797,
+        "sha256": "a3fa1e09bd296bf548b5e8bb14da76c4f8d4182343023b0677212e88a6cc35f5",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-46/paired-chromium-46",
+        "store_files": {
+          "artifacts/sha256/44/442752b29d8be42543b5b8c8d5060d40360f895610e6969562f1c230829d8810": {
+            "bytes": 67019,
+            "sha256": "442752b29d8be42543b5b8c8d5060d40360f895610e6969562f1c230829d8810"
+          },
+          "artifacts/sha256/6b/6bf23a452f546718e36e22ede836d80e4f0f0ceb3d5c9b5af6c8ba9588abbc89": {
+            "bytes": 11253,
+            "sha256": "6bf23a452f546718e36e22ede836d80e4f0f0ceb3d5c9b5af6c8ba9588abbc89"
+          },
+          "artifacts/sha256/bf/bf18caedf0cb3b97a2963b5c9205046955d9c3465c6f3f7784218eaea70363cf": {
+            "bytes": 66463,
+            "sha256": "bf18caedf0cb3b97a2963b5c9205046955d9c3465c6f3f7784218eaea70363cf"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "1edc9e38e21e95c5c780bd863bfeb0874fbddb3737a42731d918d03de83afd2f"
+          }
+        }
+      },
+      "paired-chromium-50": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-50/results.json",
+        "bytes": 44699,
+        "sha256": "e15211dd0fad59cbbbb31cb7930f96c7d9349dfdc5dd21e85a4b2f1c8c7a8514",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-50/paired-chromium-50",
+        "store_files": {
+          "artifacts/sha256/07/073849216c611aaf46fbcd0d7a0880f5accd8e3e2ea8d9b07e3135ad1aae80d2": {
+            "bytes": 72687,
+            "sha256": "073849216c611aaf46fbcd0d7a0880f5accd8e3e2ea8d9b07e3135ad1aae80d2"
+          },
+          "artifacts/sha256/48/48e2937a7bd1fbec52a7afdcc67d3ffdd323bd3bbf1d4fdcdc55e30817597471": {
+            "bytes": 72175,
+            "sha256": "48e2937a7bd1fbec52a7afdcc67d3ffdd323bd3bbf1d4fdcdc55e30817597471"
+          },
+          "artifacts/sha256/bd/bd5a9f7f4750146c2c5ab254d7505a57893478574ea4aa252f54f3995d579b60": {
+            "bytes": 12233,
+            "sha256": "bd5a9f7f4750146c2c5ab254d7505a57893478574ea4aa252f54f3995d579b60"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "bddb3e30166df8972fe81dcacc5c8395a661bdce0d1c79e8d3df90b0c06569e6"
+          }
+        }
+      },
+      "paired-chromium-54": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-54/results.json",
+        "bytes": 45543,
+        "sha256": "6881c77733b376d923c214817fbf88eecf0c66c98bba0fae0c7e67d98598ad27",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-54/paired-chromium-54",
+        "store_files": {
+          "artifacts/sha256/17/178e6bb2e1097c34bc2c652d6bd531aa0cf011386d04161fd20d81bd2673b42f": {
+            "bytes": 78355,
+            "sha256": "178e6bb2e1097c34bc2c652d6bd531aa0cf011386d04161fd20d81bd2673b42f"
+          },
+          "artifacts/sha256/3e/3e9e6ea750ae2fada95d003ac762785fb9b8fb74cac3193377288f145d555089": {
+            "bytes": 77887,
+            "sha256": "3e9e6ea750ae2fada95d003ac762785fb9b8fb74cac3193377288f145d555089"
+          },
+          "artifacts/sha256/92/926b35c0fa3d836016dcf480949fc00335556d6eec0b81fdb764e4b7e26537f0": {
+            "bytes": 13213,
+            "sha256": "926b35c0fa3d836016dcf480949fc00335556d6eec0b81fdb764e4b7e26537f0"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "f5bd7a1acd90eb50f8d55571455d0bc95191a783b93bbd5a1bd8b924b788fd67"
+          }
+        }
+      },
+      "paired-chromium-58": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-58/results.json",
+        "bytes": 46425,
+        "sha256": "5cc9c68c2a64871c55a677b3c4b8df9fb57ba9e0f43596b39425134888c35a4e",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-58/paired-chromium-58",
+        "store_files": {
+          "artifacts/sha256/52/52540b7edc06baa1144d601b949410c9f0f79377cae771e4b7a5ecf6424494ac": {
+            "bytes": 83599,
+            "sha256": "52540b7edc06baa1144d601b949410c9f0f79377cae771e4b7a5ecf6424494ac"
+          },
+          "artifacts/sha256/a0/a0c9ca6e5510fde350a84675574b44e82746677df3b8f42fb88a095daa15c2b2": {
+            "bytes": 84023,
+            "sha256": "a0c9ca6e5510fde350a84675574b44e82746677df3b8f42fb88a095daa15c2b2"
+          },
+          "artifacts/sha256/e3/e30f86ea51215f0f14a6cc2bf3d71d2875cb9825f16327ee54dbfd563bec20ad": {
+            "bytes": 14193,
+            "sha256": "e30f86ea51215f0f14a6cc2bf3d71d2875cb9825f16327ee54dbfd563bec20ad"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "fe667fd676e5ec633aebf23dbe863ef474d8d96ed8f43f07674f8ad8b5021981"
+          }
+        }
+      },
+      "paired-chromium-62": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-62/results.json",
+        "bytes": 47291,
+        "sha256": "9fea245f776b34e66255611f032ac7ac2b1c03b7cd6faa3c431b2bfcdb0adf9f",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-62/paired-chromium-62",
+        "store_files": {
+          "artifacts/sha256/89/89144a2ecfb16a9f616868f1d9fa39b83b8500eabc23d6b4706fb09d06f854a3": {
+            "bytes": 89309,
+            "sha256": "89144a2ecfb16a9f616868f1d9fa39b83b8500eabc23d6b4706fb09d06f854a3"
+          },
+          "artifacts/sha256/a1/a1b3ecae689a42f07b7d857cd71dcc7a3f2cecbf01d4c47dc2934e715cfb1db6": {
+            "bytes": 15173,
+            "sha256": "a1b3ecae689a42f07b7d857cd71dcc7a3f2cecbf01d4c47dc2934e715cfb1db6"
+          },
+          "artifacts/sha256/f9/f930e75a74ea477b8ced57190c6f0fdd2545f159d4f326bc678b8878328d39e8": {
+            "bytes": 89689,
+            "sha256": "f930e75a74ea477b8ced57190c6f0fdd2545f159d4f326bc678b8878328d39e8"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "bb375e3ae924eada62986869cafe2583e966f527a61ce9d0cad0cc7c6742b54b"
+          }
+        }
+      },
+      "paired-chromium-66": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-66/results.json",
+        "bytes": 48151,
+        "sha256": "c7993bb16fb0563e276c7cf970013a9e49cf8879765768c2e63bdead6d3dd1a4",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-66/paired-chromium-66",
+        "store_files": {
+          "artifacts/sha256/18/1890d706ae7cb054184b5600ba2042ded444a8af3388f37e8b0aca5c72129090": {
+            "bytes": 95357,
+            "sha256": "1890d706ae7cb054184b5600ba2042ded444a8af3388f37e8b0aca5c72129090"
+          },
+          "artifacts/sha256/81/816961af983a7f2f42cb63fe85101c9be9612044090f632b877559cfd4cd05ab": {
+            "bytes": 95021,
+            "sha256": "816961af983a7f2f42cb63fe85101c9be9612044090f632b877559cfd4cd05ab"
+          },
+          "artifacts/sha256/9b/9b46925d31624adcf9962101744fefa95607ff9b910a96a08d2ad97d956da148": {
+            "bytes": 16153,
+            "sha256": "9b46925d31624adcf9962101744fefa95607ff9b910a96a08d2ad97d956da148"
+          },
+          "history.db": {
+            "bytes": 253952,
+            "sha256": "ad025962a215c9a48a10688a464cf1de565052180951313fc725aa7a7ecb0c8b"
+          }
+        }
+      },
+      "paired-chromium-70": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-70/results.json",
+        "bytes": 49017,
+        "sha256": "00014dd4e46bfd550d0d438d54ea548501c72ddfca7f11e4e7037632f09a0927",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-70/paired-chromium-70",
+        "store_files": {
+          "artifacts/sha256/12/1200015bfacda8ebb91ac7f6998aa7b9c0476b369e409819d01ce8ee4b94457d": {
+            "bytes": 17133,
+            "sha256": "1200015bfacda8ebb91ac7f6998aa7b9c0476b369e409819d01ce8ee4b94457d"
+          },
+          "artifacts/sha256/53/532c545a7cc0b42a3183f0c685d981fc04c9e67f6192ff4f9fdb042cc58dba17": {
+            "bytes": 101005,
+            "sha256": "532c545a7cc0b42a3183f0c685d981fc04c9e67f6192ff4f9fdb042cc58dba17"
+          },
+          "artifacts/sha256/d4/d465377fb907e2799bd6d6eec683350f526fad2dbd3714187236f48334937218": {
+            "bytes": 100713,
+            "sha256": "d465377fb907e2799bd6d6eec683350f526fad2dbd3714187236f48334937218"
+          },
+          "history.db": {
+            "bytes": 253952,
+            "sha256": "8b4195b73c81903dc3a77f8e59987842fd6cdc12db54d1e59bf8716bde6f14de"
+          }
+        }
+      },
+      "paired-chromium-74": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-74/results.json",
+        "bytes": 49883,
+        "sha256": "af4ab30ee9147e82caea5f027a7004fdf8838599208b7e7d8b508190010e3e2e",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-74/paired-chromium-74",
+        "store_files": {
+          "artifacts/sha256/c9/c996dbbb8d62f610a37d5ad416a95fe7de16e9d4ab9c58a541d94c66969014e5": {
+            "bytes": 106647,
+            "sha256": "c996dbbb8d62f610a37d5ad416a95fe7de16e9d4ab9c58a541d94c66969014e5"
+          },
+          "artifacts/sha256/d7/d77a574c4a47d3cb97389a73e10a20151e63da6c122ddbd061ef8f81212c7ded": {
+            "bytes": 18113,
+            "sha256": "d77a574c4a47d3cb97389a73e10a20151e63da6c122ddbd061ef8f81212c7ded"
+          },
+          "artifacts/sha256/d7/d7ce243326f3ef67704cf33db1558bbcee27db20bce5cc8f0ca4ad436696fd73": {
+            "bytes": 106399,
+            "sha256": "d7ce243326f3ef67704cf33db1558bbcee27db20bce5cc8f0ca4ad436696fd73"
+          },
+          "history.db": {
+            "bytes": 253952,
+            "sha256": "7438f10c989755bf1ed158f69cc6e15e769196e6b8ff183dd95f0227b878c376"
+          }
+        }
+      },
+      "paired-chromium-78": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-78/results.json",
+        "bytes": 50743,
+        "sha256": "b1aa511a269be5ae4c558b582120e0af9c8bf243292cc8660f8300bc6ce973a2",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-78/paired-chromium-78",
+        "store_files": {
+          "artifacts/sha256/3d/3df99a3eb5337857816c5c962690cecc88762e9d490470bad1f7185edb7c3ca2": {
+            "bytes": 112315,
+            "sha256": "3df99a3eb5337857816c5c962690cecc88762e9d490470bad1f7185edb7c3ca2"
+          },
+          "artifacts/sha256/52/52d1c1b181b0870bfd57244914c8f251963d78e1a5424742eb3b278b431797f3": {
+            "bytes": 112111,
+            "sha256": "52d1c1b181b0870bfd57244914c8f251963d78e1a5424742eb3b278b431797f3"
+          },
+          "artifacts/sha256/9d/9d7503a928ee2ea81423ae438a87be16435a529348e3481f039d02328dcb34c8": {
+            "bytes": 19093,
+            "sha256": "9d7503a928ee2ea81423ae438a87be16435a529348e3481f039d02328dcb34c8"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "e731f23087ca7cfdadd8f7e409a6b69dd533eedb0b65c0b26b9211c692197183"
+          }
+        }
+      },
+      "paired-chromium-82": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-82/results.json",
+        "bytes": 51607,
+        "sha256": "a844e201e32634b411c48438f388aa5d92e61553a72df6eeec0d5a5cdab83376",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-82/paired-chromium-82",
+        "store_files": {
+          "artifacts/sha256/3c/3cbf42147c9a578bf699c02d98b280f552a5dc05f78ec9dc7e587433adb65cfe": {
+            "bytes": 117831,
+            "sha256": "3cbf42147c9a578bf699c02d98b280f552a5dc05f78ec9dc7e587433adb65cfe"
+          },
+          "artifacts/sha256/60/60267c3ca4c9e0d5a93310dd9cd1a9b6951f8a930eccf8c0c7791b49f8162680": {
+            "bytes": 20077,
+            "sha256": "60267c3ca4c9e0d5a93310dd9cd1a9b6951f8a930eccf8c0c7791b49f8162680"
+          },
+          "artifacts/sha256/97/97f24ee6c3786f0e7f47f1a14222d6fca08f5ace466be67e2f0a95ecda09d409": {
+            "bytes": 117991,
+            "sha256": "97f24ee6c3786f0e7f47f1a14222d6fca08f5ace466be67e2f0a95ecda09d409"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "85bedaf9cdcfb1d61ff84e331d26f5ffbf5ec2d508b90eb8ab1f2209efa27e8e"
+          }
+        }
+      },
+      "paired-chromium-86": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-86/results.json",
+        "bytes": 52477,
+        "sha256": "26f991c1bb866866e5a3708509a779f5877a4cf4e86649089c11a855376b5728",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-chromium-86/paired-chromium-86",
+        "store_files": {
+          "artifacts/sha256/3e/3ecf3e3c8391821efbf2091d569ca0330ed7ae2f472b2584f211f21dcec152ab": {
+            "bytes": 21069,
+            "sha256": "3ecf3e3c8391821efbf2091d569ca0330ed7ae2f472b2584f211f21dcec152ab"
+          },
+          "artifacts/sha256/50/500cba0a13b117588086325fce0aa331589cba418972057389e3aa209d2a5aa2": {
+            "bytes": 123567,
+            "sha256": "500cba0a13b117588086325fce0aa331589cba418972057389e3aa209d2a5aa2"
+          },
+          "artifacts/sha256/ec/ecbe33d246f72e2490f6e88afb3db2e2ed624e37463ab647a16060f77d95147f": {
+            "bytes": 123683,
+            "sha256": "ecbe33d246f72e2490f6e88afb3db2e2ed624e37463ab647a16060f77d95147f"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "44bf84be4e51327aa835a7f1bfa09c89a93cf6dca0ae479fd8a58178f639caef"
+          }
+        }
+      },
+      "paired-mobile-chromium-10": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-10/results.json",
+        "bytes": 36192,
+        "sha256": "968d62e38bdbf399504169abee4634e654f51ce86d0489f37ea79dd1f530a339",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-10/paired-mobile-chromium-10",
+        "store_files": {
+          "artifacts/sha256/06/065c1299d93866ef0f866822e703c5a04f4f0e1dcc638f1cf704ba9da28fccbc": {
+            "bytes": 15538,
+            "sha256": "065c1299d93866ef0f866822e703c5a04f4f0e1dcc638f1cf704ba9da28fccbc"
+          },
+          "artifacts/sha256/80/807f53f0fbb826b98dce03c65660be93a65a161b8a75a7c235f9679dcbe98e6e": {
+            "bytes": 14576,
+            "sha256": "807f53f0fbb826b98dce03c65660be93a65a161b8a75a7c235f9679dcbe98e6e"
+          },
+          "artifacts/sha256/b6/b6e523b556f912c0175ae52a575661c49a874056d350dbd90b623079e6040c7c": {
+            "bytes": 2480,
+            "sha256": "b6e523b556f912c0175ae52a575661c49a874056d350dbd90b623079e6040c7c"
+          },
+          "history.db": {
+            "bytes": 245760,
+            "sha256": "8c902e117649fb103662b464adcc66821f8ebda221edd773cd09524bef5b20e3"
+          }
+        }
+      },
+      "paired-mobile-chromium-14": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-14/results.json",
+        "bytes": 37014,
+        "sha256": "d73872abe6605771ccba6ea82a9a6a5a5ad86bfca65196855e78b080cf0a04ab",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-14/paired-mobile-chromium-14",
+        "store_files": {
+          "artifacts/sha256/00/00981acbeabed473ab99f847a4272da7433b7ed0db08c56d0db93dbf0ff7aa44": {
+            "bytes": 21124,
+            "sha256": "00981acbeabed473ab99f847a4272da7433b7ed0db08c56d0db93dbf0ff7aa44"
+          },
+          "artifacts/sha256/58/58d7a10dcf914807dfc22f107ae81faaf5ab4ac854ff1d04ed6f334058ce963c": {
+            "bytes": 3424,
+            "sha256": "58d7a10dcf914807dfc22f107ae81faaf5ab4ac854ff1d04ed6f334058ce963c"
+          },
+          "artifacts/sha256/ae/ae6a4ad440033b10dc39380094a29da52746ffb8f65583f01bded7ebc4692c9a": {
+            "bytes": 20206,
+            "sha256": "ae6a4ad440033b10dc39380094a29da52746ffb8f65583f01bded7ebc4692c9a"
+          },
+          "history.db": {
+            "bytes": 245760,
+            "sha256": "4597d40165f1dd8e3974745b56a987d5e7964a486033655d49c10a30c3d65888"
+          }
+        }
+      },
+      "paired-mobile-chromium-18": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-18/results.json",
+        "bytes": 37824,
+        "sha256": "af450e4cf1b998a46842b0e58d6f43bec7d0b96448016c802e18ba9e3ea72224",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-18/paired-mobile-chromium-18",
+        "store_files": {
+          "artifacts/sha256/52/52f9d459c5baa9e59c2913bafe6a933efc07a360ef82bb6e410f97a4485eed55": {
+            "bytes": 25828,
+            "sha256": "52f9d459c5baa9e59c2913bafe6a933efc07a360ef82bb6e410f97a4485eed55"
+          },
+          "artifacts/sha256/54/549d90d231b372b14db8faba4f3c0596f41d96fd7e86db988391128b6176e282": {
+            "bytes": 4364,
+            "sha256": "549d90d231b372b14db8faba4f3c0596f41d96fd7e86db988391128b6176e282"
+          },
+          "artifacts/sha256/a7/a70b7ab257adc363b6cc4bdd99a370a0cc533389ce0906045e4294ae3fe15332": {
+            "bytes": 26702,
+            "sha256": "a70b7ab257adc363b6cc4bdd99a370a0cc533389ce0906045e4294ae3fe15332"
+          },
+          "history.db": {
+            "bytes": 245760,
+            "sha256": "fd09c900dd5fee37cf120f98fd93fce61a3cf0d5aba70ad86fab0e1f115c9572"
+          }
+        }
+      },
+      "paired-mobile-chromium-22": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-22/results.json",
+        "bytes": 38646,
+        "sha256": "eccbc0a87ae6f3bcc884860e70ab9b47ccaf8e17bd39189da443ce13f3b8eb07",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-22/paired-mobile-chromium-22",
+        "store_files": {
+          "artifacts/sha256/0a/0a3a13cd168cf3d839e68537b38ec81824d4c970d7bc77f9e84c093d931a167d": {
+            "bytes": 5308,
+            "sha256": "0a3a13cd168cf3d839e68537b38ec81824d4c970d7bc77f9e84c093d931a167d"
+          },
+          "artifacts/sha256/6d/6d9b05f05f02a4af8d1c26c336d4590f03e4a03d7efaaf048023c642f58c5ab5": {
+            "bytes": 32286,
+            "sha256": "6d9b05f05f02a4af8d1c26c336d4590f03e4a03d7efaaf048023c642f58c5ab5"
+          },
+          "artifacts/sha256/73/73b66e2762b94fb6f0c3f6d74ae7290d6fe9eef2676c1f3b3565443bfb076159": {
+            "bytes": 31456,
+            "sha256": "73b66e2762b94fb6f0c3f6d74ae7290d6fe9eef2676c1f3b3565443bfb076159"
+          },
+          "history.db": {
+            "bytes": 245760,
+            "sha256": "f5367a29f38db51a0792929d611e9a7b9e3eda05b71488fec565d352fdaa19f4"
+          }
+        }
+      },
+      "paired-mobile-chromium-26": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-26/results.json",
+        "bytes": 39440,
+        "sha256": "36317b196ebd11a608a55c258da432e44f787638d78271ac45abec9334de7495",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-26/paired-mobile-chromium-26",
+        "store_files": {
+          "artifacts/sha256/27/27618da3f0d594f637a4c0bccab86daea23383ee519025441dd93533b44364c4": {
+            "bytes": 6252,
+            "sha256": "27618da3f0d594f637a4c0bccab86daea23383ee519025441dd93533b44364c4"
+          },
+          "artifacts/sha256/b3/b38e7c33d5e119fd259d685778ae5e6449ff2447e3da816fd203d6cc7d477690": {
+            "bytes": 37084,
+            "sha256": "b38e7c33d5e119fd259d685778ae5e6449ff2447e3da816fd203d6cc7d477690"
+          },
+          "artifacts/sha256/e6/e62f50a6e8cd10e0168d592c534271b2e2f976adc669d2f247bb3b7e6aa763e1": {
+            "bytes": 37870,
+            "sha256": "e62f50a6e8cd10e0168d592c534271b2e2f976adc669d2f247bb3b7e6aa763e1"
+          },
+          "history.db": {
+            "bytes": 245760,
+            "sha256": "6b9e4845a0f71696bc789075a994c92b46a14882d2317f54c2f709d1f8e036f8"
+          }
+        }
+      },
+      "paired-mobile-chromium-30": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-30/results.json",
+        "bytes": 40276,
+        "sha256": "5e9b1ed462b71b788b3a206e6255d3234232e24969eddcad9c29b8ed0b91cf65",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-30/paired-mobile-chromium-30",
+        "store_files": {
+          "artifacts/sha256/09/095ca60555d44996bb2197a73692be14a7d2d9f56a177635a03ee76c04919f67": {
+            "bytes": 42712,
+            "sha256": "095ca60555d44996bb2197a73692be14a7d2d9f56a177635a03ee76c04919f67"
+          },
+          "artifacts/sha256/8c/8cf1a22714ce381a0200f847f17063ff0ea30daaf63a8713ac34d86d95ee2a5d": {
+            "bytes": 43454,
+            "sha256": "8cf1a22714ce381a0200f847f17063ff0ea30daaf63a8713ac34d86d95ee2a5d"
+          },
+          "artifacts/sha256/b8/b89b2a19cf20cfb3eae473ca5aa3190e10819f073ce9b2216e90e4ab76091de0": {
+            "bytes": 7196,
+            "sha256": "b89b2a19cf20cfb3eae473ca5aa3190e10819f073ce9b2216e90e4ab76091de0"
+          },
+          "history.db": {
+            "bytes": 241664,
+            "sha256": "074d4b8943fe3cfc30486aad39976e22f22dfb6b92c65ec0e929eef6750350a8"
+          }
+        }
+      },
+      "paired-mobile-chromium-34": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-34/results.json",
+        "bytes": 41108,
+        "sha256": "b5fe3461eb6b9fcd7d91d7652799eb68a1685595319867aff21725544f210cdb",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-34/paired-mobile-chromium-34",
+        "store_files": {
+          "artifacts/sha256/13/136dfa83a28a052d8dea3bff964c43a49d96c7d63b3f2e0268dd85abd0cfa092": {
+            "bytes": 48354,
+            "sha256": "136dfa83a28a052d8dea3bff964c43a49d96c7d63b3f2e0268dd85abd0cfa092"
+          },
+          "artifacts/sha256/2b/2b9bb23228b6bf94deebd3bf1a1151a8871be2ba8a12e6f9ec6ccfab4ec4d481": {
+            "bytes": 49052,
+            "sha256": "2b9bb23228b6bf94deebd3bf1a1151a8871be2ba8a12e6f9ec6ccfab4ec4d481"
+          },
+          "artifacts/sha256/4b/4bcc429732746377f47a95360a9bccdf68ca75fe9f70d3f673e7cf6113c66506": {
+            "bytes": 8150,
+            "sha256": "4bcc429732746377f47a95360a9bccdf68ca75fe9f70d3f673e7cf6113c66506"
+          },
+          "history.db": {
+            "bytes": 241664,
+            "sha256": "a668d7de712e38734b1f93b2db0eeb01f8637d45e8f394bf0bc14c6613cdf5d5"
+          }
+        }
+      },
+      "paired-mobile-chromium-38": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-38/results.json",
+        "bytes": 41974,
+        "sha256": "b4873c376d40b67a5eab0f09acf96f67998d79b66400e7901346d55be6975171",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-38/paired-mobile-chromium-38",
+        "store_files": {
+          "artifacts/sha256/40/402ea5d35b421063a7ce02629fc06929bd902cfc590b7cf9a4a481553114ae67": {
+            "bytes": 54712,
+            "sha256": "402ea5d35b421063a7ce02629fc06929bd902cfc590b7cf9a4a481553114ae67"
+          },
+          "artifacts/sha256/9a/9a69d0cbf73e2c389616d1bad9ccfb9400bfc249f679f7137b610488b8a0ccae": {
+            "bytes": 9130,
+            "sha256": "9a69d0cbf73e2c389616d1bad9ccfb9400bfc249f679f7137b610488b8a0ccae"
+          },
+          "artifacts/sha256/d5/d599a3a74c7af66ce07201c71fd240b80fd1526a805af70610439c074c43a35d": {
+            "bytes": 54058,
+            "sha256": "d599a3a74c7af66ce07201c71fd240b80fd1526a805af70610439c074c43a35d"
+          },
+          "history.db": {
+            "bytes": 241664,
+            "sha256": "48b9e4e713f52604bcf2d678560823605366983ec63805cf4cdeb6a5ebfd0dd2"
+          }
+        }
+      },
+      "paired-mobile-chromium-42": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-42/results.json",
+        "bytes": 42836,
+        "sha256": "198f5b9d8bd44f7082e9f97cce5caea2a667348bf4ddba34e2c31ac78fd0e134",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-42/paired-mobile-chromium-42",
+        "store_files": {
+          "artifacts/sha256/5c/5cdbdf6e581ca592487366fde54da62c5eea552ab49979900535b5ea9a07b2a9": {
+            "bytes": 60352,
+            "sha256": "5cdbdf6e581ca592487366fde54da62c5eea552ab49979900535b5ea9a07b2a9"
+          },
+          "artifacts/sha256/72/72dad31190aacc4c753274c1d1a80058b2217f226b2f444a711f10418c1c4ccc": {
+            "bytes": 10110,
+            "sha256": "72dad31190aacc4c753274c1d1a80058b2217f226b2f444a711f10418c1c4ccc"
+          },
+          "artifacts/sha256/7d/7d57356fcc8be5e0e19b52892207201329c310ab683dda5038b4ffb0e633d2f5": {
+            "bytes": 59742,
+            "sha256": "7d57356fcc8be5e0e19b52892207201329c310ab683dda5038b4ffb0e633d2f5"
+          },
+          "history.db": {
+            "bytes": 241664,
+            "sha256": "7002fa9741319d6dea74060d42015dd1b50614d020a3c948bda3749dd29d010f"
+          }
+        }
+      },
+      "paired-mobile-chromium-46": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-46/results.json",
+        "bytes": 43656,
+        "sha256": "77cb797a1499d826ec7b9310175ac4daa1e871a9bd7101277672ebb670ed2a38",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-46/paired-mobile-chromium-46",
+        "store_files": {
+          "artifacts/sha256/0b/0b10c08527bdb59dadc03a29a7a0fa28c64e55a7abe368f32294a2557764c6b6": {
+            "bytes": 65446,
+            "sha256": "0b10c08527bdb59dadc03a29a7a0fa28c64e55a7abe368f32294a2557764c6b6"
+          },
+          "artifacts/sha256/b7/b7b0de33f657c2f0650f1620bed5e56c1835f4857055d534d53c633a303cb6b3": {
+            "bytes": 11090,
+            "sha256": "b7b0de33f657c2f0650f1620bed5e56c1835f4857055d534d53c633a303cb6b3"
+          },
+          "artifacts/sha256/bc/bcf819e8a6cbfc0fcddb90a76739c77a3f0223e43e020812cefc16c13f24d6f0": {
+            "bytes": 66012,
+            "sha256": "bcf819e8a6cbfc0fcddb90a76739c77a3f0223e43e020812cefc16c13f24d6f0"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "0f59e8806b7721bf3fdb5cae3b8342d262f7cdce4277ec112684c7ebe18a8b87"
+          }
+        }
+      },
+      "paired-mobile-chromium-50": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-50/results.json",
+        "bytes": 44562,
+        "sha256": "e3aa5a710dfbdf0e249cc91d76f65f2001d8ac85f04af46d2c51a806eaed357c",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-50/paired-mobile-chromium-50",
+        "store_files": {
+          "artifacts/sha256/df/dff0ffc1f091b58239084d08fc26d9f54e28043a2a28d828abf6473e2946237d": {
+            "bytes": 71680,
+            "sha256": "dff0ffc1f091b58239084d08fc26d9f54e28043a2a28d828abf6473e2946237d"
+          },
+          "artifacts/sha256/ea/ea2c2b33aa7bd8b47a7eb5bbbf090f7591277cd39363a05b1fc20a5e85cd37bb": {
+            "bytes": 12070,
+            "sha256": "ea2c2b33aa7bd8b47a7eb5bbbf090f7591277cd39363a05b1fc20a5e85cd37bb"
+          },
+          "artifacts/sha256/fd/fddd4c578a2d5b55aab3860b8e3a6eb6978c5464d796febd5529ca1ab1248570": {
+            "bytes": 71158,
+            "sha256": "fddd4c578a2d5b55aab3860b8e3a6eb6978c5464d796febd5529ca1ab1248570"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "85f927b5067d6e4f0bd9c17b2a43d990c8473eec0986d8d5cafcb8c54420c880"
+          }
+        }
+      },
+      "paired-mobile-chromium-54": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-54/results.json",
+        "bytes": 45426,
+        "sha256": "e5b86d00c9cba2d281d0e097ea6e8aeeb7e8a5d97774210d479471619105031c",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-54/paired-mobile-chromium-54",
+        "store_files": {
+          "artifacts/sha256/1c/1c4945a1731f87c5e2bc6c11da74d854218184aeebc7ebd4d283c265118eeded": {
+            "bytes": 76870,
+            "sha256": "1c4945a1731f87c5e2bc6c11da74d854218184aeebc7ebd4d283c265118eeded"
+          },
+          "artifacts/sha256/a1/a10d397cdfb3f09df38af92d05646bf143c519e3b4ac682b599c773f67636544": {
+            "bytes": 13050,
+            "sha256": "a10d397cdfb3f09df38af92d05646bf143c519e3b4ac682b599c773f67636544"
+          },
+          "artifacts/sha256/a9/a965acdca7580fb01aded58100ce3e4d7a17eeb3b02875836b770fb3611786db": {
+            "bytes": 77348,
+            "sha256": "a965acdca7580fb01aded58100ce3e4d7a17eeb3b02875836b770fb3611786db"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "c0be90351e6e684fbf67be2ec3f04c85a50f1ae00503bac87e86d3f66e226c91"
+          }
+        }
+      },
+      "paired-mobile-chromium-58": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-58/results.json",
+        "bytes": 46292,
+        "sha256": "5545ba9a03699edf2212a510f2c85be99eeb4da45acc9756911534f42158e3b4",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-58/paired-mobile-chromium-58",
+        "store_files": {
+          "artifacts/sha256/49/498366b05e4a04e89a53f8a7d09fac87072735304c90da21a2acf773596e946a": {
+            "bytes": 82582,
+            "sha256": "498366b05e4a04e89a53f8a7d09fac87072735304c90da21a2acf773596e946a"
+          },
+          "artifacts/sha256/a7/a7a22a96afc4ef6ff5de43ac2b660fe820a5daf793cb7dd6aac67dc94fde9ef4": {
+            "bytes": 83016,
+            "sha256": "a7a22a96afc4ef6ff5de43ac2b660fe820a5daf793cb7dd6aac67dc94fde9ef4"
+          },
+          "artifacts/sha256/ba/ba66d264ba53c0430455fb025e00adb2d8f0742b214d077d19dad027a2ec2958": {
+            "bytes": 14030,
+            "sha256": "ba66d264ba53c0430455fb025e00adb2d8f0742b214d077d19dad027a2ec2958"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "72db935fab0ca55ce65659fedc0fcb7ea509983b22162c74f384a8f4ff34713a"
+          }
+        }
+      },
+      "paired-mobile-chromium-62": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-62/results.json",
+        "bytes": 47152,
+        "sha256": "25ad516fb8fa0b2c1dd94b19ba8787d2166754a1e841e379c66c7fa14591133f",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-62/paired-mobile-chromium-62",
+        "store_files": {
+          "artifacts/sha256/5d/5d712419632d86a80703666017df761326371eb7da21914218d8ac7af14fde00": {
+            "bytes": 15010,
+            "sha256": "5d712419632d86a80703666017df761326371eb7da21914218d8ac7af14fde00"
+          },
+          "artifacts/sha256/6f/6f98a3ac9b1c914dbd79fbc1883294ca485c366969b17674d62696794b890d4f": {
+            "bytes": 88294,
+            "sha256": "6f98a3ac9b1c914dbd79fbc1883294ca485c366969b17674d62696794b890d4f"
+          },
+          "artifacts/sha256/ff/ff352558f1f6541293795cf9785a2c4432c71d15963a47749b408e14f25a6c55": {
+            "bytes": 88684,
+            "sha256": "ff352558f1f6541293795cf9785a2c4432c71d15963a47749b408e14f25a6c55"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "db13fb2418f31fc776fd5adf4d9191f7cabf07756dffffdda1f29cbb57486b9b"
+          }
+        }
+      },
+      "paired-mobile-chromium-66": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-66/results.json",
+        "bytes": 48018,
+        "sha256": "a2f029ad85573a41989e501a42de0c68ca3eab6d5985588ded21568530d1732b",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-66/paired-mobile-chromium-66",
+        "store_files": {
+          "artifacts/sha256/17/1727a914bfa846d7c56155cf41ae15b7fb2b909fcd11744a51f1f8b0b466ae6c": {
+            "bytes": 94352,
+            "sha256": "1727a914bfa846d7c56155cf41ae15b7fb2b909fcd11744a51f1f8b0b466ae6c"
+          },
+          "artifacts/sha256/57/57d025c64f562fa2af9869a015f9930febbe01007cbd470705c2c4ff6c269b7f": {
+            "bytes": 94006,
+            "sha256": "57d025c64f562fa2af9869a015f9930febbe01007cbd470705c2c4ff6c269b7f"
+          },
+          "artifacts/sha256/6f/6fbbbfdfbfc417b08464e545c425fba01dfde714e8706be62c3e6e4c0212b6d8": {
+            "bytes": 15990,
+            "sha256": "6fbbbfdfbfc417b08464e545c425fba01dfde714e8706be62c3e6e4c0212b6d8"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "7fe88ac62c9c4643604ae64d88a3bf38aca73dbff84574c9cf0813438cec4d25"
+          }
+        }
+      },
+      "paired-mobile-chromium-70": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-70/results.json",
+        "bytes": 48882,
+        "sha256": "cf0843546e35c951976610ddbed54eb31ef6523ee0591307e5758e9f97b50251",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-70/paired-mobile-chromium-70",
+        "store_files": {
+          "artifacts/sha256/28/284660af35694c10d27ada89fec058fddc0f759d5ea4c307178867ba9178e9e2": {
+            "bytes": 99716,
+            "sha256": "284660af35694c10d27ada89fec058fddc0f759d5ea4c307178867ba9178e9e2"
+          },
+          "artifacts/sha256/43/43eb96180f8dacf9a3560aa2ba9bca8983fd0c5c5ede73ee6d904dd41a70c2cc": {
+            "bytes": 16970,
+            "sha256": "43eb96180f8dacf9a3560aa2ba9bca8983fd0c5c5ede73ee6d904dd41a70c2cc"
+          },
+          "artifacts/sha256/fc/fcbe39a35ef16e1d9c6b71d6e98cd6912af0af3c3a6bc494238f3e88b14bae26": {
+            "bytes": 100018,
+            "sha256": "fcbe39a35ef16e1d9c6b71d6e98cd6912af0af3c3a6bc494238f3e88b14bae26"
+          },
+          "history.db": {
+            "bytes": 253952,
+            "sha256": "1d6deb34674db7db4905aef200894cf316744bc9acbb6a0306c9f7fc1dde2c91"
+          }
+        }
+      },
+      "paired-mobile-chromium-74": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-74/results.json",
+        "bytes": 49746,
+        "sha256": "ef6717c255b0ca879c861c82200f28698ec57aad33c5e91118f08080efbee533",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-74/paired-mobile-chromium-74",
+        "store_files": {
+          "artifacts/sha256/25/259ba234be0af026bbded4a4eb734b53a10217f38b0dc7590aadb934d999e9ac": {
+            "bytes": 17950,
+            "sha256": "259ba234be0af026bbded4a4eb734b53a10217f38b0dc7590aadb934d999e9ac"
+          },
+          "artifacts/sha256/59/597770099d8a9f7b3f732dd6c62426a060cd70bd2a1f360c2fb9386cfd9570ea": {
+            "bytes": 105440,
+            "sha256": "597770099d8a9f7b3f732dd6c62426a060cd70bd2a1f360c2fb9386cfd9570ea"
+          },
+          "artifacts/sha256/84/84ef8b9efa27f221ae461eed51c0e49b0176c8bf99faac578ebd464841653a72": {
+            "bytes": 105698,
+            "sha256": "84ef8b9efa27f221ae461eed51c0e49b0176c8bf99faac578ebd464841653a72"
+          },
+          "history.db": {
+            "bytes": 253952,
+            "sha256": "ce74c279980bd5a0eb5f0e20dd855f1a139fa713bdcbfbdf2a45881d0a1a3a4c"
+          }
+        }
+      },
+      "paired-mobile-chromium-78": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-78/results.json",
+        "bytes": 50616,
+        "sha256": "efa208d4f9e93a9cb2e9ccec03fd781cf083cfb1bdbef115c2af49d9120c1e71",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-78/paired-mobile-chromium-78",
+        "store_files": {
+          "artifacts/sha256/42/42979cde4df667d06ee2e194fe80a04af20d512e24a06bb08c08da59a622e1c4": {
+            "bytes": 111384,
+            "sha256": "42979cde4df667d06ee2e194fe80a04af20d512e24a06bb08c08da59a622e1c4"
+          },
+          "artifacts/sha256/c3/c35aa4163c94f8d6d62c0f81f106d4f992e595ade9acd0f44ade9d41aaf16ee1": {
+            "bytes": 111170,
+            "sha256": "c35aa4163c94f8d6d62c0f81f106d4f992e595ade9acd0f44ade9d41aaf16ee1"
+          },
+          "artifacts/sha256/ed/ed16fbbce3769bbe442c8c3aa618d1c03216d624e5c19197e461ce2ccd58a726": {
+            "bytes": 18930,
+            "sha256": "ed16fbbce3769bbe442c8c3aa618d1c03216d624e5c19197e461ce2ccd58a726"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "c9f3d34abebb0acb5716be4c82df7a19a485472d4cb3863c72ebb9aad17ffd57"
+          }
+        }
+      },
+      "paired-mobile-chromium-82": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-82/results.json",
+        "bytes": 51474,
+        "sha256": "411482ed04fcb8dd4f3c7da87b1a6a72b5f5153c9f4a43b685cf9ac7cfa6e89a",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-82/paired-mobile-chromium-82",
+        "store_files": {
+          "artifacts/sha256/06/063b77a9f90e57495ce9dd00e9aef1aa1d5a2b80afc1a3c1b37e921f7d7238ad": {
+            "bytes": 19914,
+            "sha256": "063b77a9f90e57495ce9dd00e9aef1aa1d5a2b80afc1a3c1b37e921f7d7238ad"
+          },
+          "artifacts/sha256/1f/1fae3c1ac45d4ea599e46d200ad9fefd891d2b399fe527a5b1bb1dbfcb9b4c59": {
+            "bytes": 117074,
+            "sha256": "1fae3c1ac45d4ea599e46d200ad9fefd891d2b399fe527a5b1bb1dbfcb9b4c59"
+          },
+          "artifacts/sha256/95/9595c185ae206290a7610fa23d993c9cf873211f8d68990d355e03fa0a4ab5ba": {
+            "bytes": 116904,
+            "sha256": "9595c185ae206290a7610fa23d993c9cf873211f8d68990d355e03fa0a4ab5ba"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "b380bd7d3c3f209f008eaf26cd5b95156c29508384b414da1c266c84d958d303"
+          }
+        }
+      },
+      "paired-mobile-chromium-86": {
+        "path": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-86/results.json",
+        "bytes": 52336,
+        "sha256": "b6818b52e9771218f4c56af08c4d3fd78e91b3980b1158553ed9f93904f7fe89",
+        "store": "/tmp/neistra162-c5-master3/profile-fixtures/paired-mobile-chromium-86/paired-mobile-chromium-86",
+        "store_files": {
+          "artifacts/sha256/02/02c8da544d7002416b36fd62b9ce50534377e71c886b13be0f123f992d7c7f60": {
+            "bytes": 20906,
+            "sha256": "02c8da544d7002416b36fd62b9ce50534377e71c886b13be0f123f992d7c7f60"
+          },
+          "artifacts/sha256/64/64ab7fb0a070a9e6ca4fa868b3ba4c1832b691ebf57035d238f54094e7eb6670": {
+            "bytes": 122772,
+            "sha256": "64ab7fb0a070a9e6ca4fa868b3ba4c1832b691ebf57035d238f54094e7eb6670"
+          },
+          "artifacts/sha256/e6/e6f0430b3233ee19f3f8cb2996b9f4f99e02b0c5ffa15bba76e3fc664a356654": {
+            "bytes": 122646,
+            "sha256": "e6f0430b3233ee19f3f8cb2996b9f4f99e02b0c5ffa15bba76e3fc664a356654"
+          },
+          "history.db": {
+            "bytes": 249856,
+            "sha256": "eb9038d80aeae471497acccfd5f4d0d5485f9cd7c7418eb151452b68317d4c03"
+          }
+        }
+      }
+    }
+  },
+  "preceding_reader": "actual v0.39.0; positive same0017 schema/API/archive interoperability and independently previous-authored private property state; both origins and suffixes",
+  "preceding_source_identities_verified": 1222,
+  "actual_reader_audit": "c5-master3-reader-audit.json",
+  "current_canonical_unapplied_proposal_retained": true,
+  "duration_seconds": 13197.551,
+  "duration_definition": "Sum of all complete sequential command durations; no partial command reuse.",
+  "wall_seconds": 13216.0
+}

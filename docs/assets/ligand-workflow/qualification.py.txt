@@ -1,0 +1,255 @@
+"""Run the #163 release gate against one clean committed source tree."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import runpy
+import subprocess
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+GATE_DIRECTORY = Path("docs/assets/ligand-workflow")
+INHERITED_DIRECTORY = Path("docs/assets/entry-filters")
+VERSION = "0.41.0"
+PREDECESSOR = "0.40.0"
+PREDECESSOR_TAG = "v0.40.0"
+PREDECESSOR_COMMIT = "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9"
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+from tests.support import entry_filter_campaign as custody  # noqa: E402
+from tests.support import ligand_workflow_predecessor as predecessor  # noqa: E402
+
+
+def read_json(path: Path) -> dict[str, Any]:
+    value = predecessor.strict_json(custody.safe_path(path).read_bytes())
+    custody.require(isinstance(value, dict), f"Expected an object in {path.name}")
+    assert isinstance(value, dict)
+    return value
+
+
+def git(root: Path, *args: str) -> str:
+    return subprocess.check_output(("git", *args), cwd=root).decode()
+
+
+def current_identities(root: Path) -> dict[str, str]:
+    inherited = runpy.run_path(str(root / INHERITED_DIRECTORY / "qualification.py.txt"))
+    names = set(
+        git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z").split("\0")
+    )
+    result = {}
+    for name in sorted(names - {""}):
+        if inherited["selected"](name) or name.startswith(GATE_DIRECTORY.as_posix() + "/"):
+            source = custody.safe_path(root / name)
+            custody.require(source.is_file(), f"Missing qualification source: {name}")
+            result[name] = custody.fingerprint(source)["sha256"]
+    inherited["validate_current_catalogue"](result)
+    checked = {
+        str(p)
+        for p in (
+            GATE_DIRECTORY / "qualification.py.txt",
+            GATE_DIRECTORY / "release-recipe.py.txt",
+            GATE_DIRECTORY / "browser-campaign.py.txt",
+        )
+    }
+    custody.require(
+        checked <= result.keys(), "Current gate authority is outside the source inventory"
+    )
+    return result
+
+
+def validate_predecessor(
+    root: Path, preceding: dict[str, Any]
+) -> tuple[dict[str, Any], dict[str, str]]:
+    custody.require(
+        (preceding["tag"], preceding["version"], preceding["commit"], preceding["schema_head"])
+        == (PREDECESSOR_TAG, PREDECESSOR, PREDECESSOR_COMMIT, "0017"),
+        "Expected the actual released v0.40.0 predecessor",
+    )
+    previous_root = custody.safe_path(Path(preceding["root"]))
+    custody.require(
+        (previous_root / ".venv/bin/python").is_file(), "Install the actual predecessor environment"
+    )
+    baseline = predecessor.load_released040_baseline(root, preceding)
+    expected = predecessor.verify_released040_catalogue(
+        root, preceding, Path(preceding["receipt"]), baseline
+    )
+    custody.require(
+        len(baseline["data_files"]) == 9, "Exact preceding DATA evidence inventory required"
+    )
+    return dict(baseline), expected
+
+
+def catalogue_sha256(identities: dict[str, str]) -> str:
+    return hashlib.sha256(json.dumps(identities, sort_keys=True).encode()).hexdigest()
+
+
+def require_clean_commit(root: Path, commit: str) -> None:
+    custody.require(git(root, "rev-parse", "HEAD").strip() == commit, "Candidate commit changed")
+    custody.require(not git(root, "status", "--porcelain=v1"), "Clean committed candidate required")
+
+
+def clock() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def result_path(run_root: Path, label: str, name: str) -> Path:
+    return run_root / f"{label}-{name}.json"
+
+
+def run(recipe: dict[str, Any], root: Path, run_root: Path, recipe_path: Path) -> None:
+    label, commit = recipe["label"], recipe["candidate_commit"]
+    require_clean_commit(root, commit)
+    custody.require(
+        recipe["require_clean"] is True and recipe["application_version"] == VERSION,
+        "Version and clean-start claims must match the release contract",
+    )
+    steps = recipe["steps"]
+    labels = [step["label"] for step in steps]
+    custody.require(
+        len(labels) == len(set(labels)) == 43 and labels[-1] == "diff",
+        "All 43 qualification responsibilities required",
+    )
+    before = current_identities(root)
+    baseline, previous_sources = validate_predecessor(root, recipe["preceding_reader"])
+    proof_pin = recipe["browser_supervision"]["unrelated_process_proof"]
+    proof = custody.load_unrelated_proof(proof_pin, custody.now())
+    custody.require(
+        proof is not None and len(proof["processes"]) == 4,
+        "Exact current four-process proof required",
+    )
+    custody.inspect_closure([run_root], (), [], custody.coordinator_lineage(), proof)
+    for path, digest in recipe["source_pins"].items():
+        custody.require(before.get(path) == digest, f"Recipe source pin differs: {path}")
+    receipt = {
+        "format": "ligand-workflow-release-gate-v1",
+        "label": label,
+        "commit": commit,
+        "application_version": VERSION,
+        "started_utc": clock(),
+        "complete": False,
+        "compatibility_protocol": recipe["compatibility_protocol"],
+        "recipe": custody.fingerprint(recipe_path),
+        "source_before": before,
+        "source_map_sha256": catalogue_sha256(before),
+        "preceding_reader": recipe["preceding_reader"],
+        "preceding_source_expected": previous_sources,
+        "preceding_browser_baseline": baseline,
+        "qualification_data_before": baseline["data_files"],
+        "host_proof": proof_pin,
+        "steps": [],
+    }
+    target = result_path(run_root, label, "gate")
+    custody.save(result_path(run_root, label, "running"), receipt)
+    step_results = run_root / "steps"
+    custody.fresh_directory(step_results)
+    inherited = runpy.run_path(str(root / INHERITED_DIRECTORY / "qualification.py.txt"))
+    parent_env = {
+        key: value for key, value in os.environ.items() if key not in recipe["unset_environment"]
+    }
+    try:
+        for step in steps:
+            name = step["label"]
+            env = {**parent_env, **recipe["environment"], **step.get("environment", {})}
+            log = run_root / f"{name}.log"
+            if name == "browser":
+                inventory = read_json(result_path(run_root, label, "browser-inventory"))
+                receipt["benchmark_order"] = inherited["validate_benchmark_order"](inventory)
+            custody.require(current_identities(root) == before, f"Source changed before {name}")
+            print(f"START {name}", flush=True)
+            began = time.monotonic()
+            with log.open("xb") as stream:
+                process = subprocess.run(
+                    step["command"],
+                    cwd=step.get("cwd", str(root)),
+                    env=env,
+                    stdout=stream,
+                    stderr=subprocess.STDOUT,
+                    check=False,
+                )
+            step_receipt = {
+                "label": name,
+                "exit_code": process.returncode,
+                "seconds": time.monotonic() - began,
+                "log": {"path": str(log), **custody.fingerprint(log)},
+            }
+            receipt["steps"].append(step_receipt)
+            custody.save(step_results / f"{name}.json", step_receipt)
+            custody.require(process.returncode == 0, f"Qualification step failed: {name}")
+            custody.require(current_identities(root) == before, f"Source changed during {name}")
+            require_clean_commit(root, commit)
+        browser = read_json(result_path(run_root, label, "browser-campaign"))
+        custody.require(
+            browser.get("candidate") == commit
+            and browser.get("complete") is True
+            and len(browser.get("phases", ())) == 4,
+            "All four browser phases must verify",
+        )
+        browser_tools = runpy.run_path(str(root / GATE_DIRECTORY / "browser-campaign.py.txt"))
+        cold = browser_tools["validate_campaign"](root, recipe, browser, commit, before, baseline)
+        custody.require(len(cold) == 2, "Both inherited cold/warm phases must verify")
+        receipt["inherited_cold_warm"] = cold
+        after_baseline, after_previous = validate_predecessor(root, recipe["preceding_reader"])
+        custody.require(
+            after_baseline == baseline and after_previous == previous_sources,
+            "Preceding runtime or DATA came unbound during qualification",
+        )
+        proof_end = custody.load_unrelated_proof(proof_pin, custody.now())
+        custody.require(proof_end == proof, "Host proof changed during qualification")
+        closure = custody.inspect_closure([run_root], (), [], custody.coordinator_lineage(), proof)
+        receipt.update(
+            closure=closure,
+            complete=True,
+            source_after=before,
+            preceding_source_after=after_previous,
+            qualification_data_after=after_baseline["data_files"],
+            browser_receipt=custody.fingerprint(result_path(run_root, label, "browser-campaign")),
+        )
+    except BaseException as error:
+        receipt["failure"] = f"{type(error).__name__}: {error}"
+        raise
+    finally:
+        receipt["finished_utc"] = clock()
+        custody.save(target, receipt)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--label", required=True)
+    parser.add_argument("--commit", required=True)
+    parser.add_argument("--previous-root", type=Path, required=True)
+    parser.add_argument("--previous-receipt", type=Path, required=True)
+    parser.add_argument("--unrelated-proof", type=Path, required=True)
+    parser.add_argument("--unrelated-proof-sha256", required=True)
+    args = parser.parse_args()
+    custody.require(sys.flags.optimize == 0, "Qualification requires assertions")
+    root = ROOT
+    require_clean_commit(root, args.commit)
+    output = custody.safe_path(root / ".issue-11-evidence" / args.label, exists=False)
+    previous = {
+        "tag": PREDECESSOR_TAG,
+        "commit": PREDECESSOR_COMMIT,
+        "version": PREDECESSOR,
+        "schema_head": "0017",
+        "root": str(custody.safe_path(args.previous_root)),
+        "receipt": str(custody.safe_path(args.previous_receipt)),
+    }
+    proof = {
+        "path": str(custody.safe_path(args.unrelated_proof)),
+        "sha256": args.unrelated_proof_sha256,
+    }
+    builder = runpy.run_path(str(root / GATE_DIRECTORY / "release-recipe.py.txt"))["build_recipe"]
+    recipe = builder(root, args.label, output, previous, proof, candidate_commit=args.commit)
+    custody.fresh_directory(output)
+    recipe_path = output / "recipe.json"
+    custody.save(recipe_path, recipe)
+    run(recipe, root, output, recipe_path)
+
+
+if __name__ == "__main__":
+    main()
