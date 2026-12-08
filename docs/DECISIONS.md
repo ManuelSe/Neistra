@@ -12741,6 +12741,11 @@ proof files with the qualification receipts. The package verifies exact paths,
 hashes, archive contents and checksums. Evidence is drawn from named proof files
 and logs, with raw stores outside the package scope.
 
+Include each integrated matrix arm's pinned native report and a public terminal
+summary. Verify the literal terminal hash before extracting the source binding,
+exit and closure fields. Keep process custody details in the original local
+receipt.
+
 ## D-253 — Explain the selected target when Move is unavailable
 
 2026-12-08, child 163. The ordinary Chromium run found that the surviving Move

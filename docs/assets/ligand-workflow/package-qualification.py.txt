@@ -11,6 +11,7 @@ import runpy
 import stat
 import subprocess
 from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 from typing import Any, Protocol
 from zipfile import ZIP_STORED, ZipFile
@@ -21,6 +22,8 @@ CATALOGUE = "docs/assets/ligand-workflow"
 RUNNERS = ("chromium", "mobile-chromium")
 PHASES = tuple(f"{mode}-{runner}" for mode in ("profile-cold", "full-suite") for runner in RUNNERS)
 LIMITS = {"real1STP": 60_000, "navigation30000": 240_000, "sdf1000": 900_000}
+MATRIX_OBSERVATION_PROTOCOL = "integrated-selection-batched-observation-v3"
+MATRIX_SOURCE_PROTOCOL = "selection-browser-boundary-v2"
 PARENT_CASES = {
     f"ligand-workflow-parent-{name}.spec.ts" for name in ("standalone", "complex", "race")
 }
@@ -126,10 +129,17 @@ def source_digest(sources: dict[str, str]) -> str:
 
 
 @dataclass(frozen=True)
+class Projection:
+    body: bytes
+    source_pin: dict[str, Any]
+
+
+@dataclass(frozen=True)
 class Member:
     name: str
     source: Path
     pin: dict[str, Any]
+    projection: Projection | None = None
 
     def index(self) -> dict[str, Any]:
         return {"name": self.name, **self.pin}
@@ -143,7 +153,14 @@ class Inventory:
         self.names: set[str] = set()
         self.paths: set[Path] = set()
 
-    def add(self, name: str, path: Path, expected: dict[str, Any] | None = None) -> Member:
+    def add(
+        self,
+        name: str,
+        path: Path,
+        expected: dict[str, Any] | None = None,
+        *,
+        projected_body: bytes | None = None,
+    ) -> Member:
         require(re.fullmatch(r"[a-zA-Z0-9._/-]+", name) is not None, f"Unsafe ZIP name: {name}")
         require(all(part not in {"", ".", ".."} for part in name.split("/")), "Unsafe ZIP member")
         require(name not in self.names and path not in self.paths, "Duplicate qualification input")
@@ -159,7 +176,9 @@ class Inventory:
                 all(actual.get(key) == value for key, value in expected.items()),
                 f"Changed qualification input: {name}",
             )
-        member = Member(name, path, actual)
+        projection = None if projected_body is None else Projection(projected_body, actual)
+        pin = actual if projection is None else stream_pin(BytesIO(projection.body))
+        member = Member(name, path, pin, projection)
         self.names.add(name)
         self.paths.add(path)
         self.members.append(member)
@@ -524,6 +543,109 @@ def collect_browser(
     return index, phases
 
 
+def matrix_proof_path(
+    row: dict[str, Any], expected: Path, limit: int
+) -> tuple[Path, dict[str, Any]]:
+    pin = check_pinned_path(row, expected)
+    path = regular_file(evidence_json(expected))
+    require(
+        0 < pin["bytes"] <= limit and path.stat().st_size == pin["bytes"],
+        f"Changed or oversized matrix proof: {path.name}",
+    )
+    return path, pin
+
+
+def terminal_projection(
+    path: Path,
+    pin: dict[str, Any],
+    arm: dict[str, Any],
+    manifest: Member,
+    observation_protocol: str,
+) -> bytes:
+    with regular_file(path).open("rb") as stream:
+        body = stream.read(pin["bytes"] + 1)
+    require(stream_pin(BytesIO(body)) == pin, "Changed matrix terminal input")
+    terminal = json.loads(body, object_pairs_hook=unique_object)
+    native = terminal["native"]
+    closure = terminal["closure"]
+    identity = terminal["measurement_identity"]
+    require(
+        identity["kind"] == "candidate-source"
+        and check_pinned_path(identity["source_manifest"], manifest.source) == manifest.pin
+        and identity["source_map_sha256"] == arm["source_map_sha256"]
+        and terminal["observation_protocol"] == observation_protocol == MATRIX_OBSERVATION_PROTOCOL
+        and terminal["source_binding_protocol"] == identity["protocol"] == MATRIX_SOURCE_PROTOCOL
+        and terminal["measured_sources_unchanged"] is True,
+        "Matrix terminal source or protocol differs",
+    )
+    ports = closure["ports_closed"]
+    require(
+        closed(closure)
+        and closure == terminal["teardown"]["closure"]
+        and isinstance(ports, list)
+        and all(type(port) is int and 0 < port <= 65535 for port in ports)
+        and len(ports) == len(set(ports)) == 3,
+        "Matrix terminal has no positive closure",
+    )
+    times = (native["finished_utc"], terminal["finished_utc"])
+    require(
+        terminal["error"] is None
+        and native["error"] is None
+        and native["interrupted"] is False
+        and type(native["exit_code"]) is int
+        and native["exit_code"] == 0
+        and all(
+            isinstance(value, str)
+            and re.fullmatch(
+                r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{6})?\+00:00",
+                value,
+            )
+            for value in times
+        ),
+        "Matrix terminal has no completed successful exit",
+    )
+    # The raw terminal includes process custody details. Publish only these
+    # audited fields, with the original byte and hash pin for traceability.
+    projection = {
+        "raw_terminal": pin,
+        "closure": {"positive_closed": True, "live_owned_pids": [], "ports_closed": ports},
+        "native": {"exit_code": 0, "finished_utc": times[0]},
+        "finished_utc": times[1],
+        "measurement_identity": {
+            "kind": "candidate-source",
+            "source_manifest": manifest.pin,
+            "source_map_sha256": arm["source_map_sha256"],
+        },
+        "measured_sources_unchanged": True,
+        "observation_protocol": MATRIX_OBSERVATION_PROTOCOL,
+        "source_binding_protocol": MATRIX_SOURCE_PROTOCOL,
+    }
+    return (json.dumps(projection, sort_keys=True, indent=2) + "\n").encode()
+
+
+def collect_matrix_proofs(
+    matrix_path: Path, matrix: dict[str, Any], manifest: Member, inputs: Inventory
+) -> None:
+    evidence = next(parent for parent in matrix_path.parents if parent.name == ".issue-11-evidence")
+    for arm in sorted(matrix["arms"], key=lambda row: (row["workload"], row["runner"])):
+        directory = Path(arm["native_report"]["path"]).parent
+        require(directory.parent == evidence, "Matrix arm is outside its evidence root")
+        prefix = f"acceptance/matrix/{arm['workload']}/{arm['runner']}"
+        browser, browser_pin = matrix_proof_path(
+            arm["native_report"], directory / "browser.json", MAX_ASSET_BYTES
+        )
+        inputs.add(f"{prefix}/browser.json", browser, browser_pin)
+        terminal, terminal_pin = matrix_proof_path(
+            arm["terminal"], directory / "terminal.json", METADATA_LIMIT
+        )
+        projected = terminal_projection(
+            terminal, terminal_pin, arm, manifest, matrix["observation_protocol"]
+        )
+        inputs.add(
+            f"{prefix}/terminal-public.json", terminal, terminal_pin, projected_body=projected
+        )
+
+
 def collect_acceptance(
     matrix_path: Path,
     manifest_path: Path,
@@ -533,7 +655,8 @@ def collect_acceptance(
     phases: list[dict[str, Any]],
     inputs: Inventory,
 ) -> dict[str, Any]:
-    matrix_member = inputs.add("acceptance/matrix.json", evidence_json(matrix_path))
+    matrix_path = evidence_json(matrix_path)
+    matrix_member = inputs.add("acceptance/matrix.json", matrix_path)
     matrix = metadata(matrix_path)
     manifest_member = inputs.add("acceptance/matrix-source.json", evidence_json(manifest_path))
     require(
@@ -615,6 +738,7 @@ def collect_acceptance(
             and journeys[runner] == expected,
             f"Parent acceptance does not bind literal {runner} results",
         )
+    collect_matrix_proofs(matrix_path, matrix, manifest_member, inputs)
     return {
         "matrix_source_map_sha256": matrix_source_sha,
         "merged_source_map_sha256": gate["source_map_sha256"],
@@ -646,10 +770,17 @@ def archive(group: list[Member], path: Path, limit: int) -> dict[str, Any]:
                 regular_file(member.source).open("rb") as source,
                 zipped.open(member.name, "w", force_zip64=True) as target,
             ):
-                require(
-                    stream_pin(source, target) == member.pin,
-                    f"Input drift during packaging: {member.name}",
-                )
+                if member.projection is None:
+                    require(
+                        stream_pin(source, target) == member.pin,
+                        f"Input drift during packaging: {member.name}",
+                    )
+                else:
+                    require(
+                        stream_pin(source) == member.projection.source_pin,
+                        f"Input drift during packaging: {member.name}",
+                    )
+                    target.write(member.projection.body)
     require(path.stat().st_size <= limit, "Archive exceeded its byte budget")
     with ZipFile(path) as reopened:
         require(

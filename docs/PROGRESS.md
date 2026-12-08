@@ -230,7 +230,11 @@ browser inventory and both isolated browser profiling phases. The first
 ordinary Chromium run stopped on the hidden-target Move explanation and recorded
 positive process closure. D253 restores the actionable selection guidance at
 the retained viewer control. All eleven movement cases pass on each runner with
-positive closure. A fresh source-bound matrix precedes the next complete gate.
+positive closure. On the corrected runtime, all six arms pass with 72 exact
+queries and positive process closure. The desktop navigation case completes in
+236.871 seconds within its 240-second case limit. The matrix uses the pinned
+release interpreter. The qualification package can bind each arm's native
+report and a public terminal summary to the recorded source and closure.
 
 ## Known limitations
 
@@ -238,9 +242,8 @@ The general Inspector, old selection handlers, standalone numerical widget and
 measurement fallback are removed after retained-home native qualification. The sole
 information pane passes focused desktop and mobile layout checks. Native
 qualification has passed the standalone and complex journeys and held A/B/C
-source race as focused cases. The six-arm performance matrix passed on the
-preceding candidate. The current workspace correction requires a source-bound
-rerun and the full exact-commit native gate.
+source race as focused cases. The source-bound matrix passed on the corrected
+runtime. The full exact-commit native gate remains pending.
 Generic numeric transform and saved-selection UI are explicitly removed by C0;
 models/APIs/history/archive compatibility remain. Metadata and superposition UI
 remain deferred to excluded issues. No extra tool home or Jobs relocation is added.
@@ -252,9 +255,9 @@ No strict-host timing or speedup claim follows from admission limits.
 
 ## Blockers
 
-The complete prior matrix remains recorded. The Move explanation passed focused
-verification. The corrected source needs its full matrix, clean-candidate gate
-and final specialist assessments.
+The Move explanation passed focused verification and the corrected runtime
+passed the full matrix. The clean-candidate gate and final specialist
+assessments are pending.
 
 ## Next action
 
