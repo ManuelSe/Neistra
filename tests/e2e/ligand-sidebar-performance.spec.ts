@@ -6,7 +6,7 @@ import { expect, test, type APIRequestContext, type BrowserContext, type Locator
 import type { Entry, Project, SelectionEditResult } from "../../apps/web/src/api/types";
 import type { PropertyAggregate, PropertyPreferences } from "../../apps/web/src/ligandProperties/types";
 import type { ProfileRegistry } from "../../apps/web/src/ligandProfiles/types";
-import { openInspectorTools, openLigandInformation } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools, openLigandInformation } from "./support/navigation";
 import { assertReport, arm, check, COMPOSITE_DESCRIPTORS, consumerState, digest, evidence, expectedCriteria, fixture, installObservation,
   observedReady, observer, preflight, PROFILE_DESCRIPTORS, publishedContext, source, sourceIdentities, sourceMap, store,
   type WorkerObservation } from "./support/profile-performance";
@@ -43,16 +43,16 @@ async function openProject(page: Page, project: Project) {
   await openLigandInformation(page); await expect(entryChoice(page)).toHaveValue("");
 }
 async function closePrimary(page: Page) {
-  const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+  const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
   if (await drawer.isVisible()) {
-    const header = drawer.getByRole("button", { name: "Inspector tools", exact: true });
+    const header = drawer.getByRole("heading", { name: "Ligand information", exact: true });
     await header.focus(); await expect(header).toBeFocused(); await page.keyboard.press("Escape"); await expect(drawer).toBeHidden();
-  } else await page.getByRole("button", { name: "Collapse inspector", exact: true }).click();
+  } else await page.getByRole("button", { name: "Collapse ligand information", exact: true }).click();
   await expect(primary(page)).not.toBeVisible();
 }
 async function reopenPrimary(page: Page, label: string) {
-  const mobile = page.getByRole("button", { name: "Inspector", exact: true });
-  const control = await mobile.isVisible() ? mobile : page.getByRole("button", { name: "Expand inspector", exact: true });
+  const mobile = page.getByRole("button", { name: "Ligand information", exact: true });
+  const control = await mobile.isVisible() ? mobile : page.getByRole("button", { name: "Expand ligand information", exact: true });
   await armPrimary(page, control, label, "click"); await control.click(); await openLigandInformation(page);
 }
 function jobs(observation: WorkerObservation, projectId: string) {
@@ -222,9 +222,12 @@ test("measures exact primary header/image and comparison readiness, settled reop
             structural_counts: { axes: oracle.rows.length, criteria: oracle.constraints, polygon: 1 } });
         }
         expect(await page.evaluate(() => performance.now()) - retentionStarted).toBeLessThan(60_000);
-        await openInspectorTools(page); await page.getByRole("tab", { name: "selection", exact: true }).click();
-        await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-        await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`); await page.getByRole("button", { name: "Apply query", exact: true }).click();
+        const selectionTools = await openSelectionTools(page);
+        await selectionTools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
+        await selectionTools.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`); await selectionTools.getByRole("button", { name: "Apply query", exact: true }).click();
+        await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+        await expect(selectionTools.getByRole("status")).toHaveText("Selected 1 atom.");
+        await closeSelectionTools(page);
         await openLigandInformation(page);
         const hiddenTrafficStart = traffic.records.length;
         await beginClosedInterval(page, "hidden-edit-primary", "after-hidden-edit");

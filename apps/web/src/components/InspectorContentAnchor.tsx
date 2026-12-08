@@ -1,5 +1,6 @@
 import { Component, createRef, type ReactNode } from "react";
 import type { InspectorPublications } from "./inspectorPublications";
+import { readingBodySelector, readingScrollOwner, readingVisit } from "./inspectorReadingPosition";
 
 interface AnchorProps {
   scope: string | null;
@@ -19,7 +20,7 @@ interface ReadingPosition {
   offset: number;
 }
 
-/** Preserve a focused inspector task across this section's local publications.
+/** Preserve focused information content across this section's local publications.
  * The snapshot belongs to this commit only; user and task navigation stay authoritative.
  */
 export class InspectorContentAnchor extends Component<AnchorProps, { revision: number }, ReadingPosition | null> {
@@ -35,9 +36,11 @@ export class InspectorContentAnchor extends Component<AnchorProps, { revision: n
     const section = this.section.current, control = section?.ownerDocument.activeElement;
     if (!section?.isConnected || previous.scope !== this.props.scope || !(control instanceof HTMLElement)
       || !control.isConnected || (!this.props.includeDescendants && section.contains(control))) return null;
-    const owner = section.closest<HTMLElement>(".inspector-scroll"), body = control.closest<HTMLElement>(".inspector-body");
-    if (!owner || !body || !owner.contains(body) || control.closest(".inspector-scroll") !== owner) return null;
-    const visit = owner.dataset.inspectorVisit;
+    const owner = readingScrollOwner(section);
+    if (!owner) return null;
+    const body = control.closest<HTMLElement>(readingBodySelector(owner));
+    if (!body || !owner.contains(body) || readingScrollOwner(control) !== owner) return null;
+    const visit = readingVisit(owner);
     if (visit === undefined) return null;
     const offset = control.getBoundingClientRect().top - owner.getBoundingClientRect().top;
     return Number.isFinite(offset) ? { section, owner, body, control, scope: this.props.scope, visit, offset } : null;
@@ -51,9 +54,9 @@ export class InspectorContentAnchor extends Component<AnchorProps, { revision: n
     const { section, owner, body, control, scope, visit, offset } = snapshot;
     if (this.section.current !== section || !section.isConnected || !owner.isConnected || !body.isConnected || !control.isConnected
       || this.props.scope !== scope || section.ownerDocument.activeElement !== control
-      || section.closest(".inspector-scroll") !== owner || control.closest(".inspector-scroll") !== owner
-      || control.closest(".inspector-body") !== body || !owner.contains(body) || (!this.props.includeDescendants && section.contains(control))
-      || owner.dataset.inspectorVisit !== visit) return;
+      || readingScrollOwner(section) !== owner || readingScrollOwner(control) !== owner
+      || control.closest(readingBodySelector(owner)) !== body || !owner.contains(body) || (!this.props.includeDescendants && section.contains(control))
+      || readingVisit(owner) !== visit) return;
     const residual = control.getBoundingClientRect().top - owner.getBoundingClientRect().top - offset;
     if (Number.isFinite(residual) && residual !== 0) owner.scrollTop += residual;
   }

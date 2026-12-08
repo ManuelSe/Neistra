@@ -20,7 +20,7 @@ import { MinimizationPanel } from "./MinimizationPanel";
 import { placementContext } from "../editing/placement";
 import type { SurfaceStatus } from "../viewer/surface/runtime";
 import type { SurfaceActions, ChangeSelectionAppearance, ChangeHydrogenAppearance } from "../api/types";
-import { MolecularEditPanel } from "./MolecularEditPanel";
+import { MolecularEditPanel, type AdvancedEditingPresentation } from "./MolecularEditPanel";
 import type { WorkspacePresentationController } from "../workspacePresentation/controller";
 import type { InitialFitTicket } from "../workspacePresentation/types";
 import { useEditingStore } from "../store/editing";
@@ -82,6 +82,9 @@ const VIEWER_BACKGROUND_COLORS: Record<Theme, string> = {
 };
 
 interface StructureViewerProps extends MolecularEditingPorts {
+  onSelectionTools?: () => void;
+  selectionToolsOpen?: boolean;
+  advancedEditing?: AdvancedEditingPresentation;
   measurementSession?: MeasurementSession;
   onUpdateMeasurement?: (measurement: Measurement, name: string, visible: boolean) => Promise<void>;
   onDeleteMeasurement?: (measurement: Measurement) => Promise<void>;
@@ -128,6 +131,7 @@ export function StructureViewer({
   theme,
   selection,
   pickingGranularity,
+  onSelectionTools, selectionToolsOpen,
   onPickingGranularity,
   onViewerSelection,
   onSelectResidue,
@@ -158,6 +162,7 @@ export function StructureViewer({
   onReviewEdit,
   onContinueEdit,
   editReviewCurrent,
+  advancedEditing,
   onGeometry,
   onRecoverResidue,
   createViewer = createMolstarViewer,
@@ -861,6 +866,7 @@ export function StructureViewer({
             </div>
           ) : null}
           <ViewerToolbar
+            onSelectionTools={onSelectionTools} selectionToolsOpen={selectionToolsOpen}
             onPresentation={presentation ? () => {
               measurementSession?.cancelAcquisition("Atom picking stopped for presentation.");
               const error = presentation.open();
@@ -906,12 +912,12 @@ export function StructureViewer({
             onOpen={() => {
               measurementSession?.cancelAcquisition("Atom picking stopped for editing.");
               const reason = minimization?.startReason();
-              if (reason && !(editAttempt && editAttemptBlocksWrites(editAttempt))) { setViewerError(reason); return false; }
+              if (reason && !(editAttempt && editAttemptBlocksWrites(editAttempt)) && !advancedEditing?.blocked) { setViewerError(reason); return false; }
               if (!reason) useMinimizationStore.getState().dismiss();
               setStyleProjectId(null); setSurfaceProjectId(null); setInteractionProjectId(null); return true;
             }}
             unavailable={coordinatePreview ? "Finish coordinate preview before editing chemistry." : null}
-            attempt={editAttempt} onCheckEdit={onCheckEdit} onReviewEdit={onReviewEdit} onContinueEdit={onContinueEdit} editReviewCurrent={editReviewCurrent} onRecoverResidue={onRecoverResidue}
+            attempt={editAttempt} onCheckEdit={onCheckEdit} onReviewEdit={onReviewEdit} onContinueEdit={onContinueEdit} editReviewCurrent={editReviewCurrent} onRecoverResidue={onRecoverResidue} advancedEditing={advancedEditing}
             onGeometry={onGeometry} geometryUnavailable={coordinatePreview ? "Finish coordinate preview before opening geometry." : movement?.state.phase !== "idle" && movement ? "Finish movement before opening geometry." : null}
             onEdit={onEdit} onHydrogenAppearance={onHydrogenAppearance ? (change, target) => {
               const capture = captureHydrogenTarget(project, useSelectionStore.getState().projectEpoch, selection, target);

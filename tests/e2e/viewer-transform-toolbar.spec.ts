@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools } from "./support/navigation";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
@@ -11,7 +11,7 @@ async function projectRead(request: APIRequestContext, id: string): Promise<Proj
   return response.json();
 }
 
-async function prepare(page: Page, request: APIRequestContext, mobile: boolean) {
+async function prepare(page: Page, request: APIRequestContext, _mobile: boolean) {
   await page.route("**/src/viewer/MolstarEngine.ts*", async route => {
     const response = await route.fetch();
     await route.fulfill({ response, body: `${await response.text()}
@@ -43,12 +43,13 @@ MolstarEngine.prototype.mount = async function(target) {
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   const launcher = page.getByRole("button", { name: "Transform selection", exact: true });
   await expect(launcher).toHaveAttribute("aria-disabled", "true");
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
+  await openSelectionTools(page);
   await page.getByLabel("Select by").selectOption("structure");
   await page.getByLabel("Value", { exact: true }).fill(project.entries[0].id);
   await page.getByRole("button", { name: "Apply query", exact: true }).click();
-  if (mobile) await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
+  await expect(page.getByRole("dialog", { name: "Selection tools", exact: true }).getByRole("status")).toHaveText(`Selected ${project.entries[0].atom_count} atoms.`);
+  await expect(page.locator(".viewer-status")).toContainText(`/ ${project.entries[0].atom_count} selected`);
+  await closeSelectionTools(page);
   await expect(launcher).toHaveAttribute("aria-disabled", "false");
   const inspect = () => page.evaluate(async entryId => {
     const { inspectInteractiveTransform } = await import("/src/test/interactiveTransformHarness.ts");

@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openSelectionTools } from "./support/navigation";
 import { addOneHydrogen } from "./support/hydrogen";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
@@ -70,14 +70,15 @@ test("keeps a held edit projection out of Undo and reloads the exact artifact on
   } finally { release(); }
 });
 
-async function selectAtom(page: Page, entryId: string, atomId: number, mobile: boolean) {
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-  await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${entryId}:${atomId}`);
-  await page.getByRole("button", { name: "Apply query", exact: true }).click();
-  if (mobile) await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
+async function selectAtom(page: Page, entryId: string, atomId: number, _mobile: boolean) {
+  const tools = await openSelectionTools(page);
+  await tools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
+  await tools.getByRole("group", { name: "Selection operation mode", exact: true }).getByRole("button", { name: "Replace", exact: true }).click();
+  await tools.getByRole("textbox", { name: "Value", exact: true }).fill(`${entryId}:${atomId}`);
+  await tools.getByRole("button", { name: "Apply query", exact: true }).click();
+  await expect(tools.getByRole("status")).toHaveText("Selected 1 atom.");
+  await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+  await closeSelectionTools(page);
 }
 
 test("performs one selection-driven atom/H edit with exact undo and unchanged original", async ({ page, request }, info) => {
@@ -464,7 +465,7 @@ test("retains a newer native selection and recovers an affected-artifact refetch
   await page.locator(".molstar-host canvas").first().click({ position: oxygenPoint });
   await expect.poll(() => page.evaluate(() => window.editingPicks.events.filter(e => e.selection).at(-1)?.selection?.atoms.map(a => a.atom_id))).toEqual([3]);
   release();
-  await expect(page.getByText(/Molecular edit stored/)).toBeVisible();
+  await expect(page.getByText(/Molecular edit stored/)).toBeHidden();
   await launcher.click();
   const panel = page.getByRole("dialog", { name: "Edit molecule", exact: true });
   await expect(panel.getByText("The selected molecule could not be loaded.", { exact: true })).toBeVisible();

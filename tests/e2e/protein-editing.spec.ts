@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openMoreEditingTools, openSelectionTools } from "./support/navigation";
 import { resolve } from "node:path";
 import {
   expect,
@@ -48,6 +48,7 @@ interface ProjectRead {
     residue_count: number;
     conformer_count: number;
     current_artifact_id: string;
+    original_artifact_id: string;
     locked: boolean;
   }[];
 }
@@ -107,21 +108,33 @@ async function selectAtoms(
   entryId: string,
   atomIds: number[],
 ): Promise<void> {
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection" }).click();
-  const mode = page.getByRole("group", { name: "Operation mode" });
-  await mode.getByRole("button", { name: "replace" }).click();
-  await page.getByLabel("Select by").selectOption("atom_reference");
+  const editor = page.getByRole("dialog", { name: "Edit molecule", exact: true });
+  if (await editor.isVisible()) await editor.getByRole("button", { name: "Close molecular editor" }).click();
+  await openSelectionTools(page);
+  const tools = page.getByRole("dialog", { name: "Selection tools", exact: true });
+  const mode = tools.getByRole("group", { name: "Selection operation mode" });
+  await mode.getByRole("button", { name: "Replace", exact: true }).click();
+  await tools.getByLabel("Select by").selectOption("atom_reference");
   for (let index = 0; index < atomIds.length; index += 1) {
     if (index === 1) {
-      await mode.getByRole("button", { name: "add" }).click();
+      await mode.getByRole("button", { name: "Add", exact: true }).click();
     }
-    await page.getByLabel("Value").fill(`${entryId}:${atomIds[index]}`);
-    await page.getByRole("button", { name: "Apply query" }).click();
+    await tools.getByLabel("Value").fill(`${entryId}:${atomIds[index]}`);
+    await tools.getByRole("button", { name: "Apply query" }).click();
   }
-  await expect(page.getByLabel("Current selection summary")).toContainText(
+  await expect(tools.getByLabel("Current selection summary")).toContainText(
     `Atoms${atomIds.length}`,
   );
+  await closeSelectionTools(page);
+}
+
+async function openResidues(page: Page) {
+  const editor = page.getByRole("dialog", { name: "Edit molecule", exact: true });
+  if (!await editor.isVisible()) await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
+  const back = editor.getByRole("button", { name: "Back to Edit", exact: true });
+  if (await back.isVisible()) await back.click();
+  await editor.getByRole("button", { name: "Residues", exact: true }).click();
+  return editor;
 }
 
 async function expectNonblankCanvas(page: Page): Promise<void> {
@@ -178,16 +191,15 @@ test("edits protein hierarchy and chemistry with exact history and validation", 
     }));
   await expectNonblankCanvas(page);
 
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "protein" }).click();
-  await expect(page.getByLabel("Protein editor")).toContainText(
-    "No rotamer search, protonation analysis, or full protein preparation",
-  );
-  await page
-    .getByRole("combobox", { name: "Target amino acid" })
-    .selectOption("VAL");
-  await page.getByRole("button", { name: "Apply mutation" }).click();
-  await expect(page.locator(".edit-report")).toContainText(
+  await selectAtoms(page, entryId, original.atoms.filter(atom => atom.residue_id === 1).map(atom => atom.id));
+  const editor = await openResidues(page);
+  await expect(editor).toContainText("No rotamer search or automatic protein protonation");
+  await editor.getByText("Limits and chemistry", { exact: true }).click();
+  await expect(editor).toContainText("not complete protein preparation");
+  await editor.getByRole("button", { name: "Mutate residue to VAL", exact: true }).click();
+  const mutationWarnings = editor.locator("details.edit-scientific-note").filter({ hasText: "chemistry warnings" });
+  await mutationWarnings.locator("summary").click();
+  await expect(mutationWarnings).toContainText(
     "side chain was not searched across rotamers",
   );
   await expect
@@ -211,7 +223,7 @@ test("edits protein hierarchy and chemistry with exact history and validation", 
   await expect(page.locator(".viewer-error")).toBeHidden();
   await expectNonblankCanvas(page);
 
-  await page.getByRole("button", { name: /Undo: Mutate residue/ }).click();
+  await page.getByRole("button", { name: `Undo: Mutate selected residue to VAL in ${state.entries.find(entry => entry.id === entryId)!.name}`, exact: true }).click();
   await expect
     .poll(
       async () =>
@@ -220,7 +232,7 @@ test("edits protein hierarchy and chemistry with exact history and validation", 
         )?.name,
     )
     .toBe("ALA");
-  await page.getByRole("button", { name: /Redo: Mutate residue/ }).click();
+  await page.getByRole("button", { name: `Redo: Mutate selected residue to VAL in ${state.entries.find(entry => entry.id === entryId)!.name}`, exact: true }).click();
   await expect
     .poll(
       async () =>
@@ -231,9 +243,14 @@ test("edits protein hierarchy and chemistry with exact history and validation", 
     .toBe("VAL");
   state = await project(request, state.id);
 
-  await page.getByRole("button", { name: "All", exact: true }).click();
+  await openMoreEditingTools(page, "Protein");
+  await editor.getByRole("combobox", { name: "Protein", exact: true }).selectOption(entryId);
+  await editor.getByRole("group", { name: "Protein hydrogen scope" }).getByRole("button", { name: "Entire entry", exact: true }).click();
+  await editor.getByRole("spinbutton", { name: "Placement pH" }).fill("7");
   await page.getByRole("button", { name: "Add H" }).click();
-  await expect(page.locator(".edit-report")).toContainText(
+  const hydrogenResult = editor.getByRole("region", { name: "Confirmed captured edit result" });
+  await hydrogenResult.locator("summary").filter({ hasText: /^Warnings/ }).click();
+  await expect(hydrogenResult).toContainText(
     "not a complete protonation-state calculation",
   );
   await expect
@@ -267,6 +284,7 @@ test("edits protein hierarchy and chemistry with exact history and validation", 
     .toBe(false);
   state = await project(request, state.id);
 
+  await editor.getByRole("combobox", { name: "Chain", exact: true }).selectOption("1");
   await page.getByLabel("New chain name").fill("X");
   await page.getByRole("button", { name: "Apply name" }).click();
   await expect
@@ -291,13 +309,20 @@ test("edits protein hierarchy and chemistry with exact history and validation", 
   state = await project(request, state.id);
 
   await selectAtoms(page, entryId, [15]);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "protein" }).click();
-  const beforeAtomMove = (await structure(request, state.id, entryId)).atoms.find(
+  const beforeAtomStructure = await structure(request, state.id, entryId);
+  const beforeAtomMove = beforeAtomStructure.atoms.find(
     (atom) => atom.id === 15,
   )!.coordinates;
-  await page.getByLabel("dX").fill("1");
-  await page.getByRole("button", { name: "Move atoms" }).click();
+  // Generic numerical controls are retired; their captured command remains supported.
+  const atomMove = await request.post(`/api/v1/projects/${state.id}/entries/${entryId}/transform`, { data: {
+    expected_revision: state.revision, entry_id: entryId, scope: "selection",
+    selection: { schema_version: 1, atoms: [{ structure_id: entryId, atom_id: 15 }], granularity: "atom", source: "inspector" },
+    translation: [1, 0, 0], rotation_degrees: [0, 0, 0], pivot_mode: "selection_centroid", pivot: null,
+  } });
+  expect(atomMove.status()).toBe(200);
+  const atomMoveProject = await atomMove.json() as ProjectRead;
+  expect(atomMoveProject.revision).toBe(state.revision + 1);
+  expect(atomMoveProject.entries[0].original_artifact_id).toBe(opened.state.entries[0].original_artifact_id);
   await expect
     .poll(
       async () =>
@@ -307,11 +332,19 @@ test("edits protein hierarchy and chemistry with exact history and validation", 
     )
     .toBeCloseTo(beforeAtomMove[0] + 1, 8);
   state = await project(request, state.id);
+  expect((await structure(request, state.id, entryId)).atoms.filter(atom => atom.id !== 15)).toEqual(beforeAtomStructure.atoms.filter(atom => atom.id !== 15));
 
   const beforeResidueMove = await structure(request, state.id, entryId);
-  await page.getByRole("button", { name: "Whole residues" }).click();
-  await page.getByLabel("dX").fill("0.5");
-  await page.getByRole("button", { name: "Move residues" }).click();
+  const movedResidueId = beforeResidueMove.atoms.find(atom => atom.id === 15)!.residue_id;
+  expect(movedResidueId).not.toBeNull();
+  const residueAtomIds = beforeResidueMove.atoms.filter(atom => atom.residue_id === movedResidueId).map(atom => atom.id);
+  const residueMove = await request.post(`/api/v1/projects/${state.id}/entries/${entryId}/transform`, { data: {
+    expected_revision: state.revision, entry_id: entryId, scope: "selection",
+    selection: { schema_version: 1, atoms: residueAtomIds.map(atom_id => ({ structure_id: entryId, atom_id })), granularity: "residue", source: "inspector" },
+    translation: [0.5, 0, 0], rotation_degrees: [0, 0, 0], pivot_mode: "selection_centroid", pivot: null,
+  } });
+  expect(residueMove.status()).toBe(200);
+  expect((await residueMove.json() as ProjectRead).revision).toBe(state.revision + 1);
   await expect
     .poll(
       async () =>
@@ -325,6 +358,21 @@ test("edits protein hierarchy and chemistry with exact history and validation", 
       8,
     );
   state = await project(request, state.id);
+  const afterResidueMove = await structure(request, state.id, entryId);
+  expect(afterResidueMove.atoms.filter(atom => !residueAtomIds.includes(atom.id))).toEqual(beforeResidueMove.atoms.filter(atom => !residueAtomIds.includes(atom.id)));
+  await page.reload();
+  await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
+  await page.getByRole("button", { name: new RegExp(`Undo: Translate ${residueAtomIds.length} selected atoms`) }).click();
+  await expect.poll(async () => structure(request, state.id, entryId)).toEqual(beforeResidueMove);
+  await page.getByRole("button", { name: /Undo: Translate 1 selected atoms/ }).click();
+  await expect.poll(async () => structure(request, state.id, entryId)).toEqual(beforeAtomStructure);
+  await page.getByRole("button", { name: /Redo: Translate 1 selected atoms/ }).click();
+  await expect.poll(async () => structure(request, state.id, entryId)).toEqual(beforeResidueMove);
+  await page.getByRole("button", { name: new RegExp(`Redo: Translate ${residueAtomIds.length} selected atoms`) }).click();
+  await expect.poll(async () => structure(request, state.id, entryId)).toEqual(afterResidueMove);
+  state = await project(request, state.id);
+  await selectAtoms(page, entryId, [15]);
+  await openMoreEditingTools(page, "Protein");
 
   await page.getByRole("button", { name: "Delete selected atoms" }).click();
   await expect
@@ -337,8 +385,7 @@ test("edits protein hierarchy and chemistry with exact history and validation", 
   state = await project(request, state.id);
 
   await selectAtoms(page, entryId, [7]);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "protein" }).click();
+  await openMoreEditingTools(page, "Protein");
   await page.getByRole("button", { name: "Delete selected residues" }).click();
   await expect
     .poll(
@@ -394,13 +441,15 @@ test("edits protein hierarchy and chemistry with exact history and validation", 
     "1 visible / 1 loaded",
     { timeout: 30_000 },
   );
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "protein" }).click();
-  await expect(page.getByText("Locked", { exact: true })).toBeVisible();
+  const lockedStructure = await structure(request, state.id, entryId);
+  await selectAtoms(page, entryId, lockedStructure.atoms.filter(atom => atom.residue_id === 1).map(atom => atom.id));
+  await openResidues(page);
+  await expect(editor.getByText("Unlock the entry before editing.", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Apply mutation" }),
+    editor.getByRole("button", { name: "Mutate residue to ALA", exact: true }),
   ).toBeDisabled();
 
+  await editor.getByRole("button", { name: "Close molecular editor" }).click();
   await page.getByRole("button", { name: "Import structures" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Import structures" });
   await dialog.locator('input[type="file"]').setInputFiles(AMBIGUOUS);
@@ -415,15 +464,19 @@ test("edits protein hierarchy and chemistry with exact history and validation", 
     (entry) => entry.original_filename === "protein_models_altloc.pdb",
   );
   expect(ambiguous).toBeDefined();
-  await page
-    .getByRole("combobox", { name: "Protein" })
-    .selectOption(ambiguous!.id);
-  await expect(page.getByRole("button", { name: "Apply mutation" })).toBeEnabled();
+  const ambiguousStructure = await structure(request, state.id, ambiguous!.id);
+  const ambiguousResidue = ambiguousStructure.residues.find(residue => residue.component_type === "polymer")!;
+  await selectAtoms(page, ambiguous!.id, ambiguousStructure.atoms.filter(atom => atom.residue_id === ambiguousResidue.id).map(atom => atom.id));
+  await openResidues(page);
+  await expect(editor.getByRole("button", { name: "Mutate residue to VAL", exact: true })).toBeDisabled();
+  await expect(editor).toContainText("Mutation requires an unambiguous single-conformer residue");
   const revisionBeforeFailure = state.revision;
-  await page.getByRole("button", { name: "Apply mutation" }).click();
-  await expect(page.locator(".notice[role='alert']")).toContainText(
-    "exactly one conformer",
-  );
+  // The duplicate legacy mutation form is retired; retain its exact API refusal too.
+  const refused = await request.post(`/api/v1/projects/${state.id}/entries/${ambiguous!.id}/protein-edits`, { data: {
+    expected_revision: revisionBeforeFailure, operation: "protein.residue.mutate", residue_id: ambiguousResidue.id, target_name: "VAL",
+  } });
+  expect(refused.status()).toBe(422);
+  expect((await refused.json()).detail.message).toContain("exactly one conformer");
   expect((await project(request, state.id)).revision).toBe(
     revisionBeforeFailure,
   );
@@ -441,14 +494,16 @@ test("keeps protein editing usable in the mobile inspector", async ({
   const opened = await openImportedProtein(page, request, testInfo);
   const { entryId } = opened;
 
-  await page.getByRole("button", { name: "Inspector" }).click();
-  const inspector = page.getByRole("region", { name: "Project inspector" });
-  await openInspectorTools(page);
-  await inspector.getByRole("tab", { name: "protein" }).click();
+  const original = await structure(request, opened.state.id, entryId);
+  await selectAtoms(page, entryId, original.atoms.filter(atom => atom.residue_id === 1).map(atom => atom.id));
+  const inspector = await openResidues(page);
+  await expect(inspector).toContainText("No rotamer search or automatic protein protonation");
+  await inspector.getByText("Limits and chemistry", { exact: true }).click();
+  await expect(inspector).toContainText("not complete protein preparation");
+  await openMoreEditingTools(page, "Protein");
   await expect(inspector.getByLabel("Protein editor")).toBeVisible();
-  await expect(inspector).toContainText(
-    "No rotamer search, protonation analysis, or full protein preparation",
-  );
+  await inspector.getByRole("combobox", { name: "Protein", exact: true }).selectOption(entryId);
+  await inspector.getByRole("combobox", { name: "Chain", exact: true }).selectOption("1");
   await inspector.getByLabel("New chain name").fill("M");
   await inspector.getByRole("button", { name: "Apply name" }).click();
   await expect
@@ -459,9 +514,9 @@ test("keeps protein editing usable in the mobile inspector", async ({
         )?.name,
     )
     .toBe("M");
-  await expect(inspector.getByText("Last protein edit")).toBeVisible();
+  await expect(inspector.getByRole("region", { name: "Confirmed captured edit result" })).toContainText("protein.chain.rename");
   expect(
-    await page.locator(".mobile-panel").evaluate(
+    await inspector.evaluate(
       (panel) => panel.scrollWidth <= panel.clientWidth,
     ),
   ).toBe(true);

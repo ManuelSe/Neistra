@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import type { Project } from "../../apps/web/src/api/types";
 import type { PropertyAggregate, PropertySource } from "../../apps/web/src/ligandProperties/types";
 import { prepare } from "./support/interactions";
-import { openInspectorTools, openLigandInformation } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools, openLigandInformation } from "./support/navigation";
 
 interface Preferences {
   revision: number;
@@ -55,14 +55,11 @@ for (const theme of ["light", "dark"] as const) test(`keeps legacy query focus a
     const original = await (await request.get(`${endpoint}/entries/${entry.id}/original`)).body();
     const toggle = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
     if (await toggle.count()) await toggle.click();
-    if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
+    if (mobile) await page.getByRole("button", { name: "Ligand information", exact: true }).click();
     await page.getByRole("region", { name: "Ligand of interest", exact: true })
       .getByRole("combobox", { name: "Entry", exact: true }).selectOption(entry.id);
-    const frame = page.getByRole("region", { name: "Project inspector", exact: true });
-    await openInspectorTools(page);
-    const selectionTab = frame.getByRole("tab", { name: "selection", exact: true });
-    await selectionTab.click();
-    const panel = frame.getByRole("tabpanel", { name: "selection", exact: true });
+    const frame = page.getByRole("region", { name: "Ligand information panel", exact: true });
+    const panel = await openSelectionTools(page);
     await panel.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
     const input = panel.getByRole("textbox", { name: "Value", exact: true });
     await input.fill(`${entry.id}:1`); await input.focus();
@@ -73,7 +70,7 @@ for (const theme of ["light", "dark"] as const) test(`keeps legacy query focus a
     await input.click();
     const inputGeometry = () => input.evaluate(node => {
       const bounds = node.getBoundingClientRect();
-      const owner = node.closest(".inspector-scroll")!;
+      const owner = node.closest(".selection-tools")!;
       const viewport = owner.getBoundingClientRect();
       return { top: bounds.top, bottom: bounds.bottom, left: bounds.left, right: bounds.right,
         viewportTop: Math.max(0, viewport.top), viewportBottom: Math.min(innerHeight, viewport.bottom),
@@ -92,7 +89,8 @@ for (const theme of ["light", "dark"] as const) test(`keeps legacy query focus a
     release();
     await expect.poll(() => delivery.complete, { timeout: 30_000 }).toBe(true);
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-    // Observe retained Tools before deliberate navigation can move focus or scroll.
+    // Property publication belongs to information; this independent open Selection
+    // task must retain its own draft, DOM node, keyboard focus and scroll position.
     expect(await focusedInput!.evaluate(node => node.isConnected && document.activeElement === node)).toBe(true);
     await expect(input).toHaveValue(`${entry.id}:1`);
     const inputAfter = await inputGeometry();
@@ -114,22 +112,30 @@ for (const theme of ["light", "dark"] as const) test(`keeps legacy query focus a
     const methods = properties.locator(".ligand-property-methods");
     await methods.locator("summary").click();
     await expect(methods).toHaveAttribute("open", "");
-    await openInspectorTools(page);
-    await selectionTab.click();
+    // Keep Selection open while reading information, then deliberately return.
+    // A compact information drawer owns focus only during its own visit.
+    await openSelectionTools(page);
     await expect(panel.getByRole("combobox", { name: "Select by", exact: true })).toHaveValue("atom_reference");
     await expect(input).toHaveValue(`${entry.id}:1`);
+    expect(await focusedInput!.evaluate(node => node.isConnected)).toBe(true);
     await panel.getByRole("button", { name: "Apply query", exact: true }).click();
-    await selectionTab.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(frame.getByRole("tab", { name: "inspect", exact: true })).toBeFocused();
-    await page.keyboard.press("ArrowLeft");
-    await expect(selectionTab).toBeFocused();
+    await expect(panel.getByRole("status")).toHaveText("Selected 1 atom.");
+    const modes = panel.getByRole("group", { name: "Selection operation mode", exact: true });
+    await modes.getByRole("button", { name: "Replace", exact: true }).focus();
+    await page.keyboard.press("Tab"); await expect(modes.getByRole("button", { name: "Add", exact: true })).toBeFocused();
+    await page.keyboard.press("Shift+Tab"); await expect(modes.getByRole("button", { name: "Replace", exact: true })).toBeFocused();
     await input.click();
-    const header = await frame.locator(".inspector-header").boundingBox();
+    const header = await panel.locator(".selection-tools-heading").boundingBox();
     expect(header!.y).toBeGreaterThanOrEqual(0);
     expect(header!.y + header!.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight));
+    expect((await new AxeBuilder({ page }).include(".selection-tools")
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+    await closeSelectionTools(page); await openLigandInformation(page);
+    const informationHeader = await frame.locator(".information-header").boundingBox();
+    expect(informationHeader!.y).toBeGreaterThanOrEqual(0);
+    expect(informationHeader!.y + informationHeader!.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight));
     expect(await frame.evaluate(node => node.scrollTop)).toBe(0);
-    expect((await new AxeBuilder({ page }).include(".project-inspector")
+    expect((await new AxeBuilder({ page }).include(".ligand-information-panel")
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
     expect(await (await request.get(endpoint)).json()).toEqual(before);
     expect(await (await request.get(`${endpoint}/entries/${entry.id}/original`)).body()).toEqual(original);
@@ -150,7 +156,7 @@ for (const theme of ["light", "dark"] as const) test(`keeps property options acc
   const before = await readProject();
   const toggle = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
   if (await toggle.count()) await toggle.click();
-  await page.getByRole("button", { name: "Inspector", exact: true }).click();
+  await page.getByRole("button", { name: "Ligand information", exact: true }).click();
   await page.getByRole("region", { name: "Ligand of interest", exact: true })
     .getByRole("combobox", { name: "Entry", exact: true }).selectOption(entry.id);
   const region = page.getByRole("region", { name: "Properties", exact: true });
@@ -226,7 +232,7 @@ for (const theme of ["light", "dark"] as const) test(`keeps a replacement option
   const before = await (await request.get(`/api/v1/projects/${initial.id}`)).json() as Project;
   const toggle = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
   if (await toggle.count()) await toggle.click();
-  if (await page.evaluate(() => innerWidth <= 840)) await page.getByRole("button", { name: "Inspector", exact: true }).click();
+  if (await page.evaluate(() => innerWidth <= 840)) await page.getByRole("button", { name: "Ligand information", exact: true }).click();
   await page.getByRole("region", { name: "Ligand of interest", exact: true })
     .getByRole("combobox", { name: "Entry", exact: true }).selectOption(initial.entries[0].id);
   const region = page.getByRole("region", { name: "Properties", exact: true });
@@ -322,9 +328,9 @@ test("qualifies property options at actual desktop 100% and 200% zoom in both th
         }, { url: page.url(), factor });
         expect(actual).toBe(factor);
         await expect.poll(() => page.evaluate(() => devicePixelRatio)).toBe(factor);
-        const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+        const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
         if (await page.evaluate(() => innerWidth <= 840) && !await drawer.isVisible()) {
-          await page.getByRole("button", { name: "Inspector", exact: true }).click();
+          await page.getByRole("button", { name: "Ligand information", exact: true }).click();
         }
         await page.getByRole("region", { name: "Ligand of interest", exact: true })
           .getByRole("combobox", { name: "Entry", exact: true }).selectOption(project.entries[0].id);

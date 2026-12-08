@@ -120,6 +120,39 @@ describe("canonical atom information", () => {
     expect(atomInspection(refs(1)[0], structures, new Map())).toBeNull();
   });
 
+  it("retains full hierarchy counts, zero IDs and replacement sources without inventing missing facts", () => {
+    const source = proteinStructure();
+    source.chains = [{ id: 0, name: "A", entity_type: "polymer" }, { id: 1, name: "A", entity_type: "non-polymer" }];
+    source.residues = [{ ...source.residues[0], id: 0, chain_id: 0 },
+      { ...source.residues[1], id: 1, chain_id: 0 }, { ...source.residues[1], id: 2, chain_id: 1 }];
+    source.atoms = source.atoms.map((atom, index) => ({ ...atom, residue_id: index < 2 ? 0 : 2 }));
+    const structures = new Map([["entry", source]]);
+    const names = new Map<string, string>();
+    expect(atomInspection(refs(1)[0], structures, names)).toMatchObject({ residueAtomCount: 2,
+      chainEntity: "polymer", chainResidueCount: 2, chainAtomCount: 2 });
+    expect(atomInspection(refs(3)[0], structures, names)).toMatchObject({ residueAtomCount: 1,
+      chainEntity: "non-polymer", chainResidueCount: 1, chainAtomCount: 1 });
+    structures.set("entry", { ...source, atoms: source.atoms.filter(atom => atom.id !== 2) });
+    expect(atomInspection(refs(1)[0], structures, names)).toMatchObject({ residueAtomCount: 1, chainAtomCount: 1 });
+    structures.set("entry", { ...source, residues: [], chains: [] });
+    expect(atomInspection(refs(1)[0], structures, names)).toMatchObject({ residueAtomCount: null,
+      chainEntity: null, chainResidueCount: null, chainAtomCount: null });
+    structures.set("entry", { ...source, chains: [] });
+    expect(atomInspection(refs(1)[0], structures, names)).toMatchObject({ residueAtomCount: 2,
+      chainEntity: null, chainResidueCount: null, chainAtomCount: null });
+  });
+
+  it("does not present unresolved or duplicate hierarchy membership as complete counts", () => {
+    const source = proteinStructure(), names = new Map<string, string>();
+    const incomplete = { ...source, atoms: source.atoms.map(atom => atom.id === 3 ? { ...atom, residue_id: 999 } : atom) };
+    expect(atomInspection(refs(1)[0], new Map([["entry", incomplete]]), names)).toMatchObject({
+      residueAtomCount: 2, chainEntity: "polymer", chainResidueCount: null, chainAtomCount: null });
+    expect(atomInspection(refs(1)[0], new Map([["entry", { ...source, atoms: [...source.atoms, source.atoms[0]] }]]), names)).toMatchObject({
+      residueAtomCount: null, chainResidueCount: null, chainAtomCount: null });
+    expect(atomInspection(refs(1)[0], new Map([["entry", { ...source, residues: [...source.residues, source.residues[0]] }]]), names)).toMatchObject({
+      residueAtomCount: null, chainResidueCount: null, chainAtomCount: null });
+  });
+
   it("indexes an immutable source once across repeated atom inspection and readouts", () => {
     const source = geometryStructure([[0, 0, 0], [1, 0, 0], [0, 1, 0]]);
     const atoms = source.atoms;

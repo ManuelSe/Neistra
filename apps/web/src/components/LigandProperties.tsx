@@ -84,7 +84,7 @@ export function LigandProperties({ state, session, profiles, showComparison = fa
         })}</dl>
       </div> : null;
     })}</div> : null}
-    {configured && descriptorIds.length > 0 ? <details className="ligand-property-methods"><summary>Methods and limits</summary>
+    {configured && descriptorIds.length > 0 ? <details className="ligand-property-methods" data-information-disclosure="methods-and-limits"><summary>Methods and limits</summary>
       <p>Values describe the exact designated molecule in its current representation.</p>
       {current?.report?.model_reason ? <p className="warning">{readableReason(current.report.model_reason)}</p> : null}
       <dl>{methodDefinitions.map(definition => {

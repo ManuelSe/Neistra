@@ -15,11 +15,30 @@ Create a desktop-style responsive interface with:
 1. A top application bar containing project, import, export, undo, redo, and job actions.
 2. A left-side project browser containing every imported structure.
 3. A large central 3D molecular workspace.
-4. A right-side inspector for selections, representations, structure information, editing tools, and measurements.
+4. A right-side Ligand information pane, with selection, editing, measurements, movement and Atom details in their dedicated workspace tools.
 5. An optional lower panel for a property table, job progress, results, and logs.
 6. Resizable and collapsible panels.
 7. A clean light and dark theme.
 8. Original styling and icons.
+
+## Authorized workflow integration for #11 / #163
+
+The integrated interface must present Ligand information as the sole right pane.
+Selection tools is an independent nonmodal workspace tool. More editing tools
+belongs inside Edit, with Back/Close and explicit molecule/protein targets. Keep
+measurements and close contacts in the single Measurements tool, molecular facts
+in Atom details, and existing movement, appearance, surface, sequence, minimization
+and interaction controls in their established homes. Add no extra tool home or Jobs
+relocation. Retire the general Inspector tabs, launchers and fallback routes only
+after the retained tools have passed native qualification.
+
+These are explicit supersessions of the earlier general-Inspector interface:
+saved-selection controls and the standalone generic numerical-transform widget
+are removed, while their models, APIs, history and archive compatibility remain.
+Protein-superposition UI is deferred to #164, and existing-project Name/Description
+editing UI to #165. Project creation retains its name/description form. The
+historical global implementation plan remains unchanged; these bounded changes do
+not reduce the retained scientific, source-preservation or reversible-edit contracts.
 
 ## Project model
 
@@ -98,7 +117,7 @@ Keep the application’s molecular state separate from the viewer’s internal s
 
 ## Selection
 
-Implement a central selection model synchronized across the 3D viewer, project browser, sequence view, and inspector.
+Implement a central selection model synchronized across the 3D viewer, project browser, sequence view, and Selection tools.
 
 Support:
 
@@ -111,7 +130,7 @@ Support:
 * Expand a selection to its residue, chain, or structure.
 * Select by atom name, element, residue name, residue number, chain, and structure.
 * Spatial selection such as atoms or residues within a specified distance of another selection.
-* Named saved selections.
+* Named saved selections in the retained model, API, history and portable archives. The current interface omits their creation, load and delete controls.
 * A visible summary of the current selection.
 
 All tools must consume the same selection representation.
@@ -128,8 +147,8 @@ Support:
 * Rotate an entire structure around its center.
 * Translate selected atoms.
 * Rotate selected atoms around a configurable pivot.
-* Numerical entry for translation and rotation values.
-* Protein superposition using selected atoms or backbone atoms.
+* Numerical translation and rotation through the retained transform model and API. Keep the existing movement step/angle controls; omit the standalone generic numerical-transform widget.
+* Protein superposition using selected atoms or backbone atoms through the retained model and API. Its replacement interface is deferred to #164.
 * Undo and redo for all coordinate-changing operations.
 
 ## Measurements and inspection

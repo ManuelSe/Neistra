@@ -3,14 +3,18 @@ import { createJSONStorage, persist, type StateStorage } from "zustand/middlewar
 import { WORKSPACE_STORAGE_KEY, type Theme } from "../theme";
 
 export type { Theme } from "../theme";
-export type MobilePanel = "projects" | "inspector" | "history" | null;
+export type MobilePanel = "projects" | "information" | "history" | null;
 
 export type SequenceDisplay = "expanded" | "collapsed" | "hidden";
+const projectVisitBrand: unique symbol = Symbol("WorkspaceProjectVisit");
+export interface WorkspaceProjectVisit { readonly [projectVisitBrand]: true }
+const createProjectVisit = (): WorkspaceProjectVisit => Object.freeze({ [projectVisitBrand]: true as const });
 
 interface WorkspaceState {
   theme: Theme;
   sequenceDisplay: SequenceDisplay;
   activeProjectId: string | null;
+  readonly projectVisit: WorkspaceProjectVisit;
   horizontalLayout: number[];
   verticalLayout: number[];
   browserLayout: number[];
@@ -52,6 +56,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       theme: "light",
       sequenceDisplay: "expanded",
       activeProjectId: null,
+      projectVisit: createProjectVisit(),
       horizontalLayout: [22, 56, 22],
       verticalLayout: [74, 26],
       browserLayout: [60, 40],
@@ -62,7 +67,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       mobilePanel: null,
       setTheme: (theme) => set({ theme }),
       setSequenceDisplay: (sequenceDisplay) => set({ sequenceDisplay }),
-      setActiveProjectId: (activeProjectId) => set({ activeProjectId }),
+      setActiveProjectId: (activeProjectId) => set(current => current.activeProjectId === activeProjectId ? current
+        : { activeProjectId, projectVisit: createProjectVisit() }),
       setHorizontalLayout: (horizontalLayout) => set({ horizontalLayout }),
       setVerticalLayout: (verticalLayout) => set({ verticalLayout }),
       setBrowserLayout: (browserLayout) => set({ browserLayout }),
@@ -84,6 +90,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           theme: saved.theme === "dark" ? "dark" : "light",
           sequenceDisplay: saved.sequenceDisplay === "hidden" || saved.sequenceDisplay === "collapsed" ? saved.sequenceDisplay : "expanded",
           activeProjectId,
+          projectVisit: activeProjectId === current.activeProjectId ? current.projectVisit : createProjectVisit(),
           horizontalLayout: validLayout(saved.horizontalLayout, 3) ? saved.horizontalLayout : current.horizontalLayout,
           verticalLayout: validLayout(saved.verticalLayout, 2) ? saved.verticalLayout : current.verticalLayout,
           browserLayout: validLayout(saved.browserLayout, 2) ? saved.browserLayout : current.browserLayout,

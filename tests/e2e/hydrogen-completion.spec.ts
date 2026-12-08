@@ -1,6 +1,22 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { Project, StructureProjection } from "../../apps/web/src/api/types";
-import { newEmptyProject, observe, selectPair } from "./support/modeling";
+import { newEmptyProject, observe } from "./support/modeling";
+import { closeSelectionTools, openSelectionTools } from "./support/navigation";
+
+async function selectAtoms(page: Page, entryId: string, atomIds: number[]) {
+  await openSelectionTools(page);
+  const tools = page.getByRole("dialog", { name: "Selection tools", exact: true });
+  const mode = tools.getByRole("group", { name: "Selection operation mode" });
+  await mode.getByRole("button", { name: "Replace", exact: true }).click();
+  await tools.getByLabel("Select by").selectOption("atom_reference");
+  for (const [index, atomId] of atomIds.entries()) {
+    if (index === 1) await mode.getByRole("button", { name: "Add", exact: true }).click();
+    await tools.getByLabel("Value").fill(`${entryId}:${atomId}`);
+    await tools.getByRole("button", { name: "Apply query", exact: true }).click();
+    await expect(page.locator(".viewer-status")).toContainText(`/ ${index + 1} selected`);
+  }
+  await closeSelectionTools(page);
+}
 
 // Retained HTTP operations remain compatible although their UI launchers retired.
 test("retains additive completion preview and exact history through the legacy API", async ({ page, request }) => {
@@ -31,7 +47,7 @@ test("retains additive completion preview and exact history through the legacy A
   await expect.poll(async () => (await (await request.get(`${path}/entries/${entryId}/structure`)).json() as StructureProjection).structure).toEqual(after);
 });
 
-test("refuses unknown-charge +H without mutation and retains direct drafting", async ({ page, request }, info) => {
+test("refuses unknown-charge +H without mutation and retains direct drafting", async ({ page, request }) => {
   const project = await newEmptyProject(page, request);
   const created = await (await request.post(`/api/v1/projects/${project.id}/molecules`, { data: { expected_revision: project.revision, name: "Unknown carbon", element: "C", charge: null } })).json();
   const entryId = created.entry_id as string;
@@ -39,7 +55,7 @@ test("refuses unknown-charge +H without mutation and retains direct drafting", a
   await page.reload();
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30000 });
   await observe(page);
-  await selectPair(page, entryId, [1], info.project.name === "mobile-chromium");
+  await selectAtoms(page, entryId, [1]);
   await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "Edit molecule", exact: true });
   await panel.getByRole("button", { name: "Add hydrogen (+H)" }).click();
@@ -55,7 +71,7 @@ test("refuses unknown-charge +H without mutation and retains direct drafting", a
   expect(after.atoms[0].formal_charge).toBeNull();
 });
 
-test("does not refill an explicitly deleted H and cascades hidden terminal H with a heavy parent", async ({ page, request }, info) => {
+test("does not refill an explicitly deleted H and cascades hidden terminal H with a heavy parent", async ({ page, request }) => {
   const project = await newEmptyProject(page, request);
   const created = await (await request.post(`/api/v1/projects/${project.id}/molecules`, { data: { expected_revision: project.revision, name: "Hydrogen deletion", element: "C", charge: 0 } })).json();
   const entryId = created.entry_id as string;
@@ -69,7 +85,7 @@ test("does not refill an explicitly deleted H and cascades hidden terminal H wit
   await page.reload();
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30000 });
   await observe(page);
-  await selectPair(page, entryId, [1], info.project.name === "mobile-chromium");
+  await selectAtoms(page, entryId, [1]);
   await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "Edit molecule", exact: true });
   await panel.getByRole("button", { name: "Add hydrogen (+H)" }).click();
@@ -77,13 +93,13 @@ test("does not refill an explicitly deleted H and cascades hidden terminal H wit
   await expect.poll(async () => (await structure()).atoms.length).toBe(2);
   const hydrogen = (await structure()).atoms.find(atom => atom.element === "H")!;
   await panel.getByRole("button", { name: "Close molecular editor" }).click();
-  await selectPair(page, entryId, [hydrogen.id], info.project.name === "mobile-chromium");
+  await selectAtoms(page, entryId, [hydrogen.id]);
   await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
   await panel.getByRole("button", { name: "Delete selected atoms" }).click();
   await expect.poll(async () => (await structure()).atoms.length).toBe(1);
   expect((await structure()).atoms[0].formal_charge).toBe(0);
   await panel.getByRole("button", { name: "Close molecular editor" }).click();
-  await selectPair(page, entryId, [1], info.project.name === "mobile-chromium");
+  await selectAtoms(page, entryId, [1]);
   await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
   await panel.getByRole("button", { name: "Add hydrogen (+H)" }).click();
   await expect.poll(async () => (await structure()).atoms.length).toBe(2);

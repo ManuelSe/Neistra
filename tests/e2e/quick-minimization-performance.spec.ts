@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openSelectionTools } from "./support/navigation";
 import { performanceBudget } from "./support/performance";
 import { readFile, writeFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
@@ -26,11 +26,12 @@ for (const copies of [0, 1, 8]) test(`bounds cold quick publication for ${copies
   await frameFixture(page);
   const ligand = p.entries.find(e => e.structure_type === "ligand")!;
   expect(ligand).toBeDefined();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("structure");
-  await page.getByRole("textbox", { name: "Value", exact: true }).fill(ligand.id);
-  await page.getByRole("button", { name: "Apply query", exact: true }).click();
+  const tools = await openSelectionTools(page);
+  await tools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("structure");
+  await tools.getByRole("textbox", { name: "Value", exact: true }).fill(ligand.id);
+  await tools.getByRole("button", { name: "Apply query", exact: true }).click();
+  await expect(page.locator(".viewer-status")).toContainText(`/ ${ligand.atom_count} selected`);
+  await closeSelectionTools(page);
   await page.locator(".molstar-host canvas").first().focus();
   const atoms = ligand.atom_ids.map(atom_id => ({ structure_id: ligand.id, atom_id }));
   for (const phase of ["cold", "repeat"]) {
@@ -81,11 +82,12 @@ test("renders genuine quick steps and clears native preview within500ms on Cance
   const p = await prepare(page, request, ["tests/fixtures/minimization/long-alkane.mol"], "Live quick");
   await frameFixture(page);
   const entry = p.entries[0];
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("structure");
-  await page.getByRole("textbox", { name: "Value", exact: true }).fill(entry.id);
-  await page.getByRole("button", { name: "Apply query", exact: true }).click();
+  const tools = await openSelectionTools(page);
+  await tools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("structure");
+  await tools.getByRole("textbox", { name: "Value", exact: true }).fill(entry.id);
+  await tools.getByRole("button", { name: "Apply query", exact: true }).click();
+  await expect(page.locator(".viewer-status")).toContainText(`/ ${entry.atom_count} selected`);
+  await closeSelectionTools(page);
   await page.getByRole("button", { name: "Minimize selection", exact: true }).click();
   await panel(page).getByText("More settings", { exact: true }).click();
   await panel(page).getByRole("spinbutton", { name: "Minimization iterations" }).fill("2000");

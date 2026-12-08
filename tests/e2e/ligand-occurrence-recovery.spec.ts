@@ -1,3 +1,4 @@
+import { openLigandInformation } from "./support/navigation";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { LigandCandidatesRead } from "../../apps/web/src/ligands/types";
@@ -22,12 +23,12 @@ for (const theme of ["light", "dark"] as const) test(`retries unavailable occurr
     metadataCalls++;
     const response = await route.fetch();
     expect(response.ok()).toBe(true);
-    const data: LigandCandidatesRead = await response.json();
+    const data = await response.json() as LigandCandidatesRead;
     if (unavailable) data.candidates = data.candidates.map(candidate => ({ ...candidate,
       occurrence_count: null, occurrence_basis: null, occurrence_reason: "occurrence_work_busy" }));
     await route.fulfill({ response, json: data });
   });
-  await page.getByRole("button", { name: "Inspector", exact: true }).click();
+  await openLigandInformation(page);
   const controls = page.getByRole("region", { name: "Ligand of interest", exact: true });
   await controls.getByRole("combobox", { name: "Entry", exact: true }).selectOption(entry.id);
   const launcher = controls.getByRole("button", { name: "Choose", exact: true });

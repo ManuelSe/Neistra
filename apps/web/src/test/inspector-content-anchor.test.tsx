@@ -40,13 +40,13 @@ function DuringCommit({ ready, run }: { ready: boolean; run?: () => void }) {
 function setup() {
   let frame: Frame = { ready: false, scope: "entry-1", token: visit(), innerOwner: true, body: true, controlKey: "original" };
   function Tree(props: Frame) {
-    return <div className="inspector-scroll" data-inspector-visit={visit("outer-project")} aria-label="Outer owner">
-      <div className={props.innerOwner ? "inspector-scroll" : "previous-owner"} data-inspector-visit={props.token} aria-label="Current owner">
+    return <div className="information-scroll" data-information-visit={visit("outer-project")} aria-label="Outer owner">
+      <div className={props.innerOwner ? "information-scroll" : "previous-owner"} data-information-visit={props.token} aria-label="Current owner">
         <InspectorContentAnchor scope={props.scope} className="ligand-properties" aria-label="Properties">
           <p>{props.ready ? "Current derived content" : "Pending qualification and methods"}</p><input aria-label="Profile control" />
           <DuringCommit ready={props.ready} run={props.onCommit} />
         </InspectorContentAnchor>
-        <div className={props.body ? "inspector-body" : "previous-body"}>
+        <div className={props.body ? "information-body" : "previous-body"}>
           <input aria-label="Legacy query" key={props.controlKey} /><input aria-label="Other task control" />
         </div>
       </div>
@@ -72,10 +72,10 @@ describe("focused inspector reading position", () => {
     const parentRender = vi.fn();
     function Host() {
       parentRender(); useLayoutEffect(() => session.connect(target), []);
-      return <div className="inspector-scroll" data-inspector-visit={visit()} aria-label="Current owner">
+      return <div className="information-scroll" data-information-visit={visit()} aria-label="Current owner">
         <LigandProperties state={{ entry: propertyEntry(), target, owner, registry: propertyRegistry, preferences: propertyPreferences,
           enabledDefinitions: propertyRegistry.definitions, configurationError: false, pausedReason: null, tooLarge: false, retryOptions: () => {} }} session={session} />
-        <div className="inspector-body"><input aria-label="Legacy query" /></div>
+        <div className="information-body"><input aria-label="Legacy query" /></div>
       </div>;
     }
     render(<QueryClientProvider client={client}><Tooltip.Provider><Host /></Tooltip.Provider></QueryClientProvider>);

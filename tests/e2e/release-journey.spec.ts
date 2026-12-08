@@ -1,4 +1,7 @@
-import { openInspectorTools } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools, openMoreEditingTools } from "./support/navigation";
+import { currentSelection } from "./support/saved-selection-model";
+import { previewTransform, patchStructureProjection } from "../../apps/web/src/coordinates/transforms";
+import type { CoordinateTransform, StructureProjection, Entry } from "../../apps/web/src/api/types";
 import { resolve } from "node:path";
 import {
   expect,
@@ -14,7 +17,7 @@ interface ProjectEntry {
   name: string;
   original_filename: string;
   atom_count: number;
-  viewer_settings: { representations: { style: string }[] };
+  viewer_settings: Entry["viewer_settings"];
 }
 
 interface ProjectRead {
@@ -57,21 +60,23 @@ async function selectAtomReferences(
   page: Page,
   references: { entryId: string; atomId: number }[],
 ): Promise<void> {
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection" }).click();
-  const mode = page.getByRole("group", { name: "Operation mode" });
-  await mode.getByRole("button", { name: "replace" }).click();
+  await openSelectionTools(page);
+  const mode = page.getByRole("group", { name: "Selection operation mode" });
+  await mode.getByRole("button", { name: "Replace" }).click();
   await page.getByLabel("Select by").selectOption("atom_reference");
   for (let index = 0; index < references.length; index += 1) {
-    if (index === 1) await mode.getByRole("button", { name: "add" }).click();
+    if (index === 1) await mode.getByRole("button", { name: "Add" }).click();
     await page
       .getByLabel("Value")
       .fill(`${references[index].entryId}:${references[index].atomId}`);
     await page.getByRole("button", { name: "Apply query" }).click();
+    await expect(page.getByRole("dialog", { name: "Selection tools", exact: true }).getByRole("status")).toHaveText(`Selected ${index + 1} ${index ? "atoms" : "atom"}.`);
+    await expect(page.locator(".viewer-status")).toContainText(`/ ${index + 1} selected`);
   }
   await expect(page.getByLabel("Current selection summary")).toContainText(
     `Atoms${references.length}`,
   );
+  await closeSelectionTools(page);
 }
 
 async function createMeasurement(
@@ -86,9 +91,7 @@ async function createMeasurement(
     page,
     atomIds.map((atomId) => ({ entryId, atomId })),
   );
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "measurements" }).click();
-  await page.getByRole("button", { name: "Open measurements", exact: true }).click();
+  await page.getByRole("button", { name: "Measurements", exact: true }).click();
   const tool = page.getByRole("dialog", { name: "Measurements", exact: true });
   await expect(tool).toBeVisible();
   await tool.getByRole("button", { name: kind === "dihedral" ? "Torsion" : kind === "angle" ? "Angle" : "Distance", exact: true }).click();
@@ -144,7 +147,7 @@ async function dismissNotice(page: Page): Promise<void> {
   if (await dismiss.isVisible()) await dismiss.click();
 }
 
-async function pickVisibleStructure(page: Page): Promise<void> {
+async function pickVisibleStructure(page: Page, projectId: string): Promise<void> {
   const canvas = page.locator(".molstar-host canvas").first();
   const box = await canvas.boundingBox();
   expect(box).not.toBeNull();
@@ -166,7 +169,7 @@ async function pickVisibleStructure(page: Page): Promise<void> {
     // Surface shells are passive; add ordinary molecular hits without clearing prior selection.
     await canvas.click({ modifiers: ["Shift"], position: { x: box!.width * x, y: box!.height * y } });
     await page.waitForTimeout(100);
-    if ((await page.locator(".selection-meta").textContent())?.includes("from viewer")) {
+    if ((await currentSelection(page, projectId)).source === "viewer") {
       return;
     }
   }
@@ -240,24 +243,32 @@ test("completes the MolWeave v0.1 definition-of-done journey", async ({
   await ligandRow.locator(".entry-select").click();
   await expect(ligandRow.locator(".entry-select")).toHaveAttribute("aria-pressed", "true");
   await selectAtomReferences(page, [{ entryId: protein!.id, atomId: 1 }]);
-  await page.getByRole("group", { name: "Expand current" }).getByRole("button", { name: "residue" }).click();
+  await openSelectionTools(page);
+  await page.getByRole("button", { name: "To residue", exact: true }).click();
+  await expect(page.getByRole("button", { name: "To residue", exact: true })).toBeEnabled();
+  await expect(page.getByRole("dialog", { name: "Selection tools", exact: true }).getByRole("status")).toHaveText(/^Selected [0-9]+ atoms?\.$/);
   await expect(page.getByLabel("Current selection summary")).toContainText("Residues1");
-  await page.getByRole("group", { name: "Expand current" }).getByRole("button", { name: "chain" }).click();
+  await page.getByRole("button", { name: "To chain", exact: true }).click();
+  await expect(page.getByRole("button", { name: "To chain", exact: true })).toBeEnabled();
+  await expect(page.getByRole("dialog", { name: "Selection tools", exact: true }).getByRole("status")).toHaveText(/^Selected [0-9]+ atoms?\.$/);
   await expect(page.getByLabel("Current selection summary")).toContainText("Chains1");
-  await page.getByRole("group", { name: "Expand current" }).getByRole("button", { name: "structure" }).click();
+  await page.getByRole("button", { name: "To structure", exact: true }).click();
+  await expect(page.getByRole("button", { name: "To structure", exact: true })).toBeEnabled();
+  await expect(page.getByRole("dialog", { name: "Selection tools", exact: true }).getByRole("status")).toHaveText(/^Selected [0-9]+ atoms?\.$/);
   await expect(page.getByLabel("Current selection summary")).toContainText("Structures1");
+  await closeSelectionTools(page);
 
   await expect(page.getByRole("region", { name: "Protein sequence viewer", exact: true })).toBeVisible();
   await page.getByRole("button", { name: `ALA 1 · chain A in ${protein!.name}`, exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection" }).click();
-  await expect(page.locator(".selection-meta")).toContainText("from sequence");
+  await openSelectionTools(page);
+  expect((await currentSelection(page, project!.id)).source).toBe("sequence");
   await page
-    .getByRole("group", { name: "Viewer pick", exact: true })
-    .getByRole("button", { name: "structure" })
+    .getByRole("group", { name: "Viewer picking granularity", exact: true })
+    .getByRole("button", { name: "Structure", exact: true })
     .click();
-  await pickVisibleStructure(page);
-  await expect(page.locator(".selection-meta")).toContainText("from viewer");
+  await closeSelectionTools(page);
+  await pickVisibleStructure(page, project!.id);
+  expect((await currentSelection(page, project!.id)).source).toBe("viewer");
 
   await createMeasurement(page, request, project!.id, protein!.id, [1, 2], "distance");
   await createMeasurement(page, request, project!.id, protein!.id, [1, 2, 3], "angle");
@@ -270,36 +281,50 @@ test("completes the MolWeave v0.1 definition-of-done journey", async ({
   ]);
 
   const ligandBefore = await structure(request, project!.id, ligand!.id);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform" }).click();
-  const transformPanel = page.locator(".transform-panel");
-  const transformStructure = transformPanel.locator(".coordinate-section select").first();
-  await transformStructure.selectOption(ligand!.id);
-  await transformPanel.getByRole("group", { name: "Translation (angstrom)" }).getByLabel("X").fill("1");
-  await transformPanel.getByRole("group", { name: "Rotation (degrees)" }).getByLabel("Z").fill("10");
-  await transformPanel.getByRole("button", { name: "Apply transform" }).click();
+  // Retired numeric widgets retain their pure proposal and existing command boundary.
+  const applyNumerical = async (scope: CoordinateTransform["scope"], x: number, z: number) => {
+    const endpoint = `/api/v1/projects/${project!.id}/entries/${ligand!.id}`;
+    const original = await (await request.get(`${endpoint}/structure`)).json() as StructureProjection;
+    const retained = structuredClone(original);
+    const before = await currentProject(request, project!.id);
+    const originalBytes = await (await request.get(`${endpoint}/original`)).body();
+    const command: CoordinateTransform = { entry_id: ligand!.id, scope, selection: await currentSelection(page, project!.id),
+      translation: [x, 0, 0], rotation_degrees: [0, 0, z], pivot_mode: "structure_centroid", pivot: null };
+    const patch = previewTransform(original.structure, command);
+    let proposal: StructureProjection | null = patchStructureProjection(original, patch);
+    const expected = structuredClone(proposal.structure);
+    expect(original).toEqual(retained);
+    expect(await (await request.get(`${endpoint}/structure`)).json()).toEqual(retained);
+    proposal = null; expect(proposal).toBeNull();
+    expect(await (await request.get(`${endpoint}/original`)).body()).toEqual(originalBytes);
+    expect(await currentProject(request, project!.id)).toEqual(before);
+    const response = await request.post(`${endpoint}/transform`, { data: { expected_revision: before.revision, ...command } });
+    expect(response.status()).toBe(200);
+    expect((await response.json() as ProjectRead).revision).toBe(before.revision + 1);
+    expect(await (await request.get(`${endpoint}/original`)).body()).toEqual(originalBytes);
+    const after = await structure(request, project!.id, ligand!.id);
+    expect(after.atoms.map(atom => atom.id)).toEqual(expected.atoms.map(atom => atom.id));
+    for (const [index, atom] of after.atoms.entries()) for (const axis of [0, 1, 2])
+      expect(atom.coordinates[axis]).toBeCloseTo(expected.atoms[index].coordinates[axis], 8);
+    await page.reload();
+    await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded", { timeout: 45_000 });
+  };
+  await applyNumerical("structure", 1, 10);
   await expect.poll(async () => (await structure(request, project!.id, ligand!.id)).atoms[0].coordinates)
     .not.toEqual(ligandBefore.atoms[0].coordinates);
   await page.getByRole("button", { name: /Undo: Transform structure/ }).click();
   await expect.poll(async () => (await structure(request, project!.id, ligand!.id)).atoms[0].coordinates)
     .toEqual(ligandBefore.atoms[0].coordinates);
   await page.getByRole("button", { name: /Redo: Transform structure/ }).click();
-
   await selectAtomReferences(page, [{ entryId: ligand!.id, atomId: 1 }]);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform" }).click();
-  await transformStructure.selectOption(ligand!.id);
-  await transformPanel.getByRole("group", { name: "Scope" }).getByRole("button", { name: "selection" }).click();
-  await transformPanel.getByRole("group", { name: "Translation (angstrom)" }).getByLabel("X").fill("0.5");
-  await transformPanel.getByRole("group", { name: "Rotation (degrees)" }).getByLabel("Z").fill("15");
-  await transformPanel.getByRole("button", { name: "Apply transform" }).click();
-  await expect(page.locator(".notice[role='status']")).toContainText("Change stored locally");
+  await applyNumerical("selection", 0.5, 15);
 
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "ligand" }).click();
+  await openMoreEditingTools(page, "Molecule");
   await page.getByRole("combobox", { name: "Ligand", exact: true }).selectOption(ligand!.id);
   await page.getByRole("spinbutton", { name: "X", exact: true }).fill("4");
   await page.getByRole("spinbutton", { name: "Y", exact: true }).fill("1");
+  await page.getByRole("spinbutton", { name: "Z", exact: true }).fill("0");
+  await page.getByRole("spinbutton", { name: "Charge", exact: true }).fill("0");
   const beforeAddition = await structure(request, project!.id, ligand!.id);
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect.poll(async () => (await currentProject(request, project!.id)).entries.find((entry) => entry.id === ligand!.id)?.atom_count)
@@ -319,15 +344,15 @@ test("completes the MolWeave v0.1 definition-of-done journey", async ({
   expect(addedBonds.every(bond => bond.order === 1)).toBe(true);
   await expect(page.locator(".viewer-error")).toBeHidden({ timeout: 30_000 });
 
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "protein" }).click();
+  await openMoreEditingTools(page, "Protein");
   await page.getByRole("combobox", { name: "Protein", exact: true }).selectOption(protein!.id);
+  await page.getByRole("combobox", { name: "Residue", exact: true }).selectOption("1");
   const targetAminoAcid = page.getByRole("combobox", { name: "Target amino acid" });
   await expect(targetAminoAcid).toHaveValue("ARG");
   await page.getByRole("button", { name: "Apply mutation" }).click();
   await expect.poll(async () => (await structure(request, project!.id, protein!.id)).residues.find((residue) => residue.id === 1)?.name)
     .toBe("ARG");
-  await expect(page.locator(".edit-report")).toContainText("not searched across rotamers");
+  await expect(page.getByRole("region", { name: "Confirmed captured edit result", exact: true })).toContainText("not searched across rotamers");
   await expect(page.locator(".viewer-error")).toBeHidden({ timeout: 30_000 });
   await page.getByRole("button", { name: /Undo: Mutate residue/ }).click();
   await expect.poll(async () => (await structure(request, project!.id, protein!.id)).residues.find((residue) => residue.id === 1)?.name)

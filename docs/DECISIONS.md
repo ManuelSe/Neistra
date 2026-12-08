@@ -12178,3 +12178,492 @@ are now delivered. Its capability/ownership/uncertainty contract remains accepte
 > assessments, candidate/exact-master gates and verified releases/parent closeout remain.
 > See the [scoped plan](plans/issue-163-ligand-workflow-integration.md) and
 > [consultation evidence](assets/ligand-program/precode163-technical-plan.json).
+
+## D-230 — Bind the integration baseline to the complete released source
+
+2026-12-06, child163 baseline preparation. Keep the released catalogue producer
+byte-exact. A separate explicit0.40 reader adapter binds its annotated runtime,
+complete1339 identities, two literal ordinary browser reports and explicit ordered
+index. Inventory determines identity/order; literal reports determine runtime
+expected status and observed outcome. The first overstrict listing/runtime-status
+join refusal remains recorded; no exclusions or report bodies were substituted.
+
+Measure the unchanged extracted application through a qualification-only response
+insertion immediately after its real QueryClient construction and before mounting
+consumers. Pin physical source and original served response, require one insertion,
+observe only bounded scalar cache metadata, and release subscriptions/references
+even after refusal. Label results as instrumented released-source observations.
+Assert pre-consumer key absence and record later coverage separately: opening the
+old Tools presentation may warm every input before Apply. Never evict active keys,
+replace the client, change coordinates or flush host caches to manufacture cold work.
+
+Keep workload construction, original/projection binding and independent full-result
+oracles outside interaction timing. Backend/OS preparation warming is disclosed.
+Retain unchanged1STP, the existing30k-atom navigation-only construction and1000
+single-record SDF repeat imports with independent entry IDs and overlapping original
+coordinates. Whole-case deadlines retain existing60/240/900-second lanes, workers1,
+retries0 and15-second assertions. No method, finite loading pool or speedup is
+accepted until actual measurements support it. Unobserved stage costs remain
+unavailable. Scientific query and retained-edit contracts remain those of full C0.
+
+## D-231 — Derive selected-atom row indexes within one render
+
+2026-12-06, child163 supporting C1 checkpoint. A released-source renderer CPU
+diagnostic and independent performance/source assessment identify repeated table
+row construction and atom/residue searches. Trace snapshot traversal also adds
+work; no isolated component timing or speedup is inferred from sampled weights.
+
+Replace repeated per-row searches with local current-entry and molecular indexes
+for one Properties-row derivation. Prefer this linear preparation to a persistent
+WeakMap: molecular interfaces remain mutable and a new cache lifetime assumption
+is unnecessary for this correction. Keep query observers, current entry/artifact
+qualification and coordinate-seed refusal. Index each distinct source at most once
+per call; History and Jobs must not newly construct atom rows.
+
+Preserve first-match lookup semantics, selected-reference order, all displayed
+facts/placeholders, numbering/charge zero, coordinate formatting and row actions.
+Do not mutate inputs, retain cross-render indexes, suppress the Properties pane,
+truncate selection or introduce virtualization. Replaced sources and current entry
+metadata remain authoritative. Complete C0, remaining measurement/loader decisions,
+all-seven review and release/parent closeout requirements remain unchanged.
+
+## D-232 — Separate measured candidate sources from the released baseline
+
+2026-12-06, child163 supporting C1 qualification. Keep the existing released
+source-equality predicate unchanged: all1339 literal identities and the complete
+released digest remain required in that mode. Never label edited application
+sources as the released runtime.
+
+An explicit candidate mode binds a closed pinned manifest, the actual base commit
+and reviewed working delta, the unchanged predecessor identity, the full derived
+source map and digest, including additions/deletions. Derive the candidate map from
+the released catalogue and exact reviewed delta; unaffected sources remain equal.
+Use a fresh source snapshot and fresh output/store, verify source equality before
+and after the run, and bind physical workspace and served response to the measured
+map. Propagate measurement kind, protocol and manifest pin through the records;
+fixture/predecessor provenance stays separate. No committed-candidate identity is
+implied by a base commit with an explicit working delta.
+
+The v2 trusted-gesture/cache and browser-readiness/frame observer must be identical
+for compared released and candidate observations. Preserve v1 evidence and its
+coverage/readiness limitations. Instrumentation differences are not application
+improvement; browser frame callbacks do not certify independent pixel presentation.
+Keep all original workload identities, full-result/preservation oracles, case caps,
+ownership proof, process exceptions and cleanup requirements unchanged. This seam
+requires its own reviewed implementation and synthetic negative controls before
+actual execution; it supplies no feature completion or performance claim.
+
+## D-233 — Own asynchronous selection intent and publication explicitly
+
+2026-12-06, child163 C1. Use one transient App-lifetime selection operation owner
+above responsive mounts. Capture an independent synchronous project visit and
+connection, task-intent ticket, operation generation, exact project/revision/epoch,
+original selection identity with copied seed/parameters, and every required entry/
+artifact. Workspace transitions retire synchronously, so A→B→A cannot revive an
+old operation before React updates. Opening a task performs no broad source load.
+
+New operations retire ownership before abort listeners or subscribers can reenter.
+Compute returns one complete operand and reports guarded stage/count progress; it
+does not publish selection, notices or focus. Recheck every captured boundary
+before publication. Missing required facts/artifacts fail the whole operation;
+coordinate qualification applies to spatial work, not unrelated valid predicates.
+Locked, hidden and filtered entries remain valid read-only query inputs. A valid
+empty result is distinct from incomplete input. Preserve general zero-inclusive
+within and positive seed-union expansion as separate accepted computations.
+
+Share the current central selection reducer with a small owned-publication seam.
+Inside the store updater, derive the exact next selection, check the immutable
+capability, then privately record that exact reference before notifying listeners.
+The recorder performs no notification, user callback, store write or await. During
+commit, only that reference is accepted as owned publication. Guards read canonical
+current state rather than stale subscription arguments; nested foreign picks or
+new operations retire old feedback. An accepted no-op remains successful. Never
+restore an old selection after an applied result or overwrite newer pending state.
+
+Load through existing immutable fetchQuery options and an operation-local
+abort-aware waiter. Own no QueryObservers: removing the last observer can cancel
+a signal-consuming query while an imperative consumer still awaits it. Cancellation
+stops admissions and settles the local waiter, retaining rejection handlers on
+abandoned shared promises. Keep shared transport/query-function cancellation
+unchanged; no broad cancellation, invalidation or cache removal. Already-started
+shared reads may finish in cache. Terminate only the operation-owned spatial worker.
+
+Finite admission remains measurement-dependent. A separate qualification prototype
+compares serial admission with four active inputs using actual unresolved keys,
+unchanged operands/caps and cold plus warm repeats. Do not select a shipping pool
+or claim improvement before those observations. These decisions refine full C0;
+complete retained workflows, all-seven review and release gates remain required.
+
+## D-234 — Retain conservative recovery for legacy unreceipted edits
+
+2026-12-06, child163 C1. Keep modern atom/bond receipt-backed dispatch unchanged.
+A separate App-owned legacy controller and separately versioned sessionStorage
+journal cover only existing ligand H/torsion/cleanup and existing protein edit
+families. Retain full bounded closed request parameters and exact captured target,
+project, revision, artifact and explicit scope; a digest alone cannot support review.
+Local record IDs are not server attempt tokens or idempotency guarantees.
+
+Before HTTP, validate the current target and combined publication barrier, reserve
+the legacy owner before notifications, merge retained claims, persist a conservative
+may-have-dispatched record and verify exact readback. Recheck context and the combined
+barrier immediately before HTTP, excluding only this exact private reservation.
+Storage denial, bad readback, corrupt information, quota/capacity or local validation
+fails closed. Empty explicit selected scope never becomes whole entry. A typed
+pre-dispatch failure can report no dispatch only when its disposition is retained;
+a crash between journal publication and HTTP remains conservatively unknown.
+
+After dispatch, Close changes presentation. Abort, transport errors, missing or
+malformed replies, refresh failure and unchanged current data do not prove absence
+of an edit. Never reuse modern receipt polling or its definitely-unapplied classifier.
+Validate a direct successful reply against captured project/operation before monotone
+canonical publication. Selection, drafts, notices, focus and pending state require
+current visit/task/intent and nonsuperseded canonical result. Failure to retain a
+confirmed reply must preserve canonical truth and the conservative recovery barrier.
+
+Restored unresolved records remain unknown with no replay. Review fresh captured
+project/revision/target/artifact/lock and available undo/redo/checkpoint summaries;
+these summaries are not historical receipts. Bind review to the exact recovery-owner
+set and current context/visit. Re-read before acknowledgment; changed records, late
+responses or changed context invalidate it. Positively in-flight work cannot be
+acknowledged. Persist/read back explicit reviewed-unknown continuation, retaining
+the old claim. A separate deliberate fresh command is required afterward.
+
+Use closed operation/envelope validation and actual encoded one-MiB/64-record
+engineering bounds. Never evict unresolved claims or reduce molecular scope.
+Corruption preserves recoverable valid records plus a durable global uncertainty
+claim with project-specific reviewed acknowledgments. Unavailable storage has no
+in-memory bypass. Session recovery covers reload in the browser session only.
+Compose legacy checks with modern-attempt/quick-publication barriers at dispatch
+boundaries, not merely disabled controls. No database schema, new scientific method
+or server receipt contract is introduced. Full C0 and all release gates remain.
+
+## D-235 — Rehome exact advanced editing with deliberate targets
+
+2026-12-06, child163 C1. Preserve the accepted More editing flow in the existing
+Edit container, with Back/Close and current target/status visible. Reuse the existing
+legacy form capabilities with explicit corrections from scientific implementation
+review; moving old form code unchanged would retain unsafe implicit targets.
+
+Seed only an unambiguous deliberately selected current entry/residue/chain/bond.
+Otherwise require an empty choice; target removal never redirects to a first entry
+or hierarchy item. Preserve explicit choices until invalidated and disambiguate
+duplicate names with stable IDs. Load only the chosen current qualified projection.
+Keep eligible form drafts under the App task owner across responsive presentation
+remounts, and gate result/pending feedback by the initiating visit and exact target.
+
+Require nonblank finite numeric text, safe integers and current endpoint membership
+where applicable. Preserve explicit XYZ/charge/pH/numbering zero, signed torsion and
+valid negative numbering steps. Use existing cleanup1–10000 and placement-pH0–14
+bounds in both controls and handlers. Validate every applicable selected atom before
+deriving residue scope; unresolved references never become a smaller successful scope.
+Show separate hydrogen/cleanup Entire entry versus Selected scope and affected counts;
+empty selected scope refuses. Standalone generic translation widgets alone are removed.
+
+Keep exact ligand atom/charge/bond actions on modern manual-model dispatch, legacy
+H/torsion/cleanup on ligand dispatch and existing protein actions on protein dispatch.
+Do not replace exact legacy torsion/Auto-MMFF-UFF cleanup with superficially similar
+modern tools. Preserve all conformer/fixed-side/refusal behavior, warnings, actual
+method/fallback/nonconvergence and placement-pH limitations through existing services.
+No scientific method or API extension is introduced. D234 owns uncertainty/recovery;
+full UI-to-canonical, original preservation, Undo/Redo/reload, all-seven and release
+qualification remain required before acceptance.
+
+## D-236 — Separate Edit presentation lifetime from dispatched requests
+
+2026-12-06, child163 integration. Add one transient App-owned Edit presentation
+owner with independent project visit/connection, task intent and selection intent.
+Observe workspace/selection/editing transitions synchronously and read canonical
+current state, so ABA or stale outer notifications cannot revive a retired ticket.
+Responsive remounts retain the App owner/drafts; explicit Close or genuine task,
+target, scope or user input changes retire presentation only. Modern and legacy
+controllers retain their dispatched requests and durable recovery independently.
+
+Presentation tickets exclude expected source revision/artifact: those remain exact
+pre-dispatch guards. Current success feedback additionally requires the canonical
+result winner. Pending/result/error/focus bookkeeping and successful owned cleanup
+are not new user intent. Keep stable isCurrent functions within one eligible ticket.
+
+Canonical selection reconciliation reads current selection and active-project cache,
+filters against current entry atom IDs, and does nothing without canonical context.
+Use central applyOwned with immediate project/epoch/reference/cache guards and a
+private one-use exact before→after selection record bound to owner generation.
+Consume/discard the record on observation; never whitelist an old reference. A
+reentrant foreign pick wins. This removes legacy captured-seed restoration.
+
+Preserve modern selection_after semantics, including new IDs after placement or
+replacement, through the same guarded owned-publication boundary. Explicit owned
+target repair/cleanup must not invalidate its own warning display. Treat only the
+exact expected transition as owned; do not introduce a blanket retirement bypass.
+
+Narrow the two existing legacy client methods' project argument to its actually
+used ID/revision pair. Send the captured pair and original family/payload; do not
+fabricate a full Project or refresh an old request to a newer revision. Endpoints,
+server contracts and scientific methods stay unchanged. Shared Edit status keeps
+pending/unknown recovery accessible and current scientific reports visible after
+canonical publication. Integration races, all-seven review and full gates remain.
+
+## D-237 — Retain hierarchy facts in qualified atom details
+
+2026-12-06, child163 supplemental inspection. Keep residue atom count and chain
+entity/residue/atom counts in the existing Atom details home. Derive them from
+its complete current qualified normalized structure, including atoms outside the
+visible or selected subset. Match stable residue/chain IDs, including zero;
+missing hierarchy facts remain unavailable rather than invented zero counts.
+
+Extend the existing immutable-source inspection index with hierarchy counts so
+repeated hover/details inspection does not rescan the whole structure. A replaced
+source constructs its own index; current entry/artifact qualification and preview
+coordinate refusal remain unchanged. No geometry method, inference, new loading
+or selection side effect is introduced. Full retained/native and final seven-role
+qualification remain required.
+
+## D-238 — Use four active inputs for captured selection loading
+
+2026-12-06, child163 C1. Eight completed source-bound qualification arms cover
+serial versus four active inputs, two fresh-client cold pairs on each desktop and
+mobile runner, plus three complete-cache warm repeats per arm. All bind the same
+released1339-source runtime,1000 unchanged repeated32-atom SDF inputs, exact full
+outputs/originals/projections, unchanged limits and positive owned-process closure.
+
+Cold acquisition is7535/7587.2ms serial versus3567.4/3549.1ms at four on desktop;
+mobile is6905.7/7011.4ms versus3202.3/3285.9ms. Four is the bounded engineering
+choice for implementation because this observed acquisition benefit repeats in
+both confirmation pairs. Serial also passes; deadline compliance alone does not
+require four. No optimum, statistical/general speedup, physical-device, transport
+connection, native Selection or production cancellation claim follows.
+
+Keep immutable query options and operation-local abort-aware waiting. Never own
+QueryObservers or cancel shared transport, invalidate/remove active keys or change
+coordinates to create cold work. Stop new admissions on retirement; retain handlers
+on already-started shared promises. Required production controls cover imperative
+and observing shared consumers, pending joins, continuity seeds, middle failures,
+late completion/rejection, source replacement, supersession and project ABA. Keep
+prior selection until complete qualified publication; preserve original case caps,
+workers/retries/exclusions and unavailable process/GPU-peak facts. Full native and
+all-seven final-candidate/release gates remain required.
+
+## D-239 — Refuse spatial work outside a conservative numerical domain
+
+2026-12-06, child163 C1 precode refinement following scientific review. Reuse the
+existing squared-distance worker and exact inclusive Cartesian-Angstrom cutoff.
+Finite coordinates alone do not prevent squared overflow or underflow. Refuse the
+whole spatial operation before dispatch when its validated values fall outside the
+following conservative binary64 domain; nonspatial operations are unaffected.
+
+After complete raw source/unique atom membership, provenance and seed resolution,
+require a finite cutoff square; a positive cutoff square must be normal, at least
+2^-1022. Zero remains valid. For each coordinate axis, sort its unique values and
+require each nonzero adjacent separation's square to be finite and normal. Require
+each squared axis range and their ordinary three-term sum to be finite. Zero ranges
+and identical huge coordinates remain valid. Monotonic ordered subtraction/squaring
+then bounds all pair components away from underflow and all worker sums from overflow.
+
+This deliberately refuses some representable subnormal or otherwise mathematically
+safe extreme inputs: candidate-only extremes and axis maxima not realized by one
+pair can make the bounding envelope conservative. Show an explicit numerical-range
+refusal, with no partial operand, coordinate modification, rescaling, tolerance,
+clamp, sampling, filtering, physical cutoff or fallback norm. General within retains
+zero and preserveOrphans=false; positive expansion retains seed union and orphan
+preservation. Independent analytic boundary/extreme controls and actual workload
+qualification are required; mathematical precode assessment is not implementation
+or performance acceptance.
+
+## D-240 — Publish a transient project visit before workspace notifications
+
+2026-12-06, child163 C1. Project-ID equality and delayed store callbacks cannot
+identify every synchronous A→B→A visit. A notification-only boolean can also retire
+a newer C task twice after nested A→B→C changes. A canonical-snapshot cursor avoids
+that duplicate notification but cannot protect a stale Edit callback invoked by an
+earlier subscriber before the owner receives the project change.
+
+Publish an opaque immutable projectVisit token atomically inside the existing
+workspace project setter whenever the authoritative active ID changes, including
+null. Same-ID calls and theme/layout preferences preserve it. Keep the token out of
+persisted preferences, requests, molecular state and recovery records. Hydration
+ignores saved tokens and rotates the current token only if its normalized project
+ID changes. All production navigation continues through the existing typed setter;
+raw store replacement is a test/bootstrap mechanism, not a navigation contract.
+
+Both Edit and Selection owners read and compare the canonical token before issuing
+or accepting capabilities, and in read-only publication guards. Retire observed
+ownership before abort callbacks and notifications; repeated outer notifications
+for the same visit must not cancel newer work. Keep exact revision/artifact/selection
+and canonical-result guards too. The Selection context may retain an optional token
+for isolated legacy synthetic ports, but actual App wiring always supplies it and
+an established token context cannot silently downgrade to omission.
+
+Use real-store tests for hidden ABA, stale callbacks invoked by earlier subscribers,
+fresh C work surviving delayed outer notifications, reentrant cancellation, same-ID
+and preference changes, null visits, hydration and persistence exclusion. This is
+transient task authority only: no database/API/journal schema change or scientific
+method change. Existing standalone verdicts do not approve the changed owners;
+updated implementation/integration assessments and the final gate remain required.
+
+## D-241 — Select complete browser entries from canonical membership
+
+2026-12-06, child163 C1 retained-path audit. Whole-entry selection needs the current
+canonical Entry.atom_ids, not coordinates, hierarchy or a normalized projection.
+Build that operand directly, preserving canonical ordering, structure granularity,
+project source and the existing four-mode reducer. This removes an unnecessary
+uncapped read and the old missing-projection partial-selection fallback; it is not
+a new geometric method or a measured speedup claim.
+
+Resolve every requested entry against one current canonical project. Reject duplicate
+requests/ambiguous entries, stale artifacts, missing requested entries and invalid or
+duplicate atom IDs. A known-empty entry requires both empty membership and zero atom
+count; contradictory counts refuse. Missing artifact with nonempty membership refuses.
+Hidden, filtered and locked entries remain valid read-only operands.
+
+Bind the initiating render's project visit/revision, canonical cache object, selection
+project/epoch and seed reference. Retire older asynchronous selection intent even for
+a deliberate empty/no-op browser action, then recheck generation and source before
+central applyOwned publication. Its guard is read-only; reentrant newer work or foreign
+selection wins. No projection/worker/loading side effect or old captured-seed restoration
+is needed. Exact source/mode/no-read/retirement regressions and the integrated final
+qualification remain required.
+
+## D-242 — Keep native keyboard traversal outside Selection tools
+
+2026-12-06, child163 integrated native correction. The nonmodal dialog primitive
+still loops Tab at its first/last control. An actual desktop regression reproduces
+backward trapping. A scoped plain-Tab capture bypass restores backward traversal,
+but its first native check still fails forward usable-control exit. The primitive's
+invisible body-edge focus guard must not become a user's keyboard destination.
+
+For plain Tab, including Shift and excluding Alt/Ctrl/Meta, bypass only the current
+Content's bubbling primitive loop. Require a physical descendant whose closest
+dialog/alertdialog is this Content; leave foreign dialog ownership intact. Preserve
+native default traversal, the open task and its draft. Consume a local keyboard
+traversal receipt on blur. If its destination is a primitive focus guard, ask the
+current presentation owner to focus its connected usable launcher, with a usable
+workspace fallback. Validate the exact UI visit and canonical workspace visit before
+that focus change. Do not remove shared guards, duplicate tab-edge visibility logic,
+close/cancel work, mutate selection or prevent native default Tab behavior.
+
+The guarded correction passes actual desktop and mobile traversal, separate modal
+Tab/Escape ownership, retained draft and explicit current Close focus. The first
+failed loop and incomplete capture-only attempt remain retained. Root-owned exact
+workspace callbacks and their tests remain separate from molecule/source validity;
+adding descendant custom Tab handlers requires reassessing this capture boundary.
+Focused frontend101 controls, TypeScript and scoped lint pass. Complete native,
+source-current desktop rerun and final all-seven assessments remain required.
+
+## D-243 — Keep notices and Selection controls reachable together
+
+2026-12-06, child163 native correction. A preserved real mobile import warning
+places its Dismiss button over Selection Close. Keep the existing notice/tool
+stacking order and every warning, lifetime and dismissal rule. Do not cure this
+with forced clicks, automatic dismissal or suppressed scientific text.
+
+The Selection presenter measures only a horizontally intersecting visible notice,
+clears its actual bottom by8px and uses the remaining visual viewport. A notice
+presence signal lets its local observer attach/detach; growth is measured, while
+ordinary removal keeps the visit's established clearance to avoid moving a focused
+draft. The notice owns its own temporary height cap, reserving the greater of180px
+or measured heading plus feedback, one44px row and padding. Its full text remains
+scrollable and the Dismiss control retains its minimum size. Busy status and Cancel
+share a row while retaining44px controls.
+
+A connected open Selection Content emits a bounded presentation-only DOM layout
+event. The notice listens only while present and reserving Selection space, rejects
+foreign/closed/disconnected targets and observes actual current tool chrome. Clean
+all observers/listeners/styles at retirement. No molecular state, query/provider,
+Root progress state or permanent page observer is added. Define the CSS height
+variable's ordinary default so cap removal restores the existing layout contract.
+
+The original overlap failure, theme-default failure and their corrections remain
+retained. Corrected mobile protein/keyboard native qualification passes two cases
+with one original exclusion and positive process closure. The complete pre-C2
+frontend passes3,830 tests. New native short-height, notice growth/expiry and actual
+zoom cases remain pending; impossible subminimum viewports are not claimed solved.
+
+## D-244 — Integrate the sole information presenter without a second owner
+
+2026-12-06, child163 C2, following architecture consultation and retained-home native
+acceptance. Mount the sole LigandInformationPanel around existing App-owned ligand,
+property/profile and depiction children. Preserve their acquisition/publication
+owners and one reading session above responsive mounts. Remove the general view/
+task switches and their exclusively used callback/preparation paths. Keep live
+qualified More editing actions and movement's coordinate-preview channel.
+
+Rename the transient mobile panel value to information. It is neither persisted nor
+restored, so add no legacy route, preference migration or storage-version change.
+Keep rightCollapsed, horizontalLayout[2], group identity and resize/collapse bounds.
+Use information-panel/information-resize-handle and actual Ligand information labels.
+Reading keys retain their qualified source/designation and artifact-only continuity
+semantics; remove obsolete view/task fields and all old presenter DOM fallbacks.
+
+Guard deferred compact Close focus by the local presentation generation, canonical
+workspace visit, current closed-panel state, connected usable trigger and absence
+of a later focus choice. Opening another panel/task or changing project must retire
+that pending focus return. This is local presentation authority, not a new global
+or molecular owner. Native retained tools qualify before retirement; integrated
+reading, focus, responsive, preference, native and final review gates still apply.
+
+## D-245 — Keep the collapsed information trigger inside the viewport
+
+2026-12-06, child163 integrated native correction. The retained fine-pointer Expand
+control is32px; the original44px minimum belongs to expanded header actions. Keep
+Collapse44 and the stored17/34/3 panel constraints. The strengthened native oracle
+exposes actual clipping at841px: the normal-flow Expand right edge reaches844.53125.
+
+Give only the information Expand trigger viewport-fixed placement,8px from the
+inline end, retaining its existing static rail top, DOM order, callback and focus
+behavior. Its target stays32px for fine pointers and44px for coarse pointers; it
+extends over the canvas instead of enlarging the saved rail. Use the existing
+surface and z8, below notices/dialogs. Ancestor clipping/containing-block inspection
+supports this bounded placement; native corner hits, edge activation, resizing,
+responsive removal and both themes still require verification. Focused35 controls,
+scoped lint and full web typing pass. This is not final native acceptance.
+
+## D-246 — Retain qualified information disclosures before reading recovery
+
+2026-12-06, child163, following source assessments from workflow and architecture
+specialists. The compact retained-minimization cases reach real preview, then fail
+the unchanged1px reading oracle after closing/reopening an expanded comparison.
+An uncontrolled Values disclosure resets closed on unmount, changing geometry
+before the saved logical landmark. Preserve logical anchoring for actual reflow;
+neither numerical forcing nor a helper reopening the section proves recovery.
+
+Retain only explicit native-uncontrolled Values/Methods disclosure keys in a
+separate transient map in the existing single-scope reading session. Capture open
+and closed choices independently of the host-change geometry guard. Restore known
+present keys before calculating any remount landmark, including a zero bookmark.
+One local child-list observer may handle missing late content; retire it on
+fulfillment, deliberate input, context change or unmount. Native toggle capture
+keeps present choices without deleting absent keys. Restoration-generated toggles
+must not count as user intent; deliberate pointer/key/focus/wheel input wins.
+
+Changing scope clears presentation snapshots. Exact-scope checks reject stale
+cleanup writes. Artifact-changing connected transfer clears saved disclosure
+snapshots while preserving its ordinary current DOM and existing reading hold.
+No durable preference, schema, molecular state or query ownership change is added.
+Implementation, focused lifecycle controls and unchanged native1px qualification
+remain required; the consultations approve this bounded design, not final delivery.
+
+## D-247 — Qualify native runs on the resumed host boot
+
+2026-12-08, child 163. The December 7 host reboot retired the four previously
+pinned desktop instances. The resumed coordinator correctly refused the old boot
+identity before launching services. A zero-exception preflight also refused the
+current protected desktop processes. Preserve those observations and the original
+proof. Bind subsequent qualification to a separately recorded current-boot proof
+for exactly the same four desktop roles, using their exact current process identity
+fields and a birth boundary before this qualification epoch. The compositor command
+changes only its temporary Xwayland authority path. Process ownership, unknown
+inspection refusal, shutdown and positive closure checks retain their existing
+conditions. Use the new epoch for current measurements and retain earlier results
+with their original host identity.
+
+## D-248 — Separate the information Expand hit area from divider hit slop
+
+2026-12-08, child 163. The corrected Expand is viewport-contained and keyboard
+reachable. A trusted edge click at desktop width 1440 still met the divider's
+extended hit region. The resize library accepts a foreground target only when
+its target or a target ancestor actually overlaps the divider's physical box.
+
+Keep the Expand button in a transparent fixed layer that overlaps the divider and
+sits above it, below tool panels and notices. The layer spans only the button row
+and takes no pointer events. The button alone receives input. The existing rail
+sizes, focus order, resize handle, and fine/coarse button geometry are preserved.
+Verify actual edge activation and ordinary divider interaction.

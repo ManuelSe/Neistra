@@ -1,7 +1,7 @@
-import { openInspectorTools, openLigandInformation } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools, openLigandInformation } from "./support/navigation";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import type { Project } from "../../apps/web/src/api/types";
+import type { Project, StructureProjection } from "../../apps/web/src/api/types";
 import type { ProfileRegistry } from "../../apps/web/src/ligandProfiles/types";
 import { prepare } from "./support/interactions";
 
@@ -76,20 +76,18 @@ async function chooseProfile(choice: Locator, value: string, workflow: TouchWork
 
 async function inspect(page: Page, entryId: string) {
   await openLigandInformation(page);
-  const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+  const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
   if (await page.evaluate(() => innerWidth <= 840) && !await drawer.isVisible()) {
-    await page.getByRole("button", { name: "Inspector", exact: true }).click();
+    await page.getByRole("button", { name: "Ligand information", exact: true }).click();
   }
   await page.getByRole("region", { name: "Ligand of interest", exact: true })
     .getByRole("combobox", { name: "Entry", exact: true }).selectOption(entryId);
 }
 
-async function closeInspector(page: Page) {
-  const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+async function closeInformation(page: Page) {
+  const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
   if (await drawer.isVisible()) {
-    const viewControl = drawer.locator(".inspector-header").getByRole("button", {
-      name: /^(Inspector tools|Ligand information)$/,
-    });
+    const viewControl = drawer.locator(".information-header").getByRole("heading", { name: "Ligand information", exact: true });
     await viewControl.focus();
     await expect(viewControl).toBeFocused();
     await page.keyboard.press("Escape");
@@ -135,9 +133,9 @@ for (const theme of ["light", "dark"] as const) {
       const original = await (await request.get(`${endpoint}/entries/${entry.id}/original`)).body();
       const toggle = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
       if (await toggle.count()) await toggle.click();
-      if (touch) await touchControl(page.getByRole("button", { name: "Inspector", exact: true }), touch,
-        "Inspector", "Inspector dialog opened", async () => {
-          await expect(page.getByRole("dialog", { name: "Inspector panel", exact: true })).toBeVisible();
+      if (touch) await touchControl(page.getByRole("button", { name: "Ligand information", exact: true }), touch,
+        "Ligand information", "Inspector dialog opened", async () => {
+          await expect(page.getByRole("dialog", { name: "Ligand information panel", exact: true })).toBeVisible();
         });
       await page.getByRole("region", { name: "Ligand of interest", exact: true })
         .getByRole("combobox", { name: "Entry", exact: true }).selectOption(entry.id);
@@ -215,7 +213,7 @@ for (const theme of ["light", "dark"] as const) {
       expect(await (await request.get(endpoint)).json()).toEqual(before);
       expect(await (await request.get(`${endpoint}/entries/${entry.id}/original`)).body()).toEqual(original);
       expect(await (await request.get(`${endpoint}/jobs`)).json()).toEqual([]);
-      expect((await new AxeBuilder({ page }).include(".project-inspector")
+      expect((await new AxeBuilder({ page }).include(".ligand-information-panel")
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
       if (touch) await info.attach(`profile-touch-inputs-${theme}`, { contentType: "application/json", body: JSON.stringify(touch) });
       await info.attach("actual-profile-dependent-demands", { contentType: "application/json", body: JSON.stringify({ demands, allocations, registry: registry.registry_version }) });
@@ -264,17 +262,19 @@ for (const theme of ["light", "dark"] as const) {
       await route.continue();
     });
     try {
-      await openInspectorTools(page);
-      await page.getByRole("tab", { name: "selection", exact: true }).click();
-      await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-      await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
-      await page.getByRole("button", { name: "Apply query", exact: true }).click();
-      await closeInspector(page);
+      const selectionTools = await openSelectionTools(page);
+      await selectionTools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
+      await selectionTools.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
+      await selectionTools.getByRole("button", { name: "Apply query", exact: true }).click();
+      await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+      await expect(selectionTools.getByRole("status")).toHaveText("Selected 1 atom.");
+      await closeSelectionTools(page);
+      await closeInformation(page);
       await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
       await page.getByRole("dialog", { name: "Edit molecule", exact: true })
         .getByRole("button", { name: "Replace selected atom with N", exact: true }).click();
-      await expect.poll(async () => (await (await request.get(`${endpoint}/entries/${entry.id}/structure`)).json())
-        .structure.atoms.find((atom: { id: number }) => atom.id === 1).element).toBe("N");
+      await expect.poll(async () => (await (await request.get(`${endpoint}/entries/${entry.id}/structure`)).json() as StructureProjection)
+        .structure.atoms.find(atom => atom.id === 1)?.element).toBe("N");
       await captured;
       await page.getByRole("button", { name: "Close molecular editor", exact: true }).click();
       await inspect(page, entry.id);
@@ -288,14 +288,14 @@ for (const theme of ["light", "dark"] as const) {
       expect(await focusedChoice!.evaluate(node => node.isConnected && document.activeElement === node)).toBe(true);
       if (await details.getAttribute("open") === null) await details.getByText("Criteria and sources", { exact: true }).click();
       await expect(details.getByText("Value: 47.057 g/mol", { exact: true })).toBeVisible();
-      await closeInspector(page);
+      await closeInformation(page);
       await page.getByRole("button", { name: /^Undo:/ }).click();
       await inspect(page, entry.id);
       await expect(choice).toHaveValue("ro5");
       await expect(properties.getByRole("status")).toHaveText("Properties current Within profile criteria.", { timeout: 30_000 });
       if (await details.getAttribute("open") === null) await details.getByText("Criteria and sources", { exact: true }).click();
       await expect(details.getByText("Value: 46.069 g/mol", { exact: true })).toBeVisible();
-      await closeInspector(page);
+      await closeInformation(page);
       await page.getByRole("button", { name: /^Redo:/ }).click();
       await inspect(page, entry.id);
       await expect(choice).toHaveValue("ro5");
@@ -316,7 +316,7 @@ for (const theme of ["light", "dark"] as const) test(`withholds profile values t
     buffer: Buffer.from("CCO ethanol\n") }], `Profile preview ${theme}`);
   const entry = project.entries[0], endpoint = `/api/v1/projects/${project.id}`;
   const readProject = async () => await (await request.get(endpoint)).json() as Project;
-  const readStructure = async () => (await (await request.get(`${endpoint}/entries/${entry.id}/structure`)).json()).structure;
+  const readStructure = async () => (await (await request.get(`${endpoint}/entries/${entry.id}/structure`)).json() as StructureProjection).structure;
   const original = await (await request.get(`${endpoint}/entries/${entry.id}/original`)).body();
   const preferences = await (await request.get(preferencePath)).json() as Preferences;
   const toggle = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
@@ -333,17 +333,16 @@ for (const theme of ["light", "dark"] as const) test(`withholds profile values t
   };
   await choice.selectOption("ro5");
   await current("46.069");
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-  const mode = page.getByRole("group", { name: "Operation mode" });
+  const selectionTools = await openSelectionTools(page);
+  await selectionTools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
+  const mode = selectionTools.getByRole("group", { name: "Selection operation mode" });
   for (const [index, atomId] of [1, 2].entries()) {
-    await mode.getByRole("button", { name: index ? "add" : "replace", exact: true }).click();
-    await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:${atomId}`);
-    await page.getByRole("button", { name: "Apply query", exact: true }).click();
+    await mode.getByRole("button", { name: index ? "Add" : "Replace", exact: true }).click();
+    await selectionTools.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:${atomId}`);
+    await selectionTools.getByRole("button", { name: "Apply query", exact: true }).click();
     await expect(page.locator(".viewer-status")).toContainText(`/ ${index + 1} selected`);
   }
-  await closeInspector(page);
+  await closeSelectionTools(page); await closeInformation(page);
   const beforePreview = await readProject(), beforeStructure = await readStructure();
   const panel = page.getByRole("dialog", { name: "Edit molecule", exact: true });
   await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
@@ -354,9 +353,9 @@ for (const theme of ["light", "dark"] as const) test(`withholds profile values t
   await expect(panel.getByRole("button", { name: "Apply placement", exact: true })).toBeEnabled({ timeout: 30_000 });
   // Closing the editor deliberately cancels placement. Keep the real proposal
   // active while inspecting it; the already chosen Entry cannot change in preview.
-  const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+  const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
   if (await page.evaluate(() => innerWidth <= 840) && !await drawer.isVisible()) {
-    await page.getByRole("button", { name: "Inspector", exact: true }).click();
+    await page.getByRole("button", { name: "Ligand information", exact: true }).click();
   }
   await openLigandInformation(page);
   await expect(panel).toBeVisible();
@@ -373,7 +372,7 @@ for (const theme of ["light", "dark"] as const) test(`withholds profile values t
   if (await drawer.isVisible()) {
     // Entry choice is disabled during an active proposal. Use the sheet's active
     // header control without closing or cancelling the molecular editor beneath it.
-    await closeInspector(page);
+    await closeInformation(page);
   }
   await expect(panel.getByRole("button", { name: "Apply placement", exact: true })).toBeEnabled();
   await panel.getByRole("button", { name: "Cancel placement", exact: true }).click();
@@ -382,7 +381,7 @@ for (const theme of ["light", "dark"] as const) test(`withholds profile values t
   await current("46.069");
   expect(await readProject()).toEqual(beforePreview);
   expect(await readStructure()).toEqual(beforeStructure);
-  await closeInspector(page);
+  await closeInformation(page);
   await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
   await panel.getByRole("button", { name: "Increase bond order", exact: true }).click();
   await expect(panel.getByRole("button", { name: "Apply placement", exact: true })).toBeEnabled({ timeout: 30_000 });
@@ -393,12 +392,12 @@ for (const theme of ["light", "dark"] as const) test(`withholds profile values t
   await panel.getByRole("button", { name: "Close molecular editor", exact: true }).click();
   await inspect(page, entry.id);
   await current("44.053");
-  await closeInspector(page);
+  await closeInformation(page);
   await page.getByRole("button", { name: /^Undo:/ }).click();
   await inspect(page, entry.id);
   await current("46.069");
   expect(await readStructure()).toEqual(beforeStructure);
-  await closeInspector(page);
+  await closeInformation(page);
   await page.getByRole("button", { name: /^Redo:/ }).click();
   await inspect(page, entry.id);
   await current("44.053");
@@ -438,9 +437,9 @@ for (const theme of ["light", "dark"] as const) test(`recovers failed profile me
     const preferences = await (await request.get(preferencePath)).json() as Preferences;
     const toggle = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
     if (await toggle.count()) await toggle.click();
-    if (touch) await touchControl(page.getByRole("button", { name: "Inspector", exact: true }), touch,
-      "Inspector", "Inspector dialog opened", async () => {
-        await expect(page.getByRole("dialog", { name: "Inspector panel", exact: true })).toBeVisible();
+    if (touch) await touchControl(page.getByRole("button", { name: "Ligand information", exact: true }), touch,
+      "Ligand information", "Inspector dialog opened", async () => {
+        await expect(page.getByRole("dialog", { name: "Ligand information panel", exact: true })).toBeVisible();
       });
     await inspect(page, entry.id);
     const properties = page.getByRole("region", { name: "Properties", exact: true });
@@ -454,17 +453,19 @@ for (const theme of ["light", "dark"] as const) test(`recovers failed profile me
     });
     else await retryProfiles.click();
     await captured;
-    await openInspectorTools(page);
-    await page.getByRole("tab", { name: "selection", exact: true }).click();
-    await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-    await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
-    await page.getByRole("button", { name: "Apply query", exact: true }).click();
-    await closeInspector(page);
+    const selectionTools = await openSelectionTools(page);
+    await selectionTools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
+    await selectionTools.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
+    await selectionTools.getByRole("button", { name: "Apply query", exact: true }).click();
+    await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+    await expect(selectionTools.getByRole("status")).toHaveText("Selected 1 atom.");
+    await closeSelectionTools(page);
+    await closeInformation(page);
     await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
     const panel = page.getByRole("dialog", { name: "Edit molecule", exact: true });
     await panel.getByRole("button", { name: "Replace selected atom with N", exact: true }).click();
-    await expect.poll(async () => (await (await request.get(`${endpoint}/entries/${entry.id}/structure`)).json())
-      .structure.atoms.find((atom: { id: number }) => atom.id === 1).element).toBe("N");
+    await expect.poll(async () => (await (await request.get(`${endpoint}/entries/${entry.id}/structure`)).json() as StructureProjection)
+      .structure.atoms.find(atom => atom.id === 1)?.element).toBe("N");
     await panel.getByRole("button", { name: "Close molecular editor", exact: true }).click();
     await inspect(page, entry.id);
     await expect(properties.getByRole("status")).toHaveText("Properties current Loading profile options…", { timeout: 30_000 });

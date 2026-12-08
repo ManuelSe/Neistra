@@ -1,11 +1,16 @@
+import { openLigandInformation } from "./support/navigation";
 import { expect, test, type Page } from "@playwright/test";
-import type { Project } from "../../apps/web/src/api/types";
+import type { Project, StructureProjection } from "../../apps/web/src/api/types";
+import type { observeEditPicks } from "../../apps/web/src/test/molecularEditHarness";
+import type * as SelectionStoreModule from "../../apps/web/src/store/selection";
 import { prepare } from "./support/interactions";
 import { observe } from "./support/modeling";
 
+declare global { interface Window { editingPicks: Awaited<ReturnType<typeof observeEditPicks>> } }
+
 const selection = (page: Page) => page.evaluate(async () => {
   const path = "/src/store/selection.ts";
-  return (await import(/* @vite-ignore */ path)).useSelectionStore.getState().selection;
+  return (await import(/* @vite-ignore */ path) as typeof SelectionStoreModule).useSelectionStore.getState().selection;
 });
 
 for (const theme of ["light", "dark"] as const) test(`chooses exact repeated ligand instances without changing selection or molecular data (${theme})`, async ({ page, request }, info) => {
@@ -17,13 +22,13 @@ for (const theme of ["light", "dark"] as const) test(`chooses exact repeated lig
   const read = async () => (await (await request.get(path)).json()) as Project;
   expect(entry.ligand_designation.status).toBe("selection_required");
   const original = await (await request.get(`${path}/entries/${entry.id}/original`)).body();
-  const structure = (await (await request.get(`${path}/entries/${entry.id}/structure`)).json()).structure;
+  const structure = (await (await request.get(`${path}/entries/${entry.id}/structure`)).json() as StructureProjection).structure;
   const themeButton = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
   if (await themeButton.count()) await themeButton.click();
   await observe(page);
   const camera = await page.evaluate(() => window.editingPicks.camera());
   const initialSelection = await selection(page);
-  if (info.project.name === "mobile-chromium") await page.getByRole("button", { name: "Inspector", exact: true }).click();
+  await openLigandInformation(page);
   const controls = page.getByRole("region", { name: "Ligand of interest", exact: true });
   await controls.getByRole("combobox", { name: "Entry", exact: true }).selectOption(entry.id);
   await expect(controls).toContainText("Choose a ligand");
@@ -70,7 +75,7 @@ for (const theme of ["light", "dark"] as const) test(`chooses exact repeated lig
   expect((await read()).entries[0].visible).toBe(entry.visible);
   expect((await read()).entries[0].current_artifact_id).toBe(entry.current_artifact_id);
   expect(await (await request.get(`${path}/entries/${entry.id}/original`)).body()).toEqual(original);
-  expect((await (await request.get(`${path}/entries/${entry.id}/structure`)).json()).structure).toEqual(structure);
+  expect((await (await request.get(`${path}/entries/${entry.id}/structure`)).json() as StructureProjection).structure).toEqual(structure);
   await page.reload();
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
   await expect.poll(async () => (await read()).entries[0].ligand_designation.status).toBe("cleared");

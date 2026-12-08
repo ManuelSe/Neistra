@@ -218,7 +218,11 @@ function AtomDetails({ atoms, structures, entryNames, paused, active, onLoadEntr
       <div><dt>Residue</dt><dd>{info.residueName ?? "Unavailable"}</dd></div>
       <div><dt>Residue type</dt><dd>{info.residueType ?? "Unavailable"}</dd></div>
       <div><dt>Residue number</dt><dd>{info.residueNumber === null ? "Unavailable" : `${info.residueNumber}${info.insertionCode ?? ""}`}</dd></div>
+      <div><dt>Residue atoms</dt><dd>{info.residueAtomCount ?? "Unavailable"}</dd></div>
       <div><dt>Chain</dt><dd>{info.chain ?? "Unavailable"}</dd></div>
+      <div><dt>Chain entity</dt><dd>{info.chainEntity ?? "Unavailable"}</dd></div>
+      <div><dt>Chain residues</dt><dd>{info.chainResidueCount ?? "Unavailable"}</dd></div>
+      <div><dt>Chain atoms</dt><dd>{info.chainAtomCount ?? "Unavailable"}</dd></div>
       {info.alternateLocation ? <div><dt>Alternate location</dt><dd>{info.alternateLocation}</dd></div> : null}
       {info.inferredFields.length ? <div><dt>Inferred fields</dt><dd>{info.inferredFields.join(", ")}</dd></div> : null}
     </dl> : reference ? <div>

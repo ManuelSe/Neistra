@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openMoreEditingTools, openSelectionTools } from "./support/navigation";
 import { resolve } from "node:path";
 import {
   expect,
@@ -28,6 +28,7 @@ interface ProjectRead {
     atom_ids: number[];
     bond_count: number;
     current_artifact_id: string;
+    original_artifact_id: string;
     locked: boolean;
   }[];
 }
@@ -88,19 +89,22 @@ async function selectAtoms(
   entryId: string,
   atomIds: number[],
 ): Promise<void> {
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection" }).click();
-  const mode = page.getByRole("group", { name: "Operation mode" });
-  await mode.getByRole("button", { name: "replace" }).click();
-  await page.getByLabel("Select by").selectOption("atom_reference");
+  const editor = page.getByRole("dialog", { name: "Edit molecule", exact: true });
+  if (await editor.isVisible()) await editor.getByRole("button", { name: "Close molecular editor" }).click();
+  await openSelectionTools(page);
+  const tools = page.getByRole("dialog", { name: "Selection tools", exact: true });
+  const mode = tools.getByRole("group", { name: "Selection operation mode" });
+  await mode.getByRole("button", { name: "Replace", exact: true }).click();
+  await tools.getByLabel("Select by").selectOption("atom_reference");
   for (let index = 0; index < atomIds.length; index += 1) {
-    if (index === 1) await mode.getByRole("button", { name: "add" }).click();
-    await page.getByLabel("Value").fill(`${entryId}:${atomIds[index]}`);
-    await page.getByRole("button", { name: "Apply query" }).click();
+    if (index === 1) await mode.getByRole("button", { name: "Add", exact: true }).click();
+    await tools.getByLabel("Value").fill(`${entryId}:${atomIds[index]}`);
+    await tools.getByRole("button", { name: "Apply query" }).click();
   }
-  await expect(page.getByLabel("Current selection summary")).toContainText(
+  await expect(tools.getByLabel("Current selection summary")).toContainText(
     `Atoms${atomIds.length}`,
   );
+  await closeSelectionTools(page);
 }
 
 async function expectNonblankCanvas(page: Page): Promise<void> {
@@ -146,8 +150,7 @@ test("edits draft chemistry with warnings, retains helper refusals, and round-tr
   const original = await atoms(request, state.id, entryId);
   await expectNonblankCanvas(page);
 
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "ligand" }).click();
+  await openMoreEditingTools(page, "Molecule");
   await expect(page.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
   await page.getByRole("combobox", { name: "Ligand", exact: true }).selectOption(entryId);
   await page
@@ -198,8 +201,7 @@ test("edits draft chemistry with warnings, retains helper refusals, and round-tr
   const connected = (await (await request.get(`/api/v1/projects/${state.id}/entries/${entryId}/structure`)).json()).structure;
   const sideIds = [3, addedHeavy.id, ...connected.atoms.filter((a: AtomRead) => a.element === "H" && connected.bonds.some((b: { atom_1_id: number; atom_2_id: number }) => [b.atom_1_id,b.atom_2_id].includes(a.id) && [b.atom_1_id,b.atom_2_id].includes(addedHeavy.id))).map((a: AtomRead) => a.id)];
   await selectAtoms(page, entryId, sideIds);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "ligand" }).click();
+  await openMoreEditingTools(page, "Molecule");
   await page
     .getByRole("combobox", { name: "Rotatable bond" })
     .selectOption("2");
@@ -220,18 +222,26 @@ test("edits draft chemistry with warnings, retains helper refusals, and round-tr
   state = await project(request, state.id);
 
   await selectAtoms(page, entryId, [1]);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "ligand" }).click();
+  await openMoreEditingTools(page, "Molecule");
   await page
     .getByRole("combobox", { name: "Rotatable bond" })
     .selectOption("1");
   await page.getByRole("button", { name: "Rotate selected side" }).click();
-  await expect(page.locator(".notice[role='alert']")).toContainText(
+  const capturedStatus = page.getByRole("region", { name: "Captured edit status" });
+  await expect(capturedStatus.getByRole("alert")).toContainText(
     "Terminal bond rotation is ambiguous",
   );
   expect((await project(request, state.id)).revision).toBe(state.revision);
+  await expect(capturedStatus.getByRole("status")).toContainText("Status unknown");
+  await capturedStatus.getByRole("button", { name: "Review captured project/history", exact: true }).click();
+  const review = capturedStatus.getByRole("region", { name: "Reviewed current project and history" });
+  await expect(review).toContainText(`Reviewed revision ${state.revision}`);
+  await expect(review).toContainText(state.entries[0].current_artifact_id);
+  await review.getByRole("button", { name: "Continue from reviewed state", exact: true }).click();
+  await expect(review).toBeHidden();
+  await expect(capturedStatus.getByRole("status")).toContainText("Earlier outcome remains unknown");
 
-  await page.getByRole("button", { name: "All", exact: true }).click();
+  await page.getByRole("group", { name: "Hydrogen removal scope" }).getByRole("button", { name: "Entire entry", exact: true }).click();
   await expect(page.getByRole("button", { name: "Build H…" })).toHaveCount(0);
   await expect.poll(async () => (await project(request, state.id)).entries[0].atom_count).toBeGreaterThan(4);
   state = await project(request, state.id);
@@ -242,21 +252,39 @@ test("edits draft chemistry with warnings, retains helper refusals, and round-tr
   state = await project(request, state.id);
 
   await page.getByRole("combobox", { name: "Force field" }).selectOption("auto");
+  await expect(page.getByRole("combobox", { name: "Force field" }).locator("option")).toHaveText(["Auto (MMFF, then UFF)", "MMFF only", "UFF only"]);
+  await page.getByRole("spinbutton", { name: "Max iterations" }).fill("200");
   await page.getByRole("button", { name: "Minimize coordinates" }).click();
-  await expect(page.locator(".edit-report")).toContainText(
-    /coordinates\.cleanup \/ (MMFF|UFF)/,
-  );
+  const cleanup = page.getByRole("region", { name: "Confirmed captured edit result" });
+  await expect(cleanup).toContainText("coordinates.cleanup");
+  await expect(cleanup).toContainText(/Method(MMFF|UFF)/);
+  await expect(cleanup).toContainText(/Convergence(Converged|Not converged)/);
   state = await project(request, state.id);
 
   await selectAtoms(page, entryId, [addedHeavy.id]);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "ligand" }).click();
-  const beforeMove = (await atoms(request, state.id, entryId)).find(a => a.id === addedHeavy.id)!.coordinates;
-  await page.getByRole("spinbutton", { name: "dX" }).fill("1");
-  await page.getByRole("button", { name: "Move selected" }).click();
+  const beforeMoveAtoms = await atoms(request, state.id, entryId);
+  const beforeMove = beforeMoveAtoms.find(a => a.id === addedHeavy.id)!.coordinates;
+  // Standalone numerical widgets are retired; retain their existing exact command/history contract.
+  const moved = await request.post(`/api/v1/projects/${state.id}/entries/${entryId}/transform`, { data: {
+    expected_revision: state.revision, entry_id: entryId, scope: "selection",
+    selection: { schema_version: 1, atoms: [{ structure_id: entryId, atom_id: addedHeavy.id }], granularity: "atom", source: "inspector" },
+    translation: [1, 0, 0], rotation_degrees: [0, 0, 0], pivot_mode: "selection_centroid", pivot: null,
+  } });
+  expect(moved.status()).toBe(200);
+  const movedProject = await moved.json() as ProjectRead;
+  expect(movedProject.revision).toBe(state.revision + 1);
+  expect(movedProject.entries[0].original_artifact_id).toBe(opened.state.entries[0].original_artifact_id);
   await expect
     .poll(async () => (await atoms(request, state.id, entryId)).find(a => a.id === addedHeavy.id)!.coordinates[0])
     .toBeCloseTo(beforeMove[0] + 1, 8);
+  const movedAtoms = await atoms(request, state.id, entryId);
+  expect(movedAtoms.filter(atom => atom.id !== addedHeavy.id)).toEqual(beforeMoveAtoms.filter(atom => atom.id !== addedHeavy.id));
+  await page.reload();
+  await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
+  await page.getByRole("button", { name: /Undo: Translate 1 selected atoms/ }).click();
+  await expect.poll(async () => atoms(request, state.id, entryId)).toEqual(beforeMoveAtoms);
+  await page.getByRole("button", { name: /Redo: Translate 1 selected atoms/ }).click();
+  await expect.poll(async () => atoms(request, state.id, entryId)).toEqual(movedAtoms);
   state = await project(request, state.id);
 
   const locked = await request.post(
@@ -269,8 +297,7 @@ test("edits draft chemistry with warnings, retains helper refusals, and round-tr
     "1 visible / 1 loaded",
     { timeout: 30_000 },
   );
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "ligand" }).click();
+  await openMoreEditingTools(page, "Molecule");
   await page.getByRole("combobox", { name: "Ligand", exact: true }).selectOption(entryId);
   await expect(page.getByText("Locked", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
@@ -293,10 +320,8 @@ test("keeps ligand editing functional in the mobile inspector", async ({
   let state = opened.state;
   const original = await atoms(request, state.id, entryId);
 
-  await page.getByRole("button", { name: "Inspector" }).click();
-  const inspector = page.getByRole("region", { name: "Project inspector" });
-  await openInspectorTools(page);
-  await inspector.getByRole("tab", { name: "ligand" }).click();
+  await openMoreEditingTools(page, "Molecule");
+  const inspector = page.getByRole("dialog", { name: "Edit molecule", exact: true });
   await expect(inspector.getByLabel("Ligand editor")).toBeVisible();
   await expect(inspector.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
   await inspector.getByRole("combobox", { name: "Ligand", exact: true }).selectOption(entryId);
@@ -333,7 +358,7 @@ test("keeps ligand editing functional in the mobile inspector", async ({
   await expect(inspector.locator(".ligand-status")).toContainText("8 atoms / 6 bonds");
 
   expect(
-    await page.locator(".mobile-panel").evaluate(
+    await inspector.evaluate(
       (panel) => panel.scrollWidth <= panel.clientWidth,
     ),
   ).toBe(true);

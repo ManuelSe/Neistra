@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openSelectionTools } from "./support/navigation";
 import AxeBuilder from "@axe-core/playwright";
 import { resolve } from "node:path";
 import {
@@ -374,16 +374,17 @@ test("persists polar-only mode across viewer workflows without transient or mole
   ).body();
 
   await page.getByRole("button", { name: "Pick residues" }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection" }).click();
-  await page
-    .getByRole("group", { name: "Operation mode" })
-    .getByRole("button", { name: "replace" })
+  const selectionTools = await openSelectionTools(page);
+  await selectionTools
+    .getByRole("group", { name: "Selection operation mode", exact: true })
+    .getByRole("button", { name: "Replace", exact: true })
     .click();
-  await page.getByLabel("Select by").selectOption("atom_reference");
-  await page.getByLabel("Value").fill(`${entry.id}:1`);
-  await page.getByRole("button", { name: "Apply query" }).click();
+  await selectionTools.getByLabel("Select by").selectOption("atom_reference");
+  await selectionTools.getByLabel("Value").fill(`${entry.id}:1`);
+  await selectionTools.getByRole("button", { name: "Apply query", exact: true }).click();
+  await expect(selectionTools.getByRole("status")).toHaveText("Selected 1 atom.");
   await expect(page.locator(".viewer-status")).toContainText("1 selected");
+  await closeSelectionTools(page);
   await openViewerControls(page);
   await page
     .getByLabel("Viewer navigation")
@@ -693,10 +694,14 @@ for (const fixture of ["polar_hydrogens_ligand.mol", "polar_hydrogens_protein.pd
     await openViewerControls(page);
     await page.getByLabel(`Representation style for ${entry.name}`).selectOption("space-filling");
     await page.getByRole("button", { name: "Close viewer controls" }).click();
-    await openInspectorTools(page);
-    await page.getByRole("tab", { name: "selection" }).click();
-    const clear = page.getByRole("button", { name: "Clear", exact: true });
-    if (await clear.isEnabled()) await clear.click();
+    const clearSelection = async () => {
+      const tools = await openSelectionTools(page);
+      const clear = tools.getByRole("button", { name: "Clear selection", exact: true });
+      if (await clear.isEnabled()) await clear.click();
+      await expect(page.locator(".viewer-status")).toContainText("/ 0 selected");
+      await closeSelectionTools(page);
+    };
+    await clearSelection();
     await page.getByRole("button", { name: "Fit all visible" }).click();
     await page.waitForTimeout(500);
     const hydrogenPixels = () => page.locator(".molstar-host canvas").first().evaluate((canvas: HTMLCanvasElement) => {
@@ -724,11 +729,15 @@ for (const fixture of ["polar_hydrogens_ligand.mol", "polar_hydrogens_protein.pd
     const all = await hydrogenPixels();
     expect(all[0]).toBeGreaterThan(100);
     expect(all[1]).toBeGreaterThan(100);
-    await page.getByLabel("Select by").selectOption("atom_reference");
     const selectAtom = async (id: number) => {
-      await page.getByLabel("Value").fill(`${entry.id}:${id}`);
-      await page.getByRole("button", { name: "Apply query" }).click();
+      const tools = await openSelectionTools(page);
+      await tools.getByRole("group", { name: "Selection operation mode", exact: true }).getByRole("button", { name: "Replace", exact: true }).click();
+      await tools.getByLabel("Select by").selectOption("atom_reference");
+      await tools.getByLabel("Value").fill(`${entry.id}:${id}`);
+      await tools.getByRole("button", { name: "Apply query", exact: true }).click();
+      await expect(tools.getByRole("status")).toHaveText("Selected 1 atom.");
       await expect(page.locator(".viewer-status")).toContainText("1 selected");
+      await closeSelectionTools(page);
       await page.getByRole("button", { name: "Style selection", exact: true }).click();
     };
     const localDialog = page.getByRole("dialog", { name: "Style selection" });
@@ -742,7 +751,7 @@ for (const fixture of ["polar_hydrogens_ligand.mol", "polar_hydrogens_protein.pd
     const finish = async () => {
       await expect(page.getByRole("status").filter({ hasText: "Selection hydrogen visibility stored" })).toBeVisible();
       await page.keyboard.press("Escape");
-      await page.getByRole("button", { name: "Clear", exact: true }).click();
+      await clearSelection();
     };
     await selectAtom(1);
     await expect(local).toHaveAttribute("aria-disabled", "false");
@@ -780,7 +789,7 @@ for (const fixture of ["polar_hydrogens_ligand.mol", "polar_hydrogens_protein.pd
     await expect(page.getByRole("dialog", { name: "Style selection" })
       .getByText("Show hydrogens is off; local preferences are retained.", { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Clear", exact: true }).click();
+    await clearSelection();
     await setHydrogenControl(page, request, project.id, "Show hydrogens", true);
     await page.getByRole("button", { name: "Close viewer controls" }).click();
     await same(all);

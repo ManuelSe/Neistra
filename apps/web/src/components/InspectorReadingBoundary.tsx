@@ -1,5 +1,5 @@
 import { Component, type ReactNode, type RefObject } from "react";
-import { captureInspectorReadingPosition, inspectorReadingTarget,
+import { captureInspectorReadingPosition, inspectorReadingTarget, readingBodySelector, readingScrollOwner, readingVisit, setReadingMarker,
   type InspectorReadingContext, type ReadingPosition } from "./inspectorReadingPosition";
 
 interface Props {
@@ -79,7 +79,7 @@ export class InspectorReadingBoundary extends Component<Props, { revision: numbe
     if (position.top <= 0) return null;
     const active = owner.ownerDocument.activeElement;
     const hold: Hold = { owner, context: old, position, token: Symbol("connected Inspector reading"),
-      visit: owner.dataset.inspectorVisit,
+      visit: readingVisit(owner),
       focused: active instanceof HTMLElement && owner.contains(active) ? active : null };
     if (!old.session.retain(old.scope, hold.token, position)) return null;
     this.pending = hold;
@@ -94,7 +94,7 @@ export class InspectorReadingBoundary extends Component<Props, { revision: numbe
     const next = this.props.context;
     if (!hold || !next) return;
     const { owner, context, token } = hold;
-    if (this.props.owner.current !== owner || !owner.isConnected || owner.dataset.inspectorVisit !== hold.visit
+    if (this.props.owner.current !== owner || !owner.isConnected || readingVisit(owner) !== hold.visit
       || context.session !== next.session || context.continuityKey !== next.continuityKey
       || !context.session.transfer(context.scope, next.scope, token)) {
       this.stop(); next.session.save(next.scope, captureInspectorReadingPosition(owner)); return;
@@ -102,7 +102,7 @@ export class InspectorReadingBoundary extends Component<Props, { revision: numbe
     hold.context = next;
     // The focused-control publication boundary already owns this geometry.
     if (this.cancelled || (hold.focused?.isConnected && owner.ownerDocument.activeElement === hold.focused
-      && hold.focused.closest(".inspector-scroll") === owner)) {
+      && readingScrollOwner(hold.focused) === owner)) {
       this.stop(); next.session.save(next.scope, captureInspectorReadingPosition(owner));
       if (!next.isPending?.()) this.cancelled = false;
       return;
@@ -110,7 +110,7 @@ export class InspectorReadingBoundary extends Component<Props, { revision: numbe
     this.attempt();
     if (this.pending && !this.resize) {
       this.resize = new ResizeObserver(this.attempt); this.resize.observe(owner);
-      for (const body of owner.querySelectorAll(".inspector-body")) this.resize.observe(body);
+      for (const body of owner.querySelectorAll(readingBodySelector(owner))) this.resize.observe(body);
       this.mutations = new MutationObserver(this.attempt);
       this.mutations.observe(owner, { childList: true, characterData: true, subtree: true });
     }
@@ -121,7 +121,7 @@ export class InspectorReadingBoundary extends Component<Props, { revision: numbe
     if (!hold) return;
     const { owner, context, token, position } = hold;
     const latest = this.props.context;
-    if (!owner.isConnected || owner !== this.props.owner.current || owner.dataset.inspectorVisit !== hold.visit
+    if (!owner.isConnected || owner !== this.props.owner.current || readingVisit(owner) !== hold.visit
       || latest?.session !== context.session || latest.scope !== context.scope
       || latest.continuityKey !== context.continuityKey || !context.session.owns(token)) {
       this.stop(); return;
@@ -129,7 +129,7 @@ export class InspectorReadingBoundary extends Component<Props, { revision: numbe
     if (context.isPending?.()) return;
     const target = inspectorReadingTarget(owner, position);
     owner.scrollTop = Math.max(0, target.top);
-    owner.dataset.inspectorReadingResumed = owner.scrollTop > 0 ? "true" : "false";
+    setReadingMarker(owner, "resumed", owner.scrollTop > 0);
     // A terminal missing landmark uses the available numeric fallback once.
     this.stop();
     context.session.save(context.scope, captureInspectorReadingPosition(owner, target.found ? position.landmark : null));

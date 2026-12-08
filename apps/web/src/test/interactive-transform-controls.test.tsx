@@ -6,7 +6,6 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { afterEach, expect, it, vi } from "vitest";
 import { MovementOverlay, MovementControls } from "../components/MovementOverlay";
 import { useMovementSession, type MovementWorkflow } from "../coordinates/useMovementSession";
-import { TransformPanel } from "../components/TransformPanel";
 import { MovementSession } from "../coordinates/MovementSession";
 import type { StructureProjection } from "../api/types";
 import { molecularProject, proteinProjection } from "./molecular-fixtures";
@@ -69,23 +68,24 @@ it.each(["pointer", "keyboard"] as const)("retains a captured movement while a m
   function Harness() {
     const { workflow } = useMovementSession(ports);
     latest = workflow;
-    const [dialog, setDialog] = useState(true);
+    const [dialog, setDialog] = useState(false);
+    const view = () => ({ camera: { mode: "perspective" as const, position: [0, 0, 10] as [number, number, number], target: [0, 0, 0] as [number, number, number], up: [0, 1, 0] as [number, number, number], radius: 5 }, height: 400, fov: Math.PI / 4 });
     return <>
+      <MovementControls movement={workflow} zoom={vi.fn()} view={view}
+        unavailableReason={workflow.state.phase !== "idle" ? "Finish the current movement before starting another." : null} />
       <Dialog.Root open={dialog} onOpenChange={setDialog}>
-        <Dialog.Trigger asChild><button type="button">Inspector</button></Dialog.Trigger>
+        <Dialog.Trigger asChild><button type="button">Other tool</button></Dialog.Trigger>
         <Dialog.Portal><Dialog.Content aria-describedby={undefined}>
-          <Dialog.Title>Inspector panel</Dialog.Title>
-          <TransformPanel project={project} selection={selection} busy={workflow.state.phase !== "idle"} movement={workflow}
-            onPreview={vi.fn(() => Promise.resolve())} onClearPreview={vi.fn()} onTransform={vi.fn(() => Promise.resolve())}
-            onSuperpose={vi.fn(() => Promise.resolve(null))} />
+          <Dialog.Title>Other tool</Dialog.Title>
+          <button type="button">Other tool action</button>
         </Dialog.Content></Dialog.Portal>
       </Dialog.Root>
       {workflow.state.capture ? <><MovementOverlay movement={workflow} zoom={vi.fn()}
-        view={() => ({ camera: { mode: "perspective", position: [0, 0, 10], target: [0, 0, 0], up: [0, 1, 0], radius: 5 }, height: 400, fov: Math.PI / 4 })} /><MovementControls movement={workflow} zoom={vi.fn()} unavailableReason={null} view={() => ({ camera: { mode: "perspective", position: [0, 0, 10], target: [0, 0, 0], up: [0, 1, 0], radius: 5 }, height: 400, fov: Math.PI / 4 })} /></> : null}
+        view={view} /></> : null}
     </>;
   }
   const user = userEvent.setup(); render(<Harness />);
-  const launcher = screen.getByRole("button", { name: /^Move selection$/ });
+  const launcher = screen.getByRole("button", { name: "Transform selection" });
   if (activation === "pointer") await user.click(launcher);
   else { launcher.focus(); await user.keyboard("{Enter}"); }
   expect(latest.state.phase).toBe("loading");
@@ -99,20 +99,25 @@ it.each(["pointer", "keyboard"] as const)("retains a captured movement while a m
   expect(latest.state.phase).toBe("active");
   const capture = latest.state.capture;
   expect(capture?.selection).toEqual(selection);
-  expect(screen.getByRole("region", { name: "Move selection controls", hidden: true })).toBeInTheDocument();
-  expect(launcher).toHaveAttribute("aria-disabled", "true"); expect(launcher).not.toBeDisabled(); expect(launcher).toHaveFocus();
+  expect(screen.getByRole("region", { name: "Move selection controls" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Transform selection" })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("group", { name: "Move selection canvas" })).toHaveFocus());
   act(() => {
     latest.setMode("translate"); latest.setSensitivity(2);
     latest.update({ ...latest.state.pose, translation: [1, 2, 3] });
   });
   const pose = latest.state.pose;
-  await user.click(launcher); await user.keyboard("{Enter} ");
+  await user.click(screen.getByRole("button", { name: "Other tool" }));
+  const modal = screen.getByRole("dialog", { name: "Other tool" });
+  expect(modal).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Other tool action" }));
+  await user.keyboard("{Enter} {ArrowRight}");
   expect(beforeStart).toHaveBeenCalledOnce(); expect(begin).toHaveBeenCalledOnce(); expect(load).toHaveBeenCalledOnce();
   expect(latest.state.capture).toBe(capture); expect(latest.state.pose).toEqual(pose);
   expect(latest.mode).toBe("translate"); expect(latest.sensitivity).toBe(2); expect(commit).not.toHaveBeenCalled();
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /^Inspector$/ })).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Other tool" })).toHaveFocus();
   expect(screen.getByRole("region", { name: "Move selection controls" })).toBeInTheDocument();
   expect(latest.state.capture).toBe(capture); expect(latest.state.pose).toEqual(pose);
   await user.click(screen.getByRole("button", { name: "More movement tools" }));
@@ -135,12 +140,11 @@ it("keeps a busy project's real movement launcher focusable without admitting po
     const { workflow } = useMovementSession({ context: () => ({ project, selection }), rendered: () => selection.atoms,
       load, beforeStart, commit, refresh: () => Promise.resolve(project), accept: vi.fn(), notice: vi.fn() });
     latest = workflow;
-    return <TransformPanel project={project} selection={selection} busy movement={workflow}
-      onPreview={vi.fn(() => Promise.resolve())} onClearPreview={vi.fn()} onTransform={vi.fn(() => Promise.resolve())}
-      onSuperpose={vi.fn(() => Promise.resolve(null))} />;
+    return <MovementControls movement={workflow} view={() => null} zoom={vi.fn()}
+      unavailableReason="Finish the current change before moving the selection." />;
   }
   const user = userEvent.setup(); render(<Harness />);
-  const launcher = screen.getByRole("button", { name: /^Move selection$/ });
+  const launcher = screen.getByRole("button", { name: "Transform selection" });
   expect(launcher).toHaveAttribute("aria-disabled", "true"); expect(launcher).not.toBeDisabled(); expect(launcher.tabIndex).toBe(0);
   await user.click(launcher); expect(launcher).toHaveFocus(); await user.keyboard("{Enter} ");
   expect(latest.state.phase).toBe("idle"); expect(latest.state.capture).toBeNull();

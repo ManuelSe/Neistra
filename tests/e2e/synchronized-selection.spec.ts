@@ -1,4 +1,6 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openSelectionTools } from "./support/navigation";
+import { currentSelection, readSavedSelection, restoreSavedSelection, saveCurrentSelection } from "./support/saved-selection-model";
+import type { Project } from "../../apps/web/src/api/types";
 import { resolve } from "node:path";
 import {
   expect,
@@ -67,11 +69,12 @@ async function expectSummary(
   page: Page,
   expected: { atoms: number; residues: number; chains: number; structures: number },
 ): Promise<void> {
-  const summary = page.getByLabel("Current selection summary");
+  const tools = await openSelectionTools(page), summary = tools.getByLabel("Current selection summary");
   await expect(summary).toContainText(`Atoms${expected.atoms}`);
   await expect(summary).toContainText(`Residues${expected.residues}`);
   await expect(summary).toContainText(`Chains${expected.chains}`);
   await expect(summary).toContainText(`Structures${expected.structures}`);
+  await closeSelectionTools(page);
 }
 
 async function pickVisibleStructure(page: Page): Promise<number> {
@@ -127,8 +130,6 @@ test("keeps browser, sequence, inspector, viewer, and saved selection synchroniz
   const proteinRow = page.locator(`.entry-row[data-entry-id="${protein!.id}"]`);
   const ligandRow = page.locator(`.entry-row[data-entry-id="${ligand!.id}"]`);
 
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
   await proteinRow.locator(".entry-select").click();
   await expect(proteinRow.locator(".entry-select")).toHaveAttribute("aria-pressed", "true");
   await expectSummary(page, {
@@ -170,57 +171,52 @@ test("keeps browser, sequence, inspector, viewer, and saved selection synchroniz
   await residue.click();
   await expect(residue).toHaveAttribute("aria-pressed", "true");
   await expect(proteinRow.locator(".entry-select")).toHaveAttribute("aria-pressed", "true");
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection" }).click();
-  await expect(page.locator(".selection-meta")).toContainText("from sequence");
+  expect((await currentSelection(page, project.id)).source).toBe("sequence");
 
-  await page.getByLabel("Select by").selectOption("element");
-  await page.getByLabel("Value").fill("O");
-  await page.getByRole("button", { name: "Apply query" }).click();
+  const queryTools = await openSelectionTools(page);
+  await queryTools.getByRole("group", { name: "Selection operation mode", exact: true }).getByRole("button", { name: "Replace", exact: true }).click();
+  await queryTools.getByLabel("Select by").selectOption("element");
+  await queryTools.getByLabel("Value").fill("O");
+  await queryTools.getByRole("button", { name: "Apply query", exact: true }).click();
+  await expect(queryTools.getByRole("status")).toHaveText("Selected 2 atoms.");
   await expectSummary(page, { atoms: 2, residues: 2, chains: 2, structures: 2 });
-  await page.getByLabel("Within (angstrom)").fill("0");
-  await page.getByRole("button", { name: "Run distance selection" }).click();
-  await expect(page.getByLabel("Running selection operation")).toBeHidden();
+  const distanceTools = await openSelectionTools(page);
+  await distanceTools.getByLabel("Within (Å)").fill("0");
+  await distanceTools.getByRole("button", { name: "Run distance selection", exact: true }).click();
+  await expect(distanceTools.getByRole("status")).toHaveText("Selected 2 atoms.");
   await expectSummary(page, { atoms: 2, residues: 2, chains: 2, structures: 2 });
 
-  await page
-    .getByRole("group", { name: "Viewer pick", exact: true })
-    .getByRole("button", { name: "structure", exact: true })
+  const pickTools = await openSelectionTools(page);
+  await pickTools
+    .getByRole("group", { name: "Viewer picking granularity", exact: true })
+    .getByRole("button", { name: "Structure", exact: true })
     .click();
+  await closeSelectionTools(page);
   const pickedAtoms = await pickVisibleStructure(page);
   expect(pickedAtoms).toBeGreaterThan(0);
-  await expect(page.locator(".selection-meta")).toContainText("from viewer");
+  expect((await currentSelection(page, project.id)).source).toBe("viewer");
   const stableViewerStatus = await page.locator(".viewer-status").textContent();
   await page.waitForTimeout(400);
   await expect(page.locator(".viewer-status")).toHaveText(stableViewerStatus ?? "");
 
   await proteinRow.click();
-  const nameInput = page.getByPlaceholder("Selection name");
-  await nameInput.fill("Glycine site");
-  await page.getByRole("button", { name: "Save current selection" }).click();
-  const saved = page
-    .locator(".saved-selection-row")
-    .filter({ hasText: "Glycine site" });
-  await expect(saved).toContainText(`${protein!.atom_count} atoms`);
-
-  await nameInput.fill("Glycine site");
-  await page.getByRole("button", { name: "Save current selection" }).click();
-  await expect(page.locator(".notice[role='alert']")).toContainText(
-    'A saved selection named "Glycine site" already exists',
-  );
-  await expect(page.locator(".saved-selection-row")).toHaveCount(1);
+  const savedProject = await saveCurrentSelection(page, request, project.id, "Glycine site");
+  expect((await readSavedSelection(request, project.id, "Glycine site")).atom_references).toHaveLength(protein!.atom_count);
+  const duplicate = await request.post(`/api/v1/projects/${project.id}/selections`, { data: {
+    expected_revision: savedProject.revision, name: "Glycine site", selection: await currentSelection(page, project.id),
+  } });
+  expect(duplicate.status()).toBe(422);
+  expect(await duplicate.json()).toMatchObject({ detail: { code: "invalid_project_operation", message: 'A saved selection named "Glycine site" already exists' } });
+  const afterDuplicate = await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project;
+  expect(afterDuplicate.saved_selections).toHaveLength(1); expect(afterDuplicate.revision).toBe(savedProject.revision);
 
   await page.reload();
   await expect(page.locator(".viewer-status")).toContainText("/ 0 selected", {
     timeout: 20_000,
   });
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  const persisted = page
-    .locator(".saved-selection-row")
-    .filter({ hasText: "Glycine site" });
-  await expect(persisted).toBeVisible();
-  await persisted.getByRole("button").first().click();
+  const persisted = await readSavedSelection(request, project.id, "Glycine site");
+  expect(persisted.atom_references).toHaveLength(protein!.atom_count);
+  await restoreSavedSelection(page, project.id, persisted);
   await expect(page.locator(".viewer-status")).toContainText(
     `/ ${protein!.atom_count} selected`,
   );
@@ -236,11 +232,7 @@ test("keeps browser, sequence, inspector, viewer, and saved selection synchroniz
   await deleteDialog.getByRole("button", { name: "Delete" }).click();
   await expect(proteinRow).toBeHidden();
   await expect(page.locator(".viewer-status")).toContainText("/ 0 selected");
-  await expect(persisted).toContainText("0 atoms");
-  await expect(
-    persisted.getByLabel("1 saved selection warnings"),
-  ).toHaveAttribute(
-    "title",
-    /atom references were removed/i,
-  );
+  const pruned = await readSavedSelection(request, project.id, "Glycine site");
+  expect(pruned.atom_references).toHaveLength(0); expect(pruned.warnings).toHaveLength(1);
+  expect(pruned.warnings[0].message).toMatch(/atom references were removed/i);
 });

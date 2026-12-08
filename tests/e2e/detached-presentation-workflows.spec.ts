@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools } from "./support/navigation";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
@@ -6,7 +6,9 @@ import { native, prepare } from "./support/interactions";
 import { newEmptyProject, previewState, selectPair } from "./support/modeling";
 import { coordinateEntries, current, panel, startAdvanced, structures } from "./support/minimization";
 import { expectMirror, frame, openPresentation } from "./support/presentation";
-import type { Project } from "../../apps/web/src/api/types";
+import { previewTransform, patchStructureProjection } from "../../apps/web/src/coordinates/transforms";
+import { currentSelection } from "./support/saved-selection-model";
+import type { CoordinateTransform, StructureProjection, Project } from "../../apps/web/src/api/types";
 import type { ViewerStructure } from "../../apps/web/src/viewer/MolecularViewer";
 
 test.beforeEach(({}, info) => {
@@ -176,13 +178,28 @@ test("mirrors placement, atomic edits, undo/redo, interactive movement and numer
   await page.getByRole("button", { name: "Cancel movement", exact: true }).click();
   await expect(child.locator(".presentation-preview")).toBeHidden();
   await expectMirror(page, child);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform", exact: true }).click();
-  await page.locator(".gesture-slider input").focus(); await page.keyboard.press("ArrowRight");
-  await expect(child.locator(".presentation-preview")).toBeVisible();
-  await expectMirror(page, child);
-  await page.keyboard.press("ArrowLeft");
+  // Numerical widgets are retired: qualify the pure proposal without live publication.
+  const endpoint = `/api/v1/projects/${initial.id}/entries/${project.entries[0].id}`;
+  const original = await (await request.get(`${endpoint}/structure`)).json() as StructureProjection;
+  const retained = structuredClone(original);
+  const transform: CoordinateTransform = { entry_id: project.entries[0].id, scope: "structure",
+    selection: await currentSelection(page, initial.id), translation: [0.1, 0, 0],
+    rotation_degrees: [0, 0, 0], pivot_mode: "structure_centroid", pivot: null };
+  const patch = previewTransform(original.structure, transform);
+  let proposal: StructureProjection | null = patchStructureProjection(original, patch);
+  expect(patch.atom_ids).toEqual(original.structure.atoms.map(atom => atom.id));
+  expect(proposal.structure.bonds).toEqual(original.structure.bonds);
+  for (const [index, atom] of proposal.structure.atoms.entries()) {
+    expect({ ...atom, coordinates: null }).toEqual({ ...original.structure.atoms[index], coordinates: null });
+    for (const axis of [0, 1, 2]) expect(atom.coordinates[axis])
+      .toBeCloseTo(original.structure.atoms[index].coordinates[axis] + (axis === 0 ? 0.1 : 0), 8);
+  }
+  expect(original).toEqual(retained);
+  expect(await (await request.get(`${endpoint}/structure`)).json()).toEqual(retained);
   await expect(child.locator(".presentation-preview")).toBeHidden();
+  await expectMirror(page, child);
+  proposal = null; expect(proposal).toBeNull();
+  expect(original).toEqual(retained);
   expect((await current(request, initial.id)).revision).toBe(revision);
   await child.close();
 });
@@ -191,17 +208,21 @@ test("mirrors real native minimization frames and restores committed output on c
   test.setTimeout(180000);
   const project = await prepare(page, request, [{ name: "prepared1STP.pdb", mimeType: "chemical/x-pdb",
     buffer: await readFile("tests/fixtures/minimization/1stp-protein-prepared.pdb") }], "Presentation minimization");
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
+  await openSelectionTools(page);
   await page.getByLabel("Select by").selectOption("residue_number");
   for (const residue of [1, 2, 3, 4]) {
-    if (residue > 1) await page.getByRole("group", { name: "Operation mode" }).getByRole("button", { name: "add", exact: true }).click();
+    if (residue > 1) await page.getByRole("group", { name: "Selection operation mode" }).getByRole("button", { name: "Add", exact: true }).click();
     await page.getByLabel("Value", { exact: true }).fill(String(residue));
     await page.getByRole("button", { name: "Apply query", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Apply query", exact: true })).toBeEnabled();
+    await expect(page.getByRole("dialog", { name: "Selection tools", exact: true }).getByRole("status")).toHaveText(/^Selected [0-9]+ atoms?\.$/);
   }
-  await page.getByRole("group", { name: "Operation mode" }).getByRole("button", { name: "subtract", exact: true }).click();
+  await page.getByRole("group", { name: "Selection operation mode" }).getByRole("button", { name: "Subtract", exact: true }).click();
   await page.getByLabel("Select by").selectOption("element"); await page.getByLabel("Value", { exact: true }).fill("H");
   await page.getByRole("button", { name: "Apply query", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Apply query", exact: true })).toBeEnabled();
+  await expect(page.getByRole("dialog", { name: "Selection tools", exact: true }).getByRole("status")).toHaveText(/^Selected [0-9]+ atoms?\.$/);
+  await closeSelectionTools(page);
   const before = await structures(request, project);
   const child = await openPresentation(page);
   const baseline = await frame(child);

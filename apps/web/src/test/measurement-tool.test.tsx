@@ -246,7 +246,7 @@ describe("controlled measurement tool", () => {
     const state = props();
     state.draft = { ...state.draft, acquiring, name: "Retained draft", slots: [atom(2), atom(1)] };
     const consumed = vi.fn();
-    render(<><aside role="dialog" aria-label="Inspector panel" onKeyDown={event => {
+    render(<><aside role="dialog" aria-label="Other tool" onKeyDown={event => {
       if (event.key === "Escape") { consumed(); event.preventDefault(); event.stopPropagation(); }
     }}><button type="button">Choose ligand</button></aside><MeasurementTool {...state} /></>);
     const trigger = screen.getByRole("button", { name: "Choose ligand" });

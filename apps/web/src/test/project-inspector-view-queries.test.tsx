@@ -1,11 +1,57 @@
+import userEvent from "@testing-library/user-event";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Project, StructureProjection } from "../api/types";
+import { LigandInformationPanel } from "../components/LigandInformationPanel";
+import { ViewerMeasurements } from "../components/ViewerMeasurements";
+import { MeasurementSession } from "../measurements/session";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { ProjectInspector, type InspectorView } from "../components/ProjectInspector";
+
 import { emptySelection } from "../selection/selection";
-import { structureQueryKey } from "../structures/query";
+import { isCompleteProjection, structureQueryKey } from "../structures/query";
 import { molecularEntry, molecularProject, proteinProjection } from "./molecular-fixtures";
+
+// Saved facts use the sole production tool and its exact-source observer boundary.
+function MeasurementWorkspace({ project, client, information = "Ligand information body" }: {
+  project: Project; client: QueryClient; information?: string;
+}) {
+  const current = useRef(project); current.current = project;
+  const [session] = useState(() => new MeasurementSession({
+    context: () => ({ project: current.current, activeProjectId: current.current.id,
+      selectionProjectId: current.current.id, projectEpoch: 0, paused: false, busy: false }),
+    structures: references => new Map(references.flatMap(reference => {
+      const entry = current.current.entries.find(value => value.id === reference.structure_id);
+      const state = client.getQueryState<StructureProjection>(structureQueryKey(current.current.id, reference.structure_id, entry?.current_artifact_id));
+      return state?.status === "success" && isCompleteProjection(state.data, reference.structure_id, entry?.current_artifact_id)
+        ? [[reference.structure_id, state.data.structure] as const] : [];
+    })), create: () => Promise.resolve("current"),
+  }));
+  useLayoutEffect(() => { session.guardContext(); }, [project, session]);
+  useEffect(() => () => { session.close(); }, [session]);
+  return <>
+    <LigandInformationPanel project={project}><p>{information}</p></LigandInformationPanel>
+    <button type="button" onClick={() => { session.open(); }}>Measurements</button>
+    <ViewerMeasurements session={session} project={project} sceneAvailable={false} busy={false}
+      inspection={{ projectId: project.id, viewer: undefined, sources: [], selection: emptySelection(), order: null,
+        structures: new Map(), entries: project.entries, paused: false, onOrder: () => undefined }}
+      onUpdate={() => Promise.resolve()} onDelete={() => Promise.resolve()} onSelect={() => undefined} onReturnFocus={() => undefined} />
+  </>;
+}
+
+function measurementWorkspace(project: Project, client: QueryClient, information?: string) {
+  return <QueryClientProvider client={client}><Tooltip.Provider>
+    <MeasurementWorkspace project={project} client={client} information={information} />
+  </Tooltip.Provider></QueryClientProvider>;
+}
+async function openSavedMeasurement(name = "Saved distance") {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Measurements" }));
+  await user.click(screen.getByRole("button", { name: /^Saved measurements/ }));
+  await user.click(screen.getByRole("button", { name: `Inspect measurement ${name}` }));
+}
+const savedValue = () => screen.getByRole("button", { name: "Inspect measurement Saved distance" });
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -24,45 +70,35 @@ it("preserves exact-source qualification and deferred reads across ligand/tools 
   client.setQueryData(key, { ...complete, projection_state: "coordinate-seed" as const });
   let release!: (response: Response) => void;
   const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise(resolve => { release = resolve; }));
-  const noop = () => undefined;
-  const tree = (view: InspectorView) => <QueryClientProvider client={client}><Tooltip.Provider><ProjectInspector
-    project={project} view={view} task="measurements" selection={emptySelection()} pickingGranularity="atom" busy={false}
-    ligandControls={<p>Ligand information body</p>} onApply={noop} onApplySelection={noop} onPickingGranularity={noop}
-    onClearSelection={noop} onExpandSelection={noop} onInvertSelection={noop} onPredicateSelection={noop}
-    onSpatialSelection={noop} onSaveSelection={noop} onLoadSelection={noop} onDeleteSelection={noop}
-  /></Tooltip.Provider></QueryClientProvider>;
-  const row = () => screen.getByLabelText("Name for Saved distance").closest(".measurement-row");
-  const rendered = render(tree("ligand"));
+  const tree = (information = "Ligand information body") => measurementWorkspace(project, client, information);
+  const rendered = render(tree());
   try {
     await act(async () => { await Promise.resolve(); });
     expect(fetch).not.toHaveBeenCalled();
     expect(screen.getByText("Ligand information body")).toBeVisible();
-    rendered.rerender(tree("tools"));
+    await openSavedMeasurement();
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
     expect(fetch.mock.calls[0][0]).toBe(`/api/v1/projects/${project.id}/entries/${entry.id}/structure?expected_artifact_id=${entry.current_artifact_id}`);
-    expect(row()).toHaveTextContent("Unavailable");
+    expect(savedValue()).toHaveTextContent("Unavailable");
     await act(async () => { release(new Response(JSON.stringify(complete), { status: 200 })); await Promise.resolve(); });
-    await waitFor(() => expect(row()).toHaveTextContent("5.00 Å"));
-    const owner = rendered.container.querySelector(".inspector-scroll")!;
-    const toolsVisit = owner.getAttribute("data-inspector-visit");
+    await waitFor(() => expect(savedValue()).toHaveTextContent("5.00 Å"));
     fetch.mockRejectedValue(new Error("Source read failed"));
     await act(async () => { await client.refetchQueries({ queryKey: key, exact: true }); });
     expect(client.getQueryData(key)).toEqual(complete);
-    await waitFor(() => expect(row()).toHaveTextContent("Unavailable"));
-    rendered.rerender(tree("ligand"));
-    expect(owner.getAttribute("data-inspector-visit")).not.toBe(toolsVisit);
-    rendered.rerender(tree("tools"));
-    expect(screen.getByRole("tab", { name: "measurements" })).toHaveAttribute("aria-selected", "true");
-    expect(row()).toHaveTextContent("Unavailable");
+    await waitFor(() => expect(savedValue()).toHaveTextContent("Unavailable"));
+    // Information visits are independent; they cannot reopen or requalify the tool source.
+    rendered.rerender(tree("Another ligand information visit"));
+    expect(screen.getByRole("dialog", { name: "Measurements" })).toBeVisible();
+    expect(savedValue()).toHaveTextContent("Unavailable");
     expect(fetch).toHaveBeenCalledTimes(2);
     fetch.mockImplementation(() => new Promise(resolve => { release = resolve; }));
     let recovery!: Promise<void>;
     act(() => { recovery = client.refetchQueries({ queryKey: key, exact: true }); });
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(3));
-    rendered.rerender(tree("ligand")); rendered.rerender(tree("tools"));
-    expect(row()).toHaveTextContent("Unavailable");
+    rendered.rerender(tree("Third information visit"));
+    expect(savedValue()).toHaveTextContent("Unavailable");
     await act(async () => { release(new Response(JSON.stringify(complete), { status: 200 })); await recovery; });
-    await waitFor(() => expect(row()).toHaveTextContent("5.00 Å"));
+    await waitFor(() => expect(savedValue()).toHaveTextContent("5.00 Å"));
     expect(fetch).toHaveBeenCalledTimes(3);
   } finally { client.clear(); }
 });

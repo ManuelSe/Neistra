@@ -29,7 +29,7 @@ function setup(strict = false, earlierLandmark = false) {
       node.getBoundingClientRect = () => rect(20, geometry.viewport);
     }, []);
     useInspectorReadingPosition(owner, { session, scope });
-    return <div ref={attach} data-testid="owner"><div className="inspector-body">
+    return <div ref={attach} data-testid="owner" className="information-scroll"><div className="information-body">
       {earlierLandmark ? <h3 ref={node => {
         if (!node) return;
         node.getBoundingClientRect = () => rect(20 + geometry.earlierSection - (owner.current?.scrollTop ?? 0), 24);
@@ -60,7 +60,7 @@ describe("Inspector presentation reading recovery", () => {
     const app = setup(); app.owner().scrollTop = 300;
     app.update(false); app.update();
     expect(app.owner().scrollTop).toBe(300);
-    expect(app.owner()).toHaveAttribute("data-inspector-reading-resumed", "true");
+    expect(app.owner()).toHaveAttribute("data-information-reading-resumed", "true");
   });
 
   it("keeps the same logical section offset after responsive reflow", () => {
@@ -95,7 +95,7 @@ describe("Inspector presentation reading recovery", () => {
     const app = setup(); app.owner().scrollTop = 300; app.update(false);
     app.update(false, "project-A/entry-B/ligand"); app.update(false); app.update();
     expect(app.owner().scrollTop).toBe(0);
-    expect(app.owner()).not.toHaveAttribute("data-inspector-reading-resumed", "true");
+    expect(app.owner()).not.toHaveAttribute("data-information-reading-resumed", "true");
   });
 
   it.each(["project-B/entry-A/ligand", "project-A/entry-B/ligand", "project-A/entry-A/tools", "project-A/entry-A/tools/transform"])(
@@ -163,9 +163,9 @@ function setupConnected(strict = false) {
       node.getBoundingClientRect = () => rect(20, 400);
     }, []);
     useInspectorReadingPosition(owner, context);
-    return <div ref={attach} data-testid="connected-owner" className="inspector-scroll" data-inspector-visit={props.visit}>
+    return <div ref={attach} data-testid="connected-owner" className="information-scroll" data-information-visit={props.visit}>
       <InspectorReadingBoundary owner={owner} context={context}>
-        <div className="inspector-body">
+        <div className="information-body">
           <InspectorContentAnchor scope={props.continuityKey} includeDescendants>
           {props.section ? <dl><dt ref={node => {
             if (!node) return;
@@ -315,5 +315,180 @@ describe("connected Inspector edit reading continuity", () => {
     app.update({ pending: false, section: true, sectionTop: 650 });
     await act(async () => { await Promise.resolve(); });
     expect(app.owner().scrollTop).toBe(76);
+  });
+});
+
+function setupDisclosures(strict = false) {
+  const session = new InspectorReadingSession();
+  const frame = { visible: true, scope: "A/entry/source1", values: true, methods: true,
+    initialValues: false, initialMethods: true };
+  const initialized = new WeakSet<HTMLDetailsElement>();
+  function Presenter({ scope }: { scope: string }) {
+    const owner = useRef<HTMLDivElement>(null);
+    const attach = useCallback((node: HTMLDivElement | null) => {
+      owner.current = node;
+      if (!node) return;
+      let top = 0;
+      Object.defineProperty(node, "scrollTop", { configurable: true, get: () => top,
+        set: (value: number) => { top = Math.max(0, Math.min(1400, value)); } });
+      Object.defineProperty(node, "clientWidth", { configurable: true, value: 300 });
+      Object.defineProperty(node, "clientHeight", { configurable: true, value: 400 });
+      node.getBoundingClientRect = () => rect(20, 400);
+    }, []);
+    useInspectorReadingPosition(owner, { session, scope });
+    const initialize = (node: HTMLDetailsElement | null, open: boolean) => {
+      if (node && !initialized.has(node)) { initialized.add(node); node.open = open; }
+    };
+    return <div className="information-scroll" data-testid="disclosure-owner" ref={attach}>
+      <div className="information-body">
+        {frame.values ? <details data-testid="values" data-information-disclosure="values-and-criteria"
+          ref={node => initialize(node, frame.initialValues)}><summary>Values and criteria</summary><p>Values</p></details> : null}
+        {frame.methods ? <details data-testid="methods" data-information-disclosure="methods-and-limits"
+          ref={node => initialize(node, frame.initialMethods)}><summary>Methods and limits</summary><p>Methods</p></details> : null}
+        <details data-testid="ordinary"><summary>Other disclosure</summary></details>
+        <button>Current choice</button>
+        <h3 ref={node => {
+          if (!node) return;
+          node.getBoundingClientRect = () => rect(20 + 450
+            + (owner.current?.querySelector<HTMLDetailsElement>("[data-testid=values]")?.open ? 600 : 0)
+            - (owner.current?.scrollTop ?? 0), 24);
+          node.getClientRects = () => [node.getBoundingClientRect()] as unknown as DOMRectList;
+        }}>Later section</h3>
+      </div>
+    </div>;
+  }
+  function Host({ scope }: { scope: string }) {
+    useLayoutEffect(() => { session.enter(scope); }, [scope]);
+    return frame.visible ? <Presenter scope={scope} /> : null;
+  }
+  const tree = () => strict ? <StrictMode><Host scope={frame.scope} /></StrictMode> : <Host scope={frame.scope} />;
+  const app = render(tree());
+  return { ...app, session, frame,
+    update: (next: Partial<typeof frame>) => { Object.assign(frame, next); app.rerender(tree()); },
+    owner: () => app.getByTestId("disclosure-owner"),
+    detail: (key: "values" | "methods" | "ordinary") => app.getByTestId(key) as HTMLDetailsElement,
+    choose: (key: "values" | "methods" | "ordinary", open: boolean) => {
+      const node = app.getByTestId(key) as HTMLDetailsElement;
+      node.open = open; fireEvent(node, new Event("toggle"));
+    },
+  };
+}
+
+describe("Information disclosure visit recovery", () => {
+  it.each([false, true])("restores both native choices at top zero, StrictMode=%s", strict => {
+    const app = setupDisclosures(strict);
+    app.choose("values", true); app.choose("methods", false); app.choose("ordinary", true);
+    app.update({ visible: false }); app.update({ visible: true });
+    expect(app.detail("values").open).toBe(true);
+    expect(app.detail("methods").open).toBe(false);
+    expect(app.detail("ordinary").open).toBe(false);
+    expect(app.owner().scrollTop).toBe(0);
+    // A later opposite choice must replace both saved booleans, including false.
+    app.choose("values", false); app.choose("methods", true);
+    app.update({ visible: false, initialValues: true, initialMethods: false }); app.update({ visible: true });
+    expect(app.detail("values").open).toBe(false);
+    expect(app.detail("methods").open).toBe(true);
+  });
+
+  it("restores disclosure geometry before the nonzero logical landmark", () => {
+    const app = setupDisclosures(); app.choose("values", true); app.choose("methods", false);
+    app.owner().scrollTop = 900; fireEvent.scroll(app.owner());
+    const offset = app.getByText("Later section").getBoundingClientRect().top;
+    app.update({ visible: false }); app.update({ visible: true });
+    expect(app.detail("values").open).toBe(true);
+    expect(app.owner().scrollTop).toBe(900);
+    expect(app.getByText("Later section").getBoundingClientRect().top).toBe(offset);
+  });
+
+  it("provisionally restores an available landmark before missing disclosure content and recomputes after reflow", async () => {
+    const app = setupDisclosures(); app.choose("values", true);
+    app.owner().scrollTop = 900; fireEvent.scroll(app.owner());
+    const offset = app.getByText("Later section").getBoundingClientRect().top;
+    app.update({ visible: false, values: false }); app.update({ visible: true });
+    // The still-available section is readable even if Values never returns.
+    expect(app.owner().scrollTop).toBe(300);
+    expect(app.getByText("Later section").getBoundingClientRect().top).toBe(offset);
+    app.update({ values: true });
+    await waitFor(() => expect(app.owner().scrollTop).toBe(900));
+    expect(app.detail("values").open).toBe(true);
+    expect(app.getByText("Later section").getBoundingClientRect().top).toBe(offset);
+  });
+
+  it("restores late disclosures at top zero without treating a restore toggle as input", async () => {
+    const app = setupDisclosures(); app.choose("values", true); app.choose("methods", false);
+    app.update({ visible: false, values: false, methods: false }); app.update({ visible: true });
+    app.update({ methods: true });
+    await waitFor(() => expect(app.detail("methods").open).toBe(false));
+    fireEvent(app.detail("methods"), new Event("toggle"));
+    app.update({ values: true });
+    await waitFor(() => expect(app.detail("values").open).toBe(true));
+    expect(app.owner().scrollTop).toBe(0);
+  });
+
+  it.each(["wheel", "touchstart", "pointerdown", "keydown", "focusin"])(
+    "yields late disclosure restoration to %s and preserves the user's present choice", async name => {
+      const app = setupDisclosures(); app.choose("values", true); app.choose("methods", false);
+      app.update({ visible: false, values: false }); app.update({ visible: true });
+      fireEvent(app.getByRole("button", { name: "Current choice" }), new Event(name, { bubbles: true }));
+      app.choose("methods", true); app.update({ values: true });
+      await act(async () => { await Promise.resolve(); });
+      expect(app.detail("values").open).toBe(false);
+      expect(app.detail("methods").open).toBe(true);
+    },
+  );
+
+  it("keeps an absent saved key when an actual toggle captures another present key", async () => {
+    const app = setupDisclosures(); app.choose("values", true); app.choose("methods", false);
+    app.update({ visible: false, values: false }); app.update({ visible: true });
+    app.choose("methods", true); app.update({ visible: false }); app.update({ visible: true, values: true });
+    await waitFor(() => expect(app.detail("values").open).toBe(true));
+    expect(app.detail("methods").open).toBe(true);
+  });
+
+  it("does not revive disclosure choices after hidden A to B to A", () => {
+    const app = setupDisclosures(); app.choose("values", true); app.choose("methods", false);
+    app.update({ visible: false }); app.update({ scope: "B/entry/source1" });
+    app.update({ scope: "A/entry/source1" }); app.update({ visible: true });
+    expect(app.detail("values").open).toBe(false);
+    expect(app.detail("methods").open).toBe(true);
+  });
+
+  it("clears artifact disclosure memory on transfer while retaining connected DOM and hold ownership", () => {
+    const app = setupDisclosures(); app.choose("values", true); app.choose("methods", false);
+    const scope = app.frame.scope, token = Symbol("publication");
+    const position = { top: 300, width: 300, height: 400, landmark: null };
+    expect(app.session.retain(scope, token, position)).toBe(true);
+    expect(app.session.transfer(scope, "A/entry/source2", Symbol("foreign"))).toBe(false);
+    expect(app.session.transfer(scope, "A/entry/source2", token)).toBe(true);
+    app.update({ scope: "A/entry/source2" });
+    expect(app.detail("values").open).toBe(true); expect(app.detail("methods").open).toBe(false);
+    expect(app.session.owns(token)).toBe(true); expect(app.session.read(app.frame.scope)).toEqual(position);
+    expect(app.session.disclosures(app.frame.scope).read().size).toBe(0);
+  });
+
+  it("rejects pre-enter writes and stale ports and cleanup through scope ABA", () => {
+    const session = new InspectorReadingSession(), reserved = session.disclosures("A");
+    reserved.save(new Map([["values-and-criteria", true]])); expect(reserved.current()).toBe(false);
+    session.enter("A"); expect(reserved.read().size).toBe(0);
+    reserved.save(new Map([["values-and-criteria", true]]));
+    session.enter("B"); session.enter("A"); reserved.save(new Map([["values-and-criteria", false]]));
+    expect(reserved.current()).toBe(false); expect(session.disclosures("A").read().size).toBe(0);
+    const app = setupDisclosures(); app.choose("values", true);
+    app.session.enter("B"); app.session.enter(app.frame.scope);
+    app.session.disclosures(app.frame.scope).save(new Map([["values-and-criteria", false]]));
+    app.update({ visible: false }); app.update({ visible: true });
+    expect(app.detail("values").open).toBe(false);
+  });
+
+  it("disconnects a local late-disclosure observer on unmount and ignores retired DOM toggles", async () => {
+    const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
+    const app = setupDisclosures(); app.choose("values", true);
+    app.update({ visible: false, values: false }); app.update({ visible: true });
+    const oldMethods = app.detail("methods"), before = disconnect.mock.calls.length;
+    app.update({ visible: false }); expect(disconnect.mock.calls.length).toBeGreaterThan(before);
+    oldMethods.open = false; fireEvent(oldMethods, new Event("toggle"));
+    app.update({ visible: true, values: true });
+    await waitFor(() => expect(app.detail("values").open).toBe(true));
+    expect(app.detail("methods").open).toBe(true);
   });
 });

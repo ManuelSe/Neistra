@@ -1,6 +1,8 @@
+import { openLigandInformation } from "./support/navigation";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, expect, test, type APIRequestContext, type Locator, type Page, type Worker } from "@playwright/test";
 import type { Project, StructureProjection } from "../../apps/web/src/api/types";
+import type { LigandCandidatesRead } from "../../apps/web/src/ligands/types";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -18,13 +20,17 @@ const choices = (page: Page) => page.getByRole("dialog", { name: "Choose ligand 
 const changedChoiceRecovery = "The structure changed and this ligand choice needs review. Choose an instance again or clear the choice.";
 
 async function openChoices(page: Page, entryId: string, count = 2, recovery?: string) {
-  const inspector = page.getByRole("button", { name: "Inspector", exact: true });
-  if (await page.evaluate(() => innerWidth <= 840)) {
-    await expect(inspector).toBeVisible();
-    await inspector.click();
-    await expect(page.getByRole("dialog", { name: "Inspector panel", exact: true })).toBeVisible();
+  const information = page.getByRole("button", { name: "Ligand information", exact: true });
+  const compact = await page.evaluate(() => innerWidth <= 840);
+  await expect(information).toHaveCount(compact ? 1 : 0);
+  if (compact) {
+    await expect(information).toBeVisible();
   } else {
-    await expect(inspector).toBeHidden();
+    await expect(information).toBeHidden();
+  }
+  await openLigandInformation(page);
+  if (compact) {
+    await expect(page.getByRole("dialog", { name: "Ligand information panel", exact: true })).toBeVisible();
   }
   await controls(page).getByRole("combobox", { name: "Entry", exact: true }).selectOption(entryId);
   if (recovery) {
@@ -70,16 +76,16 @@ async function splitChosenInstance(page: Page, request: APIRequestContext, proje
     params: { expected_artifact_id: entry.current_artifact_id! },
   });
   expect(response.ok()).toBe(true);
-  const inventory = await response.json();
+  const inventory = await response.json() as LigandCandidatesRead;
   const candidate = inventory.candidates[0];
   const designated = await request.put(`${path}/entries/${entry.id}/ligand-designation`, {
     data: { expected_revision: project.revision, expected_artifact_id: entry.current_artifact_id,
       expected_input_hash: inventory.input_hash, candidate_key: candidate.candidate_key },
   });
   expect(designated.ok()).toBe(true);
-  const selected: Project = await designated.json();
+  const selected = await designated.json() as Project;
   const original = await (await request.get(`${path}/entries/${entry.id}/original`)).body();
-  const projection: StructureProjection = await (await request.get(`${path}/entries/${entry.id}/structure`)).json();
+  const projection = await (await request.get(`${path}/entries/${entry.id}/structure`)).json() as StructureProjection;
   const members = new Set<number>(candidate.atom_ids);
   const heavy = new Set(projection.structure.atoms.filter(atom => atom.element !== "H").map(atom => atom.id));
   const bond = projection.structure.bonds.find(bond => members.has(bond.atom_1_id)
@@ -89,7 +95,7 @@ async function splitChosenInstance(page: Page, request: APIRequestContext, proje
     data: { expected_revision: selected.revision, operation: "bond.delete", bond_id: bond!.id },
   });
   expect(edited.ok()).toBe(true);
-  const changed: Project = (await edited.json()).project;
+  const changed = (await edited.json() as { project: Project }).project;
   expect(changed.revision).toBe(project.revision + 2);
   expect(changed.entries[0].ligand_designation.status).toBe("stale");
   expect(changed.entries[0].ligand_designation.instance_id).toBe(selected.entries[0].ligand_designation.instance_id);
@@ -98,8 +104,8 @@ async function splitChosenInstance(page: Page, request: APIRequestContext, proje
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
   return await (await request.get(path)).json() as Project;
 }
-async function closeInspector(page: Page) {
-  const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+async function closeInformation(page: Page) {
+  const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
   if (await drawer.isVisible()) {
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
@@ -183,7 +189,7 @@ test("keeps exact ligand choices usable at actual 100% and 200% browser zoom", a
         await page.keyboard.press("Enter");
         await expect(panel).toBeHidden();
         await expect(launcher).toBeFocused();
-        await closeInspector(page);
+        await closeInformation(page);
         evidence.push({ theme, factor, actual, observed });
       }
     }
@@ -205,7 +211,7 @@ test("keeps exact ligand choices usable at actual 100% and 200% browser zoom", a
         } finally { await cdp.detach(); }
         await panel.getByRole("button", { name: "Cancel", exact: true }).click();
         await expect(panel).toBeHidden(); await expect(launcher).toBeFocused();
-        await closeInspector(page);
+        await closeInformation(page);
         evidence.push({ theme, factor, actual, observed });
       }
     }
@@ -233,7 +239,7 @@ test("keeps exact ligand draft, scrolling, cancellation and focus usable at 320 
     await info.attach(`${theme}-320-ligand-choices`, { body: await page.screenshot(), contentType: "image/png" });
     await panel.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(panel).toBeHidden(); await expect(launcher).toBeFocused();
-    await closeInspector(page);
+    await closeInformation(page);
     evidence.push({ theme, observed });
   }
   expect(await (await request.get(`/api/v1/projects/${project.id}`)).json()).toEqual(project);
@@ -248,7 +254,7 @@ test("keeps exact ligand draft, scrolling, cancellation and focus usable at 320 
     });
     await panel.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(panel).toBeHidden(); await expect(launcher).toBeFocused();
-    await closeInspector(page);
+    await closeInformation(page);
     evidence.push({ theme, observed });
   }
   expect(await (await request.get(`/api/v1/projects/${project.id}`)).json()).toEqual(stale);
@@ -337,7 +343,7 @@ test("recovers failed SVG downloads and decoding without changing ligand intent"
       await expect(restored.getByRole("button", { name: "Retry 2D", exact: true })).toHaveCount(0);
       await panel.getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(panel).toBeHidden(); await expect(launcher).toBeFocused();
-      await closeInspector(page);
+      await closeInformation(page);
       expect(await (await request.get(`/api/v1/projects/${project.id}`)).json()).toEqual(project);
       expect(await (await request.get(originalUrl)).body()).toEqual(original);
       evidence.push({ theme, mode, observed, failedImageUrl, imageUrl,

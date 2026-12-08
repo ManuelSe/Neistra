@@ -1,4 +1,4 @@
-import { openInspectorTools, openLigandInformation } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools, openLigandInformation } from "./support/navigation";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -45,7 +45,7 @@ async function expandWithKeyboard(page: Page, details: Locator) {
 async function geometry(control: Locator) {
   await control.scrollIntoViewIfNeeded();
   return control.evaluate(node => {
-    const bounds = node.getBoundingClientRect(), owner = node.closest(".inspector-scroll")!;
+    const bounds = node.getBoundingClientRect(), owner = node.closest(".information-scroll, .selection-tools")!;
     const viewport = owner.getBoundingClientRect(), hit = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     return { top: bounds.top, bottom: bounds.bottom, left: bounds.left, right: bounds.right, width: bounds.width, height: bounds.height,
       viewportTop: Math.max(0, viewport.top), viewportBottom: Math.min(innerHeight, viewport.bottom),
@@ -125,11 +125,11 @@ test("keeps profiles, current methods and legacy selection accessible at actual 
         expect(await page.evaluate(() => ({ touch: navigator.maxTouchPoints, coarse: matchMedia("(any-pointer: coarse)").matches })))
           .toEqual({ touch: 0, coarse: false });
         const entry = project.entries[scenario++]; gate = holdReport(entry.id);
-        const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
-        if (await page.evaluate(() => innerWidth <= 840) && !await drawer.isVisible()) await page.getByRole("button", { name: "Inspector", exact: true }).click();
+        const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
+        if (await page.evaluate(() => innerWidth <= 840) && !await drawer.isVisible()) await page.getByRole("button", { name: "Ligand information", exact: true }).click();
         await openLigandInformation(page);
         await page.getByRole("region", { name: "Ligand of interest", exact: true }).getByRole("combobox", { name: "Entry", exact: true }).selectOption(entry.id);
-        const frame = page.getByRole("region", { name: "Project inspector", exact: true });
+        const frame = page.getByRole("region", { name: "Ligand information panel", exact: true });
         const properties = frame.getByRole("region", { name: "Properties", exact: true });
         const choice = properties.getByRole("combobox", { name: "Profile", exact: true });
         await expect(choice.locator('option[value="ro5"]')).toHaveCount(1); await keyboardProfile(page, choice);
@@ -143,17 +143,15 @@ test("keeps profiles, current methods and legacy selection accessible at actual 
         await expect(methods.locator("dt")).toHaveCount(4);
         await gate.captured;
         await expect(properties.getByRole("status")).toHaveText("Updating properties… Updating profile…");
-        await openInspectorTools(page);
-        const tab = frame.getByRole("tab", { name: "selection", exact: true }); await tab.click();
-        const panel = frame.getByRole("tabpanel", { name: "selection", exact: true });
+        const panel = await openSelectionTools(page);
         await panel.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
         const input = panel.getByRole("textbox", { name: "Value", exact: true });
         await input.fill(`${entry.id}:1`); await input.scrollIntoViewIfNeeded(); await input.click();
         const focusedInput = await input.elementHandle(), inputBefore = await geometry(input); expectReachable(inputBefore);
         gate.release();
-        // The producer remains active while its ligand presenter is hidden. Observe
-        // its actual App request/READY response; opening the view must not initiate
-        // the update used to qualify this retained legacy control.
+        // The producer remains active while Selection owns a separate surface. Observe
+        // its actual App request/READY response; reopening information must not
+        // initiate the update used to qualify this retained query control.
         await expect.poll(() => !!gate?.delivered, { timeout: 30_000 }).toBe(true);
         const delivered = gate.delivered!, sourceEntry = before.entries.find(item => item.id === entry.id)!;
         expect(delivered.response.project_id).toBe(project.id);
@@ -177,7 +175,7 @@ test("keeps profiles, current methods and legacy selection accessible at actual 
         expect(await focusedInput!.evaluate(node => node.isConnected && document.activeElement === node)).toBe(true);
         // Read after insertion without scrolling; otherwise a clipped input could be hidden by the test itself.
         const inputAfter = await input.evaluate(node => {
-          const bounds = node.getBoundingClientRect(), owner = node.closest(".inspector-scroll")!;
+          const bounds = node.getBoundingClientRect(), owner = node.closest(".selection-tools")!;
           const viewport = owner.getBoundingClientRect(), hit = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
           return { top: bounds.top, bottom: bounds.bottom, left: bounds.left, right: bounds.right, width: bounds.width, height: bounds.height,
             viewportTop: Math.max(0, viewport.top), viewportBottom: Math.min(innerHeight, viewport.bottom),
@@ -187,30 +185,36 @@ test("keeps profiles, current methods and legacy selection accessible at actual 
         expectReachable(inputAfter); expect(Math.abs(inputAfter.top - inputBefore.top)).toBeLessThanOrEqual(1);
         await panel.getByRole("button", { name: "Apply query", exact: true }).click();
         await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
-        await tab.focus(); await page.keyboard.press("ArrowRight");
-        await expect(frame.getByRole("tab", { name: "inspect", exact: true })).toBeFocused();
-        await page.keyboard.press("ArrowLeft"); await expect(tab).toBeFocused();
-        // Deliberate tab changes retain the established SelectionPanel lifecycle:
-        // returning mounts a new local query draft. Async READY above must preserve
-        // the existing draft/node/focus/position before this explicit navigation.
+        await expect(panel.getByRole("status")).toHaveText("Selected 1 atom.");
+        const modes = panel.getByRole("group", { name: "Selection operation mode", exact: true });
+        await modes.getByRole("button", { name: "Replace", exact: true }).focus();
+        await page.keyboard.press("Tab"); await expect(modes.getByRole("button", { name: "Add", exact: true })).toBeFocused();
+        await page.keyboard.press("Shift+Tab"); await expect(modes.getByRole("button", { name: "Replace", exact: true })).toBeFocused();
+        // Async READY preserves the current task above. Only explicit Close and a
+        // fresh tool visit reset its draft; reading information is another owner.
+        await closeSelectionTools(page); await openSelectionTools(page);
+        expect(await focusedInput!.evaluate(node => node.isConnected)).toBe(false);
         const queryKind = panel.getByRole("combobox", { name: "Select by", exact: true });
         await expect(queryKind).toHaveValue("atom_name"); await expect(input).toHaveValue("");
         await queryKind.selectOption("atom_reference"); await input.fill(`${entry.id}:1`);
         await panel.getByRole("button", { name: "Apply query", exact: true }).click();
         await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+        await expect(panel.getByRole("status")).toHaveText("Selected 1 atom.");
         await input.click();
         const queryCapture = await compositor(page, info, `profile-legacy-query-compositor-${theme}-${factor * 100}`);
+        expect((await new AxeBuilder({ page }).include(".selection-tools").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+        await closeSelectionTools(page);
         await openLigandInformation(page);
         await expect(properties.getByRole("status")).toHaveText("Properties current Within profile criteria.", { timeout: 30_000 });
         await expandWithKeyboard(page, criteria); await expandWithKeyboard(page, methods);
         await expect(criteria.getByText("Value: 46.069 g/mol", { exact: true })).toBeVisible();
         await expect(criteria.getByText("Criterion: ≤ 500 g/mol", { exact: true })).toBeVisible();
         expect(await criteria.getByRole("link").count()).toBeGreaterThan(0); await expect(methods.locator("time")).toHaveCount(1);
-        const header = await frame.locator(".inspector-header").boundingBox(), size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio }));
+        const header = await frame.locator(".information-header").boundingBox(), size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio }));
         expect(header!.y).toBeGreaterThanOrEqual(0); expect(header!.y + header!.height).toBeLessThanOrEqual(size.height);
         expect(await frame.evaluate(node => node.scrollTop)).toBe(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        expect((await new AxeBuilder({ page }).include(".project-inspector").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+        expect((await new AxeBuilder({ page }).include(".ligand-information-panel").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
         await methods.locator("summary").scrollIntoViewIfNeeded();
         const methodsCapture = await compositor(page, info, `profile-current-methods-compositor-${theme}-${factor * 100}`);
         expect(await (await request.get(endpoint)).json()).toEqual(before);

@@ -1,19 +1,9 @@
-import { openInspectorTools } from "./support/navigation";
 import { expect, test, type Page } from "@playwright/test";
 import type { Project, StructureProjection } from "../../apps/web/src/api/types";
 import { prepare, frameFixture, cyanPixels } from "./support/interactions";
-import { observe, previewState } from "./support/modeling";
+import { observe, previewState, selectPair } from "./support/modeling";
 async function selectAtom(page: Page, entryId: string, mobile: boolean, ids = [1]) {
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-  for (const [index, id] of ids.entries()) {
-    if (index) await page.getByRole("button", { name: "add", exact: true }).click();
-    await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${entryId}:${id}`);
-    await page.getByRole("button", { name: "Apply query", exact: true }).click();
-  }
-  if (mobile) await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
+  await selectPair(page, entryId, ids, mobile);
 }
 test("keeps eleven fragment tiles and both hydrogen controls contained through visual viewport zoom in both themes", async ({ page, request }, info) => {
   test.setTimeout(120000);
@@ -326,6 +316,8 @@ test("keeps unreadable edit information guarded per project and permits explicit
   expect(await newMolecule.count()).toBeGreaterThan(0);
   for (const control of await newMolecule.all()) await expect(control).toBeDisabled();
   await page.screenshot({ path: info.outputPath("compact-empty-project-unknown.png") });
+  // Project navigation retires the old Edit capability; recovery starts a fresh visit.
+  await page.getByRole("button", { name: "Open edit recovery", exact: true }).click();
   await recovery.getByRole("button", { name: "Review current state", exact: true }).click();
   await expect(recovery).toContainText("Current project and history refreshed; earlier edit identity is unavailable.");
   await recovery.getByRole("button", { name: "Continue editing current state", exact: true }).click(); await expect(recovery).toBeHidden();

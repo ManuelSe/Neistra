@@ -8,7 +8,7 @@ import { ApiError, workspacePresentationApi } from "../api/client";
 import type { Project } from "../api/types";
 import type * as ControlsModule from "../components/LigandDesignationControls";
 import type { LigandDesignationControls } from "../components/LigandDesignationControls";
-import type { ProjectInspector } from "../components/ProjectInspector";
+import type { LigandInformationPanel } from "../components/LigandInformationPanel";
 import { ligandApi } from "../ligands/api";
 import { captureArtifactSource, getLigandInventoryOwner, inventorySourceKey, type VerifiedArtifactSource } from "../ligands/inventoryQualification";
 import type { LigandCandidatesRead } from "../ligands/types";
@@ -26,7 +26,7 @@ vi.mock("../components/LigandDesignationControls", async importOriginal => {
   const actual = await importOriginal<typeof ControlsModule>();
   return { LigandDesignationControls: (props: Controls) => { seen.controls = props; return <actual.LigandDesignationControls {...props} />; } };
 });
-vi.mock("../components/ProjectInspector", () => ({ ProjectInspector: (props: ComponentProps<typeof ProjectInspector>) => props.ligandControls }));
+vi.mock("../components/LigandInformationPanel", () => ({ LigandInformationPanel: (props: ComponentProps<typeof LigandInformationPanel>) => props.children }));
 vi.mock("../components/WorkspaceCanvas", () => ({ WorkspaceCanvas: () => null }));
 vi.mock("../components/LowerPanel", () => ({ LowerPanel: () => null }));
 const clients: QueryClient[] = [];

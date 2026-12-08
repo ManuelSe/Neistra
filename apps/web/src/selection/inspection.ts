@@ -18,6 +18,10 @@ export interface AtomInspection {
   residueNumber: number | null;
   insertionCode: string | null;
   chain: string | null;
+  residueAtomCount: number | null;
+  chainEntity: string | null;
+  chainResidueCount: number | null;
+  chainAtomCount: number | null;
   coordinates: [number, number, number] | null;
   formalCharge: number | null;
   sourceIndex: number;
@@ -105,6 +109,10 @@ export function atomInspection(
     residueName: residue?.name || null, residueType: residue?.component_type ?? null,
     residueNumber: residue?.author_number ?? residue?.label_number ?? null,
     insertionCode: residue?.insertion_code ?? null, chain: chain?.name || null,
+    residueAtomCount: residue && index.residueCountsAvailable ? index.residueAtomCounts.get(residue.id) ?? 0 : null,
+    chainEntity: chain?.entity_type || null,
+    chainResidueCount: chain && index.chainCountsAvailable ? index.chainResidueCounts.get(chain.id) ?? 0 : null,
+    chainAtomCount: chain && index.chainCountsAvailable ? index.chainAtomCounts.get(chain.id) ?? 0 : null,
     coordinates: coordinates ? [...coordinates] : null, formalCharge: atom.formal_charge, sourceIndex: atom.source_index,
     alternateLocation: atom.alternate_location, inferredFields: atom.inferred_fields, label,
   };

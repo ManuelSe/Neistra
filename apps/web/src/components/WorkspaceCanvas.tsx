@@ -25,6 +25,7 @@ import type {
 import type { Theme } from "../store/workspace";
 import { StructureViewer } from "./StructureViewer";
 import { Brand } from "./Brand";
+import type { AdvancedEditingPresentation } from "./MolecularEditPanel";
 import type { MovementWorkflow } from "../coordinates/useMovementSession";
 
 import { EditAttemptStatus } from "./EditAttemptStatus";
@@ -32,6 +33,9 @@ import { editAttemptBlocksWrites } from "../editing/attempt";
 import type { MolecularEditingBindings, MolecularEditingPorts } from "../editing/ports";
 
 interface WorkspaceCanvasProps extends MolecularEditingPorts {
+  onSelectionTools?: () => void;
+  selectionToolsOpen?: boolean;
+  advancedEditing?: AdvancedEditingPresentation;
   measurementSession?: MeasurementSession;
   onUpdateMeasurement?: (measurement: Measurement, name: string, visible: boolean) => Promise<void>;
   onDeleteMeasurement?: (measurement: Measurement) => Promise<void>;
@@ -74,6 +78,7 @@ interface WorkspaceCanvasProps extends MolecularEditingPorts {
 }
 
 export function WorkspaceCanvas({
+  advancedEditing,
   measurementSession,
   onUpdateMeasurement,
   onDeleteMeasurement,
@@ -81,6 +86,7 @@ export function WorkspaceCanvas({
   theme,
   selection,
   pickingGranularity,
+  onSelectionTools, selectionToolsOpen,
   onPickingGranularity,
   onViewerSelection,
   onSelectResidue,
@@ -150,6 +156,7 @@ export function WorkspaceCanvas({
           <div className={`checkpoint-state ${project.has_uncheckpointed_changes ? "dirty" : ""}`}>
             {project.has_uncheckpointed_changes ? "Changes stored locally" : "Checkpoint saved"}
           </div>
+          {advancedEditing?.status}
           {editAttempt && editAttemptBlocksWrites(editAttempt) ? <div className="empty-edit-recovery" aria-label="Molecular edit recovery">
             <EditAttemptStatus attempt={editAttempt} onCheck={onCheckEdit} onReview={onReviewEdit} onContinue={onContinueEdit} reviewCurrent={editReviewCurrent} />
           </div> : null}
@@ -160,6 +167,8 @@ export function WorkspaceCanvas({
         </div>
       ) : (
         <StructureViewer
+          onSelectionTools={onSelectionTools} selectionToolsOpen={selectionToolsOpen}
+          advancedEditing={advancedEditing}
           measurementSession={measurementSession}
           onUpdateMeasurement={onUpdateMeasurement}
           onDeleteMeasurement={onDeleteMeasurement}

@@ -32,7 +32,7 @@ vi.mock("../components/IconButton", async importOriginal => {
   } };
 });
 vi.mock("../components/WorkspaceCanvas", () => ({ WorkspaceCanvas: () => null }));
-vi.mock("../components/ProjectInspector", () => ({ ProjectInspector: () => null }));
+vi.mock("../components/LigandInformationPanel", () => ({ LigandInformationPanel: () => null }));
 vi.mock("../components/LowerPanel", () => ({ LowerPanel: () => null }));
 
 const clients: QueryClient[] = [];

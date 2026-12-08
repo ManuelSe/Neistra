@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { readSavedSelection, restoreSavedSelection, saveCurrentSelection } from "./support/saved-selection-model";
 import { expect, test, type Page } from "@playwright/test";
 import type { AtomReference, Project, StructureProjection } from "../../apps/web/src/api/types";
 import { frameFixture, prepare } from "./support/interactions";
@@ -249,7 +249,7 @@ test("keeps modified double-clicks ordinary and toggles partially selected resid
   expect(await anchor(page)).toBeNull();
 });
 
-test("persists native gesture references as an ordinary named selection and reloads without an anchor", async ({ page, request }, info) => {
+test("persists native gesture references as an ordinary named selection and reloads without an anchor", async ({ page, request }) => {
   test.setTimeout(90000);
   const { project, entry, projection } = await setup(page, request);
   const canvas = page.locator(".molstar-host canvas").first();
@@ -257,14 +257,8 @@ test("persists native gesture references as an ordinary named selection and relo
   await canvas.click({ position: await point(page, projection, 14), modifiers: ["Shift"] });
   const expected = refs(entry.id, Array.from({ length: 16 }, (_, i) => i + 1));
   await expect.poll(() => selection(page)).toEqual(expected);
-  const mobile = info.project.name === "mobile-chromium";
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByPlaceholder("Selection name").fill("Native gesture range");
-  await page.getByRole("button", { name: "Save current selection", exact: true }).click();
-  const savedRow = page.locator(".saved-selection-row").filter({ hasText: "Native gesture range" });
-  await expect(savedRow).toBeVisible();
+  await saveCurrentSelection(page, request, project.id, "Native gesture range");
+  expect((await readSavedSelection(request, project.id, "Native gesture range")).atom_references).toEqual(expected);
   const saved = await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project;
   expect(saved.saved_selections.find(s => s.name === "Native gesture range")?.atom_references).toEqual(expected);
   expect(saved.revision).toBe(project.revision + 1);
@@ -272,10 +266,7 @@ test("persists native gesture references as an ordinary named selection and relo
   await page.reload();
   await expect(page.locator(".viewer-status")).toContainText("/ 0 selected", { timeout: 30000 });
   expect(await anchor(page)).toBeNull();
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await savedRow.getByRole("button").first().click();
+  await restoreSavedSelection(page, project.id, await readSavedSelection(request, project.id, "Native gesture range"));
   await expect.poll(() => selection(page)).toEqual(expected);
   expect(await anchor(page)).toBeNull();
 });

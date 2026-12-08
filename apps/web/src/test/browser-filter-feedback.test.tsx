@@ -24,7 +24,7 @@ it("keeps a focused inspector control and task offset when retained filter feedb
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); clients.push(client);
   const publications = new InspectorPublications();
   const tree = (current: Project) => <QueryClientProvider client={client}><Tooltip.Provider>
-    <div className="inspector-scroll" data-inspector-visit="unchanged-current-task" aria-label="Current scroll owner"><div className="inspector-body">
+    <div className="information-scroll" data-information-visit="unchanged-current-task" aria-label="Current scroll owner"><div className="information-body">
       <LigandInformation scope={project.entries[0].id} publications={publications} complex={false}>
         <LigandDesignationControls project={current} entryId={current.entries[0].id} informationHeader
           outsideCurrentFilters={projectFilterEntries([{ entry: current.entries[0],
@@ -47,7 +47,7 @@ it("keeps a focused inspector control and task offset when retained filter feedb
     entries: [{ ...project.entries[0], name: "Renamed" }] }));
   expect(screen.getByText("Outside current filters", { exact: true })).toBeVisible();
   expect(control).toHaveFocus(); expect(control.getBoundingClientRect().top).toBe(before);
-  expect(owner.dataset.inspectorVisit).toBe("unchanged-current-task");
+  expect(owner.dataset.informationVisit).toBe("unchanged-current-task");
   view.rerender(tree({ ...project, revision: project.revision + 2 }));
   expect(screen.queryByText("Outside current filters", { exact: true })).toBeNull();
   expect(screen.getByText("Current methods control")).toBe(control); expect(control).toHaveFocus();

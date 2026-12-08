@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApplicationNotice, type ApplicationNoticeValue } from "../components/ApplicationNotice";
 
+const initialResizeObserver = globalThis.ResizeObserver;
+
 function Harness({ initial = null, replacement }: {
   initial?: ApplicationNoticeValue | null;
   replacement?: ApplicationNoticeValue;
@@ -23,7 +25,67 @@ const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 
 describe("application notification lifetime", () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+  afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); globalThis.ResizeObserver = initialResizeObserver; });
+
+  it("discovers a later open Selection surface and reserves its measured controls without changing the notice lifetime", () => {
+    const observers: { callback: ResizeObserverCallback; targets: Set<Element>; observer: ResizeObserver }[] = [];
+    globalThis.ResizeObserver = class implements ResizeObserver {
+      targets = new Set<Element>();
+      constructor(callback: ResizeObserverCallback) { observers.push({ callback, targets: this.targets, observer: this }); }
+      observe(target: Element) { this.targets.add(target); }
+      unobserve(target: Element) { this.targets.delete(target); }
+      disconnect() { this.targets.clear(); }
+    };
+    const viewport = Object.assign(new EventTarget(), { height: 500, offsetTop: 0 }); vi.stubGlobal("visualViewport", viewport);
+    const notice: ApplicationNoticeValue = { kind: "success", text: "Complete persistent diagnostic.\n".repeat(40), lifetime: "persistent" };
+    const setNotice = vi.fn(), view = render(<ApplicationNotice notice={notice} setNotice={setNotice} reserveSelectionSpace />);
+    const message = screen.getByRole("status");
+    vi.spyOn(message, "getBoundingClientRect").mockReturnValue(new DOMRect(8, 60, 304, 240));
+    const panel = document.createElement("div"), heading = document.createElement("div"), feedback = document.createElement("div");
+    panel.className = "selection-tools"; panel.setAttribute("role", "dialog"); panel.dataset.state = "open";
+    heading.className = "selection-tools-heading"; feedback.className = "selection-tools-feedback"; panel.append(heading, feedback);
+    let headingHeight = 120;
+    vi.spyOn(heading, "getBoundingClientRect").mockImplementation(() => new DOMRect(8, 100, 304, headingHeight));
+    vi.spyOn(feedback, "getBoundingClientRect").mockReturnValue(new DOMRect(8, 300, 304, 90));
+    document.body.append(panel);
+    try {
+      act(() => { panel.dispatchEvent(new Event("neistra:selection-tools-layout", { bubbles: true })); });
+      expect(message.style.getPropertyValue("--notice-available-height")).toBe("150px");
+      expect(observers.some(observer => observer.targets.has(heading) && observer.targets.has(feedback))).toBe(true);
+      headingHeight = 160;
+      act(() => { for (const item of observers) if (item.targets.has(heading)) item.callback([], item.observer); });
+      expect(message.style.getPropertyValue("--notice-available-height")).toBe("110px");
+      expect(message.textContent).toContain(notice.text); expect(screen.getByRole("button", { name: "Dismiss message" })).toBeEnabled();
+      advance(60_000); expect(setNotice).not.toHaveBeenCalled();
+      panel.dataset.state = "closed"; headingHeight = 250;
+      act(() => { panel.dispatchEvent(new Event("neistra:selection-tools-layout", { bubbles: true })); });
+      expect(message.style.getPropertyValue("--notice-available-height")).toBe("110px");
+      act(() => { document.dispatchEvent(new Event("neistra:selection-tools-layout")); });
+      expect(message.style.getPropertyValue("--notice-available-height")).toBe("110px");
+      view.rerender(<ApplicationNotice notice={notice} setNotice={setNotice} reserveSelectionSpace={false} />);
+      expect(message.style.getPropertyValue("--notice-available-height")).toBe("");
+      expect(observers.every(item => !item.targets.has(heading) && !item.targets.has(feedback))).toBe(true);
+    } finally { panel.remove(); }
+  });
+
+  it("caps only the scrollable message for short visual viewports and releases the reservation on unmount", () => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(600);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(80);
+    const viewport = Object.assign(new EventTarget(), { height: 320, offsetTop: 0 }); vi.stubGlobal("visualViewport", viewport);
+    const notice: ApplicationNoticeValue = { kind: "error", text: "Full readable warning.\n".repeat(100) }, setNotice = vi.fn();
+    const view = render(<ApplicationNotice notice={notice} setNotice={setNotice} reserveSelectionSpace />);
+    const message = screen.getByRole("alert");
+    vi.spyOn(message, "getBoundingClientRect").mockReturnValue(new DOMRect(8, 8, 304, 240));
+    act(() => { viewport.dispatchEvent(new Event("resize")); });
+    expect(message.style.getPropertyValue("--notice-available-height")).toBe("116px");
+    const details = screen.getByRole("region", { name: "Message details" });
+    expect(details.textContent).toBe(notice.text); expect(details).toHaveAttribute("tabindex", "0");
+    expect(details).not.toContainElement(screen.getByRole("button", { name: "Dismiss message" }));
+    act(() => { viewport.height = 360; viewport.dispatchEvent(new Event("resize")); });
+    expect(message.style.getPropertyValue("--notice-available-height")).toBe("156px");
+    view.unmount(); expect(message.style.getPropertyValue("--notice-available-height")).toBe("");
+    act(() => { viewport.dispatchEvent(new Event("resize")); }); expect(setNotice).not.toHaveBeenCalled();
+  });
 
   it("expires at ten seconds without restarting on unrelated renders", () => {
     render(<Harness />);

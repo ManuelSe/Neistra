@@ -229,3 +229,18 @@ it("shows deliberate angle progress beside independent hover without reusing sel
   view.rerender(<ViewerInformationStrip {...state} hover={atom(3)} />);
   expect(screen.getByTestId("viewer-selection-geometry")).toHaveTextContent("Distance 1.00 Å");
 });
+
+it("shows full qualified residue and chain facts in Atom details", async () => {
+  const user = userEvent.setup(), state = props([1]);
+  const view = render(<ViewerInformationStrip {...state} />);
+  await user.click(screen.getByRole("button", { name: "Atom details" }));
+  const dialog = screen.getByRole("dialog", { name: "Atom details" });
+  for (const [label, value] of [["Residue atoms", "2"], ["Chain entity", "polymer"], ["Chain residues", "2"], ["Chain atoms", "3"]]) {
+    expect(within(dialog).getByText(label).nextElementSibling).toHaveTextContent(value);
+  }
+  const structure = state.structures.get("entry")!;
+  view.rerender(<ViewerInformationStrip {...state} structures={new Map([["entry", { ...structure, residues: [], chains: [] }]])} />);
+  for (const label of ["Residue atoms", "Chain entity", "Chain residues", "Chain atoms"]) {
+    expect(within(dialog).getByText(label).nextElementSibling).toHaveTextContent("Unavailable");
+  }
+});

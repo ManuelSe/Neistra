@@ -278,3 +278,218 @@ native/scientific/compatibility/performance checks, all seven final same-candida
 assessments, both complete release gates, verified child deliveries and final
 parent release/closeout remain required. This checkpoint does not implement a
 retained tool or qualify the parent outcome.
+
+### C1 supporting refinement — measured selected-atom row lookup
+
+2026-12-06: this supporting checkpoint preserves the complete authorized C0 above.
+It addresses the existing selected-atom table as a prerequisite for integrated
+large-selection journeys, before changing its presentation. The separately
+source-bound released-runtime CPU diagnostic retains the full20000-result carbon
+selection, Properties pane and exact original/project/projection preservation.
+Performance review maps repeated row construction and atom/residue searches to
+`LowerPanel.tsx`; substantial trace snapshot traversal is also present. Sample
+weights do not establish isolated lookup cost or an uninstrumented speedup.
+
+Use one-call/per-render indexes of current entries and distinct qualified molecular
+sources. Preserve first-match `Array.find` behavior, including duplicate-key
+controls for invalid inputs; API validation remains authoritative. Keep current
+entry/artifact and coordinate-seed qualification, query keys and observers. Build
+atom/residue/chain indexes only for Properties row derivation and discard them
+afterward. Introduce no persistent cache, invalidation protocol, viewer authority,
+scientific algorithm, loading pool, row truncation or virtualization.
+
+Retain every selected reference in its existing order, row keys, missing-entry/atom
+omission, missing-residue/chain placeholders, exact numbering/charge zero behavior,
+three-decimal coordinate formatting and singleton canonical selection on click.
+Current metadata and replaced molecular sources must appear on the next render.
+Inputs, coordinate tuples, warnings and inference records must not be mutated.
+
+Independent scientific-theory and architecture consultations support this boundary;
+they do not approve an implementation. Focused verification covers gapped/shared/
+duplicate IDs, null versus zero, missing records, current-artifact/coordinate-seed
+guards, source replacement, entry rename/removal, frozen inputs, row order and click
+behavior. Run affected Vitest, web lint/type/build and the affected source-bound
+native/profile checks before accepting the correction. All-seven final-candidate
+review and the complete release gates remain required before readiness or push.
+
+The remaining predecessor lanes still run serially against unchanged released
+sources. Preserve old failures and unavailable observations. Correct the passive
+gesture/cache/readiness/frame measurement boundary identically for later released
+and candidate comparisons; original traces and diagnostic clocks remain unchanged.
+Loading concurrency/progress and selection-loader implementation still await their
+required evidence. This refinement neither reduces full C0 nor retires a tool.
+
+### C1 source-bound comparison and selection ownership refinement
+
+2026-12-06: preserve the complete accepted C0 and supporting row-index refinement.
+Both1000-entry SDF predecessor lanes now complete four chains/twelve exact queries
+and full preservation/closure. Navigation desktop timeout and two earlier mobile
+outer failures remain separately recorded; no complete baseline matrix is claimed.
+The separate source-bound renderer diagnostic and performance assessment support
+the bounded row-index prototype. Focused20/full3195 frontend tests, lint, types and
+build pass, with scoped scientific-implementation assessment only. Native comparison
+and final seven-role gate remain pending.
+
+D232 keeps literal released1339 catalogue verification unchanged and introduces a
+separate explicitly pinned candidate snapshot mode. A complete derived map binds
+all unchanged identities and reviewed additions/replacements/deletions, with actual
+authoring base plus working delta. The first table-only comparison snapshot has
+1341 sources, including the new helper and its synthetic regression test. It is
+not the full current application implementation and not a committed runtime.
+Measurement v2 captures cache coverage at the trusted gesture before application
+dispatch, then separate browser publication/readiness/frame clocks. Compare matching
+v2 sources/protocols; do not credit instrumentation differences as application
+improvement. Keep original v1 traces and their pre-form/driver-readiness limitations.
+
+D233 refines the already accepted App-owned operation. Independent synchronous
+project-visit/connection and task tickets prevent A→B→A and close/reopen resurrection.
+Capture exact source membership, revision, selection intent and copied operands.
+A central owned-publication seam records the exact next selection before store
+listeners run. Reentrant newer work or foreign picks retire old feedback; no-op
+publication remains valid. Nonspatial facts do not require spatial coordinates.
+Current failure/cancel preserves selection; it never restores an older seed.
+
+Use existing immutable fetchQuery options with operation-local abort-aware waiting,
+no operation-owned QueryObservers or shared transport cancellation. This preserves
+imperative consumers as well as observing consumers. Already-started reads may
+complete in cache; retirement prevents new admissions and stale publication.
+Only the operation-owned worker is terminated. Before production loader code, a
+qualification-only serial-versus-four admission experiment must observe genuinely
+unresolved client keys without the old eager Tools consumer. Keep exact full
+operands, original case caps, source/proof boundaries and independent preservation
+oracles. Choose the smallest supported finite bound from actual observations,
+not whole-case duration or an assumed transport connection count.
+
+The controller and controlled nonmodal Selection presentation are now bounded
+implementation assignments. Root owns their subsequent App integration and actual
+qualified journeys. More editing/legacy uncertainty, sole information pane, complete
+retained-tool migration and all integrated/release acceptance remain required.
+No final readiness, speedup, pool choice, push, PR or release is claimed here.
+
+### C1 integrated ownership checkpoint — 2026-12-06
+
+The full authorized C0 above remains the implementation contract. D238–D241 refine
+bounded admission, numerical qualification, transient workspace visits and canonical
+whole-entry operands without expanding the required program.
+
+The integrated working sources pass the complete3,826-test frontend suite with zero
+failures/pending tests, nonincremental frontend TypeScript and full lint. Selection
+Task has37 focused controls; actual Selection/Browser App integration has43; actual
+Edit/More/status plus original notification producers has24. Atomic workspace/Edit/
+Selection owners and owned publication have113 controls; scientific source/loader/
+numerical qualification has82. The complete six-file atomic checkpoint has a scoped
+architecture PASS, and the six-file scientific compute checkpoint has a scoped
+scientific-theory PASS. These are component assessments, not all-seven final review.
+Legacy journal/controller165 controls and their scoped architecture/scientific
+assessments remain valid for their unchanged files. All eight acquisition diagnostic
+arms pass; four active immutable inputs is the documented implementation choice,
+not a native-selection or general performance claim.
+
+The canonical program ledger indexes literal scoped reports, source pins, full
+frontend JSON and corrective failure evidence in
+`.issue-11-evidence/issue163-integrated-ownership-checkpoint4/`. Earlier failed gates,
+large-navigation deadline misses and cleanup limitations remain separately recorded.
+The candidate is uncommitted application work on the dedicated feature branch.
+
+Native migration source inventory identifies62 affected ordinary E2E files,
+150 declarations and206 parameter-expanded title identities:412 desktop/mobile
+registrations before unchanged exclusions. Preserve all existing titles, exclusions,
+case caps, expectation deadlines, workers and retries. Shared current Selection/Edit
+helpers replace obsolete tool acquisition; retained source/history/scientific and
+native behavior assertions remain. The five frozen private source bodies have no
+exact path overlap with these ordinary E2E helpers/specs; they remain unopened and
+unchanged. The index supplies no dependency-copy mapping and none is inferred.
+
+For explicitly removed UI, use precise retained model/API/history/archive oracles:
+saved-selection create/read/duplicate/ref-pruning/reload/undo remain services and
+canonical selection reconstruction; generic numeric previews remain pure frontend
+transform/patch calculations without publishing a removed widget into the live
+viewer; numeric commits remain exact existing coordinate commands. Actual movement
+still verifies native proposals, mirrors, cancellation and canonical separation.
+Superposition and existing-project metadata use their retained service/history
+contracts while their excluded replacement UI remains deferred. No hidden obsolete
+control, fabricated preview endpoint or new tool home may substitute for migration.
+
+Run owned supervised native retained-home checks before retiring the general
+Inspector. Then mount the sole information panel and finish reading/focus/compact/
+actual-zoom and complete current-candidate qualification, including all-seven final
+review, normal protected integration and exact released-commit/publication endpoint.
+
+### C1 retained-home native checkpoint — 2026-12-06
+
+The corrected desktop retained-home run passes21 cases with the two exact existing
+desktop exclusions and zero failures/retries. It exercises More ligand/protein
+chemistry, coordinate/superposition service history, explicit recovery, measurements/
+contacts and warning/movement interaction. Working source/proof preservation and
+positive owned-process closure with all three ports closed and supervisor exit143
+are verified. Mobile retained-home and complete new Selection native controls are
+separate pending checks; this is not the complete ordinary or release gate.
+
+D242's real nonmodal keyboard regression retains its initial backward failure and
+capture-only forward failure. The guarded correction passes desktop/mobile native
+cases,101 focused frontend controls, nonincremental TypeScript and scoped lint; its
+scoped UX assessment passes. The source-current keyboard desktop case is included
+in the21-case passing run. Busy shared-read/native Tab coverage remains pending.
+The complete3,826-test report above precedes this keyboard correction.
+
+All104 tracked ordinary spec files retain exact original title, skip/deadline and
+performanceBudget vectors;53 files change their actual acquisition/presentation
+oracles. New scientific assertions are prepared or source-reviewed, not described
+as executed. Corrective native evidence retains exact service history descriptions,
+shared captured-edit refusal status and the explicit current empty-workspace recovery
+step. No source/host/proof/deadline/exclusion change cures a failing gate.
+
+The canonical ledger indexes
+`.issue-11-evidence/issue163-native-migration-checkpoint5/`. Complete retained-home
+acceptance still precedes sole information integration and final obsolete route/
+namespace retirement. The final full candidate, all-seven same-candidate assessment,
+protected integration and exact released endpoint remain required.
+
+### C2 integrated layout correction checkpoint — 2026-12-06
+
+C6 passes3,833 frontend tests/type/lint/build before the later bounded corrections.
+Current notice native passes8; retained information layout initially passes8 with
+three failures, all preserved. Restoring the exact existing pinned chemistry prefix
+to isolated services reaches the real minimization preview; compact reading then
+fails its unchanged1px oracle after disclosure remount. D246 records the scoped
+workflow/architecture design correction; implementation and native recovery remain
+pending. A new fine-pointer rail assertion is reconciled to the original policy,
+then full edge checks expose actual viewport clipping. D245 fixes only that trigger;
+focused35/type/lint pass, with native rerun required.17/34/3 persistence remains.
+
+The current integrated Selection matrix harness is prepared with exactly three
+workloads, two runners, four chains and three exact queries per chain. Its source
+binding requires the complete current candidate, separately retaining the released
+predecessor. The coordinator passes106 synthetic controls, including all86 earlier
+controls. No actual integrated-matrix performance acceptance is claimed. Original
+caps, row completeness, source preservation and historical failures remain.
+C8/C9 evidence receipts and canonical ledger preserve failed attempts and source
+identities. Final all-seven same-candidate review, full candidate/exact-merged gates,
+release/EOF verification, child closeout/owned cleanup and parent LAST remain.
+
+### C2 native layout and release preparation checkpoint — 2026-12-08
+
+The compact disclosure correction remembers the two explicit native disclosure
+choices for the same qualified information source. A generation
+prevents stale same-key visits from publishing to a later visit. A missing
+disclosure leaves available landmark restoration usable and may reflow it if
+the disclosure arrives before deliberate input. Sixteen new lifecycle controls
+pass, with 121 focused controls passing. Both compact themes retain the exact
+1px reading position, focused heading and real minimization proposal.
+
+The viewport-contained collapsed trigger passes the narrow desktop geometry and
+native interaction controls following D248. Four desktop access cases, all eleven
+mobile layout cases and both new Chromium coarse touch and divider drag cases pass.
+The stronger touch/drag verification used actual input, including twenty native
+taps, and original pane sizes. Preserve failed attempts independently. D247
+records the new host epoch and positive process closure under its current proof.
+
+The ordinary inventory preserves all 770 original registrations, timeouts and
+static expectation metadata. The four added spec families introduce 28 current
+registrations. Runtime exclusion parity remains an exact complete-gate requirement.
+Versions are prepared at 0.41.0 without dependency or database migration changes.
+The measured candidate freezes the actual working runtime and selected inputs
+before the remaining release documentation and clean-commit gates. Both 1STP
+runner arms pass four selection chains, twelve queries and positive closure.
+Navigation and repeated-SDF results, all-seven review, full candidate and merged
+gates, publication and parent closeout remain required.
