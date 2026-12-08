@@ -715,13 +715,13 @@ export function StructureViewer({
     () => visibleLigandAtoms(viewerStructures, isolation),
     [isolation, viewerStructures],
   );
-  const viewerUnavailableReason = !viewerReady
+  const viewerLoadingReason = !viewerReady
     ? "The 3D viewer is still loading"
     : structuresPending
       ? "Visible structures are still loading"
-      : viewerStructures.length === 0
-        ? "No molecular objects are visible"
-        : null;
+      : null;
+  const viewerUnavailableReason = viewerLoadingReason ??
+    (viewerStructures.length === 0 ? "No molecular objects are visible" : null);
   const focusSelectionUnavailableReason =
     viewerUnavailableReason ??
     (selection.atoms.length === 0 ? "Select atoms before focusing the selection" : null);
@@ -907,7 +907,11 @@ export function StructureViewer({
             zoom={factor => viewerRef.current?.zoom(factor)}
             unavailableReason={movement.state.phase !== "idle" ? "Selection capture is in progress"
               : busy ? "Finish the current project change before moving selection"
-              : minimization?.startReason() ?? viewerUnavailableReason ?? movementUnavailableReason(project, selection, () => viewerRef.current?.getRenderedAtomReferences() ?? [])} /> : null}
+              : minimization?.startReason() ?? viewerLoadingReason ?? movementUnavailableReason(
+                project,
+                selection,
+                () => viewerStructures.length ? viewerRef.current?.getRenderedAtomReferences() ?? [] : [],
+              )} /> : null}
           {onEdit && !movementActive ? <MolecularEditPanel project={project} selection={selection} busy={busy}
             onOpen={() => {
               measurementSession?.cancelAcquisition("Atom picking stopped for editing.");

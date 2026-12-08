@@ -12740,3 +12740,15 @@ Publish those sealed results and the already pinned ordinary and cold browser
 proof files with the qualification receipts. The package verifies exact paths,
 hashes, archive contents and checksums. Evidence is drawn from named proof files
 and logs, with raw stores outside the package scope.
+
+## D-253 — Explain the selected target when Move is unavailable
+
+2026-12-08, child 163. The ordinary Chromium run found that the surviving Move
+control gives a generic empty-scene message for a deliberately selected hidden
+atom. The native trace ties the tooltip to the Move button. Preserve busy,
+minimization and viewer loading guards. Once the viewer is ready, use the
+movement preflight's selection, lock and visibility reasons. Treat the rendered
+set as empty when the scene has no structures, including during transitions
+where an older renderer could still return atom references. The fit and focus
+controls continue to use the scene-level explanation. Keep the existing native
+movement assertions, and rebind the integrated matrix to this application change.

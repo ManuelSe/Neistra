@@ -223,14 +223,24 @@ interrupted gate recorded positive process closure. The test now checks the
 in the corrected archive round-trip suite pass. The corrected candidate requires
 a fresh gate from a clean commit.
 
+The ordinary worker qualification requires CPython 3.12.3 and its exact
+multiprocessing tracker source. After correcting interpreter selection, all
+5,616 Python tests and 3,848 frontend tests passed, along with production build,
+browser inventory and both isolated browser profiling phases. The first
+ordinary Chromium run stopped on the hidden-target Move explanation and recorded
+positive process closure. D253 restores the actionable selection guidance at
+the retained viewer control. All eleven movement cases pass on each runner with
+positive closure. A fresh source-bound matrix precedes the next complete gate.
+
 ## Known limitations
 
 The general Inspector, old selection handlers, standalone numerical widget and
 measurement fallback are removed after retained-home native qualification. The sole
 information pane passes focused desktop and mobile layout checks. Native
 qualification has passed the standalone and complex journeys and held A/B/C
-source race as focused cases. The six-arm performance matrix is complete. The
-full exact-commit native gate remains pending.
+source race as focused cases. The six-arm performance matrix passed on the
+preceding candidate. The current workspace correction requires a source-bound
+rerun and the full exact-commit native gate.
 Generic numeric transform and saved-selection UI are explicitly removed by C0;
 models/APIs/history/archive compatibility remain. Metadata and superposition UI
 remain deferred to excluded issues. No extra tool home or Jobs relocation is added.
@@ -242,8 +252,9 @@ No strict-host timing or speedup claim follows from admission limits.
 
 ## Blockers
 
-The matrix is complete. The clean-candidate gate and final specialist
-assessments are pending.
+The complete prior matrix remains recorded. The Move explanation passed focused
+verification. The corrected source needs its full matrix, clean-candidate gate
+and final specialist assessments.
 
 ## Next action
 
