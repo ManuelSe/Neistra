@@ -215,6 +215,14 @@ verify cleanup and refusal to act on preexisting children. The packager seals
 archive and refusal cases pass. The clean-candidate gate will verify these paths
 against the actual outputs.
 
+The first clean-candidate gate completed frozen setup, the migration cycle,
+Python lint and type checks. Its archive round-trip tests still expected
+0.40.0 from the current exporter. A focused case reproduced the mismatch, and the
+interrupted gate recorded positive process closure. The test now checks the
+0.41.0 exporter and includes 0.40.0 in the legacy restore matrix. All 55 cases
+in the corrected archive round-trip suite pass. The corrected candidate requires
+a fresh gate from a clean commit.
+
 ## Known limitations
 
 The general Inspector, old selection handlers, standalone numerical widget and
