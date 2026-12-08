@@ -59,15 +59,32 @@ async function captureZoomPage(page: Page, info: TestInfo, name: string) {
   } finally { await session.detach(); }
 }
 
+async function expectViewportPanel(surface: Locator) {
+  await expect(surface).toBeVisible();
+  const bounds = await surface.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const viewportLeft = viewport?.offsetLeft ?? 0;
+    const viewportTop = viewport?.offsetTop ?? 0;
+    return {
+      left: box.left, right: box.right, top: box.top, bottom: box.bottom,
+      viewportLeft, viewportRight: viewportLeft + (viewport?.width ?? innerWidth),
+      viewportTop, viewportBottom: viewportTop + (viewport?.height ?? innerHeight),
+      scrollWidth: node.scrollWidth, clientWidth: node.clientWidth,
+    };
+  });
+  const evidence = JSON.stringify(bounds);
+  expect(bounds.left, evidence).toBeGreaterThanOrEqual(bounds.viewportLeft);
+  expect(bounds.right, evidence).toBeLessThanOrEqual(bounds.viewportRight);
+  expect(bounds.top, evidence).toBeGreaterThanOrEqual(bounds.viewportTop);
+  expect(bounds.bottom, evidence).toBeLessThanOrEqual(bounds.viewportBottom);
+  expect(bounds.scrollWidth, evidence).toBeLessThanOrEqual(bounds.clientWidth + 1);
+}
+
 async function expectInformationLayout(page: Page) {
   await openLigandInformation(page);
   const information = page.getByRole("region", { name: "Ligand information panel", exact: true });
-  await expect(information).toBeVisible();
-  expect(await information.evaluate(node => {
-    const box = node.getBoundingClientRect();
-    return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight
-      && node.scrollWidth <= node.clientWidth + 1;
-  })).toBe(true);
+  await expectViewportPanel(information);
   expect(await information.locator(".information-header h2, .ligand-properties-groups dt").evaluateAll(nodes =>
     nodes.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.textContent))).toEqual([]);
   const compact = await page.evaluate(() => innerWidth <= 840);
@@ -86,6 +103,7 @@ async function expectInformationLayout(page: Page) {
     await expect(pane).not.toHaveAttribute("data-panel-size", originalSize!);
     await page.keyboard.press("ArrowRight");
     await expect(pane).toHaveAttribute("data-panel-size", originalSize!);
+    await expect(resize).toBeFocused();
     await information.getByRole("button", { name: "Collapse ligand information", exact: true }).focus();
     await page.keyboard.press("Enter"); await expect(information).toBeHidden();
     const expand = page.getByRole("button", { name: "Expand ligand information", exact: true });
@@ -97,12 +115,7 @@ async function expectInformationLayout(page: Page) {
 
 async function captureRetainedTools(page: Page, info: TestInfo, name: string) {
   const bounded = async (surface: Locator, suffix: string) => {
-    await expect(surface).toBeVisible();
-    expect(await surface.evaluate(node => {
-      const box = node.getBoundingClientRect();
-      return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight
-        && node.scrollWidth <= node.clientWidth + 1;
-    })).toBe(true);
+    await expectViewportPanel(surface);
     for (const control of await surface.locator(".selection-tools-segments button, .edit-sections button, .measurement-kind-control button").all()) {
       expect(await control.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     }
@@ -112,6 +125,7 @@ async function captureRetainedTools(page: Page, info: TestInfo, name: string) {
   await openLigandInformation(page);
   await bounded(page.getByRole("region", { name: "Ligand information panel", exact: true }), "ligand-information");
   const selection = await openSelectionTools(page);
+  await expectBoundedSurfaceOpening(selection, info, `${name}-selection-tools-opening.json`);
   await bounded(selection, "selection-tools");
   await closeSelectionTools(page);
   const detailsLauncher = page.getByRole("button", { name: "Atom details", exact: true });
@@ -430,7 +444,7 @@ test("keeps actions and dialogs reachable at real 100% and 200% browser zoom", a
   } finally { await context.close(); }
 });
 
-test("keeps shell and inspector controls bounded around both responsive breakpoints", async ({ page }, info) => {
+test("keeps shell and inspector controls bounded around both responsive breakpoints", async ({ page, request }, info) => {
   test.skip(info.project.name !== "chromium", "Exact-width breakpoint sweep runs once; Pixel 7 has its own workflow matrix.");
   test.setTimeout(90_000);
   await page.goto("/");
@@ -439,9 +453,11 @@ test("keeps shell and inspector controls bounded around both responsive breakpoi
   await create.getByLabel("Name", { exact: true }).fill(`Breakpoint qualification ${Date.now()}`);
   await create.getByRole("button", { name: "Create project" }).click();
   await expect(create).toBeHidden();
-  for (const theme of ["light", "dark"]) {
+  const themes = ["light", "dark"] as const;
+  const widths = [1440, 841, 840, 839, 521, 520, 519, 360];
+  for (const theme of themes) {
     if (theme === "dark") await page.getByRole("button", { name: "Use dark theme" }).click();
-    for (const width of [1440, 841, 840, 839, 521, 520, 519, 360]) {
+    for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await expectBoundedActions(page);
       await page.getByRole("button", { name: "Projects", exact: true }).click();
@@ -451,12 +467,22 @@ test("keeps shell and inspector controls bounded around both responsive breakpoi
       await expectInformationLayout(page);
       await openLigandInformation(page);
       await page.screenshot({ path: info.outputPath(`${theme}-${width}-ligand-information.png`) });
+      await expect(page.getByRole("button", { name: "Selection tools", exact: true })).toHaveCount(0);
+      await page.screenshot({ path: info.outputPath(`${theme}-${width}.png`) });
+    }
+  }
+  await prepare(page, request, ["tests/fixtures/formats/ethanol.mol"], "Breakpoint selection controls");
+  for (const theme of themes) {
+    const toggle = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
+    if (await toggle.isVisible()) await toggle.click();
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectBoundedActions(page);
       const selection = await openSelectionTools(page);
       expect(await selection.locator(".selection-tools-counts dt").evaluateAll(nodes =>
           nodes.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.textContent))).toEqual([]);
       await page.screenshot({ path: info.outputPath(`${theme}-${width}-selection-tools.png`) });
       await closeSelectionTools(page);
-      await page.screenshot({ path: info.outputPath(`${theme}-${width}.png`) });
     }
   }
 });
@@ -549,6 +575,9 @@ test("keeps the molecular editor keyboard controls reachable at actual browser z
       await page.getByRole("dialog", { name: "Projects" }).getByRole("button", { name: new RegExp(`^${empty.name}`) }).click();
       await page.evaluate(() => sessionStorage.setItem("neistra.edit-attempts.v1", "unreadable earlier edit")); await page.reload();
       const recovery = page.getByLabel("Molecular edit recovery", { exact: true }); await expect(recovery).toBeVisible();
+      const openRecovery = page.getByRole("button", { name: "Open edit recovery", exact: true });
+      await openRecovery.focus(); await expect(openRecovery).toBeFocused();
+      await page.keyboard.press("Enter");
       await recovery.getByRole("button", { name: "Review current state", exact: true }).click();
       const continuation = recovery.getByRole("button", { name: "Continue editing current state", exact: true });
       await continuation.scrollIntoViewIfNeeded(); await continuation.focus(); await expect(continuation).toBeFocused();

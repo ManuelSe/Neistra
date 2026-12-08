@@ -2,6 +2,7 @@
   position: fixed; z-index: 40; left: var(--selection-tools-left, 8px); top: var(--selection-tools-top, 72px);
   width: var(--selection-tools-width, min(360px, calc(100vw - 16px))); max-width: calc(100vw - 16px);
   max-height: var(--selection-tools-height, calc(100dvh - 80px)); transform: none; padding: 0;
+  animation: fade-in 120ms ease-out;
   overflow: auto; overscroll-behavior: contain; scroll-padding-block: 64px 88px; pointer-events: auto;
   border: 1px solid var(--border-strong); border-radius: var(--radius-md);
   background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-size: var(--text-sm);

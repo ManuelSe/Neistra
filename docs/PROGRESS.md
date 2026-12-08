@@ -244,14 +244,34 @@ failed window could not seal while an older property owner was active. The gate
 recorded positive outer process closure. The corrected lifecycle suite passes
 all twelve cases in each browser, including the held response in both themes.
 
+The next exact candidate passes all three desktop parent journeys and reaches
+269 passing ordinary cases. The real-zoom case observes a mounted Expand control
+after keyboard Collapse but loses focus to the document. D254 binds the
+desktop focus handoff to direct activation and the current project visit.
+Focused verification covers collapse and reopen, divider focus and the
+existing reading position. That run exposed a centered dialog animation
+moving Selection tools out of bounds during opening, plus test setup that
+expected a viewer command in an empty workspace and missed the explicit
+edit-recovery entry point. Verification now covers the viewport-anchored
+entrance and both the empty and populated breakpoint cases.
+
+The real zoom diagnostic verifies a 430.5 CSS-pixel viewport at 200% zoom.
+The information pane reaches that visible edge, so the containment check
+uses the visual viewport. Compact dismissal now resolves the current launcher
+if a responsive transition replaced the original button. The final focused
+run passes ten desktop cases and eight mobile cases with positive process
+closure. Desktop coverage includes real 100% and 200% zoom, both responsive
+breakpoints, and keyboard entry into edit recovery.
+
 ## Known limitations
 
 The general Inspector, old selection handlers, standalone numerical widget and
 measurement fallback are removed after retained-home native qualification. The sole
 information pane passes focused desktop and mobile layout checks. Native
 qualification has passed the standalone and complex journeys and held A/B/C
-source race as focused cases. The source-bound matrix passed on the corrected
-runtime. The full exact-commit native gate remains pending.
+source race as focused cases. The source-bound matrix passed on the prior
+runtime. The current focus and viewport correction needs fresh measurement
+and the exact-commit native gate.
 Generic numeric transform and saved-selection UI are explicitly removed by C0;
 models/APIs/history/archive compatibility remain. Metadata and superposition UI
 remain deferred to excluded issues. No extra tool home or Jobs relocation is added.
@@ -263,9 +283,10 @@ No strict-host timing or speedup claim follows from admission limits.
 
 ## Blockers
 
-The Move explanation passed focused verification and the corrected runtime
-passed the full matrix. The clean-candidate gate and final specialist
-assessments are pending.
+The desktop focus and Selection tools viewport correction passed focused
+verification. The migrated browser cases beyond the prior gate failure,
+source-bound matrix, clean-candidate gate and final specialist assessments
+are pending.
 
 ## Next action
 

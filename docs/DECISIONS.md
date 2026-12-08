@@ -12757,3 +12757,29 @@ set as empty when the scene has no structures, including during transitions
 where an older renderer could still return atom references. The fit and focus
 controls continue to use the scene-level explanation. Keep the existing native
 movement assertions, and rebind the integrated matrix to this application change.
+
+## D-254 — Transfer focus between the desktop information controls
+
+2026-12-08, child 163. The real browser zoom case shows that keyboard Collapse
+mounts the Expand button while focus falls back to the document. Capture focus
+at explicit activation of the button. Consume the request after the matching
+desktop control mounts, during the same project visit and with the outgoing
+control or document body still owning focus. Apply the handoff without
+scrolling the page. Divider resizing and compact navigation keep their own
+focus behavior. Check both directions under real browser zoom and verify the
+reading position and divider focus during ordinary keyboard use.
+
+The real zoom run also finds that the centered dialog entrance translates the
+anchored Selection tools outside its viewport during the first frames. Use
+the existing opacity-only entrance used by the other anchored tools. Sample
+the actual entrance at the beginning, midpoint and end to verify containment.
+Keep the empty workspace breakpoint sweep and exercise Selection tools at the
+same widths with an imported structure. Open the explicit recovery control
+before reviewing an unreadable edit journal at both zoom levels.
+
+When the compact pane survives a desktop layout transition, its previous
+launcher may have unmounted. Resolve the current launcher at dismissal while
+honoring the existing project visit, presentation and focus guards. For native
+200% zoom, use the visual viewport bounds in the panel oracle. The measured
+viewport extends to 430.5 CSS pixels even when the integer inner height reports
+430, and the fully visible information panel ends at 430.5 CSS pixels.

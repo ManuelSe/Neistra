@@ -401,7 +401,6 @@ test("restores the same reading position through ordinary Inspector reopening", 
           await information(page).getByRole("button", { name: "Collapse ligand information", exact: true }).focus();
           preClose = await position();
           await page.keyboard.press("Enter"); await expect(information(page)).toBeHidden();
-          await page.keyboard.press("Tab");
           await expect(page.getByRole("button", { name: "Expand ligand information", exact: true })).toBeFocused();
           await page.keyboard.press("Enter");
         }
@@ -424,7 +423,6 @@ test("restores the same reading position through ordinary Inspector reopening", 
           expect(focus.outline).not.toBe("none"); expect(focus.outlineWidth).toBeGreaterThanOrEqual(2);
         } else {
           await expect(page.locator('[data-panel-id="information-panel"]')).toHaveAttribute("data-panel-size", "17.0");
-          await page.keyboard.press("Tab");
           await expect(information(page).getByRole("button", { name: "Collapse ligand information", exact: true })).toBeFocused();
         }
         await compositor(page, info, `reading-recovery-${theme}-${visit}`);

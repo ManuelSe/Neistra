@@ -123,6 +123,11 @@ import { useMovementSession } from "./coordinates/useMovementSession";
 import { ApplicationNotice, type ApplicationNoticeValue } from "./components/ApplicationNotice";
 
 type EntryDialog = { mode: "rename" | "delete"; entry: Entry; focus: EntryDialogFocusTicket } | null;
+const mobilePanelLauncherLabels = {
+  projects: "Project browser",
+  information: "Ligand information",
+  history: "History",
+} as const;
 
 function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : "The operation could not be completed.";
@@ -262,15 +267,44 @@ export default function App() {
   const leftRef = useRef<ImperativePanelHandle>(null);
   const rightRef = useRef<ImperativePanelHandle>(null);
   const lowerRef = useRef<ImperativePanelHandle>(null);
+  const informationToggleRef = useRef<HTMLButtonElement>(null);
+  const informationFocusRequest = useRef<{
+    source: HTMLButtonElement;
+    collapsed: boolean;
+    visit: typeof workspaceVisit;
+  } | null>(null);
   const mobilePanelRef = useRef<HTMLElement>(null);
   const mobilePanelTriggerRef = useRef<HTMLElement | null>(null);
   const mobileFocusGeneration = useRef(0);
   const renderedMovementAtoms = useRef<() => AtomReference[]>(() => []);
 
+  const setDesktopInformationCollapsed = (collapsed: boolean) => {
+    const panel = rightRef.current;
+    if (!panel) return;
+    const source = informationToggleRef.current;
+    informationFocusRequest.current = source && source === document.activeElement
+      ? { source, collapsed, visit: workspaceVisit }
+      : null;
+    if (collapsed) panel.collapse();
+    else panel.expand();
+    if (useWorkspaceStore.getState().rightCollapsed !== collapsed) informationFocusRequest.current = null;
+  };
+
+  useLayoutEffect(() => {
+    const request = informationFocusRequest.current;
+    informationFocusRequest.current = null;
+    if (!request || compact || request.visit !== workspaceVisit || request.collapsed !== rightCollapsed) return;
+    const target = informationToggleRef.current;
+    const focused = document.activeElement;
+    if (!target?.isConnected || target === request.source
+      || (focused !== request.source && !(focused === document.body && !request.source.isConnected))) return;
+    target.focus({ preventScroll: true });
+  }, [compact, rightCollapsed, workspaceVisit]);
+
   const openMobilePanel = (panel: "projects" | "information" | "history") => {
     mobileFocusGeneration.current++;
     const active = document.activeElement;
-    const label = panel === "projects" ? "Project browser" : panel === "information" ? "Ligand information" : "History";
+    const label = mobilePanelLauncherLabels[panel];
     mobilePanelTriggerRef.current = active instanceof HTMLElement && active.matches("button:not(:disabled)")
       && !mobilePanelRef.current?.contains(active) ? active
       : document.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
@@ -281,10 +315,12 @@ export default function App() {
     const workspace = useWorkspaceStore.getState();
     if (!mobilePanel || workspace.mobilePanel !== mobilePanel) return;
     const generation = ++mobileFocusGeneration.current, visit = workspace.projectVisit;
-    const trigger = mobilePanelTriggerRef.current, closingFocus = document.activeElement;
+    const opener = mobilePanelTriggerRef.current, closingFocus = document.activeElement;
+    const label = mobilePanelLauncherLabels[mobilePanel];
     setMobilePanel(null);
     requestAnimationFrame(() => {
       const current = useWorkspaceStore.getState(), focused = document.activeElement;
+      const trigger = opener?.isConnected ? opener : document.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
       if (generation !== mobileFocusGeneration.current || current.mobilePanel !== null || current.projectVisit !== visit
         || !trigger?.isConnected || trigger.matches(":disabled") || trigger.getAttribute("aria-disabled") === "true"
         || trigger.closest("[hidden], [inert]") || (focused !== closingFocus
@@ -1852,9 +1888,10 @@ export default function App() {
                   <div className="collapsed-rail">
                     <div className="information-expand-layer">
                       <IconButton
+                        ref={informationToggleRef}
                         label="Expand ligand information"
                         className="information-expand"
-                        onClick={() => rightRef.current?.expand()}
+                        onClick={() => setDesktopInformationCollapsed(false)}
                       >
                         <ChevronLeft size={17} />
                       </IconButton>
@@ -1862,7 +1899,7 @@ export default function App() {
                   </div>
                 ) : (
                   <LigandInformationPanel project={project} readingPosition={inspectorReadingContext}
-                    onCollapse={() => rightRef.current?.collapse()}>
+                    collapseRef={informationToggleRef} onCollapse={() => setDesktopInformationCollapsed(true)}>
                     {ligandControls}
                   </LigandInformationPanel>
                 )}
