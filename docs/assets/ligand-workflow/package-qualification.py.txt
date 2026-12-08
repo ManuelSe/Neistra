@@ -1,0 +1,526 @@
+"""Package and verify the explicit local evidence for a qualified 0.41.0 merge."""
+
+from __future__ import annotations
+
+import argparse
+import gzip
+import hashlib
+import json
+import re
+import runpy
+import stat
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Protocol
+from zipfile import ZIP_STORED, ZipFile
+
+VERSION = "0.41.0"
+STEM = f"neistra-v{VERSION}-qualification"
+CATALOGUE = "docs/assets/ligand-workflow"
+RUNNERS = ("chromium", "mobile-chromium")
+PHASES = tuple(f"{mode}-{runner}" for mode in ("profile-cold", "full-suite") for runner in RUNNERS)
+LIMITS = {"real1STP": 60_000, "navigation30000": 240_000, "sdf1000": 900_000}
+PARENT_CASES = {
+    f"ligand-workflow-parent-{name}.spec.ts" for name in ("standalone", "complex", "race")
+}
+RUNTIME_FILES = {
+    "alembic.ini",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "playwright.config.ts",
+    "pyproject.toml",
+    "uv.lock",
+    "tools/ambertools-linux-64.lock",
+    "tests/support/ligand_workflow_baseline_campaign.py",
+    "tests/support/entry_filter_campaign.py",
+}
+RUNTIME_PREFIXES = (
+    "apps/",
+    "packages/",
+    "scripts/",
+    "patches/",
+    "tests/fixtures/",
+    "tests/qualification/ligand-workflow/",
+    "tests/qualification/ligand-workflow-integrated/",
+)
+CHUNK = 1024 * 1024
+METADATA_LIMIT = 32 * CHUNK
+MAX_ASSET_BYTES = 1_500_000_000
+
+
+def require(ok: object, message: str) -> None:
+    if not ok:
+        raise ValueError(message)
+
+
+def canonical(path: Path) -> Path:
+    require(path.is_absolute() and path == path.resolve(), f"Noncanonical path: {path}")
+    require(not any(item.is_symlink() for item in (path, *path.parents)), f"Symlink path: {path}")
+    return path
+
+
+def evidence_json(path: Path) -> Path:
+    path = canonical(path)
+    require(
+        ".issue-11-evidence" in path.parts and path.suffix == ".json",
+        "Expected owned JSON evidence",
+    )
+    require(not {"store", "e2e", ".git"}.intersection(path.parts), "Raw store paths are excluded")
+    return path
+
+
+def regular_file(path: Path) -> Path:
+    path = canonical(path)
+    require(stat.S_ISREG(path.stat().st_mode), f"Expected a regular file: {path}")
+    return path
+
+
+def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = dict(pairs)
+    require(len(result) == len(pairs), "Duplicate JSON key")
+    return result
+
+
+def metadata(path: Path) -> dict[str, Any]:
+    with regular_file(path).open("rb") as handle:
+        body = handle.read(METADATA_LIMIT + 1)
+    require(len(body) <= METADATA_LIMIT, f"Evidence metadata exceeds its byte budget: {path.name}")
+    doc: Any = json.loads(body, object_pairs_hook=unique_object)
+    if not isinstance(doc, dict):
+        raise ValueError(f"Expected a JSON object: {path}")
+    return doc
+
+
+class Reader(Protocol):
+    def read(self, size: int, /) -> bytes: ...
+
+
+class Writer(Protocol):
+    def write(self, data: bytes, /) -> int: ...
+
+
+def stream_pin(handle: Reader, target: Writer | None = None) -> dict[str, Any]:
+    sha = hashlib.sha256()
+    length = 0
+    while block := handle.read(CHUNK):
+        sha.update(block)
+        length += len(block)
+        if target is not None:
+            target.write(block)
+    return {"bytes": length, "sha256": sha.hexdigest()}
+
+
+def fingerprint(path: Path) -> dict[str, Any]:
+    with regular_file(path).open("rb") as handle:
+        return stream_pin(handle)
+
+
+def valid_sha256(value: object) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def source_digest(sources: dict[str, str]) -> str:
+    return hashlib.sha256(json.dumps(sources, sort_keys=True).encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class Member:
+    name: str
+    source: Path
+    pin: dict[str, Any]
+
+    def index(self) -> dict[str, Any]:
+        return {"name": self.name, **self.pin}
+
+
+class Inventory:
+    """Select explicit inputs once, preserving their exact byte pins."""
+
+    def __init__(self) -> None:
+        self.members: list[Member] = []
+        self.names: set[str] = set()
+        self.paths: set[Path] = set()
+
+    def add(self, name: str, path: Path, expected: dict[str, Any] | None = None) -> Member:
+        require(re.fullmatch(r"[a-zA-Z0-9._/-]+", name) is not None, f"Unsafe ZIP name: {name}")
+        require(all(part not in {"", ".", ".."} for part in name.split("/")), "Unsafe ZIP member")
+        require(name not in self.names and path not in self.paths, "Duplicate qualification input")
+        actual = fingerprint(path)
+        if expected is not None:
+            require(
+                set(expected) in ({"sha256"}, {"bytes", "sha256"})
+                and valid_sha256(expected["sha256"])
+                and ("bytes" not in expected or type(expected["bytes"]) is int),
+                f"Invalid input fingerprint: {name}",
+            )
+            require(
+                all(actual.get(key) == value for key, value in expected.items()),
+                f"Changed qualification input: {name}",
+            )
+        member = Member(name, path, actual)
+        self.names.add(name)
+        self.paths.add(path)
+        self.members.append(member)
+        return member
+
+
+def check_pinned_path(row: dict[str, Any], expected: Path) -> dict[str, Any]:
+    require(set(row) == {"path", "bytes", "sha256"}, "Invalid file pin")
+    require(row["path"] == str(expected), f"Unexpected evidence source for {expected.name}")
+    require(
+        type(row["bytes"]) is int and row["bytes"] >= 0 and valid_sha256(row["sha256"]),
+        f"Invalid file fingerprint for {expected.name}",
+    )
+    return {key: row[key] for key in ("bytes", "sha256")}
+
+
+def closed(receipt: dict[str, Any]) -> bool:
+    return receipt.get("positive_closed") is True and receipt.get("live_owned_pids") == []
+
+
+def collect_gate(
+    root: Path, commit: str, label: str, inputs: Inventory
+) -> tuple[Path, dict[str, Any], dict[str, Any]]:
+    run = root / ".issue-11-evidence" / label
+    path = run / f"{label}-gate.json"
+    inputs.add("gate/qualification.json", path)
+    gate = metadata(path)
+    require(
+        gate["format"] == "ligand-workflow-release-gate-v1"
+        and gate["complete"] is True
+        and gate["commit"] == commit
+        and gate["application_version"] == VERSION
+        and gate["label"] == label
+        and closed(gate["closure"])
+        and "failure" not in gate,
+        "Expected a complete, closed gate for the exact release commit",
+    )
+    sources = gate["source_before"]
+    require(
+        sources
+        and sources == gate["source_after"]
+        and all(map(valid_sha256, sources.values()))
+        and source_digest(sources) == gate["source_map_sha256"],
+        "Gate source-map drift",
+    )
+    require(
+        gate["preceding_source_expected"] == gate["preceding_source_after"]
+        and gate["qualification_data_before"] == gate["qualification_data_after"],
+        "Gate predecessor drift",
+    )
+    recipe_path = run / "recipe.json"
+    inputs.add("gate/recipe.json", recipe_path, gate["recipe"])
+    recipe = metadata(recipe_path)
+    require(
+        recipe["schema"] == "ligand-workflow-release-recipe-v1"
+        and recipe["run_root"] == str(run)
+        and recipe["candidate_commit"] == commit
+        and recipe["label"] == label
+        and recipe["require_clean"] is True
+        and recipe["application_version"] == VERSION,
+        "Gate recipe differs",
+    )
+    labels = runpy.run_path(str(root / CATALOGUE / "release-recipe.py.txt"))["REQUIRED_STEPS"]
+    require(
+        len(labels) == 43
+        and tuple(step["label"] for step in recipe["steps"]) == labels
+        and tuple(step["label"] for step in gate["steps"]) == labels,
+        "Incomplete 43-step gate",
+    )
+    for step in gate["steps"]:
+        name = step["label"]
+        require(
+            type(step["exit_code"]) is int and step["exit_code"] == 0, f"Failed gate step: {name}"
+        )
+        log = run / f"{name}.log"
+        inputs.add(f"gate/logs/{name}.log", log, check_pinned_path(step["log"], log))
+    return run, gate, recipe
+
+
+def collect_browser(
+    root: Path, run: Path, gate: dict[str, Any], recipe: dict[str, Any], inputs: Inventory
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    label, commit = gate["label"], gate["commit"]
+    browser_path = run / f"{label}-browser-campaign.json"
+    inputs.add("browser/campaign.json", browser_path, gate["browser_receipt"])
+    browser = metadata(browser_path)
+    require(
+        browser["format"] == "mandatory-browser-campaign-v2"
+        and browser["candidate"] == commit
+        and browser["complete"] is True,
+        "Browser campaign is incomplete or for another commit",
+    )
+    inputs.add(
+        "browser/inventory.json",
+        run / f"{label}-browser-inventory.json",
+        {"sha256": browser["inventory_sha256"]},
+    )
+    index_path = run / f"{label}-browser-index.json"
+    index_pin = browser["ordinary_index"]
+    require(
+        index_pin["path"] == index_path.relative_to(root).as_posix(),
+        "Unexpected browser index source",
+    )
+    inputs.add("browser/index.json", index_path, {"sha256": index_pin["sha256"]})
+    index = metadata(index_path)
+    require(
+        index["format"] == "ordered-ordinary-browser-index-v1"
+        and index["candidate"] == commit
+        and index["complete_ordinary_inventory_executed"] is True
+        and index["inventory_sha256"] == browser["inventory_sha256"],
+        "Incomplete ordinary browser index",
+    )
+    phases = browser["phases"]
+    require(
+        tuple(phase["contract"]["name"] for phase in phases) == PHASES
+        and recipe["browser_campaigns"] == [phase["contract"] for phase in phases],
+        "Wrong browser phase set or order",
+    )
+    for phase in phases:
+        spec, owner = phase["contract"], phase["ownership"]
+        name = spec["name"]
+        require(
+            type(phase["exit_code"]) is int
+            and phase["exit_code"] == 0
+            and owner["unexpected_survivors"] == []
+            and closed(owner["closure_after"])
+            and phase["source_before"] == phase["source_after"] == gate["source_before"],
+            f"Browser phase failed or drifted: {name}",
+        )
+        report = run / f"{label}-{name}-browser.json"
+        log = run / f"{label}-{name}-campaign.log.gz"
+        require(
+            spec["environment"]["PLAYWRIGHT_JSON_OUTPUT_FILE"] == str(report)
+            and spec["log"] == str(log),
+            "Unexpected browser phase source",
+        )
+        require(
+            valid_sha256(phase["browser_sha256"]) and valid_sha256(phase["log_sha256"]),
+            "Missing literal browser and log pins",
+        )
+        inputs.add(f"browser/{name}.json", report, {"sha256": phase["browser_sha256"]})
+        log_member = inputs.add(f"browser/{name}.log.gz", log)
+        with gzip.open(regular_file(log_member.source), "rb") as handle:
+            require(
+                stream_pin(handle)["sha256"] == phase["log_sha256"], f"Changed phase log: {name}"
+            )
+    return index, phases
+
+
+def collect_acceptance(
+    matrix_path: Path,
+    manifest_path: Path,
+    parent_path: Path,
+    gate: dict[str, Any],
+    index: dict[str, Any],
+    phases: list[dict[str, Any]],
+    inputs: Inventory,
+) -> dict[str, Any]:
+    matrix_member = inputs.add("acceptance/matrix.json", evidence_json(matrix_path))
+    matrix = metadata(matrix_path)
+    manifest_member = inputs.add("acceptance/matrix-source.json", evidence_json(manifest_path))
+    require(
+        matrix["complete_selection_matrix"] is True
+        and matrix["candidate_manifest_sha256"] == manifest_member.pin["sha256"],
+        "Incomplete matrix or mismatched matrix source manifest",
+    )
+    manifest = metadata(manifest_path)
+    matrix_sources = manifest["files"]
+    matrix_source_sha = source_digest(matrix_sources)
+    require(matrix_source_sha == manifest["source_map_sha256"], "Matrix source-map drift")
+    arms = matrix["arms"]
+    require(
+        len(arms) == len(LIMITS) * len(RUNNERS)
+        and {(a["workload"], a["runner"]) for a in arms}
+        == {(workload, runner) for workload in LIMITS for runner in RUNNERS},
+        "Incomplete matrix arm set",
+    )
+    require(
+        all(
+            a["positive_closure"] is True
+            and a["deadline_ms"] == LIMITS[a["workload"]]
+            and a["source_map_sha256"] == matrix_source_sha
+            and len(a["observations"]) == 12
+            for a in arms
+        ),
+        "Matrix arm failed or drifted",
+    )
+    merged = gate["source_before"]
+
+    def runtime(sources: dict[str, str]) -> dict[str, str]:
+        return {
+            name: value
+            for name, value in sources.items()
+            if name in RUNTIME_FILES or name.startswith(RUNTIME_PREFIXES)
+        }
+
+    runtime_sources = runtime(merged)
+    require(
+        runtime_sources and runtime_sources == runtime(matrix_sources),
+        "Matrix differs from the merged runtime, build inputs or active harness",
+    )
+    inputs.add("acceptance/parent.json", evidence_json(parent_path))
+    parent = metadata(parent_path)
+    require(
+        parent["complete"] is True
+        and parent["merged_commit"] == gate["commit"]
+        and parent["source_map_sha256"] == gate["source_map_sha256"]
+        and parent["matrix_sha256"] == matrix_member.pin["sha256"]
+        and parent["matrix_source_map_sha256"] == matrix_source_sha,
+        "Parent acceptance differs from the qualified gate or matrix",
+    )
+    journeys = parent["parent_journeys"]
+    require(set(journeys) == set(RUNNERS), "Parent journeys must cover both exact merged runners")
+    windows = {item["project"]: item for item in index["windows"]}
+    ordinary = {p["contract"]["project"]: p for p in phases if "ordinary_window" in p["contract"]}
+    for runner in RUNNERS:
+        matches = [
+            row
+            for row in index["records"]
+            if row["project"] == runner and row["file"] in PARENT_CASES
+        ]
+        require(
+            len(matches) == len(PARENT_CASES)
+            and {row["file"] for row in matches} == PARENT_CASES
+            and all(
+                row["expected_status"] == row["status"] == "passed"
+                and row["retries"] == row["observed_retry"] == 0
+                for row in matches
+            ),
+            f"Missing passing parent journeys for {runner}",
+        )
+        expected = {
+            "literal_report_sha256": ordinary[runner]["browser_sha256"],
+            "identities": sorted(row["identity"] for row in matches),
+        }
+        require(
+            windows[runner]["literal_report_sha256"] == expected["literal_report_sha256"]
+            and journeys[runner] == expected,
+            f"Parent acceptance does not bind literal {runner} results",
+        )
+    return {
+        "matrix_source_map_sha256": matrix_source_sha,
+        "merged_source_map_sha256": gate["source_map_sha256"],
+        "matched_runtime_and_harness_sources": len(runtime_sources),
+        "matched_runtime_and_harness_sha256": source_digest(runtime_sources),
+    }
+
+
+def parts(members: list[Member], limit: int) -> list[list[Member]]:
+    groups: list[list[Member]] = [[]]
+    used = 1024
+    for member in members:
+        # Uncompressed streaming ZIP64 headers and the directory are bounded
+        # by this allowance, including per-member names at both locations.
+        cost = member.pin["bytes"] + 1024 + 2 * len(member.name.encode())
+        require(cost + 1024 <= limit, f"Member exceeds the archive budget: {member.name}")
+        if groups[-1] and used + cost > limit:
+            groups.append([])
+            used = 1024
+        groups[-1].append(member)
+        used += cost
+    return groups
+
+
+def archive(group: list[Member], path: Path, limit: int) -> dict[str, Any]:
+    with ZipFile(path, "x", compression=ZIP_STORED, allowZip64=True) as zipped:
+        for member in group:
+            with (
+                regular_file(member.source).open("rb") as source,
+                zipped.open(member.name, "w", force_zip64=True) as target,
+            ):
+                require(
+                    stream_pin(source, target) == member.pin,
+                    f"Input drift during packaging: {member.name}",
+                )
+    require(path.stat().st_size <= limit, "Archive exceeded its byte budget")
+    with ZipFile(path) as reopened:
+        require(
+            reopened.namelist() == [m.name for m in group],
+            "Unexpected, missing or duplicate ZIP member",
+        )
+        for member in group:
+            with reopened.open(member.name) as source:
+                # Reading to EOF also verifies the CRC recorded in the ZIP.
+                require(stream_pin(source) == member.pin, f"Invalid archived member: {member.name}")
+    pin = fingerprint(path)
+    sidecar = path.with_suffix(".zip.sha256")
+    checksum = f"{pin['sha256']}  {path.name}\n".encode()
+    with sidecar.open("xb") as stream:
+        stream.write(checksum)
+    require(sidecar.read_bytes() == checksum, "Checksum sidecar readback differs")
+    return {
+        "file": path.name,
+        **pin,
+        "checksum": {"file": sidecar.name, **fingerprint(sidecar)},
+        "members": [member.index() for member in group],
+    }
+
+
+def exact_checkout(root: Path, commit: str) -> None:
+    def git(*arguments: str) -> str:
+        return subprocess.check_output(
+            ("git", "--no-optional-locks", *arguments), cwd=root, text=True
+        ).strip()
+
+    require(
+        Path(git("rev-parse", "--show-toplevel")) == root and git("rev-parse", "HEAD") == commit,
+        "Checkout differs from the supplied exact merged commit",
+    )
+    require(not git("status", "--porcelain=v1"), "Exact release checkout must remain clean")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--checkout", type=Path, required=True)
+    parser.add_argument("--commit", required=True)
+    parser.add_argument("--label", required=True)
+    parser.add_argument("--matrix", type=Path, required=True)
+    parser.add_argument("--matrix-manifest", type=Path, required=True)
+    parser.add_argument("--parent", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    require(re.fullmatch(r"[0-9a-f]{40}", args.commit), "Expected an exact commit SHA")
+    require(re.fullmatch(r"[a-z0-9-]+", args.label), "Invalid gate label")
+    root, output = canonical(args.checkout), canonical(args.output)
+    require(
+        root / ".issue-11-evidence" in output.parents and not output.exists(),
+        "Output must be a fresh directory inside owned evidence",
+    )
+    exact_checkout(root, args.commit)
+    inputs = Inventory()
+    run, gate, recipe = collect_gate(root, args.commit, args.label, inputs)
+    require(run not in output.parents, "Keep artifacts separate from the qualified gate")
+    index, phases = collect_browser(root, run, gate, recipe, inputs)
+    equivalence = collect_acceptance(
+        args.matrix, args.matrix_manifest, args.parent, gate, index, phases, inputs
+    )
+    groups = parts(inputs.members, MAX_ASSET_BYTES)
+    output.mkdir()
+    archives = []
+    for number, group in enumerate(groups, 1):
+        suffix = "" if number == 1 else f"-{number:02d}"
+        archives.append(archive(group, output / f"{STEM}{suffix}.zip", MAX_ASSET_BYTES))
+    exact_checkout(root, args.commit)
+    # The package sidecar is emitted only after all literal members and checksums
+    # pass their local readback. Remote publication is a separate operation.
+    receipt = {
+        "schema": "neistra-ligand-workflow-release-package-v1",
+        "version": VERSION,
+        "qualified_master": args.commit,
+        "source_digest": gate["source_map_sha256"],
+        "matrix_source_equivalence": equivalence,
+        "archives": archives,
+    }
+    receipt_path = output / f"{STEM}-packages.json"
+    with receipt_path.open("x", encoding="utf-8") as stream:
+        json.dump(receipt, stream, sort_keys=True, indent=2)
+        stream.write("\n")
+    require(metadata(receipt_path) == receipt, "Package sidecar readback differs")
+    print(receipt_path)
+
+
+if __name__ == "__main__":
+    main()
