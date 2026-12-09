@@ -155,6 +155,31 @@ def test_hydrogen_add_preserves_existing_stereo_and_each_conformer() -> None:
     assert [atom.coordinates for atom in after.atoms[4:]] == after.conformers[0].coordinates[4:]
 
 
+def test_hydrogen_add_refuses_nonfinite_positions_in_an_inactive_conformer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    before = ligand("CC")
+    frame, = before.conformers
+    before = before.model_copy(update={
+        "conformers": [frame, frame.model_copy(update={"id": 9, "name": "Alternate"})],
+    })
+    original = before.to_bytes()
+    add_hydrogens = Chem.AddHs
+
+    def nonfinite_placement(mol: Any, *, addCoords: bool, onlyOnAtoms: list[int]) -> Any:
+        edited = add_hydrogens(mol, addCoords=addCoords, onlyOnAtoms=onlyOnAtoms)
+        _, alternate = edited.GetConformers()
+        alternate.SetAtomPosition(mol.GetNumAtoms(), (float("nan"), 0.0, 0.0))
+        return edited
+
+    monkeypatch.setattr(Chem, "AddHs", nonfinite_placement)
+    with pytest.raises(
+        InvalidLigandEditError, match="nonfinite coordinates in conformer 9"
+    ):
+        RdkitLigandEditor().add_hydrogens(before, next_atom_id=3, next_bond_id=2)
+    assert before.to_bytes() == original
+
+
 def test_hydrogen_add_supports_known_isotope_elsewhere_in_selected_scope() -> None:
     before = ligand("[13CH3]C")
     result = RdkitLigandEditor().add_hydrogens(
@@ -206,6 +231,32 @@ def test_hydrogen_add_preserves_topology_only_sources_and_their_stereo(marker: s
     })
     with pytest.raises(InvalidLigandEditError, match="requires available source coordinates"):
         editor.cleanup(after, force_field="auto", max_iterations=20)
+
+
+@pytest.mark.parametrize("marker", ["warning", "source fact"])
+def test_hydrogen_remove_does_not_measure_topology_only_positions(marker: str) -> None:
+    editor = RdkitLigandEditor()
+    before = mol_to_normalized(
+        Chem.MolFromSmiles("CCO"), filename="ethanol.smi", format_name="smiles",
+    )
+    added = editor.add_hydrogens(before, next_atom_id=4, next_bond_id=3).structure
+    if marker == "source fact":
+        added = added.model_copy(update={
+            "warnings": [],
+            "source": added.source.model_copy(update={"facts": {"missing_coordinates": True}}),
+        })
+    result = editor.remove_hydrogens(added, [4])
+    saved = NormalizedStructureV1.from_bytes(result.structure.to_bytes())
+
+    assert result.deleted_atom_ids == (4,)
+    assert saved.source == added.source
+    assert all(warning in saved.warnings for warning in added.warnings)
+    assert saved.atoms == [atom for atom in added.atoms if atom.id != 4]
+    assert saved.bonds == [
+        bond for bond in added.bonds if 4 not in (bond.atom_1_id, bond.atom_2_id)
+    ]
+    assert saved.active_coordinates == [(0.0, 0.0, 0.0)] * len(saved.atoms)
+    assert not any(warning.code.startswith("model_bond_geometry") for warning in saved.warnings)
 
 
 def test_rotatable_bond_requires_exact_nonterminal_component() -> None:

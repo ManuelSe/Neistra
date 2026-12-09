@@ -1,4 +1,5 @@
 import { closeSelectionTools, openMoreEditingTools, openSelectionTools } from "./support/navigation";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
   expect,
@@ -78,6 +79,7 @@ async function openImportedProtein(
   page: Page,
   request: APIRequestContext,
   testInfo: TestInfo,
+  input: string | { name: string; mimeType: string; buffer: Buffer } = PROTEIN,
 ): Promise<{ state: ProjectRead; entryId: string }> {
   const created = await request.post("/api/v1/projects", {
     data: { name: `Protein editing ${testInfo.project.name} ${Date.now()}` },
@@ -92,7 +94,7 @@ async function openImportedProtein(
     .click();
   await page.getByRole("button", { name: "Import structures" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Import structures" });
-  await dialog.locator('input[type="file"]').setInputFiles(PROTEIN);
+  await dialog.locator('input[type="file"]').setInputFiles(input);
   await dialog.getByRole("button", { name: "Import", exact: true }).click();
   await expect(dialog).toBeHidden({ timeout: 15_000 });
   const state = await project(request, initial.id);
@@ -248,6 +250,7 @@ test("edits protein hierarchy and chemistry with exact history and validation", 
   await editor.getByRole("combobox", { name: "Protein", exact: true }).selectOption(entryId);
   await editor.getByRole("group", { name: "Protein hydrogen scope" }).getByRole("button", { name: "Entire entry", exact: true }).click();
   await editor.getByRole("spinbutton", { name: "Placement pH" }).fill("7");
+  await expect(page.getByRole("button", { name: "Add H" })).toHaveAccessibleDescription(/Add H targets 4 polymer residues/);
   await page.getByRole("button", { name: "Add H" }).click();
   const hydrogenResult = editor.getByRole("region", { name: "Confirmed captured edit result" });
   await hydrogenResult.locator("summary").filter({ hasText: /^Warnings/ }).click();
@@ -262,6 +265,7 @@ test("edits protein hierarchy and chemistry with exact history and validation", 
   await expect
     .poll(async () => (await project(request, state.id)).entries[0].atom_count)
     .toBe(24);
+  await expect(page.getByRole("button", { name: "Remove H" })).toHaveAccessibleDescription("This scope has no explicit H to remove.");
   state = await project(request, state.id);
 
   await page.getByRole("button", { name: /Remove water/ }).click();
@@ -492,7 +496,14 @@ test("keeps protein editing usable in the mobile inspector", async ({
     "Responsive protein-editor coverage uses the mobile project.",
   );
   page.setDefaultTimeout(12_000);
-  const opened = await openImportedProtein(page, request, testInfo);
+  const complex = Buffer.from((await readFile(PROTEIN, "utf8")).replace(/^END\r?$/m, [
+    "HETATM   23  C1  LIG L 301      30.000   0.000   0.000  1.00 10.00           C",
+    "HETATM   24  O1  LIG L 301      31.400   0.000   0.000  1.00 10.00           O",
+    "HETATM   25  H1  LIG L 301      29.000   0.000   0.000  1.00 10.00           H",
+    "CONECT   23   24   25",
+    "END",
+  ].join("\n")));
+  const opened = await openImportedProtein(page, request, testInfo, { name: "protein-hydrogen-complex.pdb", mimeType: "chemical/x-pdb", buffer: complex });
   const { entryId } = opened;
 
   const original = await structure(request, opened.state.id, entryId);
@@ -521,4 +532,39 @@ test("keeps protein editing usable in the mobile inspector", async ({
       (panel) => panel.scrollWidth <= panel.clientWidth,
     ),
   ).toBe(true);
+
+  await test.step("Show the distinct hydrogen scopes on a complex and remove exactly its ligand H", async () => {
+    const before = await structure(request, opened.state.id, entryId);
+    const protein = before.residues.find(residue => residue.component_type === "polymer")!;
+    const ligand = before.residues.find(residue => residue.component_type === "ligand")!;
+    const ligandHydrogen = before.atoms.find(atom => atom.residue_id === ligand.id && atom.element === "H")!;
+    const selected = [before.atoms.find(atom => atom.residue_id === protein.id)!.id,
+      before.atoms.find(atom => atom.residue_id === ligand.id && atom.element === "C")!.id];
+    await selectAtoms(page, entryId, selected);
+    const tools = await openMoreEditingTools(page, "Protein");
+    await tools.getByRole("combobox", { name: "Protein", exact: true }).selectOption(entryId);
+    const add = tools.getByRole("button", { name: "Add H", exact: true });
+    const remove = tools.getByRole("button", { name: "Remove H", exact: true });
+    const scopes = tools.getByRole("group", { name: "Protein hydrogen scope" });
+    await scopes.getByRole("button", { name: "Entire entry", exact: true }).click();
+    await expect(add).toHaveAccessibleDescription(/Add H targets 4 polymer residues/);
+    await expect(remove).toHaveAccessibleDescription("Remove 1 explicit H from 1 residue, including 1 H on nonpolymer residues.");
+
+    await scopes.getByRole("button", { name: "Selected residues (2)", exact: true }).click();
+    await expect(add).toBeDisabled();
+    await expect(tools.getByText("To add H, select only polymer residues.")).toBeVisible();
+    await expect(remove).toBeEnabled();
+    const baseline = await project(request, opened.state.id);
+    const captured = page.waitForRequest(input => input.method() === "POST" && input.url().endsWith(`/entries/${entryId}/protein-edits`));
+    await remove.click();
+    expect((await captured).postDataJSON()).toEqual({ operation: "protein.hydrogen.remove", expected_revision: baseline.revision,
+      residue_ids: [protein.id, ligand.id].sort((a, b) => a - b) });
+    await expect(inspector.getByRole("region", { name: "Confirmed captured edit result" })).toContainText("protein.hydrogen.remove");
+    expect((await structure(request, opened.state.id, entryId)).atoms).toEqual(before.atoms.filter(atom => atom.id !== ligandHydrogen.id));
+    await expect(remove).toHaveAccessibleDescription("This scope has no explicit H to remove.");
+    await expect(remove).toBeDisabled();
+    const source = await request.get(`/api/v1/artifacts/${baseline.entries[0].original_artifact_id}`);
+    expect(source.ok()).toBe(true);
+    expect(await source.body()).toEqual(complex);
+  });
 });

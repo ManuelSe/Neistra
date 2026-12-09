@@ -12928,3 +12928,22 @@ Leave room for focus outlines in that body and restore its reading position
 when expanding the tool. Close, Collapse, the companion control and pending
 Cancel remain in the surrounding fixed areas. Keep the existing touch target
 sizes, app notice clearance, and accessibility check in both themes.
+
+## D-263 — Qualify the visible edit target and available geometry
+
+2026-12-09, child 163. Editing a bond endpoint now retires the selected
+existing bond and its order choice before allowing another creation target.
+Changing or deleting an existing bond requires a current bond that matches the
+displayed endpoints. The established direct edit path preserves unrelated
+stereo and stable conformer identity.
+
+The protein editor shows the distinct residue scopes for hydrogen addition
+and removal. Addition requires a polymer scope. Removal covers explicit H
+atoms attached to the scoped residues, including nonpolymer residues.
+Neither action silently narrows a selected residue scope.
+
+Topological edits keep source warnings when positions are unavailable. They
+skip calculated distances from missing-coordinate placeholders while keeping
+the existing finite-coordinate checks and actual distance diagnostics for
+observed geometry. Check generated H positions in each conformer before
+saving the edit.

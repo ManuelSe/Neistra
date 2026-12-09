@@ -36,6 +36,7 @@ from neistra_core.editing.ligand import (
     EditResult,
     InvalidLigandEditError,
     RdkitLigandEditor,
+    has_observed_coordinates,
 )
 from neistra_core.editing.placement import place_atom, place_fragment
 from neistra_core.editing.reconciliation import ReconciliationReport, reconcile_hydrogens
@@ -789,6 +790,7 @@ class DirectMolecularEditor:
             retained_indices = [i for i, a in enumerate(after.atoms) if a.id in old_ids]
             closest = float("inf")
             if created_indices and retained_indices:
+                observed = has_observed_coordinates(after)
                 for conformer in after.conformers:
                     retained_points = np.asarray(
                         [conformer.coordinates[i] for i in retained_indices]
@@ -805,9 +807,10 @@ class DirectMolecularEditor:
                                 "has nonfinite placement clash-check coordinates; "
                                 "the molecular edit was not saved."
                             )
-                    closest = min(
-                        closest, float(np.min(cKDTree(retained_points).query(new_points)[0]))
-                    )
+                    if observed:
+                        closest = min(
+                            closest, float(np.min(cKDTree(retained_points).query(new_points)[0]))
+                        )
             if closest < 0.6:
                 warnings.append(
                     model_warning(
@@ -864,6 +867,7 @@ class DirectMolecularEditor:
     ) -> Iterator[tuple[int, Bond, float]]:
         indices = {a.id: i for i, a in enumerate(structure.atoms)}
         affected = [b for b in structure.bonds if touched & {b.atom_1_id, b.atom_2_id}]
+        observed = has_observed_coordinates(structure)
         checked_atoms = (touched & indices.keys()) | {
             i for b in affected for i in (b.atom_1_id, b.atom_2_id)
         }
@@ -881,6 +885,8 @@ class DirectMolecularEditor:
                         f"Conformer {conformer.id}, atom {atom_id} has nonfinite affected "
                         "coordinates; the molecular edit was not saved."
                     )
+            if not observed:
+                continue
             for bond in affected:
                 length = dist(
                     conformer.coordinates[indices[bond.atom_1_id]],

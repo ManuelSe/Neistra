@@ -448,6 +448,21 @@ test("preserves unknown source chemistry and qualifies selected force-field clea
     await order.selectOption("2");
     await expect(applyOrder).toBeEnabled();
     await expect(addBond).toBeDisabled();
+    const unbonded = before.atoms.find(atom => atom.id !== existing.atom_1_id && before.bonds.every(bond => (
+      (bond.atom_1_id !== existing.atom_1_id || bond.atom_2_id !== atom.id)
+      && (bond.atom_2_id !== existing.atom_1_id || bond.atom_1_id !== atom.id)
+    )));
+    if (!unbonded) throw new Error("Expected an available unbonded endpoint in the XYZ fixture.");
+    const deleteBond = bondTools.getByRole("button", { name: "Delete bond", exact: true });
+    await bondTools.getByRole("spinbutton", { name: "Atom B", exact: true }).fill(String(unbonded.id));
+    await expect(bondPicker).toHaveValue("");
+    await expect(order).toHaveValue("");
+    await expect(applyOrder).toBeDisabled();
+    await expect(deleteBond).toBeDisabled();
+    await order.selectOption("1");
+    await expect(addBond).toBeEnabled();
+    await expect(applyOrder).toBeDisabled();
+    await expect(deleteBond).toBeDisabled();
     expect(requests).toBe(1);
   });
 

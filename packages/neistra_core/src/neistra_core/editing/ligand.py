@@ -90,7 +90,8 @@ def _warning(
     )
 
 
-def _has_observed_coordinates(structure: NormalizedStructureV1) -> bool:
+def has_observed_coordinates(structure: NormalizedStructureV1) -> bool:
+    """Read source coordinate availability independently of numeric validation."""
     return structure.source.facts.get("missing_coordinates") is not True and not any(
         warning.code == "missing_coordinates" for warning in structure.warnings
     )
@@ -117,7 +118,7 @@ class StructureValidator:
         coordinates = np.asarray(structure.active_coordinates, dtype=np.float64)
         if not np.all(np.isfinite(coordinates)):
             raise InvalidLigandEditError("Ligand coordinates must be finite")
-        if len(coordinates) > 1 and _has_observed_coordinates(structure):
+        if len(coordinates) > 1 and has_observed_coordinates(structure):
             distances = np.linalg.norm(
                 coordinates[:, np.newaxis, :] - coordinates[np.newaxis, :, :],
                 axis=2,
@@ -331,7 +332,7 @@ class RdkitLigandEditor:
             if atom_ids is None else atom_ids
         )
         indices = self._atom_indices(structure, requested)
-        place_coordinates = _has_observed_coordinates(structure)
+        place_coordinates = has_observed_coordinates(structure)
         mol = self._qualified_chemistry_mol(structure, "Hydrogen addition")
         if place_coordinates:
             self._check_stereo_conformers(structure, mol)
@@ -374,6 +375,13 @@ class RdkitLigandEditor:
             positions = (
                 working.coordinates[before_count:] if place_coordinates else missing_positions
             )
+            if place_coordinates and not all(
+                isfinite(value) for point in positions for value in point
+            ):
+                raise InvalidLigandEditError(
+                    "Hydrogen addition produced nonfinite coordinates in "
+                    f"conformer {original.id}. No change was saved."
+                )
             conformers.append(original.model_copy(update={
                 "coordinates": [*original.coordinates, *positions],
             }))
@@ -702,7 +710,7 @@ class RdkitLigandEditor:
 
     @staticmethod
     def _require_observed_coordinates(structure: NormalizedStructureV1, operation: str) -> None:
-        if not _has_observed_coordinates(structure):
+        if not has_observed_coordinates(structure):
             raise InvalidLigandEditError(f"{operation} requires available source coordinates")
 
     @staticmethod

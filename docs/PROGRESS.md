@@ -73,6 +73,15 @@ performance harness inputs are unchanged by this test correction. The corrected
 desktop case passes twice. The focused interaction inspection cases also pass in
 both browser profiles.
 
+Specialist review identified ambiguous bond endpoints and protein hydrogen
+scopes, plus false geometry diagnostics on topology-only hydrogen removal.
+D-263 records the corrections. Product-path checks confirmed that direct
+atom and bond edits preserve unrelated stereo and active conformer identity.
+All 266 focused backend and 21 focused frontend tests pass. The focused
+desktop run passes four cases and the mobile run passes three, with the
+existing browser exclusions. The mobile case verifies exact hydrogen removal
+on a real imported complex and preserves the original upload.
+
 Parent closeout follows integrated0.41 delivery, all eight child closeouts and final
 acceptance. Exclusions #153/#164/#165 and external dependency boundaries are unchanged.
 

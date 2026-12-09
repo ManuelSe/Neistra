@@ -581,3 +581,19 @@ now verifies a real visibility restoration from the saved scene before the
 next Hide or Show action, while retaining the overlay and request-count checks.
 The unchanged performance inputs permit reuse of the measured Selection matrix.
 The full release gate executes on the revised commit.
+
+### C3 exact edit target and geometry checks — 2026-12-09
+
+The early specialist review led to D-263. Switching the endpoints in the
+advanced bond form retires the existing bond, so a new pair cannot change or
+delete that previous bond. Protein Add H and Remove H explain their respective
+scopes. Geometry diagnostics and generated H positions follow the recorded
+availability of each source and the finite-coordinate contract. In-memory
+checks on the normal atom Add path preserve the existing E assignment and
+both conformer records.
+
+Focused backend and frontend tests pass, and both Chromium profiles exercise
+the edit targets. The mobile workflow verifies that a mixed residue selection
+cannot add H and can explicitly remove the ligand H. It checks the exact
+submitted residue IDs, canonical output, and original file bytes. The updated
+candidate receives fresh performance and release qualification.

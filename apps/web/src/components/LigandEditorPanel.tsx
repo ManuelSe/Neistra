@@ -2,7 +2,7 @@ import { Atom, Beaker, CircleMinus, CirclePlus, Eraser, Link, Rotate3D, Sparkles
 import { useEffect, useRef, useState } from "react";
 import { useEditingStore } from "../store/editing";
 import { ELEMENTS } from "../editing/elements";
-import type { CoordinateTransform, LigandEdit, LigandEditResult, Project, Selection } from "../api/types";
+import type { CoordinateTransform, LigandEdit, LigandEditResult, MolecularBond, Project, Selection } from "../api/types";
 import type { StructureMap } from "../selection/selection";
 import { coordinateInput, createLigandEditorDraft, deliberateEditEntry, editEntryName, finiteInput, integerInput, type LigandEditorDraft } from "./moreEditingDraft";
 
@@ -31,6 +31,11 @@ export function LigandEditorPanel(props: LigandEditorPanelProps) {
   const change = (patch: Partial<LigandEditorDraft>) => {
     const next = { ...draft, ...patch };
     if (props.draft) props.onDraftChange?.(next); else setLocal(next);
+  };
+  const changeEndpoint = (endpoint: "atom1" | "atom2", value: string) => {
+    if (value === draft[endpoint]) return;
+    change({ [endpoint]: value, bondId: "", bondChoiceMade: true,
+      bondOrder: draft.bondId ? "" : draft.bondOrder });
   };
   const entries = project.entries.filter(entry => entry.structure_type === "ligand");
   const entry = entries.find(value => value.id === draft.entryId);
@@ -77,14 +82,15 @@ export function LigandEditorPanel(props: LigandEditorPanelProps) {
   const point = coordinateInput(draft.coordinates), charge = integerInput(draft.charge);
   const atom1 = integerInput(draft.atom1), atom2 = integerInput(draft.atom2), order = finiteInput(draft.bondOrder);
   const validOrder = order !== null && bondOrders.has(order);
-  const bond = bonds.find(value => String(value.id) === draft.bondId);
+  const matchesEndpoints = (bond: MolecularBond) =>
+    (bond.atom_1_id === atom1 && bond.atom_2_id === atom2) || (bond.atom_1_id === atom2 && bond.atom_2_id === atom1);
+  const bond = bonds.find(value => String(value.id) === draft.bondId && matchesEndpoints(value));
   const rotationBond = bonds.find(value => String(value.id) === draft.rotatableBondId);
   const angle = finiteInput(draft.angle), iterations = integerInput(draft.maxIterations);
   const validSelected = selectedValid && selected.length > 0;
   const scopeValid = (scope: "all" | "selection") => scope === "all" || (scope === "selection" && validSelected);
   const endpointsValid = atom1 !== null && atom2 !== null && atom1 !== atom2 && atomIds.has(atom1) && atomIds.has(atom2) && canonicalAtomIds.has(atom1) && canonicalAtomIds.has(atom2);
-  const existingPair = endpointsValid && bonds.some(item =>
-    (item.atom_1_id === atom1 && item.atom_2_id === atom2) || (item.atom_1_id === atom2 && item.atom_2_id === atom1));
+  const existingPair = endpointsValid && bonds.some(matchesEndpoints);
   const validEdit = (edit: LigandEdit): boolean => {
     switch (edit.operation) {
       case "atom.add": return atomReady && point !== null && charge !== null && ELEMENTS.includes(draft.element);
@@ -137,7 +143,7 @@ export function LigandEditorPanel(props: LigandEditorPanelProps) {
       </div>
     </fieldset>
     <fieldset className="edit-section" disabled={disabled}><legend><Link size={15} aria-hidden="true" />Bonds</legend>
-      <div className="form-row three"><label>Atom A<input type="number" step="1" value={draft.atom1} onChange={event => change({ atom1: event.target.value })} /></label><label>Atom B<input type="number" step="1" value={draft.atom2} onChange={event => change({ atom2: event.target.value })} /></label>
+      <div className="form-row three"><label>Atom A<input type="number" step="1" value={draft.atom1} onChange={event => changeEndpoint("atom1", event.target.value)} /></label><label>Atom B<input type="number" step="1" value={draft.atom2} onChange={event => changeEndpoint("atom2", event.target.value)} /></label>
         <label>Order<select value={draft.bondOrder} onChange={event => change({ bondOrder: event.target.value })}><option value="">Choose an order…</option>{[...bondOrders].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div>
       <button type="button" disabled={disabled || !endpointsValid || existingPair || !validOrder} onClick={() => { if (atom1 !== null && atom2 !== null && order !== null) void execute({ operation: "bond.add", atom_1_id: atom1, atom_2_id: atom2, order }); }}><CirclePlus size={15} aria-hidden="true" />Add bond</button>
       <label>Existing bond<select value={bond?.id ?? ""} onChange={event => { const next = bonds.find(item => String(item.id) === event.target.value); change({ bondId: event.target.value, bondChoiceMade: true, ...(next ? { atom1: String(next.atom_1_id), atom2: String(next.atom_2_id), bondOrder: bondOrderValue(next.order) } : { bondOrder: "" }) }); }}>

@@ -1,5 +1,5 @@
 import { AlertTriangle, Atom, Beaker, CircleMinus, CirclePlus, Dna, Droplets, Hash, Tag, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { CoordinateTransform, Project, ProteinEdit, ProteinEditResult, Selection, StandardAminoAcid } from "../api/types";
 import type { StructureMap } from "../selection/selection";
 import { createProteinEditorDraft, deliberateEditEntry, editEntryName, finiteInput, integerInput, type ProteinEditorDraft } from "./moreEditingDraft";
@@ -24,6 +24,7 @@ const eligible = (entry: Project["entries"][number]) => entry.structure_type ===
 export function ProteinEditorPanel(props: ProteinEditorPanelProps) {
   const { project, selection, structures, busy, onEdit } = props;
   const [local, setLocal] = useState(createProteinEditorDraft);
+  const hydrogenHelpId = useId();
   const draft = props.draft ?? local;
   const change = (patch: Partial<ProteinEditorDraft>) => { const next = { ...draft, ...patch }; if (props.draft) props.onDraftChange?.(next); else setLocal(next); };
   const entries = project.entries.filter(eligible), entry = entries.find(item => item.id === draft.entryId);
@@ -32,9 +33,9 @@ export function ProteinEditorPanel(props: ProteinEditorPanelProps) {
   const polymer = residues.filter(residue => residue.component_type === "polymer");
   const selected = selection.atoms.filter(reference => reference.structure_id === draft.entryId).map(reference => reference.atom_id);
   const atomsById = new Map(atoms.map(atom => [atom.id, atom]));
-  const residueIds = new Set(residues.map(residue => residue.id));
+  const residuesById = new Map(residues.map(residue => [residue.id, residue]));
   const canonicalAtomIds = new Set(entry?.atom_ids ?? []);
-  const selectedValid = Boolean(structure) && selected.every(id => { const atom = atomsById.get(id); return atom && canonicalAtomIds.has(id) && (atom.residue_id === null || residueIds.has(atom.residue_id)); });
+  const selectedValid = Boolean(structure) && selected.every(id => { const atom = atomsById.get(id); return atom && canonicalAtomIds.has(id) && (atom.residue_id === null || residuesById.has(atom.residue_id)); });
   const selectedResidues = selectedValid ? [...new Set(selected.flatMap(id => { const residue = atomsById.get(id)!.residue_id; return residue === null ? [] : [residue]; }))].sort((a, b) => a - b) : [];
   const orphanCount = selectedValid ? selected.filter(id => atomsById.get(id)!.residue_id === null).length : 0;
   const selectedChains = new Set(residues.filter(residue => selectedResidues.includes(residue.id)).map(residue => residue.chain_id));
@@ -66,7 +67,31 @@ export function ProteinEditorPanel(props: ProteinEditorPanelProps) {
   const start = integerInput(draft.renumberStart), step = integerInput(draft.renumberStep), ph = finiteInput(draft.ph);
   const phValid = ph !== null && ph >= 0 && ph <= 14;
   const selectedAtomsValid = selectedValid && selected.length > 0, selectedResiduesValid = selectedValid && selectedResidues.length > 0;
-  const hydrogenValid = draft.hydrogenScope === "all" || (draft.hydrogenScope === "selection" && selectedResiduesValid);
+  const hydrogenResidueIds = draft.hydrogenScope === "selection" ? selectedResidues : null;
+  const hydrogenScopeReady = hydrogenResidueIds === null || selectedResiduesValid;
+  const scopedResidues = hydrogenResidueIds === null ? residuesById : new Set(hydrogenResidueIds);
+  const scopedPolymerCount = polymer.filter(item => scopedResidues.has(item.id)).length;
+  const unsupportedPolymerNames = [...new Set(polymer.map(item => item.name)
+    .filter(name => !AMINO_ACIDS.some(standard => standard === name.toUpperCase())))].sort();
+  let placementProblem = "";
+  if (hydrogenResidueIds !== null && scopedResidues.size > scopedPolymerCount) {
+    placementProblem = "To add H, select only polymer residues.";
+  } else if (scopedPolymerCount === 0) {
+    placementProblem = "This scope contains no polymer residues for Add H.";
+  } else if (unsupportedPolymerNames.length) {
+    placementProblem = `This entry has unsupported polymer residues (${unsupportedPolymerNames.join(", ")}). Choose an entry with standard polymer residues to add H.`;
+  }
+  const residuesWithHydrogen = new Set<number>();
+  let removableHydrogens = 0;
+  let nonpolymerHydrogens = 0;
+  for (const atom of atoms) {
+    if (atom.residue_id === null || !scopedResidues.has(atom.residue_id) || atom.element.toUpperCase() !== "H") continue;
+    removableHydrogens++;
+    residuesWithHydrogen.add(atom.residue_id);
+    if (residuesById.get(atom.residue_id)?.component_type !== "polymer") nonpolymerHydrogens++;
+  }
+  const canAddHydrogens = hydrogenScopeReady && !placementProblem && phValid;
+  const canRemoveHydrogens = hydrogenScopeReady && removableHydrogens > 0;
   const water = residues.some(item => item.component_type === "water"), ions = residues.some(item => item.component_type === "ion");
   const validEdit = (edit: ProteinEdit): boolean => {
     switch (edit.operation) {
@@ -78,8 +103,8 @@ export function ProteinEditorPanel(props: ProteinEditorPanelProps) {
       case "protein.chain.rename": return Boolean(chain) && Boolean(draft.chainName.trim()) && draft.chainName.trim().length <= 160 && draft.chainName.trim() !== chain?.name;
       case "protein.residue.renumber": return Boolean(chain) && start !== null && step !== null && step !== 0;
       case "protein.residue.mutate": return Boolean(residue) && AMINO_ACIDS.includes(draft.targetName) && residue?.name !== draft.targetName;
-      case "protein.hydrogen.add": return hydrogenValid && phValid;
-      case "protein.hydrogen.remove": return hydrogenValid;
+      case "protein.hydrogen.add": return canAddHydrogens;
+      case "protein.hydrogen.remove": return canRemoveHydrogens;
     }
   };
   const execute = async (edit: ProteinEdit) => {
@@ -125,10 +150,20 @@ export function ProteinEditorPanel(props: ProteinEditorPanelProps) {
     </fieldset> : null}
     <fieldset className="edit-section" disabled={disabled}><legend><Beaker size={15} aria-hidden="true" />Hydrogens</legend>
       <div className="segmented-control" role="group" aria-label="Protein hydrogen scope"><button type="button" data-edit-intent="draft" aria-pressed={draft.hydrogenScope === "all"} onClick={() => change({ hydrogenScope: "all" })}>Entire entry</button><button type="button" data-edit-intent="draft" aria-pressed={draft.hydrogenScope === "selection"} onClick={() => change({ hydrogenScope: "selection" })}>Selected residues ({selectedResidues.length})</button></div>
-      <label>Placement pH<input type="number" min="0" max="14" step="any" value={draft.ph} onChange={event => change({ ph: event.target.value })} /></label>
-      <p className="edit-prerequisite">Placement pH guides existing hydrogen placement; it is not a complete protonation prediction.</p>
-      <div className="edit-actions"><button type="button" disabled={disabled || !hydrogenValid || !phValid} onClick={() => { if (ph !== null) void execute({ operation: "protein.hydrogen.add", residue_ids: draft.hydrogenScope === "selection" ? [...selectedResidues] : null, ph }); }}><CirclePlus size={15} aria-hidden="true" />Add H</button>
-        <button type="button" disabled={disabled || !hydrogenValid} onClick={() => void execute({ operation: "protein.hydrogen.remove", residue_ids: draft.hydrogenScope === "selection" ? [...selectedResidues] : null })}><CircleMinus size={15} aria-hidden="true" />Remove H</button></div>
+      {structure && hydrogenScopeReady ? <>
+        <p className="edit-prerequisite" id={`${hydrogenHelpId}-add`}>{placementProblem || `Add H targets ${scopedPolymerCount} polymer ${scopedPolymerCount === 1 ? "residue" : "residues"}.`}</p>
+        <p className="edit-prerequisite" id={`${hydrogenHelpId}-remove`}>{removableHydrogens > 0
+          ? `Remove ${removableHydrogens} explicit H from ${residuesWithHydrogen.size} ${residuesWithHydrogen.size === 1 ? "residue" : "residues"}${nonpolymerHydrogens ? `, including ${nonpolymerHydrogens} H on nonpolymer residues` : ""}.`
+          : "This scope has no explicit H to remove."}</p>
+      </> : structure && selectedValid ? <p className="edit-prerequisite">Select atoms in the residues to edit.</p> : null}
+      <label>Placement pH<input type="number" min="0" max="14" step="any" value={draft.ph} aria-invalid={!phValid || undefined} aria-describedby={`${hydrogenHelpId}-ph`} onChange={event => change({ ph: event.target.value })} /></label>
+      <p className="edit-prerequisite" id={`${hydrogenHelpId}-ph`}>{phValid ? "Placement pH guides inferred hydrogen positions." : "Enter a placement pH from 0 to 14."}</p>
+      <div className="edit-actions">
+        <button type="button" disabled={disabled || !canAddHydrogens} aria-describedby={structure && hydrogenScopeReady ? `${hydrogenHelpId}-add ${hydrogenHelpId}-ph` : undefined}
+          onClick={() => { if (ph !== null) void execute({ operation: "protein.hydrogen.add", residue_ids: hydrogenResidueIds, ph }); }}><CirclePlus size={15} aria-hidden="true" />Add H</button>
+        <button type="button" disabled={disabled || !canRemoveHydrogens} aria-describedby={structure && hydrogenScopeReady ? `${hydrogenHelpId}-remove` : undefined}
+          onClick={() => void execute({ operation: "protein.hydrogen.remove", residue_ids: hydrogenResidueIds })}><CircleMinus size={15} aria-hidden="true" />Remove H</button>
+      </div>
     </fieldset>
     {feedback?.scope === ownerScope && feedback.error ? <p className="inline-error" role="alert">{feedback.error}</p> : null}
     {result ? <section className="edit-report" aria-live="polite"><h3>Last protein edit</h3><p>{result.report.operation}</p>{result.warnings.map((warning, index) => <div className="edit-warning" key={`${warning.code}-${index}`}>{warning.message}</div>)}{result.warnings.length === 0 ? <small>No new protein warnings</small> : null}</section> : null}

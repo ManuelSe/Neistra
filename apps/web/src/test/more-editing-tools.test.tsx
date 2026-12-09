@@ -11,21 +11,35 @@ import { componentHierarchy, molecularEntry, molecularProject, proteinStructure 
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const selection = (id: string, ids: number[]): Selection => ({ schema_version: 1, atoms: ids.map(atom_id => ({ structure_id: id, atom_id })), granularity: "atom", source: "inspector" });
-function source(protein: boolean, unknownOrder = false): NormalizedStructure {
+type ProteinFixture = "complex" | "unsupported";
+function source(protein: boolean, unknownOrder = false, proteinFixture?: ProteinFixture): NormalizedStructure {
   const template = proteinStructure();
-  return { ...template, structure_type: protein ? "protein" : "ligand",
+  const complex = proteinFixture === "complex";
+  const atomIds = complex ? [3, 7, 11, 20, 27] : [3, 7, 11, 20];
+  return { ...template, structure_type: complex ? "complex" : protein ? "protein" : "ligand",
     chains: protein ? [{ id: 0, name: "A", entity_type: "polymer" }, { id: 12, name: "A", entity_type: "polymer" }] : [],
-    residues: protein ? [{ ...template.residues[0], id: 0, chain_id: 0, author_number: 0, label_number: 0 }, { ...template.residues[1], id: 9, chain_id: 12, author_number: null, label_number: 17 }] : [],
-    atoms: [3, 7, 11, 20].map((id, index) => ({ ...template.atoms[0], id, name: `C${id}`, formal_charge: 0, coordinates: [index, 0, 0], residue_id: protein ? index < 2 ? 0 : 9 : null })),
+    residues: protein ? [{ ...template.residues[0], id: 0, chain_id: 0, author_number: 0, label_number: 0 }, {
+      ...template.residues[1], id: 9, chain_id: 12, author_number: null, label_number: 17,
+      name: complex ? "LIG" : proteinFixture === "unsupported" ? "MSE" : template.residues[1].name,
+      component_type: complex ? "ligand" : "polymer",
+    }] : [],
+    atoms: atomIds.map((id, index) => {
+      const element = (protein && id === 7) || (complex && (id === 11 || id === 27)) ? "H" : "C";
+      return { ...template.atoms[0], id, name: `${element}${id}`, element, formal_charge: 0, coordinates: [index, 0, 0], residue_id: !protein || id === 27 ? null : index < 2 ? 0 : 9 };
+    }),
     bonds: [{ id: 31, atom_1_id: 3, atom_2_id: 7, order: 1, aromatic: false, stereo: null, inferred: false },
       { id: 47, atom_1_id: 7, atom_2_id: 11, order: unknownOrder ? null : 1, aromatic: false, stereo: null, inferred: unknownOrder },
       { id: 82, atom_1_id: 11, atom_2_id: 20, order: 1, aromatic: false, stereo: null, inferred: false }],
   };
 }
-function setup(options: { seed?: Selection; draft?: MoreEditingDraft; load?: (entry: string) => Promise<StructureProjection>; unknownOrder?: boolean } = {}) {
-  const entries = ["ligand-a", "ligand-b", "protein-a", "protein-b"].map(id => ({ ...molecularEntry(id, id.startsWith("ligand") ? "Duplicate" : "Protein", id.startsWith("ligand") ? "ligand" : "protein"), visible: false, atom_ids: [3, 7, 11, 20], atom_count: 4 }));
+function setup(options: { seed?: Selection; draft?: MoreEditingDraft; load?: (entry: string) => Promise<StructureProjection>; unknownOrder?: boolean; proteinFixture?: ProteinFixture } = {}) {
+  const entrySource = (id: string) => source(id.startsWith("protein"), options.unknownOrder, id === "protein-a" ? options.proteinFixture : undefined);
+  const entries = ["ligand-a", "ligand-b", "protein-a", "protein-b"].map(id => {
+    const normalized = entrySource(id);
+    return { ...molecularEntry(id, id.startsWith("ligand") ? "Duplicate" : "Protein", normalized.structure_type), visible: false, atom_ids: normalized.atoms.map(atom => atom.id), atom_count: normalized.atoms.length };
+  });
   const project = molecularProject(entries);
-  const payload = (id: string): StructureProjection => { const normalized = source(id.startsWith("protein"), options.unknownOrder); return { entry_id: id, artifact_id: `current-${id}`, structure: normalized, hierarchy: componentHierarchy(normalized), viewer: { format: "sdf", data: "synthetic" } }; };
+  const payload = (id: string): StructureProjection => { const normalized = entrySource(id); return { entry_id: id, artifact_id: `current-${id}`, structure: normalized, hierarchy: componentHierarchy(normalized), viewer: { format: "sdf", data: "synthetic" } }; };
   const read = vi.spyOn(molecularApi, "structure").mockImplementation((_project, id) => options.load ? options.load(id) : Promise.resolve(payload(id)));
   const ligandResult = (edit: LigandEdit): LigandEditResult => ({ project, warnings: [], report: { operation: edit.operation, created_atom_ids: [], created_bond_ids: [], deleted_atom_ids: [], deleted_bond_ids: [], changed_atom_ids: [], force_field: null, converged: null } });
   const proteinResult = (edit: ProteinEdit): ProteinEditResult => ({ project, warnings: [], report: { operation: edit.operation, created_atom_ids: [], created_bond_ids: [], deleted_atom_ids: [], deleted_bond_ids: [], changed_atom_ids: [], changed_residue_ids: [], deleted_residue_ids: [], changed_chain_ids: [], deleted_chain_ids: [] } });
@@ -158,6 +172,59 @@ describe("More editing tools in the existing Edit body", () => {
     await user.clear(screen.getByLabelText("New chain name")); await user.type(screen.getByLabelText("New chain name"), "Z");
     await user.click(screen.getByRole("button", { name: "Apply name" })); expect(f.protein).toHaveBeenLastCalledWith("protein-a", { operation: "protein.chain.rename", chain_id: 12, name: "Z" });
     expect(screen.getByLabelText("Chain")).toHaveValue("12");
+  });
+
+  it("shows different protein hydrogen scopes and rejects nonpolymer placement without narrowing", async () => {
+    const draft = createMoreEditingDraft(); draft.category = "protein";
+    const f = setup({ seed: selection("protein-a", [3, 20]), draft, proteinFixture: "complex" });
+    const user = userEvent.setup();
+    const add = screen.getByRole("button", { name: "Add H" });
+    const remove = screen.getByRole("button", { name: "Remove H" });
+    const scopes = within(screen.getByRole("group", { name: "Protein hydrogen scope" }));
+
+    await waitFor(() => expect(add).toBeEnabled());
+    expect(add).toHaveAccessibleDescription(/Add H targets 1 polymer residue/);
+    expect(remove).toHaveAccessibleDescription("Remove 2 explicit H from 2 residues, including 1 H on nonpolymer residues.");
+    await user.click(scopes.getByRole("button", { name: "Selected residues (2)" }));
+    expect(add).toBeDisabled();
+    expect(screen.getByText("To add H, select only polymer residues.")).toBeVisible();
+    fireEvent.click(add);
+    expect(f.protein).not.toHaveBeenCalled();
+    await user.click(remove);
+    expect(f.protein).toHaveBeenLastCalledWith("protein-a", { operation: "protein.hydrogen.remove", residue_ids: [0, 9] });
+
+    f.update({ selection: selection("protein-a", [20]) });
+    expect(add).toBeDisabled();
+    expect(remove).toHaveAccessibleDescription("Remove 1 explicit H from 1 residue, including 1 H on nonpolymer residues.");
+    await user.click(remove);
+    expect(f.protein).toHaveBeenLastCalledWith("protein-a", { operation: "protein.hydrogen.remove", residue_ids: [9] });
+
+    f.update({ selection: selection("protein-a", [27]) });
+    expect(screen.getByText("Select atoms in the residues to edit.")).toBeVisible();
+    expect(add).toBeDisabled(); expect(remove).toBeDisabled();
+    await user.click(scopes.getByRole("button", { name: "Entire entry" }));
+    expect(remove).toHaveAccessibleDescription("Remove 2 explicit H from 2 residues, including 1 H on nonpolymer residues.");
+    await user.click(remove);
+    expect(f.protein).toHaveBeenLastCalledWith("protein-a", { operation: "protein.hydrogen.remove", residue_ids: null });
+    expect(f.protein).toHaveBeenCalledTimes(3);
+  });
+
+  it("blocks unsupported placement and empty removal scopes before dispatch", async () => {
+    const draft = createMoreEditingDraft(); draft.category = "protein";
+    const f = setup({ seed: selection("protein-a", [3]), draft, proteinFixture: "unsupported" });
+    const user = userEvent.setup();
+    const add = screen.getByRole("button", { name: "Add H" });
+    const remove = screen.getByRole("button", { name: "Remove H" });
+
+    await waitFor(() => expect(remove).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Selected residues (1)" }));
+    expect(screen.getByText(/unsupported polymer residues \(MSE\)/)).toBeVisible();
+    expect(add).toBeDisabled(); expect(remove).toBeEnabled();
+    f.update({ selection: selection("protein-a", [11]) });
+    expect(screen.getByText("This scope has no explicit H to remove.")).toBeVisible();
+    expect(remove).toBeDisabled();
+    fireEvent.click(add); fireEvent.click(remove);
+    expect(f.protein).not.toHaveBeenCalled();
   });
 
   it("refuses stale selected atoms before residue derivation and rejects blank/out-of-range pH and numbering", async () => {

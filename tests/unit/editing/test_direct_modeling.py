@@ -1,7 +1,9 @@
 import pytest
+from neistra_core.adapters.rdkit_common import mol_to_normalized
 from neistra_core.editing.model import (
     DirectMolecularEditor,
     InvalidModelEdit,
+    ModelAtomAdd,
     ModelBondDelete,
     ModelBondSet,
     ModelCharge,
@@ -10,9 +12,68 @@ from neistra_core.editing.model import (
     modeling_metadata,
 )
 from neistra_core.molecular import Bond
+from rdkit import Chem
 
 from tests.support.editing_fixture import prepared_complex
 from tests.support.modeling_fixture import paracetamol
+
+
+@pytest.mark.parametrize("marker", ["warning", "source fact", "observed"])
+def test_direct_topology_distinguishes_missing_positions_from_observed_zero(marker: str) -> None:
+    molecule = Chem.MolFromSmiles("CC")
+    if marker == "observed":
+        frame = Chem.Conformer(2)
+        frame.SetAtomPosition(0, (0.0, 0.0, 0.0))
+        frame.SetAtomPosition(1, (0.0, 0.0, 0.0))
+        molecule.AddConformer(frame, assignId=True)
+    before = mol_to_normalized(molecule, filename="ethane.smi", format_name="smiles")
+    if marker == "source fact":
+        before = before.model_copy(update={
+            "warnings": [],
+            "source": before.source.model_copy(update={"facts": {"missing_coordinates": True}}),
+        })
+
+    editor = DirectMolecularEditor()
+    charged = editor.edit(
+        before, [1], ModelCharge(operation="atom.charge.set", charge=1),
+        next_atom_id=3, next_bond_id=2,
+    ).edit
+    added = editor.edit(
+        before, [], ModelAtomAdd(operation="atom.add", element="F", coordinates=(0.0, 0.0, 0.0)),
+        next_atom_id=3, next_bond_id=2,
+    ).edit
+
+    assert charged.structure.active_coordinates == before.active_coordinates
+    assert charged.structure.source == added.structure.source == before.source
+    assert all(warning in charged.structure.warnings for warning in before.warnings)
+    assert all(warning in added.structure.warnings for warning in before.warnings)
+    assert any(
+        warning.code == "model_bond_geometry" and "0.000 angstrom" in warning.message
+        for warning in charged.warnings
+    ) is (marker == "observed")
+    assert any(
+        warning.code == "model_bond_geometry_summary" for warning in charged.warnings
+    ) is (marker == "observed")
+    assert any(
+        warning.code == "model_placement_clash" and "0.000 angstrom" in warning.message
+        for warning in added.warnings
+    ) is (marker == "observed")
+
+
+def test_direct_topology_preserves_finite_validation_when_coordinates_are_missing() -> None:
+    before = mol_to_normalized(
+        Chem.MolFromSmiles("CC"), filename="ethane.smi", format_name="smiles",
+    )
+    frame, = before.conformers
+    before = before.model_copy(update={
+        "conformers": [frame.model_copy(update={"coordinates": [(float("nan"), 0, 0), (0, 0, 0)]})],
+    })
+
+    with pytest.raises(InvalidModelEdit, match="Conformer 1, atom 1 has nonfinite"):
+        DirectMolecularEditor().edit(
+            before, [1], ModelCharge(operation="atom.charge.set", charge=1),
+            next_atom_id=3, next_bond_id=2,
+        )
 
 
 def test_unknown_chemistry_element_assignment_preserves_every_other_record() -> None:
