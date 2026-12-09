@@ -1,5 +1,6 @@
 import { closeSelectionTools, openMoreEditingTools, openSelectionTools } from "./support/navigation";
 import { resolve } from "node:path";
+import type { LigandEditResult, NormalizedStructure } from "../../apps/web/src/api/types";
 import {
   expect,
   test,
@@ -9,6 +10,40 @@ import {
 } from "@playwright/test";
 
 const ETHANOL = resolve("tests/fixtures/formats/ethanol.mol");
+const UNKNOWN_CHEMISTRY_XYZ = {
+  name: "unknown-chemistry.xyz",
+  mimeType: "chemical/x-xyz",
+  buffer: Buffer.from(`4
+Explicit H with no assigned formal charges or bond orders
+C 0 0 0
+C 1.5 0 0
+O 2.85 0 0
+H 3.78 0 0
+`),
+};
+// RDKit 2026.03.4: AddHs(MolFromSmiles("B(O)O")), EmbedMolecule(randomSeed=2026).
+const BORANEDIOL_SDF = {
+  name: "boranediol.sdf",
+  mimeType: "chemical/x-mdl-sdfile",
+  buffer: Buffer.from(`Boranediol
+     RDKit          3D
+
+  6  5  0  0  0  0  0  0  0  0999 V2000
+    0.0043    0.5909   -0.2203 B   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.2543   -0.0840   -0.5022 O   0  0  0  0  0  0  0  0  0  0  0  0
+    1.2300   -0.1944   -0.4138 O   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0598    1.3648    0.6765 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.3743   -0.7586    0.2244 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.3344   -0.9186    0.2354 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  1  3  1  0
+  1  4  1  0
+  2  5  1  0
+  3  6  1  0
+M  END
+$$$$
+`),
+};
 
 interface AtomRead {
   id: number;
@@ -47,18 +82,26 @@ async function atoms(
   projectId: string,
   entryId: string,
 ): Promise<AtomRead[]> {
+  return (await structure(request, projectId, entryId)).atoms;
+}
+
+async function structure(
+  request: APIRequestContext,
+  projectId: string,
+  entryId: string,
+): Promise<NormalizedStructure> {
   const response = await request.get(
     `/api/v1/projects/${projectId}/entries/${entryId}/structure`,
   );
   expect(response.status()).toBe(200);
-  return ((await response.json()) as { structure: { atoms: AtomRead[] } })
-    .structure.atoms;
+  return ((await response.json()) as { structure: NormalizedStructure }).structure;
 }
 
 async function openImportedLigand(
   page: Page,
   request: APIRequestContext,
   testInfo: TestInfo,
+  fixture: string | { name: string; mimeType: string; buffer: Buffer } = ETHANOL,
 ): Promise<{ state: ProjectRead; entryId: string }> {
   const created = await request.post("/api/v1/projects", {
     data: { name: `Ligand editing ${testInfo.project.name} ${Date.now()}` },
@@ -73,7 +116,7 @@ async function openImportedLigand(
     .click();
   await page.getByRole("button", { name: "Import structures" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Import structures" });
-  await dialog.locator('input[type="file"]').setInputFiles(ETHANOL);
+  await dialog.locator('input[type="file"]').setInputFiles(fixture);
   await dialog.getByRole("button", { name: "Import", exact: true }).click();
   await expect(dialog).toBeHidden({ timeout: 15_000 });
   const state = await project(request, initial.id);
@@ -82,6 +125,16 @@ async function openImportedLigand(
     { timeout: 30_000 },
   );
   return { state, entryId: state.entries[0].id };
+}
+
+async function expectOriginalBytes(request: APIRequestContext, artifactId: string, bytes: Buffer) {
+  const original = await request.get(`/api/v1/artifacts/${artifactId}`);
+  expect(original.status()).toBe(200);
+  expect(await original.body()).toEqual(bytes);
+}
+
+function ligandEditPath(projectId: string, entryId: string) {
+  return `/api/v1/projects/${projectId}/entries/${entryId}/ligand-edits`;
 }
 
 async function selectAtoms(
@@ -150,6 +203,29 @@ test("edits draft chemistry with warnings, retains helper refusals, and round-tr
   const entryId = opened.entryId;
   const original = await atoms(request, state.id, entryId);
   await expectNonblankCanvas(page);
+
+  const launcher = page.getByRole("button", { name: "Edit molecule", exact: true });
+  const editor = page.getByRole("dialog", { name: "Edit molecule", exact: true });
+  const more = editor.getByRole("button", { name: "More editing tools", exact: true });
+  const back = editor.getByRole("button", { name: "Back to Edit", exact: true });
+  await launcher.focus();
+  await page.keyboard.press("Enter");
+  await expect(editor).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(editor.getByRole("button", { name: "Close molecular editor" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(more).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(back).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(editor.getByRole("button", { name: "Molecule", exact: true })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(back).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(more).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(editor).toBeHidden();
+  await expect(launcher).toBeFocused();
 
   await openMoreEditingTools(page, "Molecule");
   await expect(page.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
@@ -305,6 +381,144 @@ test("edits draft chemistry with warnings, retains helper refusals, and round-tr
   await expect(page.getByRole("button", { name: "Delete selected" })).toBeDisabled();
   await expect(page.locator(".viewer-error")).toBeHidden();
   await expectNonblankCanvas(page);
+});
+
+test("preserves unknown source chemistry and qualifies selected force-field cleanup", async ({
+  page,
+  request,
+}, testInfo) => {
+  page.setDefaultTimeout(10_000);
+
+  await test.step("Delete explicit XYZ hydrogen without assigning absent chemistry", async () => {
+    const { state: initial, entryId } = await openImportedLigand(page, request, testInfo, UNKNOWN_CHEMISTRY_XYZ);
+    const before = await structure(request, initial.id, entryId);
+    const hydrogens = before.atoms.filter(atom => atom.element === "H");
+    expect(hydrogens).toHaveLength(1);
+    const hydrogenId = hydrogens[0].id;
+    expect(before.atoms.every(atom => atom.formal_charge === null)).toBe(true);
+    expect(before.bonds).toHaveLength(3);
+    expect(before.bonds.every(bond => bond.order === null && bond.inferred)).toBe(true);
+
+    let requests = 0;
+    const editPath = ligandEditPath(initial.id, entryId);
+    page.on("request", observed => {
+      if (observed.method() === "POST" && new URL(observed.url()).pathname === editPath) requests += 1;
+    });
+    await selectAtoms(page, entryId, [hydrogenId]);
+    const tools = await openMoreEditingTools(page, "Molecule");
+    await expect(tools.getByRole("combobox", { name: "Ligand", exact: true })).toHaveValue(entryId);
+    await tools.getByRole("group", { name: "Hydrogen removal scope" })
+      .getByRole("button", { name: "Selected atoms (1)", exact: true }).click();
+    const [deletion] = await Promise.all([
+      page.waitForRequest(observed => observed.method() === "POST" && new URL(observed.url()).pathname === editPath),
+      tools.getByRole("button", { name: "Remove H", exact: true }).click(),
+    ]);
+    expect(deletion.postDataJSON()).toMatchObject({ operation: "hydrogen.remove", atom_ids: [hydrogenId] });
+    await expect.poll(async () => (await project(request, initial.id)).revision).toBe(initial.revision + 1);
+    const after = await structure(request, initial.id, entryId);
+    expect(after.atoms).toEqual(before.atoms.filter(atom => atom.id !== hydrogenId));
+    expect(after.bonds).toEqual(before.bonds.filter(bond => bond.atom_1_id !== hydrogenId && bond.atom_2_id !== hydrogenId));
+
+    const edited = await project(request, initial.id);
+    await tools.getByRole("button", { name: "Minimize coordinates" }).click();
+    await expect(tools.getByRole("alert")).toHaveText("Assign formal charges before this edit.");
+    expect(requests).toBe(1);
+    expect(await project(request, initial.id)).toEqual(edited);
+    expect(await structure(request, initial.id, entryId)).toEqual(after);
+
+    await page.getByRole("button", { name: /^Undo: Remove 1 hydrogens/ }).click();
+    await expect.poll(async () => (await project(request, initial.id)).entries[0].current_artifact_id)
+      .toBe(initial.entries[0].current_artifact_id);
+    expect(await structure(request, initial.id, entryId)).toEqual(before);
+    await expectOriginalBytes(request, initial.entries[0].original_artifact_id, UNKNOWN_CHEMISTRY_XYZ.buffer);
+
+    const existing = before.bonds.find(bond => bond.atom_1_id !== hydrogenId && bond.atom_2_id !== hydrogenId);
+    expect(existing).toBeDefined();
+    if (!existing) throw new Error("Expected a surviving inferred bond in the XYZ fixture.");
+    await selectAtoms(page, entryId, [existing.atom_1_id, existing.atom_2_id]);
+    const bondTools = await openMoreEditingTools(page, "Molecule");
+    const bondPicker = bondTools.getByRole("combobox", { name: "Existing bond" });
+    const order = bondTools.getByRole("combobox", { name: "Order", exact: true });
+    const applyOrder = bondTools.getByRole("button", { name: "Apply order", exact: true });
+    const addBond = bondTools.getByRole("button", { name: "Add bond", exact: true });
+    await expect(bondPicker).toHaveValue(String(existing.id));
+    await expect(bondPicker.locator("option:checked")).toContainText("Unknown order");
+    await expect(order).toHaveValue("");
+    await expect(applyOrder).toBeDisabled();
+    await order.selectOption("2");
+    await expect(applyOrder).toBeEnabled();
+    await expect(addBond).toBeDisabled();
+    expect(requests).toBe(1);
+  });
+
+  await test.step("Keep all unselected coordinates fixed across actual force-field choices", async () => {
+    const { state: initial, entryId } = await openImportedLigand(page, request, testInfo, BORANEDIOL_SDF);
+    const before = await structure(request, initial.id, entryId);
+    expect(before.atoms.map(atom => atom.element)).toEqual(["B", "O", "O", "H", "H", "H"]);
+    const moving = before.atoms[3];
+    await selectAtoms(page, entryId, [moving.id]);
+    const tools = await openMoreEditingTools(page, "Molecule");
+    await expect(tools.getByRole("combobox", { name: "Ligand", exact: true })).toHaveValue(entryId);
+    await tools.getByRole("group", { name: "Cleanup scope" }).getByRole("button", { name: "Selected atoms (1)", exact: true }).click();
+    const forceField = tools.getByRole("combobox", { name: "Force field" });
+    const minimize = tools.getByRole("button", { name: "Minimize coordinates" });
+    const editPath = ligandEditPath(initial.id, entryId);
+    const runCleanup = async (method: "mmff" | "auto" | "uff") => {
+      await forceField.selectOption(method);
+      const [response] = await Promise.all([
+        page.waitForResponse(item => item.request().method() === "POST" && new URL(item.url()).pathname === editPath),
+        minimize.click(),
+      ]);
+      expect(response.request().postDataJSON()).toMatchObject({
+        operation: "coordinates.cleanup", atom_ids: [moving.id], force_field: method, max_iterations: 200,
+      });
+      return response;
+    };
+
+    expect((await runCleanup("mmff")).status()).toBe(422);
+    const status = page.getByRole("region", { name: "Captured edit status" });
+    await expect(status.getByRole("alert")).toContainText("MMFF parameters are unavailable");
+    await expect(status.getByRole("status")).toContainText("Status unknown");
+    expect(await project(request, initial.id)).toEqual(initial);
+    expect(await structure(request, initial.id, entryId)).toEqual(before);
+    await status.getByRole("button", { name: "Review captured project/history", exact: true }).click();
+    const review = status.getByRole("region", { name: "Reviewed current project and history" });
+    await expect(review).toContainText(`Reviewed revision ${initial.revision}`);
+    await expect(review).toContainText(initial.entries[0].current_artifact_id);
+    await review.getByRole("button", { name: "Continue from reviewed state", exact: true }).click();
+    await expect(review).toBeHidden();
+
+    for (const method of ["auto", "uff"] as const) {
+      const starting = await project(request, initial.id);
+      const response = await runCleanup(method);
+      expect(response.status()).toBe(200);
+      const result = await response.json() as LigandEditResult;
+      expect(result.project.revision).toBe(starting.revision + 1);
+      expect(result.report).toMatchObject({ force_field: "UFF", changed_atom_ids: [moving.id] });
+      const fallback = result.warnings.filter(warning => warning.code === "force_field_fallback");
+      expect(fallback).toEqual(method === "auto" ? [{
+        code: "force_field_fallback", message: "MMFF parameters were unavailable; cleanup used UFF.",
+        severity: "info", operation: "coordinates.cleanup", field: "force_field", blocking: false,
+      }] : []);
+      const confirmed = status.getByRole("region", { name: "Confirmed captured edit result" });
+      await expect(confirmed).toContainText(`Confirmed revision ${result.project.revision}.`);
+      await expect(confirmed).toContainText("MethodUFF");
+      if (method === "auto") {
+        await confirmed.getByText(/^Warnings \(/).click();
+        await expect(confirmed.getByText("MMFF parameters were unavailable; cleanup used UFF.")).toBeVisible();
+      }
+      const after = await structure(request, initial.id, entryId);
+      expect(after.atoms.filter(atom => atom.id !== moving.id)).toEqual(before.atoms.filter(atom => atom.id !== moving.id));
+      expect(after.atoms.find(atom => atom.id === moving.id)?.coordinates).not.toEqual(moving.coordinates);
+      expect(after.bonds).toEqual(before.bonds);
+      expect(result.project.entries[0].original_artifact_id).toBe(initial.entries[0].original_artifact_id);
+      await expectOriginalBytes(request, initial.entries[0].original_artifact_id, BORANEDIOL_SDF.buffer);
+      await page.getByRole("button", { name: /^Undo: Clean coordinates with UFF/ }).click();
+      await expect.poll(async () => (await project(request, initial.id)).entries[0].current_artifact_id)
+        .toBe(initial.entries[0].current_artifact_id);
+      expect(await structure(request, initial.id, entryId)).toEqual(before);
+    }
+  });
 });
 
 test("keeps ligand editing functional in the mobile inspector", async ({

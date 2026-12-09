@@ -252,10 +252,14 @@ test("keeps native Tab traversal and the prior seed while cancelling a genuinely
     await expect(cancel).toBeEnabled();
     await expect(tools.getByRole("status")).toHaveText("Loading selection inputs… 1 of 2");
     expect(await selection(page)).toEqual(prior);
-    await cancel.click();
+    await cancel.focus();
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(cancel).toBeHidden();
     await expect(tools.locator(".selection-tools-progress")).toHaveCount(0);
     await expect(tools.getByRole("button", { name: "Apply query", exact: true })).toBeEnabled();
+    await expect(tools.getByRole("button", { name: "Apply query", exact: true })).toBeFocused();
+    await expect(tools.getByRole("status")).toHaveText("Selection operation cancelled.");
     const stoppedStatus = await tools.getByRole("status").innerText();
     expect(await page.evaluate(() => window.__selectionOperationWaiter?.phase)).toBe("pending");
     release();
@@ -274,6 +278,162 @@ test("keeps native Tab traversal and the prior seed while cancelling a genuinely
     release();
     await page.evaluate(() => { window.__selectionOperationStop?.(); delete window.__selectionOperationStop; });
   }
+});
+
+test("switches between both compact tools by pointer and gives Escape to the focused older tool", async ({ page, request }, info) => {
+  const mobile = info.project.name === "mobile-chromium";
+  await page.setViewportSize({ width: 320, height: 700 });
+  const { project, fixtures } = await createInputs(request, spatialInputs().slice(0, 2), "Compact Selection and Measurements");
+  const entry = fixtures.get("selection-visible.xyz")!;
+  await openProject(page, project);
+  const prior = await selection(page);
+  const selectionTool = page.getByRole("dialog", { name: "Selection tools", exact: true });
+  const measurementTool = page.getByRole("dialog", { name: "Measurements", exact: true });
+  const selectionLauncher = page.getByRole("button", { name: "Selection tools", exact: true });
+  const measurementLauncher = page.getByRole("button", { name: "Measurements", exact: true });
+  const showSelection = measurementTool.getByRole("button", { name: "Show Selection tools", exact: true });
+  const showMeasurements = selectionTool.getByRole("button", { name: "Show Measurements", exact: true });
+  const choose = measurementTool.getByRole("button", { name: "Choose atom for target 1", exact: true });
+  const chooser = measurementTool.getByRole("region", { name: "Choose measurement atom", exact: true });
+  const measurementName = measurementTool.getByRole("textbox", { name: "Measurement name", exact: true });
+  const selectionValue = selectionTool.getByRole("textbox", { name: "Value", exact: true });
+  const collapseSelection = selectionTool.getByRole("button", { name: "Collapse selection tools", exact: true });
+  const expandSelection = selectionTool.getByRole("button", { name: "Expand selection tools", exact: true });
+  const nativeCanvas = page.locator(".molstar-host canvas").first();
+  const centerHitsCanvas = () => nativeCanvas.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === node;
+  });
+  async function pointer(control: Locator, size = 44) {
+    await control.scrollIntoViewIfNeeded();
+    await expect.poll(() => control.evaluate((node, minimumSize) => {
+      const box = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return box.height >= minimumSize && box.width >= minimumSize && node.contains(hit);
+    }, size)).toBe(true);
+    if (mobile) await control.tap();
+    else await control.click();
+  }
+  async function pressCanvas() {
+    const box = (await nativeCanvas.boundingBox())!;
+    const position = { x: Math.round(box.width / 4), y: Math.round(box.height * 0.7) };
+    expect(await nativeCanvas.evaluate((node, point) => {
+      const rect = node.getBoundingClientRect();
+      return document.elementFromPoint(rect.x + point.x, rect.y + point.y) === node;
+    }, position)).toBe(true);
+    if (mobile) await nativeCanvas.tap({ position });
+    else await nativeCanvas.click({ position });
+  }
+  async function expectViewerInputFocus() {
+    // The native renderer consumes touchstart, so touch retains the last DOM focus.
+    if (mobile) await expect(expandSelection).toBeFocused();
+    else await expect.poll(() => nativeCanvas.evaluate(node =>
+      document.activeElement === node || document.activeElement === document.body)).toBe(true);
+  }
+
+  await pointer(selectionLauncher, 1);
+  await selectionValue.fill("First selection draft");
+  await pointer(collapseSelection);
+  await expect(selectionValue).toBeHidden();
+  await expect.poll(centerHitsCanvas).toBe(true);
+  await pointer(expandSelection);
+  await expect(selectionValue).toHaveValue("First selection draft");
+  await pointer(showMeasurements);
+  await expect(measurementTool.getByRole("heading", { name: "Measurements" })).toBeFocused();
+  await measurementName.fill("First measurement draft");
+  await pointer(choose);
+  await expect(chooser).toBeVisible();
+  await pointer(showSelection);
+  await expect(selectionTool.getByRole("heading", { name: "Selection tools" })).toBeFocused();
+  await expect(selectionValue).toHaveValue("First selection draft");
+  await pointer(collapseSelection);
+  await expect(measurementTool).toBeHidden();
+  await expect.poll(centerHitsCanvas).toBe(true);
+  await pointer(showMeasurements);
+  await expect(chooser).toBeVisible();
+  await pointer(showSelection);
+  await pointer(expandSelection);
+  if (mobile) {
+    await pointer(collapseSelection);
+    await pressCanvas();
+    await expectViewerInputFocus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(selectionTool.getByRole("button", { name: "Close selection tools", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(expandSelection).toBeFocused();
+  }
+  await page.keyboard.press("Escape");
+  await expect(selectionTool).toBeHidden();
+  await expect(selectionLauncher).toBeFocused();
+  await expect(chooser).toBeVisible();
+  await expect(measurementName).toHaveValue("First measurement draft");
+  await pointer(measurementTool.getByRole("button", { name: "Close measurements" }));
+  await expect(measurementTool).toBeHidden();
+
+  await pointer(measurementLauncher);
+  await measurementName.fill("Second measurement draft");
+  await pointer(choose);
+  await pointer(chooser.getByRole("button", { name: entry.name, exact: true }));
+  await pointer(chooser.getByRole("button", { name: new RegExp(`atom ${entry.atom_ids[0]}$`) }));
+  const retainedTarget = measurementTool.getByRole("button", { name: "Pick target 1", exact: true });
+  await expect(retainedTarget).toHaveAttribute("aria-description", new RegExp(`atom ${entry.atom_ids[0]}$`));
+  await pointer(showSelection);
+  await expect(measurementTool.getByRole("button", { name: "Stop picking", exact: true })).toBeVisible();
+  await expect(selectionTool.getByRole("heading", { name: "Selection tools" })).toBeFocused();
+  await selectionValue.fill("Second selection draft");
+  await pointer(collapseSelection);
+  await expect(measurementTool).toBeHidden();
+  await pressCanvas();
+  await expectViewerInputFocus();
+  await page.keyboard.press("Escape");
+  await expect(expandSelection).toBeVisible();
+  await expectViewerInputFocus();
+  expect(await selection(page)).toEqual(prior);
+  await pointer(showMeasurements);
+  await expect(measurementTool.getByRole("status").filter({ hasText: "Atom picking stopped." })).toBeVisible();
+  await expect(measurementTool.getByRole("button", { name: "Stop picking", exact: true })).toBeHidden();
+  await expect(retainedTarget).toHaveAttribute("aria-description", new RegExp(`atom ${entry.atom_ids[0]}$`));
+  await expect(measurementName).toHaveValue("Second measurement draft");
+  await pointer(showSelection);
+  await pointer(expandSelection);
+  await expect(selectionValue).toHaveValue("Second selection draft");
+  await pointer(showMeasurements);
+  await pointer(choose);
+  await expect(chooser).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(chooser).toBeHidden();
+  await expect(choose).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(measurementTool.getByRole("button", { name: "Stop picking", exact: true })).toBeHidden();
+  await expect(measurementName).toHaveValue("Second measurement draft");
+  await page.keyboard.press("Escape");
+  await expect(measurementTool).toBeHidden();
+  await expect(measurementLauncher).toBeFocused();
+  await expect(selectionValue).toHaveValue("Second selection draft");
+  expect(await selection(page)).toEqual(prior);
+
+  await selectionTool.getByRole("combobox", { name: "Select by", exact: true }).selectOption("structure");
+  await selectionValue.fill(entry.id);
+  await selectionTool.getByRole("button", { name: "Apply query", exact: true }).click();
+  await expect(selectionTool.getByRole("status")).toHaveText("Selected 1 atom.");
+  await pointer(collapseSelection);
+  const movement = page.getByRole("button", { name: "Transform selection", exact: true });
+  await movement.focus();
+  await page.keyboard.press("Enter");
+  const canvas = page.getByRole("group", { name: "Move selection canvas", exact: true });
+  await expect(canvas).toBeFocused();
+  await page.getByRole("button", { name: "Adjust view", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Resume transform", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await selectionTool.getByRole("heading", { name: "Selection tools", exact: true }).focus();
+  await page.keyboard.press("Escape");
+  await expect(selectionTool).toBeHidden();
+  await expect(canvas).toBeVisible();
+  await canvas.focus();
+  await page.keyboard.press("Escape");
+  await expect(canvas).toBeHidden();
+  expect(ordered((await selection(page)).atoms)).toEqual(entry.atom_ids.map(atom_id => ({ structure_id: entry.id, atom_id })));
+  expect(await readProject(request, project.id)).toEqual(project);
 });
 
 test("refuses a missing middle source as a whole and recovers exact zero-within and positive inclusive expansion", async ({ page, request }) => {

@@ -527,3 +527,31 @@ actor checks, and adds that directory to process closure inspection. Both
 reader suites passed using fresh external scratch directories with the
 actual 0.40.0 and 0.41.0 source implementations. The complete clean and
 exact merged gates each still run all 43 commands.
+
+### C3 chemistry preservation and workspace keyboard corrections — 2026-12-09
+
+The reader correction passed all 43 commands. Subsequent specialist review found
+that legacy edits could convert unknown source facts to assigned chemistry. It
+also found interrupted focus in More editing tools, Selection, Measurements and
+compact Ligand information. D-259 and D-260 record the corrected behavior.
+
+Qualify coordinate cleanup and additive hydrogens on supported observed geometry
+and known chemical inputs. Check assigned stereo across all conformers. Keep
+canonical charge, order, stereo, atom identity and fixed coordinate records
+through cleanup. Explicit hydrogen removal preserves the surviving graph and
+its unknown facts. Known single-bond rotation retains the established exact
+cut-side rules. Unknown existing orders require an explicit order choice.
+
+Verify the unknown XYZ facts and real MMFF refusal, Auto-to-UFF fallback and
+UFF-only selected cleanup in both browser profiles, including exact Undo and
+original file readback. Verify keyboard focus and switching between Selection
+and Measurements at compact widths. Canvas Escape stops the active measurement
+pick and retains both tools' drafts and acquired targets. The complete native,
+matrix, release and specialist gates apply to the corrected candidate.
+
+The focused campaign passes ten cases in each Chromium profile with one
+expected skip each. The mobile case verifies that Escape follows a real canvas
+tap while the collapsed control retains focus. Deliberate Tab returns Escape
+to that control. Both runs verified source identities and positively closed
+their processes. All 270 focused backend tests pass, along with the affected
+frontend tests, lint and type checks.

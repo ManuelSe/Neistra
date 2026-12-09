@@ -11,21 +11,21 @@ import { componentHierarchy, molecularEntry, molecularProject, proteinStructure 
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const selection = (id: string, ids: number[]): Selection => ({ schema_version: 1, atoms: ids.map(atom_id => ({ structure_id: id, atom_id })), granularity: "atom", source: "inspector" });
-function source(protein: boolean): NormalizedStructure {
+function source(protein: boolean, unknownOrder = false): NormalizedStructure {
   const template = proteinStructure();
   return { ...template, structure_type: protein ? "protein" : "ligand",
     chains: protein ? [{ id: 0, name: "A", entity_type: "polymer" }, { id: 12, name: "A", entity_type: "polymer" }] : [],
     residues: protein ? [{ ...template.residues[0], id: 0, chain_id: 0, author_number: 0, label_number: 0 }, { ...template.residues[1], id: 9, chain_id: 12, author_number: null, label_number: 17 }] : [],
     atoms: [3, 7, 11, 20].map((id, index) => ({ ...template.atoms[0], id, name: `C${id}`, formal_charge: 0, coordinates: [index, 0, 0], residue_id: protein ? index < 2 ? 0 : 9 : null })),
     bonds: [{ id: 31, atom_1_id: 3, atom_2_id: 7, order: 1, aromatic: false, stereo: null, inferred: false },
-      { id: 47, atom_1_id: 7, atom_2_id: 11, order: 1, aromatic: false, stereo: null, inferred: false },
+      { id: 47, atom_1_id: 7, atom_2_id: 11, order: unknownOrder ? null : 1, aromatic: false, stereo: null, inferred: unknownOrder },
       { id: 82, atom_1_id: 11, atom_2_id: 20, order: 1, aromatic: false, stereo: null, inferred: false }],
   };
 }
-function setup(options: { seed?: Selection; draft?: MoreEditingDraft; load?: (entry: string) => Promise<StructureProjection> } = {}) {
+function setup(options: { seed?: Selection; draft?: MoreEditingDraft; load?: (entry: string) => Promise<StructureProjection>; unknownOrder?: boolean } = {}) {
   const entries = ["ligand-a", "ligand-b", "protein-a", "protein-b"].map(id => ({ ...molecularEntry(id, id.startsWith("ligand") ? "Duplicate" : "Protein", id.startsWith("ligand") ? "ligand" : "protein"), visible: false, atom_ids: [3, 7, 11, 20], atom_count: 4 }));
   const project = molecularProject(entries);
-  const payload = (id: string): StructureProjection => { const normalized = source(id.startsWith("protein")); return { entry_id: id, artifact_id: `current-${id}`, structure: normalized, hierarchy: componentHierarchy(normalized), viewer: { format: "sdf", data: "synthetic" } }; };
+  const payload = (id: string): StructureProjection => { const normalized = source(id.startsWith("protein"), options.unknownOrder); return { entry_id: id, artifact_id: `current-${id}`, structure: normalized, hierarchy: componentHierarchy(normalized), viewer: { format: "sdf", data: "synthetic" } }; };
   const read = vi.spyOn(molecularApi, "structure").mockImplementation((_project, id) => options.load ? options.load(id) : Promise.resolve(payload(id)));
   const ligandResult = (edit: LigandEdit): LigandEditResult => ({ project, warnings: [], report: { operation: edit.operation, created_atom_ids: [], created_bond_ids: [], deleted_atom_ids: [], deleted_bond_ids: [], changed_atom_ids: [], force_field: null, converged: null } });
   const proteinResult = (edit: ProteinEdit): ProteinEditResult => ({ project, warnings: [], report: { operation: edit.operation, created_atom_ids: [], created_bond_ids: [], deleted_atom_ids: [], deleted_bond_ids: [], changed_atom_ids: [], changed_residue_ids: [], deleted_residue_ids: [], changed_chain_ids: [], deleted_chain_ids: [] } });
@@ -80,6 +80,30 @@ describe("More editing tools in the existing Edit body", () => {
     await user.selectOptions(screen.getByLabelText("Existing bond"), "47"); await user.selectOptions(screen.getByLabelText("Order"), "3");
     await user.click(screen.getByRole("button", { name: "Apply order" })); expect(f.ligand).toHaveBeenLastCalledWith("ligand-a", { operation: "bond.order", bond_id: 47, order: 3 });
     await user.click(screen.getByRole("button", { name: "Delete bond" })); expect(f.ligand).toHaveBeenLastCalledWith("ligand-a", { operation: "bond.delete", bond_id: 47 });
+  });
+
+  it("requires explicit order assignment and separates creation from an existing bond", async () => {
+    const f = setup({ seed: selection("ligand-a", [7, 11]), unknownOrder: true });
+    const user = userEvent.setup();
+    const existing = screen.getByLabelText("Existing bond");
+    const order = screen.getByLabelText("Order");
+    const create = screen.getByRole("button", { name: "Add bond" });
+    const apply = screen.getByRole("button", { name: "Apply order" });
+    await waitFor(() => expect(existing).toHaveValue("47"));
+    expect(screen.getByRole("option", { name: /47: 7–11 · Unknown order/ })).toBeVisible();
+    expect(order).toHaveValue("");
+    expect(apply).toBeDisabled();
+    await user.selectOptions(existing, "82");
+    await user.selectOptions(existing, "47");
+    expect(order).toHaveValue("");
+    expect(apply).toBeDisabled();
+    await user.selectOptions(order, "2");
+    expect(create).toBeDisabled();
+    expect(f.ligand).not.toHaveBeenCalled();
+    await user.click(apply);
+    expect(f.ligand).toHaveBeenCalledExactlyOnceWith(
+      "ligand-a", { operation: "bond.order", bond_id: 47, order: 2 },
+    );
   });
 
   it("keeps H and cleanup scope independent and retains exact ordered torsion parameters", async () => {

@@ -6,6 +6,7 @@ import type { MinimizationWorkflow } from "../minimization/useMinimization";
 import type { SurfaceActions, ChangeSelectionAppearance, ChangeHydrogenAppearance } from "../api/types";
 import type { ExpandSelection } from "../selection/expansion";
 import { FolderPlus, Upload } from "lucide-react";
+import type { RefObject } from "react";
 import type {
   CameraState,
   AtomReference,
@@ -34,9 +35,11 @@ import type { MolecularEditingBindings, MolecularEditingPorts } from "../editing
 
 interface WorkspaceCanvasProps extends MolecularEditingPorts {
   onSelectionTools?: () => void;
+  onShowSelectionTools?: (launcher: HTMLButtonElement) => void;
   selectionToolsOpen?: boolean;
   advancedEditing?: AdvancedEditingPresentation;
   measurementSession?: MeasurementSession;
+  openViewerMeasurements?: RefObject<((launcher: HTMLButtonElement) => void) | null>;
   onUpdateMeasurement?: (measurement: Measurement, name: string, visible: boolean) => Promise<void>;
   onDeleteMeasurement?: (measurement: Measurement) => Promise<void>;
   project: Project | undefined;
@@ -80,13 +83,14 @@ interface WorkspaceCanvasProps extends MolecularEditingPorts {
 export function WorkspaceCanvas({
   advancedEditing,
   measurementSession,
+  openViewerMeasurements,
   onUpdateMeasurement,
   onDeleteMeasurement,
   project,
   theme,
   selection,
   pickingGranularity,
-  onSelectionTools, selectionToolsOpen,
+  onSelectionTools, onShowSelectionTools, selectionToolsOpen,
   onPickingGranularity,
   onViewerSelection,
   onSelectResidue,
@@ -168,8 +172,10 @@ export function WorkspaceCanvas({
       ) : (
         <StructureViewer
           onSelectionTools={onSelectionTools} selectionToolsOpen={selectionToolsOpen}
+          onShowSelectionTools={onShowSelectionTools}
           advancedEditing={advancedEditing}
           measurementSession={measurementSession}
+          openViewerMeasurements={openViewerMeasurements}
           onUpdateMeasurement={onUpdateMeasurement}
           onDeleteMeasurement={onDeleteMeasurement}
           cameraPresentation={cameraPresentation}

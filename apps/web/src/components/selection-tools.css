@@ -15,7 +15,7 @@
 .selection-tools :is(button, input, select, h2):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .selection-tools button svg { flex: 0 0 auto; }
 .selection-tools-heading { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface); border-bottom: 1px solid var(--border); }
-.selection-tools-heading h2 { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; font-size: var(--text-md); overflow-wrap: anywhere; }
+.selection-tools-heading h2 { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 auto 0 0; font-size: var(--text-md); overflow-wrap: anywhere; }
 .selection-tools-heading h2 svg { flex: 0 0 auto; }
 .selection-tools .selection-tools-icon { flex: 0 0 auto; width: 44px; min-width: 44px; border-color: transparent; background: transparent; }
 .selection-tools-body { padding: 0 10px 10px; min-width: 0; }
@@ -41,6 +41,13 @@
 .selection-tools-feedback [role="status"] > span { overflow-wrap: anywhere; }
 .selection-tools-feedback [role="alert"] { margin: 0; color: var(--danger); line-height: 1.4; overflow-wrap: anywhere; }
 .selection-tools-progress { flex: 0 0 auto; animation: selection-tools-progress 1.1s linear infinite; }
+.selection-tools .workspace-tool-companion, .measurement-tool .workspace-tool-companion { display: none; }
+.dialog-content[data-workspace-tools-overlap] .workspace-tool-companion { display: inline-flex; flex: 0 0 auto; }
+.measurement-tool[data-workspace-tools-overlap] .measurement-heading-actions { flex-wrap: wrap; justify-content: flex-end; }
+body:has(.selection-tools[data-state="open"]):has(.measurement-tool[data-state="open"]) .dialog-content[data-workspace-tools-overlap] { z-index: 40; }
+body:has(.selection-tools[data-state="open"]):has(.measurement-tool[data-state="open"]) .dialog-content[data-workspace-tools-overlap][data-workspace-tool-front] { z-index: 41; }
+body:has(.selection-tools[data-state="open"][data-workspace-tools-overlap][data-workspace-tool-front][data-selection-tools-collapsed])
+  .measurement-tool[data-workspace-tools-overlap]:not(.measurement-tool-minimized) { visibility: hidden; }
 @keyframes selection-tools-progress { to { transform: rotate(360deg); } }
 @media (max-width: 360px) { .selection-tools-body { padding-inline: 8px; } .selection-tools-counts { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { .selection-tools-progress { animation: none; } }

@@ -37,6 +37,18 @@ and binds the reader reports to the package. The repaired recipe passed both
 reader suites, verified 73 report and log bindings, and refused a command with
 the wrong workspace. All 333 focused reader and recipe tests passed.
 
+The repaired candidate passed all 43 release commands. Specialist review then
+found that legacy edits could assign unknown chemistry and that workspace tool
+switching lost keyboard focus in several paths. D-259 and D-260 record the
+corrections. Coordinate cleanup retains canonical chemistry, conformer identity
+and fixed atoms. The Selection and Measurements drafts survive tool switching
+at compact widths, and Escape follows the active dialog or measurement pick.
+The corrected chemistry and keyboard cases pass in both Chromium profiles,
+with 10 passing cases and one expected skip each. All 270 focused backend tests
+pass, along with focused frontend tests, lint and type checks.
+The corrected candidate requires its own Selection matrix, release gate and
+seven final specialist assessments.
+
 Parent closeout follows integrated0.41 delivery, all eight child closeouts and final
 acceptance. Exclusions #153/#164/#165 and external dependency boundaries are unchanged.
 
@@ -344,9 +356,8 @@ No strict-host timing or speedup claim follows from admission limits.
 
 ## Blockers
 
-Focused verification covers the compact Edit correction and exact native
-picking. The fresh source-bound matrix, complete clean-candidate gate and
-final specialist assessments are pending.
+The fresh source-bound matrix, complete clean-candidate gate and final specialist
+assessments are pending.
 
 ## Next action
 

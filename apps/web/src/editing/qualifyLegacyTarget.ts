@@ -1,4 +1,5 @@
 import type { LigandEdit, Project, ProteinEdit, StructureProjection } from "../api/types";
+import { structureInspectionIndex } from "../structures/inspectionIndex";
 import { isCompleteProjection } from "../structures/query";
 import { ELEMENTS } from "./elements";
 import { AMINO_ACIDS } from "./residues";
@@ -16,7 +17,7 @@ function indexById<T extends { id: number }>(records: readonly T[], label: strin
   return index;
 }
 
-/** Qualifies exact form operands only. Chemistry, templates and geometry remain service responsibilities. */
+/** Qualifies exact form operands and available source facts before service validation. */
 export function assertLegacyTarget(
   project: Project,
   entryId: string,
@@ -60,6 +61,7 @@ export function assertLegacyTarget(
     const value = bonds.get(id)!;
     requireTarget(value.atom_1_id !== value.atom_2_id, "Bond endpoints must be distinct current atoms.");
     atom(value.atom_1_id); atom(value.atom_2_id);
+    return value;
   };
   const selected = (ids: readonly number[], qualify: (id: number) => unknown) => {
     const requested: readonly number[] = ids;
@@ -71,6 +73,15 @@ export function assertLegacyTarget(
   const residueScope = (ids: number[] | null) => { if (ids !== null) selected(ids, residue); };
   const order = (value: number) => requireTarget([1, 1.5, 2, 3].includes(value), "Choose a supported explicit bond order.");
   const element = (value: string) => requireTarget(ELEMENTS.includes(value), "Choose a supported element.");
+  const observedCoordinates = () => requireTarget(!structureInspectionIndex(structure).missingCoordinates,
+    "Use a structure with observed coordinates.");
+  const assignedChemistry = () => {
+    requireTarget(structure.atoms.every(atom => Number.isSafeInteger(atom.formal_charge)), "Assign formal charges before this edit.");
+    requireTarget(structure.bonds.every(bond => [1, 1.5, 2, 3].includes(bond.order ?? 0) && (bond.order === 1.5) === bond.aromatic),
+      "Assign supported bond orders before this edit.");
+    requireTarget(!structure.atoms.some(atom => atom.alternate_location), "Use a structure without alternate atom locations.");
+    observedCoordinates();
+  };
 
   switch (edit.operation) {
     case "atom.add":
@@ -87,18 +98,30 @@ export function assertLegacyTarget(
     case "bond.add":
       atom(edit.atom_1_id); atom(edit.atom_2_id);
       requireTarget(edit.atom_1_id !== edit.atom_2_id, "Bond endpoints must be distinct current atoms.");
+      requireTarget(!structure.bonds.some(bond =>
+        (bond.atom_1_id === edit.atom_1_id && bond.atom_2_id === edit.atom_2_id)
+        || (bond.atom_1_id === edit.atom_2_id && bond.atom_2_id === edit.atom_1_id)),
+      "These atoms are already bonded. Use Apply order to change the existing bond.");
       order(edit.order); return;
     case "bond.order": bond(edit.bond_id); order(edit.order); return;
     case "bond.delete": bond(edit.bond_id); return;
-    case "hydrogen.add": case "hydrogen.remove": atomScope(edit.atom_ids); return;
-    case "bond.rotate":
-      bond(edit.bond_id); selected(edit.movable_atom_ids, atom);
-      requireTarget(Number.isFinite(edit.angle_degrees), "Enter a finite signed rotation in degrees."); return;
+    case "hydrogen.add": atomScope(edit.atom_ids); assignedChemistry(); return;
+    case "hydrogen.remove": atomScope(edit.atom_ids); return;
+    case "bond.rotate": {
+      const axis = bond(edit.bond_id);
+      selected(edit.movable_atom_ids, atom);
+      requireTarget(Number.isFinite(edit.angle_degrees), "Enter a finite signed rotation in degrees.");
+      requireTarget(axis.order === 1 && !axis.aromatic, "Choose a nonaromatic single bond with known order.");
+      observedCoordinates();
+      return;
+    }
     case "coordinates.cleanup":
       atomScope(edit.atom_ids);
       requireTarget(["auto", "mmff", "uff"].includes(edit.force_field), "Choose Auto, MMFF or UFF cleanup.");
       requireTarget(Number.isSafeInteger(edit.max_iterations) && edit.max_iterations >= 1 && edit.max_iterations <= 10_000,
-        "Cleanup iterations must be an integer from 1 to 10000."); return;
+        "Cleanup iterations must be an integer from 1 to 10000.");
+      assignedChemistry();
+      return;
     case "protein.atom.delete": selected(edit.atom_ids, atom); return;
     case "protein.residue.delete": selected(edit.residue_ids, residue); return;
     case "protein.chain.delete": selected(edit.chain_ids, chain); return;

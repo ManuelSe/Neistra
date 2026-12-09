@@ -54,6 +54,7 @@ import { SelectionOperationSession } from "./selection/operationSession";
 import { createSelectionOperationCompute } from "./selection/computeOperation";
 import { canonicalEntrySelection } from "./selection/entryOperand";
 import { SelectionToolsTask } from "./components/SelectionToolsTask";
+import { canUseWorkspaceToolCompanion, focusWorkspaceTool } from "./components/workspaceToolFocus";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { replaceEqualDeep, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MutateOptions } from "@tanstack/react-query";
@@ -213,6 +214,7 @@ export default function App() {
   });
   const selectionPresentationRef = useRef(selectionPresentation);
   const selectionLauncher = useRef<HTMLElement | null>(null);
+  const openViewerMeasurements = useRef<((launcher: HTMLButtonElement) => void) | null>(null);
   const [moreEditing, setMoreEditing] = useState(() => ({ open: false, draft: createMoreEditingDraft() }));
   const moreEditingRef = useRef(moreEditing);
   const [editingTaskOwner] = useState(() => new EditingTaskOwner({
@@ -1269,28 +1271,33 @@ export default function App() {
     }
   };
 
-  const beforeSelectionOperation = () => {
+  const canUseSelectionTools = () => {
     const active = useWorkspaceStore.getState().activeProjectId;
     if (!project || active !== project.id || useSelectionStore.getState().projectId !== active
       || useWorkspaceStore.getState().projectVisit !== workspaceVisit) return false;
     if (movementSession.snapshot().phase !== "idle") {
       setNotice({ kind: "error", text: "Finish or cancel movement before changing selection." }); return false;
     }
+    return true;
+  };
+  const beforeSelectionOperation = () => {
+    if (!canUseSelectionTools()) return false;
     measurementSession.cancelAcquisition("Atom picking stopped for selection tools.");
     return true;
   };
-  const openSelectionTools = () => {
-    if (!beforeSelectionOperation()) return;
+  const openSelectionTools = (launcher?: HTMLButtonElement) => {
+    if (launcher && !canUseWorkspaceToolCompanion(launcher)) return;
+    if (!canUseSelectionTools()) return;
     if (selectionPresentationRef.current.open) {
       if (selectionPresentationRef.current.visit === selectionPresentation.visit) {
-        document.querySelector<HTMLElement>(".selection-tools h2")?.focus({ preventScroll: true });
+        focusWorkspaceTool(document, "selection");
       }
       return;
     }
     const workspace = useWorkspaceStore.getState(), previous = selectionPresentationRef.current;
     const next = { open: true, visit: { serial: previous.visit.serial + 1,
       projectId: workspace.activeProjectId, workspaceVisit: workspace.projectVisit } };
-    selectionLauncher.current = document.querySelector<HTMLButtonElement>('button[aria-label="Selection tools"]');
+    selectionLauncher.current = launcher ?? document.querySelector<HTMLButtonElement>('button[aria-label="Selection tools"]');
     selectionPresentationRef.current = next; setSelectionPresentation(next);
     selectionOperations.open();
   };
@@ -1307,7 +1314,8 @@ export default function App() {
       document.querySelector<HTMLButtonElement>('button[aria-label="Selection tools"]'),
       document.querySelector<HTMLButtonElement>('button[aria-label="Projects"]')]
       .find(candidate => candidate?.isConnected && !candidate.matches(":disabled")
-        && candidate.getAttribute("aria-disabled") !== "true" && !candidate.closest("[hidden], [inert]"));
+        && candidate.getAttribute("aria-disabled") !== "true" && !candidate.closest("[hidden], [inert]")
+        && getComputedStyle(candidate).display !== "none");
     target?.focus({ preventScroll: true });
   };
   const returnSelectionFocus = (visit: object) => focusSelectionLauncher(visit, false);
@@ -1320,8 +1328,10 @@ export default function App() {
     canReview: Boolean(editTicket && editAttempt.canReview) };
   const renderedEditRecoveryOwner = editAttempts.recoveryOwner(activeProjectId ?? "");
   const viewerActions = {
-    onSelectionTools: openSelectionTools,
+    onSelectionTools: () => openSelectionTools(),
+    onShowSelectionTools: openSelectionTools,
     selectionToolsOpen: selectionPresentation.open,
+    openViewerMeasurements,
     measurementSession,
     onUpdateMeasurement: (measurement: Measurement, name: string, visible: boolean) => measurementCommand(measurement,
       captured => projectApi.updateMeasurement(captured, measurement.id, name, visible), `Updated ${name}.`),
@@ -1633,6 +1643,11 @@ export default function App() {
           project={project} open={selectionPresentation.open} visit={selectionPresentation.visit}
           onClose={closeSelectionTools} beforeOperation={beforeSelectionOperation}
           onPicking={granularity => { measurementSession.cancelAcquisition(); setPickingGranularity(granularity); }}
+          onShowMeasurements={project?.entries.some(entry => entry.current_artifact_id) ? launcher => {
+            const current = selectionPresentationRef.current;
+            if (current.open && current.visit === selectionPresentation.visit
+              && current.visit.workspaceVisit === useWorkspaceStore.getState().projectVisit) openViewerMeasurements.current?.(launcher);
+          } : undefined}
           onReturnFocus={returnSelectionFocus} onKeyboardExit={visit => focusSelectionLauncher(visit, true)} noticeVisible={Boolean(notice)} />
         <CameraRecovery cameraPresentation={cameraPresentation} />
         <ApplicationNotice notice={notice} setNotice={setNotice} reserveSelectionSpace={selectionPresentation.open} />
@@ -1719,7 +1734,7 @@ export default function App() {
                         {...entryActions}
                       />
                     ) : mobilePanel === "information" ? (
-                      <LigandInformationPanel project={project} readingPosition={inspectorReadingContext}>
+                      <LigandInformationPanel project={project} readingPosition={inspectorReadingContext} onClose={closeMobilePanel}>
                         {ligandControls}
                       </LigandInformationPanel>
                     ) : (

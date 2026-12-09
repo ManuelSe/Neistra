@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from neistra_core.artifacts import LocalArtifactStore
@@ -40,11 +41,13 @@ from neistra_api.schemas import (
     LigandEditReport,
 )
 from neistra_api.settings import Settings
+from neistra_api.source_identity import recover_original_identity
 
 
 class LigandEditService:
     def __init__(self, session: Session, settings: Settings) -> None:
         self.session = session
+        self.settings = settings
         self.editor = RdkitLigandEditor()
         self.artifacts = ArtifactService(
             session,
@@ -62,7 +65,19 @@ class LigandEditService:
         before = self._structure(entry)
         atom_floor, bond_floor = ProjectService(self.session).allocation_floor(entry)
         try:
-            result = self._apply(entry, before, payload)
+            working = before
+            if isinstance(payload, (HydrogenAddEdit, LigandCleanupEdit)):
+                recovered = recover_original_identity(entry, before, self.artifacts, self.settings)
+                if recovered is not None:
+                    working = recovered.structure
+            result = self._apply(entry, working, payload)
+            if isinstance(payload, LigandCleanupEdit) and working is not before:
+                result = replace(
+                    result,
+                    structure=result.structure.model_copy(
+                        update={"annotations": before.annotations}
+                    ),
+                )
         except InvalidLigandEditError as error:
             raise InvalidProjectOperationError(str(error)) from error
         if result.structure.to_bytes() == before.to_bytes():

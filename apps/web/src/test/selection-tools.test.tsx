@@ -72,7 +72,7 @@ describe("controlled selection tools", () => {
   it("opens a named nonmodal surface with heading focus and explicitly unavailable counts", async () => {
     const state = props(); render(<SelectionTools {...state} />);
     const panel = screen.getByRole("dialog", { name: "Selection tools" });
-    expect(panel).not.toHaveAttribute("aria-modal", "true");
+    expect(panel).toHaveAttribute("aria-modal", "false");
     await waitFor(() => expect(screen.getByRole("heading", { name: "Selection tools" })).toHaveFocus());
     expect(screen.getByText("All project entries, including hidden, filtered and locked entries.")).toBeVisible();
     expect(screen.getAllByLabelText("Unavailable")).toHaveLength(2);

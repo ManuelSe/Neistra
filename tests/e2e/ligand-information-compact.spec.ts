@@ -138,6 +138,13 @@ for (const theme of ["light", "dark"] as const) test(`keeps compact drawer input
       await expect.poll(() => coordinateEntries(page)).toEqual([entry.id]);
     }
     await openLigandInformation(page);
+    const close = information(page).getByRole("button", { name: "Close ligand information", exact: true });
+    await expect(close).toBeVisible();
+    await close.focus();
+    await page.keyboard.press("Enter");
+    await expect(information(page)).toBeHidden();
+    await expect(page.getByRole("button", { name: "Ligand information", exact: true })).toBeFocused();
+    await openLigandInformation(page);
     const scrim = page.getByRole("button", { name: "Close panel", exact: true });
     const spot = await scrim.evaluate(node => {
       const tool = document.querySelector(".minimization-panel")!.getBoundingClientRect();

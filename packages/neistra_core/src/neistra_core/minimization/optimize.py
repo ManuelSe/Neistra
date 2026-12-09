@@ -19,7 +19,11 @@ from neistra_core.minimization.contracts import (
     MinimizationParameters,
     MinimizationReport,
 )
-from neistra_core.minimization.geometry import geometry_stereo, introduces_severe_overlap
+from neistra_core.minimization.geometry import (
+    geometry_stereo,
+    introduces_severe_overlap,
+    stereo_intent_issue,
+)
 from neistra_core.minimization.parameterization import Parameterized, finite_parameters
 from neistra_core.minimization.preflight import IsolatedInput
 
@@ -27,23 +31,9 @@ SnapshotCallback = Callable[[int, tuple[tuple[str, int], ...], NDArray[np.float6
 
 
 def validate_stereo_intent(value: IsolatedInput, perceived: tuple[str, ...]) -> None:
-    for i, atom in enumerate(value.structure.atoms):
-        if atom.stereo and f"CHI_{atom.stereo}" != perceived[i]:
-            raise CalculationError(
-                "stereo_conflict", "Current coordinates conflict with supplied tetrahedral intent"
-            )
-    offset = len(value.structure.atoms)
-    for i, bond in enumerate(value.structure.bonds):
-        if bond.stereo in {None, "", "NONE", "ANY"}:
-            continue
-        if bond.stereo not in {"E", "Z"}:
-            raise CalculationError(
-                "unsupported_stereo", "Bond stereo encoding lacks qualified reference semantics"
-            )
-        if f"STEREO{bond.stereo}" != perceived[offset + i]:
-            raise CalculationError(
-                "stereo_conflict", "Current coordinates conflict with supplied E/Z intent"
-            )
+    issue = stereo_intent_issue(value.structure, perceived)
+    if issue is not None:
+        raise CalculationError(*issue)
 
 
 def optimize_isolated(

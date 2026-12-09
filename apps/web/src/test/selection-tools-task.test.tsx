@@ -48,7 +48,7 @@ function setup(seed: Selection = selected(1), supplied?: SelectionOperationCompu
   function Properties() { properties(); return <p>Independent properties</p>; }
   function Owner({ presentProject = true }: { presentProject?: boolean }) {
     parent(); const [open, setOpen] = useState(true);
-    return <QueryClientProvider client={client}><Properties /><SelectionToolsTask session={session} compute={compute} project={presentProject ? project : undefined} open={open} visit={visit}
+    return <QueryClientProvider client={client}><Properties /><button type="button">Workspace focus</button><SelectionToolsTask session={session} compute={compute} project={presentProject ? project : undefined} open={open} visit={visit}
       beforeOperation={before} onPicking={value => useSelectionStore.getState().setPickingGranularity(value)}
       onClose={() => { close(); setOpen(false); }} onReturnFocus={focus} /></QueryClientProvider>;
   }
@@ -143,13 +143,40 @@ describe("application-isolated Selection tools task", () => {
     await act(async () => { pending.resolve(selected(2)); await pending.promise; });
   });
 
-  it("Cancel preserves the exact prior selection and leaves the task open", async () => {
+  it("keyboard Cancel preserves the selection and draft and returns to the originating operation", async () => {
     const pending = deferred<Selection>(); let signal!: AbortSignal;
     const f = setup(selected(1), (_capture, value) => { signal = value; return pending.promise; }), user = userEvent.setup();
-    const original = useSelectionStore.getState().selection; await user.type(screen.getByLabelText("Value"), "C"); await user.click(screen.getByRole("button", { name: "Apply query" }));
-    await user.click(screen.getByRole("button", { name: "Cancel" })); expect(signal.aborted).toBe(true); expect(useSelectionStore.getState().selection).toBe(original);
-    expect(screen.getByRole("dialog", { name: "Selection tools" })).toBeVisible(); expect(f.close).not.toHaveBeenCalled();
+    const apply = screen.getByRole("button", { name: "Apply query" }), draft = screen.getByLabelText("Value");
+    const original = useSelectionStore.getState().selection;
+    await user.type(draft, "C");
+    await user.click(apply);
+    act(() => screen.getByRole("button", { name: "Cancel" }).focus());
+    await user.keyboard("{Enter}");
+    expect(signal.aborted).toBe(true);
+    expect(useSelectionStore.getState().selection).toBe(original);
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+    expect(apply).toBeEnabled();
+    expect(apply).toHaveFocus();
+    expect(draft).toHaveValue("C");
+    expect(screen.getByRole("dialog", { name: "Selection tools" })).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Selection operation cancelled.");
+    expect(f.close).not.toHaveBeenCalled();
     await act(async () => { pending.resolve(selected(2)); await pending.promise; }); expect(useSelectionStore.getState().selection).toBe(original);
+    expect(screen.getByRole("status")).toHaveTextContent("Selection operation cancelled.");
+  });
+
+  it.each(["Cancel", "Workspace focus"] as const)("keeps result focus scoped when %s is focused", async focusedName => {
+    const pending = deferred<Selection>();
+    const f = setup(selected(1), () => pending.promise), user = userEvent.setup();
+    const invert = screen.getByRole("button", { name: "Invert selection" });
+    await user.click(invert);
+    const focused = screen.getByRole("button", { name: focusedName });
+    act(() => focused.focus());
+    await act(async () => { pending.resolve(selected(2)); await pending.promise; });
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+    expect(f.session.snapshot().phase).toBe("succeeded");
+    expect(screen.getByRole("status")).toHaveTextContent("Selected 1 atom.");
+    expect(focusedName === "Cancel" ? invert : focused).toHaveFocus();
   });
 
   it("explicit owned Close cancels computation, preserves selection and delegates captured-visit focus", async () => {
@@ -178,6 +205,7 @@ describe("application-isolated Selection tools task", () => {
     } else {
       expect(f.session.snapshot().phase).toBe("idle"); expect(f.close).not.toHaveBeenCalled(); expect(f.focus).not.toHaveBeenCalled();
       expect(screen.getByRole("dialog", { name: "Selection tools" })).toBeVisible();
+      expect(screen.getByRole("heading", { name: "Selection tools" })).toHaveFocus();
     }
     await act(async () => { pending.resolve(selected(2)); await pending.promise; });
     expect(useSelectionStore.getState().selection).toBe(original);

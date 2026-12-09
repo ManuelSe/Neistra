@@ -140,6 +140,46 @@ describe("exact current legacy-form target qualification", () => {
     expect(() => assertLegacyTarget(project, "chosen", projection, { operation: "hydrogen.remove", atom_ids: null })).toThrow();
   });
   it.each([
+    { kind: "unknown charge", atom: { formal_charge: null }, message: "Assign formal charges" },
+    { kind: "unknown bond order", bond: { order: null }, message: "Assign supported bond orders" },
+    { kind: "unsupported bond order", bond: { order: 4 }, message: "Assign supported bond orders" },
+    { kind: "inconsistent aromaticity", bond: { order: 1.5 }, message: "Assign supported bond orders" },
+    { kind: "alternate location", atom: { alternate_location: "B" }, message: "without alternate atom locations" },
+  ])("requires assigned chemistry for cleanup and H addition when the source has $kind", ({ atom, bond, message }) => {
+    const { project, projection } = fixture();
+    Object.assign(projection.structure.atoms[0], atom);
+    Object.assign(projection.structure.bonds[0], bond);
+    for (const edit of [
+      { operation: "coordinates.cleanup", force_field: "auto", max_iterations: 200, atom_ids: [7] },
+      { operation: "hydrogen.add", atom_ids: [7] },
+    ] satisfies LigandEdit[]) {
+      expect(() => assertLegacyTarget(project, "chosen", projection, edit)).toThrow(message);
+    }
+    expect(() => assertLegacyTarget(project, "chosen", projection, { operation: "hydrogen.remove", atom_ids: null })).not.toThrow();
+  });
+  it.each([
+    { order: null, aromatic: false }, { order: 2, aromatic: false }, { order: 3, aromatic: false },
+    { order: 1.5, aromatic: true }, { order: 1, aromatic: true },
+  ])("refuses a torsion axis with order $order and aromatic flag $aromatic", axis => {
+    const { project, projection } = fixture();
+    Object.assign(projection.structure.bonds[0], axis);
+    expect(() => assertLegacyTarget(project, "chosen", projection, {
+      operation: "bond.rotate", bond_id: 77, movable_atom_ids: [7], angle_degrees: 30,
+    })).toThrow("Choose a nonaromatic single bond with known order.");
+  });
+  it.each(["source facts", "warnings"])("refuses unavailable coordinates marked by %s", marker => {
+    const { project, projection } = fixture();
+    if (marker === "source facts") Object.assign(projection.structure, { source: { facts: { missing_coordinates: true } } });
+    else projection.structure.warnings.push({ code: "missing_coordinates", message: "No coordinates", severity: "warning", operation: "import", field: "coordinates", blocking: false });
+    for (const edit of [
+      { operation: "coordinates.cleanup", force_field: "auto", max_iterations: 200, atom_ids: null },
+      { operation: "hydrogen.add", atom_ids: null },
+      { operation: "bond.rotate", bond_id: 77, movable_atom_ids: [7], angle_degrees: 30 },
+    ] satisfies LigandEdit[]) {
+      expect(() => assertLegacyTarget(project, "chosen", projection, edit)).toThrow("Use a structure with observed coordinates.");
+    }
+  });
+  it.each([
     { operation: "atom.delete", atom_ids: [] }, { operation: "atom.delete", atom_ids: [7, 999] },
     { operation: "atom.delete", atom_ids: [7, 7] }, { operation: "atom.charge", atom_id: 1.5, formal_charge: 0 },
     { operation: "hydrogen.add", atom_ids: [] }, { operation: "hydrogen.remove", atom_ids: [] },

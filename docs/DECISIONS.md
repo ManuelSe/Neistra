@@ -12847,3 +12847,58 @@ directory. Give each gate one fresh adjacent directory for the editing
 and property reader actors. Include both roots in process closure checks.
 Pin the literal reports and logs under their package member names and
 retain the existing source checks, reader commands and fixture coverage.
+
+## D-259 — Preserve canonical facts in retained molecular editing tools
+
+2026-12-09, child 163. Independent review reproduced an XYZ import whose
+legacy cleanup turned unknown formal charges and bond orders into numeric
+values. It also found a torsion admitted on an unknown-order axis, explicit
+hydrogen deletion that changed surviving chemical facts, and cleanup that
+rewrote stereochemical and conformer identities. These violate the approved
+source and geometry contracts even though the inherited operations exposed them.
+
+Require assigned chemistry and observed finite coordinates before cleanup,
+and a known nonaromatic single axis with observed coordinates before rotation.
+Keep force-field choice and convergence behavior. Cleanup publishes coordinates
+only and preserves fixed atoms, conformer identities, and chemical records.
+Explicit hydrogen removal preserves the surviving normalized graph and
+invalidates derived chemistry metadata. Reject material uncertainties before
+dispatch when the current projection can establish them.
+
+Use verified isotope identities in the working chemistry model and refuse
+unknown or unsupported radical states. Validate assigned tetrahedral and
+double-bond stereo against every conformer before and after cleanup or
+additive H. Additive H appends only the inferred atoms, bonds and coordinates,
+preserving the existing conformer records and molecular facts.
+
+Display the canonical order on existing bonds, including unknown order.
+Selecting a bond with unknown order leaves the new order unchosen. Creating
+a bond requires an unbonded pair and leaves changing an existing pair to the
+explicit Apply order action.
+
+Use native XYZ cases for preserved unknown facts and exact refusals. Exercise
+MMFF refusal, actual Auto-to-UFF fallback and UFF-only operation on the same
+qualified ligand. Verify fixed atoms, warnings, history and original bytes.
+The complete corrected commit requires fresh qualification and specialist review.
+
+## D-260 — Keep focus and access when workspace tools share a viewport
+
+2026-12-09, child 163. Independent review found that opening More editing
+tools removed the focused launcher. Cancelling a Selection query also
+removed its focused Cancel button. When Selection and Measurements were
+open together, the newest dismissal layer could intercept Escape from
+the older tool. At 320 CSS pixels, one tool could cover the other's controls.
+
+Keep focus ownership with the initiating tool visit. Transfer focus on
+entry to More and restore it after Selection stops when the retiring
+Cancel button still owns focus. Let an active tool handle Escape from its
+own content and preserve higher modal ownership. Keep both drafts and
+provide a reachable way to switch between the tools when they overlap.
+When Measurements owns the current pick lease, let Escape from the native
+viewer stop that acquisition and keep the chosen targets. Tie this shortcut
+to the active viewer and workspace visit and defer to open modal dialogs and
+active coordinate movement.
+Touch picking can retain focus on the collapsed Selection control when the
+viewer consumes the native gesture. Treat the most recent canvas touch as
+the source of Escape while that control retains focus. Later deliberate
+pointer, focus or keyboard input restores the ordinary control behavior.

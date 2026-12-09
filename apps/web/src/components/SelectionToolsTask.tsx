@@ -17,6 +17,7 @@ export interface SelectionToolsTaskProps {
   onPicking: (granularity: SelectionGranularity) => void;
   onReturnFocus?: (visit: object) => void;
   onKeyboardExit?: (visit: object) => void;
+  onShowMeasurements?: (launcher: HTMLButtonElement) => void;
   noticeVisible?: boolean;
 }
 
@@ -76,6 +77,7 @@ export function SelectionToolsTask(props: SelectionToolsTaskProps) {
   const selectionProjectId = useSelectionStore(state => state.projectId);
   const pickingGranularity = useSelectionStore(state => state.pickingGranularity);
   const [draft, setDraft] = useState<SelectionToolsDraft>({ mode: "replace", field: "atom_name", value: "", distance: "4", distanceGranularity: "atom" });
+  const [cancelled, setCancelled] = useState<typeof snapshot | null>(null);
   const cacheVersion = useRef(0);
   const subscribeCache = useCallback((notify: () => void) => {
     if (!props.open || !projectId) return () => {};
@@ -123,17 +125,24 @@ export function SelectionToolsTask(props: SelectionToolsTaskProps) {
   const progress = snapshot.progress ? { ...snapshot.progress, stage: snapshot.progress.stage === "loading" ? "Loading selection inputs…"
     : snapshot.progress.stage === "preparing" ? "Preparing selection inputs…" : "Computing selection…" } : null;
   const message = snapshot.phase === "succeeded" && snapshot.resultCount !== null ? `Selected ${snapshot.resultCount} ${snapshot.resultCount === 1 ? "atom" : "atoms"}.`
-    : snapshot.phase === "failed" ? "Selection unchanged." : null;
+    : snapshot.phase === "failed" ? "Selection unchanged." : cancelled === snapshot ? "Selection operation cancelled." : null;
   return <SelectionTools open={props.open} visit={props.visit} draft={draft} counts={counts} noticeVisible={props.noticeVisible}
-    hasEntries={Boolean(project?.entries.length)} pickingGranularity={pickingGranularity} busy={snapshot.phase === "running"}
-    progress={progress} message={message} error={snapshot.error}
+    hasEntries={Boolean(project?.entries.length)} pickingGranularity={pickingGranularity} busy={snapshot.phase === "running"} operationGeneration={snapshot.generation}
+    progress={progress} message={message} error={snapshot.error} onShowMeasurements={props.onShowMeasurements}
     onDraftChange={next => { const after = retire(); if (after && session.snapshot() === after) setDraft(previous => session.snapshot() === after ? next : previous); }}
     onPicking={granularity => { const after = retire(true); if (after && session.snapshot() === after) props.onPicking(granularity); }}
     onClear={() => { const after = retire(true); if (after && session.snapshot() === after) useSelectionStore.getState().clear(); }}
     onInvert={() => run({ kind: "invert" })} onExpand={granularity => run({ kind: "expand", granularity })}
     onPredicate={(field, value, mode) => run({ kind: "predicate", field, value, mode })}
     onWithin={(distance, granularity, mode) => run({ kind: "within", distance, granularity, mode })}
-    onCancel={() => { if (props.open && renderedTicket !== null && session.snapshot().ticket === renderedTicket) session.cancel(); }}
+    onCancel={() => {
+      const before = session.snapshot();
+      if (!props.open || !renderedTicket || before.ticket !== renderedTicket || before.generation !== snapshot.generation
+        || before.phase !== "running") return;
+      session.cancel();
+      const after = session.snapshot();
+      if (after.ticket === renderedTicket && after.generation === before.generation + 1 && after.phase === "idle") setCancelled(after);
+    }}
     onClose={() => {
       const before = session.snapshot();
       if (!props.open || before.ticket !== renderedTicket) return;

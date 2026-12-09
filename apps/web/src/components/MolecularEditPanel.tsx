@@ -77,6 +77,9 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
   const heading = useRef<HTMLDivElement>(null);
   const moreTrigger = useRef<HTMLButtonElement>(null);
   const previousMore = useRef(false);
+  const moreOpen = Boolean(advancedEditing?.open);
+  const isCurrentEdit = advancedEditing?.isCurrent;
+  const moreFocus = useRef<{ panel: HTMLElement; opener: HTMLButtonElement; generation: number; selection: Selection } | null>(null);
   useLayoutEffect(() => {
     const owner = panel.current, header = heading.current;
     if (!open || !owner || !header) return;
@@ -93,12 +96,22 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
     return () => observer.disconnect();
   }, [open]);
   useLayoutEffect(() => {
-    if (open && previousMore.current && !advancedEditing?.open
+    const request = moreFocus.current;
+    if (moreOpen || !open) moreFocus.current = null;
+    if (open && moreOpen && request) {
+      const current = useEditingStore.getState();
+      if (current.open && current.projectId === project.id && current.generation === request.generation
+        && useSelectionStore.getState().selection === request.selection && panel.current === request.panel
+        && !request.opener.isConnected && document.activeElement === document.body && isCurrentEdit?.()) {
+        request.panel.querySelector<HTMLButtonElement>("button[data-edit-back]")?.focus();
+      }
+    }
+    if (open && previousMore.current && !moreOpen
       && (document.activeElement === document.body || panel.current?.contains(document.activeElement))) {
       moreTrigger.current?.focus({ preventScroll: true });
     }
-    previousMore.current = Boolean(advancedEditing?.open);
-  }, [open, advancedEditing?.open]);
+    previousMore.current = moreOpen;
+  }, [open, moreOpen, isCurrentEdit, project.id]);
   const { element: addElement, charge: addCharge, unknown: addUnknown } = editing.atomDraft;
   const { element: elementChoice, charge: chargeChoice } = editing.detailsDraft;
   const [error, setError] = useState<string | null>(null);
@@ -296,14 +309,19 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
       {attempt && showAttempt ? <EditAttemptStatus attempt={attempt} onCheck={onCheckEdit} onReview={onReviewEdit} onContinue={onContinueEdit} reviewCurrent={editReviewCurrent} /> : null}
       {advancedEditing?.status}
       {advancedEditing?.open ? advancedEditing.content : <>
-      {advancedEditing ? <button ref={moreTrigger} type="button" className="edit-more-tools" onClick={() => {
+      {advancedEditing ? <button ref={moreTrigger} type="button" className="edit-more-tools" onClick={event => {
         if (!advancedEditing.isCurrent()) return;
         editing.setPlacement(null);
         if (!advancedEditing.isCurrent()) return;
         editing.setRotationDraft(null);
-        if (advancedEditing.isCurrent()) advancedEditing.onOpen();
+        if (!advancedEditing.isCurrent()) return;
+        const opener = event.currentTarget;
+        moreFocus.current = event.detail === 0 && panel.current && document.activeElement === opener
+          ? { panel: panel.current, opener, generation: useEditingStore.getState().generation, selection: useSelectionStore.getState().selection }
+          : null;
+        advancedEditing.onOpen();
       }}>More editing tools<ChevronRight size={15} aria-hidden="true" /></button> : null}
-      {!selection.atoms.length && project.entries.length > 0 ? <label>Target entry<select disabled={busy || pending || Boolean(unavailable)} value={entry?.id ?? ""} onChange={event => editing.setTargetEntryId(event.target.value || null)}><option value="">Choose an entry…</option>{project.entries.map(e => <option key={e.id} value={e.id}>{e.name}{e.locked ? " (locked)" : ""}</option>)}</select></label> : null}
+      {!selection.atoms.length && project.entries.length > 0 ? <label>Target entry<select disabled={busy || pending || Boolean(unavailable)} value={entry?.id ?? ""} onChange={event => editing.setTargetEntryId(event.target.value || null)}><option value="">Choose an entry…</option>{project.entries.map(e => <option key={e.id} value={e.id}>{editEntryName(e, project.entries)}{e.locked ? " (locked)" : ""}</option>)}</select></label> : null}
       <div className="edit-sections" role="group" aria-label="Editing tools">{(["atoms", "bonds", "fragments", "residues"] as const).map(tool =>
         <button type="button" key={tool} aria-pressed={section === tool} onClick={() => setSection(tool)}>{tool[0].toUpperCase() + tool.slice(1)}</button>)}</div>
       {onGeometry ? <details className="edit-geometry"><summary><Move3D size={14} aria-hidden="true" /> Geometry</summary>

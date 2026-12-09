@@ -5,6 +5,7 @@ import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { afterEach, expect, it, vi } from "vitest";
 import { MovementOverlay, MovementControls } from "../components/MovementOverlay";
+import { SelectionTools } from "../components/SelectionTools";
 import { useMovementSession, type MovementWorkflow } from "../coordinates/useMovementSession";
 import { MovementSession } from "../coordinates/MovementSession";
 import type { StructureProjection } from "../api/types";
@@ -190,6 +191,45 @@ it("retains one capture and pose across scoped Space and explicit view-toggle ow
   expect(screen.getByTestId("ownership")).toHaveTextContent("transform");
   expect(screen.getByTestId("pose")).toHaveTextContent(pose);
   expect(load).toHaveBeenCalledOnce(); expect(commit).not.toHaveBeenCalled();
+});
+
+it("lets movement adjust the view with Selection tools open and yields Escape to its focused controls", async () => {
+  const user = userEvent.setup(), project = molecularProject();
+  const selection = canonicalSelection([{ structure_id: "protein", atom_id: 1 }]);
+  const commit = vi.fn(() => Promise.resolve(project));
+  function Harness() {
+    const [open, setOpen] = useState(true);
+    const [visit] = useState({});
+    const { workflow } = useMovementSession({
+      context: () => ({ project, selection }), rendered: () => selection.atoms,
+      load: () => Promise.resolve(new Map([["protein", proteinProjection()]])),
+      commit, refresh: () => Promise.resolve(project), accept: vi.fn(), notice: vi.fn(),
+    });
+    return <>
+      <button onClick={() => workflow.start()}>Start movement</button>
+      {workflow.state.capture ? <><MovementOverlay movement={workflow} view={() => null} zoom={vi.fn()} />
+        <MovementControls movement={workflow} view={() => null} zoom={vi.fn()} unavailableReason={null} /></> : null}
+      <SelectionTools open={open} visit={visit} draft={{ mode: "replace", field: "atom_name", value: "CA", distance: "4", distanceGranularity: "atom" }}
+        counts={{ atoms: 1, residues: 1, chains: 1, structures: 1 }} hasEntries pickingGranularity="atom" busy={false}
+        onDraftChange={vi.fn()} onPicking={vi.fn()} onClose={() => setOpen(false)} onCancel={vi.fn()} onClear={vi.fn()}
+        onInvert={vi.fn()} onExpand={vi.fn()} onPredicate={vi.fn()} onWithin={vi.fn()} />
+    </>;
+  }
+  render(<Harness />);
+  await user.click(screen.getByRole("button", { name: "Start movement" }));
+  const canvas = await screen.findByRole("group", { name: "Move selection canvas" });
+  expect(canvas).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: "Adjust view" }));
+  expect(screen.getByRole("button", { name: "Resume transform" })).toBeVisible();
+  expect(screen.getByLabelText("Value")).toHaveValue("CA");
+  act(() => screen.getByRole("heading", { name: "Selection tools" }).focus());
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog", { name: "Selection tools" })).not.toBeInTheDocument();
+  expect(canvas).toBeInTheDocument();
+  act(() => canvas.focus());
+  await user.keyboard("{Escape}");
+  expect(canvas).not.toBeInTheDocument();
+  expect(commit).not.toHaveBeenCalled();
 });
 
 it("keeps primary actions textless and exposes scientific help without hiding the transaction", async () => {

@@ -1,5 +1,5 @@
 import { useQueries, useQueryClient, type Query } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from "react";
 import type { AtomReference, Measurement, Project, StructureProjection } from "../api/types";
 import type { MeasurementSession } from "../measurements/session";
 import { measurementCoordinates, measurementValue } from "../measurements/geometry";
@@ -8,7 +8,7 @@ import { canonicalSelection } from "../selection/selection";
 import { useNavigationStore } from "../store/navigation";
 import { useWorkspaceStore } from "../store/workspace";
 import { isCompleteProjection, structureQueryKey, structureQueryOptions } from "../structures/query";
-import type { ViewerMeasurementTarget } from "../viewer/MolecularViewer";
+import type { MolecularViewer, ViewerMeasurementTarget } from "../viewer/MolecularViewer";
 import { MeasurementTool } from "./MeasurementTool";
 import { MeasurementContacts } from "./MeasurementContacts";
 import { ViewerInspection } from "./ViewerInspection";
@@ -28,17 +28,24 @@ export interface ViewerMeasurementsProps {
   project: Project;
   inspection: InspectionProps;
   sceneAvailable: boolean;
+  canvasHost?: RefObject<HTMLDivElement | null>;
   busy: boolean;
   onUpdate: (measurement: Measurement, name: string, visible: boolean) => Promise<void>;
   onDelete: (measurement: Measurement) => Promise<void>;
   onSelect: (references: AtomReference[]) => void;
   onReturnFocus: () => void;
+  onShowSelectionTools?: (launcher: HTMLButtonElement) => void;
 }
 
 /** Local draft renders never rebuild the enclosing molecular scene. */
-export function ViewerMeasurements({ session, project, inspection, sceneAvailable, busy, onUpdate, onDelete, onSelect, onReturnFocus }: ViewerMeasurementsProps) {
+export function ViewerMeasurements({ session, project, inspection, sceneAvailable, canvasHost, busy, onUpdate, onDelete, onSelect, onReturnFocus, onShowSelectionTools }: ViewerMeasurementsProps) {
   const draft = useSyncExternalStore(session.subscribe, session.snapshot);
   const scope = draft.session;
+  const workspaceVisit = useWorkspaceStore(state => state.projectVisit);
+  const closeFocus = useRef<{ session: number; workspaceVisit: typeof workspaceVisit } | null>(null);
+  const canvasPress = useRef<{
+    host: HTMLDivElement; viewer: MolecularViewer; session: number; workspaceVisit: typeof workspaceVisit; retainedToolFocus: Element | null;
+  } | null>(null);
   const query = useQueryClient();
   const [expandedState, updateExpanded] = useState<{ session: number; id: string | null }>({ session: draft.session, id: null });
   const [contactsState, updateContacts] = useState({ session: draft.session, open: false });
@@ -101,6 +108,7 @@ export function ViewerMeasurements({ session, project, inspection, sceneAvailabl
   latest.current = { inspection, project, sceneAvailable };
   const leaseOwner = useRef<object | null>(null);
   const viewer = inspection.viewer;
+  useEffect(() => { if (!draft.open || !draft.acquiring) canvasPress.current = null; }, [draft.open, draft.acquiring]);
 
   useEffect(() => {
     if (!draft.open || !draft.acquiring || inspection.paused || !sceneAvailable || !viewer) return;
@@ -108,6 +116,7 @@ export function ViewerMeasurements({ session, project, inspection, sceneAvailabl
     const owner = {}; leaseOwner.current = owner;
     const current = () => leaseOwner.current === owner && latest.current.inspection.viewer === viewer
       && !latest.current.inspection.paused && latest.current.sceneAvailable
+      && useWorkspaceStore.getState().projectVisit === workspaceVisit
       && session.ownsAcquisition(draft.session, draft.generation);
     const release = viewer.acquireAtomPickLease({ owner, isCurrent: current,
       onPick: event => {
@@ -124,19 +133,64 @@ export function ViewerMeasurements({ session, project, inspection, sceneAvailabl
         session.choose(event.reference, entry.current_artifact_id);
       },
       onRetire: reason => {
+        if (leaseOwner.current !== owner) return;
+        leaseOwner.current = null;
         // Responsive renderer retirement releases its lease without discarding
         // the application-owned acquisition intent for the replacement renderer.
-        if (reason === "disposed") return;
+        if (reason === "disposed" || useWorkspaceStore.getState().projectVisit !== workspaceVisit) return;
         const state = session.snapshot();
-        if (leaseOwner.current === owner && state.open && state.acquiring
+        if (state.open && state.acquiring
           && state.session === draft.session && state.generation === draft.generation) session.cancelAcquisition(
           reason === "source" ? "Atom picking stopped after the structure changed."
             : reason === "preview" ? "Measurements are paused during preview."
               : "Atom picking stopped. Choose a target to continue.");
       },
     });
-    return () => { if (leaseOwner.current === owner) leaseOwner.current = null; release(); };
-  }, [session, viewer, draft.open, draft.acquiring, draft.session, draft.generation, inspection.paused, sceneAvailable, query]);
+    const host = canvasHost?.current;
+    const document = host?.ownerDocument;
+    const view = document?.defaultView;
+    const isCanvas = (target: EventTarget | null) => target instanceof Element && target.matches("canvas") && host?.contains(target);
+    const collapsedSelection = '[data-workspace-tool="selection"][data-state="open"][data-selection-tools-collapsed]';
+    const pointerDown = (event: PointerEvent) => {
+      canvasPress.current = null;
+      if (!host || !event.isTrusted || !current() || !isCanvas(event.target)) return;
+      // The renderer consumes touchstart and the browser can retain a collapsed tool's focus.
+      const focused = document?.activeElement;
+      const retainedToolFocus = event.pointerType === "touch" && focused?.closest(collapsedSelection) ? focused : null;
+      canvasPress.current = { host, viewer, session: draft.session, workspaceVisit, retainedToolFocus };
+    };
+    const focusIn = (event: FocusEvent) => {
+      if (event.target !== document?.body && !isCanvas(event.target)) canvasPress.current = null;
+    };
+    const keyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") { canvasPress.current = null; return; }
+      if (!host || !document || canvasHost?.current !== host || !current()
+        || event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229
+        || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target !== document.activeElement) return;
+      const press = canvasPress.current;
+      const retainedTouchFocus = event.target === press?.retainedToolFocus
+        && event.target instanceof Element && event.target.closest(collapsedSelection);
+      const currentCanvasPress = (event.target === document.body || retainedTouchFocus) && press?.host === host
+        && press.viewer === viewer && press.workspaceVisit === workspaceVisit && press.session === draft.session;
+      if ((!isCanvas(event.target) && !currentCanvasPress) || host.parentElement?.querySelector("[data-movement-canvas]")
+        || document.querySelector(':is([role="dialog"], [role="alertdialog"]):not([aria-modal="false"]):not([aria-hidden="true"])')) return;
+      // Capture before Radix sends Escape to the most recently opened layer.
+      event.preventDefault();
+      event.stopPropagation();
+      canvasPress.current = null;
+      session.cancelAcquisition();
+    };
+    view?.addEventListener("pointerdown", pointerDown, true);
+    view?.addEventListener("focusin", focusIn, true);
+    view?.addEventListener("keydown", keyDown, true);
+    return () => {
+      view?.removeEventListener("pointerdown", pointerDown, true);
+      view?.removeEventListener("focusin", focusIn, true);
+      view?.removeEventListener("keydown", keyDown, true);
+      if (leaseOwner.current === owner) leaseOwner.current = null;
+      release();
+    };
+  }, [session, viewer, draft.open, draft.acquiring, draft.session, draft.generation, inspection.paused, sceneAvailable, query, canvasHost, workspaceVisit]);
 
   useEffect(() => {
     const { basis, basisStructures } = markerInputs.current;
@@ -189,7 +243,11 @@ export function ViewerMeasurements({ session, project, inspection, sceneAvailabl
     <ViewerInspection {...inspection} structures={structures} measurementBasis={basis} />
     <MeasurementTool draft={draft} entries={project.entries} structures={structures} selection={inspection.selection} inspectionOrder={inspection.order}
       paused={inspection.paused} busy={busy} value={value} unavailableReason={geometry.reason ?? null}
-      onClose={() => { if (session.ownsSession(scope)) session.close(); }}
+      onClose={() => {
+        if (!session.ownsSession(scope) || useWorkspaceStore.getState().projectVisit !== workspaceVisit) return;
+        closeFocus.current = { session: scope, workspaceVisit };
+        session.close();
+      }}
       onCancelAcquisition={() => { if (session.ownsSession(scope)) session.cancelAcquisition(); }}
       onKind={kind => { if (session.ownsSession(scope)) session.setKind(kind); }} onActiveSlot={index => { if (session.ownsSession(scope)) session.activate(index); }}
       onRemove={index => { if (session.ownsSession(scope)) session.remove(index); }} onChooseTarget={ref => {
@@ -223,12 +281,19 @@ export function ViewerMeasurements({ session, project, inspection, sceneAvailabl
         if (measurement.atom_references.every(ref => rendered.has(JSON.stringify([ref.structure_id, ref.atom_id])))) viewer?.focusAtoms(measurement.atom_references);
       }}
       onLoadEntry={load} onChooserEntryChange={chooserChanged} contactsOpen={draft.open && contactsOpen} onContactsOpenChange={setContactsOpen}
+      onShowSelectionTools={onShowSelectionTools ? launcher => {
+        if (session.ownsSession(scope) && useWorkspaceStore.getState().projectVisit === workspaceVisit) onShowSelectionTools(launcher);
+      } : undefined}
       contactsContent={<MeasurementContacts key={scope} project={project} session={session} preferredEntryId={preferredEntryId} paused={inspection.paused}
         openSignal={contactScope.current?.signal}
         onSelect={references => { session.cancelAcquisition(); onSelect(canonicalSelection(references, "atom", "inspector").atoms); }} />}
       onReturnFocus={() => {
-        if (useWorkspaceStore.getState().activeProjectId === project.id && latest.current.project.id === project.id
-          && session.snapshot().session === scope + 1) onReturnFocus();
+        const receipt = closeFocus.current;
+        if (receipt?.session !== scope) return;
+        closeFocus.current = null;
+        const workspace = useWorkspaceStore.getState();
+        if (workspace.projectVisit === receipt.workspaceVisit && workspace.activeProjectId === project.id
+          && latest.current.project.id === project.id && session.snapshot().session === scope + 1) onReturnFocus();
       }} />
   </>;
 }

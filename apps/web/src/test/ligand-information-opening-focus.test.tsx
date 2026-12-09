@@ -186,7 +186,10 @@ describe("real information opening focus", () => {
       expect(heading).toHaveFocus();
       const entry = within(reopened.drawer).getByRole("combobox", { name: "Entry" });
       if (destination === "entry") {
-        await f.user.tab(); expect(entry).toHaveFocus();
+        await f.user.tab();
+        expect(within(reopened.drawer).getByRole("button", { name: "Close ligand information" })).toHaveFocus();
+        await f.user.tab();
+        expect(entry).toHaveFocus();
       }
       // Controlled layout/DOM publication, not a chemistry or native rendering claim.
       maximum = 1000;

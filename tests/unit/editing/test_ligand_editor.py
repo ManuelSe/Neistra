@@ -3,8 +3,10 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from neistra_core.adapters.ligand import XyzAdapter
 from neistra_core.adapters.rdkit_common import mol_to_normalized
 from neistra_core.editing import InvalidLigandEditError, RdkitLigandEditor
+from neistra_core.hydrogen_protection import protection_facts
 from neistra_core.molecular import Atom, Conformer, NormalizedStructureV1
 from rdkit import Chem
 from rdkit.Chem import AllChem
@@ -128,6 +130,43 @@ def test_hydrogen_add_remove_retains_heavy_atom_ids_and_records_inference() -> N
     assert [atom.id for atom in removed.structure.atoms] == [1, 2, 3]
 
 
+def test_hydrogen_add_preserves_existing_stereo_and_each_conformer() -> None:
+    editor = RdkitLigandEditor()
+    before = ligand("F/C=C/Cl")
+    first, = before.conformers
+    second = first.model_copy(update={
+        "id": 20, "name": "Translated",
+        "coordinates": [(x - 2.0, y + 1.0, z - 1.0) for x, y, z in first.coordinates],
+    })
+    before = before.model_copy(update={
+        "active_conformer_id": 5,
+        "conformers": [first.model_copy(update={"id": 5}), second],
+    })
+    assert any(bond.stereo == "E" for bond in before.bonds)
+    result = editor.add_hydrogens(before, next_atom_id=5, next_bond_id=4)
+    after = result.structure
+    assert result.created_atom_ids == (5, 6)
+    assert after.atoms[:4] == before.atoms
+    assert after.bonds[:3] == before.bonds
+    assert after.active_conformer_id == 5
+    for frame, source in zip(after.conformers, before.conformers, strict=True):
+        assert (frame.id, frame.name) == (source.id, source.name)
+        assert frame.coordinates[:4] == source.coordinates
+    assert [atom.coordinates for atom in after.atoms[4:]] == after.conformers[0].coordinates[4:]
+
+
+def test_hydrogen_add_supports_known_isotope_elsewhere_in_selected_scope() -> None:
+    before = ligand("[13CH3]C")
+    result = RdkitLigandEditor().add_hydrogens(
+        before, next_atom_id=3, next_bond_id=2, atom_ids=[2]
+    )
+    assert result.created_atom_ids == (3, 4, 5)
+    assert result.structure.atoms[:2] == before.atoms
+    assert protection_facts(result.structure)[1] == protection_facts(before)[1]
+    assert protection_facts(result.structure)[1].isotope == 13
+    assert all(bond.atom_1_id == 2 for bond in result.structure.bonds[1:])
+
+
 def test_rotatable_bond_requires_exact_nonterminal_component() -> None:
     editor = RdkitLigandEditor()
     butane = ligand("CCCC")
@@ -198,6 +237,157 @@ def test_coordinate_cleanup_reports_force_field_and_parameter_failure() -> None:
             force_field="mmff",
             max_iterations=20,
         )
+
+
+def test_xyz_partial_chemistry_does_not_authorize_cleanup_or_torsion() -> None:
+    editor = RdkitLigandEditor()
+    (before,) = XyzAdapter().parse(
+        b"5\nUnknown-order skeleton\nC 0 1 0\nC 1 0 0\nC 2.5 0 0\n"
+        b"C 3.5 1 0\nH -0.9 1.2 0\n",
+        "partial.xyz",
+    ).structures
+    original = before.to_bytes()
+    central = next(
+        b for b in before.bonds if {b.atom_1_id, b.atom_2_id} == {2, 3}
+    )
+    assert all(atom.formal_charge is None for atom in before.atoms)
+    assert central.order is None
+
+    with pytest.raises(InvalidLigandEditError, match="known formal charges"):
+        editor.cleanup(before, force_field="auto", max_iterations=200, atom_ids=[1])
+    with pytest.raises(InvalidLigandEditError, match="known formal charges"):
+        editor.add_hydrogens(before, next_atom_id=6, next_bond_id=5, atom_ids=[1])
+    with pytest.raises(InvalidLigandEditError, match="known order"):
+        editor.rotate_bond(before, bond_id=central.id, movable_atom_ids=[3, 4], angle_degrees=60)
+    assert before.to_bytes() == original
+
+    removal = editor.remove_hydrogens(before, [5])
+    assert removal.deleted_atom_ids == (5,)
+    assert removal.structure.atoms == before.atoms[:-1]
+    assert removal.structure.bonds == [
+        b for b in before.bonds if 5 not in (b.atom_1_id, b.atom_2_id)
+    ]
+    assert "canonical_smiles" not in removal.structure.metadata
+    assert all(atom.formal_charge is None for atom in removal.structure.atoms)
+    assert all(bond.order is None for bond in removal.structure.bonds)
+
+
+def test_only_explicit_assignments_replace_unknown_legacy_chemistry() -> None:
+    editor = RdkitLigandEditor()
+    (before,) = XyzAdapter().parse(
+        b"3\nUnknown values\nC 0 0 0\nC 1.5 0 0\nO 2.9 0 0\n", "partial.xyz"
+    ).structures
+    first, second = before.bonds
+    charge = editor.change_formal_charge(before, 1, 0).structure
+    assert [atom.formal_charge for atom in charge.atoms] == [0, None, None]
+    assert all(bond.order is None for bond in charge.bonds)
+    order = editor.change_bond_order(charge, first.id, 1.0).structure
+    assert order.bonds[0].order == 1.0
+    assert order.bonds[1] == second
+    assert "canonical_smiles" not in order.metadata
+
+
+def test_cleanup_preserves_chemical_records_and_conformer_ids_for_a_selected_scope() -> None:
+    editor = RdkitLigandEditor()
+    molecule = Chem.AddHs(Chem.MolFromSmiles("F/C=C/Cl"))
+    assert all_chem.EmbedMolecule(molecule, randomSeed=2026) == 0
+    before = mol_to_normalized(
+        molecule, filename="alkene.mol", format_name="mol", title="Alkene"
+    )
+    original_frame, = before.conformers
+    extra = [(x + 3.0, y - 2.0, z + 1.0) for x, y, z in original_frame.coordinates]
+    before = before.model_copy(update={
+        "active_conformer_id": 20,
+        "atoms": [
+            atom.model_copy(update={"coordinates": xyz})
+            for atom, xyz in zip(before.atoms, extra, strict=True)
+        ],
+        "conformers": [
+            original_frame.model_copy(update={"id": 5}),
+            Conformer(id=20, name="Offset", coordinates=extra),
+        ],
+    })
+    assert any(b.stereo == "E" for b in before.bonds)
+
+    edited = editor.cleanup(before, force_field="uff", max_iterations=50, atom_ids=[1]).structure
+    assert edited.bonds == before.bonds
+    assert edited.metadata == before.metadata
+    assert edited.annotations == before.annotations
+    assert edited.active_conformer_id == 20
+    assert [frame.id for frame in edited.conformers] == [5, 20]
+    assert [frame.name for frame in edited.conformers] == [c.name for c in before.conformers]
+    for result, original in zip(edited.conformers, before.conformers, strict=True):
+        assert result.coordinates[0] != original.coordinates[0]
+        assert result.coordinates[1:] == original.coordinates[1:]
+    assert edited.atoms[1:] == before.atoms[1:]
+    assert edited.atoms[0].coordinates == edited.conformers[1].coordinates[0]
+
+
+def test_cleanup_requires_observed_coordinates_and_a_nonempty_explicit_scope() -> None:
+    editor = RdkitLigandEditor()
+    before = ligand("CCO")
+    missing = before.model_copy(update={"source": before.source.model_copy(
+        update={"facts": {**before.source.facts, "missing_coordinates": True}},
+    )})
+    with pytest.raises(InvalidLigandEditError, match="available source coordinates"):
+        editor.cleanup(missing, force_field="auto", max_iterations=20)
+    with pytest.raises(InvalidLigandEditError, match="at least one atom"):
+        editor.cleanup(before, force_field="auto", max_iterations=20, atom_ids=[])
+
+
+def test_cleanup_refuses_preexisting_and_optimization_induced_stereo_conflicts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    editor = RdkitLigandEditor()
+    before = ligand("F/C=C/Cl")
+    opposite = ligand(r"F/C=C\Cl")
+    assert [b.stereo for b in before.bonds if b.order == 2.0] == ["E"]
+    assert [b.stereo for b in opposite.bonds if b.order == 2.0] == ["Z"]
+    conflict = opposite.model_copy(update={"bonds": before.bonds})
+    with pytest.raises(InvalidLigandEditError, match="E/Z intent"):
+        editor.cleanup(conflict, force_field="uff", max_iterations=200)
+
+    class InvertingField:
+        def __init__(self, mol: Any, conf_id: int) -> None:
+            self.frame = mol.GetConformer(conf_id)
+
+        def AddFixedPoint(self, _index: int) -> None:
+            pass
+
+        def Initialize(self) -> None:
+            pass
+
+        def Minimize(self, *, maxIts: int) -> int:
+            assert maxIts == 200
+            for index, point in enumerate(opposite.active_coordinates):
+                self.frame.SetAtomPosition(index, point)
+            return 0
+
+    monkeypatch.setattr(
+        all_chem, "UFFGetMoleculeForceField", lambda mol, confId: InvertingField(mol, confId)
+    )
+    unchanged = before.to_bytes()
+    with pytest.raises(InvalidLigandEditError, match="E/Z intent"):
+        editor.cleanup(before, force_field="uff", max_iterations=200)
+    assert before.to_bytes() == unchanged
+
+
+def test_cleanup_uses_real_uff_fallback_only_when_auto_is_requested() -> None:
+    editor = RdkitLigandEditor()
+    mol = Chem.AddHs(Chem.MolFromSmiles("B(O)O"))
+    assert all_chem.EmbedMolecule(mol, randomSeed=2026) == 0
+    before = mol_to_normalized(mol, filename="borane.mol", format_name="mol", title="Fallback")
+    with pytest.raises(InvalidLigandEditError, match="MMFF parameters are unavailable"):
+        editor.cleanup(before, force_field="mmff", max_iterations=200, atom_ids=[1])
+    auto = editor.cleanup(before, force_field="auto", max_iterations=200, atom_ids=[1])
+    uff = editor.cleanup(before, force_field="uff", max_iterations=200, atom_ids=[1])
+    assert auto.force_field is not None and auto.force_field.force_field == "UFF"
+    assert auto.force_field == uff.force_field
+    assert {warning.code for warning in auto.warnings} == {
+        *[warning.code for warning in uff.warnings], "force_field_fallback",
+    }
+    assert auto.structure.active_coordinates == uff.structure.active_coordinates
+    assert auto.structure.active_coordinates[1:] == before.active_coordinates[1:]
 
 
 def test_addition_validates_elements_coordinates_and_monotonic_ids() -> None:

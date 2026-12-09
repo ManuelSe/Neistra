@@ -32,7 +32,7 @@ export function MoreEditingTools(props: MoreEditingToolsProps) {
   const projection = !query.isError && !query.isPlaceholderData && isCompleteProjection(query.data, entry?.id ?? "", entry?.current_artifact_id) ? query.data : undefined;
   const structures = new Map(projection ? [[projection.entry_id, projection.structure]] : []);
   return <div className="more-editing-tools" role="region" aria-label="More editing tools">
-    <button type="button" className="secondary-button" onClick={props.onBack}><ChevronLeft size={16} aria-hidden="true" />Back to Edit</button>
+    <button type="button" className="secondary-button" data-edit-back onClick={props.onBack}><ChevronLeft size={16} aria-hidden="true" />Back to Edit</button>
     {props.status}
     <div className="edit-sections" role="group" aria-label="More editing categories">
       <button type="button" aria-pressed={draft.category === "molecule"} onClick={() => props.onDraftChange({ ...draft, category: "molecule" })}><Atom size={15} aria-hidden="true" />Molecule</button>
