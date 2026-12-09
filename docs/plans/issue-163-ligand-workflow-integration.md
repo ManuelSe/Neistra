@@ -574,3 +574,10 @@ The original accessibility checks pass twice in each Chromium profile. The
 broader focused runs pass 19 cases per profile, and the repeat passes seven
 property-access cases per profile. Both runs preserve source identities and
 record positive process closure.
+
+The interaction lifecycle test applied a scene with no visible effect and then
+issued Hide using the earlier revision. The API refused that request. The test
+now verifies a real visibility restoration from the saved scene before the
+next Hide or Show action, while retaining the overlay and request-count checks.
+The unchanged performance inputs permit reuse of the measured Selection matrix.
+The full release gate executes on the revised commit.

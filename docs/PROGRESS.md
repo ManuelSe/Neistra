@@ -65,6 +65,14 @@ cases, followed by seven repeated property-access cases in each. All 163
 focused frontend tests, lint and type checks pass. Fresh exact qualification is
 required.
 
+The next desktop run exposed a race in the interaction lifecycle test. Hide
+used the captured scene revision before the applied scene had reached the
+workspace. The test now applies the scene with an entry hidden and waits for
+restored visibility and overlays before continuing. The production code and
+performance harness inputs are unchanged by this test correction. The corrected
+desktop case passes twice. The focused interaction inspection cases also pass in
+both browser profiles.
+
 Parent closeout follows integrated0.41 delivery, all eight child closeouts and final
 acceptance. Exclusions #153/#164/#165 and external dependency boundaries are unchanged.
 

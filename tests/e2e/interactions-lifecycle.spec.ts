@@ -28,11 +28,21 @@ test("keeps centroid overlays current through scenes, deletion and project chang
   await page.getByRole("button", { name: "Open viewer controls" }).click();
   await page.getByPlaceholder("Scene name").fill("Centroid checkpoint");
   await page.getByRole("button", { name: "Save current scene" }).click();
-  await page.getByRole("button", { name: "Centroid checkpoint", exact: true }).click();
+  const scene = page.getByRole("button", { name: "Centroid checkpoint", exact: true });
+  await expect(scene).toBeVisible();
+  await page.getByRole("button", { name: "Close viewer controls" }).click();
+  const row = page.locator(`[data-entry-id="${project.entries[1].id}"]`);
+  await row.getByRole("button", { name: /^Hide / }).click();
+  await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded");
+  await expect.poll(async () => (await native(page)).records.length).toBe(1);
+
+  await page.getByRole("button", { name: "Open viewer controls" }).click();
+  await scene.click();
+  await expect(page.locator(".viewer-status")).toContainText("3 visible / 3 loaded");
+  await expect(row.getByRole("button", { name: /^Hide / })).toBeVisible();
   await page.getByRole("button", { name: "Close viewer controls" }).click();
   await expect.poll(async () => (await native(page)).records.length).toBe(3);
   expect(analyses).toBe(1);
-  const row = page.locator(`[data-entry-id="${project.entries[1].id}"]`);
   await row.getByRole("button", { name: /^Hide / }).click();
   await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded");
   await expect.poll(async () => (await native(page)).records.length).toBe(1);
