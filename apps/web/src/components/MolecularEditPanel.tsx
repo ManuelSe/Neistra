@@ -74,8 +74,24 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
   const pending = hydrogenPending || unresolved || (editing.projectId === project.id && editing.pending);
   const launcher = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLDivElement>(null);
   const moreTrigger = useRef<HTMLButtonElement>(null);
   const previousMore = useRef(false);
+  useLayoutEffect(() => {
+    const owner = panel.current, header = heading.current;
+    if (!open || !owner || !header) return;
+    const updateClearance = () => {
+      const height = `${Math.ceil(header.getBoundingClientRect().height)}px`;
+      if (owner.style.getPropertyValue("--edit-heading-height") !== height) {
+        owner.style.setProperty("--edit-heading-height", height);
+      }
+    };
+    updateClearance();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateClearance);
+    observer.observe(header, { box: "border-box" });
+    return () => observer.disconnect();
+  }, [open]);
   useLayoutEffect(() => {
     if (open && previousMore.current && !advancedEditing?.open
       && (document.activeElement === document.body || panel.current?.contains(document.activeElement))) {
@@ -273,7 +289,7 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
       onChangeCapture={() => advancedEditing?.onIntent()}
       onClickCapture={event => { if (event.target instanceof Element && event.target.closest('button[data-edit-intent="draft"]') && !event.target.closest('fieldset[disabled]')) advancedEditing?.onIntent(); }}>
       <div hidden={inspecting}>
-      <div className="edit-persistent-heading">
+      <div ref={heading} className="edit-persistent-heading">
       <div className="dialog-heading"><strong>Edit</strong>{applying ? <span>Applying edit</span> : unresolved ? <span>Status unknown</span> : null}<IconButton label="Close molecular editor" onClick={() => close(true)}><X size={16} /></IconButton></div>
       <div className="edit-target"><strong>{advancedEditing?.open ? advancedEditing.targetLabel : entry ? editEntryName(entry, project.entries) : "Select a molecular target"}</strong><span aria-label="Current target chemistry">{advancedEditing?.open ? advancedEditing.targetDescription : targetLabel}</span></div>
       </div>

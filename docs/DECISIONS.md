@@ -12812,3 +12812,24 @@ button state when it is already active. Use a new observation version and
 repeat all six arms with the same real actions, full tables, clock
 boundaries, tracing, source checks and case deadlines. This change reduces
 observation calls, with no application performance claim.
+
+## D-257 — Reserve the live Edit header height during focus scrolling
+
+2026-12-09, child 163. The full desktop browser window passes. The next
+mobile window stops at the 320px bond case. The dark-theme focus reaches
+Create bond after inspecting and cancelling the preview, but its center
+falls under the sticky heading. The 64px allowance from D107 covers the
+old title and Close row. The current heading also displays the target and
+can occupy more space.
+
+Observe the rendered heading inside the open editor and include its height
+and focus-ring clearance in the local scroll padding. Keep the persistent
+target and Close control. Keep the existing native point hit test in both
+themes after Preview, Report and Cancel.
+
+In the separate torsion case, the initial mobile camera projects the
+proposed endpoint onto a fixed axis atom. The changed renderer objects and
+analytic coordinates pass, while the cyan-pixel threshold fails from that
+angle. Use an actual touch orbit to expose the proposed endpoint and verify
+that the camera moves while the selection stays fixed. Retain the pixel
+threshold, exact coordinate, fixed-atom, Undo and original-file checks.

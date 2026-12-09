@@ -282,7 +282,17 @@ The browser records the publication and paint, but the 240-second case
 deadline leaves the final row and preservation checks incomplete. D256
 reads the complete visible Properties rows alongside the existing post-paint
 snapshot and reuses the observed Replace state. The next observation version
-must pass all six arms before the exact clean-commit gate.
+passes all six arms and 72 queries. It records 206.733 seconds for desktop
+30,000-atom navigation within the unchanged 240-second deadline.
+
+The following exact gate passes 5,616 Python and 3,848 web tests, the
+production build, both cold profile phases and 394 desktop browser tests
+with nine expected skips. Mobile stops early at the compact bond focus case.
+D257 adds measured Edit header clearance. The focused mobile cases verify
+the original two-theme 320px hit test and an unobscured torsion preview.
+All ten mobile and all fourteen desktop cases pass, including real zoom.
+The diagnostic mobile sweep screens the remaining cases before repeating
+the source-bound matrix and the complete release gate for the correction.
 
 ## Known limitations
 
@@ -304,9 +314,9 @@ No strict-host timing or speedup claim follows from admission limits.
 
 ## Blockers
 
-The migrated browser cases beyond the prior gate failure and the focused
-layout checks pass across the diagnostic runs. The source-bound matrix,
-clean-candidate gate and final specialist assessments are pending.
+Focused verification covers the compact Edit correction and migrated
+browser cases. The fresh mobile sweep, source-bound matrix, clean-candidate
+gate and final specialist assessments are pending.
 
 ## Next action
 
