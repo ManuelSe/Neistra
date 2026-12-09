@@ -513,3 +513,17 @@ navigation, both 1STP cases and both repeated-SDF cases also pass. The complete
 process closure on all six arms. The final ordinary inventory preserves 770
 released registrations and lists 34 new ones, including six parent cases.
 Clean-candidate and exact merged gates govern runtime exclusion parity.
+
+### C3 reader workspace checkpoint — 2026-12-09
+
+The next complete browser campaign passed both ordinary windows, including
+the six parent journeys. All 75 preserved browser exclusions remained
+expected. The gate reached the editing archive exchange after passing the
+first 40 commands. The reader refused the scratch directory before opening
+a store because the recipe had placed it inside the current checkout.
+
+D-258 gives each gate a fresh adjacent reader directory, keeps the existing
+actor checks, and adds that directory to process closure inspection. Both
+reader suites passed using fresh external scratch directories with the
+actual 0.40.0 and 0.41.0 source implementations. The complete clean and
+exact merged gates each still run all 43 commands.

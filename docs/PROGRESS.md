@@ -28,6 +28,15 @@ checks that deletion sends the selected hydrogen ID and preserves its carbon.
 Across eight affected browser specs, 23 desktop and 16 mobile cases pass.
 The corrected candidate proceeds to a fresh source-bound matrix and full gate.
 
+That matrix passed all 72 queries. The complete browser campaign passed 729
+tests, including all six parent journeys, with 75 expected skips. Step 41
+refused the editing reader's scratch directory before launching its first
+actor. Both reader suites passed when run with fresh scratch directories
+outside the two source trees. D-258 applies that correction to the gate
+and binds the reader reports to the package. The repaired recipe passed both
+reader suites, verified 73 report and log bindings, and refused a command with
+the wrong workspace. All 333 focused reader and recipe tests passed.
+
 Parent closeout follows integrated0.41 delivery, all eight child closeouts and final
 acceptance. Exclusions #153/#164/#165 and external dependency boundaries are unchanged.
 

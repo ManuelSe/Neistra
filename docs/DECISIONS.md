@@ -12834,3 +12834,16 @@ analytic coordinates pass, while the cyan-pixel threshold fails from that
 angle. Use an actual touch orbit to expose the proposed endpoint and verify
 that the camera moves while the selection stays fixed. Retain the pixel
 threshold, exact coordinate, fixed-atom, Undo and original-file checks.
+
+## D-258 — Keep release reader stores outside both source trees
+
+2026-12-09, child 163. The clean candidate passed both ordinary browser
+windows and the rich, connectivity and measurement exchanges. The
+editing exchange stopped before launching an actor because its scratch
+directory was inside the current source tree.
+
+Keep the browser and gate receipts in the checkout's owned evidence
+directory. Give each gate one fresh adjacent directory for the editing
+and property reader actors. Include both roots in process closure checks.
+Pin the literal reports and logs under their package member names and
+retain the existing source checks, reader commands and fixture coverage.

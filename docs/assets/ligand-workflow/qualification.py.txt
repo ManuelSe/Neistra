@@ -412,6 +412,8 @@ def qualify(
         len(labels) == len(set(labels)) == 43 and labels[-1] == "diff",
         "All 43 qualification responsibilities required",
     )
+    reader_root = custody.safe_path(recipe["reader_workspace_root"])
+    markers = [run_root, reader_root]
     before = current_identities(root)
     baseline, previous_sources = validate_predecessor(root, recipe["preceding_reader"])
     proof_pin = recipe["browser_supervision"]["unrelated_process_proof"]
@@ -420,7 +422,7 @@ def qualify(
         proof is not None and len(proof["processes"]) == 4,
         "Exact current four-process proof required",
     )
-    custody.inspect_closure([run_root], (), [], custody.coordinator_lineage(), proof)
+    custody.inspect_closure(markers, (), [], custody.coordinator_lineage(), proof)
     for path, digest in recipe["source_pins"].items():
         custody.require(before.get(path) == digest, f"Recipe source pin differs: {path}")
     receipt = {
@@ -428,6 +430,7 @@ def qualify(
         "label": label,
         "commit": commit,
         "application_version": VERSION,
+        "closure_markers": list(map(str, markers)),
         "started_utc": clock(),
         "complete": False,
         "compatibility_protocol": recipe["compatibility_protocol"],
@@ -506,7 +509,7 @@ def qualify(
         proof_end = custody.load_unrelated_proof(proof_pin, custody.now())
         custody.require(proof_end == proof, "Host proof changed during qualification")
         closure = custody.inspect_closure(
-            [run_root], (), children, custody.coordinator_lineage(), proof
+            markers, (), children, custody.coordinator_lineage(), proof
         )
         packager = runpy.run_path(str(root / GATE_DIRECTORY / "package-qualification.py.txt"))
         result_evidence = packager["pin_result_evidence"](root, run_root, recipe)
@@ -531,7 +534,7 @@ def qualify(
                 receipt["interrupted_signal"] = signal.Signals(interruption.signum).name
             try:
                 closure = custody.inspect_closure(
-                    [run_root], browser_ports, children, custody.coordinator_lineage(), proof
+                    markers, browser_ports, children, custody.coordinator_lineage(), proof
                 )
                 cleanup = receipt.get("step_cleanup", {})
                 custody.require(
@@ -572,7 +575,12 @@ def main() -> None:
     }
     builder = runpy.run_path(str(root / GATE_DIRECTORY / "release-recipe.py.txt"))["build_recipe"]
     recipe = builder(root, args.label, output, previous, proof, candidate_commit=args.commit)
+    reader_root = custody.safe_path(recipe["reader_workspace_root"], exists=False)
+    custody.require(
+        not output.exists() and not reader_root.exists(), "Never-used output roots required"
+    )
     custody.fresh_directory(output)
+    custody.fresh_directory(reader_root)
     recipe_path = output / "recipe.json"
     custody.save(recipe_path, recipe)
     run(recipe, root, output, recipe_path)

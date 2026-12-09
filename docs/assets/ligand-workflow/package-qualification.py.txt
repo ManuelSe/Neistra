@@ -230,6 +230,12 @@ def collect_result_evidence(
     """Pin the named reader and offline fixture reports without opening their stores."""
     label = recipe["label"]
     steps = {step["label"]: step for step in recipe["steps"]}
+    recipe_tools = runpy.run_path(str(root / CATALOGUE / "release-recipe.py.txt"))
+    reader_root = canonical(Path(recipe["reader_workspace_root"]))
+    require(
+        reader_root == recipe_tools["reader_workspace_root"](root, label),
+        "Unexpected reader workspace root",
+    )
     for family in READER_FAMILIES:
         for phase in READER_OUTPUT_PHASES:
             step = steps[f"{family}-{phase}"]
@@ -247,7 +253,7 @@ def collect_result_evidence(
                 f"Reader proof differs from the qualified phase: {family}/{phase}",
             )
     for name, suite in (("editing-readers", "editing"), ("property-readers", "properties")):
-        workspace = run / name
+        workspace = reader_root / name
         require(
             option(steps[name]["command"], "--workspace") == str(workspace),
             "Unexpected reader workspace",
@@ -327,7 +333,7 @@ def pin_result_evidence(root: Path, run: Path, recipe: dict[str, Any]) -> dict[s
     """Capture the exact result inventory at gate completion, before packaging."""
     inputs = Inventory()
     collect_result_evidence(root, run, recipe, inputs)
-    return {member.source.relative_to(run).as_posix(): member.pin for member in inputs.members}
+    return {member.name: member.pin for member in inputs.members}
 
 
 def collect_browser_proofs(
@@ -440,6 +446,7 @@ def collect_gate(
     require(
         recipe["schema"] == "ligand-workflow-release-recipe-v1"
         and recipe["run_root"] == str(run)
+        and gate["closure_markers"] == [str(run), recipe["reader_workspace_root"]]
         and recipe["candidate_commit"] == commit
         and recipe["label"] == label
         and recipe["require_clean"] is True
@@ -463,8 +470,7 @@ def collect_gate(
     results = Inventory()
     collect_result_evidence(root, run, recipe, results)
     require(
-        {member.source.relative_to(run).as_posix(): member.pin for member in results.members}
-        == gate["result_evidence"],
+        {member.name: member.pin for member in results.members} == gate["result_evidence"],
         "Reader or fixture result catalogue differs from the gate seal",
     )
     for member in results.members:

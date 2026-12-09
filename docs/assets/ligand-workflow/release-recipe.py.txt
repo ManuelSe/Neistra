@@ -99,6 +99,13 @@ def canonical(path: Path) -> Path:
     return path
 
 
+def reader_workspace_root(root: Path, label: str) -> Path:
+    """Place disposable actor stores outside the source checkout."""
+    if not re.fullmatch(r"[a-z0-9-]+", label):
+        raise ValueError("Invalid gate label")
+    return canonical(root.with_name(f".{root.name}-readers-{label}"))
+
+
 def file_sha256(path: Path) -> str:
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -233,8 +240,7 @@ def build_recipe(
     owned = root / ".issue-11-evidence"
     if owned not in run.parents:
         raise ValueError("Run root must be below the candidate's owned evidence directory")
-    if not re.fullmatch(r"[a-z0-9-]+", label):
-        raise ValueError("Invalid gate label")
+    reader_root = reader_workspace_root(root, label)
     if not re.fullmatch(r"[a-f0-9]{40}", candidate_commit) or candidate_commit == PREVIOUS_COMMIT:
         raise ValueError("Exact current candidate commit required")
     required_preceding = {
@@ -248,12 +254,24 @@ def build_recipe(
     ):
         raise ValueError("The actual 0.40.0 runtime and schema head are required")
     old, receipt = canonical(Path(preceding["root"])), canonical(Path(preceding["receipt"]))
-    if old == root or old in run.parents or run in old.parents or run in receipt.parents:
+    if (
+        old == root
+        or old in run.parents
+        or run in old.parents
+        or run in receipt.parents
+        or reader_root.is_relative_to(old)
+        or old.is_relative_to(reader_root)
+        or receipt.is_relative_to(reader_root)
+    ):
         raise ValueError("Candidate, predecessor and output need independent custody")
     if set(unrelated_process_proof) != {"path", "sha256"}:
         raise ValueError("Exact host-epoch proof path and SHA256 required")
     proof = canonical(Path(unrelated_process_proof["path"]))
-    if run in proof.parents or file_sha256(proof) != unrelated_process_proof["sha256"]:
+    if (
+        proof.is_relative_to(run)
+        or proof.is_relative_to(reader_root)
+        or file_sha256(proof) != unrelated_process_proof["sha256"]
+    ):
         raise ValueError("Host-epoch proof must be unchanged and outside run output")
 
     authoritative_sources = (
@@ -374,7 +392,7 @@ def build_recipe(
                 "--python",
                 python,
                 "--workspace",
-                str(run / workload),
+                str(reader_root / workload),
                 "--current-version",
                 CURRENT_VERSION,
                 "--previous-version",
@@ -393,6 +411,7 @@ def build_recipe(
         "schema": SCHEMA,
         "label": label,
         "run_root": str(run),
+        "reader_workspace_root": str(reader_root),
         "candidate_commit": candidate_commit,
         "application_version": CURRENT_VERSION,
         "require_clean": True,
