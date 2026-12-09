@@ -173,11 +173,11 @@ describe("exact current legacy-form target qualification", () => {
     else projection.structure.warnings.push({ code: "missing_coordinates", message: "No coordinates", severity: "warning", operation: "import", field: "coordinates", blocking: false });
     for (const edit of [
       { operation: "coordinates.cleanup", force_field: "auto", max_iterations: 200, atom_ids: null },
-      { operation: "hydrogen.add", atom_ids: null },
       { operation: "bond.rotate", bond_id: 77, movable_atom_ids: [7], angle_degrees: 30 },
     ] satisfies LigandEdit[]) {
       expect(() => assertLegacyTarget(project, "chosen", projection, edit)).toThrow("Use a structure with observed coordinates.");
     }
+    expect(() => assertLegacyTarget(project, "chosen", projection, { operation: "hydrogen.add", atom_ids: null })).not.toThrow();
   });
   it.each([
     { operation: "atom.delete", atom_ids: [] }, { operation: "atom.delete", atom_ids: [7, 999] },

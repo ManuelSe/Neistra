@@ -80,7 +80,6 @@ export function assertLegacyTarget(
     requireTarget(structure.bonds.every(bond => [1, 1.5, 2, 3].includes(bond.order ?? 0) && (bond.order === 1.5) === bond.aromatic),
       "Assign supported bond orders before this edit.");
     requireTarget(!structure.atoms.some(atom => atom.alternate_location), "Use a structure without alternate atom locations.");
-    observedCoordinates();
   };
 
   switch (edit.operation) {
@@ -121,6 +120,7 @@ export function assertLegacyTarget(
       requireTarget(Number.isSafeInteger(edit.max_iterations) && edit.max_iterations >= 1 && edit.max_iterations <= 10_000,
         "Cleanup iterations must be an integer from 1 to 10000.");
       assignedChemistry();
+      observedCoordinates();
       return;
     case "protein.atom.delete": selected(edit.atom_ids, atom); return;
     case "protein.residue.delete": selected(edit.residue_ids, residue); return;

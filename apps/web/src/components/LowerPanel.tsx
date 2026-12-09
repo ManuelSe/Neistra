@@ -135,7 +135,7 @@ export function LowerPanel({
               </tr>
             </thead>
             <tbody>
-              {selectedAtomRows(selection, entries, structures).map(({ reference, entry, atom, residue, chain }) => {
+              {selectedAtomRows(selection, entries, structures).map(({ reference, entry, atom, residue, chain, missingCoordinates }) => {
                 return (
                   <tr
                     key={`${reference.structure_id}:${reference.atom_id}`}
@@ -153,7 +153,7 @@ export function LowerPanel({
                     <td>{chain?.name || "-"}</td>
                     <td>{atom.formal_charge ?? "-"}</td>
                     {atom.coordinates.map((value, index) => (
-                      <td key={index}>{value.toFixed(3)}</td>
+                      <td key={index}>{missingCoordinates ? "-" : value.toFixed(3)}</td>
                     ))}
                   </tr>
                 );

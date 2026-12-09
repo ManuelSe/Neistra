@@ -167,6 +167,47 @@ def test_hydrogen_add_supports_known_isotope_elsewhere_in_selected_scope() -> No
     assert all(bond.atom_1_id == 2 for bond in result.structure.bonds[1:])
 
 
+@pytest.mark.parametrize("marker", ["warning", "source fact"])
+def test_hydrogen_add_preserves_topology_only_sources_and_their_stereo(marker: str) -> None:
+    editor = RdkitLigandEditor()
+    before = mol_to_normalized(
+        Chem.MolFromSmiles("F/C=C/Cl"), filename="alkene.smi", format_name="smiles",
+    )
+    if marker == "source fact":
+        before = before.model_copy(update={
+            "warnings": [],
+            "source": before.source.model_copy(update={
+                "facts": {**before.source.facts, "missing_coordinates": True},
+            }),
+        })
+    assert before.bonds[1].stereo == "E"
+    result = editor.add_hydrogens(before, next_atom_id=5, next_bond_id=4)
+    after = NormalizedStructureV1.model_validate_json(result.structure.to_bytes())
+
+    assert result.created_atom_ids == (5, 6)
+    assert after.source == before.source
+    assert after.atoms[:4] == before.atoms
+    assert after.bonds[:3] == before.bonds
+    assert after.active_conformer_id == before.active_conformer_id
+    assert after.conformers[0].name == before.conformers[0].name
+    assert after.conformers[0].coordinates == [
+        *before.conformers[0].coordinates, (0, 0, 0), (0, 0, 0),
+    ]
+    assert all(
+        atom.coordinates == (0, 0, 0) and atom.inferred_fields == ["element"]
+        for atom in after.atoms[4:]
+    )
+    assert any(
+        warning.code == "missing_coordinates" and warning.operation == "hydrogen.add"
+        for warning in after.warnings
+    )
+    assert {warning.code for warning in result.warnings}.isdisjoint({
+        "severe_atomic_clash", "stereochemistry_changed",
+    })
+    with pytest.raises(InvalidLigandEditError, match="requires available source coordinates"):
+        editor.cleanup(after, force_field="auto", max_iterations=20)
+
+
 def test_rotatable_bond_requires_exact_nonterminal_component() -> None:
     editor = RdkitLigandEditor()
     butane = ligand("CCCC")

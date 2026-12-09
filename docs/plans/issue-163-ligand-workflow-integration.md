@@ -555,3 +555,12 @@ tap while the collapsed control retains focus. Deliberate Tab returns Escape
 to that control. Both runs verified source identities and positively closed
 their processes. All 270 focused backend tests pass, along with the affected
 frontend tests, lint and type checks.
+
+The subsequent complete Python suite exposed an existing supported SMILES path
+with assigned chemistry and missing coordinates. D-261 restores topology-only
+explicit hydrogen addition for that path. Geometry remains unavailable in the
+edit report and Properties, while chemistry descriptors retain their qualified
+graph. The import and edit API regression verifies assigned stereo records,
+placeholders, the original file and Undo. All 299 focused backend and 169 focused
+frontend tests pass. Both focused native profiles pass 10 cases with one expected
+skip each. The revised candidate receives a fresh exact qualification.

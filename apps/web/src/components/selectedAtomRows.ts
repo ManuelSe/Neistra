@@ -2,6 +2,7 @@ import type {
   AtomReference, Entry, MolecularAtom, MolecularChain, MolecularResidue,
   NormalizedStructure, Selection,
 } from "../api/types";
+import { structureHasMissingCoordinates } from "../structures/inspectionIndex";
 
 function firstById<T extends { id: string | number }>(records: readonly T[]): Map<T["id"], T> {
   const index = new Map<T["id"], T>();
@@ -15,6 +16,7 @@ interface MolecularIndex {
   atoms: ReadonlyMap<number, MolecularAtom>;
   residues: ReadonlyMap<number, MolecularResidue>;
   chains: ReadonlyMap<number, MolecularChain>;
+  missingCoordinates: boolean;
 }
 
 export interface SelectedAtomRow {
@@ -23,6 +25,7 @@ export interface SelectedAtomRow {
   atom: MolecularAtom;
   residue: MolecularResidue | undefined;
   chain: MolecularChain | undefined;
+  missingCoordinates: boolean;
 }
 
 /** Sources are the caller's complete, current-artifact qualified projections. */
@@ -41,14 +44,14 @@ export function selectedAtomRows(
     let index = indexes.get(structure);
     if (!index) {
       index = { atoms: firstById(structure.atoms), residues: firstById(structure.residues),
-        chains: firstById(structure.chains) };
+        chains: firstById(structure.chains), missingCoordinates: structureHasMissingCoordinates(structure) };
       indexes.set(structure, index);
     }
     const atom = index.atoms.get(reference.atom_id);
     if (!atom) continue;
     const residue = atom.residue_id === null ? undefined : index.residues.get(atom.residue_id);
     const chain = residue ? index.chains.get(residue.chain_id) : undefined;
-    rows.push({ reference, entry, atom, residue, chain });
+    rows.push({ reference, entry, atom, residue, chain, missingCoordinates: index.missingCoordinates });
   }
   return rows;
 }

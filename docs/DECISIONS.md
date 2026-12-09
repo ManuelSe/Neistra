@@ -12902,3 +12902,17 @@ Touch picking can retain focus on the collapsed Selection control when the
 viewer consumes the native gesture. Treat the most recent canvas touch as
 the source of Escape while that control retains focus. Later deliberate
 pointer, focus or keyboard input restores the ordinary control behavior.
+
+## D-261 — Preserve topology-only hydrogen addition
+
+2026-12-09, child 163. The complete chemistry suite exposed a regression in
+the established explicit hydrogen operation on a SMILES import. The source
+has assigned chemistry and records that its coordinate rows are placeholders.
+
+Use the existing valence-based hydrogen addition without placement on these
+sources. Preserve the canonical atom and bond records, stereo assignments and
+conformer identities. Append unavailable coordinate placeholders for the new
+atoms and report their status. Properties uses the same missing-coordinate
+facts as Atom details and Measurements. The geometry-enabled path still checks
+assigned stereo and the existing chemistry admission. Cleanup and bond rotation
+still require observed coordinates.

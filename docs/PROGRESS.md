@@ -49,6 +49,13 @@ pass, along with focused frontend tests, lint and type checks.
 The corrected candidate requires its own Selection matrix, release gate and
 seven final specialist assessments.
 
+The next complete Python run found a compatibility regression for SMILES sources
+with qualified chemistry and missing geometry. D-261 preserves topology-only
+hydrogen addition, discloses unavailable positions and keeps Properties from
+showing coordinate placeholders as observed values. All 299 focused backend
+tests and 169 focused frontend tests pass. Both Chromium profiles pass 10 cases
+with one expected skip each. The full gate is repeated for the revised candidate.
+
 Parent closeout follows integrated0.41 delivery, all eight child closeouts and final
 acceptance. Exclusions #153/#164/#165 and external dependency boundaries are unchanged.
 

@@ -139,6 +139,18 @@ describe("selected-atom table integration", () => {
     expect(within(screen.getByRole("region", { name: "Selected atom properties" })).getAllByRole("row")).toHaveLength(1);
   });
 
+  it.each(["source fact", "warning"])("shows unavailable coordinates when marked by a %s", marker => {
+    const e = entry("A"), data = projection(e);
+    if (marker === "source fact") Object.assign(data.structure, { source: { facts: { missing_coordinates: true } } });
+    else data.structure.warnings.push({ code: "missing_coordinates", message: "Positions unavailable",
+      severity: "warning", operation: "hydrogen.add", field: "coordinates", blocking: false });
+    data.structure.atoms[0].coordinates = [0, 0, 0];
+    render(panel(clientFor(e, data), e, selected(["A", 7])));
+    const region = screen.getByRole("region", { name: "Selected atom properties" });
+    const row = within(region).getAllByRole("row")[1];
+    expect(within(row).getAllByRole("cell").slice(-3).map(cell => cell.textContent)).toEqual(["-", "-", "-"]);
+  });
+
   it("updates rows for current-artifact replacement and entry renaming", () => {
     const e = entry("A"), client = clientFor(e, projection(e));
     vi.spyOn(molecularApi, "structure").mockRejectedValue(new Error("Unexpected synthetic read"));

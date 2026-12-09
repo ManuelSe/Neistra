@@ -51,6 +51,43 @@ def structure(client: ApiClient, project_id: str, entry_id: str) -> dict[str, An
     return cast(dict[str, Any], response.json()["structure"])
 
 
+def test_hydrogen_add_can_save_and_undo_smiles_connectivity_without_positions(
+    client: ApiClient,
+) -> None:
+    created = client.post("/api/v1/projects", json={"name": "SMILES topology"})
+    assert created.status_code == 201
+    project_id = created.json()["id"]
+    original = b"F/C=C/Cl Alkene\n"
+    imported = client.post(
+        f"/api/v1/projects/{project_id}/imports",
+        data={"expected_revision": 0, "generate_3d": "false"},
+        files=[("files", ("alkene.smi", original, "chemical/x-daylight-smiles"))],
+    )
+    assert imported.status_code == 201
+    project = imported.json()["project"]
+    entry_id = imported.json()["imported_entry_ids"][0]
+    before = structure(client, project_id, entry_id)
+    assert any(warning["code"] == "missing_coordinates" for warning in before["warnings"])
+
+    result = edit(client, project, entry_id, {"operation": "hydrogen.add", "atom_ids": None})
+    after = structure(client, project_id, entry_id)
+    assert result["report"]["created_atom_ids"] == [5, 6]
+    assert any(warning["code"] == "missing_coordinates" for warning in result["warnings"])
+    assert after["atoms"][:4] == before["atoms"]
+    assert after["bonds"][:3] == before["bonds"]
+    assert after["conformers"][0]["coordinates"][4:] == [[0, 0, 0], [0, 0, 0]]
+    original_read = client.get(f"/api/v1/projects/{project_id}/entries/{entry_id}/original")
+    assert original_read.status_code == 200
+    assert original_read.content == original
+
+    undone = client.post(
+        f"/api/v1/projects/{project_id}/history/undo",
+        json={"expected_revision": result["project"]["revision"]},
+    )
+    assert undone.status_code == 200
+    assert structure(client, project_id, entry_id) == before
+
+
 def test_topology_edits_are_durable_reversible_and_ids_never_reuse(
     client: ApiClient,
 ) -> None:

@@ -14,13 +14,18 @@ interface StructureInspectionIndex {
 
 const indexes = new WeakMap<NormalizedStructure, StructureInspectionIndex>();
 
+export function structureHasMissingCoordinates(structure: NormalizedStructure): boolean {
+  const source = (structure as NormalizedStructure & {
+    source?: { facts?: Readonly<Record<string, unknown>> };
+  }).source;
+  return source?.facts?.missing_coordinates === true
+    || structure.warnings.some(warning => warning.code === "missing_coordinates");
+}
+
 /** Immutable normalized payloads share one cold index across inspection and measurements. */
 export function structureInspectionIndex(structure: NormalizedStructure): StructureInspectionIndex {
   const cached = indexes.get(structure);
   if (cached) return cached;
-  const source = (structure as NormalizedStructure & {
-    source?: { facts?: Readonly<Record<string, unknown>> };
-  }).source;
   const atomRecords = structure.atoms, residueRecords = structure.residues, chainRecords = structure.chains;
   const atoms = new Map(atomRecords.map(atom => [atom.id, atom]));
   const residues = new Map(residueRecords.map(residue => [residue.id, residue]));
@@ -45,8 +50,7 @@ export function structureInspectionIndex(structure: NormalizedStructure): Struct
   const index: StructureInspectionIndex = {
     atoms, residues, chains, residueCountsAvailable, chainCountsAvailable,
     residueAtomCounts, chainResidueCounts, chainAtomCounts,
-    missingCoordinates: structure.warnings.some(warning => warning.code === "missing_coordinates")
-      || source?.facts?.missing_coordinates === true,
+    missingCoordinates: structureHasMissingCoordinates(structure),
   };
   indexes.set(structure, index);
   return index;
