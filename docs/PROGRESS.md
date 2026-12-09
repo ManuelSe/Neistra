@@ -291,8 +291,15 @@ with nine expected skips. Mobile stops early at the compact bond focus case.
 D257 adds measured Edit header clearance. The focused mobile cases verify
 the original two-theme 320px hit test and an unobscured torsion preview.
 All ten mobile and all fourteen desktop cases pass, including real zoom.
-The diagnostic mobile sweep screens the remaining cases before repeating
-the source-bound matrix and the complete release gate for the correction.
+
+The diagnostic mobile sweep observes all 401 registrations. It records 329
+passes, 66 expected skips, one native picking failure and five setup
+failures that require the release runner's Python module paths or owned
+worker trace. All three integrated mobile journeys pass. The picking case
+keeps the original exact bond-deletion checks and locates a pixel for the
+intended oxygen in the settled native scene. The six direct-modeling cases
+pass on each runner after the correction. The complete release gate still
+qualifies the performance cases with the required worker configuration.
 
 ## Known limitations
 
@@ -314,9 +321,9 @@ No strict-host timing or speedup claim follows from admission limits.
 
 ## Blockers
 
-Focused verification covers the compact Edit correction and migrated
-browser cases. The fresh mobile sweep, source-bound matrix, clean-candidate
-gate and final specialist assessments are pending.
+Focused verification covers the compact Edit correction and exact native
+picking. The fresh source-bound matrix, complete clean-candidate gate and
+final specialist assessments are pending.
 
 ## Next action
 
