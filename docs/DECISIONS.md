@@ -12947,3 +12947,23 @@ skip calculated distances from missing-coordinate placeholders while keeping
 the existing finite-coordinate checks and actual distance diagnostics for
 observed geometry. Check generated H positions in each conformer before
 saving the edit.
+
+## D-264 — Bind the model correction in current offline fixture qualification
+
+2026-12-09, child 163. The current offline fixture driver checks the source
+model against the generation manifest. D-263 changes the treatment of missing
+coordinates, so the driver rejected the new model source identity.
+
+Keep the immutable generation manifest's `model.py` digest
+`0c926ad8a182df8d61afacdfca0df3b59ba923b8c7acdd041a9b15e0cb2f5f20`.
+For current offline qualification, admit the reviewed digest
+`1dc496849d277c9f749e2d35300dbc6709027d205769360dbe54e0820b755729`.
+Require exact equality for the complete expected current source map before
+and after qualification. Preserve the earlier observer transitions and record
+the exact model transition in a separate receipt field.
+
+Require observed coordinates for the 44 benchmark originals. All 44 paired
+offline runs matched their scientific output and actual edit and Undo records
+after normalizing generated identities and timestamps. The stored canonical
+artifact hashes match exactly. Generation evidence, fixture content, other
+source pins and library pins remain bound to their original identities.

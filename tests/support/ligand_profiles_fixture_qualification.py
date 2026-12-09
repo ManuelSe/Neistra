@@ -1,8 +1,8 @@
 """Requalify unchanged benchmark originals with explicit current source provenance.
 
-Generation records remain immutable. The three reviewed observer transitions add
-atomic publication, opt-in cache/staging and finite ordinary-window ownership. All
-scientific and library identities still match the original manifest exactly.
+Generation records remain immutable. The reviewed observer transitions add atomic
+publication, opt-in cache/staging and finite ordinary-window ownership. The modeled
+coordinate-availability correction has its own exact current qualification identity.
 This is not native performance evidence.
 """
 
@@ -26,6 +26,11 @@ PREVIOUS_QUALIFICATION_OBSERVER_SHA256 = (
     "3dee9a5e330d02949ecb1d8e6a19badc626c3f9c5ae4d9e73fab13dca48e851e"
 )
 QUALIFICATION_OBSERVER_SHA256 = "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6"
+MODEL_EDITOR = "packages/neistra_core/src/neistra_core/editing/model.py"
+GENERATION_MODEL_EDITOR_SHA256 = "0c926ad8a182df8d61afacdfca0df3b59ba923b8c7acdd041a9b15e0cb2f5f20"
+QUALIFICATION_MODEL_EDITOR_SHA256 = (
+    "1dc496849d277c9f749e2d35300dbc6709027d205769360dbe54e0820b755729"
+)
 HERE = Path(__file__).resolve()
 
 
@@ -43,8 +48,10 @@ def qualification_provenance(
     assert manifest["settings"] == frozen.SETTINGS
     generation = manifest["source_identities"]
     assert generation["repository_sources"][OBSERVER] == GENERATION_OBSERVER_SHA256
+    assert generation["repository_sources"][MODEL_EDITOR] == GENERATION_MODEL_EDITOR_SHA256
     expected_current = copy.deepcopy(generation)
     expected_current["repository_sources"][OBSERVER] = QUALIFICATION_OBSERVER_SHA256
+    expected_current["repository_sources"][MODEL_EDITOR] = QUALIFICATION_MODEL_EDITOR_SHA256
     current = frozen.source_identities() if current_sources is None else current_sources
     assert current == expected_current, "Unapproved scientific, observer or library source drift"
     records = manifest["fixtures"]
@@ -98,6 +105,13 @@ def qualification_provenance(
                 },
             ],
         },
+        "reviewed_model_editor_evolution": {
+            "path": MODEL_EDITOR,
+            "generation_sha256": GENERATION_MODEL_EDITOR_SHA256,
+            "current_sha256": QUALIFICATION_MODEL_EDITOR_SHA256,
+            "scope": "Skip distance diagnostics for missing-coordinate placeholders",
+            "decision": "D-264 #163 current offline qualification of observed-coordinate originals",
+        },
         "qualification_driver": {"path": str(HERE), "sha256": frozen.sha(HERE.read_bytes())},
         "fixtures": artifacts,
         "fixture_count": 44,
@@ -110,6 +124,8 @@ def qualify(directory: Path, output: Path, selected: set[str] | None = None) -> 
     assert not output.exists(), "Preserve prior qualification attempts"
     provenance = qualification_provenance(directory)
     assert selected is None or (selected and selected <= set(provenance["fixtures"]))
+    from neistra_core.editing.ligand import has_observed_coordinates
+
     from tests.support.ligand_property_performance_qualification import fixture_trial
 
     output.mkdir(parents=True)
@@ -121,6 +137,7 @@ def qualify(directory: Path, output: Path, selected: set[str] | None = None) -> 
         print("START", row["id"], flush=True)
         record, payload = frozen.load_fixture(row["id"], directory)
         before = frozen.verify_original(payload, record["intended_smiles"], record["filename"])
+        assert has_observed_coordinates(before), ("Expected observed coordinates", row["id"])
         trial = fixture_trial(
             before, payload, record["filename"], intended_smiles=record["intended_smiles"]
         )

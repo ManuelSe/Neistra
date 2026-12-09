@@ -6,6 +6,7 @@ import copy
 import json
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -26,12 +27,32 @@ def test_current_receipt_separates_generation_and_qualification_without_repinnin
         "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6"
     )
     assert {name for name in generation if generation[name] != qualified[name]} == {
-        current.OBSERVER
+        current.OBSERVER, current.MODEL_EDITOR,
     }
     assert provenance["fixture_count"] == len(provenance["fixtures"]) == 44
     assert provenance["qualification_driver"]["sha256"] == frozen.sha(current.HERE.read_bytes())
     assert not provenance["native_performance_qualification"]
     assert (frozen.FIXTURES / "manifest.json").read_bytes() == original
+
+
+def test_receipt_binds_only_the_reviewed_current_model_editor() -> None:
+    provenance = current.qualification_provenance(frozen.FIXTURES)
+    evolution = provenance["reviewed_model_editor_evolution"]
+    path = "packages/neistra_core/src/neistra_core/editing/model.py"
+    original = "0c926ad8a182df8d61afacdfca0df3b59ba923b8c7acdd041a9b15e0cb2f5f20"
+    changed = "1dc496849d277c9f749e2d35300dbc6709027d205769360dbe54e0820b755729"
+    assert evolution["path"] == path
+    assert evolution["generation_sha256"] == original
+    assert evolution["current_sha256"] == changed
+    assert evolution["decision"].startswith("D-264 ")
+    assert provenance["generation_source_identities"]["repository_sources"][path] == original
+    qualified = provenance["current_qualification_source_identities"]["repository_sources"]
+    assert qualified[path] == changed
+
+    stale = copy.deepcopy(frozen.source_identities())
+    stale["repository_sources"][path] = original
+    with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
+        current.qualification_provenance(frozen.FIXTURES, current_sources=stale)
 
 
 SCIENTIFIC_SOURCES = (
@@ -172,7 +193,9 @@ def install_protocol_only_trials(monkeypatch: pytest.MonkeyPatch) -> None:
     """Exercise receipt failure paths without chemistry or history database work."""
     from tests.support import ligand_property_performance_qualification as observer
 
-    monkeypatch.setattr(frozen, "verify_original", lambda *args: object())
+    monkeypatch.setattr(frozen, "verify_original", lambda *args: SimpleNamespace(
+        source=SimpleNamespace(facts={}), warnings=[],
+    ))
     monkeypatch.setattr(
         observer, "fixture_trial", lambda *args, **kwargs: {"protocol_control": True}
     )

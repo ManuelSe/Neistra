@@ -597,3 +597,11 @@ the edit targets. The mobile workflow verifies that a mixed residue selection
 cannot add H and can explicitly remove the ligand H. It checks the exact
 submitted residue IDs, canonical output, and original file bytes. The updated
 candidate receives fresh performance and release qualification.
+
+The offline fixture control refused the D-263 model hash. D-264 records the
+reviewed current model identity while authenticating the original generation
+manifest. The driver requires observed coordinates and preserves all other
+tracked source and library identities. All 44 original cases passed in separate
+fresh previous and current runs with matching scientific reports, geometry,
+canonical hashes and Undo evidence. Refusal tests cover the original model
+digest presented as current. The full release gate repeats on the revised source.

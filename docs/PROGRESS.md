@@ -82,6 +82,12 @@ desktop run passes four cases and the mobile run passes three, with the
 existing browser exclusions. The mobile case verifies exact hydrogen removal
 on a real imported complex and preserves the original upload.
 
+The next full gate stopped at the frozen fixture source check. D-264 retains
+the generation identity and binds the exact model digest for current offline
+qualification. All 44 originals pass in fresh paired runs with matching
+scientific output and persisted canonical hashes. All 121 focused provenance
+and release recipe tests pass. The complete exact gate runs again.
+
 Parent closeout follows integrated0.41 delivery, all eight child closeouts and final
 acceptance. Exclusions #153/#164/#165 and external dependency boundaries are unchanged.
 
