@@ -301,6 +301,12 @@ intended oxygen in the settled native scene. The six direct-modeling cases
 pass on each runner after the correction. The complete release gate still
 qualifies the performance cases with the required worker configuration.
 
+The next measured source passes all six arms and 72 queries. Its clean
+gate passes 5,616 Python cases and stops at the frontend token check. The
+editor now declares its existing zero-height default in the stylesheet.
+All 3,848 frontend tests pass after the declaration. The exact matrix and
+release gate are repeated for the updated stylesheet.
+
 ## Known limitations
 
 The general Inspector, old selection handlers, standalone numerical widget and

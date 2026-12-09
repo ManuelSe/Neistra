@@ -12825,7 +12825,8 @@ can occupy more space.
 Observe the rendered heading inside the open editor and include its height
 and focus-ring clearance in the local scroll padding. Keep the persistent
 target and Close control. Keep the existing native point hit test in both
-themes after Preview, Report and Cancel.
+themes after Preview, Report and Cancel. Define the measured height's zero
+default in the editor stylesheet for the theme contract and initial render.
 
 In the separate torsion case, the initial mobile camera projects the
 proposed endpoint onto a fixed axis atom. The changed renderer objects and

@@ -451,10 +451,11 @@ select:focus-visible,
 }
 
 .molecular-edit-panel {
+  --edit-heading-height: 0px;
   position: fixed; z-index: 40; top: 100px; left: 8px;
   width: min(300px, calc(100vw - 84px)); max-height: min(65vh, 520px);
   overflow: auto; overscroll-behavior: contain;
-  scroll-padding-top: max(64px, calc(var(--edit-heading-height, 0px) + 8px)); padding: 10px;
+  scroll-padding-top: max(64px, calc(var(--edit-heading-height) + 8px)); padding: 10px;
   border: 1px solid var(--border); border-radius: 10px;
   background: var(--surface); color: var(--text); box-shadow: var(--shadow);
   pointer-events: auto; font-size: 12px; container-type: inline-size;
