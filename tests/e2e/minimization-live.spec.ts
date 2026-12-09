@@ -103,6 +103,7 @@ for (const wholeProtein of [false, true]) test(`renders accepted native steps fo
   const residues = new Set(before[entry.id].residues.filter(r => Number(r.author_number) >= 1 && Number(r.author_number) <= 4).map(r => r.id));
   const heavy = before[entry.id].atoms.filter(a => a.element !== "H" && (wholeProtein || (a.residue_id !== null && residues.has(a.residue_id))));
   await expect(page.locator(".viewer-status")).toContainText(`/ ${heavy.length} selected`);
+  await expect(tools.getByRole("status")).toHaveText(`Selected ${heavy.length} atoms.`);
   await closeSelectionTools(page);
   const movable = heavy.map(a => ({ structure_id: entry.id, atom_id: a.id }));
   await coordinateSummary(page, movable);

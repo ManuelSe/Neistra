@@ -20,6 +20,14 @@ fallback. Integrated layout/native qualification and the complete final-candidat
 pending; the C2 frontend/type/lint/build checkpoint passes below.
 No final implementation, PR, release or all-seven readiness claim is made.
 
+The December 9 candidate passed 5,616 Python tests, 3,848 frontend tests,
+the six Selection timing arms and the full desktop browser suite. Mobile
+qualification exposed a test that closed Selection Tools before a same-size
+atom replacement finished. The corrected test waits for publication and
+checks that deletion sends the selected hydrogen ID and preserves its carbon.
+Across eight affected browser specs, 23 desktop and 16 mobile cases pass.
+The corrected candidate proceeds to a fresh source-bound matrix and full gate.
+
 Parent closeout follows integrated0.41 delivery, all eight child closeouts and final
 acceptance. Exclusions #153/#164/#165 and external dependency boundaries are unchanged.
 

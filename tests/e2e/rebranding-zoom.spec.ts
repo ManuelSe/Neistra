@@ -507,6 +507,7 @@ test("keeps the molecular editor keyboard controls reachable at actual browser z
       await selection.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
       await selection.getByRole("textbox", { name: "Value", exact: true }).fill(`${project.entries[0].id}:1`);
       await selection.getByRole("button", { name: "Apply query", exact: true }).click();
+      await expect(selection.getByRole("status")).toHaveText("Selected 1 atom.");
       await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
       await closeSelectionTools(page);
     };

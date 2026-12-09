@@ -173,6 +173,7 @@ test("renders genuine six-type records alone, pairwise and together with indepen
   await tools.getByLabel("Select by").selectOption("atom_reference");
   await tools.getByLabel("Value", { exact: true }).fill(`${project.entries[0].id}:2`);
   await tools.getByRole("button", { name: "Apply query", exact: true }).click();
+  await expect(tools.getByRole("status")).toHaveText("Selected 1 atom.");
   await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
   await closeSelectionTools(page);
   const editing = await openMoreEditingTools(page, "Molecule");

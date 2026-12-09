@@ -341,6 +341,7 @@ for (const theme of ["light", "dark"] as const) test(`withholds profile values t
     await selectionTools.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:${atomId}`);
     await selectionTools.getByRole("button", { name: "Apply query", exact: true }).click();
     await expect(page.locator(".viewer-status")).toContainText(`/ ${index + 1} selected`);
+    await expect(selectionTools.getByRole("status")).toHaveText(`Selected ${index + 1} ${index === 0 ? "atom" : "atoms"}.`);
   }
   await closeSelectionTools(page); await closeInformation(page);
   const beforePreview = await readProject(), beforeStructure = await readStructure();

@@ -121,6 +121,7 @@ async function selectAtoms(
     }
     await tools.getByLabel("Value").fill(`${entryId}:${atomIds[index]}`);
     await tools.getByRole("button", { name: "Apply query" }).click();
+    await expect(tools.getByRole("status")).toHaveText(`Selected ${index + 1} ${index === 0 ? "atom" : "atoms"}.`);
   }
   await expect(tools.getByLabel("Current selection summary")).toContainText(
     `Atoms${atomIds.length}`,
