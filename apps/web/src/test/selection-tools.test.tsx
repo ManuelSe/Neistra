@@ -80,6 +80,26 @@ describe("controlled selection tools", () => {
     expect(state.onPredicate).not.toHaveBeenCalled(); expect(state.onWithin).not.toHaveBeenCalled();
   });
 
+  it("keeps the body position and draft when the tool is collapsed and expanded", async () => {
+    const state = props(), user = userEvent.setup();
+    render(<SelectionTools {...state} />);
+    const collapse = screen.getByRole("button", { name: "Collapse selection tools" });
+    const body = document.getElementById(collapse.getAttribute("aria-controls")!)!;
+    body.scrollTop = 137;
+    await user.click(collapse);
+    expect(body).not.toBeVisible();
+    const expand = screen.getByRole("button", { name: "Expand selection tools" });
+    expect(expand).toHaveFocus();
+    body.scrollTop = 0; // A hidden scroll container has no rendered overflow.
+    await user.keyboard("{Enter}");
+    expect(body).toBeVisible();
+    expect(collapse).toHaveFocus();
+    expect(body.scrollTop).toBe(137);
+    expect(screen.getByLabelText("Value")).toHaveValue("CA");
+    expect(state.onClose).not.toHaveBeenCalled();
+    expect(state.onCancel).not.toHaveBeenCalled();
+  });
+
   it.each(["replace", "add", "subtract", "toggle"] as const)("dispatches the exact %s predicate operand without resetting the controlled draft", async mode => {
     const state = props(), user = userEvent.setup(); state.draft = { ...state.draft, mode, value: "  C A  " };
     render(<SelectionTools {...state} />);

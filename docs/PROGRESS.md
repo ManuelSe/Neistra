@@ -56,6 +56,15 @@ showing coordinate placeholders as observed values. All 299 focused backend
 tests and 169 focused frontend tests pass. Both Chromium profiles pass 10 cases
 with one expected skip each. The full gate is repeated for the revised candidate.
 
+The compatibility candidate passed 5,630 Python tests, 3,869 frontend tests,
+the six Selection timing arms, and all 396 runnable desktop browser cases. A
+mobile accessibility check found a picking control could scroll behind the
+Selection heading. D-262 moves the existing scroll into the form body so the
+heading and feedback cannot obscure it. Both Chromium profiles pass 19 focused
+cases, followed by seven repeated property-access cases in each. All 163
+focused frontend tests, lint and type checks pass. Fresh exact qualification is
+required.
+
 Parent closeout follows integrated0.41 delivery, all eight child closeouts and final
 acceptance. Exclusions #153/#164/#165 and external dependency boundaries are unchanged.
 

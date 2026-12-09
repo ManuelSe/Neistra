@@ -564,3 +564,13 @@ graph. The import and edit API regression verifies assigned stereo records,
 placeholders, the original file and Undo. All 299 focused backend and 169 focused
 frontend tests pass. Both focused native profiles pass 10 cases with one expected
 skip each. The revised candidate receives a fresh exact qualification.
+
+The complete mobile campaign exposed partial target obstruction under the
+Selection heading after Value received focus. D-262 bounds the form body between
+the heading and feedback and preserves its scroll position through collapse and
+expansion. Qualification retains the original axe rule and the held property
+publication, notice, cancellation, zoom and companion tool cases.
+The original accessibility checks pass twice in each Chromium profile. The
+broader focused runs pass 19 cases per profile, and the repeat passes seven
+property-access cases per profile. Both runs preserve source identities and
+record positive process closure.

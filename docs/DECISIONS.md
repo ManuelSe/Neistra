@@ -12916,3 +12916,15 @@ atoms and report their status. Properties uses the same missing-coordinate
 facts as Atom details and Measurements. The geometry-enabled path still checks
 assigned stereo and the existing chemistry admission. Cleanup and bond rotation
 still require observed coordinates.
+
+## D-262 — Keep Selection controls clear of the heading and feedback
+
+2026-12-09, child 163. The mobile accessibility check found that a picking
+button could scroll partly behind the Selection heading when the Value field
+received focus. Its unobscured area was too small for a touch target.
+
+Keep the heading and feedback in normal layout around one scrolling body.
+Leave room for focus outlines in that body and restore its reading position
+when expanding the tool. Close, Collapse, the companion control and pending
+Cancel remain in the surrounding fixed areas. Keep the existing touch target
+sizes, app notice clearance, and accessibility check in both themes.

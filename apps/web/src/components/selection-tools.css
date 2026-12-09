@@ -3,7 +3,7 @@
   width: var(--selection-tools-width, min(360px, calc(100vw - 16px))); max-width: calc(100vw - 16px);
   max-height: var(--selection-tools-height, calc(100dvh - 80px)); transform: none; padding: 0;
   animation: fade-in 120ms ease-out;
-  overflow: auto; overscroll-behavior: contain; scroll-padding-block: 64px 88px; pointer-events: auto;
+  display: flex; flex-direction: column; overflow: hidden; pointer-events: auto;
   border: 1px solid var(--border-strong); border-radius: var(--radius-md);
   background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-size: var(--text-sm);
 }
@@ -14,11 +14,11 @@
 .selection-tools button:disabled { opacity: .5; cursor: default; }
 .selection-tools :is(button, input, select, h2):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .selection-tools button svg { flex: 0 0 auto; }
-.selection-tools-heading { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.selection-tools-heading { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .selection-tools-heading h2 { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 auto 0 0; font-size: var(--text-md); overflow-wrap: anywhere; }
 .selection-tools-heading h2 svg { flex: 0 0 auto; }
 .selection-tools .selection-tools-icon { flex: 0 0 auto; width: 44px; min-width: 44px; border-color: transparent; background: transparent; }
-.selection-tools-body { padding: 0 10px 10px; min-width: 0; }
+.selection-tools-body { padding: 0 10px 10px; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scroll-padding-block: 8px; }
 .selection-tools-scope, .selection-tools-hint { margin: 8px 0; color: var(--text-soft); line-height: 1.45; overflow-wrap: anywhere; }
 .selection-tools-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
 .selection-tools-counts div { min-width: 0; }
@@ -35,7 +35,7 @@
 .selection-tools-form :is(input, select) { width: 100%; max-width: 100%; padding: 7px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
 .selection-tools-form input[aria-invalid="true"] { border-color: var(--danger); }
 .selection-tools-form > button { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
-.selection-tools-feedback { position: sticky; bottom: 0; display: grid; gap: 5px; padding: 7px 10px; background: var(--surface); border-top: 1px solid var(--border); }
+.selection-tools-feedback { flex: none; display: grid; gap: 5px; padding: 7px 10px; background: var(--surface); border-top: 1px solid var(--border); }
 .selection-tools-feedback[data-active="false"] { padding: 0; border-top: 0; }
 .selection-tools-feedback [role="status"] { display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 1.4; color: var(--text-soft); }
 .selection-tools-feedback [role="status"] > span { overflow-wrap: anywhere; }
