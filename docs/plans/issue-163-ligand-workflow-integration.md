@@ -627,3 +627,9 @@ original bytes. It also proves zero dispatch for a heavy-atom-only removal
 scope and preserves the exact mixed scope for a valid submission. The focused
 campaign passes eight cases per profile with one original skip and positive
 process closure. The exact source and release gate runs again.
+
+The notification classification test now uses valid successive explicit H
+removals. Its current projection and report identify the hydrogen removed on
+each request, preserving the warning lifetime and success styling assertions.
+All 3,873 frontend tests pass. The fixture lives in the source-bound web test
+inputs, so the exact matrix and gate run on the revised commit.

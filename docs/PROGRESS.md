@@ -100,6 +100,12 @@ zero. Focused runs pass 507 editing and scientific cases, 167 provenance and
 fixture cases, 194 frontend cases, and eight native cases in each Chromium
 profile with one original skip per profile. Fresh exact qualification follows.
 
+The exact gate passed all 5,652 backend tests and found one outdated
+notification fixture. The test now supplies two explicit hydrogens and
+publishes two matching removals through the App callback, with separate
+warning and no-warning results. All 3,873 frontend tests pass on the
+corrected fixture. Fresh source-bound qualification is running again.
+
 Parent closeout follows integrated0.41 delivery, all eight child closeouts and final
 acceptance. Exclusions #153/#164/#165 and external dependency boundaries are unchanged.
 

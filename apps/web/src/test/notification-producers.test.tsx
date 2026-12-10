@@ -46,15 +46,20 @@ it.each(["import", "ligand", "protein"] as const)("classifies %s results from st
   const source = proteinStructure();
   if (kind !== "protein") {
     source.structure_type = "ligand"; source.residues = []; source.chains = [];
-    source.atoms = source.atoms.slice(0, 1).map(atom => ({ ...atom, residue_id: null }));
+    source.atoms = source.atoms.slice(0, kind === "ligand" ? 3 : 1).map((atom, index) => ({
+      ...atom, residue_id: null, ...(index > 0 ? { element: "H", name: `H${index}` } : {}),
+    }));
   }
   entry.atom_ids = source.atoms.map(atom => atom.id); entry.atom_count = source.atoms.length; entry.bond_count = 0;
   const project = molecularProject([entry]); let current = project;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } }); clients.push(client);
   const register = (value: Project) => {
     current = value;
+    const structure = kind === "ligand" ? { ...source,
+      atoms: source.atoms.filter(atom => value.entries[0].atom_ids.includes(atom.id)),
+    } : source;
     const projection: StructureProjection = { entry_id: entry.id, artifact_id: value.entries[0].current_artifact_id!,
-      structure: source, hierarchy: componentHierarchy(source), viewer: { format: "sdf", data: "synthetic notification target" } };
+      structure, hierarchy: componentHierarchy(structure), viewer: { format: "sdf", data: "synthetic notification target" } };
     client.setQueryData(structureQueryKey(value.id, entry.id, projection.artifact_id), projection);
     return projection;
   };
@@ -88,21 +93,34 @@ it.each(["import", "ligand", "protein"] as const)("classifies %s results from st
   vi.useFakeTimers();
 
   const emit = async (warnings: MolecularWarning[]) => {
+    const removedHydrogen = kind === "ligand"
+      ? source.atoms.find(atom => atom.element === "H" && current.entries[0].atom_ids.includes(atom.id))
+      : undefined;
     const next: Project = { ...current, revision: current.revision + 1,
-      entries: current.entries.map(value => ({ ...value, current_artifact_id: `notification-result-${current.revision + 1}` })) };
+      entries: current.entries.map(value => {
+        const atomIds = value.atom_ids.filter(id => id !== removedHydrogen?.id);
+        return { ...value, current_artifact_id: `notification-result-${current.revision + 1}`,
+          atom_ids: atomIds, atom_count: atomIds.length };
+      }) };
     if (kind === "import") {
       register(next); callbacks.imported!({ project: next, warnings, imported_entry_ids: ["entry"] });
     } else if (kind === "ligand") {
-      vi.spyOn(projectApi, "ligandEdit").mockImplementation(captured => {
-        expect(captured).toEqual({ id: current.id, revision: current.revision }); register(next);
+      if (!removedHydrogen) throw new Error("Expected a remaining explicit hydrogen in the notification fixture");
+      const edit = { operation: "hydrogen.remove", atom_ids: [removedHydrogen.id] } as const;
+      vi.spyOn(projectApi, "ligandEdit").mockImplementation((captured, entryId, payload) => {
+        expect(captured).toEqual({ id: current.id, revision: current.revision });
+        expect(entryId).toBe(entry.id);
+        expect(payload).toEqual(edit);
+        register(next);
         return Promise.resolve({ project: next, warnings, report: {
-        operation: "hydrogen.remove", created_atom_ids: [], created_bond_ids: [], deleted_atom_ids: [],
-        deleted_bond_ids: [], changed_atom_ids: [], force_field: null, converged: null,
-      } }); });
+          operation: "hydrogen.remove", created_atom_ids: [], created_bond_ids: [], deleted_atom_ids: [removedHydrogen.id],
+          deleted_bond_ids: [], changed_atom_ids: [], force_field: null, converged: null,
+        } });
+      });
       const content = callbacks.canvas!.advancedEditing!.content;
       if (!isValidElement<MoreEditingToolsProps>(content)) throw new Error("Current More editing capability unavailable");
       expect(content.props.isCurrent?.()).toBe(true);
-      await content.props.onLigandEdit("entry", { operation: "hydrogen.remove", atom_ids: null });
+      await content.props.onLigandEdit(entry.id, { operation: "hydrogen.remove", atom_ids: [...edit.atom_ids] });
     } else {
       vi.spyOn(projectApi, "proteinEdit").mockImplementation(captured => {
         expect(captured).toEqual({ id: current.id, revision: current.revision }); register(next);
