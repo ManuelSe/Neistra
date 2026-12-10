@@ -3,6 +3,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, cast
 
+from rdkit import Chem
+from rdkit.Chem import AllChem
+
 from tests.support.api_client import ApiClient
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "formats"
@@ -49,6 +52,91 @@ def structure(client: ApiClient, project_id: str, entry_id: str) -> dict[str, An
     response = client.get(f"/api/v1/projects/{project_id}/entries/{entry_id}/structure")
     assert response.status_code == 200
     return cast(dict[str, Any], response.json()["structure"])
+
+
+def test_hydrogen_add_can_save_and_undo_smiles_connectivity_without_positions(
+    client: ApiClient,
+) -> None:
+    created = client.post("/api/v1/projects", json={"name": "SMILES topology"})
+    assert created.status_code == 201
+    project_id = created.json()["id"]
+    original = b"F/C=C/Cl Alkene\n"
+    imported = client.post(
+        f"/api/v1/projects/{project_id}/imports",
+        data={"expected_revision": 0, "generate_3d": "false"},
+        files=[("files", ("alkene.smi", original, "chemical/x-daylight-smiles"))],
+    )
+    assert imported.status_code == 201
+    project = imported.json()["project"]
+    entry_id = imported.json()["imported_entry_ids"][0]
+    before = structure(client, project_id, entry_id)
+    assert any(warning["code"] == "missing_coordinates" for warning in before["warnings"])
+
+    result = edit(client, project, entry_id, {"operation": "hydrogen.add", "atom_ids": None})
+    after = structure(client, project_id, entry_id)
+    assert result["report"]["created_atom_ids"] == [5, 6]
+    assert any(warning["code"] == "missing_coordinates" for warning in result["warnings"])
+    assert after["atoms"][:4] == before["atoms"]
+    assert after["bonds"][:3] == before["bonds"]
+    assert after["conformers"][0]["coordinates"][4:] == [[0, 0, 0], [0, 0, 0]]
+    original_read = client.get(f"/api/v1/projects/{project_id}/entries/{entry_id}/original")
+    assert original_read.status_code == 200
+    assert original_read.content == original
+
+    undone = client.post(
+        f"/api/v1/projects/{project_id}/history/undo",
+        json={"expected_revision": result["project"]["revision"]},
+    )
+    assert undone.status_code == 200
+    assert structure(client, project_id, entry_id) == before
+
+
+def test_hydrogen_removal_saves_confirmed_alkene_stereo_and_reports_retired_center(
+    client: ApiClient,
+) -> None:
+    created = client.post("/api/v1/projects", json={"name": "Explicit hydrogen stereo"})
+    assert created.status_code == 201
+    project_id = created.json()["id"]
+    molecule = Chem.AddHs(Chem.MolFromSmiles("F/C=C/CCC[C@H](Cl)Br"))
+    assert AllChem.EmbedMolecule(molecule, randomSeed=2813) == 0
+    original = Chem.MolToMolBlock(molecule).encode()
+    imported = client.post(
+        f"/api/v1/projects/{project_id}/imports",
+        data={"expected_revision": 0},
+        files=[("files", ("mixed.mol", original, "chemical/x-mdl-molfile"))],
+    )
+    assert imported.status_code == 201
+    project = imported.json()["project"]
+    entry_id = imported.json()["imported_entry_ids"][0]
+    before = structure(client, project_id, entry_id)
+    assert before["bonds"][1]["stereo"] == "E"
+    assert before["atoms"][6]["stereo"] in {"TETRAHEDRAL_CW", "TETRAHEDRAL_CCW"}
+    assert before["atoms"][17]["element"] == "H"
+
+    result = edit(client, project, entry_id, {"operation": "hydrogen.remove", "atom_ids": [18]})
+    assert result["report"]["deleted_atom_ids"] == [18]
+    assert result["report"]["changed_atom_ids"] == [7]
+    assert any(warning["code"] == "model_stereo_unassigned" for warning in result["warnings"])
+    after = structure(client, project_id, entry_id)
+    assert after["bonds"][1] == before["bonds"][1]
+    assert after["atoms"][6] == {**before["atoms"][6], "stereo": None}
+    assert after["conformers"][0]["coordinates"] == before["conformers"][0]["coordinates"][:17]
+
+    undone = client.post(
+        f"/api/v1/projects/{project_id}/history/undo",
+        json={"expected_revision": result["project"]["revision"]},
+    )
+    assert undone.status_code == 200
+    assert structure(client, project_id, entry_id) == before
+    redone = client.post(
+        f"/api/v1/projects/{project_id}/history/redo",
+        json={"expected_revision": undone.json()["revision"]},
+    )
+    assert redone.status_code == 200
+    assert structure(client, project_id, entry_id) == after
+    original_read = client.get(f"/api/v1/projects/{project_id}/entries/{entry_id}/original")
+    assert original_read.status_code == 200
+    assert original_read.content == original
 
 
 def test_topology_edits_are_durable_reversible_and_ids_never_reuse(

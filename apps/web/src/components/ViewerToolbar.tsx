@@ -1,5 +1,5 @@
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { AlertTriangle, Check, CircleAlert, Eye, EyeOff, Focus, Frame, LoaderCircle, Palette, Pause, Pill, Network, Rows3, MonitorUp, Ruler } from "lucide-react";
+import { AlertTriangle, Check, CircleAlert, Eye, EyeOff, Focus, Frame, LoaderCircle, Palette, Pause, Pill, Network, Rows3, MonitorUp, Ruler, MousePointer2 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { SelectionGranularity } from "../api/types";
 import type { InteractionStatusView } from "../interactions/panelModel";
@@ -20,6 +20,8 @@ const PICKING_MODES: {
 ];
 
 interface ViewerToolbarProps {
+  onSelectionTools?: () => void;
+  selectionToolsOpen?: boolean;
   onMeasurements?: () => void;
   measurementsOpen?: boolean;
   onPresentation?: () => void;
@@ -101,6 +103,7 @@ function ViewerActionButton({
 }
 
 export function ViewerToolbar({
+  onSelectionTools, selectionToolsOpen = false,
   onMeasurements,
   measurementsOpen = false,
   onPresentation,
@@ -180,6 +183,10 @@ export function ViewerToolbar({
           ))}
         </select>
       </label>
+      {onSelectionTools ? <ViewerActionButton label="Selection tools" tooltip="Select by properties or distance"
+        unavailableReason={pickingUnavailableReason} onClick={onSelectionTools} hasPopup="dialog" expanded={selectionToolsOpen}>
+        <MousePointer2 size={16} aria-hidden="true" />
+      </ViewerActionButton> : null}
       <div className="viewer-focus-actions" role="group" aria-label="Viewer focus actions">
         {onMeasurements ? <ViewerActionButton className="viewer-measurements-action" label="Measurements" tooltip="Measure distance, angle or torsion"
           unavailableReason={null} onClick={onMeasurements} hasPopup="dialog" expanded={measurementsOpen}><Ruler size={16} /></ViewerActionButton> : null}

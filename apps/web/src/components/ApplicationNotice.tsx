@@ -8,15 +8,63 @@ export interface ApplicationNoticeValue {
 }
 
 /** One application-owned notice; molecular and vendor status displays stay separate. */
-export function ApplicationNotice({ notice, setNotice }: {
+export function ApplicationNotice({ notice, setNotice, reserveSelectionSpace = false }: {
   notice: ApplicationNoticeValue | null;
   setNotice: Dispatch<SetStateAction<ApplicationNoticeValue | null>>;
+  reserveSelectionSpace?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const message = useRef<HTMLDivElement>(null);
   const [scrollable, setScrollable] = useState(false);
   const expired = useRef<ApplicationNoticeValue | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    const element = root.current;
+    if (!notice || !element || !reserveSelectionSpace) {
+      element?.style.removeProperty("--notice-available-height");
+      return;
+    }
+    const observed = new Set<Element>();
+    const measure = () => {
+      const viewport = window.visualViewport;
+      const top = viewport?.offsetTop ?? 0, height = viewport?.height ?? window.innerHeight;
+      const panel = document.querySelector<HTMLElement>('.selection-tools[role="dialog"][data-state="open"]');
+      const heading = panel?.querySelector<HTMLElement>(".selection-tools-heading");
+      const feedback = panel?.querySelector<HTMLElement>(".selection-tools-feedback");
+      for (const target of observed) if (target !== heading && target !== feedback) {
+        observer?.unobserve(target); observed.delete(target);
+      }
+      for (const target of [heading, feedback]) if (target && !observed.has(target)) {
+        observed.add(target); observer?.observe(target);
+      }
+      const reserve = Math.max(180, (heading?.getBoundingClientRect().height ?? 0)
+        + (feedback?.getBoundingClientRect().height ?? 0) + 44 + 20);
+      const available = Math.max(60, top + height - Math.max(top, element.getBoundingClientRect().top) - reserve - 16);
+      const next = `${available}px`;
+      if (element.style.getPropertyValue("--notice-available-height") !== next) element.style.setProperty("--notice-available-height", next);
+    };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(element);
+    measure();
+    const layoutChanged = (event: Event) => {
+      const panel = event.target;
+      if (!(panel instanceof HTMLElement) || !panel.isConnected || panel !== document.querySelector('.selection-tools[role="dialog"][data-state="open"]')) return;
+      measure();
+    };
+    document.addEventListener("neistra:selection-tools-layout", layoutChanged);
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("scroll", measure);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("neistra:selection-tools-layout", layoutChanged);
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("scroll", measure);
+      element.style.removeProperty("--notice-available-height");
+    };
+  }, [notice, reserveSelectionSpace]);
 
   useLayoutEffect(() => {
     const element = message.current;
@@ -51,6 +99,7 @@ export function ApplicationNotice({ notice, setNotice }: {
   if (!notice) return null;
   return <div
     ref={root}
+    data-application-notice=""
     className={`notice ${notice.kind}`}
     role={notice.kind === "error" ? "alert" : "status"}
     onFocus={event => {

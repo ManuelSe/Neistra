@@ -44,7 +44,7 @@ export function ProfileComparison({ comparison }: { comparison: Comparison }) {
     </svg>
     <ol className="comparison-legend">{rows.map(row => <li key={row.axis.id}>{row.definition.name}</li>)}</ol>
     <p className="comparison-caption">Display scales · larger is not necessarily better</p>
-    <details className="comparison-table"><summary tabIndex={0}>Values and criteria</summary>
+    <details className="comparison-table" data-information-disclosure="values-and-criteria"><summary tabIndex={0}>Values and criteria</summary>
       <table><caption>Exact profile comparison values</caption><thead><tr><th scope="col">Property</th><th scope="col">Value / criteria</th></tr></thead>
         <tbody>{rows.map((row, index) => <tr key={row.axis.id} data-descriptor={row.axis.descriptor_id}>
           <th scope="row">{index + 1}. {row.definition.name}</th><td>

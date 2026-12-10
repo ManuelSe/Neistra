@@ -69,7 +69,8 @@ test("does not refill an explicitly deleted H and cascades hidden terminal H wit
   await page.reload();
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30000 });
   await observe(page);
-  await selectPair(page, entryId, [1], info.project.name === "mobile-chromium");
+  const mobile = info.project.name === "mobile-chromium";
+  await selectPair(page, entryId, [1], mobile);
   await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "Edit molecule", exact: true });
   await panel.getByRole("button", { name: "Add hydrogen (+H)" }).click();
@@ -77,13 +78,21 @@ test("does not refill an explicitly deleted H and cascades hidden terminal H wit
   await expect.poll(async () => (await structure()).atoms.length).toBe(2);
   const hydrogen = (await structure()).atoms.find(atom => atom.element === "H")!;
   await panel.getByRole("button", { name: "Close molecular editor" }).click();
-  await selectPair(page, entryId, [hydrogen.id], info.project.name === "mobile-chromium");
+  await selectPair(page, entryId, [hydrogen.id], mobile);
   await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
-  await panel.getByRole("button", { name: "Delete selected atoms" }).click();
+  const [deletion] = await Promise.all([
+    page.waitForRequest(candidate => candidate.method() === "POST"
+      && new URL(candidate.url()).pathname === `${path}/entries/${entryId}/model-edits`),
+    panel.getByRole("button", { name: "Delete selected atoms" }).click(),
+  ]);
+  expect(deletion.postDataJSON()).toMatchObject({
+    action: { operation: "atom.delete" },
+    selection: { atoms: [{ structure_id: entryId, atom_id: hydrogen.id }] },
+  });
   await expect.poll(async () => (await structure()).atoms.length).toBe(1);
-  expect((await structure()).atoms[0].formal_charge).toBe(0);
+  expect((await structure()).atoms[0]).toMatchObject({ id: 1, element: "C", formal_charge: 0 });
   await panel.getByRole("button", { name: "Close molecular editor" }).click();
-  await selectPair(page, entryId, [1], info.project.name === "mobile-chromium");
+  await selectPair(page, entryId, [1], mobile);
   await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
   await panel.getByRole("button", { name: "Add hydrogen (+H)" }).click();
   await expect.poll(async () => (await structure()).atoms.length).toBe(2);

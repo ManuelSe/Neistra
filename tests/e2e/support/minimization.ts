@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./navigation";
+import { closeSelectionTools, openSelectionTools } from "./navigation";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { expect, test, type APIRequestContext, type Page, type Response } from "@playwright/test";
@@ -110,20 +110,20 @@ export async function prepared(page: Page, request: APIRequestContext, specimen 
   } finally { page.off("response", observeAssessment); }
   return project;
 }
-export async function select(page: Page, atoms: Selection["atoms"], mobile: boolean) {
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-  const mode = page.getByRole("group", { name: "Operation mode" });
-  await mode.getByRole("button", { name: "replace", exact: true }).click();
+export async function select(page: Page, atoms: Selection["atoms"], _mobile: boolean) {
+  const tools = await openSelectionTools(page);
+  await tools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
+  const mode = tools.getByRole("group", { name: "Selection operation mode", exact: true });
+  await mode.getByRole("button", { name: "Replace", exact: true }).click();
   for (const [index, atom] of atoms.entries()) {
-    if (index) await mode.getByRole("button", { name: "add", exact: true }).click();
-    await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${atom.structure_id}:${atom.atom_id}`);
-    await page.getByRole("button", { name: "Apply query", exact: true }).click();
+    if (index) await mode.getByRole("button", { name: "Add", exact: true }).click();
+    await tools.getByRole("textbox", { name: "Value", exact: true }).fill(`${atom.structure_id}:${atom.atom_id}`);
+    await tools.getByRole("button", { name: "Apply query", exact: true }).click();
+    await expect(tools.getByRole("status")).toHaveText(`Selected ${index + 1} ${index === 0 ? "atom" : "atoms"}.`);
+    await expect(page.locator(".viewer-status")).toContainText(`/ ${index + 1} selected`);
   }
   await expect(page.locator(".viewer-status")).toContainText(`/ ${atoms.length} selected`);
-  if (mobile || await page.getByRole("dialog", { name: "Inspector panel", exact: true }).isVisible())
-    await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
+  await closeSelectionTools(page);
   await page.locator(".molstar-host canvas").first().focus();
 }
 export const current = async (request: APIRequestContext, id: string) => (await (await request.get(`/api/v1/projects/${id}`)).json()) as Project;

@@ -1,0 +1,162 @@
+{
+  "schema": "released040-predecessor-baseline-v1",
+  "predecessor": {
+    "version": "0.40.0",
+    "tag": "v0.40.0",
+    "commit": "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9",
+    "annotated_tag_object": "35a07c50c53acf65ff0a73f91015c71795fd4f84",
+    "source_count": 1339,
+    "source_digest": "fff4e5aa0066e8bc3db5ebf8b3d31b9acae9649341ba5d83661726249d655a31"
+  },
+  "publication_verification": {
+    "release_id": 470641882,
+    "published": true,
+    "published_at": "2026-12-05T21:18:08Z",
+    "draft": false,
+    "prerelease": false,
+    "annotated_tag_object": "35a07c50c53acf65ff0a73f91015c71795fd4f84",
+    "qualified_master": "9c1dfb1f9ea268d084b74fe5216f93afea72f5b9",
+    "reachable_on_remote_master": true,
+    "anonymous_readback": {
+      "path": "docs/assets/entry-filters/c5-anonymous-public-readback.json",
+      "bytes": 91546,
+      "sha256": "ab557cafe1ec76bc0affbdabc898fae0e9881c39e8e684da266809f117fa7e5a"
+    },
+    "final_metadata": {
+      "path": "docs/assets/entry-filters/c5-publication-final-metadata.json",
+      "bytes": 10899,
+      "sha256": "8588ae4e8c35ea20da84b917df39341c625c556a0ecc467d3338ffc705cefdda"
+    },
+    "all_assets_read_through_EOF": true,
+    "all_baseline_origin_archive_crcs_and_manifests_valid": true,
+    "diagnostic_all_nested_formats_valid": false
+  },
+  "members": {
+    "summary": {
+      "path": "qualified-merged-summary.json",
+      "bytes": 96409,
+      "sha256": "f595e7ca6232694a1ca505f282122135066439ba9784ea5ef93c1f6dab1c6a69",
+      "origin": {
+        "public_asset": {
+          "name": "c5-master3-qualified-02.zip",
+          "bytes": 83627409,
+          "sha256": "f9ce0404c245ee359b95af315321bed7c6f2c2d7ef505c5c71d7b4b5508db0de",
+          "asset_id": 838279012
+        },
+        "archive_members": [
+          {
+            "path": "gate/c5-master3-summary.json",
+            "bytes": 96409,
+            "sha256": "f595e7ca6232694a1ca505f282122135066439ba9784ea5ef93c1f6dab1c6a69"
+          }
+        ]
+      }
+    },
+    "inventory": {
+      "path": "qualified-merged-inventory.json",
+      "bytes": 516008,
+      "sha256": "4e9c62b65f8354bd423cb05d0c31b9d9339691bafa7282ce2fa4cef027e5e7f8",
+      "origin": {
+        "public_asset": {
+          "name": "c5-master3-qualified-01.zip",
+          "bytes": 81773275,
+          "sha256": "f4b589dfcca6454bb5092849f632081baef1979b09cef17c1c87782cc627143d",
+          "asset_id": 838278523
+        },
+        "archive_members": [
+          {
+            "path": "gate/c5-master3-browser-inventory.json",
+            "bytes": 516008,
+            "sha256": "4e9c62b65f8354bd423cb05d0c31b9d9339691bafa7282ce2fa4cef027e5e7f8"
+          }
+        ]
+      }
+    },
+    "index": {
+      "path": "qualified-merged-browser-index.json",
+      "bytes": 554781,
+      "sha256": "e2571e3fda1ab3e8a9d926398171d8a57c96b484f69f14d102832f0d2a8fa9a4",
+      "origin": {
+        "public_asset": {
+          "name": "c5-master3-qualified-01.zip",
+          "bytes": 81773275,
+          "sha256": "f4b589dfcca6454bb5092849f632081baef1979b09cef17c1c87782cc627143d",
+          "asset_id": 838278523
+        },
+        "archive_members": [
+          {
+            "path": "gate/c5-master3-browser-index.json",
+            "bytes": 554781,
+            "sha256": "e2571e3fda1ab3e8a9d926398171d8a57c96b484f69f14d102832f0d2a8fa9a4"
+          }
+        ]
+      }
+    },
+    "chromium": {
+      "path": "qualified-merged-chromium-browser.json.gz",
+      "bytes": 24619765,
+      "sha256": "8957ed3bd45c4acb7a865ea71cc98d91f7c907e0e61b781b14bfdba726118411",
+      "origin": {
+        "public_asset": {
+          "name": "c5-master3-qualified-01.zip",
+          "bytes": 81773275,
+          "sha256": "f4b589dfcca6454bb5092849f632081baef1979b09cef17c1c87782cc627143d",
+          "asset_id": 838278523
+        },
+        "archive_members": [
+          {
+            "path": "gate/c5-master3-full-suite-chromium-browser.json.gz",
+            "bytes": 24619765,
+            "sha256": "8957ed3bd45c4acb7a865ea71cc98d91f7c907e0e61b781b14bfdba726118411"
+          }
+        ]
+      }
+    },
+    "mobile-chromium": {
+      "path": "qualified-merged-mobile-chromium-browser.json.gz",
+      "bytes": 24357629,
+      "sha256": "00f76a0da61f758180d09d83416d68c101137019f2a51a089a9bff3df8499574",
+      "origin": {
+        "public_asset": {
+          "name": "c5-master3-qualified-02.zip",
+          "bytes": 83627409,
+          "sha256": "f9ce0404c245ee359b95af315321bed7c6f2c2d7ef505c5c71d7b4b5508db0de",
+          "asset_id": 838279012
+        },
+        "archive_members": [
+          {
+            "path": "gate/c5-master3-full-suite-mobile-chromium-browser.json.gz",
+            "bytes": 24357629,
+            "sha256": "00f76a0da61f758180d09d83416d68c101137019f2a51a089a9bff3df8499574"
+          }
+        ]
+      }
+    },
+    "packaging": {
+      "path": "qualified-merged-packaging.json",
+      "bytes": 129933,
+      "sha256": "a1c276a438950b488aefc740a48906169e1193ebcca2865ab313d558a75202a5",
+      "origin": {
+        "public_asset": {
+          "name": "c5-master3-packaging.json",
+          "bytes": 129933,
+          "sha256": "a1c276a438950b488aefc740a48906169e1193ebcca2865ab313d558a75202a5",
+          "asset_id": 838280298
+        },
+        "archive_members": []
+      }
+    }
+  },
+  "reports": [
+    {
+      "project": "chromium",
+      "member": "chromium",
+      "original_sha256": "ae8e9a415fb0fa6239ba134d0569c2750abd77135a3abeaccff283e4c68d83b2"
+    },
+    {
+      "project": "mobile-chromium",
+      "member": "mobile-chromium",
+      "original_sha256": "b8602fd83d373dbe74ec420a1081d355407d44b52fd62c76c5812fc518b6f51e"
+    }
+  ]
+}

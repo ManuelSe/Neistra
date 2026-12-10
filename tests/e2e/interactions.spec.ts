@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openSelectionTools } from "./support/navigation";
 import { performanceBudget } from "./support/performance";
 import { resolve } from "node:path";
 import { writeFileSync } from "node:fs";
@@ -98,13 +98,12 @@ test("qualifies explicit-H marker pixels, visibility, preview Cancel and committ
   await expect.poll(() => cyanPixelsOutsideBackground(page, shownBackground)).toBeGreaterThan(10);
   expect((await native(page)).camera).toEqual(pixelCamera);
   expect(analyses).toBe(1); expect(structureGets).toBe(0);
-  const mobile = info.project.name === "mobile-chromium";
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByLabel("Select by").selectOption("structure");
-  await page.getByLabel("Value", { exact: true }).fill(project.entries[0].id);
-  await page.getByRole("button", { name: "Apply query", exact: true }).click();
-  if (mobile) await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
+  const tools = await openSelectionTools(page);
+  await tools.getByLabel("Select by").selectOption("structure");
+  await tools.getByLabel("Value", { exact: true }).fill(project.entries[0].id);
+  await tools.getByRole("button", { name: "Apply query", exact: true }).click();
+  await expect(page.locator(".viewer-status")).toContainText(`/ ${project.entries[0].atom_count} selected`);
+  await closeSelectionTools(page);
   await page.getByRole("button", { name: "Transform selection", exact: true }).click();
   await expect(launcher.locator('[data-interaction-status="paused"]')).toBeVisible();
   await launcher.click(); await expect(panel.getByRole("status")).toHaveText("Paused during preview");

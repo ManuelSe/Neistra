@@ -38,7 +38,7 @@ describe("one sidebar publication boundary", () => {
     const publications = new InspectorPublications([session.subscribe]), parentRender = vi.fn();
     function Host() {
       parentRender(); useLayoutEffect(() => session.connect(target), []);
-      return <div className="inspector-scroll" data-inspector-visit="entry-A" aria-label="Scroll owner"><div className="inspector-body">
+      return <div className="information-scroll" data-information-visit="entry-A" aria-label="Scroll owner"><div className="information-body">
         <LigandInformation scope="entry-A" publications={publications} complex={false}>
           <LigandProperties state={{ entry: propertyEntry(), target, owner, registry: propertyRegistry, preferences: propertyPreferences,
             enabledDefinitions: propertyRegistry.definitions, configurationError: false, pausedReason: null, tooLarge: false, retryOptions: () => {} }}
@@ -66,7 +66,7 @@ describe("one sidebar publication boundary", () => {
     }
     const parentRender = vi.fn();
     function Host() {
-      parentRender(); return <div className="inspector-scroll" data-inspector-visit="entry-A" aria-label="Scroll owner"><div className="inspector-body">
+      parentRender(); return <div className="information-scroll" data-information-visit="entry-A" aria-label="Scroll owner"><div className="information-body">
         <LigandInformation scope="entry-A" publications={publications} complex={false}><Metadata /></LigandInformation>
       </div></div>;
     }
@@ -90,7 +90,7 @@ describe("one sidebar publication boundary", () => {
         onError={() => { publications.publish(); setStatus("Image failed; retry available"); }} /><p>{status}</p><input aria-label="Image option" /></>;
     }
     function Host() {
-      parentRender(); return <div className="inspector-scroll" data-inspector-visit="entry-A" aria-label="Scroll owner"><div className="inspector-body">
+      parentRender(); return <div className="information-scroll" data-information-visit="entry-A" aria-label="Scroll owner"><div className="information-body">
         <LigandInformation scope="entry-A" publications={publications} complex={false}><Image /></LigandInformation>
       </div></div>;
     }
@@ -106,7 +106,7 @@ describe("one sidebar publication boundary", () => {
     function Dynamic() { const [ready, setReady] = useState(false); return <><p>{ready ? "Published" : "Pending"}</p>
       <button onClick={() => { publications.publish(); setReady(true); }}>Publish</button><input aria-label="Kept control" /></>; }
     let scope = "entry-A";
-    const tree = () => <div className="inspector-scroll" data-inspector-visit={scope} aria-label="Scroll owner"><div className="inspector-body">
+    const tree = () => <div className="information-scroll" data-information-visit={scope} aria-label="Scroll owner"><div className="information-body">
       <LigandInformation scope={scope} publications={publications} complex={false}><Dynamic /></LigandInformation>
     </div></div>;
     const view = render(tree()), control = screen.getByRole("textbox", { name: "Kept control" });

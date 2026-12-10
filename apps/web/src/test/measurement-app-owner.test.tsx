@@ -1,14 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useSyncExternalStore, type ComponentProps } from "react";
+import { useEffect, useSyncExternalStore, type ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "../App";
 import { projectApi, workspacePresentationApi } from "../api/client";
-import type { Contact, CoordinateTransform, Measurement, Project } from "../api/types";
+import type { Contact, Measurement, Project } from "../api/types";
 import { MeasurementContacts } from "../components/MeasurementContacts";
-import type { ProjectInspector } from "../components/ProjectInspector";
 import type { WorkspaceCanvas } from "../components/WorkspaceCanvas";
 import type { MeasurementSession } from "../measurements/session";
+import { MovementSession } from "../coordinates/MovementSession";
+import { canonicalSelection } from "../selection/selection";
 import { useSelectionStore } from "../store/selection";
 import { useWorkspaceStore } from "../store/workspace";
 import { useEditingStore } from "../store/editing";
@@ -16,20 +17,24 @@ import { useMinimizationStore } from "../minimization/store";
 import { structureQueryKey } from "../structures/query";
 import { molecularEntry, molecularProject, proteinProjection } from "./molecular-fixtures";
 
-const seen = vi.hoisted(() => ({ session: null as MeasurementSession | null, props: null as ComponentProps<typeof WorkspaceCanvas> | null, inspector: null as ComponentProps<typeof ProjectInspector> | null, renderContacts: false, contactSelect: vi.fn() }));
+const seen = vi.hoisted(() => ({ session: null as MeasurementSession | null, props: null as ComponentProps<typeof WorkspaceCanvas> | null, renderContacts: false, contactSelect: vi.fn() }));
 vi.mock("../components/WorkspaceCanvas", () => ({
   WorkspaceCanvas: (props: ComponentProps<typeof WorkspaceCanvas>) => {
     seen.session = props.measurementSession ?? null; seen.props = props;
+    const { onRenderedMovementAtoms } = props;
+    useEffect(() => {
+      onRenderedMovementAtoms?.(() => [1, 2].map(atom_id => ({ structure_id: "protein", atom_id })));
+    }, [onRenderedMovementAtoms]);
     const session = props.measurementSession!;
     const draft = useSyncExternalStore(session.subscribe, session.snapshot);
     return seen.renderContacts && props.project && draft.open
       ? <MeasurementContacts key={draft.session} project={props.project} session={session} preferredEntryId="protein" paused={false} onSelect={seen.contactSelect} /> : null;
   },
 }));
-vi.mock("../components/ProjectInspector", () => ({ ProjectInspector: (props: ComponentProps<typeof ProjectInspector>) => { seen.inspector = props; return null; } }));
+vi.mock("../components/LigandInformationPanel", () => ({ LigandInformationPanel: () => null }));
 vi.mock("../components/LowerPanel", () => ({ LowerPanel: () => null }));
 
-beforeEach(() => { localStorage.clear(); vi.restoreAllMocks(); seen.session = null; seen.props = null; seen.inspector = null; seen.renderContacts = false; seen.contactSelect.mockClear();
+beforeEach(() => { localStorage.clear(); vi.restoreAllMocks(); seen.session = null; seen.props = null; seen.renderContacts = false; seen.contactSelect.mockClear();
   useSelectionStore.getState().setProject(null); useEditingStore.getState().setProject(null); useMinimizationStore.getState().setProject(null);
   vi.spyOn(workspacePresentationApi, "read").mockResolvedValue({ schema_version: 1, revision: 0, camera: null, updated_at: null });
 });
@@ -57,7 +62,7 @@ async function setup(dirty = true, measurements: Measurement[] = [], contacts = 
   const session = seen.session!;
   act(() => { session.open(); session.useSelection([1, 2].map(atom_id => ({ structure_id: "protein", atom_id }))); session.setName("Owned distance"); });
   expect(session.value()).not.toBeNull();
-  return { project, other, query, session };
+  return { project, other, query, session, source: structuredClone(source) };
 }
 
 it("keeps explicit Promise Save on the guarded App command path and preserves its order", async () => {
@@ -186,24 +191,25 @@ it("does not announce an older saved-record rename after the cached record has c
 });
 
 
-it("synchronously retires a held Save across numerical preview entry and Cancel before React renders", async () => {
-  const f = await setup(false), inspector = seen.inspector!;
+it("retires a held Save across retained movement preview entry and Cancel", async () => {
+  const f = await setup(false);
+  const commit = vi.spyOn(projectApi, "transformSelection");
+  const begin = vi.spyOn(MovementSession.prototype, "begin");
+  act(() => useSelectionStore.getState().replace(canonicalSelection([1, 2].map(atom_id => ({ structure_id: "protein", atom_id })))));
   let finish!: (next: Project) => void;
   vi.spyOn(projectApi, "createMeasurement").mockImplementation(() => new Promise(resolve => { finish = resolve; }));
-  const preview = inspector.onPreviewTransform!, clear = inspector.onClearTransformPreview!;
+  const movement = seen.props!.movement!;
   let saved!: Promise<boolean>;
   act(() => { saved = f.session.save(); });
   await waitFor(() => expect(finish).toBeDefined());
   const generation = f.session.snapshot().generation;
-  const transform: CoordinateTransform = { entry_id: "protein", scope: "structure",
-    selection: useSelectionStore.getState().selection, translation: [1, 0, 0],
-    rotation_degrees: [0, 0, 0], pivot_mode: "custom", pivot: [0, 0, 0] };
   await act(async () => {
-    inspector.onInspectorTaskChange?.();
-    await preview(transform);
+    movement.start();
+    await begin.mock.results[0].value;
     expect(f.session.inspectionAvailable()).toBe(false);
+    movement.update({ rotation: [0, 0, 0, 1], translation: [1, 0, 0] });
     expect(f.session.snapshot().generation).toBeGreaterThan(generation);
-    clear();
+    movement.cancel();
     expect(f.session.inspectionAvailable()).toBe(true);
     finish({ ...f.project, revision: f.project.revision + 1 });
     await saved;
@@ -211,6 +217,8 @@ it("synchronously retires a held Save across numerical preview entry and Cancel 
   expect(f.session.snapshot()).toMatchObject({ name: "Owned distance", acquiring: false, saving: false,
     slots: [1, 2].map(atom_id => ({ structure_id: "protein", atom_id })) });
   expect(f.session.snapshot().notice).not.toBe("Saved Owned distance.");
+  expect(f.query.getQueryData(structureQueryKey(f.project.id, "protein", "current-protein"))).toEqual(f.source);
+  expect(commit).not.toHaveBeenCalled();
 });
 
 it.each(["success", "failure"] as const)("keeps competing editor intent after a held Save %s", async outcome => {
@@ -234,8 +242,12 @@ it.each(["success", "failure"] as const)("keeps competing editor intent after a 
 });
 
 
-it.each(["result", "pending"] as const)("synchronously retires a contact %s through numerical preview entry and Cancel", async phase => {
-  const f = await setup(false, [], true), inspector = seen.inspector!;
+it.each(["result", "pending"] as const)("retires a contact %s through retained movement preview entry and Cancel", async phase => {
+  const f = await setup(false, [], true);
+  const commit = vi.spyOn(projectApi, "transformSelection");
+  const begin = vi.spyOn(MovementSession.prototype, "begin");
+  act(() => useSelectionStore.getState().replace(canonicalSelection([1, 2].map(atom_id => ({ structure_id: "protein", atom_id })))));
+  const movement = seen.props!.movement!;
   const rows: Contact[] = [{ atom_1: { structure_id: "protein", atom_id: 1 }, atom_2: { structure_id: "protein", atom_id: 2 }, distance: 1.4 }];
   let finish!: (value: Contact[]) => void;
   const pending = new Promise<Contact[]>(resolve => { finish = resolve; });
@@ -243,18 +255,28 @@ it.each(["result", "pending"] as const)("synchronously retires a contact %s thro
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Find contacts" })); await Promise.resolve(); });
   await waitFor(() => expect(api).toHaveBeenCalledOnce());
   const row = phase === "result" ? await screen.findByRole("button", { name: "Atoms 1–2 1.40 Å" }) : null;
-  const transform: CoordinateTransform = { entry_id: "protein", scope: "structure",
-    selection: useSelectionStore.getState().selection, translation: [1, 0, 0],
-    rotation_degrees: [0, 0, 0], pivot_mode: "custom", pivot: [0, 0, 0] };
   await act(async () => {
-    inspector.onInspectorTaskChange?.();
-    await inspector.onPreviewTransform!(transform);
+    movement.start();
+    await begin.mock.results[0].value;
     expect(f.session.inspectionAvailable()).toBe(false);
-    inspector.onClearTransformPreview!();
-    if (row) fireEvent.click(row);
+    movement.update({ rotation: [0, 0, 0, 1], translation: [1, 0, 0] });
+    movement.cancel();
+    expect(f.session.inspectionAvailable()).toBe(true);
+    if (row) expect(row).not.toBeInTheDocument();
     else { finish(rows); await pending; }
   });
   expect(api.mock.calls[0][4]?.signal?.aborted).toBe(true);
   expect(seen.contactSelect).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", { name: "Atoms 1–2 1.40 Å" })).toBeNull();
+  expect(f.query.getQueryData(structureQueryKey(f.project.id, "protein", "current-protein"))).toEqual(f.source);
+  expect(commit).not.toHaveBeenCalled();
+  // A retired row cannot be clicked through the live UI. A deliberate fresh
+  // read must still produce a working current-owner selection action.
+  api.mockResolvedValue(rows);
+  fireEvent.click(screen.getByRole("button", { name: "Find contacts" }));
+  const currentRow = await screen.findByRole("button", { name: "Atoms 1–2 1.40 Å" });
+  expect(api).toHaveBeenCalledTimes(2);
+  expect(api.mock.calls[1][4]?.signal?.aborted).toBe(false);
+  fireEvent.click(currentRow);
+  expect(seen.contactSelect).toHaveBeenCalledExactlyOnceWith([1, 2].map(atom_id => ({ structure_id: "protein", atom_id })));
 });

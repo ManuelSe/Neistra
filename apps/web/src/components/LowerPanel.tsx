@@ -8,6 +8,7 @@ import { HistoryPanel } from "./HistoryPanel";
 import { IconButton } from "./IconButton";
 import { JobsPanel } from "./JobsPanel";
 import { activateTabFromKeyboard } from "./tabKeyboard";
+import { currentEntryIndex, selectedAtomRows } from "./selectedAtomRows";
 
 export type LowerPanelTab = "properties" | "history" | "jobs";
 
@@ -44,9 +45,10 @@ export function LowerPanel({
     () => [...new Set(selection.atoms.map((atom) => atom.structure_id))],
     [selection.atoms],
   );
+  const entries = currentEntryIndex(project?.entries ?? []);
   const queries = useQueries({
     queries: entryIds.map((entryId) => {
-      const entry = project?.entries.find((item) => item.id === entryId);
+      const entry = entries.get(entryId);
       return {
         ...structureQueryOptions(project?.id ?? "", entryId, entry?.current_artifact_id),
       };
@@ -54,7 +56,7 @@ export function LowerPanel({
   });
   const structures = new Map(
     queries.flatMap((query, index) => {
-      const entry = project?.entries.find(item => item.id === entryIds[index]);
+      const entry = entries.get(entryIds[index]);
       return isCompleteProjection(query.data, entryIds[index], entry?.current_artifact_id)
         ? [[query.data.entry_id, query.data.structure] as const] : [];
     }),
@@ -133,21 +135,7 @@ export function LowerPanel({
               </tr>
             </thead>
             <tbody>
-              {selection.atoms.map((reference) => {
-                const entry = project?.entries.find(
-                  (item) => item.id === reference.structure_id,
-                );
-                const structure = structures.get(reference.structure_id);
-                const atom = structure?.atoms.find(
-                  (item) => item.id === reference.atom_id,
-                );
-                const residue = structure?.residues.find(
-                  (item) => item.id === atom?.residue_id,
-                );
-                const chain = structure?.chains.find(
-                  (item) => item.id === residue?.chain_id,
-                );
-                if (!entry || !atom) return null;
+              {selectedAtomRows(selection, entries, structures).map(({ reference, entry, atom, residue, chain, missingCoordinates }) => {
                 return (
                   <tr
                     key={`${reference.structure_id}:${reference.atom_id}`}
@@ -165,7 +153,7 @@ export function LowerPanel({
                     <td>{chain?.name || "-"}</td>
                     <td>{atom.formal_charge ?? "-"}</td>
                     {atom.coordinates.map((value, index) => (
-                      <td key={index}>{value.toFixed(3)}</td>
+                      <td key={index}>{missingCoordinates ? "-" : value.toFixed(3)}</td>
                     ))}
                   </tr>
                 );

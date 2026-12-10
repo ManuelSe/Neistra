@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openSelectionTools } from "./support/navigation";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync, writeFileSync } from "node:fs";
 import { expect, test, type APIRequestContext } from "@playwright/test";
@@ -245,18 +245,13 @@ test("compact Hide/Show preserves selection, styles and cached projections", asy
   await palette.getByRole("button", { name: "Hide atom detail", exact: true }).click();
   await expect(palette.getByRole("button", { name: "Show atom detail", exact: true })).toBeEnabled();
   await page.keyboard.press("Escape");
-  if (isMobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByLabel("Select by").selectOption("atom_reference");
-  await page.getByLabel("Value").fill(`${entry.id}:2`);
-  await page.getByRole("button", { name: "Apply query", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Apply query", exact: true })).toBeEnabled();
-  if (isMobile) {
-    await page.getByRole("tab", { name: "selection", exact: true }).focus();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog", { name: "Inspector panel" })).toBeHidden();
-  }
+  const queryTools = await openSelectionTools(page);
+  await queryTools.getByLabel("Select by").selectOption("atom_reference");
+  await queryTools.getByLabel("Value").fill(`${entry.id}:2`);
+  await queryTools.getByRole("button", { name: "Apply query", exact: true }).click();
+  await expect(queryTools.getByRole("status")).toHaveText("Selected 1 atom.");
+  await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+  await closeSelectionTools(page);
   await openPalette();
   await expect(palette.getByText("1 atom", { exact: true })).toBeVisible();
   // Query-selected atom 2 was already hidden. Show only it, leaving 1 and 3 hidden.

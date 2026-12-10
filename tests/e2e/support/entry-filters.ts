@@ -5,13 +5,12 @@ import type * as NavigationStoreModule from "../../../apps/web/src/store/navigat
 import type { Entry, Project, StructureProjection } from "../../../apps/web/src/api/types";
 import type { DescriptorRegistry, PropertyAggregate, PropertyDemand, PropertyRequest, PropertySource } from "../../../apps/web/src/ligandProperties/types";
 import { prepare } from "./interactions";
-import { openInspectorTools, openLigandInformation, showEntries } from "./navigation";
+import { closeSelectionTools, openLigandInformation, openSelectionTools, showEntries } from "./navigation";
 
 export const browser = (page: Page) => page.getByRole("region", { name: "Project browser", exact: true });
 export const filters = (page: Page) => browser(page).getByRole("region", { name: "Entry filters", exact: true });
 export const results = (page: Page) => browser(page).locator('.browser-results[aria-label="Project structures"]');
-export const properties = (page: Page) => page.getByRole("region", { name: "Project inspector", exact: true })
-  .getByRole("region", { name: "Properties", exact: true });
+export const properties = (page: Page) => page.getByRole("region", { name: "Properties", exact: true });
 export const carbonValue = (page: Page) => properties(page).locator(".ligand-properties-groups dt")
   .filter({ hasText: /^Carbon atoms$/ }).locator("..").locator("dd");
 export const range = (page: Page, id = "carbon_count") => filters(page).locator(`[data-filter-property="${id}"]`);
@@ -147,12 +146,14 @@ export function traffic(page: Page) {
   return records;
 }
 export async function selectAtom(page: Page, entry: Entry) {
-  await closeCompactPanel(page); await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-  await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
-  await page.getByRole("button", { name: "Apply query", exact: true }).click();
-  await closeCompactPanel(page);
+  await closeCompactPanel(page); const tools = await openSelectionTools(page);
+  await tools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
+  await tools.getByRole("group", { name: "Selection operation mode", exact: true }).getByRole("button", { name: "Replace", exact: true }).click();
+  await tools.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
+  await tools.getByRole("button", { name: "Apply query", exact: true }).click();
+  await expect(tools.getByRole("status")).toHaveText("Selected 1 atom.");
+  await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+  await closeSelectionTools(page);
 }
 export async function reachable(control: Locator) {
   await control.scrollIntoViewIfNeeded();

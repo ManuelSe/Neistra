@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext, type Locator, type Page, type Tes
 import type { Project } from "../../apps/web/src/api/types";
 import type { PropertyAggregate, PropertyRequest } from "../../apps/web/src/ligandProperties/types";
 import { prepare } from "./support/interactions";
-import { openInspectorTools, openLigandInformation } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools, openLigandInformation } from "./support/navigation";
 
 interface Preferences { revision: number; enabled_categories: string[] }
 interface PrimaryTouch {
@@ -59,7 +59,7 @@ async function primarySelect(control: Locator, value: string, touch: PrimaryTouc
   expect(touch.actions.at(-1)!.changes.at(-1)).toEqual({ trusted: true, value });
 }
 const preferencesPath = "/api/v1/workspace/ligand-property-preferences";
-const panel = (page: Page) => page.getByRole("region", { name: "Project inspector", exact: true });
+const panel = (page: Page) => page.getByRole("region", { name: "Ligand information panel", exact: true });
 const properties = (page: Page) => panel(page).getByRole("region", { name: "Properties", exact: true });
 const entryChoice = (page: Page) => panel(page).getByRole("combobox", { name: "Entry", exact: true });
 async function preferences(request: APIRequestContext) { return await (await request.get(preferencesPath)).json() as Preferences; }
@@ -85,7 +85,7 @@ async function compositor(page: Page, info: TestInfo, label: string) {
 }
 async function position(control: Locator) {
   return control.evaluate(node => {
-    const bounds = node.getBoundingClientRect(), owner = node.closest(".inspector-scroll");
+    const bounds = node.getBoundingClientRect(), owner = node.closest(".information-scroll");
     if (!(owner instanceof HTMLElement)) throw new Error("An inspector scroll owner is required.");
     const viewport = owner.getBoundingClientRect(), hit = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     return { top: bounds.top, bottom: bounds.bottom, left: bounds.left, right: bounds.right,
@@ -123,13 +123,13 @@ for (const theme of ["light", "dark"] as const) {
         bytes: await (await request.get(`${endpoint}/entries/${entry.id}/original`)).body() })));
       await setTheme(page, theme);
       const touch = await primaryTouch(page, info.project.name === "mobile-chromium");
-      if (touch && !await panel(page).isVisible()) await primaryAction(page.getByRole("button", { name: "Inspector", exact: true }), touch,
-        "Inspector", "Primary sidebar opened", async () => {
-          await expect(page.getByRole("dialog", { name: "Inspector panel", exact: true })).toBeVisible();
+      if (touch && !await panel(page).isVisible()) await primaryAction(page.getByRole("button", { name: "Ligand information", exact: true }), touch,
+        "Ligand information", "Primary sidebar opened", async () => {
+          await expect(page.getByRole("dialog", { name: "Ligand information panel", exact: true })).toBeVisible();
         });
       await openLigandInformation(page);
       await expect(entryChoice(page)).toHaveValue("");
-      await expect(panel(page).getByRole("tablist", { name: "Inspector views", exact: true })).toBeHidden();
+      await expect(panel(page).getByRole("tablist")).toHaveCount(0);
       await primarySelect(entryChoice(page), first.id, touch, "Inspected entry: first");
       const identity = panel(page).getByRole("group", { name: "Designated ligand information", exact: true });
       await expect(identity).toContainText("C2H6O");
@@ -190,8 +190,9 @@ for (const theme of ["light", "dark"] as const) {
         await primaryAction(summary, touch, `Close ${label}`, "Scientific explanation collapsed", async () => { await expect(details).not.toHaveAttribute("open", ""); });
       }
       const allocationsBefore = demands.length;
-      await openInspectorTools(page);
-      await expect(panel(page).getByRole("tablist", { name: "Inspector views", exact: true })).toBeVisible();
+      await openSelectionTools(page);
+      await expect(page.getByRole("dialog", { name: "Selection tools", exact: true })).toBeVisible();
+      await closeSelectionTools(page);
       await openLigandInformation(page); await expect(entryChoice(page)).toHaveValue(first.id);
       await expect(profile).toHaveValue("ro5-veber"); await settledFrames(page);
       expect(demands).toHaveLength(allocationsBefore); expect(draws).toHaveLength(drawingsBefore);
@@ -203,7 +204,7 @@ for (const theme of ["light", "dark"] as const) {
       expect(await read()).toEqual(current); expect(await preferences(request)).toEqual(hidden);
       for (const original of originals) expect(await (await request.get(`${endpoint}/entries/${original.id}/original`)).body()).toEqual(original.bytes);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      expect((await new AxeBuilder({ page }).include(".project-inspector").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+      expect((await new AxeBuilder({ page }).include(".ligand-information-panel").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
       await compositor(page, info, `ligand-information-current-${theme}`); completed = true;
     } finally { if (completed) await saveCategories(request, previous.enabled_categories); }
   });
@@ -226,7 +227,7 @@ for (const theme of ["light", "dark"] as const) {
         && entry.source.atom_ids.every((id, index) => id === wanted.atom_ids[index])
         && ids.every(id => entry.report?.coverage.includes(id)));
       if (!delivery && ready) {
-        delivery = { request: payload!, response: body };
+        delivery = { request: payload, response: body };
         capture(); await held;
       }
       await route.fulfill({ response });

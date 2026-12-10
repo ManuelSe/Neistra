@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openSelectionTools } from "./support/navigation";
 import { watchNativeUi, expectApplicationViewer } from "./support/viewer-ui";
 import { resolve } from "node:path";
 import {
@@ -322,19 +322,20 @@ test("synchronizes picking and keeps selection, focus actions, and project state
   await expect(focusSelection).toHaveAttribute("aria-disabled", "false");
   const selectionStatus = await page.locator(".viewer-status").textContent();
 
-  await openInspectorTools(page);
-  const viewerPick = page.getByRole("group", { name: "Viewer pick", exact: true });
+  const tools = await openSelectionTools(page);
+  const viewerPick = tools.getByRole("group", { name: "Viewer picking granularity", exact: true });
   await page.getByRole("button", { name: "Pick residues" }).click();
-  await expect(viewerPick.getByRole("button", { name: "residue" })).toHaveAttribute(
+  await expect(viewerPick.getByRole("button", { name: "Residue", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await viewerPick.getByRole("button", { name: "chain" }).click();
+  await viewerPick.getByRole("button", { name: "Chain", exact: true }).click();
   await expect(page.getByRole("button", { name: "Pick chains" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
   expect(await page.locator(".viewer-status").textContent()).toBe(selectionStatus);
+  await closeSelectionTools(page);
 
   const selectionCamera = await captureCameraAfterTransientAction(
     page,
@@ -397,18 +398,16 @@ test("keeps compact picking and focus controls bounded and keyboard reachable", 
   await expect(toolbar.getByRole("button", { name: "Pick atoms" })).toBeHidden();
   await picking.selectOption("structure");
 
-  await page.getByRole("button", { name: "Inspector" }).click();
-  const drawer = page.getByRole("dialog", { name: "Inspector panel" });
-  await openInspectorTools(page);
-  const viewerPick = drawer.getByRole("group", { name: "Viewer pick", exact: true });
-  await expect(viewerPick.getByRole("button", { name: "structure" })).toHaveAttribute(
+  const drawer = await openSelectionTools(page);
+  const viewerPick = drawer.getByRole("group", { name: "Viewer picking granularity", exact: true });
+  await expect(viewerPick.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await viewerPick.getByRole("button", { name: "chain" }).click();
+  await viewerPick.getByRole("button", { name: "Chain", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
-  await expect(page.getByRole("button", { name: "Inspector", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Selection tools", exact: true })).toBeFocused();
   await expect(picking).toHaveValue("chain");
 
   const focusSelection = toolbar.getByRole("button", { name: "Focus selection" });

@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openSelectionTools } from "./support/navigation";
 import { expect, test } from "@playwright/test";
 import type { Job, QuickMinimizationProposal } from "../../apps/web/src/api/types";
 import { prepare } from "./support/interactions";
@@ -15,14 +15,12 @@ test("keeps warned Ctrl+M results quiet while retaining full inspection and exac
   if (await page.locator(".notice").isVisible()) {
     await page.getByRole("button", { name: "Dismiss message", exact: true }).click();
   }
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("structure");
-  await page.getByRole("textbox", { name: "Value", exact: true }).fill(entry.id);
-  await page.getByRole("button", { name: "Apply query", exact: true }).click();
+  const tools = await openSelectionTools(page);
+  await tools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("structure");
+  await tools.getByRole("textbox", { name: "Value", exact: true }).fill(entry.id);
+  await tools.getByRole("button", { name: "Apply query", exact: true }).click();
   await expect(page.locator(".viewer-status")).toContainText(`/ ${entry.atom_count} selected`);
-  if (mobile) await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
+  await closeSelectionTools(page);
   const focusOwner = page.getByRole("button", { name: "Minimize selection", exact: true });
   await focusOwner.focus();
   await expect(focusOwner).toBeFocused();

@@ -2,7 +2,7 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import { placementContext, placementHydrogenPolicy, type PlacementAction } from "../editing/placement";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, X, Trash2, Plus, Minus, ChevronRight, RotateCw, Link, Unlink, Hexagon, Move3D, LoaderCircle, CircleHelp } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { projectApi } from "../api/client";
 import { isCompleteProjection, structureQueryOptions } from "../structures/query";
@@ -25,6 +25,22 @@ import { useSelectionStore } from "../store/selection";
 import { EditApplyError, editAttemptBlocksWrites, type EditAttemptSnapshot } from "../editing/attempt";
 import { EditAttemptStatus } from "./EditAttemptStatus";
 import { SelectionHydrogenControls } from "./SelectionHydrogenControls";
+import { editEntryName } from "./moreEditingDraft";
+
+export interface AdvancedEditingPresentation {
+  open: boolean;
+  content: ReactNode;
+  status: ReactNode;
+  targetLabel: string;
+  targetDescription: string;
+  pending: boolean;
+  blocked: boolean;
+  onOpen: () => void;
+  onIntent: () => void;
+  onEditorOpen: () => void;
+  onEditorClose: () => void;
+  isCurrent: () => boolean;
+}
 
 interface Props {
   onOpen?: () => boolean | void;
@@ -42,23 +58,62 @@ interface Props {
   onGeometry?: (kind: "move" | "quick" | "advanced", capture: SelectionTargetCapture) => Promise<boolean>;
   geometryUnavailable?: string | null;
   onRecoverResidue?: (capture: SelectionTargetCapture) => void;
+  advancedEditing?: AdvancedEditingPresentation;
 }
 
-export function MolecularEditPanel({ project, selection, busy, unavailable, onEdit, onHydrogenAppearance, onOpen, attempt, onCheckEdit, onReviewEdit, onContinueEdit, editReviewCurrent, onGeometry, geometryUnavailable, onRecoverResidue }: Props) {
+export function MolecularEditPanel({ project, selection, busy, unavailable, onEdit, onHydrogenAppearance, onOpen, attempt, onCheckEdit, onReviewEdit, onContinueEdit, editReviewCurrent, onGeometry, geometryUnavailable, onRecoverResidue, advancedEditing }: Props) {
   const editing = useEditingStore();
   const { setOpen, setPending, section, setSection } = editing;
   const open = editing.projectId === project.id && editing.open;
   const journalRecovery = Boolean(attempt?.journalRecovery && !attempt.journalRecovery.acknowledged);
-  const applying = attempt?.phase === "submitting" || attempt?.phase === "reconciling";
-  const unresolved = attempt ? editAttemptBlocksWrites(attempt) : false;
-  const [hydrogenPending, setHydrogenPending] = useState(false);
+  const applying = attempt?.phase === "submitting" || attempt?.phase === "reconciling" || Boolean(advancedEditing?.pending);
+  const unresolved = Boolean(advancedEditing?.blocked) || (attempt ? editAttemptBlocksWrites(attempt) : false);
+  const [hydrogenPendingOwner, setHydrogenPendingOwner] = useState<{ isCurrent: () => boolean } | null>(null);
+  const hydrogenPending = Boolean(hydrogenPendingOwner?.isCurrent());
   const hydrogenLocked = useRef(false);
   const pending = hydrogenPending || unresolved || (editing.projectId === project.id && editing.pending);
   const launcher = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLDivElement>(null);
+  const moreTrigger = useRef<HTMLButtonElement>(null);
+  const previousMore = useRef(false);
+  const moreOpen = Boolean(advancedEditing?.open);
+  const isCurrentEdit = advancedEditing?.isCurrent;
+  const moreFocus = useRef<{ panel: HTMLElement; opener: HTMLButtonElement; generation: number; selection: Selection } | null>(null);
+  useLayoutEffect(() => {
+    const owner = panel.current, header = heading.current;
+    if (!open || !owner || !header) return;
+    const updateClearance = () => {
+      const height = `${Math.ceil(header.getBoundingClientRect().height)}px`;
+      if (owner.style.getPropertyValue("--edit-heading-height") !== height) {
+        owner.style.setProperty("--edit-heading-height", height);
+      }
+    };
+    updateClearance();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateClearance);
+    observer.observe(header, { box: "border-box" });
+    return () => observer.disconnect();
+  }, [open]);
+  useLayoutEffect(() => {
+    const request = moreFocus.current;
+    if (moreOpen || !open) moreFocus.current = null;
+    if (open && moreOpen && request) {
+      const current = useEditingStore.getState();
+      if (current.open && current.projectId === project.id && current.generation === request.generation
+        && useSelectionStore.getState().selection === request.selection && panel.current === request.panel
+        && !request.opener.isConnected && document.activeElement === document.body && isCurrentEdit?.()) {
+        request.panel.querySelector<HTMLButtonElement>("button[data-edit-back]")?.focus();
+      }
+    }
+    if (open && previousMore.current && !moreOpen
+      && (document.activeElement === document.body || panel.current?.contains(document.activeElement))) {
+      moreTrigger.current?.focus({ preventScroll: true });
+    }
+    previousMore.current = moreOpen;
+  }, [open, moreOpen, isCurrentEdit, project.id]);
   const { element: addElement, charge: addCharge, unknown: addUnknown } = editing.atomDraft;
-  const [elementChoice, setElementChoice] = useState("P");
-  const [chargeChoice, setChargeChoice] = useState("0");
+  const { element: elementChoice, charge: chargeChoice } = editing.detailsDraft;
   const [error, setError] = useState<string | null>(null);
   const [showPreviewDetails, setShowPreviewDetails] = useState(false);
   const [feedback, setFeedback] = useState<{ entry: string; warnings: MolecularWarning[]; report?: HydrogenReport | null; reconciliation?: HydrogenReconciliationReport | null; projectId: string; generation: number } | null>(null);
@@ -67,7 +122,7 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
   const artifact = entry?.current_artifact_id;
   const query = useQuery({
     ...structureQueryOptions(project.id, entry?.id ?? "", artifact),
-    enabled: open && Boolean(entry && artifact),
+    enabled: open && !advancedEditing?.open && Boolean(entry && artifact),
   });
   const projection = isCompleteProjection(query.data, entry?.id ?? "", artifact) ? query.data : undefined;
   const hydrogenStructures = useMemo(() => projection ? new Map([[projection.entry_id, projection]]) : new Map(), [projection]);
@@ -150,11 +205,21 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
     setError(null); setFeedback(null); setShowPreviewDetails(false);
     editing.setPlacement({ id: crypto.randomUUID(), context: placementContext(project, entry.id, selection, editing.generation, action), action }); editing.setInspectingPlacement(true);
   };
-  const close = (owned: boolean) => { setOpen(false); if (owned) launcher.current?.focus(); };
+  const close = (owned: boolean) => {
+    if (advancedEditing && !advancedEditing.isCurrent()) return;
+    const focusWasOwned = Boolean(panel.current?.contains(document.activeElement));
+    setOpen(false);
+    if (useEditingStore.getState().open || useEditingStore.getState().projectId !== project.id) return;
+    advancedEditing?.onEditorClose();
+    if (owned && focusWasOwned && !useEditingStore.getState().open
+      && useEditingStore.getState().projectId === project.id && launcher.current?.isConnected
+      && (document.activeElement === document.body || panel.current?.contains(document.activeElement))) launcher.current.focus();
+  };
   const execute = async (action: SelectionEditAction) => {
     if ((action.operation === "bond.rotate" ? rotationReason : reason) || !entry || !artifact || useEditingStore.getState().pending) return;
     const owner = project.id;
     const generation = useEditingStore.getState().generation;
+    const ownsPresentation = advancedEditing?.isCurrent ?? (() => true);
     const submittedPlacement = useEditingStore.getState().placement;
     if (panel.current?.contains(document.activeElement)) panel.current.focus();
     if (!attempt) setPending(true);
@@ -164,17 +229,17 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
       const result = await (direct
         ? onEdit(entry.id, artifact, selection, action, placementHydrogenPolicy(action))
         : onEdit(entry.id, artifact, selection, action));
-      if (useEditingStore.getState().projectId === owner && useEditingStore.getState().generation === generation
+      if (ownsPresentation() && useEditingStore.getState().projectId === owner && useEditingStore.getState().generation === generation
         && (submittedPlacement ? useEditingStore.getState().placement?.id === submittedPlacement.id : !useEditingStore.getState().placement)) editing.setPlacement(null);
-      if (!attempt && useEditingStore.getState().projectId === owner && useEditingStore.getState().generation === generation) setFeedback({ entry: entry.name, warnings: result.warnings, report: result.hydrogen_report, reconciliation: result.hydrogen_reconciliation_report, projectId: owner, generation });
+      if (!attempt && ownsPresentation() && useEditingStore.getState().projectId === owner && useEditingStore.getState().generation === generation) setFeedback({ entry: entry.name, warnings: result.warnings, report: result.hydrogen_report, reconciliation: result.hydrogen_reconciliation_report, projectId: owner, generation });
     }
     catch (failure) {
-      if (!(failure instanceof EditApplyError && failure.attemptId) && useEditingStore.getState().projectId === owner && useEditingStore.getState().generation === generation
+      if (ownsPresentation() && !(failure instanceof EditApplyError && failure.attemptId) && useEditingStore.getState().projectId === owner && useEditingStore.getState().generation === generation
         && (submittedPlacement ? useEditingStore.getState().placement?.id === submittedPlacement.id : !useEditingStore.getState().placement)) {
         setError(`${entry.name}: ${failure instanceof Error ? failure.message : "Edit failed."}`);
       }
     } finally {
-      if (!attempt && useEditingStore.getState().projectId === owner && useEditingStore.getState().generation === generation) setPending(false);
+      if (!attempt && ownsPresentation() && useEditingStore.getState().projectId === owner && useEditingStore.getState().generation === generation) setPending(false);
     }
   };
   const bondEdit = (action: PlacementAction) => {
@@ -185,14 +250,15 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
     : feedback?.projectId === project.id && feedback.generation === editing.generation ? feedback : null;
   const openDetails = () => { panel.current?.focus(); setShowPreviewDetails(true); editing.setInspectingPlacement(false); };
   const runGeometry = async (kind: "move" | "quick" | "advanced") => {
-    if (!onGeometry || geometryReason) return;
+    const ownsPresentation = advancedEditing?.isCurrent ?? (() => true);
+    if (!ownsPresentation() || !onGeometry || geometryReason) return;
     if (draft) { setError("Apply or cancel the current preview before opening another tool."); return; }
     try {
       const generation = editing.generation;
       const capture = captureSelectionTarget(project, selection, useSelectionStore.getState().projectEpoch);
       if (!(await onGeometry(kind, capture))) throw new Error("Finish or close the current geometry setup before opening another target.");
-      if (useEditingStore.getState().projectId === project.id && useEditingStore.getState().generation === generation) setOpen(false);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "The geometry tool could not open."); }
+      if (ownsPresentation() && useEditingStore.getState().projectId === project.id && useEditingStore.getState().generation === generation) setOpen(false);
+    } catch (failure) { if (ownsPresentation()) setError(failure instanceof Error ? failure.message : "The geometry tool could not open."); }
   };
   const recoverResidue = () => {
     if (!onRecoverResidue || !recoverableResidue || pending || busy || unavailable || entry?.locked) return;
@@ -206,33 +272,56 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
     setError(null);
   };
   const changeHydrogens: ChangeHydrogenTarget = async (change, target) => {
-    if (!onHydrogenAppearance || hydrogenLocked.current || busy || pending || unavailable || draft || !projection) return;
+    const ownsPresentation = advancedEditing?.isCurrent ?? (() => true);
+    if (!ownsPresentation() || !onHydrogenAppearance || hydrogenLocked.current || busy || pending || unavailable || draft || !projection) return;
     hydrogenLocked.current = true;
     const owner = hydrogenContext;
-    setHydrogenPending(true);
+    const pendingOwner = { isCurrent: ownsPresentation };
+    setHydrogenPendingOwner(pendingOwner);
     setHydrogenMessage(null);
     try {
       await onHydrogenAppearance(change, target);
-      if (currentHydrogenContext.current === owner) setHydrogenMessage({ context: owner, text: "Selection hydrogen visibility stored.", failed: false });
+      if (ownsPresentation() && currentHydrogenContext.current === owner) setHydrogenMessage({ context: owner, text: "Selection hydrogen visibility stored.", failed: false });
     } catch (failure) {
-      if (currentHydrogenContext.current === owner) setHydrogenMessage({ context: owner, text: failure instanceof Error ? failure.message : "Hydrogen visibility could not be changed. Try again.", failed: true });
+      if (ownsPresentation() && currentHydrogenContext.current === owner) setHydrogenMessage({ context: owner, text: failure instanceof Error ? failure.message : "Hydrogen visibility could not be changed. Try again.", failed: true });
     } finally {
       hydrogenLocked.current = false;
-      setHydrogenPending(false);
+      setHydrogenPendingOwner(current => current === pendingOwner ? null : current);
     }
   };
   return <Tooltip.Provider><div className="molecular-edit-tools">
-    <IconButton ref={launcher} className="viewer-action-button viewer-modeling-action" label="Edit molecule" tooltip={applying ? "Edit applying; closing the tool keeps the request active" : attempt?.phase === "unknown" || journalRecovery ? "Edit status unknown; open to check" : unavailable ?? "Edit selected atoms"} tooltipClassName="viewer-toolbar-tooltip"
+    <IconButton ref={launcher} className="viewer-action-button viewer-modeling-action" label="Edit molecule" tooltip={applying ? "Edit applying; closing the tool keeps the request active" : attempt?.phase === "unknown" || journalRecovery || advancedEditing?.blocked ? "Edit status unknown; open to review" : unavailable ?? "Edit selected atoms"} tooltipClassName="viewer-toolbar-tooltip"
       aria-haspopup="dialog" aria-expanded={open} aria-disabled={Boolean(unavailable) && !unresolved} aria-busy={applying}
-      onClick={event => { if ((!unavailable || unresolved) && (open || onOpen?.() !== false)) { useEditingStore.getState().setFocusRequested(!open && event.detail === 0); setOpen(!open); } }}>
-      {applying ? <LoaderCircle className="edit-progress-icon" size={16} aria-hidden="true" /> : attempt?.phase === "unknown" || journalRecovery ? <CircleHelp size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}</IconButton>
+      onClick={event => { if ((!unavailable || unresolved) && (open || onOpen?.() !== false)) {
+        if (open) { close(false); return; }
+        advancedEditing?.onEditorOpen(); useEditingStore.getState().setFocusRequested(event.detail === 0); setOpen(true);
+      } }}>
+      {applying ? <LoaderCircle className="edit-progress-icon" size={16} aria-hidden="true" /> : attempt?.phase === "unknown" || journalRecovery || advancedEditing?.blocked ? <CircleHelp size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}</IconButton>
     {open ? createPortal(<section ref={panel} tabIndex={-1} className={`molecular-edit-panel${inspecting ? " is-inspecting" : ""}`} role="dialog" aria-modal="false" aria-label="Edit molecule"
-      onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); close(true); } }}>
+      onKeyDown={event => { if (event.key === "Escape" && event.target instanceof Element && event.target.closest('[role="dialog"]') === event.currentTarget) { event.stopPropagation(); close(true); } }}
+      onChangeCapture={() => advancedEditing?.onIntent()}
+      onClickCapture={event => { if (event.target instanceof Element && event.target.closest('button[data-edit-intent="draft"]') && !event.target.closest('fieldset[disabled]')) advancedEditing?.onIntent(); }}>
       <div hidden={inspecting}>
-      <div className="dialog-heading"><strong>Edit</strong><IconButton label="Close molecular editor" onClick={() => close(true)}><X size={16} /></IconButton></div>
-      <div className="edit-target"><strong>{entry?.name ?? "Select a molecular target"}</strong><span aria-label="Current target chemistry">{targetLabel}</span></div>
+      <div ref={heading} className="edit-persistent-heading">
+      <div className="dialog-heading"><strong>Edit</strong>{applying ? <span>Applying edit</span> : unresolved ? <span>Status unknown</span> : null}<IconButton label="Close molecular editor" onClick={() => close(true)}><X size={16} /></IconButton></div>
+      <div className="edit-target"><strong>{advancedEditing?.open ? advancedEditing.targetLabel : entry ? editEntryName(entry, project.entries) : "Select a molecular target"}</strong><span aria-label="Current target chemistry">{advancedEditing?.open ? advancedEditing.targetDescription : targetLabel}</span></div>
+      </div>
       {attempt && showAttempt ? <EditAttemptStatus attempt={attempt} onCheck={onCheckEdit} onReview={onReviewEdit} onContinue={onContinueEdit} reviewCurrent={editReviewCurrent} /> : null}
-      {!selection.atoms.length && project.entries.length > 0 ? <label>Target entry<select disabled={busy || pending || Boolean(unavailable)} value={entry?.id ?? ""} onChange={event => editing.setTargetEntryId(event.target.value || null)}><option value="">Choose an entry…</option>{project.entries.map(e => <option key={e.id} value={e.id}>{e.name}{e.locked ? " (locked)" : ""}</option>)}</select></label> : null}
+      {advancedEditing?.status}
+      {advancedEditing?.open ? advancedEditing.content : <>
+      {advancedEditing ? <button ref={moreTrigger} type="button" className="edit-more-tools" onClick={event => {
+        if (!advancedEditing.isCurrent()) return;
+        editing.setPlacement(null);
+        if (!advancedEditing.isCurrent()) return;
+        editing.setRotationDraft(null);
+        if (!advancedEditing.isCurrent()) return;
+        const opener = event.currentTarget;
+        moreFocus.current = event.detail === 0 && panel.current && document.activeElement === opener
+          ? { panel: panel.current, opener, generation: useEditingStore.getState().generation, selection: useSelectionStore.getState().selection }
+          : null;
+        advancedEditing.onOpen();
+      }}>More editing tools<ChevronRight size={15} aria-hidden="true" /></button> : null}
+      {!selection.atoms.length && project.entries.length > 0 ? <label>Target entry<select disabled={busy || pending || Boolean(unavailable)} value={entry?.id ?? ""} onChange={event => editing.setTargetEntryId(event.target.value || null)}><option value="">Choose an entry…</option>{project.entries.map(e => <option key={e.id} value={e.id}>{editEntryName(e, project.entries)}{e.locked ? " (locked)" : ""}</option>)}</select></label> : null}
       <div className="edit-sections" role="group" aria-label="Editing tools">{(["atoms", "bonds", "fragments", "residues"] as const).map(tool =>
         <button type="button" key={tool} aria-pressed={section === tool} onClick={() => setSection(tool)}>{tool[0].toUpperCase() + tool.slice(1)}</button>)}</div>
       {onGeometry ? <details className="edit-geometry"><summary><Move3D size={14} aria-hidden="true" /> Geometry</summary>
@@ -270,11 +359,11 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
           <button type="button" disabled={(!selectedAtom && entry?.atom_count !== 0) || !ELEMENTS.includes(addElement) || (!addUnknown && (!addCharge.trim() || !Number.isSafeInteger(Number(addCharge))))} onClick={() => preview({ operation: "atom.add", element: addElement, charge: addUnknown ? null : Number(addCharge), direction: 0 })}>Preview atom</button>
         </details>
         <details><summary>Advanced atom details</summary>
-          <label>Element<input list="modeling-elements" value={elementChoice} onChange={event => setElementChoice(event.target.value)} /></label>
+          <label>Element<input list="modeling-elements" value={elementChoice} onChange={event => editing.setDetailsDraft({ element: event.target.value })} /></label>
           <datalist id="modeling-elements">{ELEMENTS.map(element => <option key={element} value={element} />)}</datalist>
           <button type="button" disabled={!selectedAtom || !ELEMENTS.includes(elementChoice) || selectedAtom.element === elementChoice} onClick={() => void execute({ operation: "atom.element", element: elementChoice })}>Assign element</button>
           <p>Formal charge: {selectedAtom ? selectedAtom.formal_charge ?? "unknown" : "select one atom"}</p>
-          <label>Absolute formal charge<input type="number" step="1" value={chargeChoice} onChange={event => setChargeChoice(event.target.value)} /></label>
+          <label>Absolute formal charge<input type="number" step="1" value={chargeChoice} onChange={event => editing.setDetailsDraft({ charge: event.target.value })} /></label>
           <button type="button" disabled={!selectedAtom || !chargeChoice.trim() || !Number.isSafeInteger(Number(chargeChoice)) || selectedAtom.formal_charge === Number(chargeChoice)} onClick={() => void execute({ operation: "atom.charge.set", charge: Number(chargeChoice) })}>Assign charge</button>
           <button type="button" disabled={!selectedAtom || selectedAtom.formal_charge === null} onClick={() => void execute({ operation: "atom.charge.set", charge: null })}>Set charge unknown</button>
         </details>
@@ -333,6 +422,7 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
       {rotationOpen ? rotationReason ? <p role="status">{rotationReason}</p> : null : reason ? <p role="status">{reason}</p> : null}
       {query.isError ? <button type="button" onClick={() => void query.refetch()}>Retry molecule</button> : null}
       {visibleError ? <p role="alert">{visibleError}</p> : null}
+      </>}
       {visibleFeedback?.report ? <details><summary>Hydrogen addition details</summary><HydrogenReportDetails report={visibleFeedback.report} /></details> : null}
       {visibleFeedback?.reconciliation ? <details><summary>Automatic hydrogen details</summary><HydrogenReconciliationDetails report={visibleFeedback.reconciliation} /></details> : null}
       {visibleFeedback ? <details className="edit-scientific-note"><summary>{visibleFeedback.entry}: {visibleFeedback.warnings.length} chemistry warnings</summary>{visibleFeedback.warnings.map((warning, index) => <p key={`${warning.code}-${index}`}>{warning.message}</p>)}</details> : null}

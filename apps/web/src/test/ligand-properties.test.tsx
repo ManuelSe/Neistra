@@ -2,13 +2,13 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { StrictMode, useLayoutEffect } from "react";
+import { StrictMode, useLayoutEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client";
 import type { Project } from "../api/types";
 import { LigandProperties } from "../components/LigandProperties";
-import { ProjectInspector } from "../components/ProjectInspector";
-import { emptySelection } from "../selection/selection";
+import { LigandInformationPanel } from "../components/LigandInformationPanel";
+import { SelectionTools, type SelectionToolsDraft } from "../components/SelectionTools";
 import { ligandPropertyApi } from "../ligandProperties/api";
 import { LigandPropertySession } from "../ligandProperties/session";
 import { PropertyInputOwner } from "../ligandProperties/ownership";
@@ -28,7 +28,7 @@ beforeEach(() => {
   vi.spyOn(ligandPropertyApi, "release").mockResolvedValue({});
 });
 afterEach(() => { cleanup(); sessions.splice(0).forEach(session => session.deactivate()); clients.splice(0).forEach(client => client.clear()); vi.restoreAllMocks(); });
-function setup(project = propertyProject(), strict = false, inspector = false) {
+function setup(project = propertyProject(), strict = false, information = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } }); clients.push(client);
   type Props = { project: Project; entryId: string | null; pausedReason: string | null };
   let props: Props = { project, entryId: "entry-a", pausedReason: null };
@@ -40,26 +40,29 @@ function setup(project = propertyProject(), strict = false, inspector = false) {
         registry?.status === "success" ? registry.data : undefined, preferences?.status === "success" ? preferences.data : undefined) };
   });
   const session = new LigandPropertySession(target => owner.capture(target)); sessions.push(session);
-  const applyDetails = vi.fn(), taskChanged = vi.fn();
+  const visit = {};
   function Harness({ visible }: { visible: boolean }) {
+    const [open, setOpen] = useState(false);
+    const [draft, setDraft] = useState<SelectionToolsDraft>({ mode: "replace", field: "atom_name", value: "", distance: "4", distanceGranularity: "atom" });
     useLayoutEffect(() => {
       owner.activate(); session.activate(); owner.observe();
       return () => { owner.deactivate(); session.deactivate(); };
     }, []);
     const state = useLigandProperties({ ...props, session, owner });
     const properties = <LigandProperties state={state} session={session} />;
-    return !visible ? null : inspector ? <ProjectInspector project={props.project} selection={emptySelection()} pickingGranularity="atom" busy={false}
-      ligandControls={properties} onApply={applyDetails} onInspectorTaskChange={taskChanged}
-      onApplySelection={() => {}} onPickingGranularity={() => {}} onClearSelection={() => {}}
-      onExpandSelection={() => {}} onInvertSelection={() => {}} onPredicateSelection={() => {}}
-      onSpatialSelection={() => {}} onSaveSelection={() => {}} onLoadSelection={() => {}} onDeleteSelection={() => {}} /> : properties;
+    return information ? <><button onClick={() => setOpen(true)}>Selection tools</button>
+      {visible ? <LigandInformationPanel project={props.project}>{properties}</LigandInformationPanel> : null}
+      <SelectionTools open={open} visit={visit} draft={draft} onDraftChange={setDraft} counts={{ atoms: 0, residues: 0, chains: 0, structures: 0 }}
+        hasEntries pickingGranularity="atom" onPicking={() => {}} busy={false} onClose={() => setOpen(false)} onCancel={() => {}}
+        onClear={() => {}} onInvert={() => {}} onExpand={() => {}} onPredicate={() => {}} onWithin={() => {}} />
+    </> : visible ? properties : null;
   }
   const view = (visible = true) => {
     const content = <QueryClientProvider client={client}><Tooltip.Provider><Harness visible={visible} /></Tooltip.Provider></QueryClientProvider>;
     return strict ? <StrictMode>{content}</StrictMode> : content;
   };
   const rendered = render(view());
-  return { ...rendered, client, session, applyDetails, taskChanged,
+  return { ...rendered, client, session,
     update(next: Partial<Props>, visible = true) { act(() => { props = { ...props, ...next }; owner.observe(); rendered.rerender(view(visible)); }); },
     batch(...transitions: Partial<Props>[]) { act(() => { for (const next of transitions) { props = { ...props, ...next }; owner.observe(); } rendered.rerender(view()); }); } };
 }
@@ -213,57 +216,57 @@ describe("compact current ligand properties", () => {
   });
 });
 
-describe("properties and legacy inspector task navigation", () => {
+describe("properties and independent Selection tools", () => {
   function observeReadingPosition() {
-    const inspector = screen.getByRole("region", { name: "Project inspector" });
-    const owner = inspector.querySelector<HTMLElement>(".inspector-scroll");
-    if (!owner) throw new Error("The inspector content scroll owner is missing.");
+    const panel = screen.getByRole("region", { name: "Ligand information panel" });
+    const owner = panel.querySelector<HTMLElement>(".information-scroll");
+    if (!owner) throw new Error("The information content scroll owner is missing.");
     let position = 120;
     const writes = vi.fn((value: number) => { position = value; });
     Object.defineProperty(owner, "scrollTop", { configurable: true, get: () => position, set: writes });
     return { owner, writes };
   }
-  it("reaches an active task on pointer activation, including its already-selected tab", async () => {
-    const app = setup(propertyProject(), false, true); await screen.findByText("Properties current");
+  it("opens the actual independent selection surface without tabs or an existing-project metadata form", async () => {
+    setup(propertyProject(), false, true); await screen.findByText("Properties current");
     const { writes } = observeReadingPosition(), user = userEvent.setup();
-    const details = screen.getByRole("tab", { name: "details" });
-    await user.click(details); expect(details).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tabpanel", { name: "details" })).toBeVisible();
-    expect(writes).toHaveBeenCalledTimes(1); expect(app.taskChanged).toHaveBeenCalledTimes(1);
-    await user.click(details); expect(writes).toHaveBeenCalledTimes(2); expect(app.taskChanged).toHaveBeenCalledTimes(1);
-    const name = screen.getByRole("textbox", { name: /^Name$/ });
-    await user.clear(name); await user.type(name, "Draft project"); await user.click(screen.getByRole("button", { name: "Apply changes" }));
-    expect(app.applyDetails).toHaveBeenCalledWith("Draft project", null);
+    await user.click(screen.getByRole("button", { name: "Selection tools" }));
+    expect(screen.getByRole("dialog", { name: "Selection tools" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Ligand information panel" })).toBeVisible();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument(); expect(screen.queryByRole("textbox", { name: /^Name$/ })).not.toBeInTheDocument();
+    expect(writes).not.toHaveBeenCalled();
+    const query = screen.getByRole("textbox", { name: "Value" }); await user.type(query, "Deliberate query");
+    await user.click(screen.getByRole("button", { name: "Selection tools" }));
+    expect(screen.getByRole("textbox", { name: "Value" })).toBe(query); expect(query).toHaveValue("Deliberate query");
   });
-  it("keeps roving keyboard tab focus while deliberate activation requests the task", async () => {
-    const app = setup(propertyProject(), false, true); await screen.findByText("Properties current");
+  it("keeps keyboard access and the selection draft while independently reading property methods", async () => {
+    setup(propertyProject(), false, true); await screen.findByText("Properties current");
     const { writes } = observeReadingPosition(), user = userEvent.setup();
-    screen.getByRole("tab", { name: "selection" }).focus();
-    await user.keyboard("{ArrowRight}");
-    expect(screen.getByRole("tab", { name: "inspect" })).toHaveFocus();
-    expect(screen.getByRole("tabpanel", { name: "inspect" })).toBeVisible(); expect(writes).toHaveBeenCalledTimes(1);
-    await user.keyboard("{End}");
-    const details = screen.getByRole("tab", { name: "details" });
-    expect(details).toHaveFocus(); expect(details).toHaveAttribute("aria-selected", "true"); expect(writes).toHaveBeenCalledTimes(2);
-    await user.keyboard("{Enter}"); expect(details).toHaveFocus(); expect(writes).toHaveBeenCalledTimes(3);
-    expect(app.taskChanged).toHaveBeenCalledTimes(2);
+    await user.click(screen.getByRole("button", { name: "Selection tools" }));
+    const query = screen.getByRole("textbox", { name: "Value" }); await user.type(query, "Keep this draft");
+    const modes = screen.getByRole("group", { name: "Selection operation mode" });
+    act(() => within(modes).getByRole("button", { name: "Replace" }).focus());
+    await user.tab(); expect(within(modes).getByRole("button", { name: "Add" })).toHaveFocus();
+    await user.tab({ shift: true }); expect(within(modes).getByRole("button", { name: "Replace" })).toHaveFocus();
+    await user.click(screen.getByText("Methods and limits"));
+    expect(screen.getByRole("dialog", { name: "Selection tools" })).toBeVisible();
+    act(() => query.focus()); expect(query).toHaveFocus(); expect(query).toHaveValue("Keep this draft"); expect(writes).not.toHaveBeenCalled();
   });
-  it("preserves a focused legacy draft and reading position through asynchronous property growth", async () => {
+  it("preserves focused query draft and independent information reading through asynchronous property growth", async () => {
     const held = deferredProperty<PropertyAggregate>();
     vi.mocked(ligandPropertyApi.read).mockResolvedValue(propertyResult(propertyTarget(), "pending"));
     vi.mocked(ligandPropertyApi.demand).mockReturnValueOnce(held.promise);
     const app = setup(propertyProject(), false, true), user = userEvent.setup();
     await waitFor(() => expect(ligandPropertyApi.demand).toHaveBeenCalledTimes(1));
-    const { writes } = observeReadingPosition(); await user.click(screen.getByRole("tab", { name: "details" }));
-    await user.click(screen.getByText("Methods and limits"));
-    const name = screen.getByRole("textbox", { name: /^Name$/ });
-    await user.clear(name); await user.type(name, "Keep this draft"); writes.mockClear();
+    const { writes } = observeReadingPosition(); await user.click(screen.getByText("Methods and limits"));
+    await user.click(screen.getByRole("button", { name: "Selection tools" }));
+    const query = screen.getByRole("textbox", { name: "Value" }); await user.type(query, "Keep this draft"); writes.mockClear();
     await act(async () => { held.resolve(propertyResult()); await held.promise; });
     expect(properties().getByRole("status")).toHaveTextContent("Properties current");
-    expect(name).toHaveFocus(); expect(name).toHaveValue("Keep this draft"); expect(writes).not.toHaveBeenCalled();
+    expect(query).toHaveFocus(); expect(query).toHaveValue("Keep this draft"); expect(writes).not.toHaveBeenCalled();
     const changed = { ...propertyProject(), revision: propertyProject().revision + 1 };
     app.update({ project: changed });
-    expect(name).toHaveFocus(); expect(name).toHaveValue("Keep this draft"); expect(writes).not.toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "Value" })).toBe(query);
+    expect(query).toHaveFocus(); expect(query).toHaveValue("Keep this draft"); expect(writes).not.toHaveBeenCalled();
   });
 });
 

@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { openMoreEditingTools } from "./support/navigation";
 import { resolve } from "node:path";
 import {
   expect,
@@ -152,8 +152,7 @@ test("keeps the persisted theme through the real viewer lifecycle", async ({
   const originalAtomCount = ligand!.atom_count;
   const originalArtifactId = ligand!.current_artifact_id;
 
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "ligand" }).click();
+  await openMoreEditingTools(page, "Molecule");
   await page.getByRole("combobox", { name: "Ligand", exact: true }).selectOption(ligand!.id);
   await page
     .getByRole("combobox", { name: "Element", exact: true })
@@ -174,6 +173,8 @@ test("keeps the persisted theme through the real viewer lifecycle", async ({
   await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded");
   await expectViewerTheme(page, "dark");
 
+  await page.getByRole("dialog", { name: "Edit molecule", exact: true })
+    .getByRole("button", { name: "Close molecular editor", exact: true }).click();
   const desktopCanvas = await canvas(page).elementHandle();
   expect(desktopCanvas).not.toBeNull();
   await page.setViewportSize({ width: 800, height: 900 });

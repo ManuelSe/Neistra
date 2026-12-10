@@ -13,7 +13,7 @@ const pending = () => {
 const submission = (url: string) => /\/quick-minimizations$/.test(new URL(url).pathname);
 
 // Existing application selection actions let a background selection change while
-// the narrow non-modal setup covers the Inspector. Molecular data is untouched.
+// the narrow non-modal setup covers the workspace. Molecular data is untouched.
 async function replaceSelection(page: Page, atoms: AtomReference[]) {
   await page.evaluate(async selected => {
     const path = "/src/store/selection.ts";
@@ -35,7 +35,7 @@ for (const theme of ["light", "dark"] as const) test(`rechecks capability failur
   const project = await prepare(page, request, [fixture], `Capability controls ${theme}`);
   await select(page, [{ structure_id: project.entries[0].id, atom_id: 3 }], info.project.name === "mobile-chromium");
   await page.setViewportSize({ width: 320, height: 800 });
-  await expect(page.getByRole("button", { name: "Inspector", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Project browser", exact: true })).toBeVisible();
   if (theme === "dark") await page.getByRole("button", { name: "Use dark theme", exact: true }).click();
   const held = pending(), entered = pending();
   let phase: "held" | "failure" | "success" = "held", checks = 0, writes = 0;

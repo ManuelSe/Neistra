@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openMoreEditingTools, openSelectionTools } from "./support/navigation";
 import { writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import type { InteractionRecord, InteractionKind } from "../../apps/web/src/interactions/types";
@@ -169,20 +169,19 @@ test("renders genuine six-type records alone, pairwise and together with indepen
 
   // Topology deletion removes the actual donor H, refreshing artifacts and native
   // geometry; original upload remains unchanged and Undo restores that identity.
-  const mobile = info.project.name === "mobile-chromium";
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection" }).click();
-  await page.getByLabel("Select by").selectOption("atom_reference");
-  await page.getByLabel("Value", { exact: true }).fill(`${project.entries[0].id}:2`);
-  await page.getByRole("button", { name: "Apply query", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "ligand" }).click();
-  await page.getByRole("button", { name: "Delete selected", exact: true }).click();
-  if (mobile) await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
+  const tools = await openSelectionTools(page);
+  await tools.getByLabel("Select by").selectOption("atom_reference");
+  await tools.getByLabel("Value", { exact: true }).fill(`${project.entries[0].id}:2`);
+  await tools.getByRole("button", { name: "Apply query", exact: true }).click();
+  await expect(tools.getByRole("status")).toHaveText("Selected 1 atom.");
+  await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+  await closeSelectionTools(page);
+  const editing = await openMoreEditingTools(page, "Molecule");
+  await editing.getByRole("button", { name: "Delete selected", exact: true }).click();
   await expect.poll(() => analyses, { timeout: 20_000 }).toBe(2);
   await expect.poll(async () => (await native(page)).records.filter(record => record.kind === "hydrogen_bond").length).toBe(1);
   expect((await native(page)).records.flatMap(record => record.participants.flat()).some(ref => ref.atom_id === 2)).toBe(false);
+  await page.getByRole("dialog", { name: "Edit molecule", exact: true }).getByRole("button", { name: "Close molecular editor", exact: true }).click();
   await page.getByRole("button", { name: /^Undo:/ }).click();
   await expect.poll(() => analyses, { timeout: 20_000 }).toBe(3);
   await attached(page, records.filter(record => record.scope === "inter"));

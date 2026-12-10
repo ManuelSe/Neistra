@@ -1,0 +1,19 @@
+.ligand-information-panel { display: flex; flex-direction: column; container-type: inline-size; min-width: 0; min-height: 0; overflow: clip; background: var(--surface); color: var(--text); }
+.ligand-information-panel .information-header { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.information-heading { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1 1 auto; }
+.information-heading > svg { flex: 0 0 auto; }
+.information-heading h2 { min-width: 0; margin: 0; font-size: var(--text-md); line-height: 1.35; overflow-wrap: anywhere; }
+.information-heading h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ligand-information-panel .information-collapse { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); cursor: pointer; }
+.information-collapse:hover { background: var(--surface-hover); }
+.information-collapse:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ligand-information-panel .information-scroll { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.ligand-information-panel .information-body { min-width: 0; height: auto; overflow: visible; padding: 0; }
+.information-empty { margin: 0; padding: 12px; color: var(--text-soft); font-size: var(--text-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.ligand-information-panel .ligand-information { min-width: 0; }
+.ligand-information-panel .ligand-entry-choice select, .ligand-information-panel .ligand-designation-summary .secondary-button, .ligand-information-panel .ligand-designation-clear { min-height: 44px; }
+/* Span the resize divider so its extended hit area recognizes the button as foreground.
+   Only the button accepts pointer events. The layer stays at the rail's static top. */
+.information-expand-layer { position: fixed; inset-inline: 0; z-index: 9; display: flex; justify-content: flex-end; padding-inline-end: 8px; pointer-events: none; }
+.information-expand.icon-button { pointer-events: auto; width: 32px; height: 32px; background: var(--surface); }
+@media (any-pointer: coarse) { .information-expand.icon-button { width: 44px; height: 44px; } }

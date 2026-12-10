@@ -30,7 +30,7 @@ interface TopBarProps {
   onExport: () => void;
   onJobs: () => void;
   onTheme: () => void;
-  onMobilePanel: (panel: "projects" | "inspector" | "history") => void;
+  onMobilePanel: (panel: "projects" | "information" | "history") => void;
 }
 
 export function TopBar({
@@ -72,7 +72,7 @@ export function TopBar({
             <IconButton label="History" onClick={() => onMobilePanel("history")}>
               <History size={18} />
             </IconButton>
-            <IconButton label="Inspector" onClick={() => onMobilePanel("inspector")}>
+            <IconButton label="Ligand information" onClick={() => onMobilePanel("information")}>
               <PanelRight size={18} />
             </IconButton>
           </>

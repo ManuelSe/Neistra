@@ -40,9 +40,21 @@ import { CameraRecovery } from "./components/CameraRecovery";
 import { useEditingStore } from "./store/editing";
 import { EditAttemptController, EditApplyError, editAttemptBlocksWrites, type EditReview } from "./editing/attempt";
 import { createEditAttemptJournal } from "./editing/attemptJournal";
+import { EditingTaskOwner, type EditingTaskTicket } from "./editing/taskOwner";
+import { LegacyEditController, captureLegacyEdit, type LegacyEditPorts, type LegacyEditReservation } from "./editing/legacyEdit";
+import { createLegacyEditJournal } from "./editing/legacyEditJournal";
+import { assertLegacyTarget } from "./editing/qualifyLegacyTarget";
+import { MoreEditingTools } from "./components/MoreEditingTools";
+import { createMoreEditingDraft, editEntryName, type MoreEditingDraft } from "./components/moreEditingDraft";
+import { LegacyEditStatus } from "./components/LegacyEditStatus";
+import type { AdvancedEditingPresentation } from "./components/MolecularEditPanel";
 import { assertSelectionTargetCurrent, type SelectionTargetCapture } from "./selection/capture";
 import { wholeResidueSelection } from "./editing/residues";
-import { expandByDistance } from "./selection/expansion";
+import { SelectionOperationSession } from "./selection/operationSession";
+import { createSelectionOperationCompute } from "./selection/computeOperation";
+import { canonicalEntrySelection } from "./selection/entryOperand";
+import { SelectionToolsTask } from "./components/SelectionToolsTask";
+import { canUseWorkspaceToolCompanion, focusWorkspaceTool } from "./components/workspaceToolFocus";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { replaceEqualDeep, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MutateOptions } from "@tanstack/react-query";
@@ -60,17 +72,16 @@ import type {
   AtomReference,
   CameraState,
   CoordinatePatch,
-  CoordinateTransform,
   LigandEdit,
+  LigandEditResult,
+  ProteinEditResult,
   Selection,
   SelectionEditAction,
   Measurement,
   ProteinEdit,
   Project,
   ProjectListItem,
-  SavedSelection,
   Scene,
-  SelectionGranularity,
   SelectionColorMode,
   SelectionMode,
   SelectionRepresentationStyle,
@@ -79,7 +90,6 @@ import type {
   HydrogenAppearanceChange,
   CapturedHydrogenTarget,
   StructureProjection,
-  SuperpositionRequest,
   SurfaceCreateItem,
   SurfaceChange,
 } from "./api/types";
@@ -96,7 +106,7 @@ import { useGroupActionFocus } from "./groups/useGroupActionFocus";
 import { useSequenceNavigationStore } from "./store/sequenceNavigation";
 import { useNavigationStore } from "./store/navigation";
 import { ProjectBrowser } from "./components/ProjectBrowser";
-import { ProjectInspector, type InspectorTask, type InspectorView } from "./components/ProjectInspector";
+import { LigandInformationPanel } from "./components/LigandInformationPanel";
 import { InspectorReadingSession } from "./components/inspectorReadingPosition";
 import { containCompactPanelTab } from "./components/compactPanelKeyboard";
 import { TopBar } from "./components/TopBar";
@@ -104,19 +114,8 @@ import { WorkspaceCanvas } from "./components/WorkspaceCanvas";
 import { JobSubmitDialog } from "./components/JobSubmitDialog";
 import { useMediaQuery } from "./hooks/useMediaQuery";
 import {
-  canonicalSelection,
-  expandSelection,
-  invertSelection,
-  predicateSelection,
   selectedEntryIds,
-  structureSelection,
-  type PredicateField,
-  type StructureMap,
 } from "./selection/selection";
-import { spatialSelectionInWorker } from "./selection/spatialClient";
-import {
-  previewTransform,
-} from "./coordinates/transforms";
 import { useSelectionStore } from "./store/selection";
 import { useWorkspaceStore } from "./store/workspace";
 import { useInteractionStore } from "./store/interactions";
@@ -125,6 +124,11 @@ import { useMovementSession } from "./coordinates/useMovementSession";
 import { ApplicationNotice, type ApplicationNoticeValue } from "./components/ApplicationNotice";
 
 type EntryDialog = { mode: "rename" | "delete"; entry: Entry; focus: EntryDialogFocusTicket } | null;
+const mobilePanelLauncherLabels = {
+  projects: "Project browser",
+  information: "Ligand information",
+  history: "History",
+} as const;
 
 function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : "The operation could not be completed.";
@@ -156,6 +160,7 @@ export default function App() {
   const {
     theme,
     activeProjectId,
+    projectVisit: workspaceVisit,
     horizontalLayout,
     verticalLayout,
     leftCollapsed,
@@ -196,16 +201,47 @@ export default function App() {
   const [notice, setNotice] = useState<ApplicationNoticeValue | null>(null);
   const [editedThisSession, setEditedThisSession] = useState(false);
   const recoveryClassifiedProjects = useRef(new Set<string>());
-  const [selectionBusy, setSelectionBusy] = useState(false);
-  const [inspectorView, setInspectorView] = useState<InspectorView>("ligand");
-  const [inspectorTask, setInspectorTask] = useState<InspectorTask>("selection");
+  const [selectionOperations] = useState(() => new SelectionOperationSession({ readContext: () => {
+    const workspace = useWorkspaceStore.getState(), selected = useSelectionStore.getState();
+    return { activeProjectId: workspace.activeProjectId, workspaceVisit: workspace.projectVisit,
+      selectionProjectId: selected.projectId, projectEpoch: selected.projectEpoch, selection: selected.selection,
+      project: queryClient.getQueryData<Project>(["project", workspace.activeProjectId]) };
+  } }));
+  const selectionCompute = useMemo(() => createSelectionOperationCompute(queryClient), [queryClient]);
+  const [selectionPresentation, setSelectionPresentation] = useState(() => {
+    const workspace = useWorkspaceStore.getState();
+    return { open: false, visit: { serial: 0, projectId: workspace.activeProjectId, workspaceVisit: workspace.projectVisit } };
+  });
+  const selectionPresentationRef = useRef(selectionPresentation);
+  const selectionLauncher = useRef<HTMLElement | null>(null);
+  const openViewerMeasurements = useRef<((launcher: HTMLButtonElement) => void) | null>(null);
+  const [moreEditing, setMoreEditing] = useState(() => ({ open: false, draft: createMoreEditingDraft() }));
+  const moreEditingRef = useRef(moreEditing);
+  const [editingTaskOwner] = useState(() => new EditingTaskOwner({
+    readTask: () => {
+      const state = moreEditingRef.current, draft = state.draft;
+      return state.open ? JSON.stringify(["more", draft.category,
+        draft.category === "molecule" ? draft.molecule.entryId : draft.protein.entryId]) : "basic";
+    },
+    onProjectTransition: () => {
+      const next = { open: false, draft: createMoreEditingDraft() };
+      moreEditingRef.current = next; setMoreEditing(next);
+      useEditingStore.getState().setProject(useWorkspaceStore.getState().activeProjectId, true);
+    },
+  }));
+  useLayoutEffect(() => { editingTaskOwner.activate(); return () => editingTaskOwner.deactivate(); }, [editingTaskOwner]);
+  const editTicket = useSyncExternalStore(editingTaskOwner.subscribe, editingTaskOwner.snapshot);
+  const editIsCurrent = useCallback(() => editingTaskOwner.isCurrent(editTicket), [editingTaskOwner, editTicket]);
+  const changeMoreEditing = (open: boolean, draft = moreEditingRef.current.draft) => {
+    const next = { open, draft }; moreEditingRef.current = next; setMoreEditing(next);
+    editingTaskOwner.observeContext();
+  };
   const [inspectorReadingSession] = useState(() => new InspectorReadingSession());
   const [selectionColorMode, setSelectionColorMode] =
     useState<SelectionColorMode>("carbon");
   const [coordinatePreview, setCoordinatePreviewState] =
     useState<CoordinatePatch | null>(null);
   const coordinatePreviewRef = useRef<CoordinatePatch | null>(null);
-  const numericalPreviewGeneration = useRef(0);
   const ligandOwnerPorts = useRef<(() => LigandOwnerContext) | null>(null);
   const [ligandOwner] = useState(() => new LigandIntentOwner(() => ligandOwnerPorts.current!()));
   const propertyOwnerPorts = useRef<(() => PropertyOwnerContext) | null>(null);
@@ -220,11 +256,12 @@ export default function App() {
   ]));
   const {
     selection,
+    projectId: selectionProjectId,
+    projectEpoch: selectionProjectEpoch,
     pickingGranularity,
     setProject: setSelectionProject,
     apply: applySelection,
     replace: replaceSelection,
-    clear: clearSelection,
     setPickingGranularity,
   } = useSelectionStore();
   const selectionEntryIds = useMemo(() => selectedEntryIds(selection), [selection]);
@@ -232,20 +269,66 @@ export default function App() {
   const leftRef = useRef<ImperativePanelHandle>(null);
   const rightRef = useRef<ImperativePanelHandle>(null);
   const lowerRef = useRef<ImperativePanelHandle>(null);
+  const informationToggleRef = useRef<HTMLButtonElement>(null);
+  const informationFocusRequest = useRef<{
+    source: HTMLButtonElement;
+    collapsed: boolean;
+    visit: typeof workspaceVisit;
+  } | null>(null);
   const mobilePanelRef = useRef<HTMLElement>(null);
   const mobilePanelTriggerRef = useRef<HTMLElement | null>(null);
+  const mobileFocusGeneration = useRef(0);
   const renderedMovementAtoms = useRef<() => AtomReference[]>(() => []);
 
-  const openMobilePanel = (panel: "projects" | "inspector" | "history") => {
-    mobilePanelTriggerRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const setDesktopInformationCollapsed = (collapsed: boolean) => {
+    const panel = rightRef.current;
+    if (!panel) return;
+    const source = informationToggleRef.current;
+    informationFocusRequest.current = source && source === document.activeElement
+      ? { source, collapsed, visit: workspaceVisit }
+      : null;
+    if (collapsed) panel.collapse();
+    else panel.expand();
+    if (useWorkspaceStore.getState().rightCollapsed !== collapsed) informationFocusRequest.current = null;
+  };
+
+  useLayoutEffect(() => {
+    const request = informationFocusRequest.current;
+    informationFocusRequest.current = null;
+    if (!request || compact || request.visit !== workspaceVisit || request.collapsed !== rightCollapsed) return;
+    const target = informationToggleRef.current;
+    const focused = document.activeElement;
+    if (!target?.isConnected || target === request.source
+      || (focused !== request.source && !(focused === document.body && !request.source.isConnected))) return;
+    target.focus({ preventScroll: true });
+  }, [compact, rightCollapsed, workspaceVisit]);
+
+  const openMobilePanel = (panel: "projects" | "information" | "history") => {
+    mobileFocusGeneration.current++;
+    const active = document.activeElement;
+    const label = mobilePanelLauncherLabels[panel];
+    mobilePanelTriggerRef.current = active instanceof HTMLElement && active.matches("button:not(:disabled)")
+      && !mobilePanelRef.current?.contains(active) ? active
+      : document.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
     setMobilePanel(panel);
   };
 
   const closeMobilePanel = () => {
-    const trigger = mobilePanelTriggerRef.current;
+    const workspace = useWorkspaceStore.getState();
+    if (!mobilePanel || workspace.mobilePanel !== mobilePanel) return;
+    const generation = ++mobileFocusGeneration.current, visit = workspace.projectVisit;
+    const opener = mobilePanelTriggerRef.current, closingFocus = document.activeElement;
+    const label = mobilePanelLauncherLabels[mobilePanel];
     setMobilePanel(null);
-    requestAnimationFrame(() => trigger?.focus());
+    requestAnimationFrame(() => {
+      const current = useWorkspaceStore.getState(), focused = document.activeElement;
+      const trigger = opener?.isConnected ? opener : document.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
+      if (generation !== mobileFocusGeneration.current || current.mobilePanel !== null || current.projectVisit !== visit
+        || !trigger?.isConnected || trigger.matches(":disabled") || trigger.getAttribute("aria-disabled") === "true"
+        || trigger.closest("[hidden], [inert]") || (focused !== closingFocus
+          && !(focused === document.body && !closingFocus?.isConnected))) return;
+      trigger.focus();
+    });
   };
 
   useEffect(() => {
@@ -262,12 +345,12 @@ export default function App() {
       const firstAvailable = (selector: string) => Array.from(
         panel.querySelectorAll<HTMLElement>(selector),
       ).find(element => !element.matches(":disabled") && !element.closest("[hidden], [inert]"));
-      const readingResumed = mobilePanel === "inspector"
-        && !!panel.querySelector('.inspector-scroll[data-inspector-reading-resume="true"]');
-      const preferred = mobilePanel === "inspector" ? firstAvailable(readingResumed
-        ? ".inspector-heading h2"
-        : '.ligand-entry-choice select, .inspector-tools:not([hidden]) .inspector-tabs button[aria-selected="true"]',
-      ) : undefined;
+      const readingResumed = mobilePanel === "information"
+        && !!panel.querySelector('.information-scroll[data-information-reading-resume="true"]');
+      const preferred = mobilePanel === "information" ? readingResumed
+        ? firstAvailable(".information-heading h2")
+        : firstAvailable(".ligand-entry-choice select") ?? firstAvailable(".information-heading h2")
+        : undefined;
       (preferred ?? firstAvailable(
         'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]',
       ) ?? panel).focus({ preventScroll: readingResumed });
@@ -311,7 +394,6 @@ export default function App() {
     setCoordinatePreviewState(next);
   }, [measurementSession, ligandOwner, propertyOwner]);
   const clearCoordinatePreview = useCallback(() => {
-    numericalPreviewGeneration.current++;
     setCoordinatePreview(null);
   }, [setCoordinatePreview]);
   const surfaceSession = useMemo(() => createSurfaceManagerSession(activeProjectId ?? ""), [activeProjectId]);
@@ -345,19 +427,13 @@ export default function App() {
   }, [project?.id, setSelectionProject]);
 
   useEffect(() => {
-    if (project) useSelectionStore.getState().reconcileAnchor(project.entries);
-    if (!project || selection.atoms.length === 0) return;
-    const entries = new Map(project.entries.map((entry) => [entry.id, new Set(entry.atom_ids)]));
-    const valid = selection.atoms.filter((reference) => {
-      const entry = entries.get(reference.structure_id);
-      return entry?.has(reference.atom_id) ?? false;
-    });
-    if (valid.length !== selection.atoms.length) {
-      replaceSelection(
-        canonicalSelection(valid, selection.granularity, selection.source),
-      );
-    }
-  }, [project, replaceSelection, selection]);
+    const id = useWorkspaceStore.getState().activeProjectId;
+    const current = queryClient.getQueryData<Project>(["project", id]);
+    if (!current || current.id !== id) return;
+    useSelectionStore.getState().reconcileAnchor(current.entries);
+    editingTaskOwner.canonicalPrune(current, () => useWorkspaceStore.getState().activeProjectId === id
+      && queryClient.getQueryData<Project>(["project", id]) === current);
+  }, [project, selection, editingTaskOwner, queryClient]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -437,10 +513,31 @@ export default function App() {
   const [editAttempts] = useState(() => new EditAttemptController(createEditAttemptJournal()));
   const editAttempt = useSyncExternalStore(editAttempts.subscribe,
     () => editAttempts.snapshot(activeProjectId ?? ""));
-  const editReviewContext = useRef<{ id: string; selection: Selection; epoch: number; key: string } | null>(null);
+  const legacyPorts = useRef<LegacyEditPorts | null>(null);
+  const [legacyEdits] = useState(() => new LegacyEditController(createLegacyEditJournal(), {
+    readContext: id => legacyPorts.current?.readContext(id) ?? null,
+    isCurrent: (ticket, id) => legacyPorts.current?.isCurrent(ticket, id) ?? false,
+    assertWritable: (id, reservation) => {
+      if (!legacyPorts.current) throw new Error("The edit context is unavailable.");
+      legacyPorts.current.assertWritable(id, reservation);
+    },
+    send: capture => {
+      if (!legacyPorts.current) throw new Error("The edit context is unavailable.");
+      return legacyPorts.current.send(capture);
+    },
+    acceptResult: (capture, result) => legacyPorts.current?.acceptResult(capture, result) ?? false,
+    refreshContext: id => {
+      if (!legacyPorts.current) throw new Error("The edit context is unavailable.");
+      return legacyPorts.current.refreshContext(id);
+    },
+  }));
+  const legacyEdit = useSyncExternalStore(legacyEdits.subscribe, () => legacyEdits.snapshot(activeProjectId ?? ""));
+  const modernEditPresentation = useRef<{ ticket: EditingTaskTicket; attemptId: string | null;
+    revision: number | null; artifactId: string | null; entryId: string } | null>(null);
+  const editReviewContext = useRef<{ id: string; selection: Selection; epoch: number; key: string; ticket: EditingTaskTicket } | null>(null);
   const publicationBlocked = publicationState.phase !== "idle";
-  const assertPublicationWritable = (id: string) => {
-    try { publication.assertWritable(id); editAttempts.assertWritable(id); }
+  const assertPublicationWritable = (id: string, reservation?: LegacyEditReservation) => {
+    try { publication.assertWritable(id); editAttempts.assertWritable(id); legacyEdits.assertWritable(id, reservation); }
     catch (error) {
       if (id === useWorkspaceStore.getState().activeProjectId) {
         setNotice({ kind: "error", lifetime: "persistent", text: error instanceof Error
@@ -449,6 +546,38 @@ export default function App() {
       throw new ApiError(409, "quick_publication_busy", error instanceof Error
         ? error.message : "Reconcile quick minimization before changing this project.");
     }
+  };
+  legacyPorts.current = {
+    readContext: id => {
+      const current = queryClient.getQueryData<Project>(["project", id]);
+      if (!current || current.id !== id) return null;
+      const editing = useEditingStore.getState(), selected = useSelectionStore.getState();
+      const more = moreEditingRef.current, draft = more.draft;
+      return { project: current, contextKey: JSON.stringify([useWorkspaceStore.getState().activeProjectId,
+        selected.projectId, selected.projectEpoch, editing.projectId, editing.open, editing.section,
+        editing.targetEntryId, more.open, draft.category,
+        draft.category === "molecule" ? draft.molecule.entryId : draft.protein.entryId]) };
+    },
+    isCurrent: (ticket, id) => {
+      const current = editingTaskOwner.capture(); return current === ticket && current?.projectId === id;
+    },
+    assertWritable: assertPublicationWritable,
+    send: capture => capture.intent.family === "ligand"
+      ? projectApi.ligandEdit({ id: capture.projectId, revision: capture.expectedRevision }, capture.entryId, capture.intent.edit)
+      : projectApi.proteinEdit({ id: capture.projectId, revision: capture.expectedRevision }, capture.entryId, capture.intent.edit),
+    acceptResult: (capture, result) => {
+      updateProjectCache(result.project);
+      const winner = queryClient.getQueryData<Project>(["project", capture.projectId]);
+      const resultArtifact = result.project.entries.find(entry => entry.id === capture.entryId)?.current_artifact_id;
+      return winner?.revision === result.project.revision
+        && winner.entries.find(entry => entry.id === capture.entryId)?.current_artifact_id === resultArtifact;
+    },
+    refreshContext: async id => {
+      updateProjectCache(await projectApi.get(id));
+      const context = legacyPorts.current?.readContext(id);
+      if (!context) throw new Error("The captured project is unavailable.");
+      return context;
+    },
   };
   useLayoutEffect(() => {
     if (activeProjectId) void publication.attachProject(activeProjectId);
@@ -492,6 +621,30 @@ export default function App() {
     },
   });
   const movementBlocked = ["submitting", "reconciling", "uncertain"].includes(movement.state.phase);
+
+  useLayoutEffect(() => {
+    selectionOperations.activate();
+    const observeWorkspace = () => {
+      const workspace = useWorkspaceStore.getState(), previous = selectionPresentationRef.current;
+      if (previous.visit.projectId !== workspace.activeProjectId || previous.visit.workspaceVisit !== workspace.projectVisit) {
+        const next = { open: false, visit: { serial: previous.visit.serial + 1,
+          projectId: workspace.activeProjectId, workspaceVisit: workspace.projectVisit } };
+        // Reserve the new presentation before retiring work whose abort listeners may reenter.
+        selectionPresentationRef.current = next; setSelectionPresentation(next);
+      }
+      selectionOperations.observeProjectTransition(workspace.activeProjectId);
+    };
+    const stopWorkspace = useWorkspaceStore.subscribe(observeWorkspace);
+    const stopCache = queryClient.getQueryCache().subscribe(event => {
+      const key = event.query.queryKey as readonly unknown[];
+      if (key[0] === "project" && key[1] === useWorkspaceStore.getState().activeProjectId) selectionOperations.observeContext();
+    });
+    const stopMovement = movementSession.subscribe(() => {
+      if (movementSession.snapshot().phase !== "idle") selectionOperations.cancel();
+    });
+    observeWorkspace();
+    return () => { stopWorkspace(); stopCache(); stopMovement(); selectionOperations.deactivate(); };
+  }, [movementSession, queryClient, selectionOperations]);
 
   useEffect(() => useSelectionStore.subscribe(() => movementSession.guardContext()), [movementSession]);
   useEffect(() => useWorkspaceStore.subscribe((next, previous) => {
@@ -576,8 +729,8 @@ export default function App() {
   const editingPending = useEditingStore(state => state.pending);
   const minimizationApplying = useMinimizationStore(state => state.applying);
   const editBlocked = editAttemptBlocksWrites(editAttempt);
-  const busy = projectMutation.isPending || createMutation.isPending || movementBlocked || editingPending || minimizationApplying || publicationBlocked || editBlocked;
-  const readBusy = projectMutation.isPending || createMutation.isPending || movementBlocked || editingPending || (minimizationApplying && !publicationBlocked);
+  const busy = projectMutation.isPending || createMutation.isPending || movementBlocked || editingPending || minimizationApplying || publicationBlocked || editBlocked || legacyEdit.blocked || legacyEdit.pending;
+  const readBusy = projectMutation.isPending || createMutation.isPending || movementBlocked || editingPending || legacyEdit.pending || (minimizationApplying && !publicationBlocked);
   const ligandEntryId = useNavigationStore(state => state.projectId === activeProjectId ? state.inspectedEntryId : null);
   const ligandEditingPreview = useEditingStore(state => !!state.placement?.result || !!state.rotationDraft);
   const ligandMinimizationPreview = useMinimizationStore(state => state.preview);
@@ -657,20 +810,19 @@ export default function App() {
     session: propertySession, owner: propertyOwner, profileSelection });
   const designatedContext = useDesignatedLigandContext({ project, entryId: ligandEntryId,
     pausedReason: ligandPausedReason, owner: ligandInventoryOwner,
-    depiction: inspectorView === "ligand" && (compact ? mobilePanel === "inspector" : !rightCollapsed) });
+    depiction: compact ? mobilePanel === "information" : !rightCollapsed });
   const inspectorReadingScope = JSON.stringify([activeProjectId, project?.id ?? null,
     ligandEntryId, designatedContext.entry?.current_artifact_id ?? null,
     designatedContext.entry?.ligand_designation.instance_id ?? null,
-    designatedContext.entry?.ligand_designation.status ?? null, inspectorView, inspectorTask]);
+    designatedContext.entry?.ligand_designation.status ?? null]);
   useLayoutEffect(() => { inspectorReadingSession.enter(inspectorReadingScope); },
     [inspectorReadingSession, inspectorReadingScope]);
   const inspectorReadingContext = { session: inspectorReadingSession, scope: inspectorReadingScope,
     continuityKey: JSON.stringify([activeProjectId, project?.id ?? null, ligandEntryId,
       designatedContext.entry?.ligand_designation.instance_id ?? null,
-      designatedContext.entry?.ligand_designation.status ?? null, inspectorView, inspectorTask]),
+      designatedContext.entry?.ligand_designation.status ?? null]),
     publications: inspectorPublications,
     isPending: () => {
-      if (inspectorView !== "ligand") return false;
       if (propertyState.pausedReason || designatedContext.pending) return true;
       if (propertyState.configurationError || propertyState.tooLarge || !propertyState.entry
         || propertyState.entry.ligand_designation.status !== "resolved") return false;
@@ -897,49 +1049,28 @@ export default function App() {
     if (projectDialogOpen || createMode || newMoleculeOpen || importDialogOpen || archiveImportDialogOpen || exportDialogOpen || entryDialog || jobDialogOpen || groupDialog) useMinimizationStore.getState().dismiss();
   }, [projectDialogOpen, createMode, newMoleculeOpen, importDialogOpen, archiveImportDialogOpen, exportDialogOpen, entryDialog, jobDialogOpen, groupDialog]);
 
-  const loadStructures = useCallback(async (entryIds: Iterable<string>): Promise<StructureMap> =>
-    new Map(
-      [...(await loadStructureProjections(entryIds))].map(([entryId, projection]) => [
-        entryId,
-        projection.structure,
-      ]),
-    ), [loadStructureProjections]);
-
-  const runSelectionOperation = useCallback(async (operation: () => Promise<void>) => {
-    setSelectionBusy(true);
-    try {
-      await operation();
-    } catch (error) {
-      setNotice({ kind: "error", text: errorMessage(error) });
-    } finally {
-      setSelectionBusy(false);
-    }
-  }, []);
-
   const selectEntries = useCallback((entries: Entry[], mode: SelectionMode) => {
-    const capturedProjectId = project?.id;
-    const capturedEpoch = useSelectionStore.getState().projectEpoch;
-    void runSelectionOperation(async () => {
-      const structures = await loadStructures(entries.map((entry) => entry.id));
-      const latest = queryClient.getQueryData<Project>(["project", capturedProjectId]);
-      if (!capturedProjectId || useWorkspaceStore.getState().activeProjectId !== capturedProjectId
-        || useSelectionStore.getState().projectId !== capturedProjectId
-        || useSelectionStore.getState().projectEpoch !== capturedEpoch
-        || entries.some(entry => !latest?.entries.some(current => current.id === entry.id
-          && current.current_artifact_id === entry.current_artifact_id))) return;
-      const operand = canonicalSelection(
-        entries.flatMap((entry) => {
-          const structure = structures.get(entry.id);
-          return structure
-            ? structureSelection(entry.id, structure, "project").atoms
-            : [];
-        }),
-        "structure",
-        "project",
-      );
-      applySelection(operand, mode);
-    });
-  }, [project?.id, runSelectionOperation, loadStructures, queryClient, applySelection]);
+    if (!project) return;
+    const canonical = project, seed = selection, epoch = selectionProjectEpoch;
+    const current = () => {
+      const workspace = useWorkspaceStore.getState(), selectionState = useSelectionStore.getState();
+      return workspace.activeProjectId === project.id && workspace.projectVisit === workspaceVisit
+        && selectionProjectId === project.id && selectionState.projectId === selectionProjectId
+        && selectionState.projectEpoch === epoch && selectionState.selection === seed
+        && canonical.revision === project.revision
+        && queryClient.getQueryData<Project>(["project", project.id]) === canonical;
+    };
+    if (!current() || !canonical) return;
+    const ticket = selectionOperations.open(), retired = selectionOperations.snapshot();
+    if (!ticket || retired.ticket !== ticket || retired.phase !== "idle" || !current()) return;
+    const owns = () => selectionOperations.snapshot() === retired && current();
+    try {
+      const operand = canonicalEntrySelection(canonical, entries);
+      useSelectionStore.getState().applyOwned(operand, mode, { isCurrent: owns, willPublish: () => {} });
+    } catch (error) {
+      if (owns()) setNotice({ kind: "error", text: error instanceof Error ? error.message : "Current structure membership is unavailable. Reload the project and select again." });
+    }
+  }, [project, workspaceVisit, selection, selectionProjectId, selectionProjectEpoch, queryClient, selectionOperations]);
 
   const applyResidueSelection = (request: ResidueSelectionRequest) => {
     const state = useSelectionStore.getState();
@@ -983,298 +1114,57 @@ export default function App() {
     );
   };
 
-  const inspectAllStructures = () =>
-    loadStructures(
-      project?.entries
-        .filter((entry) => entry.current_artifact_id)
-        .map((entry) => entry.id) ?? [],
-    );
+  const prepareEditingTarget = async (entryId: string, edit: LigandEdit | ProteinEdit) => {
+    const ticket = editTicket;
+    if (!project || !ticket || ticket.projectId !== project.id || !editingTaskOwner.isCurrent(ticket)) throw new Error("Open Edit for the current project.");
+    const entry = project.entries.find(value => value.id === entryId);
+    if (!entry?.current_artifact_id) throw new Error("Load the current target before editing.");
+    const projection = await queryClient.fetchQuery(structureQueryOptions(project.id, entryId, entry.current_artifact_id));
+    const current = queryClient.getQueryData<Project>(["project", project.id]);
+    if (!editingTaskOwner.isCurrent(ticket) || current?.revision !== project.revision
+      || current.entries.find(value => value.id === entryId)?.current_artifact_id !== entry.current_artifact_id) {
+      throw new Error("The edit target changed; submit again for the current target.");
+    }
+    assertLegacyTarget(current, entryId, projection, edit);
+    return { ticket, project: current, projection };
+  };
+  const submitLegacyEdit = async (entryId: string, intent: Parameters<typeof captureLegacyEdit>[2]) => {
+    if (!project) throw new Error("No project is open.");
+    const capture = captureLegacyEdit(project, entryId, intent);
+    const prepared = await prepareEditingTarget(entryId, capture.intent.edit);
+    const outcome = await legacyEdits.submit(capture, prepared.ticket);
+    if (outcome.status !== "confirmed") throw new Error(outcome.message);
+    if (legacyEdits.isPresentationCurrent(outcome.recordId, prepared.ticket)) {
+      setEditedThisSession(true);
+      if (legacyEdits.isPresentationCurrent(outcome.recordId, prepared.ticket)) {
+        setNotice({ kind: "success", text: [`Edit stored. ${outcome.result.warnings.length} scientific warnings; see Edit details.`,
+          ...surfacePruningWarnings(prepared.project, outcome.result.project)].join(" "),
+          lifetime: outcome.result.warnings.length || surfacePruningWarnings(prepared.project, outcome.result.project).length ? "persistent" : "transient" });
+      }
+    }
+    return outcome.result;
+  };
 
-  const inspectorSelectionProps = {
-    movement,
-    onInspectorTaskChange: () => {
-      measurementSession.cancelAcquisition();
-      if (movementSession.snapshot().phase === "active" || movementSession.snapshot().phase === "loading") movementSession.cancel("Move selection was discarded after changing inspector tasks.");
-    },
-    selection,
-    pickingGranularity,
-    selectionBusy,
-    onApplySelection: applySelection,
-    onPickingGranularity: (granularity: SelectionGranularity) => { measurementSession.cancelAcquisition(); setPickingGranularity(granularity); },
-    onClearSelection: clearSelection,
-    onExpandSelection: (granularity: SelectionGranularity) => {
-      void runSelectionOperation(async () => {
-        const structures = await loadStructures(selectedEntryIds(selection));
-        replaceSelection(expandSelection(selection, structures, granularity));
-      });
-    },
-    onInvertSelection: () => {
-      void runSelectionOperation(async () => {
-        replaceSelection(invertSelection(selection, await inspectAllStructures()));
-      });
-    },
-    onPredicateSelection: (
-      field: PredicateField,
-      value: string,
-      mode: SelectionMode,
-    ) => {
-      void runSelectionOperation(async () => {
-        applySelection(
-          predicateSelection(await inspectAllStructures(), field, value),
-          mode,
-        );
-      });
-    },
-    onSpatialSelection: (
-      distance: number,
-      granularity: "atom" | "residue",
-      mode: SelectionMode,
-    ) => {
-      void runSelectionOperation(async () => {
-        const structures = await inspectAllStructures();
-        const atoms = [...structures].flatMap(([structureId, structure]) =>
-          structure.atoms.map((atom) => ({
-            structureId,
-            atomId: atom.id,
-            residueId: atom.residue_id,
-            coordinates: atom.coordinates,
-          })),
-        );
-        const references = await spatialSelectionInWorker(
-          atoms,
-          selection.atoms,
-          distance,
-          granularity,
-        );
-        applySelection(
-          canonicalSelection(references, granularity, "inspector"),
-          mode,
-        );
-      });
-    },
-    onSaveSelection: (name: string) => {
-      if (project) {
-        projectMutation.mutate(() =>
-          projectApi.saveSelection(project, name, selection),
-        );
+  const advancedEditActions = {
+    onLigandEdit: async (entryId: string, edit: LigandEdit): Promise<LigandEditResult> => {
+      if (edit.operation === "hydrogen.add" || edit.operation === "hydrogen.remove" || edit.operation === "bond.rotate" || edit.operation === "coordinates.cleanup") {
+        const result = await submitLegacyEdit(entryId, { family: "ligand", edit });
+        if (!("force_field" in result.report)) throw new Error("The ligand completion report is unavailable.");
+        return { ...result, report: result.report };
       }
+      const capturedEdit = structuredClone(edit);
+      const prepared = await prepareEditingTarget(entryId, capturedEdit);
+      const direct = manualModelEdit(entryId, capturedEdit, prepared.projection.structure);
+      if (!direct) throw new Error("Unsupported direct action.");
+      if (!editingTaskOwner.isCurrent(prepared.ticket)) throw new Error("The edit target changed.");
+      const result = await viewerActions.onEdit(entryId,
+        prepared.projection.artifact_id, direct.selection, direct.action);
+      return { ...result, report: { ...result.report, operation: capturedEdit.operation } };
     },
-    onLoadSelection: (saved: SavedSelection) => {
-      replaceSelection(
-        canonicalSelection(
-          saved.atom_references,
-          saved.granularity,
-          "saved",
-        ),
-      );
-    },
-    onDeleteSelection: (saved: SavedSelection) => {
-      if (project) {
-        projectMutation.mutate(() =>
-          projectApi.deleteSelection(project, saved.id),
-        );
-      }
-    },
-    onOpenMeasurements: () => {
-      useEditingStore.getState().setOpen(false); useMinimizationStore.getState().dismiss();
-      measurementSession.open();
-    },
-    onUpdateMeasurement: (
-      measurement: Measurement,
-      name: string,
-      visible: boolean,
-    ) => {
-      if (project) {
-        projectMutation.mutate(() =>
-          projectApi.updateMeasurement(
-            project,
-            measurement.id,
-            name,
-            visible,
-          ),
-        );
-      }
-    },
-    onDeleteMeasurement: (measurement: Measurement) => {
-      if (project) {
-        projectMutation.mutate(() =>
-          projectApi.deleteMeasurement(project, measurement.id),
-        );
-      }
-    },
-    onPreviewTransform: async (transform: CoordinateTransform) => {
-      if (!project || movementSession.snapshot().phase !== "idle") return;
-      useMinimizationStore.getState().dismiss();
-      const generation = ++numericalPreviewGeneration.current;
-      let structures: StructureMap;
-      try {
-        structures = await loadStructures([transform.entry_id]);
-      } catch (error) {
-        if (generation !== numericalPreviewGeneration.current || movementSession.snapshot().phase !== "idle") return;
-        throw error;
-      }
-      const currentProject = queryClient.getQueryData<Project>(["project", useWorkspaceStore.getState().activeProjectId]);
-      if (generation !== numericalPreviewGeneration.current || movementSession.snapshot().phase !== "idle"
-        || currentProject?.id !== project.id || currentProject.revision !== project.revision
-        || JSON.stringify(transform.selection.atoms) !== JSON.stringify(useSelectionStore.getState().selection.atoms)) return;
-      const structure = structures.get(transform.entry_id);
-      if (!structure) throw new Error("The target structure is not loaded.");
-      setCoordinatePreview(previewTransform(structure, transform));
-    },
-    onClearTransformPreview: clearCoordinatePreview,
-    onTransform: async (transform: CoordinateTransform) => {
-      if (!project) return;
-      clearCoordinatePreview();
-      await projectMutation.mutateAsync(() =>
-        projectApi.transform(project, transform),
-      );
-    },
-    onSuperpose: async (payload: SuperpositionRequest) => {
-      if (!project) return null;
-      clearCoordinatePreview();
-      try {
-        assertPublicationWritable(project.id);
-        const result = await projectApi.superpose(project, payload);
-        updateProjectCache(result.project);
-        setEditedThisSession(true);
-        setNotice({
-          kind: "success",
-          text: `Aligned ${result.report.atom_count} atoms; RMSD ${result.report.rmsd.toFixed(4)} angstrom.`,
-        });
-        return result.report;
-      } catch (error) {
-        setNotice({ kind: "error", text: errorMessage(error) });
-        if (
-          error instanceof ApiError &&
-          error.code === "revision_conflict" &&
-          activeProjectId
-        ) {
-          void queryClient.invalidateQueries({
-            queryKey: ["project", activeProjectId],
-          });
-        }
-        throw error;
-      }
-    },
-    onLigandEdit: async (entryId: string, edit: LigandEdit) => {
-      if (!project) throw new Error("No project is open.");
-      if (!["hydrogen.add", "hydrogen.remove", "bond.rotate", "coordinates.cleanup"].includes(edit.operation)) {
-        const editing = useEditingStore.getState();
-        if (editing.pending) throw new Error("Finish the current edit.");
-        const generation = editing.generation;
-        const captured = useSelectionStore.getState().selection;
-        const owns = () => useWorkspaceStore.getState().activeProjectId === project.id && useEditingStore.getState().generation === generation;
-        editing.setPending(true);
-        try {
-          const entry = project.entries.find(e => e.id === entryId);
-          if (!entry?.current_artifact_id) throw new Error("Load the target before editing.");
-          const structure = edit.operation === "bond.order" || edit.operation === "bond.delete"
-            ? (await queryClient.fetchQuery(structureQueryOptions(project.id, entryId, entry.current_artifact_id))).structure : undefined;
-          if (!owns() || useSelectionStore.getState().selection !== captured) throw new Error("The target context changed; submit the edit again.");
-          const direct = manualModelEdit(entryId, edit, structure);
-          if (!direct) throw new Error("Unsupported direct action.");
-          const result = await viewerActions.onEdit(entryId, entry.current_artifact_id, direct.selection, direct.action);
-          return { ...result, report: { ...result.report, operation: edit.operation } };
-        } catch (error) {
-          if (owns()) setNotice({ kind: "error", text: errorMessage(error) });
-          throw error;
-        } finally { if (owns()) useEditingStore.getState().setPending(false); }
-      }
-      try {
-        assertPublicationWritable(project.id);
-        const result = await projectApi.ligandEdit(project, entryId, edit);
-        updateProjectCache(result.project);
-        const currentEntry = result.project.entries.find(
-          (entry) => entry.id === entryId,
-        );
-        if (currentEntry) {
-          replaceSelection(
-            canonicalSelection(
-              selection.atoms.filter(
-                (reference) =>
-                  reference.structure_id !== entryId ||
-                  currentEntry.atom_ids.includes(reference.atom_id),
-              ),
-              selection.granularity,
-              selection.source,
-            ),
-          );
-        }
-        setEditedThisSession(true);
-        const warningText =
-          result.warnings.length > 0
-            ? ` ${result.warnings.length} chemistry warning${
-                result.warnings.length === 1 ? "" : "s"
-              }.`
-            : "";
-        setNotice({
-          kind: "success",
-          text: [`Ligand edit stored.${warningText}`, ...surfacePruningWarnings(project, result.project)].join(" "),
-          lifetime: result.warnings.length || surfacePruningWarnings(project, result.project).length ? "persistent" : "transient",
-        });
-        return result;
-      } catch (error) {
-        setNotice({ kind: "error", text: errorMessage(error) });
-        if (
-          error instanceof ApiError &&
-          error.code === "revision_conflict" &&
-          activeProjectId
-        ) {
-          void queryClient.invalidateQueries({
-            queryKey: ["project", activeProjectId],
-          });
-        }
-        throw error;
-      }
-    },
-    onProteinEdit: async (entryId: string, edit: ProteinEdit) => {
-      if (!project) throw new Error("No project is open.");
-      try {
-        assertPublicationWritable(project.id);
-        const result = await projectApi.proteinEdit(project, entryId, edit);
-        updateProjectCache(result.project);
-        const currentEntry = result.project.entries.find(
-          (entry) => entry.id === entryId,
-        );
-        if (currentEntry) {
-          replaceSelection(
-            canonicalSelection(
-              selection.atoms.filter(
-                (reference) =>
-                  reference.structure_id !== entryId ||
-                  currentEntry.atom_ids.includes(reference.atom_id),
-              ),
-              selection.granularity,
-              selection.source,
-            ),
-          );
-        }
-        setEditedThisSession(true);
-        const warningText =
-          result.warnings.length > 0
-            ? ` ${result.warnings.length} protein warning${
-                result.warnings.length === 1 ? "" : "s"
-              }.`
-            : "";
-        setNotice({
-          kind: "success",
-          text: [`Protein edit stored.${warningText}`, ...surfacePruningWarnings(project, result.project)].join(" "),
-          lifetime: result.warnings.length || surfacePruningWarnings(project, result.project).length ? "persistent" : "transient",
-        });
-        return result;
-      } catch (error) {
-        setNotice({ kind: "error", text: errorMessage(error) });
-        if (
-          error instanceof ApiError &&
-          error.code === "revision_conflict" &&
-          activeProjectId
-        ) {
-          void queryClient.invalidateQueries({
-            queryKey: ["project", activeProjectId],
-          });
-        }
-        throw error;
-      }
+    onProteinEdit: async (entryId: string, edit: ProteinEdit): Promise<ProteinEditResult> => {
+      const result = await submitLegacyEdit(entryId, { family: "protein", edit });
+      if (!("changed_residue_ids" in result.report)) throw new Error("The protein completion report is unavailable.");
+      return { ...result, report: result.report };
     },
   };
 
@@ -1308,7 +1198,7 @@ export default function App() {
     value.entries.map(entry => [entry.id, entry.current_artifact_id, entry.locked])]);
   const editReviewIsCurrent = () => {
     const proof = editReviewContext.current, context = selectionTargetContext();
-    return Boolean(proof && editAttempts.recoveryOwner(context.activeProjectId ?? "") === proof.id
+    return Boolean(proof && editingTaskOwner.isCurrent(proof.ticket) && editAttempts.recoveryOwner(context.activeProjectId ?? "") === proof.id
       && context.project && proof.epoch === context.projectEpoch && proof.selection === context.selection
       && context.activeProjectId === context.selectionProjectId && editReviewKey(context.project) === proof.key);
   };
@@ -1318,11 +1208,12 @@ export default function App() {
       await queryClient.invalidateQueries({ queryKey: ["structure", owner] });
       reviewed?.(latest);
     });
-  const reviewEdit = async (acknowledge = false) => {
-    const context = selectionTargetContext(), owner = context.activeProjectId;
-    if (!owner || !context.project) return;
-    const before = editAttempts.snapshot(owner), identity = before.identity, priorReview = before.review;
-    const recoveryOwner = editAttempts.recoveryOwner(owner);
+  const reviewEdit = async (acknowledge: boolean, ticket: EditingTaskTicket | null, recoveryOwner: string, priorReview: EditReview | undefined) => {
+    if (!ticket || !editingTaskOwner.isCurrent(ticket)) return;
+    const context = selectionTargetContext(), owner = ticket.projectId;
+    if (context.activeProjectId !== owner || !context.project || editAttempts.recoveryOwner(owner) !== recoveryOwner) return;
+    const before = editAttempts.snapshot(owner), identity = before.identity;
+    if (before.review !== priorReview) return;
     if (!before.canReview) return;
     if (acknowledge && (!priorReview || !editReviewIsCurrent())) {
       editAttempts.reviewFailed(owner, recoveryOwner, "Project changed — review again."); return;
@@ -1331,13 +1222,13 @@ export default function App() {
       let reviewed: Project | undefined;
       await checkEdit(owner, value => { reviewed = value; });
       const status = editAttempts.snapshot(owner);
-      if (editAttempts.recoveryOwner(owner) !== recoveryOwner || !status.canReview) return;
+      if (!editingTaskOwner.isCurrent(ticket) || editAttempts.recoveryOwner(owner) !== recoveryOwner || !status.canReview) return;
       const latest = reviewed;
       if (!latest) throw new Error("The current project could not be reviewed. Editing remains paused.");
       const target = latest.entries.find(entry => entry.id === identity?.entryId);
       if (target?.current_artifact_id) await queryClient.fetchQuery(structureQueryOptions(owner, target.id, target.current_artifact_id));
       const now = selectionTargetContext();
-      if (now.activeProjectId !== owner || now.selectionProjectId !== owner || now.selection !== context.selection
+      if (!editingTaskOwner.isCurrent(ticket) || now.activeProjectId !== owner || now.selectionProjectId !== owner || now.selection !== context.selection
         || now.projectEpoch !== context.projectEpoch || !now.project || editReviewKey(now.project) !== editReviewKey(latest)) {
         throw new Error("Project changed — review again.");
       }
@@ -1345,13 +1236,14 @@ export default function App() {
         undo: latest.history.undo_description, redo: latest.history.redo_description, contextKey: editReviewKey(latest),
         ...(status.journalRecovery && !status.journalRecovery.acknowledged ? { identityUnavailable: true } : {}) };
       if (acknowledge && JSON.stringify(review) !== JSON.stringify(priorReview)) throw new Error("Project changed — review again.");
-      editReviewContext.current = { id: recoveryOwner, selection: now.selection, epoch: now.projectEpoch, key: review.contextKey };
+      if (!editingTaskOwner.isCurrent(ticket)) return;
+      editReviewContext.current = { id: recoveryOwner, selection: now.selection, epoch: now.projectEpoch, key: review.contextKey, ticket };
       editAttempts.setReview(owner, recoveryOwner, review);
-      if (acknowledge && editAttempts.acknowledgeRecovery(owner, recoveryOwner, review)) {
-        useEditingStore.getState().setPlacement(null);
-        useEditingStore.getState().setRotationDraft(null);
+      if (acknowledge && editingTaskOwner.isCurrent(ticket) && editAttempts.acknowledgeRecovery(owner, recoveryOwner, review)) {
+        if (editingTaskOwner.isCurrent(ticket)) useEditingStore.getState().setPlacement(null);
+        if (editingTaskOwner.isCurrent(ticket)) useEditingStore.getState().setRotationDraft(null);
       }
-    } catch (error) { editAttempts.reviewFailed(owner, recoveryOwner, errorMessage(error)); }
+    } catch (error) { if (editingTaskOwner.isCurrent(ticket)) editAttempts.reviewFailed(owner, recoveryOwner, errorMessage(error)); }
   };
   const projects = projectsQuery.data ?? [];
   const measurementCommand = async (measurement: Measurement, operation: (captured: Project) => Promise<Project>, message: string) => {
@@ -1379,13 +1271,75 @@ export default function App() {
     }
   };
 
+  const canUseSelectionTools = () => {
+    const active = useWorkspaceStore.getState().activeProjectId;
+    if (!project || active !== project.id || useSelectionStore.getState().projectId !== active
+      || useWorkspaceStore.getState().projectVisit !== workspaceVisit) return false;
+    if (movementSession.snapshot().phase !== "idle") {
+      setNotice({ kind: "error", text: "Finish or cancel movement before changing selection." }); return false;
+    }
+    return true;
+  };
+  const beforeSelectionOperation = () => {
+    if (!canUseSelectionTools()) return false;
+    measurementSession.cancelAcquisition("Atom picking stopped for selection tools.");
+    return true;
+  };
+  const openSelectionTools = (launcher?: HTMLButtonElement) => {
+    if (launcher && !canUseWorkspaceToolCompanion(launcher)) return;
+    if (!canUseSelectionTools()) return;
+    if (selectionPresentationRef.current.open) {
+      if (selectionPresentationRef.current.visit === selectionPresentation.visit) {
+        focusWorkspaceTool(document, "selection");
+      }
+      return;
+    }
+    const workspace = useWorkspaceStore.getState(), previous = selectionPresentationRef.current;
+    const next = { open: true, visit: { serial: previous.visit.serial + 1,
+      projectId: workspace.activeProjectId, workspaceVisit: workspace.projectVisit } };
+    selectionLauncher.current = launcher ?? document.querySelector<HTMLButtonElement>('button[aria-label="Selection tools"]');
+    selectionPresentationRef.current = next; setSelectionPresentation(next);
+    selectionOperations.open();
+  };
+  const closeSelectionTools = () => {
+    if (selectionPresentationRef.current !== selectionPresentation) return;
+    const next = { ...selectionPresentation, open: false };
+    selectionPresentationRef.current = next; setSelectionPresentation(next);
+  };
+  const focusSelectionLauncher = (visit: object, open: boolean) => {
+    const current = selectionPresentationRef.current, workspace = useWorkspaceStore.getState();
+    if (current.open !== open || current.visit !== visit || current.visit.projectId !== workspace.activeProjectId
+      || current.visit.workspaceVisit !== workspace.projectVisit) return;
+    const target = [selectionLauncher.current,
+      document.querySelector<HTMLButtonElement>('button[aria-label="Selection tools"]'),
+      document.querySelector<HTMLButtonElement>('button[aria-label="Projects"]')]
+      .find(candidate => candidate?.isConnected && !candidate.matches(":disabled")
+        && candidate.getAttribute("aria-disabled") !== "true" && !candidate.closest("[hidden], [inert]")
+        && getComputedStyle(candidate).display !== "none");
+    target?.focus({ preventScroll: true });
+  };
+  const returnSelectionFocus = (visit: object) => focusSelectionLauncher(visit, false);
+
+  const modernFeedback = modernEditPresentation.current;
+  const modernFeedbackCurrent = Boolean(modernFeedback && editingTaskOwner.isCurrent(modernFeedback.ticket)
+    && modernFeedback.attemptId === editAttempt.identity?.id && modernFeedback.revision === project?.revision
+    && project?.entries.find(entry => entry.id === modernFeedback.entryId)?.current_artifact_id === modernFeedback.artifactId);
+  const presentedEditAttempt = { ...editAttempt, feedback: modernFeedbackCurrent ? editAttempt.feedback : undefined,
+    canReview: Boolean(editTicket && editAttempt.canReview) };
+  const renderedEditRecoveryOwner = editAttempts.recoveryOwner(activeProjectId ?? "");
   const viewerActions = {
+    onSelectionTools: () => openSelectionTools(),
+    onShowSelectionTools: openSelectionTools,
+    selectionToolsOpen: selectionPresentation.open,
+    openViewerMeasurements,
     measurementSession,
     onUpdateMeasurement: (measurement: Measurement, name: string, visible: boolean) => measurementCommand(measurement,
       captured => projectApi.updateMeasurement(captured, measurement.id, name, visible), `Updated ${name}.`),
     onDeleteMeasurement: (measurement: Measurement) => measurementCommand(measurement,
       captured => projectApi.deleteMeasurement(captured, measurement.id), `Deleted ${measurement.name}.`),
     onGeometry: async (kind: "move" | "quick" | "advanced", capture: SelectionTargetCapture) => {
+      const ticket = editTicket;
+      if (!editingTaskOwner.isCurrent(ticket)) throw new Error("The Edit task changed. Open geometry again.");
       assertSelectionTargetCurrent(capture, selectionTargetContext());
       assertPublicationWritable(capture.projectId);
       if (movementSession.snapshot().phase !== "idle") throw new Error("Finish or cancel movement before opening another geometry tool.");
@@ -1393,9 +1347,10 @@ export default function App() {
       await Promise.all(Object.entries(capture.artifacts).map(([id, artifact]) => queryClient.fetchQuery(structureQueryOptions(capture.projectId, id, artifact))));
       assertSelectionTargetCurrent(capture, selectionTargetContext());
       const currentEditor = useEditingStore.getState();
-      if (!currentEditor.open || currentEditor.projectId !== editorIntent.projectId || currentEditor.generation !== editorIntent.generation
+      if (!editingTaskOwner.isCurrent(ticket) || !currentEditor.open || currentEditor.projectId !== editorIntent.projectId || currentEditor.generation !== editorIntent.generation
         || currentEditor.section !== editorIntent.section) throw new Error("The editor target changed or closed. Open geometry again for the current target.");
       assertPublicationWritable(capture.projectId);
+      if (!editingTaskOwner.isCurrent(ticket)) throw new Error("The Edit task changed. Open geometry again.");
       if (kind === "move") {
         const reason = minimization.startReason(); if (reason) throw new Error(reason);
         movement.start(capture);
@@ -1413,43 +1368,65 @@ export default function App() {
       if (!expanded) throw new Error("Select part of one standard amino-acid residue before expanding it.");
       useSelectionStore.getState().replace(expanded);
     },
-    editAttempt,
+    editAttempt: presentedEditAttempt,
     editReviewCurrent: editReviewIsCurrent(),
-    onReviewEdit: () => reviewEdit(),
-    onContinueEdit: () => reviewEdit(true),
+    onReviewEdit: () => reviewEdit(false, editTicket, renderedEditRecoveryOwner, editAttempt.review),
+    onContinueEdit: () => reviewEdit(true, editTicket, renderedEditRecoveryOwner, editAttempt.review),
     onCheckEdit: async () => { if (project) await checkEdit(project.id); },
     onEdit: async (entryId: string, artifactId: string, operand: Selection, action: SelectionEditAction, hydrogenPolicy: HydrogenPolicy = action.operation.startsWith("hydrogens.") ? "preserve" : "automatic") => {
       if (!project) throw new Error("Open a project before editing.");
       const owner = project.id;
-      const generation = useEditingStore.getState().generation;
-      const captured = useSelectionStore.getState().selection;
-      const targetEntryId = useEditingStore.getState().targetEntryId;
+      const ticket = editTicket;
+      if (!ticket || ticket.projectId !== owner || !editingTaskOwner.isCurrent(ticket)) throw new Error("Open Edit for the current project.");
       let dispatchedAttempt: string | null = null;
+      const presentation = { ticket, attemptId: null as string | null, revision: null as number | null,
+        artifactId: null as string | null, entryId };
+      modernEditPresentation.current = presentation;
+      const assertModernTarget = () => {
+        const current = queryClient.getQueryData<Project>(["project", owner]);
+        const target = current?.entries.find(entry => entry.id === entryId);
+        if (!editingTaskOwner.isCurrent(ticket) || current?.revision !== project.revision
+          || !target || target.locked || target.current_artifact_id !== artifactId) {
+          throw new Error("The edit target changed; submit again for the current target.");
+        }
+      };
       try {
+        assertModernTarget();
         assertPublicationWritable(project.id);
         const result = await editAttempts.submit({ projectId: owner, entryId, artifactId,
           expectedRevision: project.revision, operation: action.operation,
           targetLabel: project.entries.find(entry => entry.id === entryId)?.name ?? "Molecular target",
           kind: ["residue.mutate", "hydrogens.prepare", "fragment.replace", "atom.charge", "bond.create", "bond.order"].includes(action.operation) ? "selection" : "model",
         }, attemptId => {
-          dispatchedAttempt = attemptId;
+          assertModernTarget();
+          publication.assertWritable(project.id); legacyEdits.assertWritable(project.id);
+          dispatchedAttempt = attemptId; presentation.attemptId = attemptId;
           const placement = useEditingStore.getState().placement;
           if (placement?.action === action) useEditingStore.getState().setPlacement({ ...placement, submittedAttemptId: attemptId });
           return projectApi.selectionEdit(project, entryId, artifactId, operand, action, hydrogenPolicy, attemptId);
         });
         if (result.applied !== false) updateProjectCache(result.project);
-        if ((!dispatchedAttempt || editAttempts.owns(owner, dispatchedAttempt)) && useWorkspaceStore.getState().activeProjectId === owner && useEditingStore.getState().generation === generation) {
-          const latest = queryClient.getQueryData<Project>(["project", owner]);
-          if (result.applied !== false && latest?.revision === result.project.revision && useSelectionStore.getState().selection === captured && useEditingStore.getState().targetEntryId === targetEntryId) {
-            replaceSelection(result.selection_after);
-            if (!result.selection_after.atoms.length) useEditingStore.getState().setTargetEntryId(entryId);
+        presentation.revision = result.project.revision;
+        presentation.artifactId = result.project.entries.find(entry => entry.id === entryId)?.current_artifact_id ?? null;
+        const currentResult = () => (!dispatchedAttempt || editAttempts.owns(owner, dispatchedAttempt))
+          && editingTaskOwner.isCurrent(ticket)
+          && queryClient.getQueryData<Project>(["project", owner])?.revision === result.project.revision
+          && queryClient.getQueryData<Project>(["project", owner])?.entries.find(entry => entry.id === entryId)?.current_artifact_id === presentation.artifactId;
+        if (currentResult()) {
+          if (result.applied !== false) {
+            const published = editingTaskOwner.publishSelection(ticket, result.selection_after);
+            if (published.current && !result.selection_after.atoms.length) editingTaskOwner.publishTarget(ticket, entryId);
           }
-          if (result.applied !== false) setEditedThisSession(true);
-          setNotice({ kind: "success", text: result.applied === false ? "Hydrogen request made no changes; inspect the completion report." : [`Molecular edit stored. ${result.warnings.length} scientific warnings; see entry Details.`, ...surfacePruningWarnings(project, result.project)].join(" "), lifetime: "persistent" });
+          if (currentResult()) {
+            if (result.applied !== false) setEditedThisSession(true);
+            if (currentResult()) setNotice({ kind: "success", text: result.applied === false
+              ? "Hydrogen request made no changes; inspect the completion report."
+              : [`Molecular edit stored. ${result.warnings.length} scientific warnings; see entry Details.`, ...surfacePruningWarnings(project, result.project)].join(" "), lifetime: "persistent" });
+          }
         }
         return result;
       } catch (error) {
-        if ((!dispatchedAttempt || editAttempts.owns(owner, dispatchedAttempt)) && useWorkspaceStore.getState().activeProjectId === owner && useEditingStore.getState().generation === generation) {
+        if ((!dispatchedAttempt || editAttempts.owns(owner, dispatchedAttempt)) && editingTaskOwner.isCurrent(ticket)) {
           setNotice({ kind: "error", text: errorMessage(error) });
           void queryClient.invalidateQueries({ queryKey: ["project", owner] });
         }
@@ -1536,21 +1513,26 @@ export default function App() {
     onExpandDistance: async (
       distance: number, granularity: "atom" | "residue", signal: AbortSignal,
     ) => {
-      if (!project) throw new Error("Open a project before expanding.");
-      const seed = useSelectionStore.getState().selection;
-      const molecularKey = (value: Project | undefined) => JSON.stringify(
-        value?.entries.map((entry) => [entry.id, entry.current_artifact_id]),
-      );
-      const initialKey = molecularKey(project);
-      return expandByDistance({
-        selection: seed, distance, granularity, signal,
-        load: inspectAllStructures,
-        isCurrent: () =>
-          useWorkspaceStore.getState().activeProjectId === project.id &&
-          useSelectionStore.getState().selection === seed &&
-          molecularKey(queryClient.getQueryData<Project>(["project", project.id])) === initialKey,
-        apply: replaceSelection,
-      });
+      signal.throwIfAborted();
+      if (!beforeSelectionOperation()) throw new Error("Open the current selection before expanding.");
+      const ticket = selectionOperations.open(), opened = selectionOperations.snapshot();
+      if (!ticket || opened.ticket !== ticket || opened.phase !== "idle") {
+        throw new DOMException("A newer selection operation took over.", "AbortError");
+      }
+      signal.throwIfAborted();
+      const generation = opened.generation + 1;
+      const abort = () => {
+        const current = selectionOperations.snapshot();
+        if (current.ticket === ticket && current.generation === generation && current.phase === "running") selectionOperations.cancel();
+      };
+      signal.addEventListener("abort", abort, { once: true });
+      try {
+        signal.throwIfAborted();
+        const outcome = await selectionOperations.run(ticket, { kind: "expand-distance", distance, granularity }, selectionCompute);
+        if (outcome.status === "applied") return outcome.count;
+        if (outcome.status === "failed") throw new Error(outcome.message);
+        throw new DOMException("Distance expansion cancelled.", "AbortError");
+      } finally { signal.removeEventListener("abort", abort); }
     },
     onSelectionStyle: async (
       action: "apply" | "reset",
@@ -1575,6 +1557,42 @@ export default function App() {
             : "Selection representation applied.",
       });
     },
+  };
+
+  const moreTargetId = moreEditing.draft.category === "molecule" ? moreEditing.draft.molecule.entryId : moreEditing.draft.protein.entryId;
+  const moreTarget = project?.entries.find(entry => entry.id === moreTargetId);
+  const advancedEditing: AdvancedEditingPresentation = {
+    open: moreEditing.open,
+    content: project ? <MoreEditingTools project={project} selection={selection} draft={moreEditing.draft}
+      onDraftChange={(draft: MoreEditingDraft) => {
+        if (moreEditingRef.current.draft !== moreEditing.draft || !moreEditingRef.current.open
+          || useWorkspaceStore.getState().activeProjectId !== project.id || !useEditingStore.getState().open) return;
+        changeMoreEditing(true, draft);
+      }} busy={busy} onBack={() => { if (editIsCurrent()) changeMoreEditing(false); }}
+      onLigandEdit={advancedEditActions.onLigandEdit} onProteinEdit={advancedEditActions.onProteinEdit}
+      isCurrent={editIsCurrent} /> : null,
+    status: <>
+      {project && !project.entries.length && !editTicket && (legacyEdit.blocked || editBlocked) ? <button type="button" onClick={() => {
+        if (useWorkspaceStore.getState().activeProjectId === project.id
+          && useEditingStore.getState().projectId === project.id) useEditingStore.getState().setOpen(true);
+      }}>Open edit recovery</button> : null}
+      <LegacyEditStatus snapshot={editTicket ? legacyEdit : { ...legacyEdit, canReview: false }} projectLabel={project?.name}
+        onReload={() => legacyEdits.reloadJournal()}
+        onReview={async () => {
+          if (editTicket && editingTaskOwner.isCurrent(editTicket)) await legacyEdits.review(editTicket.projectId, editTicket);
+        }}
+        onContinue={() => {
+          if (!editTicket || !editingTaskOwner.isCurrent(editTicket) || !legacyEdit.review) return;
+          legacyEdits.acknowledgeRecovery(editTicket.projectId, legacyEdit.review.owner, editTicket);
+        }} />
+    </>,
+    targetLabel: moreTarget && project ? editEntryName(moreTarget, project.entries) : "Choose a target",
+    targetDescription: moreTarget ? `${moreTarget.atom_count} atoms · ${moreTarget.residue_count} residues` : "Choose the entry to edit",
+    pending: legacyEdit.pending, blocked: legacyEdit.blocked,
+    onOpen: () => { if (editIsCurrent()) changeMoreEditing(true); }, onIntent: () => { if (editIsCurrent()) editingTaskOwner.retireIntent(); },
+    onEditorOpen: () => changeMoreEditing(false, createMoreEditingDraft()),
+    onEditorClose: () => changeMoreEditing(false, createMoreEditingDraft()),
+    isCurrent: editIsCurrent,
   };
 
   return (
@@ -1621,8 +1639,18 @@ export default function App() {
           onMobilePanel={openMobilePanel}
         />
 
+        <SelectionToolsTask key={selectionPresentation.visit.serial} session={selectionOperations} compute={selectionCompute}
+          project={project} open={selectionPresentation.open} visit={selectionPresentation.visit}
+          onClose={closeSelectionTools} beforeOperation={beforeSelectionOperation}
+          onPicking={granularity => { measurementSession.cancelAcquisition(); setPickingGranularity(granularity); }}
+          onShowMeasurements={project?.entries.some(entry => entry.current_artifact_id) ? launcher => {
+            const current = selectionPresentationRef.current;
+            if (current.open && current.visit === selectionPresentation.visit
+              && current.visit.workspaceVisit === useWorkspaceStore.getState().projectVisit) openViewerMeasurements.current?.(launcher);
+          } : undefined}
+          onReturnFocus={returnSelectionFocus} onKeyboardExit={visit => focusSelectionLauncher(visit, true)} noticeVisible={Boolean(notice)} />
         <CameraRecovery cameraPresentation={cameraPresentation} />
-        <ApplicationNotice notice={notice} setNotice={setNotice} />
+        <ApplicationNotice notice={notice} setNotice={setNotice} reserveSelectionSpace={selectionPresentation.open} />
 
         {projectsQuery.isError || projectQuery.isError ? (
           <div className="api-failure" role="alert">
@@ -1658,6 +1686,7 @@ export default function App() {
                 }}
                 onImport={() => setImportDialogOpen(true)}
                 onNewMolecule={() => setNewMoleculeOpen(true)}
+                advancedEditing={advancedEditing}
                 {...viewerActions}
               />
               {mobilePanel ? (
@@ -1677,8 +1706,8 @@ export default function App() {
                     aria-label={
                       mobilePanel === "projects"
                         ? "Project browser panel"
-                        : mobilePanel === "inspector"
-                          ? "Inspector panel"
+                        : mobilePanel === "information"
+                          ? "Ligand information panel"
                           : "History and jobs panel"
                     }
                     onKeyDown={(event) => {
@@ -1704,21 +1733,10 @@ export default function App() {
                         onHierarchyVisibility={setHierarchyVisibility}
                         {...entryActions}
                       />
-                    ) : mobilePanel === "inspector" ? (
-                      <ProjectInspector
-                        readingPosition={inspectorReadingContext}
-                        ligandControls={ligandControls}
-                        view={inspectorView} onViewChange={setInspectorView} task={inspectorTask} onTaskChange={setInspectorTask}
-                        project={project}
-                        busy={busy}
-                        {...inspectorSelectionProps}
-                        onApply={(name, description) => {
-                          if (project)
-                            projectMutation.mutate(() =>
-                              projectApi.update(project, name, description),
-                            );
-                        }}
-                      />
+                    ) : mobilePanel === "information" ? (
+                      <LigandInformationPanel project={project} readingPosition={inspectorReadingContext} onClose={closeMobilePanel}>
+                        {ligandControls}
+                      </LigandInformationPanel>
                     ) : (
                       <LowerPanel
                         project={project}
@@ -1812,7 +1830,8 @@ export default function App() {
                       }}
                       onImport={() => setImportDialogOpen(true)}
                 onNewMolecule={() => setNewMoleculeOpen(true)}
-                      {...viewerActions}
+                      advancedEditing={advancedEditing}
+                {...viewerActions}
                     />
                   </Panel>
                   <PanelResizeHandle
@@ -1865,12 +1884,12 @@ export default function App() {
                 </PanelGroup>
               </Panel>
               <PanelResizeHandle
-                id="inspector-resize-handle"
+                id="information-resize-handle"
                 className="resize-handle horizontal"
-                aria-label="Resize inspector"
+                aria-label="Resize ligand information"
               />
               <Panel
-                id="inspector-panel"
+                id="information-panel"
                 ref={rightRef}
                 defaultSize={horizontalLayout[2]}
                 minSize={17}
@@ -1882,27 +1901,22 @@ export default function App() {
               >
                 {rightCollapsed ? (
                   <div className="collapsed-rail">
-                    <IconButton
-                      label="Expand inspector"
-                      onClick={() => rightRef.current?.expand()}
-                    >
-                      <ChevronLeft size={17} />
-                    </IconButton>
+                    <div className="information-expand-layer">
+                      <IconButton
+                        ref={informationToggleRef}
+                        label="Expand ligand information"
+                        className="information-expand"
+                        onClick={() => setDesktopInformationCollapsed(false)}
+                      >
+                        <ChevronLeft size={17} />
+                      </IconButton>
+                    </div>
                   </div>
                 ) : (
-                  <ProjectInspector
-                        readingPosition={inspectorReadingContext}
-                        ligandControls={ligandControls}
-                    view={inspectorView} onViewChange={setInspectorView} task={inspectorTask} onTaskChange={setInspectorTask}
-                    project={project}
-                    busy={busy}
-                    {...inspectorSelectionProps}
-                    onCollapse={() => rightRef.current?.collapse()}
-                    onApply={(name, description) => {
-                      if (project)
-                        projectMutation.mutate(() => projectApi.update(project, name, description));
-                    }}
-                  />
+                  <LigandInformationPanel project={project} readingPosition={inspectorReadingContext}
+                    collapseRef={informationToggleRef} onCollapse={() => setDesktopInformationCollapsed(true)}>
+                    {ligandControls}
+                  </LigandInformationPanel>
                 )}
               </Panel>
             </PanelGroup>

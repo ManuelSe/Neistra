@@ -1,9 +1,9 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openSelectionTools } from "./support/navigation";
 import { performanceBudget } from "./support/performance";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile, writeFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import type { MinimizationLive } from "../../apps/web/src/api/types";
+import type { MinimizationLive, MolecularAtom, MolecularResidue } from "../../apps/web/src/api/types";
 import { frameFixture, prepare } from "./support/interactions";
 import { configure, startAdvanced, coordinateEntries, coordinateSummary, current, panel, prepared, select, structures } from "./support/minimization";
 
@@ -13,7 +13,7 @@ test("acknowledges an eligible unconverged native result and retains exact Undo/
   const before = await structures(request, p);
   await select(page, p.entries[0].atom_ids.map(atom_id => ({ structure_id: p.entries[0].id, atom_id })), info.project.name === "mobile-chromium");
   await page.setViewportSize({ width: 320, height: 740 });
-  await expect(page.getByRole("button", { name: "Inspector", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Project browser", exact: true })).toBeVisible();
   await configure(page);
   await panel(page).getByRole("spinbutton", { name: "Minimization iterations" }).fill("1");
   await panel(page).getByRole("button", { name: "Run minimization" }).click();
@@ -75,29 +75,36 @@ for (const wholeProtein of [false, true]) test(`renders accepted native steps fo
       };
     }
   });
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  const query = page.getByRole("combobox", { name: "Select by", exact: true });
-  const value = page.getByRole("textbox", { name: "Value", exact: true });
+  const tools = await openSelectionTools(page);
+  const query = tools.getByRole("combobox", { name: "Select by", exact: true });
+  const value = tools.getByRole("textbox", { name: "Value", exact: true });
+  const mode = tools.getByRole("group", { name: "Selection operation mode", exact: true });
+  await mode.getByRole("button", { name: "Replace", exact: true }).click();
   // A partial protein selection exercises real bonded boundaries and long-running
   // full-chain forces; the approved performance fixtures select32 ligand atoms.
   if (wholeProtein) {
     await query.selectOption("structure"); await value.fill(entry.id);
-    await page.getByRole("button", { name: "Apply query", exact: true }).click();
+    await tools.getByRole("button", { name: "Apply query", exact: true }).click();
+    await expect(page.locator(".viewer-status")).toContainText(`/ ${entry.atom_count} selected`);
   } else {
   await query.selectOption("residue_number");
   for (const residue of [1, 2, 3, 4]) {
-    if (residue > 1) await page.getByRole("group", { name: "Operation mode" }).getByRole("button", { name: "add", exact: true }).click();
+    if (residue > 1) await mode.getByRole("button", { name: "Add", exact: true }).click();
     await value.fill(String(residue));
-    await page.getByRole("button", { name: "Apply query", exact: true }).click();
+    await tools.getByRole("button", { name: "Apply query", exact: true }).click();
+    const cumulativeResidues = new Set(before[entry.id].residues.filter((row: MolecularResidue) => Number(row.author_number) >= 1 && Number(row.author_number) <= residue).map((row: MolecularResidue) => row.id));
+    const selectedCount = before[entry.id].atoms.filter((atom: MolecularAtom) => atom.residue_id !== null && cumulativeResidues.has(atom.residue_id)).length;
+    await expect(page.locator(".viewer-status")).toContainText(`/ ${selectedCount} selected`);
   }
   }
-  await page.getByRole("group", { name: "Operation mode" }).getByRole("button", { name: "subtract", exact: true }).click();
+  await mode.getByRole("button", { name: "Subtract", exact: true }).click();
   await query.selectOption("element"); await value.fill("H");
-  await page.getByRole("button", { name: "Apply query", exact: true }).click();
+  await tools.getByRole("button", { name: "Apply query", exact: true }).click();
   const residues = new Set(before[entry.id].residues.filter(r => Number(r.author_number) >= 1 && Number(r.author_number) <= 4).map(r => r.id));
   const heavy = before[entry.id].atoms.filter(a => a.element !== "H" && (wholeProtein || (a.residue_id !== null && residues.has(a.residue_id))));
   await expect(page.locator(".viewer-status")).toContainText(`/ ${heavy.length} selected`);
+  await expect(tools.getByRole("status")).toHaveText(`Selected ${heavy.length} atoms.`);
+  await closeSelectionTools(page);
   const movable = heavy.map(a => ({ structure_id: entry.id, atom_id: a.id }));
   await coordinateSummary(page, movable);
   const frames: MinimizationLive[] = [];

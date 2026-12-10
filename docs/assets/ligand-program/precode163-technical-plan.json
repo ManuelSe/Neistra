@@ -1,0 +1,327 @@
+{
+  "recorded_utc": "2026-11-19T05:12:32.970040+00:00",
+  "scope": "Source-grounded C0 technical preparation only; no application implementation or final readiness.",
+  "issue": 163,
+  "issue_url": "https://github.com/ManuelSe/Neistra/issues/163",
+  "planning_base": "26e7cc1b9fdc5758ed18049b0fa7be67d7559882",
+  "owned_branch": "feat/issue-163-ligand-workflow-integration",
+  "required_prerequisites": [
+    156,
+    157,
+    161,
+    162
+  ],
+  "prerequisite_delivery_not_assumed": true,
+  "accepted_capability_audit_reused": "a4190bdf",
+  "prepared_prototype_context": {
+    "161": "a6f48892aeb8367c344c3cdfc2cee4c823fbaa7b",
+    "162": "67e04cc5bdba9b07077667946f48ab62095b3ff1"
+  },
+  "actual_planning_consultations": {
+    "performance": {
+      "agent": "/root/issue159_final_performance_candidate5",
+      "inspected": [
+        "Planning base/guidance/plans/a419 audit",
+        "Static App loading/query/session/spatial code",
+        "Prepared161/162 as interfaces only"
+      ],
+      "recommendations": [
+        "Preserve App-lifetime property/input/measurement/edit/movement owners independent of pane mounts",
+        "Existing uncapped Promise.all/repeated entry finds/materialize-clone/O(A*S) are static risks, not measured bottlenecks or new speedup",
+        "Explicit operation-owned snapshot and cancellable queue using immutable shared query keys; choose finite loading concurrency from actual-predecessor baseline before loader implementation",
+        "Preserve hidden/filtered full scope, zero/modes/residue/orphan/scientific precision",
+        "Atomic completion only; stop scheduling/release own observers/terminate own worker; do not globally cancel shared queries",
+        "Truthful coalesced loading/preparation/search progress; measure preparation and clone separately",
+        "No new arbitrary capacity cutoff/index change/limits/deadline/exclusion relaxation",
+        "No eager reads or chemistry from opening/camera/slider; preserve query indexing"
+      ],
+      "required_acceptance": [
+        "Idle/open-close/camera/slider no incidental full reads/jobs/duplicate sessions",
+        "Cached/uncached full queries/large seeds/hidden/filtered/middle failures",
+        "Cancel during loading/preparation/worker and late ownership changes",
+        "Exact existing oracle results and ligand context independence",
+        "Existing1STP/30000atom10000residue/1000entry fixtures; requests/concurrency/clone/DOM/observer/worker/memory/cancel observations",
+        "Source-bound actual-predecessor baseline before optimization; D148 unchanged"
+      ],
+      "open_engineering_work": [
+        "Measured finite loading concurrency and progress strategy on actual delivered predecessor before C1 implementation"
+      ],
+      "role": "performance",
+      "planning_base": "26e7cc1b9fdc5758ed18049b0fa7be67d7559882",
+      "verdict": "PASS",
+      "assessment_scope": "Early technical planning only; not implementation or final readiness.",
+      "actual_report_received": true,
+      "implementation_or_qualification_performed": false,
+      "live159_resources_untouched": true,
+      "human_or_owner_review": false,
+      "prepared_prototype_context": {
+        "161": "a6f48892aeb8367c344c3cdfc2cee4c823fbaa7b",
+        "162": "67e04cc5bdba9b07077667946f48ab62095b3ff1"
+      }
+    },
+    "scientific_theory": {
+      "agent": "/root/issue159_final_theory_candidate5",
+      "inspected": [
+        "Planning base/current scope/plans/a419 audit/guidance",
+        "Actual selection handlers/worker/legacy panels/scientific services/tests/156details"
+      ],
+      "recommendations": [
+        "Legacy spatial operand uses inclusive current canonical Cartesian Angstrom coordinates over full project;0valid; no periodic/alignment/hiddenepsilon",
+        "Preserve cross-entry identity, residue completion, orphan-false query behavior and exact replace/add/subtract; subtraction may remove seeds",
+        "Separate positive-only seed-union orphan-preserving expansion",
+        "Preserve all predicates including authornumber0/fallback/qualified refs; query ordering not ordered geometry intent",
+        "XYZ typed0 valid, blank not0; exact element/charge/stableID/originals/history",
+        "Torsion exact bond/movable side/axis/sign/degrees/conformers/fixed atoms/refusals",
+        "Cleanup all versus nonempty selected/method/iterations/fallback/warnings; empty selected cannot widen to all",
+        "Selected ligand H removal only explicitHIDs; appearance/attached-H maintenance not substitute",
+        "Protein whole/selected-residue H and pH retained with warnings/refusals; not complete protonation",
+        "Missing required coordinate provenance causes explicit full-query refusal, not omission or placeholder zero coincidence",
+        "Unknown edit acknowledgement is not nonapplication/replay permission"
+      ],
+      "required_acceptance": [
+        "Hand-authored0/boundary/coincident/entry identity/residue-orphan/mode/predicate oracles",
+        "Analytic rotation and fixed-side/all-conformer invariants",
+        "ForcedMMFFfailure versus permittedAutoUFFfallback",
+        "Hscope/pH/unsupported protein cases",
+        "Canonical field/count readiness, not missing-as-zero"
+      ],
+      "prototype_inspection": "None; no prepared prototype treated as delivered",
+      "role": "scientific_theory",
+      "planning_base": "26e7cc1b9fdc5758ed18049b0fa7be67d7559882",
+      "verdict": "PASS",
+      "assessment_scope": "Early technical planning only; not implementation or final readiness.",
+      "actual_report_received": true,
+      "implementation_or_qualification_performed": false,
+      "live159_resources_untouched": true,
+      "human_or_owner_review": false,
+      "prepared_prototype_context": {
+        "161": "a6f48892aeb8367c344c3cdfc2cee4c823fbaa7b",
+        "162": "67e04cc5bdba9b07077667946f48ab62095b3ff1"
+      }
+    },
+    "scientific_implementation": {
+      "agent": "/root/issue159_final_implementation_candidate5",
+      "inspected": [
+        "Base/prototype identities",
+        "Actual selection algorithms/panels/payloads/App dispatch/scientific services/regression oracles/156details"
+      ],
+      "recommendations": [
+        "Immutable capture of project visit/revision/entry/artifact/exact operands and existing LigandEdit/ProteinEdit payload",
+        "Discriminated all versus nonempty-selected scopes translated to existing null versus ID arrays; no empty widening",
+        "Protein residueIDs captured, not derived from later atom selection",
+        "Keep receipt-backed modern and unreceipted legacy dispatch families distinct",
+        "Canonical snapshot/IDs/warnings/inferences/history publish through existing services; presentation guarded separately",
+        "Preserve0inclusive full-project query/defaultorphansfalse/modes/predicates versus positive orphan-preserving seed-union expansion",
+        "Unknown legacy result needs parent-owned in-flight/review guard, no fabricated receipt/nonapplication/replay or substitute chemistry"
+      ],
+      "required_acceptance": [
+        "Literal payloads and independent canonical artifact/originalhash/history checks",
+        "Spatial analytic boundary/zero/gappedID/predicate/hidden/residue/orphan cases",
+        "Rotation analytic/fixed/conformer/refusal cases",
+        "Cleanup forcefield/fallback/iterations/warnings/scope cases",
+        "Protein identity/numbering/deletion/H/pH/refusal cases",
+        "Known supplemental details counts and full integrated identity/freshness/persistence journeys"
+      ],
+      "role": "scientific_implementation",
+      "planning_base": "26e7cc1b9fdc5758ed18049b0fa7be67d7559882",
+      "verdict": "PASS",
+      "assessment_scope": "Early technical planning only; not implementation or final readiness.",
+      "actual_report_received": true,
+      "implementation_or_qualification_performed": false,
+      "live159_resources_untouched": true,
+      "human_or_owner_review": false,
+      "prepared_prototype_context": {
+        "161": "a6f48892aeb8367c344c3cdfc2cee4c823fbaa7b",
+        "162": "67e04cc5bdba9b07077667946f48ab62095b3ff1"
+      }
+    },
+    "modeling_reference": {
+      "agent": "/root/issue159_final_reference_candidate5",
+      "inspected": [
+        "Planning/prototype identities through readonly metadata",
+        "Authorized plans/a419 audit/current issue/toolbar and editing ownership/prepared interfaces",
+        "Version-bound official primary documentation; identifying source ledger remains conversation-only"
+      ],
+      "recommendations": [
+        "Specialized compact tasks, not another general drawer",
+        "Separate Selection tools and More editing inside existing Edit owner",
+        "Explicit affected targets distinct from selected/included/inspected contexts",
+        "One picking/preview owner; release only own transient ownership on context loss",
+        "Capture source/project/selection and deliberate recapture; no late retargeting/focus/reopen",
+        "Transient tool visits and existing resize/collapse adaptation; no new portable UI state",
+        "Existing detail/measurement/contacts/movement/appearance/surface/sequence/minimization/interaction homes",
+        "No excluded metadata/superposition/Jobs destination; no established legacy-to-modern scientific equivalence"
+      ],
+      "required_acceptance": [
+        "Actual retained operation effects, warnings/history/reload",
+        "Ligand A remains inspected while protein B selected/edited/filtered",
+        "Held completion/new visit/project without stale publication or duplicate unknown write",
+        "Picking ownership and ordinary picking recovery",
+        "Keyboard/touch/themes/320px/actualzoom",
+        "Deferred UI uses service/history/archive oracles without skips"
+      ],
+      "source_limits": "Official2026-3/2026-4 facts are version-bound. Focus/remount/late-ack policies are original contract-driven adaptations, not reference parity claims.",
+      "role": "modeling_reference",
+      "planning_base": "26e7cc1b9fdc5758ed18049b0fa7be67d7559882",
+      "verdict": "PASS",
+      "assessment_scope": "Early technical planning only; not implementation or final readiness.",
+      "actual_report_received": true,
+      "implementation_or_qualification_performed": false,
+      "live159_resources_untouched": true,
+      "human_or_owner_review": false,
+      "prepared_prototype_context": {
+        "161": "a6f48892aeb8367c344c3cdfc2cee4c823fbaa7b",
+        "162": "67e04cc5bdba9b07077667946f48ab62095b3ff1"
+      }
+    },
+    "ui_design": {
+      "agent": "/root/issue159_final_ui_candidate5",
+      "inspected": [
+        "Planning base/prototype161 identity/guidance/plans/a419 audit",
+        "Toolbar/Edit and legacy panels/nonmodal palette/selection/atomdetails/status/placement/prototype scroll components"
+      ],
+      "recommendations": [
+        "Selectiontools nonmodal heading/Close/counts/modes/operations/query disclosures beside existing picking",
+        "Moreediting vertical icon+label categories inside same Edit frame with Back",
+        "Protein Remove/Chains-numbering/H subsections; existing mutation retained",
+        "Shared explicit entry/target/scope/status header, wrapped disambiguation, no first-protein/empty-scope fallback",
+        "Known residue and chain supplemental counts in156details; unknown notzero",
+        "Dedicated information heading/content; adapt prototype reading anchor away from Inspector DOM/visits",
+        "Preserve distinct query/expansion/H/method/XYZ/pH semantics visibly where action-relevant",
+        "Reuse existing icons/accessible names/tokens/spacing/coarse44px controls; one-column320px and reachable headers/actions",
+        "Nonmodal canvas tools; real modal dialogs use existing focus containment and scoped shortcuts",
+        "Truthful pending/stale/locked/unknown states; no late reset/focus/closing of newer visit"
+      ],
+      "required_acceptance": [
+        "Actual retained operation reachability/target labels/no fallback",
+        "Themes/320px/real100200zoom/visual viewport containment",
+        "Keyboard/Back/Escape/modal/nonmodal/context focus",
+        "Draft/input/readingposition across publication/remounts/held completion",
+        "Accessible disabled/warning/partial/stale/unknown beyond color",
+        "Tools/details do not retarget ligand context"
+      ],
+      "optional_suggestions": [
+        "Additional focused caret/text-selection coverage nonblocking"
+      ],
+      "role": "ui_design",
+      "planning_base": "26e7cc1b9fdc5758ed18049b0fa7be67d7559882",
+      "verdict": "PASS",
+      "assessment_scope": "Early technical planning only; not implementation or final readiness.",
+      "actual_report_received": true,
+      "implementation_or_qualification_performed": false,
+      "live159_resources_untouched": true,
+      "human_or_owner_review": false,
+      "prepared_prototype_context": {
+        "161": "a6f48892aeb8367c344c3cdfc2cee4c823fbaa7b",
+        "162": "67e04cc5bdba9b07077667946f48ab62095b3ff1"
+      }
+    },
+    "ux_design": {
+      "agent": "/root/issue161_native_navigation_ux_consult",
+      "inspected": [
+        "Planning base/guidance/plans/current scope/a419 audit",
+        "Selection/compact and legacy editing/details/measurement/spatial/recovery code",
+        "Prepared161/162 as interfaces only"
+      ],
+      "recommendations": [
+        "Selection tools beside picking; repeated operations stay in one nonmodal surface",
+        "More editing tools changes body within existing Edit frame with Back to Edit",
+        "Explicit entry/target/scope/lock/hidden summary; no guessed first protein",
+        "Retain XYZ/explicit bond/H scopes/movable torsion/cleanup methods/protein operations/pH",
+        "Known supplemental counts in156details; others keep owners",
+        "Legacy query accepts0Angstrom/replace-add-subtract; positive expansion seed-union is not replacement",
+        "Preserve old selection on loading/cancel/middle failure; never partial success",
+        "Capture project/task visit/selection intent/artifacts/operands and applicable revision",
+        "After dispatch use truthful Close; unknown legacy outcome needs review, not fabricated receipt/replay",
+        "Nonmodal canvas tools versus modal category focus containment; exact-visit focus return and no late theft",
+        "Dedicated information pane labels/layout; no obsolete task persistence"
+      ],
+      "required_acceptance": [
+        "Standalone complete live/filter/history journey",
+        "Complex repeated-ligand hover/ordered geometry/measurement/contacts without retargeting",
+        "A-B-C-A/preview/source races",
+        "Every retained legacy operation and scientific parameters",
+        "Unknown outcomes/recovery/deleted targets/locks",
+        "Both archive suffixes and explicit deferred service/history oracles",
+        "No dead Inspector routes; bounded scale; themes/narrow/actualzoom"
+      ],
+      "optional_suggestions": [
+        "Additional native text-caret/selection preservation coverage remains nonblocking"
+      ],
+      "role": "ux_design",
+      "planning_base": "26e7cc1b9fdc5758ed18049b0fa7be67d7559882",
+      "verdict": "PASS",
+      "assessment_scope": "Early technical planning only; not implementation or final readiness.",
+      "actual_report_received": true,
+      "implementation_or_qualification_performed": false,
+      "live159_resources_untouched": true,
+      "human_or_owner_review": false,
+      "prepared_prototype_context": {
+        "161": "a6f48892aeb8367c344c3cdfc2cee4c823fbaa7b",
+        "162": "67e04cc5bdba9b07077667946f48ab62095b3ff1"
+      }
+    },
+    "software_architecture": {
+      "agent": "/root/issue159_full43_prelaunch_architecture",
+      "inspected": [
+        "Required guidance/authorized plans/current issue and scope",
+        "Accepted a4190bdf audit reused",
+        "Actual App selection/edit publication/cache/session/layout boundaries",
+        "Prepared161/162 interfaces only"
+      ],
+      "recommendations": [
+        "Delivered information presentation sole right sidebar; no hidden ProjectInspector or eager projection dependency",
+        "One secondary selection surface and retained editing tasks within existing Edit owner",
+        "Capture project/visit/epoch/revision/current artifact/exact operand/generation; recheck before dispatch and presentation",
+        "Confirmed result updates own project cache monotonically; no late selection/draft/notice/focus or A-B-A visit publication",
+        "Read-only queries must not inherit mutation capture locked-entry rejection",
+        "Operation-owned AbortSignal/cancellation for full-project hidden/filtered query scope",
+        "Legacy ligand/protein endpoints lack attempt receipts: Close/Abort/missing receipt does not establish nonapplication; no blind replay; captured project/history review",
+        "Reuse size/collapse storage; new task state transient; no new migration justified"
+      ],
+      "required_acceptance": [
+        "Every retained capability through actual homes",
+        "Held loads/workers/edit responses and project/target/A-B-A ownership",
+        "Unknown acknowledgement and single confirmed canonical write",
+        "Ligand-context independence",
+        "Reload/both archive suffixes/metadata/selections/measurements/historical operations",
+        "Standalone/complex complete parent journeys",
+        "Themes/320px/actualzoom/keyboard/touch/bounded loading"
+      ],
+      "role": "software_architecture",
+      "planning_base": "26e7cc1b9fdc5758ed18049b0fa7be67d7559882",
+      "verdict": "PASS",
+      "assessment_scope": "Early technical planning only; not implementation or final readiness.",
+      "actual_report_received": true,
+      "implementation_or_qualification_performed": false,
+      "live159_resources_untouched": true,
+      "human_or_owner_review": false,
+      "prepared_prototype_context": {
+        "161": "a6f48892aeb8367c344c3cdfc2cee4c823fbaa7b",
+        "162": "67e04cc5bdba9b07077667946f48ab62095b3ff1"
+      }
+    }
+  },
+  "primary_reconciliation": {
+    "homes": "Selection tools beside picking; More editing within existing Edit owner;156details/157measurements/current specialized homes retained; delivered information is sole right pane.",
+    "scientific_preservation": "Keep general zero-inclusive replace/add/subtract query separate from positive seed-union orphan-preserving expansion; preserve exact legacy edit payloads/scopes/methods and current fields.",
+    "conservative_safeguards": "Refuse unavailable required coordinates/full source result, preserve genuine0matches; empty explicit selected edit never widens to all; typed zero valid, blank not zero.",
+    "recovery": "Use actual existing dispatch families; legacy missing receipt/Abort/Close/unchanged refresh cannot prove nonapplication. Bounded App-owned captured in-flight/unknown guard and explicit history review; no auto replay or fabricated modern receipt.",
+    "UI_status_resolution": "Check and Not applied are conditional on actual validated receipt/refusal protocol; unreceipted uncertainty remains Status unknown with captured-project/history review.",
+    "performance": "Static uncapped loading/clone/A*S risks require actual-delivered-predecessor baseline and finite loading-concurrency decision before C1 loader code, not arbitrary capacity reduction or unmeasured speedup.",
+    "persistence": "Reuse existing size/collapse state; new tasks transient; preserve all canonical data/services/history/archive policy. No new migration or portable UI format selected.",
+    "scope": "No164/165/153 expansion, no Jobs destination, no hidden Inspector fallback or missing-sibling workaround."
+  },
+  "open_preimplementation_engineering": [
+    "Actual delivered161/162 predecessor integration and full capability reconciliation",
+    "Measured finite loading-concurrency/progress choice before C1 loader implementation"
+  ],
+  "no_material_owner_scope_question": true,
+  "all7_consultations_are_planning_only": true,
+  "final_implementation_assessments_not_claimed": true,
+  "application_tests_native_or_performance_executed": false,
+  "application_version_schema_dependencies_changed": false,
+  "PRODUCT_SPEC_and_global_PLAN_unchanged_in_C0": true,
+  "live159_qualification_untouched": true,
+  "remaining": "Implementation after actual prerequisites, integrated acceptance, all final review/gates/releases, every required child closeout and parent closeout under the existing Goal."
+}

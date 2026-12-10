@@ -1,16 +1,16 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Project, StructureProjection } from "../../apps/web/src/api/types";
 import { prepare } from "./support/interactions";
-import { openInspectorTools, openLigandInformation } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools, openLigandInformation } from "./support/navigation";
 
 const properties = (page: Page) => page.getByRole("region", { name: "Properties", exact: true });
 const value = (region: Locator, label: string) => region.locator(".ligand-properties-groups dt").filter({ hasText: new RegExp(`^${label}$`) })
   .locator("..").locator("dd");
 
 async function inspect(page: Page, entryId: string) {
-  const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+  const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
   if (await page.evaluate(() => innerWidth <= 840) && !await drawer.isVisible()) {
-    await page.getByRole("button", { name: "Inspector", exact: true }).click();
+    await page.getByRole("button", { name: "Ligand information", exact: true }).click();
   }
   await openLigandInformation(page);
   await page.getByRole("region", { name: "Ligand of interest", exact: true })
@@ -18,8 +18,8 @@ async function inspect(page: Page, entryId: string) {
 }
 
 
-async function closeInspector(page: Page) {
-  const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+async function closeInformation(page: Page) {
+  const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
   if (await drawer.isVisible()) {
     await drawer.getByRole("combobox", { name: "Entry", exact: true }).focus();
     await page.keyboard.press("Escape");
@@ -58,7 +58,7 @@ for (const theme of ["light", "dark"] as const) {
       expect((await cancelled).ok()).toBe(true);
       await expect(region.getByRole("status")).toHaveText("Update cancelled No profile selected.");
       release(); await completedRoute;
-      await closeInspector(page);
+      await closeInformation(page);
       await inspect(page, entry.id);
       await expect(region.getByRole("status")).toHaveText("Update cancelled No profile selected.");
       expect(submissions).toBe(1);
@@ -125,13 +125,15 @@ for (const theme of ["light", "dark"] as const) {
       holdNext = false; started(); await held; await route.continue();
     });
     try {
-      await openInspectorTools(page);
-      await page.getByRole("tab", { name: "selection", exact: true }).click();
-      await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-      await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
-      await page.getByRole("button", { name: "Apply query", exact: true }).click();
+      const selectionTools = await openSelectionTools(page);
+      await selectionTools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
+      await selectionTools.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
+      await selectionTools.getByRole("button", { name: "Apply query", exact: true }).click();
+      await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+      await expect(selectionTools.getByRole("status")).toHaveText("Selected 1 atom.");
+      await closeSelectionTools(page);
       await openLigandInformation(page);
-      await closeInspector(page);
+      await closeInformation(page);
       await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
       const editor = page.getByRole("dialog", { name: "Edit molecule", exact: true });
       await editor.getByRole("button", { name: "Replace selected atom with N", exact: true }).click();
@@ -148,11 +150,11 @@ for (const theme of ["light", "dark"] as const) {
       release();
       await expect(value(properties(page), "Carbon atoms")).toHaveText("1", { timeout: 30_000 });
       await expect(value(properties(page), "Heteroatoms")).toHaveText("2");
-      await closeInspector(page);
+      await closeInformation(page);
       await page.getByRole("button", { name: /^Undo:/ }).click();
       await inspect(page, entry.id);
       await expect(value(properties(page), "Carbon atoms")).toHaveText("2");
-      await closeInspector(page);
+      await closeInformation(page);
       await page.getByRole("button", { name: /^Redo:/ }).click();
       await inspect(page, entry.id);
       await expect(value(properties(page), "Carbon atoms")).toHaveText("1", { timeout: 30_000 });

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import cos, isfinite, radians, remainder, sin
 from typing import Any, Literal, Protocol
 
@@ -9,7 +9,8 @@ from rdkit import Chem
 from rdkit.Chem import AllChem
 
 from neistra_core.adapters.rdkit_common import normalized_to_mol
-from neistra_core.hydrogen_protection import authored_protection
+from neistra_core.hydrogen_protection import authored_protection, protection_facts
+from neistra_core.minimization.geometry import geometry_stereo, stereo_intent_issue
 from neistra_core.modeling_metadata import (
     InvalidModelingMetadata,
     modeling_metadata,
@@ -89,6 +90,13 @@ def _warning(
     )
 
 
+def has_observed_coordinates(structure: NormalizedStructureV1) -> bool:
+    """Read source coordinate availability independently of numeric validation."""
+    return structure.source.facts.get("missing_coordinates") is not True and not any(
+        warning.code == "missing_coordinates" for warning in structure.warnings
+    )
+
+
 class StructureValidator:
     def validate(
         self, structure: NormalizedStructureV1, operation: str
@@ -110,7 +118,7 @@ class StructureValidator:
         coordinates = np.asarray(structure.active_coordinates, dtype=np.float64)
         if not np.all(np.isfinite(coordinates)):
             raise InvalidLigandEditError("Ligand coordinates must be finite")
-        if len(coordinates) > 1:
+        if len(coordinates) > 1 and has_observed_coordinates(structure):
             distances = np.linalg.norm(
                 coordinates[:, np.newaxis, :] - coordinates[np.newaxis, :, :],
                 axis=2,
@@ -279,7 +287,7 @@ class RdkitLigandEditor:
         rd_bond = mol.GetBondBetweenAtoms(indices[bond.atom_1_id], indices[bond.atom_2_id])
         rd_bond.SetBondType(self._bond_type(order))
         rd_bond.SetIsAromatic(order == 1.5)
-        return self._finish(structure, mol.GetMol(), "bond.order")
+        return self._finish(structure, mol.GetMol(), "bond.order", assigned_bond_id=bond_id)
 
     def change_element(
         self, structure: NormalizedStructureV1, atom_id: int, element: str
@@ -319,14 +327,20 @@ class RdkitLigandEditor:
         next_bond_id: int,
         atom_ids: list[int] | None = None,
     ) -> EditResult:
-        requested = atom_ids or [atom.id for atom in structure.atoms if atom.element != "H"]
+        requested = (
+            [atom.id for atom in structure.atoms if atom.element != "H"]
+            if atom_ids is None else atom_ids
+        )
         indices = self._atom_indices(structure, requested)
-        mol = self._sanitized_mol(structure)
+        place_coordinates = has_observed_coordinates(structure)
+        mol = self._qualified_chemistry_mol(structure, "Hydrogen addition")
+        if place_coordinates:
+            self._check_stereo_conformers(structure, mol)
         before_count = mol.GetNumAtoms()
         before_bonds = mol.GetNumBonds()
         edited = Chem.AddHs(
             mol,
-            addCoords=True,
+            addCoords=place_coordinates,
             onlyOnAtoms=[indices[atom_id] for atom_id in requested],
         )
         created_atom_ids = tuple(
@@ -352,13 +366,58 @@ class RdkitLigandEditor:
             atom_ids=list(created_atom_ids),
             bond_ids=list(created_bond_ids),
         )
-        return self._finish(
-            structure,
-            edited,
-            "hydrogen.add",
+        generated = self._from_mol(structure, edited, inference, (), None)
+        # AddHs can reinterpret stereo and renumber frames in a disposable
+        # projection. Only the generated atoms and bonds belong in this edit.
+        missing_positions = [(0.0, 0.0, 0.0)] * len(created_atom_ids)
+        conformers = []
+        for original, working in zip(structure.conformers, generated.conformers, strict=True):
+            positions = (
+                working.coordinates[before_count:] if place_coordinates else missing_positions
+            )
+            if place_coordinates and not all(
+                isfinite(value) for point in positions for value in point
+            ):
+                raise InvalidLigandEditError(
+                    "Hydrogen addition produced nonfinite coordinates in "
+                    f"conformer {original.id}. No change was saved."
+                )
+            conformers.append(original.model_copy(update={
+                "coordinates": [*original.coordinates, *positions],
+            }))
+        active = next(c.coordinates for c in conformers if c.id == structure.active_conformer_id)
+        atoms = [
+            atom.model_copy(update={
+                "coordinates": active[index],
+                "inferred_fields": ["element", "coordinates"] if place_coordinates else ["element"],
+            })
+            for index, atom in enumerate(generated.atoms[before_count:], before_count)
+        ]
+        generated_ids = set(created_bond_ids)
+        bonds = [bond for bond in generated.bonds if bond.id in generated_ids]
+        after = structure.model_copy(update={
+            "atoms": [*structure.atoms, *atoms],
+            "bonds": [*structure.bonds, *bonds],
+            "conformers": conformers,
+            "metadata": generated.metadata,
+            "annotations": generated.annotations,
+            "inferences": generated.inferences,
+        })
+        if place_coordinates:
+            self._check_stereo_conformers(after, edited)
+        warnings = self.validator.validate(after, "hydrogen.add")
+        if not place_coordinates:
+            warnings = (*warnings, _warning(
+                "missing_coordinates",
+                "Explicit hydrogens were added. Positions remain unavailable for this source.",
+                "hydrogen.add",
+                "coordinates",
+            ))
+        return EditResult(
+            structure=self._with_warnings(after, warnings),
+            warnings=warnings,
             created_atom_ids=created_atom_ids,
             created_bond_ids=created_bond_ids,
-            inference=inference,
         )
 
     def remove_hydrogens(
@@ -366,6 +425,8 @@ class RdkitLigandEditor:
         structure: NormalizedStructureV1,
         atom_ids: list[int] | None = None,
     ) -> EditResult:
+        if structure.structure_type != "ligand":
+            raise InvalidLigandEditError("Ligand editing requires a ligand entry")
         hydrogens = [
             atom.id
             for atom in structure.atoms
@@ -373,7 +434,96 @@ class RdkitLigandEditor:
         ]
         if not hydrogens:
             raise InvalidLigandEditError("No explicit hydrogens are selected for removal")
-        return self.delete_atoms(structure, hydrogens)
+        if len(hydrogens) == len(structure.atoms):
+            raise InvalidLigandEditError("A ligand edit cannot delete every atom")
+
+        # Use the same authored deletion as the direct editor, with no automatic
+        # H cascade. The direct editor also consumes this module's rotation code.
+        from neistra_core.editing.model import DirectMolecularEditor, InvalidModelEdit, ModelDelete
+
+        try:
+            result = DirectMolecularEditor().edit(
+                structure, hydrogens, ModelDelete(operation="atom.delete"),
+                next_atom_id=max(atom.id for atom in structure.atoms) + 1,
+                next_bond_id=max((bond.id for bond in structure.bonds), default=0) + 1,
+            )
+        except InvalidModelEdit as error:
+            raise InvalidLigandEditError(str(error)) from error
+        return self._restore_verified_removal_stereo(structure, result.edit)
+
+    def _restore_verified_removal_stereo(
+        self, before: NormalizedStructureV1, edit: EditResult
+    ) -> EditResult:
+        after = edit.structure
+        if not has_observed_coordinates(before) or not any(
+            warning.code == "model_stereo_unassigned" for warning in edit.warnings
+        ):
+            return edit
+        removed_bond_ids = set(edit.deleted_bond_ids)
+        changed_sites = {
+            atom_id for bond in before.bonds if bond.id in removed_bond_ids
+            for atom_id in (bond.atom_1_id, bond.atom_2_id)
+        }
+        # The axis and its immediate substituents must be outside the deletion.
+        local_changes = changed_sites | {
+            atom_id for bond in before.bonds
+            if bond.atom_1_id in changed_sites or bond.atom_2_id in changed_sites
+            for atom_id in (bond.atom_1_id, bond.atom_2_id)
+        }
+        remaining = {bond.id: bond for bond in after.bonds}
+        verified = {
+            bond.id: bond for bond in before.bonds
+            if bond.stereo in {"E", "Z"}
+            and bond.order == 2.0
+            and bond.atom_1_id not in local_changes and bond.atom_2_id not in local_changes
+            and remaining.get(bond.id) == bond.model_copy(update={"stereo": None})
+        }
+        if not verified:
+            return edit
+
+        try:
+            for structure in (before, after):
+                mol = self._qualified_chemistry_mol(structure, "Hydrogen removal")
+                index_by_id = {
+                    bond.id: len(structure.atoms) + index
+                    for index, bond in enumerate(structure.bonds)
+                }
+                for frame in structure.conformers:
+                    stereo = geometry_stereo(mol, np.asarray(frame.coordinates, dtype=np.float64))
+                    verified = {
+                        bond_id: bond for bond_id, bond in verified.items()
+                        if stereo[index_by_id[bond_id]] == f"STEREO{bond.stereo}"
+                    }
+                    if not verified:
+                        return edit
+        except (ValueError, RuntimeError):
+            return edit
+
+        bonds = [verified.get(bond.id, bond) for bond in after.bonds]
+        atom_stereo = {atom.id: atom.stereo for atom in after.atoms}
+        bond_stereo = {bond.id: bond.stereo for bond in bonds}
+        all_resolved = all(
+            atom.stereo in {None, "NONE"} or atom_stereo.get(atom.id) == atom.stereo
+            for atom in before.atoms
+        ) and all(
+            bond.stereo in {None, "NONE"} or bond_stereo.get(bond.id) == bond.stereo
+            for bond in before.bonds
+        )
+        warnings = edit.warnings
+        saved_warnings = after.warnings
+        if all_resolved:
+            warnings = tuple(
+                warning for warning in warnings if warning.code != "model_stereo_unassigned"
+            )
+            saved_warnings = [
+                warning for warning in saved_warnings
+                if warning.code != "model_stereo_unassigned" or warning in before.warnings
+            ]
+        return replace(
+            edit,
+            structure=after.model_copy(update={"bonds": bonds, "warnings": saved_warnings}),
+            warnings=warnings,
+        )
 
     def _prepare_bond_rotation(
         self,
@@ -392,6 +542,15 @@ class RdkitLigandEditor:
         if structure.structure_type != "ligand":
             raise InvalidLigandEditError("Ligand editing requires a ligand entry")
         bond = self._bond(structure, bond_id)
+        if bond.order != 1.0 or bond.aromatic:
+            raise InvalidLigandEditError(
+                "Only non-aromatic single bonds with known order can rotate"
+            )
+        self._require_observed_coordinates(structure, "Bond rotation")
+        try:
+            modeling_metadata(structure)
+        except InvalidModelingMetadata as error:
+            raise InvalidLigandEditError(str(error)) from error
         index_by_id = {atom.id: index for index, atom in enumerate(structure.atoms)}
         frames = []
         for conformer in structure.conformers:
@@ -404,13 +563,6 @@ class RdkitLigandEditor:
                     "bond rotation made no change"
                 )
             frames.append((conformer, coordinates))
-        mol = self._sanitized_mol(structure)
-        indices = self._atom_indices(structure, [bond.atom_1_id, bond.atom_2_id])
-        rd_bond = mol.GetBondBetweenAtoms(indices[bond.atom_1_id], indices[bond.atom_2_id])
-        if rd_bond.GetBondType() != Chem.BondType.SINGLE or rd_bond.GetIsAromatic():
-            raise InvalidLigandEditError("Only non-aromatic single bonds can rotate")
-        if rd_bond.IsInRing():
-            raise InvalidLigandEditError("Ring bonds cannot rotate")
         components = self._cut_components(structure, bond)
         if any(len(component) <= 1 for component in components):
             raise InvalidLigandEditError("Terminal bond rotation is ambiguous")
@@ -545,9 +697,15 @@ class RdkitLigandEditor:
     ) -> EditResult:
         if max_iterations < 1 or max_iterations > 10_000:
             raise InvalidLigandEditError("Cleanup iterations must be between 1 and 10000")
-        selected_ids = atom_ids or [atom.id for atom in structure.atoms]
+        if atom_ids == []:
+            raise InvalidLigandEditError("Select at least one atom for selected cleanup")
+        selected_ids = (
+            [atom.id for atom in structure.atoms] if atom_ids is None else atom_ids
+        )
         selected_indices = set(self._atom_indices(structure, selected_ids).values())
-        mol = self._sanitized_mol(structure)
+        self._require_observed_coordinates(structure, "Coordinate cleanup")
+        mol = self._qualified_chemistry_mol(structure, "Coordinate cleanup")
+        self._check_stereo_conformers(structure, mol)
         chosen: Literal["MMFF", "UFF"]
         properties: Any | None = None
         if force_field in {"auto", "mmff"} and all_chem.MMFFHasAllMoleculeParams(mol):
@@ -596,19 +754,104 @@ class RdkitLigandEditor:
                     "coordinates",
                 )
             )
-        result = self._finish(
-            structure,
-            mol,
-            "coordinates.cleanup",
-            extra_warnings=tuple(warnings),
-            changed_atom_ids=tuple(sorted(selected_ids)),
-        )
+        conformers = []
+        for original, optimized in zip(structure.conformers, mol.GetConformers(), strict=True):
+            coordinates = list(original.coordinates)
+            for index in selected_indices:
+                point = optimized.GetAtomPosition(index)
+                coordinates[index] = (float(point.x), float(point.y), float(point.z))
+                if not all(isfinite(value) for value in coordinates[index]):
+                    raise InvalidLigandEditError("Cleanup produced nonfinite coordinates")
+            conformers.append(original.model_copy(update={"coordinates": coordinates}))
+        active = next(c.coordinates for c in conformers if c.id == structure.active_conformer_id)
+        atoms = [
+            atom.model_copy(update={"coordinates": active[index]})
+            if index in selected_indices else atom
+            for index, atom in enumerate(structure.atoms)
+        ]
+        edited = structure.model_copy(update={"atoms": atoms, "conformers": conformers})
+        self._check_stereo_conformers(edited, mol)
+        diagnostics = (*self.validator.validate(edited, "coordinates.cleanup"), *warnings)
         return EditResult(
-            structure=result.structure,
-            warnings=result.warnings,
-            changed_atom_ids=result.changed_atom_ids,
+            structure=self._with_warnings(edited, diagnostics),
+            warnings=diagnostics,
+            changed_atom_ids=tuple(sorted(selected_ids)),
             force_field=ForceFieldReport(chosen, converged, max_iterations),
         )
+
+    @staticmethod
+    def _require_observed_coordinates(structure: NormalizedStructureV1, operation: str) -> None:
+        if not has_observed_coordinates(structure):
+            raise InvalidLigandEditError(f"{operation} requires available source coordinates")
+
+    @staticmethod
+    def _check_stereo_conformers(structure: NormalizedStructureV1, mol: Any) -> None:
+        if not any(atom.stereo for atom in structure.atoms) and not any(
+            bond.stereo not in {None, "", "NONE", "ANY"} for bond in structure.bonds
+        ):
+            return
+        for frame in structure.conformers:
+            perceived = geometry_stereo(mol, np.asarray(frame.coordinates, dtype=np.float64))
+            issue = stereo_intent_issue(structure, perceived)
+            if issue is not None:
+                raise InvalidLigandEditError(f"Conformer {frame.id}: {issue[1]}; no change saved")
+
+    def _qualified_chemistry_mol(self, structure: NormalizedStructureV1, operation: str) -> Any:
+        if any(atom.formal_charge is None or atom.alternate_location for atom in structure.atoms):
+            raise InvalidLigandEditError(
+                f"{operation} requires known formal charges and resolved atom sites"
+            )
+        if any(
+            bond.order not in {1.0, 1.5, 2.0, 3.0}
+            or bond.aromatic != (bond.order == 1.5)
+            for bond in structure.bonds
+        ):
+            raise InvalidLigandEditError(
+                f"{operation} requires known, supported bond orders and aromaticity"
+            )
+        if not all(np.isfinite(frame.coordinates).all() for frame in structure.conformers):
+            raise InvalidLigandEditError(f"{operation} requires finite coordinates")
+        try:
+            modeling_metadata(structure)
+        except InvalidModelingMetadata as error:
+            raise InvalidLigandEditError(str(error)) from error
+        try:
+            facts = protection_facts(structure)
+        except ValueError as error:
+            raise InvalidLigandEditError(
+                f"{operation} requires valid atom identity evidence"
+            ) from error
+        mol = normalized_to_mol(structure)
+        for atom, working_atom in zip(structure.atoms, mol.GetAtoms(), strict=True):
+            fact = facts.get(atom.id)
+            if fact is None or not fact.matches(atom) or fact.isotope is None:
+                raise InvalidLigandEditError(f"{operation} requires known atom isotope states")
+            if fact.radical_electrons != 0:
+                raise InvalidLigandEditError(
+                    f"{operation} requires known non-radical atom states"
+                )
+            working_atom.SetIsotope(fact.isotope)
+        try:
+            Chem.SanitizeMol(mol)
+        except (ValueError, RuntimeError) as error:
+            raise InvalidLigandEditError(
+                f"The current ligand has invalid valence or aromaticity: {error}"
+            ) from error
+        for atom, working_atom in zip(structure.atoms, mol.GetAtoms(), strict=True):
+            if working_atom.GetNumRadicalElectrons():
+                raise InvalidLigandEditError(f"{operation} does not support radical chemistry")
+            if working_atom.GetFormalCharge() != atom.formal_charge:
+                raise InvalidLigandEditError(f"{operation} could not preserve the canonical graph")
+        indices = {atom.id: index for index, atom in enumerate(structure.atoms)}
+        for bond in structure.bonds:
+            # The working molecule must represent the supplied canonical graph.
+            working = mol.GetBondBetweenAtoms(indices[bond.atom_1_id], indices[bond.atom_2_id])
+            if (
+                working.GetBondTypeAsDouble() != bond.order
+                or working.GetIsAromatic() != bond.aromatic
+            ):
+                raise InvalidLigandEditError(f"{operation} could not preserve the canonical graph")
+        return mol
 
     def _finish(
         self,
@@ -621,11 +864,16 @@ class RdkitLigandEditor:
         deleted_atom_ids: tuple[int, ...] = (),
         deleted_bond_ids: tuple[int, ...] = (),
         changed_atom_ids: tuple[int, ...] = (),
+        assigned_bond_id: int | None = None,
         inference: InferenceRecord | None = None,
         extra_warnings: tuple[MolecularWarning, ...] = (),
     ) -> EditResult:
         try:
-            after = update_bond_exclusions(before, self._from_mol(before, mol, inference))
+            assigned_charge_ids = changed_atom_ids if operation == "atom.charge" else ()
+            after = update_bond_exclusions(
+                before,
+                self._from_mol(before, mol, inference, assigned_charge_ids, assigned_bond_id),
+            )
         except InvalidModelingMetadata as error:
             raise InvalidLigandEditError(str(error)) from error
         warnings = (
@@ -645,25 +893,12 @@ class RdkitLigandEditor:
         )
 
     @staticmethod
-    def _sanitized_mol(structure: NormalizedStructureV1) -> Any:
-        try:
-            modeling_metadata(structure)
-        except InvalidModelingMetadata as error:
-            raise InvalidLigandEditError(str(error)) from error
-        mol = normalized_to_mol(structure)
-        try:
-            Chem.SanitizeMol(mol)
-        except (ValueError, RuntimeError) as error:
-            raise InvalidLigandEditError(
-                f"The current ligand has invalid valence or aromaticity: {error}"
-            ) from error
-        return mol
-
-    @staticmethod
     def _from_mol(
         before: NormalizedStructureV1,
         mol: Any,
         inference: InferenceRecord | None,
+        assigned_charge_ids: tuple[int, ...],
+        assigned_bond_id: int | None,
     ) -> NormalizedStructureV1:
         Chem.AssignStereochemistry(mol, cleanIt=True, force=True)
         before_atoms = {atom.id: atom for atom in before.atoms}
@@ -736,7 +971,10 @@ class RdkitLigandEditor:
                     residue_id=(
                         existing.residue_id if existing else generated_residue_id
                     ),
-                    formal_charge=int(rd_atom.GetFormalCharge()),
+                    formal_charge=(
+                        None if existing is not None and existing.formal_charge is None
+                        and atom_id not in assigned_charge_ids else int(rd_atom.GetFormalCharge())
+                    ),
                     source_index=(
                         existing.source_index
                         if existing
@@ -763,6 +1001,12 @@ class RdkitLigandEditor:
                 raise InvalidLigandEditError("Edited bond is missing a stable identity")
             bond_id = int(rd_bond.GetIntProp("_NeistraBondId"))
             existing_bond = before_bonds.get(bond_id)
+            if (
+                existing_bond is not None and existing_bond.order is None
+                and bond_id != assigned_bond_id
+            ):
+                bonds.append(existing_bond)
+                continue
             stereo = str(rd_bond.GetStereo())
             bonds.append(
                 Bond(
@@ -781,9 +1025,8 @@ class RdkitLigandEditor:
             )
         bonds.sort(key=lambda item: item.id)
         metadata = dict(before.metadata)
-        metadata["canonical_smiles"] = Chem.MolToSmiles(
-            mol, canonical=True, isomericSmiles=True
-        )
+        for key in ("canonical_smiles", "formula", "molecular_weight", "descriptors"):
+            metadata.pop(key, None)
         return before.model_copy(
             update={
                 "active_conformer_id": active_index + 1,

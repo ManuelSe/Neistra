@@ -8,15 +8,22 @@ interface Landmark {
   offset: number;
 }
 export interface ReadingPosition { top: number; width: number; height: number; landmark: Landmark | null }
+type DisclosureKey = "values-and-criteria" | "methods-and-limits";
+const disclosureKeys = new Set<DisclosureKey>(["values-and-criteria", "methods-and-limits"]);
 
 /** One current presentation visit, independent of molecular or persisted state. */
 export class InspectorReadingSession {
   private scope: string | null = null;
   private position: ReadingPosition | null = null;
   private hold: symbol | null = null;
+  private disclosureGeneration = 0;
+  private disclosureValues = new Map<DisclosureKey, boolean>();
 
   enter(scope: string) {
-    if (scope !== this.scope) { this.scope = scope; this.position = null; this.hold = null; }
+    if (scope !== this.scope) {
+      this.scope = scope; this.position = null; this.hold = null;
+      this.disclosureGeneration++; this.disclosureValues.clear();
+    }
   }
   read(scope: string) { return scope === this.scope ? this.position : null; }
   save(scope: string, position: ReadingPosition) {
@@ -28,12 +35,34 @@ export class InspectorReadingSession {
   }
   transfer(from: string, to: string, token: symbol) {
     if (from !== this.scope || this.hold !== token) return false;
+    if (from !== to) { this.disclosureGeneration++; this.disclosureValues.clear(); }
     this.scope = to; return true;
   }
   held(scope: string) { return scope === this.scope && this.hold !== null; }
   owns(token: symbol) { return this.hold === token; }
   release(token: symbol) { if (this.hold === token) this.hold = null; }
   cancel(scope: string) { if (scope === this.scope) this.hold = null; }
+  disclosures(scope: string) {
+    // Child layout effects may run just before their owner's next enter(scope).
+    const generation = this.disclosureGeneration + (this.scope === scope ? 0 : 1);
+    const current = () => this.scope === scope && this.disclosureGeneration === generation;
+    return { current, read: () => current() ? new Map(this.disclosureValues) : new Map<DisclosureKey, boolean>(),
+      save: (values: ReadonlyMap<DisclosureKey, boolean>) => {
+        if (current()) for (const [key, value] of values) if (disclosureKeys.has(key)) this.disclosureValues.set(key, value);
+      } };
+  }
+}
+
+function informationDisclosures(owner: HTMLElement) {
+  const found = new Map<DisclosureKey, HTMLDetailsElement>(), duplicate = new Set<DisclosureKey>();
+  for (const element of owner.querySelectorAll<HTMLDetailsElement>("details[data-information-disclosure]")) {
+    const key = element.dataset.informationDisclosure as DisclosureKey;
+    if (!disclosureKeys.has(key) || readingScrollOwner(element) !== owner) continue;
+    if (found.has(key)) duplicate.add(key);
+    else found.set(key, element);
+  }
+  for (const key of duplicate) found.delete(key);
+  return found;
 }
 
 export interface InspectorReadingContext {
@@ -43,6 +72,23 @@ export interface InspectorReadingContext {
   continuityKey?: string;
   isPending?: () => boolean;
   publications?: InspectorPublications;
+}
+
+/** Reading belongs only to the current information presenter. */
+export function readingScrollOwner(node: Element): HTMLElement | null {
+  return node.closest<HTMLElement>(".information-scroll");
+}
+export function readingBodySelector(owner: HTMLElement): string {
+  return owner.matches(".information-scroll") ? ".information-body" : ":not(*)";
+}
+export function readingVisit(owner: HTMLElement): string | undefined {
+  return owner.matches(".information-scroll") ? owner.dataset.informationVisit : undefined;
+}
+export function setReadingMarker(owner: HTMLElement, marker: "resume" | "resumed", value?: boolean): void {
+  if (!owner.matches(".information-scroll")) return;
+  const key = `informationReading${marker === "resume" ? "Resume" : "Resumed"}`;
+  if (value === undefined) delete owner.dataset[key];
+  else owner.dataset[key] = value ? "true" : "false";
 }
 
 function landmarks(owner: HTMLElement) {
@@ -91,43 +137,71 @@ export function useInspectorReadingPosition(
     const owner = ref.current;
     if (!owner || !session || scope === undefined) return;
     const bookmark = session.read(scope);
+    const disclosures = session.disclosures(scope), waitingDisclosures = disclosures.read();
     const connectedHold = session.held(scope);
+    let alive = true;
     let pending = !connectedHold && !!bookmark && bookmark.top > 0;
-    let resize: ResizeObserver | undefined, mutations: MutationObserver | undefined;
+    let resize: ResizeObserver | undefined, mutations: MutationObserver | undefined, disclosureMutations: MutationObserver | undefined;
+    const rememberDisclosures = () => {
+      if (alive && owner.isConnected) disclosures.save(new Map(Array.from(informationDisclosures(owner), ([key, element]) => [key, element.open])));
+    };
+    const stopDisclosures = () => { waitingDisclosures.clear(); disclosureMutations?.disconnect(); };
     const stop = () => { pending = false; resize?.disconnect(); mutations?.disconnect(); };
+    const restoreDisclosures = () => {
+      if (!alive || !owner.isConnected || !disclosures.current()) { stopDisclosures(); return; }
+      for (const [key, element] of informationDisclosures(owner)) if (waitingDisclosures.has(key)) {
+        element.open = waitingDisclosures.get(key)!; waitingDisclosures.delete(key);
+      }
+      if (!waitingDisclosures.size) disclosureMutations?.disconnect();
+    };
     const attempt = () => {
-      if (!pending || !bookmark || !owner.isConnected) return;
+      if (!alive || !pending || !bookmark || !owner.isConnected) return;
+      if (!disclosures.current()) { stop(); stopDisclosures(); return; }
+      restoreDisclosures();
       const { top: target, found } = inspectorReadingTarget(owner, bookmark);
       owner.scrollTop = Math.max(0, target);
-      owner.dataset.inspectorReadingResumed = owner.scrollTop > 0 ? "true" : "false";
-      if (found && Math.abs(owner.scrollTop - Math.max(0, target)) <= 1) {
+      setReadingMarker(owner, "resumed", owner.scrollTop > 0);
+      // A disclosure can be absent for the rest of this visit. Restore the
+      // available landmark now and retain its offset if that content arrives.
+      if (!waitingDisclosures.size && found && Math.abs(owner.scrollTop - Math.max(0, target)) <= 1) {
         stop(); session.save(scope, captureInspectorReadingPosition(owner, bookmark.landmark));
       }
     };
-    delete owner.dataset.inspectorReadingResumed;
+    setReadingMarker(owner, "resumed");
     // Resume intent also covers short loading content that cannot scroll yet.
     // Compact opening focus must remain visible when that content later grows.
-    owner.dataset.inspectorReadingResume = pending ? "true" : "false";
+    setReadingMarker(owner, "resume", pending);
+    // Native uncontrolled disclosures affect landmark geometry, including at top0.
+    restoreDisclosures();
+    if (waitingDisclosures.size) {
+      disclosureMutations = new MutationObserver(() => { restoreDisclosures(); attempt(); });
+      disclosureMutations.observe(owner, { childList: true, subtree: true });
+    }
     if (pending) {
       attempt();
       if (pending) {
         resize = new ResizeObserver(attempt);
         resize.observe(owner);
-        for (const body of owner.querySelectorAll(".inspector-body")) resize.observe(body);
+        for (const body of owner.querySelectorAll(readingBodySelector(owner))) resize.observe(body);
         mutations = new MutationObserver(attempt);
         mutations.observe(owner, { childList: true, characterData: true, subtree: true });
       }
     } else if (!connectedHold) owner.scrollTop = 0;
     const save = () => {
-      if (pending || session.held(scope)) return;
+      if (!alive || !owner.isConnected || !disclosures.current() || pending || session.held(scope)) return;
       const last = session.read(scope);
       // Resizing can emit browser scroll anchoring before the presenter retires.
       // Keep its previous reading point until restoration or deliberate input.
       if (last && (last.width !== owner.clientWidth || last.height !== owner.clientHeight)) return;
       session.save(scope, captureInspectorReadingPosition(owner, last?.top === owner.scrollTop ? last.landmark : undefined));
     };
-    const userIntent = () => { stop(); session.cancel(scope); session.save(scope, captureInspectorReadingPosition(owner)); };
+    const userIntent = () => {
+      stop(); stopDisclosures();
+      if (!alive || !owner.isConnected || !disclosures.current()) return;
+      session.cancel(scope); session.save(scope, captureInspectorReadingPosition(owner)); rememberDisclosures();
+    };
     owner.addEventListener("scroll", save);
+    owner.addEventListener("toggle", rememberDisclosures, true);
     owner.addEventListener("focusin", userIntent);
     for (const name of ["wheel", "touchstart", "pointerdown", "keydown"] as const) {
       owner.addEventListener(name, userIntent, { capture: true, passive: true });
@@ -137,9 +211,14 @@ export function useInspectorReadingPosition(
       // A collapsing host can resize this DOM before React removes its child.
       // Retain the last measured reading geometry instead of that transient reflow.
       const hostChanged = last && (last.width !== owner.clientWidth || last.height !== owner.clientHeight);
-      session.save(scope, pending && bookmark ? bookmark : hostChanged ? last
-        : captureInspectorReadingPosition(owner, last?.top === owner.scrollTop ? last.landmark : undefined));
-      stop(); owner.removeEventListener("scroll", save);
+      if (disclosures.current()) {
+        rememberDisclosures();
+        session.save(scope, pending && bookmark ? bookmark : hostChanged ? last
+          : captureInspectorReadingPosition(owner, last?.top === owner.scrollTop ? last.landmark : undefined));
+      }
+      alive = false;
+      stop(); stopDisclosures(); owner.removeEventListener("scroll", save);
+      owner.removeEventListener("toggle", rememberDisclosures, true);
       owner.removeEventListener("focusin", userIntent);
       for (const name of ["wheel", "touchstart", "pointerdown", "keydown"] as const) {
         owner.removeEventListener(name, userIntent, true);

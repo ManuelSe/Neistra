@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openSelectionTools } from "./support/navigation";
 import { resolve } from "node:path";
 import {
   expect,
@@ -19,6 +19,7 @@ interface ProjectRead {
   id: string;
   name: string;
   revision: number;
+  history: { undo_description: string | null; redo_description: string | null };
   entries: {
     id: string;
     name: string;
@@ -90,21 +91,23 @@ async function selectAtomReferences(
   page: Page,
   references: { entryId: string; atomId: number }[],
 ): Promise<void> {
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection" }).click();
-  const mode = page.getByRole("group", { name: "Operation mode" });
-  await mode.getByRole("button", { name: "replace" }).click();
-  await page.getByLabel("Select by").selectOption("atom_reference");
+  await openSelectionTools(page);
+  const tools = page.getByRole("dialog", { name: "Selection tools", exact: true });
+  const mode = tools.getByRole("group", { name: "Selection operation mode" });
+  await mode.getByRole("button", { name: "Replace", exact: true }).click();
+  await tools.getByLabel("Select by").selectOption("atom_reference");
   for (let index = 0; index < references.length; index += 1) {
-    if (index === 1) await mode.getByRole("button", { name: "add" }).click();
-    await page
+    if (index === 1) await mode.getByRole("button", { name: "Add", exact: true }).click();
+    await tools
       .getByLabel("Value")
       .fill(`${references[index].entryId}:${references[index].atomId}`);
-    await page.getByRole("button", { name: "Apply query" }).click();
+    await tools.getByRole("button", { name: "Apply query" }).click();
+    await expect(tools.getByRole("status")).toHaveText(`Selected ${index + 1} ${index === 0 ? "atom" : "atoms"}.`);
   }
-  await expect(page.getByLabel("Current selection summary")).toContainText(
+  await expect(tools.getByLabel("Current selection summary")).toContainText(
     `Atoms${references.length}`,
   );
+  await closeSelectionTools(page);
 }
 
 async function expectNonblankCanvas(page: Page): Promise<void> {
@@ -158,26 +161,34 @@ test("edits coordinates, reverses gestures, and validates protein superposition"
   });
   expect(await atoms(request, project.id, moving.id)).toEqual(before);
 
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform" }).click();
-  await page
-    .getByRole("group", { name: "Translation (angstrom)" })
-    .getByLabel("X")
-    .fill("4");
-  await page
-    .getByRole("group", { name: "Rotation (degrees)" })
-    .getByLabel("Z")
-    .fill("37");
-  await page.getByRole("button", { name: "Apply transform" }).click();
-  await expect(page.locator(".notice")).toContainText("Change stored locally.");
+  // Generic numerical and superposition UI is retired; retain the existing service/history contract.
+  const transformResponse = await request.post(`/api/v1/projects/${project.id}/entries/${moving.id}/transform`, { data: {
+    expected_revision: project.revision, entry_id: moving.id, scope: "structure",
+    selection: { schema_version: 1, atoms: [], granularity: "atom", source: "inspector" },
+    translation: [4, 0, 0], rotation_degrees: [0, 0, 37], pivot_mode: "structure_centroid", pivot: null,
+  } });
+  expect(transformResponse.status()).toBe(200);
   project = await currentProject(request, project.id);
   expect(project.revision).toBe(3);
+  expect(project.history.undo_description).toBe(`Transform structure in ${moving.name}`);
+  expect(project.entries.find(entry => entry.id === moving.id)?.original_artifact_id).toBe(moving.original_artifact_id);
   expect(
     project.entries.find((entry) => entry.id === reference.id)
       ?.current_artifact_id,
   ).toBe(referenceArtifact);
   const transformed = await atoms(request, project.id, moving.id);
   expect(transformed).not.toEqual(before);
+  const center = [0, 1, 2].map(axis => before.reduce((sum, atom) => sum + atom.coordinates[axis], 0) / before.length);
+  const radians = 37 * Math.PI / 180;
+  transformed.forEach((atom, index) => {
+    expect(atom.id).toBe(before[index].id);
+    const [x, y, z] = before[index].coordinates;
+    expect(atom.coordinates[0]).toBeCloseTo(center[0] + Math.cos(radians) * (x - center[0]) - Math.sin(radians) * (y - center[1]) + 4, 9);
+    expect(atom.coordinates[1]).toBeCloseTo(center[1] + Math.sin(radians) * (x - center[0]) + Math.cos(radians) * (y - center[1]), 9);
+    expect(atom.coordinates[2]).toBeCloseTo(z, 9);
+  });
+  await page.reload();
+  await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded", { timeout: 30_000 });
   await expect(page.locator(".viewer-error")).toBeHidden();
   await expectNonblankCanvas(page);
 
@@ -191,17 +202,14 @@ test("edits coordinates, reverses gestures, and validates protein superposition"
     .toEqual(transformed);
 
   await selectAtomReferences(page, [{ entryId: moving.id, atomId: 1 }]);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform" }).click();
-  await page
-    .getByRole("group", { name: "Scope" })
-    .getByRole("button", { name: "selection" })
-    .click();
   const revisionBeforeGesture = (await currentProject(request, project.id))
     .revision;
-  const slider = page.getByRole("slider");
-  await slider.fill("1.5");
-  await slider.dispatchEvent("pointerup");
+  const gestureResponse = await request.post(`/api/v1/projects/${project.id}/entries/${moving.id}/transform`, { data: {
+    expected_revision: revisionBeforeGesture, entry_id: moving.id, scope: "selection",
+    selection: { schema_version: 1, atoms: [{ structure_id: moving.id, atom_id: 1 }], granularity: "atom", source: "inspector" },
+    translation: [1.5, 0, 0], rotation_degrees: [0, 0, 0], pivot_mode: "structure_centroid", pivot: null,
+  } });
+  expect(gestureResponse.status()).toBe(200);
   await expect
     .poll(async () => (await currentProject(request, project.id)).revision)
     .toBe(revisionBeforeGesture + 1);
@@ -211,6 +219,9 @@ test("edits coordinates, reverses gestures, and validates protein superposition"
     9,
   );
   expect(afterGesture[1]).toEqual(transformed[1]);
+  expect((await currentProject(request, project.id)).history.undo_description).toBe(`Translate 1 selected atoms in ${moving.name}`);
+  await page.reload();
+  await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded", { timeout: 30_000 });
   await page
     .getByRole("button", { name: /Undo: Translate 1 selected atoms/ })
     .click();
@@ -218,29 +229,40 @@ test("edits coordinates, reverses gestures, and validates protein superposition"
     .poll(async () => atoms(request, project.id, moving.id))
     .toEqual(transformed);
 
-  await page.getByRole("button", { name: "backbone" }).click();
-  await page.getByRole("button", { name: "Superpose structure" }).click();
-  const report = page.getByLabel("Superposition result");
-  await expect(report).toContainText("Matched atoms5");
-  await expect(report).toContainText("RMSD0.0000 angstrom");
+  project = await currentProject(request, project.id);
+  const fit = await request.post(`/api/v1/projects/${project.id}/superpositions`, { data: {
+    expected_revision: project.revision, moving_entry_id: moving.id, reference_entry_id: reference.id, mode: "backbone",
+    selection: { schema_version: 1, atoms: [], granularity: "atom", source: "inspector" },
+  } });
+  expect(fit.status()).toBe(200);
+  const report = (await fit.json()).report as { atom_count: number; rmsd: number };
+  expect(report.atom_count).toBe(5);
+  expect(report.rmsd).toBeLessThan(1e-9);
+  expect(report.rmsd.toFixed(4)).toBe("0.0000");
+  expect((await currentProject(request, project.id)).entries.find(entry => entry.id === reference.id)?.current_artifact_id).toBe(referenceArtifact);
   const aligned = await atoms(request, project.id, moving.id);
   aligned.forEach((atom, index) => {
     atom.coordinates.forEach((value, axis) => {
       expect(value).toBeCloseTo(referenceBefore[index].coordinates[axis], 9);
     });
   });
+  await page.reload();
+  await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded", { timeout: 30_000 });
 
   await selectAtomReferences(page, [
     ...[1, 2, 3].map((atomId) => ({ entryId: moving.id, atomId })),
     ...[1, 2, 4].map((atomId) => ({ entryId: reference.id, atomId })),
   ]);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform" }).click();
-  await page.getByRole("button", { name: "selection", exact: true }).last().click();
-  await page.getByRole("button", { name: "Superpose structure" }).click();
-  await expect(page.locator(".notice[role='alert']")).toContainText(
-    "equal protein identities",
-  );
+  project = await currentProject(request, project.id);
+  const beforeRefusal = project;
+  const refused = await request.post(`/api/v1/projects/${project.id}/superpositions`, { data: {
+    expected_revision: project.revision, moving_entry_id: moving.id, reference_entry_id: reference.id, mode: "selection",
+    selection: { schema_version: 1, atoms: [...[1, 2, 3].map(atom_id => ({ structure_id: moving.id, atom_id })),
+      ...[1, 2, 4].map(atom_id => ({ structure_id: reference.id, atom_id }))], granularity: "atom", source: "inspector" },
+  } });
+  expect(refused.status()).toBe(422);
+  expect((await refused.json()).detail.message).toContain("equal protein identities");
+  expect(await currentProject(request, project.id)).toEqual(beforeRefusal);
 
   project = await currentProject(request, project.id);
   const locked = await request.post(
@@ -253,10 +275,14 @@ test("edits coordinates, reverses gestures, and validates protein superposition"
     "2 visible / 2 loaded",
     { timeout: 30_000 },
   );
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform" }).click();
-  await expect(
-    page.getByText(/Unlock .* before changing coordinates/),
-  ).toBeVisible();
-  await expect(page.getByRole("slider")).toBeDisabled();
+  const lockedState = await currentProject(request, project.id);
+  const lockedRefusal = await request.post(`/api/v1/projects/${project.id}/entries/${moving.id}/transform`, { data: {
+    expected_revision: lockedState.revision, entry_id: moving.id, scope: "structure", translation: [1, 0, 0],
+    rotation_degrees: [0, 0, 0], pivot_mode: "structure_centroid", pivot: null,
+  } });
+  expect(lockedRefusal.status()).toBe(422);
+  expect((await lockedRefusal.json()).detail.message).toContain("Unlock");
+  expect(await currentProject(request, project.id)).toEqual(lockedState);
+  expect(await atoms(request, project.id, moving.id)).toEqual(aligned);
+  expect(lockedState.entries.find(entry => entry.id === moving.id)?.original_artifact_id).toBe(moving.original_artifact_id);
 });

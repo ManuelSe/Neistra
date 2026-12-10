@@ -6,20 +6,21 @@ import type { inspectModelPreview } from "../../apps/web/src/test/modelingHarnes
 import type * as EntryFilterSessionModule from "../../apps/web/src/entryFilters/session";
 import type * as SelectionStoreModule from "../../apps/web/src/store/selection";
 import type * as LigandPresentationModule from "../../apps/web/src/ligands/presentation";
-import type { ArchiveImportResult, Job, NormalizedStructure, Project, Selection, StructureProjection } from "../../apps/web/src/api/types";
+import type { ArchiveImportResult, CoordinateTransform, Job, NormalizedStructure, Project, Selection, StructureProjection } from "../../apps/web/src/api/types";
+import { patchStructureProjection, previewTransform } from "../../apps/web/src/coordinates/transforms";
 import type { LigandCandidate, LigandCandidatesRead } from "../../apps/web/src/ligands/types";
 import type { PropertyAggregate, PropertyPreferences, PropertyRequest } from "../../apps/web/src/ligandProperties/types";
 import { prepare } from "./support/interactions";
 import { observe, previewState, selectPair } from "./support/modeling";
 import { configure as configureMinimization, coordinateEntries, coordinateSummary,
   panel as minimizationPanel, prepared as preparedMinimization } from "./support/minimization";
-import { openInspectorTools, openLigandInformation, showEntries } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools, openLigandInformation, showEntries } from "./support/navigation";
 
 const preferencePath = "/api/v1/workspace/ligand-property-preferences";
-const inspector = (page: Page) => page.getByRole("region", { name: "Project inspector", exact: true });
-const properties = (page: Page) => inspector(page).getByRole("region", { name: "Properties", exact: true });
-const header = (page: Page) => inspector(page).getByRole("group", { name: "Designated ligand information", exact: true });
-const entryChoice = (page: Page) => inspector(page).getByRole("combobox", { name: "Entry", exact: true });
+const information = (page: Page) => page.getByRole("region", { name: "Ligand information panel", exact: true });
+const properties = (page: Page) => information(page).getByRole("region", { name: "Properties", exact: true });
+const header = (page: Page) => information(page).getByRole("group", { name: "Designated ligand information", exact: true });
+const entryChoice = (page: Page) => information(page).getByRole("combobox", { name: "Entry", exact: true });
 const profile = (page: Page) => properties(page).getByRole("combobox", { name: "Profile", exact: true });
 const comparison = (page: Page) => properties(page).getByRole("region", { name: "Profile comparison", exact: true });
 const sourceErrors = ["artifact_integrity_error", "artifact_not_found", "structure_artifact_conflict"] as const;
@@ -63,10 +64,10 @@ async function restore(request: APIRequestContext, previous: PropertyPreferences
   }
 }
 async function closeSheet(page: Page) {
-  const sheet = page.getByRole("dialog", { name: /^(Inspector panel|Project browser panel)$/ });
+  const sheet = page.getByRole("dialog", { name: /^(Ligand information panel|Project browser panel)$/ });
   if (await sheet.isVisible()) {
-    const inspectorControl = sheet.getByRole("button", { name: /^(Inspector tools|Ligand information)$/ });
-    const control = await inspectorControl.isVisible() ? inspectorControl
+    const informationHeading = sheet.getByRole("heading", { name: "Ligand information", exact: true });
+    const control = await informationHeading.isVisible() ? informationHeading
       : sheet.getByRole("searchbox", { name: "Search entry names", exact: true });
     await control.focus(); await expect(control).toBeFocused();
     await page.keyboard.press("Escape"); await expect(sheet).toBeHidden();
@@ -116,12 +117,13 @@ async function currentStructure(request: APIRequestContext, projectId: string, e
   expect(response.ok()).toBe(true); return (await response.json() as { structure: NormalizedStructure }).structure;
 }
 async function selectWholeEntry(page: Page, entry: Project["entries"][number]) {
-  await openInspectorTools(page); await inspector(page).getByRole("tab", { name: "selection", exact: true }).click();
-  await inspector(page).getByRole("group", { name: "Operation mode" }).getByRole("button", { name: "replace", exact: true }).click();
-  await inspector(page).getByRole("combobox", { name: "Select by", exact: true }).selectOption("structure");
-  await inspector(page).getByRole("textbox", { name: "Value", exact: true }).fill(entry.id);
-  await inspector(page).getByRole("button", { name: "Apply query", exact: true }).click();
+  const tools = await openSelectionTools(page);
+  await tools.getByRole("group", { name: "Selection operation mode" }).getByRole("button", { name: "Replace", exact: true }).click();
+  await tools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("structure");
+  await tools.getByRole("textbox", { name: "Value", exact: true }).fill(entry.id);
+  await tools.getByRole("button", { name: "Apply query", exact: true }).click();
   await expect(page.locator(".viewer-status")).toContainText(`/ ${entry.atom_count} selected`);
+  await closeSelectionTools(page);
 }
 async function currentEthanol(page: Page) {
   await expect(properties(page).getByRole("status")).toHaveText("Properties current Within profile criteria.", { timeout: 30_000 });
@@ -180,7 +182,7 @@ for (const value of ["light", "dark"] as const) {
       expect(candidate!.residue_ids).toEqual([122]);
       expect(candidate!.formula).toBeNull(); expect(candidate!.molecular_weight).toBeNull(); expect(candidate!.formal_charge).toBeNull();
       const inventory = inventories.at(-1)!; expect(inventory.offset).toBe(0); expect(inventory.selectable_candidate_keys).toContain(candidate!.candidate_key);
-      await inspector(page).getByRole("button", { name: "Choose", exact: true }).click();
+      await information(page).getByRole("button", { name: "Choose", exact: true }).click();
       const chooser = page.getByRole("dialog", { name: "Choose ligand of interest", exact: true });
       const radio = chooser.getByRole("radio", { name: /BTN 300 · chain A/ });
       await expect(radio).toBeVisible();
@@ -217,23 +219,23 @@ for (const value of ["light", "dark"] as const) {
       await expect(comparison(page).locator("tbody tr")).toHaveCount(4);
       await expect(comparison(page).locator('tr[data-descriptor="molecular_weight"] td > span:first-child')).toHaveText("Unavailable");
       await expect(comparison(page).locator(".comparison-point")).toHaveCount(0);
-      const interactions = inspector(page).locator(".ligand-interaction-unavailable"); await interactions.locator("summary").click();
+      const interactions = information(page).locator(".ligand-interaction-unavailable"); await interactions.locator("summary").click();
       await expect(interactions).toContainText("Interaction diagram unavailable — choose exact ligand and protein inputs when this tool is available.");
       await expect(interactions.locator("svg,canvas")).toHaveCount(0);
       const beforeFilters = await read();
       await closeSheet(page); const list = await browser(page), search = list.getByRole("searchbox", { name: "Search entry names", exact: true });
       await search.fill("does not match this entry"); await expect(list.locator(`[data-entry-id="${entry.id}"]`)).toHaveCount(0);
       await closeSheet(page); await openLigandInformation(page);
-      await expect(inspector(page).getByText("Outside current filters", { exact: true })).toBeVisible();
+      await expect(information(page).getByText("Outside current filters", { exact: true })).toBeVisible();
       await expect(entryChoice(page)).toHaveValue(entry.id); await expect(entryChoice(page).locator("option")).toHaveCount(3);
       expect(await selection(page)).toEqual(selected); expect(await read()).toEqual(beforeFilters);
       await closeSheet(page); await browser(page); await search.fill("");
       await list.getByRole("combobox", { name: "Type", exact: true }).selectOption("ligand");
-      await closeSheet(page); await openLigandInformation(page); await expect(inspector(page).getByText("Outside current filters", { exact: true })).toBeVisible();
+      await closeSheet(page); await openLigandInformation(page); await expect(information(page).getByText("Outside current filters", { exact: true })).toBeVisible();
       await expect(entryChoice(page)).toHaveValue(entry.id); expect(await read()).toEqual(beforeFilters);
       await closeSheet(page); await browser(page);
       await list.getByRole("combobox", { name: "Type", exact: true }).selectOption("all");
-      await closeSheet(page); await openLigandInformation(page); await expect(inspector(page).getByText("Outside current filters", { exact: true })).toHaveCount(0);
+      await closeSheet(page); await openLigandInformation(page); await expect(information(page).getByText("Outside current filters", { exact: true })).toHaveCount(0);
       await closeSheet(page); await browser(page);
       // Capture the actual session-ticket boundary reached by the trusted search.
       // The hook bridge's earlier canonical-project guard has separate unit coverage.
@@ -457,7 +459,7 @@ for (const value of ["light", "dark"] as const) {
             && url.searchParams.get("expected_artifact_id") === entry.current_artifact_id
             && url.searchParams.get("offset") === "0" && url.searchParams.get("limit") === "12" && response.status() === 200;
         });
-        await inspector(page).getByRole("button", { name: "Change", exact: true }).click();
+        await information(page).getByRole("button", { name: "Change", exact: true }).click();
         const candidateRecovery = await (await candidateResponse).json() as LigandCandidatesRead;
         expect(candidateRecovery.project_id).toBe(project.id); expect(candidateRecovery.entry_id).toBe(entry.id);
         expect(candidateRecovery.artifact_id).toBe(entry.current_artifact_id);
@@ -634,18 +636,33 @@ for (const value of ["light", "dark"] as const) {
       const originalBytes = await (await request.get(`${entryPath}/original`)).body(), original = await structure();
       await theme(page, value); await inspect(page, entry.id); await profile(page).selectOption("ro5-veber"); await currentEthanol(page);
       const committed = await read();
-      // Keyboard range input creates a real numerical coordinate preview without a pointer-up commit.
-      await openInspectorTools(page); await inspector(page).getByRole("tab", { name: "transform", exact: true }).click();
-      const slider = inspector(page).locator(".gesture-slider input[type=range]"); await slider.focus(); await slider.press("ArrowRight");
-      await expect.poll(() => coordinateEntries(page)).toEqual([entry.id]);
-      const numericalPreview = await coordinateSummary(page, entry.atom_ids.map(atom_id => ({ structure_id: entry.id, atom_id })));
-      expect(numericalPreview.moving).toBeGreaterThan(0); expect(numericalPreview.fixedExact).toBe(true);
+      // Numerical widgets are retired. Qualify their retained pure model boundary;
+      // this local proposal is never published into the live viewer or App state.
+      const originalProjection = await (await request.get(`${entryPath}/structure`)).json() as StructureProjection;
+      expect(originalProjection.structure).toEqual(original);
+      const retainedProjection = structuredClone(originalProjection);
+      const numericalTransform: CoordinateTransform = { entry_id: entry.id, scope: "structure", selection: await selection(page),
+        translation: [1, 0, 0], rotation_degrees: [0, 0, 0], pivot_mode: "structure_centroid", pivot: null };
+      const numericalPatch = previewTransform(originalProjection.structure, numericalTransform);
+      let numericalProposal: StructureProjection | null = patchStructureProjection(originalProjection, numericalPatch);
+      expect(numericalPatch.atom_ids).toEqual(original.atoms.map(atom => atom.id));
+      expect(numericalProposal.structure.atoms.map(atom => atom.id)).toEqual(original.atoms.map(atom => atom.id));
+      chemistryUnchanged(original, numericalProposal.structure);
+      for (const [index, atom] of numericalProposal.structure.atoms.entries()) for (const axis of [0, 1, 2])
+        expect(atom.coordinates[axis]).toBeCloseTo(original.atoms[index].coordinates[axis] + (axis === 0 ? 1 : 0), 8);
+      const numericalPreview = { boundary: "Pure frontend previewTransform and patchStructureProjection; no live viewer publication",
+        patch: numericalPatch, proposal: numericalProposal };
+      expect(originalProjection).toEqual(retainedProjection);
       expect(await read()).toEqual(committed); expect(await structure()).toEqual(original);
-      await slider.press("ArrowLeft"); await expect.poll(() => coordinateEntries(page)).toEqual([]);
-      await openLigandInformation(page); await currentEthanol(page); expect(await structure()).toEqual(original);
-      await openInspectorTools(page); await inspector(page).getByRole("tab", { name: "transform", exact: true }).click();
-      await inspector(page).getByRole("group", { name: "Translation (angstrom)", exact: true }).getByLabel("X", { exact: true }).fill("1");
-      await inspector(page).getByRole("button", { name: "Apply transform", exact: true }).click();
+      expect(await coordinateEntries(page)).toEqual([]); await currentEthanol(page);
+      numericalProposal = null; expect(numericalProposal).toBeNull();
+      expect(originalProjection).toEqual(retainedProjection); expect(await structure()).toEqual(original);
+      expect(await (await request.get(`${entryPath}/original`)).body()).toEqual(originalBytes);
+      // Preserve the exact historical transform command through its existing service.
+      const transformedResponse = await request.post(`${entryPath}/transform`, { data: { expected_revision: committed.revision, ...numericalTransform } });
+      expect(transformedResponse.ok()).toBe(true);
+      await page.reload(); await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
+      await inspect(page, entry.id); await profile(page).selectOption("ro5-veber");
       await expect.poll(async () => (await read()).revision).toBe(committed.revision + 1);
       const translated = await structure(); chemistryUnchanged(original, translated);
       for (const [index, atom] of translated.atoms.entries()) for (const axis of [0, 1, 2])
@@ -655,12 +672,13 @@ for (const value of ["light", "dark"] as const) {
       await inspect(page, entry.id); await currentEthanol(page); await closeSheet(page);
       await page.getByRole("button", { name: /^Redo:/ }).click(); await expect.poll(structure).toEqual(translated);
       await inspect(page, entry.id); await currentEthanol(page);
-      await selectWholeEntry(page, entry); await inspector(page).getByRole("tab", { name: "transform", exact: true }).click();
+      await selectWholeEntry(page, entry); await closeSheet(page);
       const beforeMovement = await read(), movementPreviews: unknown[] = [];
       let movementActivation = 0;
       const banner = page.getByRole("region", { name: "Move selection controls", exact: true });
       const propose = async () => {
-        const launcher = inspector(page).getByRole("button", { name: "Move selection", exact: true });
+        await closeSheet(page);
+        const launcher = page.getByRole("button", { name: "Transform selection", exact: true });
         const activation = movementActivation++ === 0 ? "pointer" : "keyboard";
         if (activation === "keyboard") { await launcher.focus(); await expect(launcher).toBeFocused(); await launcher.press("Enter"); }
         else await launcher.click();
@@ -669,16 +687,10 @@ for (const value of ["light", "dark"] as const) {
           const active = document.activeElement;
           return { tag: active?.tagName, id: active?.id, role: active?.getAttribute("role"), label: active?.getAttribute("aria-label"),
             connected: active?.isConnected, disabled: active?.matches(":disabled"),
-            insideInspector: !!active?.closest('[role="dialog"][aria-label="Inspector panel"]') };
+            insideInformation: !!active?.closest('[role="dialog"][aria-label="Ligand information panel"]') };
         });
-        const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
-        if (await drawer.isVisible()) {
-          expect(activationFocus.insideInspector).toBe(true);
-          await expect(launcher).toBeFocused();
-          await expect(launcher).toHaveAttribute("aria-disabled", "true");
-          await page.keyboard.press("Escape"); await expect(drawer).toBeHidden();
-          await expect(page.getByRole("button", { name: "Inspector", exact: true })).toBeFocused();
-        } else await closeSheet(page);
+        expect(activationFocus.insideInformation).toBe(false);
+        await expect(page.getByRole("dialog", { name: "Ligand information panel", exact: true })).toBeHidden();
         await expect(banner).toBeVisible(); await banner.getByRole("button", { name: "More movement tools", exact: true }).click();
         const tools = page.getByRole("dialog", { name: "More movement tools", exact: true });
         await tools.getByRole("button", { name: "Translate", exact: true }).click();
@@ -694,7 +706,7 @@ for (const value of ["light", "dark"] as const) {
       await propose(); await banner.getByRole("button", { name: "Cancel movement", exact: true }).click();
       await expect(banner).toBeHidden(); await expect.poll(() => coordinateEntries(page)).toEqual([]);
       await inspect(page, entry.id); await currentEthanol(page); expect(await read()).toEqual(beforeMovement); expect(await structure()).toEqual(translated);
-      await openInspectorTools(page); await inspector(page).getByRole("tab", { name: "transform", exact: true }).click();
+      await closeSheet(page);
       await propose(); await banner.getByRole("button", { name: "Apply movement", exact: true }).click(); await expect(banner).toBeHidden();
       await expect.poll(async () => (await read()).revision).toBe(beforeMovement.revision + 1);
       const moved = await structure(); expect(moved).not.toEqual(translated); chemistryUnchanged(translated, moved);
@@ -738,7 +750,7 @@ for (const value of ["light", "dark"] as const) {
       expect(await (await request.get(preferencePath)).json()).toEqual(preference.saved);
       await info.attach(`coordinate-movement-archive-${value}`, { contentType: "application/json", body: JSON.stringify({
         committed, beforeMovement, sourceProject, restored: imported, archiveSha256: createHash("sha256").update(archive).digest("hex"),
-        geometry: { original, translated, moved }, numericalPreview, movementPreviews, source: "Real keyboard preview, native movement, actual export/download/import and canonical API reads; no fabricated scientific report." }) });
+        geometry: { original, translated, moved }, numericalPreview, movementPreviews, source: "Pure frontend numerical preview without live publication; existing transform service/history; real native movement/viewer preview; actual export/download/import and canonical API reads." }) });
     } finally { await restore(request, preference.before); }
   });
 
@@ -811,7 +823,8 @@ for (const value of ["light", "dark"] as const) {
 
   test(`rejects a held old-source READY after project A B A and a real edit while away (${value})`, async ({ page, request }, info) => {
     test.setTimeout(120_000);
-    if (info.project.name === "mobile-chromium") await page.setViewportSize({ width: 320, height: 700 });
+    const compact = info.project.name === "mobile-chromium";
+    if (compact) await page.setViewportSize({ width: 320, height: 700 });
     const preference = await preferences(request, ["composition"]), held = deferred(), captured = deferred(), settled = deferred();
     let oldReady: Delivery | null = null, returned = false, endpoint = "", originalArtifact = "";
     const currentReady: Delivery[] = [];
@@ -843,7 +856,16 @@ for (const value of ["light", "dark"] as const) {
         .toMatchObject({ status: "ready", value: 46.069 });
       expect(actualOld!.response.entries[0].report!.values.find(item => item.descriptor_id === "carbon_count"))
         .toMatchObject({ status: "ready", value: 2 });
-      await selectProject(page, other.name); await openLigandInformation(page); await expect(entryChoice(page)).toHaveValue("");
+      await selectProject(page, other.name);
+      const projectName = { name: other.name, exact: true };
+      const activeProject = compact ? page.getByRole("main").getByRole("heading", projectName)
+        : page.getByRole("banner").getByRole("button", projectName);
+      await expect(activeProject).toBeVisible();
+      await openLigandInformation(page);
+      await expect(information(page).getByText("Import a structure to view ligand information.", { exact: true })).toBeVisible();
+      await expect(entryChoice(page)).toHaveCount(0);
+      await expect(header(page)).toHaveCount(0);
+      await expect(properties(page)).toHaveCount(0);
       const beforeEdit = await (await request.get(endpoint)).json() as Project;
       const editedResponse = await request.post(`${endpoint}/entries/${entry.id}/model-edits`, { data: {
         expected_revision: beforeEdit.revision, expected_artifact_id: originalArtifact,

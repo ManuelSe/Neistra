@@ -10,7 +10,7 @@ import { performanceBudget } from "./support/performance";
 import { maintainConsumerHeartbeats } from "./support/consumer-heartbeat";
 import { collectBulkPropertyValidationErrors } from "./support/bulk-property-validation";
 import { createObserverSnapshotReader } from "./support/observer-snapshot";
-import { openInspectorTools, openLigandInformation } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools, openLigandInformation } from "./support/navigation";
 import { ordinaryTracePath, ordinaryWindowContext } from "../support/ordinary-window-teardown";
 
 interface Source { entry_id: string; source_artifact_id: string; instance_id: string; atom_ids: number[] }
@@ -185,10 +185,10 @@ async function automaticReady(page: Page, expected: Source, expectedHash?: strin
 }
 
 async function openCachedPresentation(page: Page, entryId: string) {
-  const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+  const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
   if (await page.evaluate(() => innerWidth <= 840)) {
     await expect(drawer).toBeHidden();
-    const show = page.getByRole("button", { name: "Inspector", exact: true });
+    const show = page.getByRole("button", { name: "Ligand information", exact: true });
     await show.evaluate(element => element.addEventListener("click", () => {
       const sample = window.ligandPropertyPerformance.sample!;
       sample.presentationOpened = globalThis.performance.now(); sample.visibleReady = undefined;
@@ -201,7 +201,7 @@ async function openCachedPresentation(page: Page, entryId: string) {
 async function revealColdPresentation(page: Page, expectedCarbon: string,
   phase: "initial-entry" | "compact-edit-reopen" | "compact-undo-reopen" = "initial-entry") {
   const geometry = () => carbon(page).evaluate(node => {
-    const label = node.parentElement?.querySelector("dt"), owner = node.closest(".inspector-scroll");
+    const label = node.parentElement?.querySelector("dt"), owner = node.closest(".information-scroll");
     if (!(label instanceof HTMLElement) || !(owner instanceof HTMLElement)) throw new Error("Missing measured property row or scroll owner");
     const bounds = (element: Element) => {
       const rect = element.getBoundingClientRect(), hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
@@ -283,16 +283,16 @@ async function timing(page: Page, command: boolean): Promise<DomSample & {
 }
 
 async function inspect(page: Page, entryId: string) {
-  const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+  const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
   if (await page.evaluate(() => innerWidth <= 840) && !await drawer.isVisible()) {
-    await page.getByRole("button", { name: "Inspector", exact: true }).click();
+    await page.getByRole("button", { name: "Ligand information", exact: true }).click();
   }
   await openLigandInformation(page);
   await page.getByRole("region", { name: "Ligand of interest", exact: true }).getByRole("combobox", { name: "Entry", exact: true }).selectOption(entryId);
 }
 
-async function closeInspector(page: Page) {
-  const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+async function closeInformation(page: Page) {
+  const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
   if (await drawer.isVisible()) {
     await drawer.getByRole("combobox", { name: "Entry", exact: true }).focus();
     await page.keyboard.press("Escape");
@@ -415,18 +415,19 @@ async function editControls(page: Page, entry: Entry) {
   const captured = await canonicalEditSelection(page);
   expect(captured.projectId).not.toBeNull();
   const target = { ...captured, atoms: [{ structure_id: entry.id, atom_id: 1 }] };
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-  await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
-  await page.getByRole("button", { name: "Apply query", exact: true }).click();
+  const selectionTools = await openSelectionTools(page);
+  await selectionTools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
+  await selectionTools.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
+  await selectionTools.getByRole("button", { name: "Apply query", exact: true }).click();
   // Query submission does not establish an edit target. Complete this setup
   // before leaving its presentation or dispatching the measured bulk workload.
   await expect.poll(() => canonicalEditSelection(page)).toEqual(target);
-  await expect(page.getByLabel("Running selection operation", { exact: true })).toBeHidden();
+  await expect(selectionTools.getByRole("button", { name: "Cancel", exact: true })).toBeHidden();
+  await expect(selectionTools.getByRole("status")).toHaveText("Selected 1 atom.");
+  await closeSelectionTools(page);
   await openLigandInformation(page);
   if (await page.evaluate(() => innerWidth > 840)) await carbon(page).scrollIntoViewIfNeeded();
-  await closeInspector(page);
+  await closeInformation(page);
   await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Edit molecule", exact: true });
   await expect(page.getByLabel("Current target chemistry", { exact: true })).toContainText(" · C · ");
@@ -462,7 +463,7 @@ async function actualEdit(page: Page, request: APIRequestContext, project: Proje
   expect(carbonValue?.value).toBe(oldCarbon - 1);
   // No direct verification request or reopened presenter can initiate this work:
   // automatic READY is proved from the App's exact-source response above.
-  if (await page.evaluate(() => innerWidth <= 840)) await expect(page.getByRole("dialog", { name: "Inspector panel", exact: true })).toBeHidden();
+  if (await page.evaluate(() => innerWidth <= 840)) await expect(page.getByRole("dialog", { name: "Ligand information panel", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "Close molecular editor", exact: true }).click();
   await openCachedPresentation(page, entry.id);
   await expect(carbon(page)).toHaveText(String(oldCarbon - 1), { timeout: 30_000 });
@@ -666,7 +667,7 @@ test("measures five cold browser contexts and twenty paired actual ligand edits 
           ? await preflightEditableFixture(project, project.entries[0], smiles, observer.directory, `paired-${index - 5}`, `paired-${info.project.name}-${size}`) : null;
         await open(page, project);
         const select = page.getByRole("region", { name: "Ligand of interest", exact: true }).getByRole("combobox", { name: "Entry", exact: true });
-        if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
+        if (mobile) await page.getByRole("button", { name: "Ligand information", exact: true }).click();
         await arm(page, select, "", String(initialCarbon), "change");
         const setupMsExcluded = performance.now() - setup;
         await select.selectOption(project.entries[0].id);
@@ -700,7 +701,7 @@ test("measures five cold browser contexts and twenty paired actual ligand edits 
           }, { timeout: 15_000 }).toBe(true);
           expect(completedSourceObservation).toBeDefined();
           const beforeWarmJobs = new Set(Object.keys(completedSourceObservation!.jobs));
-          await closeInspector(page);
+          await closeInformation(page);
           const undo = page.getByRole("button", { name: /^Undo:/ });
           await arm(page, undo, String(initialCarbon - 1), String(initialCarbon));
           const undone = page.waitForResponse(response => response.request().method() === "POST" && response.url().endsWith("/history/undo"));
@@ -725,7 +726,7 @@ test("measures five cold browser contexts and twenty paired actual ligand edits 
           const restored = await checkedRead(request, project, project.entries[0]);
           expect(restored.report!.input_hash).toBe(first.report!.input_hash);
           const quietAt = await page.evaluate(() => window.ligandPropertyPerformance.requests.length);
-          await closeInspector(page); await page.getByRole("button", { name: "Fit all visible", exact: true }).click();
+          await closeInformation(page); await page.getByRole("button", { name: "Fit all visible", exact: true }).click();
           await page.mouse.move(140, 200); await page.mouse.move(150, 210);
           // Two pending-poll periods expose accidental terminal polling; this is
           // an observation interval, not part of a latency measurement.
@@ -819,7 +820,7 @@ test("measures cancellation feedback and retains cancellation after an actual ac
     const cancellation = await timing(page, false);
     performanceBudget(cancellation.currentMs, 100, "consumer cancellation feedback ms", true);
     release(); await delivered;
-    await closeInspector(page); await inspect(page, entry.id);
+    await closeInformation(page); await inspect(page, entry.id);
     await expect(region(page).getByRole("status")).toHaveText("Update cancelled No profile selected.");
     const quietAt = await page.evaluate(() => window.ligandPropertyPerformance.requests.length);
     await page.waitForTimeout(1600);
@@ -1064,8 +1065,10 @@ for (const outcome of ["released", "failed"] as const) test(`prepares an exact p
   }, (error: unknown) => { settled = true; return { button: null, error }; });
   try {
     await expect.poll(() => acquired).toBe(true);
-    await expect(page.getByLabel("Running selection operation", { exact: true })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "selection", exact: true })).toHaveAttribute("aria-selected", "true");
+    const selectionTools = page.getByRole("dialog", { name: "Selection tools", exact: true });
+    await expect(selectionTools.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+    await expect(selectionTools.getByRole("status")).toContainText("Loading selection inputs…");
+    await expect(selectionTools).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Edit molecule", exact: true })).toBeHidden();
     expect(settled).toBe(false);
     expect(await canonicalEditSelection(page)).toEqual(initial);
@@ -1081,7 +1084,8 @@ for (const outcome of ["released", "failed"] as const) test(`prepares an exact p
       expect(result.button).toBeNull(); expect(result.error).not.toBeNull();
       expect(await canonicalEditSelection(page)).toEqual(initial);
       await expect(page.getByRole("dialog", { name: "Edit molecule", exact: true })).toBeHidden();
-      await expect(page.getByRole("tab", { name: "selection", exact: true })).toHaveAttribute("aria-selected", "true");
+      await expect(selectionTools).toBeVisible();
+      await expect(selectionTools.getByRole("alert")).toContainText("Required projection unavailable.");
     }
   } finally {
     release();

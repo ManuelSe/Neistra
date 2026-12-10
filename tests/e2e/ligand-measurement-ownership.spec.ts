@@ -1,3 +1,4 @@
+import { openLigandInformation } from "./support/navigation";
 import { expect, test, type Page } from "@playwright/test";
 import type { Project } from "../../apps/web/src/api/types";
 import { prepare } from "./support/interactions";
@@ -33,8 +34,7 @@ for (const theme of ["light", "dark"] as const) test(`ligand choice retains the 
   expect(targets).toHaveLength(3);
   for (const [index, atom] of [3, 1, 2].entries()) expect(targets[index]).toMatch(new RegExp(` · atom ${atom}$`));
   await tool.getByRole("button", { name: "Pick in viewer", exact: true }).click();
-  const inspector = page.getByRole("button", { name: "Inspector", exact: true });
-  if (await inspector.isVisible()) await inspector.click();
+  await openLigandInformation(page);
   const controls = page.getByRole("region", { name: "Ligand of interest", exact: true });
   await controls.getByRole("combobox", { name: "Entry", exact: true }).selectOption(project.entries[0].id);
   const launcher = controls.getByRole("button", { name: "Choose", exact: true });
@@ -47,7 +47,7 @@ for (const theme of ["light", "dark"] as const) test(`ligand choice retains the 
   await expect(choices).toBeHidden();
   await expect(launcher).toBeFocused();
   await expect(tool).toBeVisible();
-  const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+  const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
   if (await drawer.isVisible()) { await page.keyboard.press("Escape"); await expect(drawer).toBeHidden(); }
   await expect(tool).toBeVisible();
   await tool.getByRole("button", { name: "Review targets", exact: true }).click();
@@ -55,7 +55,7 @@ for (const theme of ["light", "dark"] as const) test(`ligand choice retains the 
   await expect(tool.locator(".measurement-target")).toHaveText(targets);
   await expect(tool.locator('.measurement-target[aria-pressed="true"]')).toHaveCount(0);
   expect(await selection(page)).toEqual(before);
-  const current: Project = await (await request.get(`/api/v1/projects/${project.id}`)).json();
+  const current = await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project;
   expect(current).toEqual(project);
   expect(current.measurements).toEqual([]);
   expect(current.entries[0].ligand_designation.status).toBe("selection_required");

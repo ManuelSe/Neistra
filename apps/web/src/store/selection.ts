@@ -20,6 +20,13 @@ export interface ViewerSelectionContext {
   source: SelectionStructure;
 }
 
+/** Internal synchronous publication capability owned by a selection operation. */
+export interface OwnedSelectionPublication {
+  isCurrent: () => boolean;
+  /** Record only; no notification, callback, await or store write. */
+  willPublish: (selection: Selection) => void;
+}
+
 interface SelectionState {
   projectId: string | null;
   projectEpoch: number;
@@ -31,6 +38,7 @@ interface SelectionState {
   setPickingGranularity: (granularity: SelectionGranularity) => void;
   setInspectionOrder: (order: readonly AtomReference[]) => boolean;
   apply: (operand: Selection, mode?: SelectionMode) => void;
+  applyOwned: (operand: Selection, mode: SelectionMode, capability: OwnedSelectionPublication) => boolean;
   replace: (selection: Selection) => void;
   clear: () => void;
   applyViewer: (operand: Selection, mode: SelectionMode, pick: ViewerPick, context: ViewerSelectionContext) => void;
@@ -55,6 +63,13 @@ function residueTransition(state: SelectionState, operand: Selection, mode: Sele
   return { selection, rangeAnchor: anchor, rangeApplied: false };
 }
 
+function applyTransition(state: SelectionState, operand: Selection, mode: SelectionMode) {
+  const selection = combineSelection(state.selection, operand, mode);
+  const rangeAnchor = mode !== "replace" && state.rangeAnchor && containsResidue(selection, state.rangeAnchor) ? state.rangeAnchor : null;
+  return { selection, rangeAnchor,
+    inspectionOrder: reconcileInspectionOrder(state.selection.atoms, selection.atoms, state.inspectionOrder) };
+}
+
 export const useSelectionStore = create<SelectionState>((set) => ({
   projectId: null,
   projectEpoch: 0,
@@ -68,13 +83,18 @@ export const useSelectionStore = create<SelectionState>((set) => ({
         ? state
         : { projectId, projectEpoch: state.projectEpoch + 1, selection: emptySelection(), rangeAnchor: null, inspectionOrder: null },
     ),
-  apply: (operand, mode = "replace") =>
-    set((state) => {
-      const selection = combineSelection(state.selection, operand, mode);
-      const rangeAnchor = mode !== "replace" && state.rangeAnchor && containsResidue(selection, state.rangeAnchor) ? state.rangeAnchor : null;
-      return { selection, rangeAnchor,
-        inspectionOrder: reconcileInspectionOrder(state.selection.atoms, selection.atoms, state.inspectionOrder) };
-    }),
+  apply: (operand, mode = "replace") => set(state => applyTransition(state, operand, mode)),
+  applyOwned: (operand, mode, capability) => {
+    let accepted = false;
+    set(state => {
+      const next = applyTransition(state, operand, mode);
+      if (!capability.isCurrent()) return state;
+      capability.willPublish(next.selection);
+      accepted = true;
+      return next;
+    });
+    return accepted;
+  },
   replace: (selection) => set(state => ({ selection, rangeAnchor: null,
     inspectionOrder: reconcileInspectionOrder(state.selection.atoms, selection.atoms, state.inspectionOrder) })),
   setInspectionOrder: order => {

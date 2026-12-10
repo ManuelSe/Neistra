@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -190,6 +190,8 @@ describe("ligand editor", () => {
   it("distinguishes a missing singleton from deliberate absolute Add with no selection", async () => {
     const user = userEvent.setup();
     const { update, onEdit } = setup({ ...single, atoms: [{ structure_id: "ligand", atom_id: 999 }] });
+    expect(screen.getByLabelText("Ligand")).toHaveValue("");
+    await user.selectOptions(screen.getByLabelText("Ligand"), "ligand");
     const x = screen.getByRole("spinbutton", { name: "X" });
     expect(x).toBeDisabled();
     expect(screen.getByText(/Selected atom is unavailable/)).toBeInTheDocument();
@@ -202,7 +204,7 @@ describe("ligand editor", () => {
     }));
   });
 
-  it("submits atom, bond, hydrogen, rotation, movement, and cleanup commands", async () => {
+  it("submits exact retained editing commands with separate scopes and omits standalone movement", async () => {
     const user = userEvent.setup();
     const { onEdit, onMove } = setup(sideSelection);
 
@@ -222,7 +224,7 @@ describe("ligand editor", () => {
       order: 2,
     });
 
-    await user.click(screen.getByRole("button", { name: "Selection" }));
+    await user.click(within(screen.getByRole("group", { name: "Hydrogen removal scope" })).getByRole("button", { name: "Selected atoms (2)" }));
     expect(screen.queryByRole("button", { name: "Build H…" })).toBeNull();
 
     await user.selectOptions(screen.getByLabelText("Rotatable bond"), "2");
@@ -236,19 +238,11 @@ describe("ligand editor", () => {
       }),
     );
 
-    const dx = screen.getByLabelText("dX");
-    await user.clear(dx);
-    await user.type(dx, "1.5");
-    await user.click(screen.getByRole("button", { name: "Move selected" }));
-    expect(onMove).toHaveBeenCalledWith(
-      expect.objectContaining({
-        entry_id: "ligand",
-        scope: "selection",
-        translation: [1.5, 0, 0],
-      }),
-    );
+    expect(screen.queryByLabelText("dX")).not.toBeInTheDocument();
+    expect(onMove).not.toHaveBeenCalled();
 
     await user.selectOptions(screen.getByLabelText("Force field"), "uff");
+    await user.click(within(screen.getByRole("group", { name: "Cleanup scope" })).getByRole("button", { name: "Selected atoms (2)" }));
     await user.click(screen.getByRole("button", { name: "Minimize coordinates" }));
     expect(onEdit).toHaveBeenLastCalledWith("ligand", {
       operation: "coordinates.cleanup",

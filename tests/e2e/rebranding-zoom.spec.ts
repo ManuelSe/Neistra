@@ -1,7 +1,7 @@
 import { addOneHydrogen } from "./support/hydrogen";
 import { prepare } from "./support/interactions";
 import { expectCompactInspection } from "./support/modeling";
-import { browseComponents, showEntries, openInspectorTools } from "./support/navigation";
+import { browseComponents, showEntries, openLigandInformation, openSelectionTools, closeSelectionTools, openMoreEditingTools } from "./support/navigation";
 import type { Project, StructureProjection } from "../../apps/web/src/api/types";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, expect, test, type Locator, type Page, type TestInfo, type Worker } from "@playwright/test";
@@ -29,9 +29,9 @@ async function setZoom(worker: Worker, url: string, factor: number) {
 
 async function expectBoundedActions(page: Page) {
   const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
-  const inspector = page.getByRole("button", { name: "Inspector", exact: true });
-  if (size.width <= 840) await expect(inspector).toBeVisible();
-  else await expect(inspector).toBeHidden();
+  const information = page.getByRole("button", { name: "Ligand information", exact: true });
+  if (size.width <= 840) await expect(information).toBeVisible();
+  else await expect(information).toBeHidden();
   const bounds = await page.locator('.topbar button:visible, .viewer-toolbar button:visible, .viewer-toolbar select:visible, .transform-launcher button:visible')
     .evaluateAll(nodes => nodes.map(node => {
       const box = node.getBoundingClientRect();
@@ -57,6 +57,97 @@ async function captureZoomPage(page: Page, info: TestInfo, name: string) {
     expect(png.readUInt32BE(20)).toBe(metrics.layoutViewport.clientHeight);
     await writeFile(info.outputPath(name), png);
   } finally { await session.detach(); }
+}
+
+async function expectViewportPanel(surface: Locator) {
+  await expect(surface).toBeVisible();
+  const bounds = await surface.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const viewportLeft = viewport?.offsetLeft ?? 0;
+    const viewportTop = viewport?.offsetTop ?? 0;
+    return {
+      left: box.left, right: box.right, top: box.top, bottom: box.bottom,
+      viewportLeft, viewportRight: viewportLeft + (viewport?.width ?? innerWidth),
+      viewportTop, viewportBottom: viewportTop + (viewport?.height ?? innerHeight),
+      scrollWidth: node.scrollWidth, clientWidth: node.clientWidth,
+    };
+  });
+  const evidence = JSON.stringify(bounds);
+  expect(bounds.left, evidence).toBeGreaterThanOrEqual(bounds.viewportLeft);
+  expect(bounds.right, evidence).toBeLessThanOrEqual(bounds.viewportRight);
+  expect(bounds.top, evidence).toBeGreaterThanOrEqual(bounds.viewportTop);
+  expect(bounds.bottom, evidence).toBeLessThanOrEqual(bounds.viewportBottom);
+  expect(bounds.scrollWidth, evidence).toBeLessThanOrEqual(bounds.clientWidth + 1);
+}
+
+async function expectInformationLayout(page: Page) {
+  await openLigandInformation(page);
+  const information = page.getByRole("region", { name: "Ligand information panel", exact: true });
+  await expectViewportPanel(information);
+  expect(await information.locator(".information-header h2, .ligand-properties-groups dt").evaluateAll(nodes =>
+    nodes.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.textContent))).toEqual([]);
+  const compact = await page.evaluate(() => innerWidth <= 840);
+  if (compact) {
+    const dialog = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
+    await dialog.focus(); await expect(dialog).toBeFocused();
+    await page.keyboard.press("Escape"); await expect(dialog).toBeHidden();
+    await expect(page.getByRole("button", { name: "Ligand information", exact: true })).toBeFocused();
+  } else {
+    const pane = page.locator('[data-panel-id="information-panel"]');
+    const originalSize = await pane.getAttribute("data-panel-size");
+    expect(originalSize).not.toBeNull();
+    const resize = page.getByRole("separator", { name: "Resize ligand information", exact: true });
+    await resize.focus(); await expect(resize).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(pane).not.toHaveAttribute("data-panel-size", originalSize!);
+    await page.keyboard.press("ArrowRight");
+    await expect(pane).toHaveAttribute("data-panel-size", originalSize!);
+    await expect(resize).toBeFocused();
+    await information.getByRole("button", { name: "Collapse ligand information", exact: true }).focus();
+    await page.keyboard.press("Enter"); await expect(information).toBeHidden();
+    const expand = page.getByRole("button", { name: "Expand ligand information", exact: true });
+    await expect(expand).toBeFocused(); await page.keyboard.press("Enter");
+    await expect(information).toBeVisible();
+    await expect(information.getByRole("button", { name: "Collapse ligand information", exact: true })).toBeFocused();
+  }
+}
+
+async function captureRetainedTools(page: Page, info: TestInfo, name: string) {
+  const bounded = async (surface: Locator, suffix: string) => {
+    await expectViewportPanel(surface);
+    for (const control of await surface.locator(".selection-tools-segments button, .edit-sections button, .measurement-kind-control button").all()) {
+      expect(await control.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+    await captureZoomPage(page, info, `${name}-${suffix}.png`);
+  };
+  await expectInformationLayout(page);
+  await openLigandInformation(page);
+  await bounded(page.getByRole("region", { name: "Ligand information panel", exact: true }), "ligand-information");
+  const selection = await openSelectionTools(page);
+  await expectBoundedSurfaceOpening(selection, info, `${name}-selection-tools-opening.json`);
+  await bounded(selection, "selection-tools");
+  await closeSelectionTools(page);
+  const detailsLauncher = page.getByRole("button", { name: "Atom details", exact: true });
+  await detailsLauncher.focus(); await page.keyboard.press("Enter");
+  const details = page.getByRole("dialog", { name: "Atom details", exact: true });
+  await bounded(details, "atom-details");
+  await details.getByRole("button", { name: "Close viewer information", exact: true }).click();
+  await expect(detailsLauncher).toBeFocused();
+  const measurementsLauncher = page.getByRole("button", { name: "Measurements", exact: true });
+  await measurementsLauncher.focus(); await page.keyboard.press("Enter");
+  const measurements = page.getByRole("dialog", { name: "Measurements", exact: true });
+  await bounded(measurements, "measurements");
+  await measurements.getByRole("button", { name: "Close measurements", exact: true }).click();
+  await expect(measurementsLauncher).toBeFocused();
+  for (const category of ["Molecule", "Protein"] as const) {
+    const tools = await openMoreEditingTools(page);
+    const choice = tools.getByRole("group", { name: "More editing categories", exact: true }).getByRole("button", { name: category, exact: true });
+    await choice.click(); await expect(choice).toHaveAttribute("aria-pressed", "true");
+    if (category === "Protein") await expect(tools.getByText("Import a protein or complex to edit it.", { exact: true })).toBeVisible();
+    await bounded(page.getByRole("dialog", { name: "Edit molecule", exact: true }), `more-editing-${category.toLowerCase()}`);
+  }
+  await page.getByRole("dialog", { name: "Edit molecule", exact: true }).getByRole("button", { name: "Close molecular editor", exact: true }).click();
 }
 
 async function expectBoundedSurfaceOpening(manager: Locator, info: TestInfo, name: string) {
@@ -161,23 +252,18 @@ test("keeps actions and dialogs reachable at real 100% and 200% browser zoom", a
         await interactions.getByRole("button", { name: "Interaction help" }).click();
         await interactions.getByRole("button", { name: "Close interactions" }).focus(); await page.keyboard.press("Enter");
         await expect(interactionsLauncher).toBeFocused();
-        if (factor === 2) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-        await openInspectorTools(page);
-        await page.getByRole("tab", { name: "selection", exact: true }).click();
-        await page.getByLabel("Select by").selectOption("structure");
-        await page.getByLabel("Value", { exact: true }).fill(imported.entries[0].id);
-        await page.getByRole("button", { name: "Apply query", exact: true }).click();
-        await openInspectorTools(page);
-        await page.getByRole("tab", { name: "transform", exact: true }).click();
-        await page.getByRole("button", { name: "Move selection", exact: true }).focus();
+        const selection = await openSelectionTools(page);
+        await selection.getByLabel("Select by").selectOption("structure");
+        await selection.getByLabel("Value", { exact: true }).fill(imported.entries[0].id);
+        await selection.getByRole("button", { name: "Apply query", exact: true }).click();
+        await expect(page.locator(".viewer-status")).toContainText(`/ ${imported.entries[0].atom_count} selected`);
+        await closeSelectionTools(page);
+        await expect(page.getByRole("button", { name: "Selection tools", exact: true })).toBeFocused();
+        await page.getByRole("button", { name: "Transform selection", exact: true }).focus();
         await page.keyboard.press("Enter");
         const movement = page.getByRole("region", { name: "Move selection controls" });
         await expect(movement).toBeVisible();
-        if (factor === 2) {
-          await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
-          await expect(page.getByRole("dialog", { name: "Inspector panel", exact: true })).toBeHidden();
-          await expect(page.getByRole("button", { name: "Inspector", exact: true })).toBeFocused();
-        }
+        await expect(page.getByRole("dialog", { name: "Selection tools", exact: true })).toBeHidden();
         const movementCanvas = page.getByRole("group", { name: "Move selection canvas" });
         await movementCanvas.focus();
         await expect(movementCanvas).toBeFocused();
@@ -223,18 +309,10 @@ test("keeps actions and dialogs reachable at real 100% and 200% browser zoom", a
         await expect(page.getByRole("dialog", { name: "More movement tools" })).toBeHidden();
         await expect(movement).toBeVisible();
         await page.keyboard.press("Escape"); await expect(movement).toBeHidden();
-        await expect(page.getByRole("button", { name: factor === 2 ? "Transform selection" : "Move selection", exact: true })).toBeFocused();
+        await expect(page.getByRole("button", { name: "Transform selection", exact: true })).toBeFocused();
         await expect(page.locator(".msp-viewport-controls, .msp-viewport-controls-panel, .msp-logo")).toHaveCount(0);
         await captureZoomPage(page, info, `${theme}-${factor * 100}-application-viewer.png`);
-        const inspector = page.getByRole("button", { name: "Inspector", exact: true });
-        if (await inspector.isVisible()) await inspector.click();
-        await openInspectorTools(page);
-        for (const tab of await page.locator('.inspector-tabs [role="tab"]').all()) {
-          await tab.click();
-          expect(await tab.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-        }
-        await captureZoomPage(page, info, `${theme}-${factor * 100}-inspector.png`);
-        if (await page.locator(".mobile-panel").isVisible()) await page.keyboard.press("Escape");
+        await captureRetainedTools(page, info, `${theme}-${factor * 100}`);
         await page.getByRole("button", { name: "Export", exact: true }).click();
         const dialog = page.getByRole("dialog", { name: "Export" });
         await dialog.getByRole("tab", { name: "Project archive" }).click();
@@ -366,7 +444,7 @@ test("keeps actions and dialogs reachable at real 100% and 200% browser zoom", a
   } finally { await context.close(); }
 });
 
-test("keeps shell and inspector controls bounded around both responsive breakpoints", async ({ page }, info) => {
+test("keeps shell and inspector controls bounded around both responsive breakpoints", async ({ page, request }, info) => {
   test.skip(info.project.name !== "chromium", "Exact-width breakpoint sweep runs once; Pixel 7 has its own workflow matrix.");
   test.setTimeout(90_000);
   await page.goto("/");
@@ -375,28 +453,36 @@ test("keeps shell and inspector controls bounded around both responsive breakpoi
   await create.getByLabel("Name", { exact: true }).fill(`Breakpoint qualification ${Date.now()}`);
   await create.getByRole("button", { name: "Create project" }).click();
   await expect(create).toBeHidden();
-  for (const theme of ["light", "dark"]) {
+  const themes = ["light", "dark"] as const;
+  const widths = [1440, 841, 840, 839, 521, 520, 519, 360];
+  for (const theme of themes) {
     if (theme === "dark") await page.getByRole("button", { name: "Use dark theme" }).click();
-    for (const width of [1440, 841, 840, 839, 521, 520, 519, 360]) {
+    for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await expectBoundedActions(page);
       await page.getByRole("button", { name: "Projects", exact: true }).click();
       await expect(page.getByRole("dialog", { name: "Projects" })).toBeVisible();
       await page.getByRole("dialog", { name: "Projects" }).focus();
       await page.keyboard.press("Escape");
-      if (width <= 840) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-      await openInspectorTools(page);
-      for (const name of ["selection", "details"]) {
-        await page.locator(".inspector-tabs").getByRole("tab", { name, exact: true }).click();
-        expect(await page.locator(".project-facts dt, .selection-summary dt").evaluateAll(nodes =>
-          nodes.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.textContent))).toEqual([]);
-        await page.screenshot({ path: info.outputPath(`${theme}-${width}-${name}.png`) });
-      }
-      if (width <= 840) {
-        await page.locator(".mobile-panel").focus();
-        await page.keyboard.press("Escape");
-      }
+      await expectInformationLayout(page);
+      await openLigandInformation(page);
+      await page.screenshot({ path: info.outputPath(`${theme}-${width}-ligand-information.png`) });
+      await expect(page.getByRole("button", { name: "Selection tools", exact: true })).toHaveCount(0);
       await page.screenshot({ path: info.outputPath(`${theme}-${width}.png`) });
+    }
+  }
+  await prepare(page, request, ["tests/fixtures/formats/ethanol.mol"], "Breakpoint selection controls");
+  for (const theme of themes) {
+    const toggle = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
+    if (await toggle.isVisible()) await toggle.click();
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectBoundedActions(page);
+      const selection = await openSelectionTools(page);
+      expect(await selection.locator(".selection-tools-counts dt").evaluateAll(nodes =>
+          nodes.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.textContent))).toEqual([]);
+      await page.screenshot({ path: info.outputPath(`${theme}-${width}-selection-tools.png`) });
+      await closeSelectionTools(page);
     }
   }
 });
@@ -417,13 +503,13 @@ test("keeps the molecular editor keyboard controls reachable at actual browser z
     page.setDefaultTimeout(10000);
     const project = await prepare(page, request, ["tests/fixtures/editing/ethanol-3d.mol"], "Edit zoom");
     const select = async () => {
-      if (await page.getByRole("button", { name: "Inspector", exact: true }).isVisible()) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-      await openInspectorTools(page);
-      await page.getByRole("tab", { name: "selection", exact: true }).click();
-      await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-      await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${project.entries[0].id}:1`);
-      await page.getByRole("button", { name: "Apply query", exact: true }).click();
-      if (await page.locator(".mobile-panel").isVisible()) await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
+      const selection = await openSelectionTools(page);
+      await selection.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
+      await selection.getByRole("textbox", { name: "Value", exact: true }).fill(`${project.entries[0].id}:1`);
+      await selection.getByRole("button", { name: "Apply query", exact: true }).click();
+      await expect(selection.getByRole("status")).toHaveText("Selected 1 atom.");
+      await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+      await closeSelectionTools(page);
     };
     await select();
     const launcher = page.getByRole("button", { name: "Edit molecule", exact: true });
@@ -490,6 +576,9 @@ test("keeps the molecular editor keyboard controls reachable at actual browser z
       await page.getByRole("dialog", { name: "Projects" }).getByRole("button", { name: new RegExp(`^${empty.name}`) }).click();
       await page.evaluate(() => sessionStorage.setItem("neistra.edit-attempts.v1", "unreadable earlier edit")); await page.reload();
       const recovery = page.getByLabel("Molecular edit recovery", { exact: true }); await expect(recovery).toBeVisible();
+      const openRecovery = page.getByRole("button", { name: "Open edit recovery", exact: true });
+      await openRecovery.focus(); await expect(openRecovery).toBeFocused();
+      await page.keyboard.press("Enter");
       await recovery.getByRole("button", { name: "Review current state", exact: true }).click();
       const continuation = recovery.getByRole("button", { name: "Continue editing current state", exact: true });
       await continuation.scrollIntoViewIfNeeded(); await continuation.focus(); await expect(continuation).toBeFocused();

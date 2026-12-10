@@ -2,115 +2,425 @@
 
 ## Current milestone
 
-Parent #11 covers exactly #156–#163. #156–#161 are delivered. #162's synchronized
-entry/property filters and acquisition workflow merged normally in [PR #185](https://github.com/ManuelSe/Neistra/pull/185).
-Runtime `9c1dfb1f` has a verified complete merged gate and immutable published
-[v0.40.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.40.0). Complete anonymous
-readback verifies all138 assets/8,669,408,482 bytes through EOF, source hashes,
-sidecars and required formats. This technical record precedes normal documentation
-integration and the final issue workflow to be recorded in #162.
+Parent #11 covers exactly required #156–#163. #156–#162 are delivered and closed.
+#162 runtime `9c1dfb1f` is fixed by annotated v0.40.0; all138 assets and
+8,669,408,482 bytes pass anonymous EOF, source hashes, sidecars and required
+format checks. Documentation PR186 merges at `9cbb9673`; the verified final reply
+is [#162](https://github.com/ManuelSe/Neistra/issues/162#issuecomment-7446972021).
+Both owned162 branches are absent locally/remotely; qualification outputs remain.
 
-#163 retains its full authorized `3990752d` C0 and has no application implementation.
-Begin its actual released-source baseline only after verified #162 delivery.
-Parent #11 closes last, after all eight children and integrated0.41.0 delivery.
-Exclusions #153/#164/#165 and external dependency boundaries remain unchanged.
+#163 retains committed source integration `08e29b70` and the complete authorized
+C0 `3990752d`. Its pre-keyboard integration snapshot passes3,826 frontend tests.
+The subsequent keyboard correction passes101 focused tests, nonincremental
+TypeScript and scoped lint. Selection, Edit and their source/task
+ownership are integrated above responsive viewer mounts. Retained tool homes now pass desktop/mobile native qualification, including all
+predicate/mode, cancellation and distance controls. C2 mounts the sole information
+shell and removes the general Inspector, numeric widget and duplicate measurement
+fallback. Integrated layout/native qualification and the complete final-candidate gate remain
+pending; the C2 frontend/type/lint/build checkpoint passes below.
+No final implementation, PR, release or all-seven readiness claim is made.
+
+The December 9 candidate passed 5,616 Python tests, 3,848 frontend tests,
+the six Selection timing arms and the full desktop browser suite. Mobile
+qualification exposed a test that closed Selection Tools before a same-size
+atom replacement finished. The corrected test waits for publication and
+checks that deletion sends the selected hydrogen ID and preserves its carbon.
+Across eight affected browser specs, 23 desktop and 16 mobile cases pass.
+The corrected candidate proceeds to a fresh source-bound matrix and full gate.
+
+That matrix passed all 72 queries. The complete browser campaign passed 729
+tests, including all six parent journeys, with 75 expected skips. Step 41
+refused the editing reader's scratch directory before launching its first
+actor. Both reader suites passed when run with fresh scratch directories
+outside the two source trees. D-258 applies that correction to the gate
+and binds the reader reports to the package. The repaired recipe passed both
+reader suites, verified 73 report and log bindings, and refused a command with
+the wrong workspace. All 333 focused reader and recipe tests passed.
+
+The repaired candidate passed all 43 release commands. Specialist review then
+found that legacy edits could assign unknown chemistry and that workspace tool
+switching lost keyboard focus in several paths. D-259 and D-260 record the
+corrections. Coordinate cleanup retains canonical chemistry, conformer identity
+and fixed atoms. The Selection and Measurements drafts survive tool switching
+at compact widths, and Escape follows the active dialog or measurement pick.
+The corrected chemistry and keyboard cases pass in both Chromium profiles,
+with 10 passing cases and one expected skip each. All 270 focused backend tests
+pass, along with focused frontend tests, lint and type checks.
+The corrected candidate requires its own Selection matrix, release gate and
+seven final specialist assessments.
+
+The next complete Python run found a compatibility regression for SMILES sources
+with qualified chemistry and missing geometry. D-261 preserves topology-only
+hydrogen addition, discloses unavailable positions and keeps Properties from
+showing coordinate placeholders as observed values. All 299 focused backend
+tests and 169 focused frontend tests pass. Both Chromium profiles pass 10 cases
+with one expected skip each. The full gate is repeated for the revised candidate.
+
+The compatibility candidate passed 5,630 Python tests, 3,869 frontend tests,
+the six Selection timing arms, and all 396 runnable desktop browser cases. A
+mobile accessibility check found a picking control could scroll behind the
+Selection heading. D-262 moves the existing scroll into the form body so the
+heading and feedback cannot obscure it. Both Chromium profiles pass 19 focused
+cases, followed by seven repeated property-access cases in each. All 163
+focused frontend tests, lint and type checks pass. Fresh exact qualification is
+required.
+
+The next desktop run exposed a race in the interaction lifecycle test. Hide
+used the captured scene revision before the applied scene had reached the
+workspace. The test now applies the scene with an entry hidden and waits for
+restored visibility and overlays before continuing. The production code and
+performance harness inputs are unchanged by this test correction. The corrected
+desktop case passes twice. The focused interaction inspection cases also pass in
+both browser profiles.
+
+Specialist review identified ambiguous bond endpoints and protein hydrogen
+scopes, plus false geometry diagnostics on topology-only hydrogen removal.
+D-263 records the corrections. Product-path checks confirmed that direct
+atom and bond edits preserve unrelated stereo and active conformer identity.
+All 266 focused backend and 21 focused frontend tests pass. The focused
+desktop run passes four cases and the mobile run passes three, with the
+existing browser exclusions. The mobile case verifies exact hydrogen removal
+on a real imported complex and preserves the original upload.
+
+The next full gate stopped at the frozen fixture source check. D-264 retains
+the generation identity and binds the exact model digest for current offline
+qualification. All 44 originals pass in fresh paired runs with matching
+scientific output and persisted canonical hashes. All 121 focused provenance
+and release recipe tests pass. The complete exact gate runs again.
+
+The exact candidate passed all 43 release steps. Specialist review then
+verified an unnecessary E/Z retirement during remote H removal and found the
+compact minimization panel masking the focused Selection field. D-265 and
+D-266 record the corrections. Scientific tests preserve verified E/Z and
+distinguish unavailable stereo geometry from a conflict. The revised native
+case checks real pointer access while preserving the minimization proposal.
+The retained torsion now shows the actual fixed-to-moving axis. Ligand H
+removal displays its explicit H count and stops locally when that count is
+zero. Focused runs pass 507 editing and scientific cases, 167 provenance and
+fixture cases, 194 frontend cases, and eight native cases in each Chromium
+profile with one original skip per profile. Fresh exact qualification follows.
+
+The exact gate passed all 5,652 backend tests and found one outdated
+notification fixture. The test now supplies two explicit hydrogens and
+publishes two matching removals through the App callback, with separate
+warning and no-warning results. All 3,873 frontend tests pass on the
+corrected fixture. Fresh source-bound qualification is running again.
+
+Parent closeout follows integrated0.41 delivery, all eight child closeouts and final
+acceptance. Exclusions #153/#164/#165 and external dependency boundaries are unchanged.
 
 ## Completed work
 
-One App-owned criteria session, qualified matrix and acquisition controller serve
-both responsive browsers. Display-name comma OR combines property constraints
-with AND. Reversible ranges, explicit preset Apply/Reset, eligibility/counts,
-Stop/Retry and committed-preview basis preserve canonical selection, inspection,
-groups, molecular state and original uploads. Obsolete publication and premature
-Retry are refused; cache pins are read only when eviction needs them.
+The released0.40 predecessor supplies synchronized entry/property filtering and
+canonical selection, visibility, group, inspection and original-file authority.
+All four native163 prerequisites are closed completed. Parent membership contains
+exactly156–163, with only163 open. The full28,434-byte C0 remains an unchanged plan
+prefix; accepted refinements are appended. Global PLAN remains historical.
 
-Productive ordinary-job accounting, active/bulk opportunity rotation, fixed serial
-ordinary windows and precise worker retirement retain their accepted contracts.
-D226 binds the complete actual predecessor catalogue without trimming it; D227
-preserves a distinct postprocessing refusal and recovers under the unchanged
-canonical process-local environment. Frozen Native10, five private consumers,
-closed analyses and original/audited stores retain their boundaries without replay.
+The new Selection task owns drafts/progress below App, uses all canonical entries,
+loads at most four active immutable inputs and publishes one complete qualified
+operand. Cancel/Close/supersession stop only local waits/workers, preserving shared
+read consumers. General within accepts zero; positive expansion preserves seed
+union/orphans. Conservative numerical admission protects the unchanged spatial
+worker from squared overflow/underflow. Browser whole-entry operands now use current
+canonical membership without projection reads, including deliberate empty/no-op
+retirement. Atomic transient workspace visits protect hidden ABA and early callbacks.
 
-All seven specialist agent assessments and the primary complete-diff review pass
-on exact final R `96f3334e`. Normal merge produces M `9c1dfb1f` with an identical tree.
-The annotated tag and actual published release target that exact qualified M.
-All138 upload identities and mandatory server digests match the closed source-bound
-8,669,408,482-byte asset union. Actual published GET objects are explicitly bound
-to retained draft records, with separate complete paginated inventory captures.
+More editing runs inside Edit with Back/Close and existing modern versus legacy
+command families. Exact captured-source dispatch, independent presentation lifetime,
+monotone canonical results, qualified targets and fail-closed durable legacy unknown
+recovery are integrated. Warnings and original notification lifetimes are retained.
+Supplemental Atom details hierarchy counts distinguish unknown facts from known zero.
 
 ## Verification performed
 
-- Candidate14 and exact merged M3 each pass all43 canonical commands:5,425 backend
-  tests,3,185 frontend tests,14 supervisor controls, lint/types/build, migrations,
-  CLI and complete scientific/compatibility readers. Each complete770-identity
-  ordinary inventory has695 passes/75 exact original exclusions, zero failures,
-  flakes, retries or new exclusions. Both runners retain five genuine cold and
-  twenty warm samples. All1339 current sources,1222 predecessor sources and nine
-  DATA bodies remain exact. All four ownership closures and both normal ordinary
-  worker waits pass without termination actions.
-- Actual merged gateSDK79954 and unchanged guardSDK61703 finish exit0. Summary
-  and package closeout pass; four merged package parts retain hash/CRC/recursive
-  formats and compressed reports equal protected literal bytes. All14 actual
-  performance companions are retained; twelve ordinary companions are explicitly
-  included in the main release archive. Four candidate parts and earlier failed
-  campaigns retain their separate qualified scopes and failure custody.
-- Main archive has1,307,162,743 bytes and SHA256
-  `257eaa09b363743851354cf2ea96497ce4b95dc0735d1e3eb45623aa5876cfb5`.
-  Its recorded strict counts are3040 ZIPs,19400 manifest entries and7114 project
-  files. Source-bound asset preparation and complete draft audit pass before
-  actual publication. Immutable annotated object `35a07c50` peels to M.
-- The first anonymous attempt refuses the API's canonical numeric-repository Link
-  before any asset body download. Its failure remains unchanged. A connected
-  repository response binds ID1319936299 to this repository. A narrow adapter
-  accepts that exact next-page alias, retains all prior predicates, passes all29
-  earlier controls plus four new controls, and receives architecture assessment
-  PASS. Actual published identity/provenance reconstruction also passes.
-- Fresh anonymousSDK47232 terminates exit0 and verifies every138-asset body through
-  EOF against its source SHA256, all53 checksum bindings,52 strict ZIPs,32 strict
-  top-level JSON records and the one exact diagnostic exception. The complete
-  [readback receipt](assets/entry-filters/c5-anonymous-public-readback.json) has
-  SHA256 `ab557cafe1ec76bc0affbdabc898fae0e9881c39e8e684da266809f117fa7e5a`.
-  Updated release notes and fresh live tag/release/two complete inventory captures
-  retain all138 names/IDs/sizes/states/URLs/server digests. The
-  [final metadata receipt](assets/entry-filters/c5-publication-final-metadata.json)
-  agrees with every verified body ID. No asset is added after union closure.
+- Delivered162 retains both complete43-command gates,5,425 backend/3,185 frontend
+ tests,14 supervisor controls, five-cold/twenty-warm campaigns and770 ordinary
+ identities:695 passes/75 exact original exclusions, zero failures/flakes/retries.
+ Current1339/predecessor1222/DATA9 identities and ownership closures remain valid.
+ These are predecessor results, not fresh163 release qualification.
+- Actual released0.40 reader qualification accepts all1339 source bodies and both
+ literal ordinary reports. The adapter passes84 synthetic controls/static checks;
+ scoped architecture assessment passes. Current and frozen predecessor environments
+ use unchanged locks; complete released source identity remains preserved.
+- Measurement v1 accepts1STP and repeated1000-entry SDF on desktop/mobile. All
+ originals/projections and exact membership remain preserved. The SDF repeats one
+ unchanged32-atom input at overlapping coordinates: no distinct chemistry claim.
+ Original navigation outer identity/wait failures remain failures, with separately
+ established process closure. V1 cache coverage precedes gestures and does not
+ establish gesture coverage.
+- Renderer profiling preserves all20,000 carbon rows/30,000 atoms. The per-render
+ first-match table index passes20 focused tests and its earlier complete3,195-test
+ suite/build/static checks. Its scoped scientific assessment passes. Source-bound
+ v2 released/table-only1STP desktop/mobile pass four chains/twelve exact queries,
+ gesture snapshots, preservation and closure. Released and table-only large desktop
+ navigation both fail unchanged240-second caps. Neither becomes full acceptance.
+- All eight preregistered acquisition arms pass1000-entry result/original/projection
+ and positive process-closure checks. Cold serial/four-input desktop pairs are
+ 7535/3567.4ms and7587.2/3549.1ms; mobile pairs6905.7/3202.3ms and7011.4/3285.9ms.
+ All24 warm repeats use1000 complete cache hits and no structure GETs. D238 selects
+ four after scoped performance assessment. These are diagnostic acquisition results,
+ not native Selection, physical-device, connection-count or general speedup claims.
+- D239's complete six-file loader/compute/numerical checkpoint passes82 tests,
+ scoped strict typing/lint and scientific-theory assessment. D240's six-file atomic
+ workspace/Edit/Selection checkpoint plus owned-publication controls passes113
+ tests/static checks and architecture assessment. Both are scoped component verdicts.
+- D234's four-file legacy controller/journal passes165 tests/static checks and
+ architecture/scientific-implementation assessment after correcting sticky uncertainty,
+ target-result validation and cleanup reports. More forms/status and target guard
+ retain their focused controls; the target guard passes97 tests. Atom details counts
+ pass37 focused cases, including dangling and duplicate hierarchy facts.
+- Actual App/Edit/More/status plus original notification producers pass24 cases.
+ They cover stale dispatch, old recovery/H completions, project visits, modern new
+ selection IDs and immediate H/aromatic actions. The earlier3599/3601 full suite
+ failure and corrective evidence remain retained. The fresh complete suite now passes
+ all3,826 tests with zero failures/pending tests; TypeScript and full lint pass.
+- Selection Task passes37 focused cases; actual App/Selection and Browser operand
+ integration pass43. These include four modes, complete source acquisition, no App
+ progress rerenders, cancellation/shared reads, zero-distance/orphan distinctions,
+ reentrant work, foreign picks, source changes, hidden ABA, stale render callbacks
+ and deliberate empty/no-op retirement. Pure canonical operands pass38 cases.
+- Earlier standalone information shell/reading namespace passes65 tests/static checks.
+ Current C2 information-only reading/shell passes75 controls; its obsolete namespace
+ and the three legacy UI components are retired. Native source inventory
+ identifies62 affected ordinary E2E files,150 declarations and206 parameter-expanded
+ titles (412 desktop/mobile registrations before unchanged exclusions). This is an
+ inventory, not execution. Ordinary test migration is now in progress in disjoint
+ scopes; frozen private source paths are outside these ordinary E2E paths.
 
-See the [merged publication checkpoint](assets/entry-filters/c5-master3-publication-checkpoint.json)
-and [child contract](plans/issue-162-live-property-entry-filters.md) for source pins,
-complete candidate/merged evidence, custody and retained historical limits.
+- Native retained-home desktop qualification now passes21 cases with the two exact
+ existing desktop exclusions, zero failures/retries. This includes full More ligand/
+ protein chemistry, transforms/superposition service history, recovery, measurements/
+ contacts and warning/movement interactions. All sources/proof remain unchanged;
+ positive owned-process closure, three closed ports and supervisor exit143 are
+ verified. Mobile retained-home qualification retains its separate18-pass/one-overlap failure;
+ the corrected protein/keyboard cases then pass, and complete new Selection/protein
+ mobile qualification passes5 with its one exact original exclusion.
+- A real nonmodal Tab-loop regression is reproduced. Capture-only fixes backward
+ traversal but fails forward usable exit. D242's scoped traversal/guard correction
+ passes desktop and current mobile keyboard cases and101 frontend controls; UX
+ assessment passes for the three-file correction. Source-current desktop is also
+ included in the21-case passing batch. Busy shared-read keyboard/source controls
+ remain under preparation. Prior failures remain separate and are not promoted.
+- All104 tracked ordinary E2E files preserve their exact original test-title,
+ skip/deadline and performanceBudget vectors;53 sources changed for actual tool
+ migration. Saved/numeric UI supersessions retain precise model/service/history
+ coverage. Static helper/source checks pass or explicitly retain identical existing
+ harness-typing diagnostics; parity is not described as a clean strict typecheck.
+
+Current checkpoint evidence is retained under
+`.issue-11-evidence/issue163-integrated-ownership-checkpoint4/` and
+`.issue-11-evidence/issue163-native-migration-checkpoint5/`, indexed in the canonical
+program ledger. Scoped verdicts do not replace all-seven final review.
+
+C2 full frontend now passes3,833 tests with zero failures/pending; full TypeScript,
+lint and production build pass. A legacy filter-feedback harness needed the actual
+information namespace; its exact compensation assertions remain. Scoped architecture
+assessment passes for D244 source ownership/persistence/focus. The first integrated
+native batch passes four core information cases and retains eight notice geometry
+failures. A bounded animation-settling correction plus the true8px clearance boundary
+then passes all eight notice cases under unchanged limits, with source/proof identity
+and positive closure. This includes both themes,320x320/360, full errors, real expiry
+and actual100/200 browser zoom. Current notice focused40 controls pass. The3,833
+report precedes only that final one-line spacing correction; final qualification
+remains required. C6/C7 receipts are indexed in the canonical program ledger.
+
+The next integrated layout batch passes eight cases and retains three failures.
+Both compact minimization cases lack the existing locked chemistry prefix in the
+root-owned focused services; the coordinator now restores the exact release-recipe
+prefix and records authority/lock pins for a fresh attempt. The collapsed Expand
+44px assertion was added during migration; the original44px requirement applies to
+the expanded header actions. Preserve Collapse44, the existing pointer policy and
+17%/3% saved bounds, and verify full native edge-hit/focus/activation coverage.
+Source/proof identity and positive closure pass for the failed attempt. The fresh
+compact run reaches actual minimization preview, then exposes disclosure reset on
+reopening; both themes fail the unchanged1px reading oracle. The corrected rail
+oracle finds true edge clipping at841px. A local fixed target now passes35 focused
+controls/type/lint; native verification remains. D245/D246 record the bounded rail
+and same-qualified disclosure/session designs. The integrated matrix coordinator
+passes106 synthetic controls, with actual current-candidate extraction/execution
+pending. C8/C9 receipts preserve these attempts in the canonical ledger. These
+corrections and their fresh native outcomes remain separate from final qualification.
+
+The resumed disclosure correction restores the current visible landmark even when
+an optional disclosure is absent. It reapplies the saved disclosure choice before
+measuring late content and yields to deliberate input. Sixteen new lifecycle
+regressions pass as part of the 121 focused checks. Native Chromium passes 10 of 11
+layout cases. Both compact cases reach real minimization preview and pass the
+unchanged 1px reading oracle. The remaining trusted Expand edge click exposed the
+resize divider's hit slop. The local foreground layer correction then passes all
+four desktop access cases, all eleven mobile layout cases, and both additional
+Chromium touch and real divider drag cases. Source and both proof records remain
+unchanged with positive closure. The reboot refusal remains preserved separately.
+
+The 0.41.0 preparation agrees across all five version sources and checks
+dependency resolution, all seventeen migrations and head 0017. The native
+inventory lists 804 registrations. It preserves all 770 released registrations
+and their static expectations, timeouts and annotations. The 34 new registrations
+include the six integrated parent cases. The complete ordinary run verifies
+runtime exclusions.
+The first integrated matrix binds 1,424 selected files. Both 1STP runners, the
+30,000-atom mobile runner and both repeated-SDF runners complete four chains and
+twelve queries each. The qualification captures trusted query publication, full
+row oracles and positive process closure. The 43-step release recipe and
+four-phase browser driver pass source-only checks and actual v0.40.0 predecessor
+binding. Clean-candidate execution remains pending.
+
+The 30,000-atom desktop measurement timed out under its unchanged 240-second
+limit. One chain completed with exact results and positive owned-process closure.
+Before app navigation, one coordinate validation line produced 60,000 traced
+assertion steps over 121.327 seconds. D249 records a bounded correction to its
+observation cost, with every coordinate checked within the same timed case.
+Existing results and source pins are retained. Both original repeated-SDF arms
+pass. The first batched desktop navigation attempt reaches three complete chains
+before the unchanged deadline and still fails. D250 removes repeated whole-page
+control lookup and already-active mode clicks from setup without changing the
+actual interaction and measurement requirements. The resulting desktop rerun still fails at the fourth chain's small-distance
+publication wait. Its three full chains, fourth carbon query, unchanged source
+and positive closure remain recorded. D251 reuses already observed browser
+milestones and combines the completed result/cache reads. Both fallback waits
+retain their original bounds. The new snapshot binds 1,431 files. Desktop
+30,000-atom navigation passes all twelve queries in 239.329 seconds within the
+240-second case limit. Both navigation, both 1STP and both repeated-SDF arms
+pass on this snapshot. The complete audit covers 72 queries with full row
+evidence, original case limits and positive process closure in all six arms.
+
+All six focused parent case/runner pairs now pass. The standalone journey keeps
+real preview and history synchronized with both the information pane and filters.
+The complex case chooses a specific repeated occurrence, preserves another
+source and verifies retained measurements, contacts, inspection and editing.
+The A/B/C race retains genuine earlier responses across three distinct artifacts.
+It verifies the corrected C source, its four added hydrogens and explicitly
+unavailable formula, depiction and profile both before and after releasing older
+responses. Focused passes do not replace the complete exact-commit native gate.
+
+The release qualification coordinator now records and reaps interrupted step
+processes, including detached reader workers. Synthetic interruption checks
+verify cleanup and refusal to act on preexisting children. The packager seals
+73 explicit reader and fixture results with the browser proof bodies. Synthetic
+archive and refusal cases pass. The clean-candidate gate will verify these paths
+against the actual outputs.
+
+The first clean-candidate gate completed frozen setup, the migration cycle,
+Python lint and type checks. Its archive round-trip tests still expected
+0.40.0 from the current exporter. A focused case reproduced the mismatch, and the
+interrupted gate recorded positive process closure. The test now checks the
+0.41.0 exporter and includes 0.40.0 in the legacy restore matrix. All 55 cases
+in the corrected archive round-trip suite pass. The corrected candidate requires
+a fresh gate from a clean commit.
+
+The ordinary worker qualification requires CPython 3.12.3 and its exact
+multiprocessing tracker source. After correcting interpreter selection, all
+5,616 Python tests and 3,848 frontend tests passed, along with production build,
+browser inventory and both isolated browser profiling phases. The first
+ordinary Chromium run stopped on the hidden-target Move explanation and recorded
+positive process closure. D253 restores the actionable selection guidance at
+the retained viewer control. All eleven movement cases pass on each runner with
+positive closure. On the corrected runtime, all six arms pass with 72 exact
+queries and positive process closure. The desktop navigation case completes in
+236.871 seconds within its 240-second case limit. The matrix uses the pinned
+release interpreter. The qualification package can bind each arm's native
+report and a public terminal summary to the recorded source and closure.
+
+The next ordinary Chromium run passes the Move case and reaches the held
+response journey. Its empty project shows the import prompt. The test now checks
+that project's identity and empty information state before editing the original
+source during the visit and releasing the held response after returning. The
+failed window could not seal while an older property owner was active. The gate
+recorded positive outer process closure. The corrected lifecycle suite passes
+all twelve cases in each browser, including the held response in both themes.
+
+The next exact candidate passes all three desktop parent journeys and reaches
+269 passing ordinary cases. The real-zoom case observes a mounted Expand control
+after keyboard Collapse but loses focus to the document. D254 binds the
+desktop focus handoff to direct activation and the current project visit.
+Focused verification covers collapse and reopen, divider focus and the
+existing reading position. That run exposed a centered dialog animation
+moving Selection tools out of bounds during opening, plus test setup that
+expected a viewer command in an empty workspace and missed the explicit
+edit-recovery entry point. Verification now covers the viewport-anchored
+entrance and both the empty and populated breakpoint cases.
+
+The real zoom diagnostic verifies a 430.5 CSS-pixel viewport at 200% zoom.
+The information pane reaches that visible edge, so the containment check
+uses the visual viewport. Compact dismissal now resolves the current launcher
+if a responsive transition replaced the original button. The final focused
+run passes ten desktop cases and eight mobile cases with positive process
+closure. Desktop coverage includes real 100% and 200% zoom, both responsive
+breakpoints, and keyboard entry into edit recovery.
+
+The later ordinary-suite sweep covers 59 registered cases on each runner.
+Desktop initially passes 52, skips four and exposes three failures. The
+release journey now mutates the selected residue in Edit and verifies the
+warning and undo/redo. The 1STP styling case expands the selected residue
+with Selection tools. Both pass their focused rerun. The remaining desktop
+trace shows a tall Style selection palette covering the Selection tools
+launcher. D255 adds toolbar clearance. The next eight desktop cases pass,
+including real browser zoom and clearing a selection while styling stays
+open. The mobile sweep passes 45, skips 13 and finds one keyboard case that
+tries to focus the drawer's external scrim. Pressing Escape from the last
+focused control inside the drawer verifies dismissal and focus return. The
+four focused mobile cases pass with three expected skips. All diagnostic
+runs record positive process closure. Scoped lint and web type-check pass.
+
+The next source-bound desktop navigation run reaches its last trusted query.
+The browser records the publication and paint, but the 240-second case
+deadline leaves the final row and preservation checks incomplete. D256
+reads the complete visible Properties rows alongside the existing post-paint
+snapshot and reuses the observed Replace state. The next observation version
+passes all six arms and 72 queries. It records 206.733 seconds for desktop
+30,000-atom navigation within the unchanged 240-second deadline.
+
+The following exact gate passes 5,616 Python and 3,848 web tests, the
+production build, both cold profile phases and 394 desktop browser tests
+with nine expected skips. Mobile stops early at the compact bond focus case.
+D257 adds measured Edit header clearance. The focused mobile cases verify
+the original two-theme 320px hit test and an unobscured torsion preview.
+All ten mobile and all fourteen desktop cases pass, including real zoom.
+
+The diagnostic mobile sweep observes all 401 registrations. It records 329
+passes, 66 expected skips, one native picking failure and five setup
+failures that require the release runner's Python module paths or owned
+worker trace. All three integrated mobile journeys pass. The picking case
+keeps the original exact bond-deletion checks and locates a pixel for the
+intended oxygen in the settled native scene. The six direct-modeling cases
+pass on each runner after the correction. The complete release gate still
+qualifies the performance cases with the required worker configuration.
+
+The next measured source passes all six arms and 72 queries. Its clean
+gate passes 5,616 Python cases and stops at the frontend token check. The
+editor now declares its existing zero-height default in the stylesheet.
+All 3,848 frontend tests pass after the declaration. The exact matrix and
+release gate are repeated for the updated stylesheet.
 
 ## Known limitations
 
-The32-entry/16384-atom/250ms default is qualified only within its documented portable
-workload envelope. Older8192-atom cohorts contain at most44 atoms per source, so
-that cap was inactive. Admission does not enlarge chemistry or its1024-atom
-per-source limit; larger sources retain truthful unavailability.
+The general Inspector, old selection handlers, standalone numerical widget and
+measurement fallback are removed after retained-home native qualification. The sole
+information pane passes focused desktop and mobile layout checks. Native
+qualification has passed the standalone and complex journeys and held A/B/C
+source race as focused cases. The source-bound matrix passed on the prior
+runtime. The current focus and tool placement corrections need fresh
+measurement and the exact-commit native gate.
+Generic numeric transform and saved-selection UI are explicitly removed by C0;
+models/APIs/history/archive compatibility remain. Metadata and superposition UI
+remain deferred to excluded issues. No extra tool home or Jobs relocation is added.
 
-Candidate14 retains699 timing annotations/151 misses; its691 workflow annotations
-contain147 target misses. M3 retains699/141 and691/137 respectively. Each includes
-eight synthetic policy annotations/four example misses; all workflow rows remain
-unenforced portable observations. Differences establish no statistical speedup,
-strict-host target attainment, universal latency, physical-device/manual
-screen-reader certification, complete history/peaks or leak-freedom. Original
-historical misses and scientific limits remain explicit.
-
-The exact source-bound observer diagnostic retains one intentional truncated-gzip
-negative and4037 strict other-member checks. Never claim all nested formats valid
-for it. Migration0017, archive3, viewer2, dependency locks, methods, original uploads
-and Jobs placement remain unchanged. Filters are transient view state. Full1000-row
-DOM and other recorded limits remain. Inspector retirement and explicit product-spec
-supersession belong to the full #163 plan.
+All original timing misses and unavailable resource facts remain explicit. Frozen
+Native10, five private consumer bodies, closed analyses, original/audited stores,
+proof/pins/deadlines/workers/retries and exclusion identities remain unchanged.
+No strict-host timing or speedup claim follows from admission limits.
 
 ## Blockers
 
-No external blocker. Technical release verification is complete. This snapshot
-precedes normal documentation integration, final issue reply/closure and safe owned
-cleanup; the canonical #162 reply will record that terminal workflow.
+The fresh source-bound matrix, complete clean-candidate gate and final specialist
+assessments are pending.
 
 ## Next action
 
-Integrate this verified outcome documentation through the normal protected process,
-post the final #162 issue reply/closure and verify safe owned-branch cleanup. Deliver the
-full #163 C0 from the actual released0.40 baseline, binding its complete catalogue
-before broad reader execution. Close parent #11 only after verified integrated
-0.41.0 delivery and all eight child closeouts.
+Measure all six Selection arms against the current candidate source map.
+Complete the clean candidate gate and obtain all seven final specialist
+assessments, merge through GitHub protections, and run the same gate on the
+exact merged commit. Verify the annotated v0.41.0 tag, published release and
+anonymous asset readback before closing #163 and cleaning its owned branch.
+Close parent #11 after all eight deliveries and the integrated release are verified.

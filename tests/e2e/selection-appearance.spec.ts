@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openSelectionTools } from "./support/navigation";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -150,7 +150,7 @@ test("expands from styling across hidden entries without durable changes", async
   await dialog.getByRole("button", { name: "All atoms" }).click();
   await expect(dialog.getByRole("button", { name: "All atoms" })).toHaveAttribute("aria-pressed", "true");
   await expect(dialog.getByRole("button", { name: "Apply blue color" })).toBeInViewport();
-  expect(await dialog.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  await expect(dialog).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("selection-palette-desktop.png") });
   await dialog.getByText("Expand by distance", { exact: true }).click();
   await expect(dialog.getByLabel("Distance (Å)")).toHaveValue("4");
@@ -172,10 +172,12 @@ test("expands from styling across hidden entries without durable changes", async
     expect(entry.viewer_settings.selection_colors).toEqual([{ color: "#ff00ff", atom_ids: entry.atom_ids }]);
     expect(entry.viewer_settings.selection_representations).toEqual([]);
   }
-  await page.keyboard.press("Escape");
+  await dialog.press("Escape");
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("button", { name: "Style selection", exact: true })).toBeFocused();
-  await openInspectorTools(page);
-  await page.getByRole("tabpanel", { name: "selection", exact: true }).getByRole("button", { name: "Clear", exact: true }).click();
+  await (await openSelectionTools(page)).getByRole("button", { name: "Clear selection", exact: true }).click();
+  await expect(page.locator(".viewer-status")).toContainText("/ 0 selected");
+  await closeSelectionTools(page);
   const colorPixels = (channel: "magenta" | "red") => page.locator(".molstar-host canvas").first().evaluate((canvas: HTMLCanvasElement, channel: "magenta" | "red") => {
     const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
     if (!gl) return 0;
@@ -206,9 +208,11 @@ test("expands from styling across hidden entries without durable changes", async
     .toEqual([{ color: "#ff00ff", atom_ids: [1, 2] }, { color: "element", atom_ids: [3] }]);
   expect(carbon.entries.find((entry) => entry.id === duplicate.id)!.viewer_settings)
     .toEqual(colored.entries.find((entry) => entry.id === duplicate.id)!.viewer_settings);
-  await page.keyboard.press("Escape");
-  await openInspectorTools(page);
-  await page.getByRole("tabpanel", { name: "selection", exact: true }).getByRole("button", { name: "Clear", exact: true }).click();
+  await dialog.press("Escape");
+  await expect(dialog).toBeHidden();
+  await (await openSelectionTools(page)).getByRole("button", { name: "Clear selection", exact: true }).click();
+  await expect(page.locator(".viewer-status")).toContainText("/ 0 selected");
+  await closeSelectionTools(page);
   await expect.poll(magentaPixels).toBeGreaterThan(100);
   await expect.poll(() => colorPixels("red")).toBeGreaterThan(100);
   const settings = carbon.entries.find((entry) => entry.id === original.id)!.viewer_settings;
@@ -227,9 +231,11 @@ test("expands from styling across hidden entries without durable changes", async
   await expect(dialog.getByRole("button", { name: "Carbon only" })).toHaveAttribute("aria-pressed", "true");
   await dialog.getByRole("button", { name: "Reset color" }).click();
   await expect(dialog.getByRole("status")).toHaveText("Selection color reset.");
-  await page.keyboard.press("Escape");
-  await openInspectorTools(page);
-  await page.getByRole("tabpanel", { name: "selection", exact: true }).getByRole("button", { name: "Clear", exact: true }).click();
+  await dialog.press("Escape");
+  await expect(dialog).toBeHidden();
+  await (await openSelectionTools(page)).getByRole("button", { name: "Clear selection", exact: true }).click();
+  await expect(page.locator(".viewer-status")).toContainText("/ 0 selected");
+  await closeSelectionTools(page);
   await expect.poll(magentaPixels).toBe(0);
   const reset: Project = await (await request.get(`/api/v1/projects/${project.id}`)).json();
   expect(reset.entries.find((entry) => entry.id === duplicate.id)!.viewer_settings.selection_colors).toHaveLength(1);
@@ -305,8 +311,9 @@ test("expands from styling across hidden entries without durable changes", async
     .toEqual([{ color: "#3b82f6", atom_ids: submitted!.atoms.map((atom) => atom.atom_id) }]);
   expect(applied.entries.find((entry) => entry.id === duplicate.id)!.viewer_settings)
     .toEqual(reset.entries.find((entry) => entry.id === duplicate.id)!.viewer_settings);
-  await openInspectorTools(page);
-  await page.getByRole("tabpanel", { name: "selection", exact: true }).getByRole("button", { name: "Clear", exact: true }).click();
+  await (await openSelectionTools(page)).getByRole("button", { name: "Clear selection", exact: true }).click();
+  await expect(page.locator(".viewer-status")).toContainText("/ 0 selected");
+  await closeSelectionTools(page);
   await expect(dialog.locator(".selection-style-summary")).toHaveText("0 atoms");
   await expect(dialog.getByRole("button", { name: "Apply blue color" })).toBeDisabled();
   await launcher.click();

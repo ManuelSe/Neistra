@@ -4,17 +4,17 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Project } from "../../apps/web/src/api/types";
 import { prepare } from "./support/interactions";
-import { openInspectorTools, openLigandInformation } from "./support/navigation";
+import { openLigandInformation } from "./support/navigation";
 
 interface ZoomAPI { tabs: { query(query: object): Promise<{ id: number; url?: string }[]>;
   setZoom(id: number, factor: number): Promise<void>; getZoom(id: number): Promise<number> } }
-const inspector = (page: Page) => page.getByRole("region", { name: "Project inspector", exact: true });
+const information = (page: Page) => page.getByRole("region", { name: "Ligand information panel", exact: true });
 async function frames(page: Page) {
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 async function reading(anchor: Locator) {
   return anchor.evaluate(node => {
-    const owner = node.closest(".inspector-scroll");
+    const owner = node.closest(".information-scroll");
     if (!(owner instanceof HTMLElement)) throw new Error("Expected Inspector reading owner");
     const bounds = owner.getBoundingClientRect(), rect = node.getBoundingClientRect();
     return { offset: rect.top - bounds.top, bottom: rect.bottom - bounds.top,
@@ -48,12 +48,12 @@ for (const theme of ["light", "dark"] as const) test(`retains reading and visibl
     const toggle = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
     if (await toggle.isVisible()) await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    await page.getByRole("separator", { name: "Resize inspector", exact: true }).focus();
+    await page.getByRole("separator", { name: "Resize ligand information", exact: true }).focus();
     await page.keyboard.press("ArrowRight");
-    await expect(page.locator('[data-panel-id="inspector-panel"]')).toHaveAttribute("data-panel-size", "17.0");
+    await expect(page.locator('[data-panel-id="information-panel"]')).toHaveAttribute("data-panel-size", "17.0");
     await openLigandInformation(page);
-    await inspector(page).getByRole("combobox", { name: "Entry", exact: true }).selectOption(entry.id);
-    await expect(inspector(page).locator(".ligand-properties-groups dt")).toHaveCount(14, { timeout: 30_000 });
+    await information(page).getByRole("combobox", { name: "Entry", exact: true }).selectOption(entry.id);
+    await expect(information(page).locator(".ligand-properties-groups dt")).toHaveCount(14, { timeout: 30_000 });
     const zoom = async (factor: number) => {
       const actual = await worker.evaluate(async ({ url, factor }) => {
         const chrome = (globalThis as unknown as { chrome: ZoomAPI }).chrome;
@@ -66,23 +66,24 @@ for (const theme of ["light", "dark"] as const) test(`retains reading and visibl
         visualScale: visualViewport?.scale, touch: navigator.maxTouchPoints, coarse: matchMedia("(any-pointer: coarse)").matches }));
       expect(layout.touch).toBe(0); expect(layout.coarse).toBe(false); return { factor, actual, layout };
     };
-    for (const view of ["ligand", "tools"] as const) {
+    for (const visit of ["first", "repeat"] as const) {
       await zoom(1);
-      if (view === "ligand") await openLigandInformation(page); else await openInspectorTools(page);
-      const anchor = inspector(page).getByText(view === "ligand" ? "Profile" : "Operation mode", { exact: true });
-      await inspector(page).locator(".inspector-scroll").hover(); await page.mouse.wheel(0, 300); await frames(page);
+      await openLigandInformation(page);
+      const anchor = information(page).getByText("Profile", { exact: true });
+      await information(page).locator(".information-scroll").hover();
+      await page.mouse.wheel(0, -await information(page).locator(".information-scroll").evaluate(node => node.scrollHeight)); await frames(page); await page.mouse.wheel(0, 300); await frames(page);
       const initial = await reading(anchor); expect(initial.top).toBeGreaterThan(100);
       expect(initial.offset).toBeGreaterThanOrEqual(0); expect(initial.bottom).toBeLessThanOrEqual(initial.viewport);
       const actualZoom = await zoom(2);
-      const launcher = page.getByRole("button", { name: "Inspector", exact: true }); await expect(launcher).toBeVisible();
-      if (!await inspector(page).isVisible()) { await launcher.focus(); await page.keyboard.press("Enter"); }
-      await expect(inspector(page)).toBeVisible(); await frames(page);
+      const launcher = page.getByRole("button", { name: "Ligand information", exact: true }); await expect(launcher).toBeVisible();
+      if (!await information(page).isVisible()) { await launcher.focus(); await page.keyboard.press("Enter"); }
+      await expect(information(page)).toBeVisible(); await frames(page);
       const compact = await reading(anchor); expect(Math.abs(compact.offset - initial.offset)).toBeLessThanOrEqual(1);
-      const heading = inspector(page).getByRole("heading", { name: view === "ligand" ? "Ligand information" : "Selection", exact: true });
+      const heading = information(page).getByRole("heading", { name: "Ligand information", exact: true });
       await expect(heading).toBeFocused();
       const focus = await heading.evaluate(node => {
         const rect = node.getBoundingClientRect(), style = getComputedStyle(node);
-        const owner = node.closest(".mobile-panel.inspector");
+        const owner = node.closest('[role="dialog"][aria-label="Ligand information panel"]');
         if (!(owner instanceof HTMLElement)) throw new Error("Expected compact Inspector");
         const drawer = owner.getBoundingClientRect();
         const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
@@ -94,22 +95,22 @@ for (const theme of ["light", "dark"] as const) test(`retains reading and visibl
       expect(focus.left).toBeGreaterThanOrEqual(focus.viewportLeft); expect(focus.right).toBeLessThanOrEqual(focus.viewportRight);
       expect(focus.hit).toBe(true);
       expect(focus.outline).toBe("solid"); expect(focus.outlineWidth).toBe("2px");
-      const capture = await compositor(page, info, `reading-zoom-${theme}-${view}-200`);
+      const capture = await compositor(page, info, `reading-zoom-${theme}-${visit}-200`);
       expect(capture.width).toBeGreaterThanOrEqual(actualZoom.layout.width * actualZoom.layout.dpr - 1);
       expect(capture.height).toBeGreaterThanOrEqual(actualZoom.layout.height * actualZoom.layout.dpr - 1);
-      await page.keyboard.press("Escape"); await expect(inspector(page)).toBeHidden(); await expect(launcher).toBeFocused();
-      await page.keyboard.press("Enter"); await expect(inspector(page)).toBeVisible(); await expect(heading).toBeFocused(); await frames(page);
+      await page.keyboard.press("Escape"); await expect(information(page)).toBeHidden(); await expect(launcher).toBeFocused();
+      await page.keyboard.press("Enter"); await expect(information(page)).toBeVisible(); await expect(heading).toBeFocused(); await frames(page);
       const reopened = await reading(anchor); expect(Math.abs(reopened.offset - compact.offset)).toBeLessThanOrEqual(1);
-      const restoredZoom = await zoom(1); await expect(launcher).toBeHidden(); await expect(inspector(page)).toBeVisible(); await frames(page);
+      const restoredZoom = await zoom(1); await expect(launcher).toBeHidden(); await expect(information(page)).toBeVisible(); await frames(page);
       const expanded = await reading(anchor); expect(Math.abs(expanded.offset - initial.offset)).toBeLessThanOrEqual(1);
-      records.push({ theme, view, initial, actualZoom, compact, focus, capture, reopened, restoredZoom, expanded });
+      records.push({ theme, visit, initial, actualZoom, compact, focus, capture, reopened, restoredZoom, expanded });
       // Qualify deliberate keyboard navigation after the stationary reading checks.
       await zoom(2); await expect(launcher).toBeVisible();
-      if (!await inspector(page).isVisible()) { await launcher.focus(); await page.keyboard.press("Enter"); }
+      if (!await information(page).isVisible()) { await launcher.focus(); await page.keyboard.press("Enter"); }
       await expect(heading).toBeFocused(); await page.keyboard.press("Shift+Tab");
-      expect(await page.getByRole("dialog", { name: "Inspector panel", exact: true }).evaluate(node => node.contains(document.activeElement))).toBe(true);
-      await page.keyboard.press("Escape"); await expect(inspector(page)).toBeHidden(); await zoom(1);
-      await expect(launcher).toBeHidden(); await expect(inspector(page)).toBeVisible(); await frames(page);
+      expect(await page.getByRole("dialog", { name: "Ligand information panel", exact: true }).evaluate(node => node.contains(document.activeElement))).toBe(true);
+      await page.keyboard.press("Escape"); await expect(information(page)).toBeHidden(); await zoom(1);
+      await expect(launcher).toBeHidden(); await expect(information(page)).toBeVisible(); await frames(page);
     }
     expect(await (await request.get(endpoint)).json()).toEqual(before);
     expect(await (await request.get(`${endpoint}/entries/${entry.id}/original`)).body()).toEqual(original);

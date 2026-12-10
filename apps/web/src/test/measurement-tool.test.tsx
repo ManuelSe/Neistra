@@ -1,8 +1,11 @@
+import * as Dialog from "@radix-ui/react-dialog";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AtomReference, Measurement } from "../api/types";
 import { MeasurementTool, type MeasurementToolProps } from "../components/MeasurementTool";
+import { SelectionTools } from "../components/SelectionTools";
 import { canonicalSelection } from "../selection/selection";
 import { molecularEntry, proteinStructure } from "./molecular-fixtures";
 
@@ -246,7 +249,7 @@ describe("controlled measurement tool", () => {
     const state = props();
     state.draft = { ...state.draft, acquiring, name: "Retained draft", slots: [atom(2), atom(1)] };
     const consumed = vi.fn();
-    render(<><aside role="dialog" aria-label="Inspector panel" onKeyDown={event => {
+    render(<><aside role="dialog" aria-label="Other tool" onKeyDown={event => {
       if (event.key === "Escape") { consumed(); event.preventDefault(); event.stopPropagation(); }
     }}><button type="button">Choose ligand</button></aside><MeasurementTool {...state} /></>);
     const trigger = screen.getByRole("button", { name: "Choose ligand" });
@@ -278,6 +281,49 @@ describe("controlled measurement tool", () => {
     screen.getByRole("button", { name: "Canvas action" }).focus();
     await user.keyboard("{Escape}");
     expect(state.onCancelAcquisition).toHaveBeenCalledOnce(); expect(state.onClose).toHaveBeenCalledOnce();
+    state.draft = { ...state.draft, open: false };
+    view.rerender(<><button type="button">Canvas action</button><MeasurementTool {...state} /></>);
+    expect(screen.getByRole("button", { name: "Canvas action" })).toHaveFocus();
+    expect(state.onReturnFocus).not.toHaveBeenCalled();
+  });
+
+  it.each(["Selection tools", "Measurements"] as const)("leaves Escape with the older focused %s layer", async older => {
+    const user = userEvent.setup(), measurement = props(), closeSelection = vi.fn();
+    measurement.draft = { ...measurement.draft, acquiring: false, name: "Retained measurements" };
+    function Pair() {
+      const [modal, setModal] = useState(false);
+      const selectionTool = <SelectionTools open visit={{}} draft={{ value: "CA", mode: "replace", field: "atom_name", distance: "4", distanceGranularity: "atom" }}
+        counts={{ atoms: 1, residues: 1, chains: 1, structures: 1 }} hasEntries pickingGranularity="atom" busy={false}
+        onDraftChange={vi.fn()} onPicking={vi.fn()} onClose={closeSelection} onCancel={vi.fn()} onClear={vi.fn()}
+        onInvert={vi.fn()} onExpand={vi.fn()} onPredicate={vi.fn()} onWithin={vi.fn()} />;
+      const measurementsTool = <MeasurementTool {...measurement} />;
+      return <>
+        {older === "Selection tools" ? <>{selectionTool}{measurementsTool}</> : <>{measurementsTool}{selectionTool}</>}
+        <Dialog.Root open={modal} onOpenChange={setModal}>
+          <Dialog.Trigger>Open modal</Dialog.Trigger>
+          <Dialog.Portal><Dialog.Content>
+            <Dialog.Title>Modal</Dialog.Title>
+            <Dialog.Description>Modal content</Dialog.Description>
+            <Dialog.Close>Close modal</Dialog.Close>
+          </Dialog.Content></Dialog.Portal>
+        </Dialog.Root>
+      </>;
+    }
+    render(<Pair />);
+    expect(screen.getByRole("dialog", { name: "Measurements" })).toHaveAttribute("aria-modal", "false");
+    await user.click(screen.getByRole("button", { name: "Open modal" }));
+    expect(screen.getByRole("button", { name: "Close modal" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Modal" })).not.toBeInTheDocument();
+    expect(closeSelection).not.toHaveBeenCalled();
+    expect(measurement.onClose).not.toHaveBeenCalled();
+
+    act(() => screen.getByRole("heading", { name: older }).focus());
+    await user.keyboard("{Escape}");
+    expect(closeSelection).toHaveBeenCalledTimes(older === "Selection tools" ? 1 : 0);
+    expect(measurement.onClose).toHaveBeenCalledTimes(older === "Measurements" ? 1 : 0);
+    expect(screen.getByLabelText("Measurement name")).toHaveValue("Retained measurements");
+    expect(screen.getByLabelText("Value")).toHaveValue("CA");
   });
 
   it("keeps preview values unavailable, preserves the controlled name and leaves Close available", () => {

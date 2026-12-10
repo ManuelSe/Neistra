@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { openSelectionTools } from "./support/navigation";
 import { performanceBudget } from "./support/performance";
 import AxeBuilder from "@axe-core/playwright";
 import { resolve } from "node:path";
@@ -110,10 +110,10 @@ test("supports keyboard focus and bounded responsive controls", async ({
   await expect(exportButton).toBeFocused();
 
   if (testInfo.project.name === "mobile-chromium") {
-    const inspectorButton = page.getByRole("button", { name: "Inspector" });
+    const inspectorButton = page.getByRole("button", { name: "Ligand information", exact: true });
     await inspectorButton.focus();
     await page.keyboard.press("Enter");
-    const drawer = page.getByRole("dialog", { name: "Inspector panel" });
+    const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
     await expect(drawer).toBeVisible();
     const ligandChoice = drawer.getByRole("region", { name: "Ligand of interest", exact: true });
     const entryChoice = ligandChoice.getByRole("combobox", { name: "Entry", exact: true });
@@ -134,35 +134,11 @@ test("supports keyboard focus and bounded responsive controls", async ({
     await expect(profileChoice).toHaveValue("");
     await page.keyboard.press("Tab");
     await expect(methodsSummary).toBeFocused();
-    const toolsButton = drawer.getByRole("button", { name: "Inspector tools", exact: true });
-    await toolsButton.focus();
-    await page.keyboard.press("Enter");
-    const selectionTab = drawer.getByRole("tab", { name: "selection" });
-    await expect(selectionTab).toBeVisible();
-    await selectionTab.focus();
-    await expect(selectionTab).toBeFocused();
-    await selectionTab.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(drawer.getByRole("tab", { name: "inspect" })).toBeFocused();
-    await expect(drawer.getByRole("tab", { name: "inspect" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect(inspectorButton).toBeFocused();
     await expect(page.locator(".tooltip")).toBeHidden();
   } else {
-    await openInspectorTools(page);
-    const selectionTab = page.getByRole("tab", { name: "selection" });
-    await selectionTab.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(page.getByRole("tab", { name: "inspect" })).toBeFocused();
-    await expect(page.getByRole("tab", { name: "inspect" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-
     const propertiesTab = page.getByRole("tab", { name: "Properties" });
     await propertiesTab.focus();
     await page.keyboard.press("ArrowRight");
@@ -172,6 +148,18 @@ test("supports keyboard focus and bounded responsive controls", async ({
       "true",
     );
   }
+
+  const tools = await openSelectionTools(page);
+  const mode = tools.getByRole("group", { name: "Selection operation mode", exact: true });
+  await mode.getByRole("button", { name: "Replace", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  const add = mode.getByRole("button", { name: "Add", exact: true });
+  await expect(add).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(add).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(tools).toBeHidden();
+  await expect(page.getByRole("button", { name: "Selection tools", exact: true })).toBeFocused();
 
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),

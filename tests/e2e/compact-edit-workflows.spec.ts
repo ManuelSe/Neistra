@@ -1,19 +1,9 @@
-import { openInspectorTools } from "./support/navigation";
 import { expect, test, type Page } from "@playwright/test";
 import type { Project, StructureProjection } from "../../apps/web/src/api/types";
 import { prepare, frameFixture, cyanPixels } from "./support/interactions";
-import { observe, previewState } from "./support/modeling";
+import { observe, previewState, selectPair } from "./support/modeling";
 async function selectAtom(page: Page, entryId: string, mobile: boolean, ids = [1]) {
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-  for (const [index, id] of ids.entries()) {
-    if (index) await page.getByRole("button", { name: "add", exact: true }).click();
-    await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${entryId}:${id}`);
-    await page.getByRole("button", { name: "Apply query", exact: true }).click();
-  }
-  if (mobile) await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
+  await selectPair(page, entryId, ids, mobile);
 }
 test("keeps eleven fragment tiles and both hydrogen controls contained through visual viewport zoom in both themes", async ({ page, request }, info) => {
   test.setTimeout(120000);
@@ -152,6 +142,26 @@ M  END
   const before = (await canonical()).structure, original = await (await request.get(`${path}/entries/${entry.id}/original`)).body();
   await selectAtom(page, entry.id, info.project.name === "mobile-chromium", [2, 3]);
   await expect(page.locator(".viewer-status")).toContainText("/ 2 selected");
+  if (info.project.name === "mobile-chromium") {
+    // The proposed endpoint lies behind an axis atom in the initial view.
+    // Tilt with a native touch gesture so the pixel check can resolve the proposal.
+    await frameFixture(page);
+    const canvas = (await page.locator(".molstar-host canvas").first().boundingBox())!;
+    const x = canvas.x + canvas.width * 0.8, y = canvas.y + canvas.height * 0.6;
+    const camera = () => page.evaluate(() => window.interactionEngines.at(-1)?.getCamera()?.position);
+    const initialPosition = await camera();
+    expect(initialPosition).toBeDefined();
+    const input = await page.context().newCDPSession(page);
+    try {
+      await input.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
+      for (let step = 1; step <= 8; step++) {
+        await input.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ id: 1, x, y: y - step * 8 }] });
+      }
+      await input.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } finally { await input.detach(); }
+    await expect.poll(camera).not.toEqual(initialPosition);
+    await expect(page.locator(".viewer-status")).toContainText("/ 2 selected");
+  }
   let calculationPosts = 0, applies = 0;
   page.on("request", outgoing => {
     if (outgoing.method() !== "POST") return;
@@ -326,6 +336,8 @@ test("keeps unreadable edit information guarded per project and permits explicit
   expect(await newMolecule.count()).toBeGreaterThan(0);
   for (const control of await newMolecule.all()) await expect(control).toBeDisabled();
   await page.screenshot({ path: info.outputPath("compact-empty-project-unknown.png") });
+  // Project navigation retires the old Edit capability; recovery starts a fresh visit.
+  await page.getByRole("button", { name: "Open edit recovery", exact: true }).click();
   await recovery.getByRole("button", { name: "Review current state", exact: true }).click();
   await expect(recovery).toContainText("Current project and history refreshed; earlier edit identity is unavailable.");
   await recovery.getByRole("button", { name: "Continue editing current state", exact: true }).click(); await expect(recovery).toBeHidden();

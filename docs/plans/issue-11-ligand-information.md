@@ -99,8 +99,8 @@ Tag only exact qualified merged commit, reverify remote annotated tag target and
 | #159 | [Contract](issue-159-live-ligand-properties.md); #158 | FULLY DELIVERED | Reviewed `8c70ddb0`; runtime `9f774103`; terminal docs `3f873f50`; all 1,133 qualified sources unchanged | [PR178](https://github.com/ManuelSe/Neistra/pull/178), [PR179](https://github.com/ManuelSe/Neistra/pull/179), [v0.37.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.37.0), [canonical reply](https://github.com/ManuelSe/Neistra/issues/159#issuecomment-7026392950); all-seven feature and terminal documentation PASS; all 27 assets anonymously verified; three owned branches absent | Both 43-command gates pass; [publication evidence](../assets/ligand-properties/c5-master1-publication.json) preserves actual M2 results and explicit limits. Integrate delivered prerequisite into #160. |
 | #160 | [Contract](issue-160-physicochemical-profiles.md); #159 | FULLY DELIVERED | Reviewed `db6532b2`; runtime `c6f3e283`; terminal `5da5d465`; all1183qualifiedsources unchanged | PR180/181/182; annotated `7e535c06` fixed on runtime; [v0.38.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.38.0); [canonical final reply](https://github.com/ManuelSe/Neistra/issues/160#issuecomment-7047643999); closedcompleted and all3ownedbranches absent | Both43gates/all7feature+terminal assessments; all37assets2223691882B fullanonymousverified. Original evidence/worktrees retained; actual161integration next. |
 | #161 | [Contract](issue-161-ligand-information-sidebar.md); #158/#159/#160 | FULLY DELIVERED | Reviewed `ebdc43ad`; runtime `e3fd5858`; terminal docs `f3deefa6` | [PR183](https://github.com/ManuelSe/Neistra/pull/183), [PR184](https://github.com/ManuelSe/Neistra/pull/184), annotated `684ff95c`, [v0.39.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.39.0), [canonical reply](https://github.com/ManuelSe/Neistra/issues/161#issuecomment-7230929921); closedcompleted; owned branches absent | Both43gates/all7feature+terminal assessments and168 assets anonymously verified. [Final receipt](https://github.com/ManuelSe/Neistra/releases/download/v0.39.0/neistra-v0.39.0-final-delivery.json), SHA `033b4eee…`; tag remains immutable. |
-| #162 | [Contract](issue-162-live-property-entry-filters.md); #159/#160 delivered | VERIFIED RELEASE | Reviewed R `96f3334e`; qualified runtime M `9c1dfb1f`; source1339 unchanged; outcome docs on owned `feat/issue-162-release-closeout` | [PR185](https://github.com/ManuelSe/Neistra/pull/185); immutable annotated `35a07c50` targets M; [v0.40.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.40.0); all138 assets/8669408482B anonymously verified; final reply/closure and owned cleanup follow this technical checkpoint | Both43 gates, all-seven same-R feature assessment and primary review pass. Actual anonymous47232 exit0 verifies all138 EOF/source hashes/sidecars/formats with exact diagnostic exception; fresh notes/tag/release/inventory checks preserve all IDs. Normal documentation integration and terminal issue workflow follow this technical checkpoint, then full163. |
-| #163 | [Contract](issue-163-ligand-workflow-integration.md); #156, #157, #161, #162 | Local C0 technical refinement; unimplemented | Local3990752d on feat/issue-163-ligand-workflow-integration; integration base must be refreshed after actual prerequisites | Seven early technical consultations; no application delivery | Preserve/rebase accepted retirement contract after released161/162, then implement and qualify the complete parent outcome. |
+| #162 | [Contract](issue-162-live-property-entry-filters.md); #159/#160 | FULLY DELIVERED | Reviewed R `96f3334e`; runtime `9c1dfb1f`; terminal master `9cbb9673`; all1339 qualified sources unchanged | PR185/186; immutable annotated `35a07c50`; [v0.40.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.40.0); [canonical final reply](https://github.com/ManuelSe/Neistra/issues/162#issuecomment-7446972021); closedcompleted; both owned branches absent locally/remotely | Both43 gates/all-seven feature+terminal assessments and all138 assets/8669408482B anonymously verified. Exact diagnostic exception and portable misses retained; clean delivery checkout and archival evidence preserved. Integrate actual predecessor into full163. |
+| #163 | [Full contract](issue-163-ligand-workflow-integration.md); #156/#157/#161/#162 completed | LOCAL IMPLEMENTATION AND QUALIFICATION | Owned `feat/issue-163-ligand-workflow-integration`; terminal base `9cbb9673`; actual preceding runtime `9c1dfb1f` and its qualification catalogue bound | All six focused parent case/runner pairs and all 72 integrated queries pass. The ordinary inventory lists 804 registrations. | Complete the clean candidate gate and final specialist assessments. Merge, qualify the exact merged commit, verify the 0.41.0 publication and close #163 before this parent. |
 
 ### 2026-11-19 — completed candidate4 and scope reconciliation
 
@@ -341,3 +341,20 @@ technical checkpoint precedes normal documentation integration and the canonical
 full3990752d C0/actual released0.40 baseline prerequisite. Parent #11 remains active
 through all eight child closeouts and integrated0.41.0. Exclusions #153/#164/#165,
 external dependencies, frozen/private evidence and closed analyses are unchanged.
+
+
+### #163 actual predecessor integration — 2026-12-05
+
+#162 is fully delivered: verified immutable0.40 runtime/tag/release, all138 anonymous
+assets, normal terminal-doc PR186, final reply/closedcompleted and safe owned cleanup.
+Fresh native membership remains exactly156–163; all four163 prerequisites are
+closed and only163 remains open. Integrate actual terminal master9cbb9673 into the
+clean owned3990752d C0 branch, preserving its full plan and precode evidence. D229
+disambiguates both historical D202 decisions without deleting either contract.
+
+Actual source confirms the full C0 selection/legacy-outcome/retained-tool work is
+still required. Establish entire0.40/1339 catalogue and literal two-report/index
+authority before broad baseline/readers; measure accepted workloads before choosing
+loading concurrency or query algorithms. No163 application implementation, measured
+baseline or new scientific qualification is claimed. Full integrated0.41 delivery
+and parent closeout remain required; exclusions and external boundaries persist.

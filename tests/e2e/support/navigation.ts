@@ -1,33 +1,64 @@
 import { expect, type Page } from "@playwright/test";
 
-async function inspector(page: Page) {
-  const panel = page.getByRole("region", { name: "Project inspector", exact: true });
-  const mobile = page.getByRole("button", { name: "Inspector", exact: true });
+async function closeCompactPanel(page: Page) {
+  const panel = page.locator("aside.mobile-panel[role=dialog]:visible");
+  if (!await panel.isVisible()) return;
+  await panel.focus();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+}
+
+/** Open the sole information presenter without changing its inspected entry. */
+export async function openLigandInformation(page: Page) {
+  const panel = page.getByRole("region", { name: "Ligand information panel", exact: true });
+  const mobile = page.getByRole("button", { name: "Ligand information", exact: true });
   const compact = await page.evaluate(() => matchMedia("(max-width: 840px)").matches);
-  // Browser zoom publishes its viewport before React replaces the shell. Wait
-  // for the matching topology before choosing a launcher that could disappear.
   await expect(mobile).toHaveCount(compact ? 1 : 0);
   if (!await panel.isVisible()) {
-    const expand = page.getByRole("button", { name: "Expand inspector", exact: true });
-    if (compact) await mobile.click();
-    else if (await expand.isVisible()) await expand.click();
+    if (compact) {
+      await closeCompactPanel(page);
+      await mobile.click();
+    } else await page.getByRole("button", { name: "Expand ligand information", exact: true }).click();
   }
   await expect(panel).toBeVisible();
   return panel;
 }
 
-/** Deliberately enter the retained tools, including at actual zoom breakpoints. */
-export async function openInspectorTools(page: Page) {
-  const panel = await inspector(page), tabs = panel.getByRole("tablist", { name: "Inspector views", exact: true });
-  if (!await tabs.isVisible()) await panel.getByRole("button", { name: "Inspector tools", exact: true }).click();
-  await expect(tabs).toBeVisible();
+/** Open the independent nonmodal selection task without entering information tools. */
+export async function openSelectionTools(page: Page) {
+  await closeCompactPanel(page);
+  const tools = page.getByRole("dialog", { name: "Selection tools", exact: true });
+  if (!await tools.isVisible()) await page.getByRole("button", { name: "Selection tools", exact: true }).click();
+  await expect(tools).toBeVisible();
+  await expect(tools).not.toHaveAttribute("aria-modal", "true");
+  return tools;
 }
 
-/** Return to the current ligand presenter without retargeting its inspected entry. */
-export async function openLigandInformation(page: Page) {
-  const panel = await inspector(page), information = panel.getByRole("region", { name: "Ligand information", exact: true });
-  if (!await information.isVisible()) await panel.getByRole("button", { name: "Ligand information", exact: true }).click();
-  await expect(information).toBeVisible();
+/** Use the task's owned Close action and leave its normal focus return intact. */
+export async function closeSelectionTools(page: Page) {
+  const tools = page.getByRole("dialog", { name: "Selection tools", exact: true });
+  const wasOpen = await tools.isVisible();
+  if (wasOpen) await tools.getByRole("button", { name: "Close selection tools", exact: true }).click();
+  await expect(tools).toBeHidden();
+  if (wasOpen) await expect(page.getByRole("button", { name: "Selection tools", exact: true })).toHaveAttribute("aria-expanded", "false");
+}
+
+/** Enter retained advanced editing through the current Edit task and an explicit category. */
+export async function openMoreEditingTools(page: Page, category?: "Molecule" | "Protein") {
+  await closeCompactPanel(page);
+  const editor = page.getByRole("dialog", { name: "Edit molecule", exact: true });
+  if (!await editor.isVisible()) await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
+  await expect(editor).toBeVisible();
+  const tools = editor.getByRole("region", { name: "More editing tools", exact: true });
+  if (!await tools.isVisible()) await editor.getByRole("button", { name: "More editing tools", exact: true }).click();
+  await expect(tools).toBeVisible();
+  if (category) {
+    const choice = tools.getByRole("group", { name: "More editing categories", exact: true }).getByRole("button", { name: category, exact: true });
+    if (await choice.getAttribute("aria-pressed") !== "true") await choice.click();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await expect(tools.getByRole("combobox", { name: category === "Molecule" ? "Ligand" : "Protein", exact: true })).toBeVisible();
+  }
+  return tools;
 }
 
 export async function showEntries(page: Page) {

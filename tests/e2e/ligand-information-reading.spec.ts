@@ -2,15 +2,15 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Project } from "../../apps/web/src/api/types";
 import type { PropertyPreferences } from "../../apps/web/src/ligandProperties/types";
 import { prepare } from "./support/interactions";
-import { openInspectorTools, openLigandInformation } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools, openLigandInformation } from "./support/navigation";
 
-const inspector = (page: Page) => page.getByRole("region", { name: "Project inspector", exact: true });
+const information = (page: Page) => page.getByRole("region", { name: "Ligand information panel", exact: true });
 async function frames(page: Page) {
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 async function reading(anchor: Locator) {
   return anchor.evaluate(node => {
-    const owner = node.closest(".inspector-scroll");
+    const owner = node.closest(".information-scroll");
     if (!(owner instanceof HTMLElement)) throw new Error("Expected Inspector reading owner");
     const bounds = owner.getBoundingClientRect(), rect = node.getBoundingClientRect();
     return { offset: rect.top - bounds.top, bottom: rect.bottom - bounds.top,
@@ -29,60 +29,61 @@ test("retains the logical reading point through actual responsive reflow and cle
   expect(project.entries).toHaveLength(2);
   const before = await (await request.get(endpoint)).json() as Project;
   const originals = await Promise.all(project.entries.map(async entry => (await request.get(`${endpoint}/entries/${entry.id}/original`)).body()));
-  await page.getByRole("separator", { name: "Resize inspector", exact: true }).focus();
+  await page.getByRole("separator", { name: "Resize ligand information", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator('[data-panel-id="inspector-panel"]')).toHaveAttribute("data-panel-size", "17.0");
+  await expect(page.locator('[data-panel-id="information-panel"]')).toHaveAttribute("data-panel-size", "17.0");
   await openLigandInformation(page);
-  await inspector(page).getByRole("combobox", { name: "Entry", exact: true }).selectOption(a.id);
-  await expect(inspector(page).locator(".ligand-properties-groups dt")).toHaveCount(14, { timeout: 30_000 });
+  await information(page).getByRole("combobox", { name: "Entry", exact: true }).selectOption(a.id);
+  await expect(information(page).locator(".ligand-properties-groups dt")).toHaveCount(14, { timeout: 30_000 });
   const records: object[] = [];
   try {
     for (const theme of ["light", "dark"] as const) {
       const toggle = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
       if (await toggle.isVisible()) await toggle.click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      for (const view of ["ligand", "tools"] as const) {
-        if (view === "ligand") await openLigandInformation(page); else await openInspectorTools(page);
-        const anchor = inspector(page).getByText(view === "ligand" ? "Profile" : "Operation mode", { exact: true });
-        await inspector(page).locator(".inspector-scroll").hover();
+      for (const visit of ["first", "repeat"] as const) {
+        await openLigandInformation(page);
+        const anchor = information(page).getByText("Profile", { exact: true });
+        await information(page).locator(".information-scroll").hover();
+        await page.mouse.wheel(0, -await information(page).locator(".information-scroll").evaluate(node => node.scrollHeight)); await frames(page);
         await page.mouse.wheel(0, 300); await frames(page);
         const initial = await reading(anchor);
         expect(initial.top).toBeGreaterThan(100); expect(initial.offset).toBeGreaterThanOrEqual(0);
         expect(initial.bottom).toBeLessThanOrEqual(initial.viewport);
         await page.setViewportSize({ width: 393, height: 600 });
-        await expect(page.getByRole("button", { name: "Inspector", exact: true })).toBeVisible();
-        if (!await inspector(page).isVisible()) {
-          await page.getByRole("button", { name: "Inspector", exact: true }).focus();
+        await expect(page.getByRole("button", { name: "Ligand information", exact: true })).toBeVisible();
+        if (!await information(page).isVisible()) {
+          await page.getByRole("button", { name: "Ligand information", exact: true }).focus();
           await page.keyboard.press("Enter");
         }
-        await expect(inspector(page)).toBeVisible(); await frames(page);
+        await expect(information(page)).toBeVisible(); await frames(page);
         const narrow = await reading(anchor);
-        records.push({ theme, view, initial, narrow });
+        records.push({ theme, visit, initial, narrow });
         expect(narrow.width).not.toBe(initial.width);
         expect(Math.abs(narrow.offset - initial.offset)).toBeLessThanOrEqual(1);
-        const heading = inspector(page).getByRole("heading", { name: view === "ligand" ? "Ligand information" : "Selection", exact: true });
+        const heading = information(page).getByRole("heading", { name: "Ligand information", exact: true });
         await expect(heading).toBeFocused();
         await page.setViewportSize({ width: 900, height: 600 });
-        await expect(page.getByRole("button", { name: "Inspector", exact: true })).toBeHidden();
-        await expect(inspector(page)).toBeVisible(); await frames(page);
+        await expect(page.getByRole("button", { name: "Ligand information", exact: true })).toBeHidden();
+        await expect(information(page)).toBeVisible(); await frames(page);
         const expanded = await reading(anchor);
-        records.push({ theme, view, expanded });
+        records.push({ theme, visit, expanded });
         expect(Math.abs(expanded.offset - initial.offset)).toBeLessThanOrEqual(1);
-        await expect(page.locator('[data-panel-id="inspector-panel"]')).toHaveAttribute("data-panel-size", "17.0");
+        await expect(page.locator('[data-panel-id="information-panel"]')).toHaveAttribute("data-panel-size", "17.0");
       }
     }
     await openLigandInformation(page);
-    await inspector(page).locator(".inspector-scroll").hover(); await page.mouse.wheel(0, 300); await frames(page);
-    await inspector(page).getByRole("button", { name: "Collapse inspector", exact: true }).focus();
-    await page.keyboard.press("Enter"); await expect(inspector(page)).toBeHidden();
+    await information(page).locator(".information-scroll").hover(); await page.mouse.wheel(0, 300); await frames(page);
+    await information(page).getByRole("button", { name: "Collapse ligand information", exact: true }).focus();
+    await page.keyboard.press("Enter"); await expect(information(page)).toBeHidden();
     for (const entry of [b, a]) {
       const row = page.locator(`.entry-row[data-entry-id="${entry.id}"]`);
       await row.locator(".entry-select").click(); await expect(row).toHaveAttribute("data-inspected", "true");
     }
-    await page.getByRole("button", { name: "Expand inspector", exact: true }).focus();
-    await page.keyboard.press("Enter"); await expect(inspector(page)).toBeVisible(); await frames(page);
-    expect(await inspector(page).locator(".inspector-scroll").evaluate(node => node.scrollTop)).toBe(0);
-    await expect(inspector(page).getByRole("combobox", { name: "Entry", exact: true })).toHaveValue(a.id);
+    await page.getByRole("button", { name: "Expand ligand information", exact: true }).focus();
+    await page.keyboard.press("Enter"); await expect(information(page)).toBeVisible(); await frames(page);
+    expect(await information(page).locator(".information-scroll").evaluate(node => node.scrollTop)).toBe(0);
+    await expect(information(page).getByRole("combobox", { name: "Entry", exact: true })).toHaveValue(a.id);
     expect(await (await request.get(endpoint)).json()).toEqual(before);
     for (let i = 0; i < project.entries.length; i++) {
       expect(await (await request.get(`${endpoint}/entries/${project.entries[i].id}/original`)).body()).toEqual(originals[i]);
@@ -113,20 +114,22 @@ for (const theme of ["light", "dark"] as const) test(`retains connected edit rea
     const toggle = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
     if (await toggle.isVisible()) await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    await openInspectorTools(page);
-    await inspector(page).getByRole("tab", { name: "selection", exact: true }).click();
-    await inspector(page).getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-    await inspector(page).getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
-    await inspector(page).getByRole("button", { name: "Apply query", exact: true }).click();
+    await openSelectionTools(page);
+    const selection = page.getByRole("dialog", { name: "Selection tools", exact: true });
+    await selection.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
+    await selection.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
+    await selection.getByRole("button", { name: "Apply query", exact: true }).click();
+    await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+    await closeSelectionTools(page);
     await openLigandInformation(page);
-    await inspector(page).getByRole("combobox", { name: "Entry", exact: true }).selectOption(entry.id);
+    await information(page).getByRole("combobox", { name: "Entry", exact: true }).selectOption(entry.id);
     const carbon = page.locator(".ligand-information .ligand-properties-groups dt").filter({ hasText: /^Carbon atoms$/ });
     const value = carbon.locator("..").locator("dd");
     await expect(value).toHaveText("2", { timeout: 30_000 });
     await expect(page.locator(".ligand-designated-composition")).toContainText("C2H6O");
     await expect(page.locator(".ligand-candidate-depiction")).toBeVisible();
     await carbon.scrollIntoViewIfNeeded();
-    const owner = inspector(page).locator(".inspector-scroll");
+    const owner = information(page).locator(".information-scroll");
     await owner.hover(); await page.mouse.wheel(0, Math.round((await reading(carbon)).offset - 8)); await frames(page);
     const before = await reading(carbon);
     expect(before.top).toBeGreaterThan(100); expect(before.offset).toBeGreaterThanOrEqual(0);
@@ -149,7 +152,7 @@ for (const theme of ["light", "dark"] as const) test(`retains connected edit rea
     await expect(value).toHaveText("1", { timeout: 30_000 });
     await expect(page.locator(".ligand-designated-composition")).toHaveCount(0);
     await editor.getByRole("button", { name: "Close molecular editor", exact: true }).click();
-    expect(await page.evaluate(() => !!document.activeElement?.closest(".inspector-scroll"))).toBe(false);
+    expect(await page.evaluate(() => !!document.activeElement?.closest(".information-scroll"))).toBe(false);
     records.push({ phase: "properties-ready-header-held", before, current: await reading(carbon), entry: changed });
     await info.attach(`connected-edit-${theme}-header-held`, { body: await page.screenshot(), contentType: "image/png" });
     release();

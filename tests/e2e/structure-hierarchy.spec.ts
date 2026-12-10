@@ -1,4 +1,5 @@
-import { browseComponents, openInspectorTools } from "./support/navigation";
+import { browseComponents, closeSelectionTools, openSelectionTools } from "./support/navigation";
+import { readSavedSelection, restoreSavedSelection, saveCurrentSelection } from "./support/saved-selection-model";
 import AxeBuilder from "@axe-core/playwright";
 import { resolve } from "node:path";
 import {
@@ -107,10 +108,12 @@ function componentMembers(payload: StructureRead, category: string): number[] {
 }
 
 async function expectSelectionAtoms(page: Page, count: number): Promise<void> {
-  await expect(page.getByLabel("Current selection summary")).toContainText(
+  const tools = await openSelectionTools(page);
+  await expect(tools.getByLabel("Current selection summary")).toContainText(
     `Atoms${count}`,
   );
   await expect(page.locator(".viewer-status")).toContainText(`/ ${count} selected`);
+  await closeSelectionTools(page);
 }
 
 test("synchronizes hierarchy selection, visibility, focus, persistence, and WebGL", async ({
@@ -161,8 +164,6 @@ test("synchronizes hierarchy selection, visibility, focus, persistence, and WebG
   await saveScene(page, "Before hierarchy selection");
   const beforeSelection = await readProject(request, project.id);
 
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
   await browseComponents(page, entry.name);
   await expect(page.getByRole("button", { name: /^Select Protein in/ })).toBeVisible();
   await expect(page.getByText("Other heterogens", { exact: true })).toBeVisible();
@@ -221,11 +222,8 @@ test("synchronizes hierarchy selection, visibility, focus, persistence, and WebG
     .toBe(true);
   expect(structureRequests).toHaveLength(1);
 
-  await page.getByPlaceholder("Selection name").fill("Hierarchy ligand");
-  await page.getByRole("button", { name: "Save current selection" }).click();
-  await expect(
-    page.locator(".saved-selection-row").filter({ hasText: "Hierarchy ligand" }),
-  ).toContainText("2 atoms");
+  await saveCurrentSelection(page, request, project.id, "Hierarchy ligand");
+  expect((await readSavedSelection(request, project.id, "Hierarchy ligand")).atom_references).toHaveLength(2);
   expect(
     (await readProject(request, project.id)).saved_selections[0].atom_references,
   ).toHaveLength(2);
@@ -240,13 +238,7 @@ test("synchronizes hierarchy selection, visibility, focus, persistence, and WebG
   await expect(page.locator(".viewer-status")).toContainText("/ 0 selected", {
     timeout: 30_000,
   });
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  const saved = page
-    .locator(".saved-selection-row")
-    .filter({ hasText: "Hierarchy ligand" });
-  await expect(saved).toBeVisible();
-  await saved.getByRole("button").first().click();
+  await restoreSavedSelection(page, project.id, await readSavedSelection(request, project.id, "Hierarchy ligand"));
   await expectSelectionAtoms(page, 2);
 });
 

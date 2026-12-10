@@ -1,0 +1,56 @@
+.dialog-content.selection-tools {
+  position: fixed; z-index: 40; left: var(--selection-tools-left, 8px); top: var(--selection-tools-top, 72px);
+  width: var(--selection-tools-width, min(360px, calc(100vw - 16px))); max-width: calc(100vw - 16px);
+  max-height: var(--selection-tools-height, calc(100dvh - 80px)); transform: none; padding: 0;
+  animation: fade-in 120ms ease-out;
+  display: flex; flex-direction: column; overflow: hidden; pointer-events: auto;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-size: var(--text-sm);
+}
+.selection-tools *, .selection-tools *::before, .selection-tools *::after { box-sizing: border-box; }
+.selection-tools button, .selection-tools input, .selection-tools select { min-width: 0; min-height: 44px; font: inherit; }
+.selection-tools button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); cursor: pointer; }
+.selection-tools button:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border-strong); }
+.selection-tools button:disabled { opacity: .5; cursor: default; }
+.selection-tools :is(button, input, select, h2):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.selection-tools button svg { flex: 0 0 auto; }
+.selection-tools-heading { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.selection-tools-heading h2 { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 auto 0 0; font-size: var(--text-md); overflow-wrap: anywhere; }
+.selection-tools-heading h2 svg { flex: 0 0 auto; }
+.selection-tools .selection-tools-icon { flex: 0 0 auto; width: 44px; min-width: 44px; border-color: transparent; background: transparent; }
+.selection-tools-body { padding: 0 10px 10px; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scroll-padding-block: 8px; }
+.selection-tools-scope, .selection-tools-hint { margin: 8px 0; color: var(--text-soft); line-height: 1.45; overflow-wrap: anywhere; }
+.selection-tools-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+.selection-tools-counts div { min-width: 0; }
+.selection-tools-counts dt { color: var(--text-soft); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.selection-tools-counts dd { margin: 3px 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.selection-tools fieldset { min-width: 0; margin: 12px 0; padding: 0; border: 0; }
+.selection-tools legend { padding: 0; margin-bottom: 5px; color: var(--text-soft); }
+.selection-tools-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.selection-tools-actions button { flex: 1 1 auto; }
+.selection-tools-segments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.selection-tools-segments button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.selection-tools-form { display: grid; gap: 7px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); min-width: 0; }
+.selection-tools-form label { display: grid; gap: 4px; min-width: 0; }
+.selection-tools-form :is(input, select) { width: 100%; max-width: 100%; padding: 7px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+.selection-tools-form input[aria-invalid="true"] { border-color: var(--danger); }
+.selection-tools-form > button { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.selection-tools-feedback { flex: none; display: grid; gap: 5px; padding: 7px 10px; background: var(--surface); border-top: 1px solid var(--border); }
+.selection-tools-feedback[data-active="false"] { padding: 0; border-top: 0; }
+.selection-tools-feedback [role="status"] { display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 1.4; color: var(--text-soft); }
+.selection-tools-feedback [role="status"] > span { overflow-wrap: anywhere; }
+.selection-tools-feedback [role="alert"] { margin: 0; color: var(--danger); line-height: 1.4; overflow-wrap: anywhere; }
+.selection-tools-progress { flex: 0 0 auto; animation: selection-tools-progress 1.1s linear infinite; }
+.selection-tools .workspace-tool-companion, .measurement-tool .workspace-tool-companion { display: none; }
+.dialog-content[data-workspace-tools-overlap] .workspace-tool-companion { display: inline-flex; flex: 0 0 auto; }
+.measurement-tool[data-workspace-tools-overlap] .measurement-heading-actions { flex-wrap: wrap; justify-content: flex-end; }
+body:has(.selection-tools[data-state="open"]):has(.measurement-tool[data-state="open"]) .dialog-content[data-workspace-tools-overlap] { z-index: 40; }
+body:has(.selection-tools[data-state="open"]):has(.measurement-tool[data-state="open"]) .dialog-content[data-workspace-tools-overlap][data-workspace-tool-front] { z-index: 41; }
+body:has(.selection-tools[data-state="open"][data-workspace-tools-overlap][data-workspace-tool-front][data-selection-tools-collapsed])
+  .measurement-tool[data-workspace-tools-overlap]:not(.measurement-tool-minimized) { visibility: hidden; }
+/* The active compact tool can sit above a retained proposal, below modal drawers. */
+body:has(.minimization-panel[data-state="open"])
+  .dialog-content.selection-tools[data-workspace-tools-overlap][data-workspace-tool-front]:not([data-selection-tools-collapsed]):focus-within { z-index: 71; }
+@keyframes selection-tools-progress { to { transform: rotate(360deg); } }
+@media (max-width: 360px) { .selection-tools-body { padding-inline: 8px; } .selection-tools-counts { gap: 4px; } }
+@media (prefers-reduced-motion: reduce) { .selection-tools-progress { animation: none; } }

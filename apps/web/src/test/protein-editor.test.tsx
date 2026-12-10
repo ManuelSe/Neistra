@@ -159,7 +159,7 @@ function setup(locked = false, warning = false) {
 describe("protein editor", () => {
   afterEach(cleanup);
 
-  it("submits destructive, metadata, mutation, hydrogen, and movement commands", async () => {
+  it("submits retained protein commands and omits standalone movement controls", async () => {
     const user = userEvent.setup();
     const unlocked = setup();
     await user.click(
@@ -205,7 +205,7 @@ describe("protein editor", () => {
       target_name: "VAL",
     });
 
-    await user.click(screen.getByRole("button", { name: "Selected residues" }));
+    await user.click(screen.getByRole("button", { name: "Selected residues (1)" }));
     await user.click(screen.getByRole("button", { name: "Add H" }));
     expect(unlocked.onEdit).toHaveBeenLastCalledWith("protein", {
       operation: "protein.hydrogen.add",
@@ -213,28 +213,8 @@ describe("protein editor", () => {
       ph: 7,
     });
 
-    const dx = screen.getByLabelText("dX");
-    await user.clear(dx);
-    await user.type(dx, "1.25");
-    await user.click(screen.getByRole("button", { name: "Move atoms" }));
-    expect(unlocked.onMove).toHaveBeenCalledWith(
-      expect.objectContaining({
-        entry_id: "protein",
-        scope: "selection",
-        translation: [1.25, 0, 0],
-      }),
-    );
-
-    await user.click(screen.getByRole("button", { name: "Whole residues" }));
-    await user.click(screen.getByRole("button", { name: "Move residues" }));
-    const residueMove = unlocked.onMove.mock.lastCall?.[0];
-    expect(residueMove?.selection.granularity).toBe("residue");
-    expect(residueMove?.selection.atoms).toEqual(
-      expect.arrayContaining([
-        { structure_id: "protein", atom_id: 1 },
-        { structure_id: "protein", atom_id: 5 },
-      ]),
-    );
+    expect(screen.queryByLabelText("dX")).not.toBeInTheDocument();
+    expect(unlocked.onMove).not.toHaveBeenCalled();
   });
 
   it("removes water and ions and renders scientific result warnings", async () => {

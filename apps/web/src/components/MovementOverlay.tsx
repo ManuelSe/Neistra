@@ -60,7 +60,7 @@ export function MovementOverlay({ movement, view, zoom }: {
     if (!modalOpen()) surface.current?.focus();
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || current.current.state.phase !== "active" || modalOpen()
-        || document.activeElement?.closest("[data-movement-panel], [data-viewer-warning-details]")) return;
+        || document.activeElement?.closest('[data-movement-panel], [data-viewer-warning-details], [data-workspace-tool][data-state="open"]')) return;
       event.preventDefault();
       event.stopPropagation();
       current.current.cancel();

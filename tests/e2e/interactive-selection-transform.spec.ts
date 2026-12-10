@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools } from "./support/navigation";
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { resolve } from "node:path";
@@ -23,18 +23,20 @@ const structure = async (request: APIRequestContext, id: string, entry: string):
 };
 
 async function select(page: Page, references: { structure_id: string; atom_id: number }[]) {
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
+  await openSelectionTools(page);
   await page.getByLabel("Select by").selectOption("atom_reference");
   for (const [index, atom] of references.entries()) {
-    await page.getByRole("group", { name: "Operation mode" }).getByRole("button", { name: index ? "add" : "replace", exact: true }).click();
+    await page.getByRole("group", { name: "Selection operation mode" }).getByRole("button", { name: index ? "Add" : "Replace", exact: true }).click();
     await page.getByLabel("Value", { exact: true }).fill(`${atom.structure_id}:${atom.atom_id}`);
     await page.getByRole("button", { name: "Apply query", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Selection tools", exact: true }).getByRole("status")).toHaveText(`Selected ${index + 1} ${index ? "atoms" : "atom"}.`);
+    await expect(page.locator(".viewer-status")).toContainText(`/ ${index + 1} selected`);
   }
   await expect(page.getByLabel("Current selection summary")).toContainText(`Atoms${references.length}`);
+  await closeSelectionTools(page);
 }
 
-async function simpleMovement(page: Page, request: APIRequestContext, mobile: boolean) {
+async function simpleMovement(page: Page, request: APIRequestContext, _mobile: boolean) {
   const initial: Project = await (await request.post("/api/v1/projects", { data: { name: `Movement lifecycle ${Date.now()}` } })).json();
   const imported = await request.post(`/api/v1/projects/${initial.id}/imports`, {
     multipart: { expected_revision: "0", files: { name: "ethanol.mol", mimeType: "chemical/x-mdl-molfile", buffer: readFileSync(resolve("tests/fixtures/formats/ethanol.mol")) } },
@@ -45,24 +47,23 @@ async function simpleMovement(page: Page, request: APIRequestContext, mobile: bo
   await page.getByRole("button", { name: "Projects", exact: true }).click();
   await page.getByRole("dialog", { name: "Projects", exact: true }).getByRole("button", { name: new RegExp(`^${project.name}`) }).click();
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
+
+  await openSelectionTools(page);
   await page.getByLabel("Select by").selectOption("structure");
   await page.getByLabel("Value", { exact: true }).fill(project.entries[0].id);
   await page.getByRole("button", { name: "Apply query", exact: true }).click();
   await expect(page.getByLabel("Current selection summary")).toContainText(`Atoms${project.entries[0].atom_count}`);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Selection tools", exact: true }).getByRole("status")).toHaveText(`Selected ${project.entries[0].atom_count} atoms.`);
+  await expect(page.locator(".viewer-status")).toContainText(`/ ${project.entries[0].atom_count} selected`);
+  await closeSelectionTools(page);
   return project;
 }
 
-async function launchMovement(page: Page, mobile: boolean) {
-  const launcher = page.getByRole("button", { name: "Move selection", exact: true });
+async function launchMovement(page: Page, _mobile: boolean) {
+  const launcher = page.getByRole("button", { name: "Transform selection", exact: true });
   await launcher.focus(); await page.keyboard.press("Enter");
   const banner = page.getByRole("region", { name: "Move selection controls" });
   await expect(banner).toBeVisible();
-  if (mobile) await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
   await banner.getByRole("button", { name: "More movement tools", exact: true }).click();
   return banner;
 }
@@ -75,9 +76,6 @@ test("qualifies keyboard/touch controls, focus and scoped accessibility in both 
   for (const theme of ["light", "dark"] as const) {
     if (theme === "dark") {
       await page.getByRole("button", { name: "Use dark theme" }).click();
-      if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-      await openInspectorTools(page);
-      await page.getByRole("tab", { name: "transform", exact: true }).click();
     }
     const banner = await launchMovement(page, mobile);
     await page.getByRole("button", { name: "Projects", exact: true }).click();
@@ -86,12 +84,12 @@ test("qualifies keyboard/touch controls, focus and scoped accessibility in both 
     await expect(page.getByRole("dialog", { name: "Projects", exact: true })).toBeHidden();
     await expect(banner).toBeVisible();
     if (mobile) {
-      await page.getByRole("button", { name: "Inspector", exact: true }).click();
-      const inspector = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+      await page.getByRole("button", { name: "Project browser", exact: true }).click();
+      const inspector = page.getByRole("dialog", { name: "Project browser panel", exact: true });
       await expect(inspector).toBeVisible();
       await expect.poll(() => inspector.evaluate(element => element.contains(document.activeElement))).toBe(true);
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog", { name: "Inspector panel", exact: true })).toBeHidden();
+      await expect(page.getByRole("dialog", { name: "Project browser panel", exact: true })).toBeHidden();
       await expect(banner).toBeVisible();
     }
     expect((await new AxeBuilder({ page }).include(".movement-banner").include(".movement-pointer-surface").include(".movement-panel")
@@ -116,7 +114,7 @@ test("qualifies keyboard/touch controls, focus and scoped accessibility in both 
       await page.keyboard.press("Escape");
     }
     await expect(banner).toBeHidden();
-    await expect(page.getByRole("button", { name: mobile ? "Transform selection" : "Move selection", exact: true })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Transform selection", exact: true })).toBeFocused();
     expect(await structure(request, project.id, project.entries[0].id)).toEqual(original);
     await page.screenshot({ path: info.outputPath(`movement-${theme}-cancel.png`) });
   }
@@ -183,15 +181,12 @@ test("captures hidden multi-entry targets, previews multiple drags, cancels, and
   await page.getByRole("button", { name: "Projects", exact: true }).click();
   await page.getByRole("dialog", { name: "Projects", exact: true }).getByRole("button", { name: new RegExp(`^${project.name}`) }).click();
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
-  const compact = info.project.name === "mobile-chromium";
-  if (compact) await page.getByRole("button", { name: "Inspector", exact: true }).click();
+
   const targets = [{ structure_id: visible.id, atom_id: 1 }, { structure_id: visible.id, atom_id: 2 }, { structure_id: hidden.id, atom_id: 1 }];
   await select(page, targets);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform", exact: true }).click();
-  await page.getByRole("button", { name: "Move selection", exact: true }).click();
+  await page.getByRole("button", { name: "Transform selection", exact: true }).click();
   await expect(page.getByRole("region", { name: "Move selection controls" })).toContainText("3 atoms · 1 hidden");
-  if (compact) await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
+
   const revision = project.revision;
   let applyRequests = 0;
   const previewFetches: string[] = [];
@@ -217,11 +212,9 @@ test("captures hidden multi-entry targets, previews multiple drags, cancels, and
   await banner.getByRole("button", { name: "Cancel movement", exact: true }).click();
   await expect(surface).toBeHidden();
   for (const [index, entry] of project.entries.entries()) expect(await structure(request, project.id, entry.id)).toEqual(originals[index]);
-  if (compact) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform", exact: true }).click();
-  await page.getByRole("button", { name: "Move selection", exact: true }).click();
-  if (compact) await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
+
+  await page.getByRole("button", { name: "Transform selection", exact: true }).click();
+
   await banner.getByRole("button", { name: "More movement tools", exact: true }).click();
   await page.getByRole("dialog", { name: "More movement tools", exact: true }).getByRole("button", { name: "Rotate", exact: true }).click();
   await page.getByRole("dialog", { name: "More movement tools", exact: true }).getByRole("button", { name: "Step right", exact: true }).click();
@@ -364,19 +357,22 @@ test("discards previews with feedback on task, selection and project changes", a
   const project = await simpleMovement(page, request, mobile);
   const original = await structure(request, project.id, project.entries[0].id);
   const banner = page.getByRole("region", { name: "Move selection controls" });
-  // Keep the inspector open: closing it is not a task change.
-  await page.getByRole("button", { name: "Move selection", exact: true }).click();
-  await expect(page.getByRole("group", { name: "Translation (angstrom)", exact: true }).locator("input").first()).toBeDisabled();
-  if (mobile) await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
+  await page.getByRole("button", { name: "Transform selection", exact: true }).click();
   await banner.getByRole("button", { name: "More movement tools", exact: true }).click();
   await page.getByRole("dialog", { name: "More movement tools", exact: true }).getByRole("button", { name: "Step right" }).click();
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await expect(banner).toBeHidden();
-  await expect(page.getByRole("status").filter({ hasText: "discarded after changing inspector tasks" })).toBeVisible();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform", exact: true }).click();
+  await banner.getByRole("button", { name: "More movement tools", exact: true }).click();
+  // The retained task refuses a conflicting selection operation until movement ends.
+  const selectionLauncher = page.getByRole("button", { name: "Selection tools", exact: true });
+  await expect(selectionLauncher).toHaveAttribute("aria-disabled", "true");
+  await selectionLauncher.hover();
+  await expect(page.getByRole("tooltip")).toContainText("Finish movement before changing selection");
+  await expect(banner).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Selection tools", exact: true })).toBeHidden();
+  expect(await structure(request, project.id, project.entries[0].id)).toEqual(original);
+  expect((await read(request, project.id)).revision).toBe(project.revision);
+  await banner.getByRole("button", { name: "Cancel movement", exact: true }).click();
+  await openSelectionTools(page);
+  await closeSelectionTools(page);
   await launchMovement(page, mobile);
   await page.getByRole("dialog", { name: "More movement tools", exact: true }).getByRole("button", { name: "Step right" }).click();
   await page.evaluate(async () => {
@@ -386,10 +382,9 @@ test("discards previews with feedback on task, selection and project changes", a
   });
   await expect(banner).toBeHidden();
   await expect(page.getByRole("status").filter({ hasText: "discarded because its project or selection changed" })).toBeVisible();
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
+
   await select(page, [{ structure_id: project.entries[0].id, atom_id: 1 }]);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform", exact: true }).click();
+
   await launchMovement(page, mobile);
   await page.getByRole("dialog", { name: "More movement tools", exact: true }).getByRole("button", { name: "Step right" }).click();
   await page.getByRole("button", { name: "Projects", exact: true }).click();
@@ -471,8 +466,10 @@ test("explains empty, locked and wholly hidden movement targets without changing
   let project = await simpleMovement(page, request, mobile);
   const original = await structure(request, project.id, project.entries[0].id);
   await page.evaluate(async () => { const path = "/src/store/selection.ts"; (await import(/* @vite-ignore */ path)).useSelectionStore.getState().clear(); });
-  await page.getByRole("button", { name: "Move selection", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: /Select atoms before (?:opening a geometry tool|starting Move selection)\./ })).toBeVisible();
+  const launcher = page.getByRole("button", { name: "Transform selection", exact: true });
+  await expect(launcher).toHaveAttribute("aria-disabled", "true");
+  await launcher.hover();
+  await expect(page.getByRole("tooltip")).toContainText("Select one or more atoms to transform.");
   await expect(page.getByRole("region", { name: "Move selection controls" })).toBeHidden();
   expect((await read(request, project.id)).revision).toBe(project.revision);
   expect(await structure(request, project.id, project.entries[0].id)).toEqual(original);
@@ -489,12 +486,12 @@ test("explains empty, locked and wholly hidden movement targets without changing
     await expect(page.locator(".viewer-status")).toContainText(
       condition === "lock" ? "1 visible / 1 loaded" : "0 visible",
     );
-    if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
+
     await select(page, [{ structure_id: project.entries[0].id, atom_id: 1 }]);
-    await openInspectorTools(page);
-    await page.getByRole("tab", { name: "transform", exact: true }).click();
-    await page.getByRole("button", { name: "Move selection", exact: true }).click();
-    await expect(page.getByRole("alert").filter({ hasText: condition === "lock" ? /Unlock Ethanol before (?:editing its coordinates|moving the selection)\./ : "Show selected atoms in the viewer" })).toBeVisible();
+
+    await expect(launcher).toHaveAttribute("aria-disabled", "true");
+    await launcher.hover();
+    await expect(page.getByRole("tooltip")).toContainText(condition === "lock" ? "Unlock Ethanol before moving the selection." : "Show selected atoms in the viewer");
     await expect(page.getByRole("region", { name: "Move selection controls" })).toBeHidden();
     expect((await read(request, project.id)).revision).toBe(project.revision);
     expect(await structure(request, project.id, project.entries[0].id)).toEqual(original);
@@ -515,10 +512,8 @@ test("preserves no-op history, pauses measurements and discards unapplied moveme
   const reopen = async () => {
     await page.reload();
     await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
-    if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
+
     await select(page, [{ structure_id: entryId, atom_id: 1 }]);
-    await openInspectorTools(page);
-    await page.getByRole("tab", { name: "transform", exact: true }).click();
   };
   await reopen();
   const before = await read(request, project.id);
@@ -531,9 +526,7 @@ test("preserves no-op history, pauses measurements and discards unapplied moveme
   expect(unchanged.entries[0].current_artifact_id).toBe(before.entries[0].current_artifact_id);
   await expect(page.getByRole("status").filter({ hasText: "Selection coordinates unchanged" })).toBeVisible();
   await expect(page.locator(".measurement-preview-notice")).toBeHidden();
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform", exact: true }).click();
+
   await launchMovement(page, mobile);
   await page.getByRole("dialog", { name: "More movement tools", exact: true }).getByRole("button", { name: "Step right" }).click();
   await page.reload();
@@ -541,10 +534,9 @@ test("preserves no-op history, pauses measurements and discards unapplied moveme
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
   expect(await structure(request, project.id, entryId)).toEqual(original);
   expect((await read(request, project.id)).revision).toBe(before.revision);
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
+
   await select(page, [{ structure_id: entryId, atom_id: 1 }]);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "transform", exact: true }).click();
+
   await launchMovement(page, mobile);
   await page.getByRole("dialog", { name: "More movement tools", exact: true }).getByRole("button", { name: "Translate", exact: true }).click();
   await page.getByRole("dialog", { name: "More movement tools", exact: true }).getByRole("button", { name: "Step right" }).click();
@@ -554,10 +546,8 @@ test("preserves no-op history, pauses measurements and discards unapplied moveme
   await page.reload(); await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
   const after = await structure(request, project.id, entryId);
   const distance = Math.hypot(...after.structure.atoms[0].coordinates.map((v, i) => v - after.structure.atoms[1].coordinates[i]));
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "measurements", exact: true }).click();
-  await page.getByRole("button", { name: "Open measurements", exact: true }).click();
+
+  await page.getByRole("button", { name: "Measurements", exact: true }).click();
   const tool = page.getByRole("dialog", { name: "Measurements", exact: true });
   await expect(tool).toBeVisible();
   await tool.getByRole("button", { name: /^Saved measurements/ }).click();

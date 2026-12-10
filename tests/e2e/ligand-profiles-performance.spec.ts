@@ -7,7 +7,7 @@ import type { Entry, Project } from "../../apps/web/src/api/types";
 import type { PropertyAggregate, PropertyPreferences } from "../../apps/web/src/ligandProperties/types";
 import type { ProfileRegistry } from "../../apps/web/src/ligandProfiles/types";
 import { performanceBudget } from "./support/performance";
-import { openInspectorTools, openLigandInformation } from "./support/navigation";
+import { openSelectionTools, closeSelectionTools, openLigandInformation } from "./support/navigation";
 import { arm, assertReport, cacheBasis, check, classifyFirstSelection, coldRequirement, COMPOSITE_DESCRIPTORS, consumerState, digest, distribution, durations, evidence,
   expectedCriteria, fixture, fixtureSizes, installObservation, matchingReady, observedReady, observer, preflight, PROFILE_DESCRIPTORS, publishedContext,
   recordFirstSelectionSample, requestCounts, sameSource, source, sourceIdentities, sourceMap, store,
@@ -33,13 +33,13 @@ async function imported(request: APIRequestContext, specimen: Awaited<ReturnType
   expect(result.entries).toHaveLength(1); return result;
 }
 async function inspect(page: Page, entry: Entry) {
-  const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
-  if (await page.evaluate(() => innerWidth <= 840) && !await drawer.isVisible()) await page.getByRole("button", { name: "Inspector", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
+  if (await page.evaluate(() => innerWidth <= 840) && !await drawer.isVisible()) await page.getByRole("button", { name: "Ligand information", exact: true }).click();
   await openLigandInformation(page);
   await page.getByRole("region", { name: "Ligand of interest", exact: true }).getByRole("combobox", { name: "Entry", exact: true }).selectOption(entry.id);
 }
-async function closeInspector(page: Page) {
-  const drawer = page.getByRole("dialog", { name: "Inspector panel", exact: true });
+async function closeInformation(page: Page) {
+  const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
   if (await drawer.isVisible()) {
     const control = drawer.getByRole("combobox", { name: "Entry", exact: true });
     await control.focus(); await expect(control).toBeFocused();
@@ -253,13 +253,16 @@ test("measures first profile selection, warm shared dependencies, source reevalu
           for (const action of ["edit", "undo", "redo"] as const) {
             let button: Locator;
             if (action === "edit") {
-              await openInspectorTools(page); await page.getByRole("tab", { name: "selection", exact: true }).click();
-              await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-              await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
-              await page.getByRole("button", { name: "Apply query", exact: true }).click(); await openLigandInformation(page); await closeInspector(page);
+              const selectionTools = await openSelectionTools(page);
+              await selectionTools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
+              await selectionTools.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`);
+              await selectionTools.getByRole("button", { name: "Apply query", exact: true }).click();
+              await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+              await expect(selectionTools.getByRole("status")).toHaveText("Selected 1 atom.");
+              await closeSelectionTools(page); await openLigandInformation(page); await closeInformation(page);
               await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
               button = page.getByRole("dialog", { name: "Edit molecule", exact: true }).getByRole("button", { name: "Replace selected atom with N", exact: true });
-            } else { await closeInspector(page); button = page.getByRole("button", { name: action === "undo" ? /^Undo:/ : /^Redo:/ }); }
+            } else { await closeInformation(page); button = page.getByRole("button", { name: action === "undo" ? /^Undo:/ : /^Redo:/ }); }
             await expect(button).toBeEnabled({ timeout: 30_000 });
             const expectedReport = action === "undo" ? before : after, expectedRows = expectedCriteria(registry, "ro5", expectedReport);
             const requestStart = (await evidence(page)).requests.length, previousJobs = jobs(await sampleBoundary(), project);
@@ -328,10 +331,13 @@ test("measures first profile selection, warm shared dependencies, source reevalu
       expect(requestCounts(beforeRetry.requests).metadata).toBe(1); expect(requestCounts(beforeRetry.requests).demands).toBe(0);
       const retry = region(page).getByRole("button", { name: "Retry profiles", exact: true });
       await arm(page, retry, "metadata-retry", "", [], "click"); await retry.click(); await captured;
-      await openInspectorTools(page); await page.getByRole("tab", { name: "selection", exact: true }).click();
-      await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
-      await page.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`); await page.getByRole("button", { name: "Apply query", exact: true }).click();
-      await openLigandInformation(page); await closeInspector(page); await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
+      const selectionTools = await openSelectionTools(page);
+      await selectionTools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("atom_reference");
+      await selectionTools.getByRole("textbox", { name: "Value", exact: true }).fill(`${entry.id}:1`); await selectionTools.getByRole("button", { name: "Apply query", exact: true }).click();
+      await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+      await expect(selectionTools.getByRole("status")).toHaveText("Selected 1 atom.");
+      await closeSelectionTools(page);
+      await openLigandInformation(page); await closeInformation(page); await page.getByRole("button", { name: "Edit molecule", exact: true }).click();
       const edit = page.getByRole("dialog", { name: "Edit molecule", exact: true }).getByRole("button", { name: "Replace selected atom with N", exact: true });
       await expect(edit).toBeEnabled({ timeout: 30_000 });
       const accepted = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith(`/entries/${entry.id}/model-edits`));

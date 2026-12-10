@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { selectPair } from "./support/modeling";
 import { resolve } from "node:path";
 import {
   expect,
@@ -20,7 +20,7 @@ interface Atom {
 interface ProjectRead {
   id: string;
   name: string;
-  entries: { id: string; atom_count: number }[];
+  entries: { id: string; name: string; atom_count: number }[];
   measurements: {
     id: string;
     name: string;
@@ -74,19 +74,7 @@ async function selectAtoms(
   entryId: string,
   atomIds: number[],
 ): Promise<void> {
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection" }).click();
-  const mode = page.getByRole("group", { name: "Operation mode" });
-  await mode.getByRole("button", { name: "replace" }).click();
-  await page.getByLabel("Select by").selectOption("atom_reference");
-  for (let index = 0; index < atomIds.length; index += 1) {
-    if (index === 1) await mode.getByRole("button", { name: "add" }).click();
-    await page.getByLabel("Value").fill(`${entryId}:${atomIds[index]}`);
-    await page.getByRole("button", { name: "Apply query" }).click();
-  }
-  await expect(page.getByLabel("Current selection summary")).toContainText(
-    `Atoms${atomIds.length}`,
-  );
+  await selectPair(page, entryId, atomIds, false);
 }
 
 test("creates and manages reference measurements with synchronized inspection", async ({
@@ -108,11 +96,8 @@ test("creates and manages reference measurements with synchronized inspection", 
     if (await tool.isVisible()) await close();
     const ids = atoms.slice(0, count).map(atom => atom.id);
     await selectAtoms(page, entryId, ids);
-    // The inspector is a bridge to the same App-owned tool, with no second creator.
-    await openInspectorTools(page);
-    await page.getByRole("tab", { name: "measurements" }).click();
-    await page.getByRole("button", { name: "Open measurements", exact: true }).click();
-    await expect(tool).toBeVisible();
+    // The single retained toolbar home opens the App-owned measurement task.
+    await open();
     await tool.getByRole("button", { name: kind === "dihedral" ? "Torsion" : kind === "angle" ? "Angle" : "Distance", exact: true }).click();
     await tool.getByRole("button", { name: "Use selection", exact: true }).click();
     if (count > 2) {
@@ -152,11 +137,12 @@ test("creates and manages reference measurements with synchronized inspection", 
   await expect(row("C-C reference")).toContainText(`${distance.toFixed(2)} Å`);
   await close();
   await selectAtoms(page, entryId, [atoms[0].id]);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "inspect" }).click();
-  await expect(page.locator(".inspect-panel")).toContainText("Full name");
-  await expect(page.locator(".inspect-panel")).toContainText(atoms[0].element);
-  await expect(page.locator(".inspect-panel")).toContainText("Coordinates");
+  await page.getByRole("button", { name: "Atom details", exact: true }).click();
+  const details = page.getByRole("dialog", { name: "Atom details", exact: true });
+  await expect(details).toContainText(project.entries.find(entry => entry.id === entryId)!.name);
+  await expect(details).toContainText(atoms[0].element);
+  await expect(details).toContainText("Coordinates (Å)");
+  await details.getByRole("button", { name: "Close viewer information", exact: true }).click();
   await open();
   // Kinds are deliberate choices; an insufficient selection cannot be adopted/saved.
   await expect(tool.getByRole("button", { name: "Use selection", exact: true })).toBeDisabled();

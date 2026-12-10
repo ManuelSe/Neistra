@@ -1,3 +1,4 @@
+import { openLigandInformation } from "./support/navigation";
 import { expect, test } from "@playwright/test";
 import type { Project } from "../../apps/web/src/api/types";
 import type { LigandCandidatesRead } from "../../apps/web/src/ligands/types";
@@ -29,7 +30,7 @@ for (const theme of ["light", "dark"] as const) test(`withholds failed Use sourc
   const normalized = await (await request.get(`/api/v1/artifacts/${entry.current_artifact_id}`)).body();
   const themeButton = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
   if (await themeButton.isVisible()) await themeButton.click();
-  if (info.project.name === "mobile-chromium") await page.getByRole("button", { name: "Inspector", exact: true }).click();
+  await openLigandInformation(page);
   const controls = page.getByRole("region", { name: "Ligand of interest", exact: true });
   await controls.getByRole("combobox", { name: "Entry", exact: true }).selectOption(entry.id);
   await controls.getByRole("button", { name: "Change", exact: true }).click();

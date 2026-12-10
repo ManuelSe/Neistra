@@ -42,17 +42,41 @@ function setup() {
       return source ? [[reference.structure_id, source.structure] as const] : [];
     })), create: () => Promise.resolve("current"),
   });
-  session.open(); const select = vi.fn();
+  session.open(); const select = vi.fn(), returnFocus = vi.fn();
   const content = (current: Project, paused = false) => <QueryClientProvider client={query}><Tooltip.Provider>
     <ViewerMeasurements session={session} project={current} sceneAvailable={false} busy={false}
       inspection={{ projectId: current.id, viewer: undefined, sources: [], selection: emptySelection(), order: null,
         structures: new Map(), entries: current.entries, paused, onOrder: vi.fn() }}
-      onUpdate={() => Promise.resolve()} onDelete={() => Promise.resolve()} onSelect={select} onReturnFocus={vi.fn()} />
+      onUpdate={() => Promise.resolve()} onDelete={() => Promise.resolve()} onSelect={select} onReturnFocus={returnFocus} />
   </Tooltip.Provider></QueryClientProvider>;
   const view = render(content(project));
   const count = (id: string, artifact = `current-${id}`) => query.getQueryCache().find({ queryKey: structureQueryKey(project.id, id, artifact), exact: true })?.getObserversCount() ?? 0;
-  return { project, query, payloads, session, select, view, content, count };
+  return { project, query, payloads, session, select, view, content, count, returnFocus };
 }
+
+it("returns explicit close focus only in the exact workspace visit", async () => {
+  const f = setup();
+  const close = () => {
+    const control = screen.getByRole("button", { name: "Close measurements" });
+    control.focus();
+    fireEvent.click(control);
+  };
+  act(close);
+  await waitFor(() => expect(f.returnFocus).toHaveBeenCalledOnce());
+
+  f.returnFocus.mockClear();
+  act(() => { expect(f.session.open()).toBe(true); });
+  const workspace = useWorkspaceStore.getState(), visit = workspace.projectVisit;
+  act(() => {
+    close();
+    workspace.setActiveProjectId("another-project");
+    workspace.setActiveProjectId(f.project.id);
+  });
+  expect(useWorkspaceStore.getState().projectVisit).not.toBe(visit);
+  expect(f.session.snapshot().open).toBe(false);
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+  expect(f.returnFocus).not.toHaveBeenCalled();
+});
 
 it("releases actual draft source observers from four to two to zero while preserving another consumer", async () => {
   const f = setup();

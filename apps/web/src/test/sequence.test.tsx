@@ -1,87 +1,80 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Project, Selection } from "../api/types";
 import { SequenceViewer } from "../components/SequenceViewer";
 import { proteinSequenceRows } from "../selection/sequence";
 import { useSequenceNavigationStore } from "../store/sequenceNavigation";
 import { useWorkspaceStore } from "../store/workspace";
-import { ProjectInspector } from "../components/ProjectInspector";
+import { LigandInformationPanel } from "../components/LigandInformationPanel";
+import { SelectionToolsTask } from "../components/SelectionToolsTask";
+import { ViewerInformationStrip } from "../components/ViewerInformationStrip";
+import { createSelectionOperationCompute } from "../selection/computeOperation";
+import { SelectionOperationSession } from "../selection/operationSession";
+import { structureQueryKey } from "../structures/query";
 import { emptySelection } from "../selection/selection";
 import type { ResidueSelectionRequest } from "../selection/gestures";
 import { useSelectionStore } from "../store/selection";
 import { molecularProject, proteinProjection } from "./molecular-fixtures";
 
+const clients: QueryClient[] = [];
 function wrapper(client: QueryClient) {
+  clients.push(client);
   return function QueryWrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   };
 }
 
+function useTaskSession(project: Project, initialSelection = emptySelection(), initiallyOpen = true) {
+  const client = useQueryClient(), current = useRef(project); current.current = project;
+  const [session] = useState(() => {
+    client.setQueryData(["project", project.id], project);
+    useSelectionStore.getState().setProject(project.id);
+    useSelectionStore.getState().replace(initialSelection);
+    const owner = new SelectionOperationSession({ readContext: () => ({ activeProjectId: current.current.id,
+      project: client.getQueryData<Project>(["project", current.current.id]), selectionProjectId: useSelectionStore.getState().projectId,
+      projectEpoch: useSelectionStore.getState().projectEpoch, selection: useSelectionStore.getState().selection }) });
+    owner.activate(); if (initiallyOpen) owner.open(); return owner;
+  });
+  useLayoutEffect(() => { client.setQueryData(["project", project.id], project); session.observeContext(); }, [client, project, session]);
+  useEffect(() => () => { session.dispose(); }, [session]);
+  return { client, session };
+}
+
 function Harness({ initialSelection = emptySelection(), onSelectResidue, projection = proteinProjection() }: {
   initialSelection?: Selection; onSelectResidue?: (request: ResidueSelectionRequest) => void; projection?: ReturnType<typeof proteinProjection>;
 } = {}) {
-  const [selection, setSelection] = useState<Selection>(initialSelection);
-  const [pickingGranularity, setPickingGranularity] =
-    useState<Selection["granularity"]>("atom");
-  const project = molecularProject();
-  useSelectionStore.getState().setProject(project.id);
+  const [project] = useState(molecularProject);
+  const { client, session } = useTaskSession(project, initialSelection);
+  const selection = useSelectionStore(state => state.selection);
+  const [visit] = useState({});
+  useLayoutEffect(() => { client.setQueryData(structureQueryKey(project.id, "protein", "current-protein"), projection); }, [client, project.id, projection]);
   useSequenceNavigationStore.getState().setProject(project.id);
-  return (
-    <>
+  return <>
     <SequenceViewer projectId={project.id} rows={proteinSequenceRows({ entryId: "protein", normalized: projection.structure, hierarchy: projection.hierarchy }).map(row => ({ ...row, key: JSON.stringify(["protein", row.componentId, row.chainId]), entryId: "protein", entryName: "Receptor", artifactId: "current-protein", current: true }))}
       loading={false} failed={false} selection={selection} onHide={() => undefined}
       onSelectResidue={request => {
         if (onSelectResidue) onSelectResidue(request);
-        else {
-          useSelectionStore.getState().replace(selection);
-          useSelectionStore.getState().applyResidue(request, { projectId: project.id, artifactId: "current-protein", source: { entryId: "protein", normalized: projection.structure, hierarchy: projection.hierarchy } });
-          setSelection(useSelectionStore.getState().selection);
-        }
+        else useSelectionStore.getState().applyResidue(request, { projectId: project.id, artifactId: "current-protein", source: { entryId: "protein", normalized: projection.structure, hierarchy: projection.hierarchy } });
       }} />
-    <ProjectInspector
-      project={molecularProject()}
-      selection={selection}
-      pickingGranularity={pickingGranularity}
-      onPickingGranularity={setPickingGranularity}
-      busy={false}
-      onApply={() => undefined}
-      onApplySelection={() => undefined}
-      onClearSelection={() => setSelection(emptySelection())}
-      onExpandSelection={() => undefined}
-      onInvertSelection={() => undefined}
-      onPredicateSelection={() => undefined}
-      onSpatialSelection={() => undefined}
-      onSaveSelection={() => undefined}
-      onLoadSelection={() => undefined}
-      onDeleteSelection={() => undefined}
-    />
-    </>
-  );
+    <SelectionToolsTask session={session} compute={createSelectionOperationCompute(client)} project={project} open visit={visit}
+      onClose={() => undefined} onPicking={value => useSelectionStore.getState().setPickingGranularity(value)} />
+    <ViewerInformationStrip selection={selection} order={null} structures={new Map([["protein", projection.structure]])}
+      entries={project.entries} hover={null} paused={false} onOrder={targets => { useSelectionStore.getState().setInspectionOrder(targets); }} />
+  </>;
 }
 
-function InspectorForProject({ project }: { project: Project }) {
-  return (
-    <ProjectInspector
-      project={project}
-      selection={emptySelection()}
-      pickingGranularity="atom"
-      busy={false}
-      onApply={() => undefined}
-      onApplySelection={() => undefined}
-      onPickingGranularity={() => undefined}
-      onClearSelection={() => undefined}
-      onExpandSelection={() => undefined}
-      onInvertSelection={() => undefined}
-      onPredicateSelection={() => undefined}
-      onSpatialSelection={() => undefined}
-      onSaveSelection={() => undefined}
-      onLoadSelection={() => undefined}
-      onDeleteSelection={() => undefined}
-    />
-  );
+function InformationForProject({ project }: { project: Project }) {
+  const { client, session } = useTaskSession(project, emptySelection(), false);
+  const [open, setOpen] = useState(false), [visit] = useState({});
+  return <>
+    <LigandInformationPanel project={project}><p>Current ligand information</p></LigandInformationPanel>
+    <button type="button" onClick={() => { session.open(); setOpen(true); }}>Selection tools</button>
+    <SelectionToolsTask session={session} compute={createSelectionOperationCompute(client)} project={project} open={open} visit={visit}
+      onClose={() => { setOpen(false); }} onPicking={value => useSelectionStore.getState().setPickingGranularity(value)} />
+  </>;
 }
 
 describe("bidirectional sequence selection", () => {
@@ -92,6 +85,7 @@ describe("bidirectional sequence selection", () => {
   });
   afterEach(() => {
     cleanup();
+    clients.splice(0).forEach(client => client.clear());
     useWorkspaceStore.getState().setSequenceDisplay("expanded");
     useSequenceNavigationStore.getState().setProject(null);
     useSelectionStore.getState().setProject(null);
@@ -136,7 +130,8 @@ describe("bidirectional sequence selection", () => {
     expect(residue).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(residue, { ctrlKey: true });
     expect(residue).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("tab", { name: "selection" }));
+    expect(useSelectionStore.getState().selection.source).toBe("sequence");
+    expect(useSelectionStore.getState().selection.granularity).toBe("residue");
     await waitFor(() => {
       const summary = screen.getByLabelText("Current selection summary");
       expect(summary).toHaveTextContent("Atoms2");
@@ -144,6 +139,22 @@ describe("bidirectional sequence selection", () => {
       expect(summary).toHaveTextContent("Chains1");
       expect(summary).toHaveTextContent("Structures1");
     });
+    const captured = useSelectionStore.getState().selection;
+    for (const granularity of ["atom", "residue", "chain", "structure"] as const) {
+      const choice = within(screen.getByRole("group", { name: "Viewer picking granularity" }))
+        .getByRole("button", { name: granularity[0].toUpperCase() + granularity.slice(1) });
+      await user.click(choice);
+      expect(choice).toHaveAttribute("aria-pressed", "true");
+      expect(useSelectionStore.getState().pickingGranularity).toBe(granularity);
+      expect(useSelectionStore.getState().selection).toBe(captured);
+    }
+    await user.click(screen.getByRole("button", { name: "Atom details" }));
+    const details = screen.getByRole("dialog", { name: "Atom details" });
+    await user.selectOptions(within(details).getByLabelText("Selected atom"), JSON.stringify(["protein", 1]));
+    expect(details).toHaveTextContent("Coordinates (Å)");
+    expect(details).toHaveTextContent(proteinProjection().structure.atoms[0].coordinates.map(value => value.toFixed(3)).join(", "));
+    expect(useSelectionStore.getState().selection).toBe(captured);
+
   });
 
   it("shows insertion codes and partial coverage and emits owned shared residue actions", async () => {
@@ -175,25 +186,21 @@ describe("bidirectional sequence selection", () => {
     const project = molecularProject();
     const emptyProject = { ...project, entries: [] };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const view = render(<InspectorForProject project={emptyProject} />, {
-      wrapper: wrapper(client),
-    });
-
-    await waitFor(() =>
-      expect(screen.getByRole("tab", { name: "details" })).toHaveAttribute(
-        "aria-selected",
-        "true",
-      ),
-    );
-
-    view.rerender(<InspectorForProject project={project} />);
-    await waitFor(() =>
-      expect(screen.getByRole("tab", { name: "selection" })).toHaveAttribute(
-        "aria-selected",
-        "true",
-      ),
-    );
-    expect(screen.getByLabelText("Current selection summary")).toBeInTheDocument();
+    const fetch = vi.spyOn(globalThis, "fetch");
+    const view = render(<InformationForProject project={emptyProject} />, { wrapper: wrapper(client) });
+    expect(screen.getByText("Import a structure to view ligand information.")).toBeVisible();
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Selection tools" })).toBeNull();
+    // Import no longer switches an information presenter into a hidden tool tab.
+    view.rerender(<InformationForProject project={project} />);
+    expect(screen.getByText("Current ligand information")).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "Selection tools" })).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Selection tools" }));
+    expect(screen.getByRole("dialog", { name: "Selection tools" })).toBeVisible();
+    expect(screen.getByLabelText("Current selection summary")).toHaveTextContent("Atoms0");
+    expect(screen.getByText("Current ligand information")).toBeVisible();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("moves residue focus without selecting and activates the focused residue with shared modifiers", async () => {

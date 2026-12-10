@@ -221,7 +221,7 @@ export const projectApi = {
         ...payload,
       }),
     }),
-  ligandEdit: (project: Project, entryId: string, payload: LigandEdit) =>
+  ligandEdit: (project: Pick<Project, "id" | "revision">, entryId: string, payload: LigandEdit) =>
     request<LigandEditResult>(
       `/api/v1/projects/${project.id}/entries/${entryId}/ligand-edits`,
       {
@@ -246,7 +246,7 @@ export const projectApi = {
     request<MoleculeCreateResult>(`/api/v1/projects/${project.id}/molecules`, {
       method: "POST", body: JSON.stringify({ expected_revision: project.revision, ...payload }),
     }),
-  proteinEdit: (project: Project, entryId: string, payload: ProteinEdit) =>
+  proteinEdit: (project: Pick<Project, "id" | "revision">, entryId: string, payload: ProteinEdit) =>
     request<ProteinEditResult>(
       `/api/v1/projects/${project.id}/entries/${entryId}/protein-edits`,
       {

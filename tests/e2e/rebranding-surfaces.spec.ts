@@ -1,4 +1,4 @@
-import { browseComponents, showEntries, openInspectorTools } from "./support/navigation";
+import { browseComponents, showEntries, openLigandInformation, openSelectionTools, closeSelectionTools, openMoreEditingTools } from "./support/navigation";
 import AxeBuilder from "@axe-core/playwright";
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
@@ -17,13 +17,13 @@ async function review(page: Page, info: TestInfo, name: string, scope = "#root")
     .analyze();
   expect(violations.violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(n => ({ target: n.target, summary: n.failureSummary })) })), name).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name).toBe(true);
-  const clipped = await page.locator(scope).locator(".inspector-tabs button, .project-facts dt, .selection-summary dt").evaluateAll(nodes =>
+  const clipped = await page.locator(scope).locator(".information-header h2, .ligand-properties-groups dt, .selection-tools-counts dt, .selection-tools-segments button, .edit-sections button, .measurement-kind-control button, .viewer-info-properties dt").evaluateAll(nodes =>
     nodes.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.textContent));
-  expect(clipped, `${name}: tab and summary labels fit`).toEqual([]);
+  expect(clipped, `${name}: tool and summary labels fit`).toEqual([]);
   await page.screenshot({ path: info.outputPath(`${name}.png`) });
 }
 
-async function panel(page: Page, kind: "Project browser" | "Inspector" | "History") {
+async function panel(page: Page, kind: "Project browser" | "History") {
   const trigger = page.getByRole("button", { name: kind, exact: true });
   if (await trigger.isVisible()) await trigger.click();
 }
@@ -32,9 +32,8 @@ async function closePanel(page: Page) {
   const drawer = page.locator(".mobile-panel");
   if (await drawer.isVisible()) {
     // As with dialogs, target the drawer rather than an active icon tooltip.
-    const target = drawer.locator('input:not(:disabled), [role="tab"]').first();
-    await target.focus();
-    await expect(target).toBeFocused();
+    await drawer.focus();
+    await expect(drawer).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
   }
@@ -94,21 +93,40 @@ test("reviews all Neistra workflow surfaces in both themes", async ({ page, requ
     await closeDialog(page);
     await closePanel(page);
 
-    await panel(page, "Inspector");
-    await openInspectorTools(page);
-    const tabs = page.getByRole("tablist", { name: "Inspector views" });
-    for (const name of ["selection", "inspect", "measurements", "transform", "ligand", "protein", "details"]) {
-      const tab = tabs.getByRole("tab", { name, exact: true });
-      await tab.focus();
-      await page.keyboard.press("Enter");
-      await expect(tab).toHaveAttribute("aria-selected", "true");
-      await review(page, info, `${theme}-inspector-${name}`);
-    }
-    await tabs.getByRole("tab", { name: "details", exact: true }).focus();
-    await page.keyboard.press("Home");
-    await expect(tabs.getByRole("tab", { name: "selection", exact: true })).toHaveAttribute("aria-selected", "true");
-    await expect(tabs.getByRole("tab", { name: "sequence", exact: true })).toHaveCount(0);
+    await openLigandInformation(page);
+    await expect(page.getByRole("region", { name: "Ligand information panel", exact: true })).toBeVisible();
+    await review(page, info, `${theme}-ligand-information`);
     await closePanel(page);
+    const selection = await openSelectionTools(page);
+    await review(page, info, `${theme}-selection-tools`, ".selection-tools");
+    await closeSelectionTools(page);
+    await expect(selection).toBeHidden();
+    const detailsLauncher = page.getByRole("button", { name: "Atom details", exact: true });
+    await detailsLauncher.focus(); await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "Atom details", exact: true })).toBeVisible();
+    await review(page, info, `${theme}-atom-details`, ".viewer-info-dialog");
+    await closeDialog(page);
+    await expect(detailsLauncher).toBeFocused();
+    const measurementsLauncher = page.getByRole("button", { name: "Measurements", exact: true });
+    await measurementsLauncher.focus(); await page.keyboard.press("Enter");
+    const measurements = page.getByRole("dialog", { name: "Measurements", exact: true });
+    await expect(measurements).toBeVisible();
+    await review(page, info, `${theme}-measurements`, ".measurement-tool");
+    await measurements.getByRole("button", { name: "Close measurements", exact: true }).click();
+    await expect(measurementsLauncher).toBeFocused();
+    const transformLauncher = page.getByRole("button", { name: "Transform selection", exact: true });
+    await transformLauncher.focus(); await page.keyboard.press("Enter");
+    const movement = page.getByRole("region", { name: "Move selection controls", exact: true });
+    await expect(movement).toBeVisible();
+    await review(page, info, `${theme}-transform-selection`);
+    await movement.getByRole("button", { name: "Cancel movement", exact: true }).click();
+    await expect(transformLauncher).toBeFocused();
+    for (const category of ["Molecule", "Protein"] as const) {
+      const tools = await openMoreEditingTools(page, category);
+      await expect(tools.getByRole("button", { name: category, exact: true })).toHaveAttribute("aria-pressed", "true");
+      await review(page, info, `${theme}-more-editing-${category.toLowerCase()}`, ".molecular-edit-panel");
+    }
+    await page.getByRole("dialog", { name: "Edit molecule", exact: true }).getByRole("button", { name: "Close molecular editor", exact: true }).click();
     const sequence = page.getByRole("region", { name: "Protein sequence viewer", exact: true });
     await expect(sequence).toBeVisible();
     await expect(sequence.getByRole("list", { name: "Displayed protein chains", exact: true })).toBeVisible();

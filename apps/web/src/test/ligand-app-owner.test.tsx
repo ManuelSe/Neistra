@@ -6,12 +6,13 @@ import { StrictMode, type ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "../App";
 import { ApiError, projectApi, workspacePresentationApi } from "../api/client";
-import type { CoordinateTransform, Project } from "../api/types";
+import type { CoordinateTransform, Project, StructureProjection } from "../api/types";
 import type * as LigandControlsModule from "../components/LigandDesignationControls";
 import type { LigandDesignationControls } from "../components/LigandDesignationControls";
 import type { ProjectBrowser } from "../components/ProjectBrowser";
 import type * as BrowserModule from "../components/ProjectBrowser";
-import type { ProjectInspector } from "../components/ProjectInspector";
+import type { LigandInformationPanel } from "../components/LigandInformationPanel";
+import { patchStructureProjection, previewTransform } from "../coordinates/transforms";
 import type { WorkspaceCanvas } from "../components/WorkspaceCanvas";
 import { ligandApi } from "../ligands/api";
 import type { LigandCandidatesRead } from "../ligands/types";
@@ -27,7 +28,7 @@ import { propertyEntry, propertyPreferences, propertyRegistry, propertyResult } 
 
 type Controls = ComponentProps<typeof LigandDesignationControls>;
 const seen = vi.hoisted(() => ({ renderMeasurements: false, controls: null as Controls | null,
-  inspector: null as ComponentProps<typeof ProjectInspector> | null,
+  information: null as ComponentProps<typeof LigandInformationPanel> | null,
   browser: null as ComponentProps<typeof ProjectBrowser> | null,
   workspace: null as ComponentProps<typeof WorkspaceCanvas> | null }));
 vi.mock("../components/LigandDesignationControls", async importOriginal => {
@@ -42,8 +43,8 @@ vi.mock("../components/ProjectBrowser", async importOriginal => {
     seen.browser = props; return <actual.ProjectBrowser {...props} />;
   } };
 });
-vi.mock("../components/ProjectInspector", () => ({ ProjectInspector: (props: ComponentProps<typeof ProjectInspector>) => {
-  seen.inspector = props; return props.ligandControls;
+vi.mock("../components/LigandInformationPanel", () => ({ LigandInformationPanel: (props: ComponentProps<typeof LigandInformationPanel>) => {
+  seen.information = props; return props.children;
 } }));
 vi.mock("../components/WorkspaceCanvas", () => ({ WorkspaceCanvas: (props: ComponentProps<typeof WorkspaceCanvas>) => {
   seen.workspace = props;
@@ -57,7 +58,7 @@ vi.mock("../components/WorkspaceCanvas", () => ({ WorkspaceCanvas: (props: Compo
 vi.mock("../components/LowerPanel", () => ({ LowerPanel: () => null }));
 const clients: QueryClient[] = [];
 beforeEach(() => {
-  localStorage.clear(); vi.restoreAllMocks(); seen.renderMeasurements = false; seen.controls = null; seen.inspector = null; seen.workspace = null; seen.browser = null;
+  localStorage.clear(); vi.restoreAllMocks(); seen.renderMeasurements = false; seen.controls = null; seen.information = null; seen.workspace = null; seen.browser = null;
   useWorkspaceStore.getState().setActiveProjectId(null);
   useSelectionStore.getState().setProject(null); useEditingStore.getState().setProject(null);
   useMinimizationStore.getState().setProject(null); useNavigationStore.getState().setProject(null);
@@ -290,23 +291,36 @@ it.each(["success", "failure"] as const)("retires held %s feedback through proje
   expect(f.query.getQueryData(["project", f.other.id])).toEqual(f.other);
 });
 
-it("retires held designation across numerical preview entry and Cancel in one batch", async () => {
+function pureCoordinateProposal(f: Awaited<ReturnType<typeof setup>>) {
+  const key = structureQueryKey(f.project.id, f.entry.id, f.entry.current_artifact_id);
+  const source = f.query.getQueryData<StructureProjection>(key)!;
+  const before = structuredClone(source), displayed = seen.workspace!.coordinatePreview;
+  const transform: CoordinateTransform = { entry_id: f.entry.id, scope: "structure", selection: useSelectionStore.getState().selection,
+    translation: [1, 0, 0], rotation_degrees: [0, 0, 0], pivot_mode: "custom", pivot: [0, 0, 0] };
+  const patch = previewTransform(source.structure, transform);
+  let proposal: StructureProjection | null = patchStructureProjection(source, patch);
+  expect(patch.atom_ids).toEqual(source.structure.atoms.map(atom => atom.id));
+  expect(proposal.structure.atoms.map(atom => atom.id)).toEqual(source.structure.atoms.map(atom => atom.id));
+  for (const [index, atom] of proposal.structure.atoms.entries()) {
+    expect(atom.coordinates).toEqual([source.structure.atoms[index].coordinates[0] + 1, ...source.structure.atoms[index].coordinates.slice(1)]);
+  }
+  proposal = null; expect(proposal).toBeNull();
+  expect(source).toEqual(before); expect(f.query.getQueryData(key)).toBe(source);
+  expect(seen.workspace!.coordinatePreview).toBe(displayed);
+}
+
+it("keeps held designation eligible while a pure numerical proposal is created and discarded without live publication", async () => {
   const f = await setup(), held = deferred<Project>();
   const designate = vi.spyOn(ligandApi, "designate").mockReturnValue(held.promise);
   let saving!: ReturnType<Controls["onDesignate"]>;
   act(() => { saving = seen.controls!.onDesignate(f.entry, "candidate", "inventory"); });
   await waitFor(() => expect(designate).toHaveBeenCalledOnce());
-  const inspector = seen.inspector!;
-  const transform: CoordinateTransform = { entry_id: f.entry.id, scope: "structure", selection: useSelectionStore.getState().selection,
-    translation: [1, 0, 0], rotation_degrees: [0, 0, 0], pivot_mode: "custom", pivot: [0, 0, 0] };
+  pureCoordinateProposal(f);
   let result: void | string;
-  await act(async () => {
-    await inspector.onPreviewTransform!(transform);
-    inspector.onClearTransformPreview!();
-    held.resolve({ ...f.project, revision: f.project.revision + 1 }); result = await saving;
-  });
-  expect(result!).toBe("superseded");
-  expect(screen.queryByText("Change stored locally.")).toBeNull();
+  await act(async () => { held.resolve({ ...f.project, revision: f.project.revision + 1 }); result = await saving; });
+  expect(result!).toBe("current");
+  expect(f.query.getQueryData<Project>(["project", f.project.id])?.revision).toBe(f.project.revision + 1);
+  expect(screen.getByText("Change stored locally.")).toBeVisible();
 });
 
 it("does not close the real chooser from an older acknowledgement than current cached state", async () => {
@@ -529,8 +543,8 @@ async function delayedCompactOpening() {
   });
   const cancel = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(id => { pending.delete(id); });
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Inspector" }));
-  const drawer = screen.getByRole("dialog", { name: "Inspector panel" });
+  await user.click(screen.getByRole("button", { name: "Ligand information" }));
+  const drawer = screen.getByRole("dialog", { name: "Ligand information panel" });
   const choose = await within(drawer).findByRole("button", { name: "Choose" });
   expect(pending.size).toBeGreaterThan(0);
   const opening = [...pending.entries()];
@@ -552,7 +566,7 @@ it("preserves deliberate drawer focus when the initial animation frame arrives l
 
 it("keeps initial drawer focus when no later task has moved it", async () => {
   const { drawer, flushOpening } = await delayedCompactOpening();
-  expect(screen.getByRole("button", { name: "Inspector" })).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Ligand information" })).toHaveFocus();
   flushOpening();
   expect(within(drawer).getByRole("combobox", { name: "Entry" })).toHaveFocus();
 });
@@ -572,9 +586,9 @@ it("retires a drawer opening frame before a replacement visit takes focus", asyn
   const { user, choose: initialChoose, cancel, opening, flushOpening } = await delayedCompactOpening();
   initialChoose.focus();
   await user.keyboard("{Escape}");
-  expect(screen.queryByRole("dialog", { name: "Inspector panel" })).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Inspector" }));
-  const replacement = screen.getByRole("dialog", { name: "Inspector panel" });
+  expect(screen.queryByRole("dialog", { name: "Ligand information panel" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Ligand information" }));
+  const replacement = screen.getByRole("dialog", { name: "Ligand information panel" });
   const choose = await within(replacement).findByRole("button", { name: "Choose" });
   choose.focus(); expect(choose).toHaveFocus();
   // A callback already dispatched by the browser must also reject a retired node.
@@ -597,8 +611,8 @@ it("consumes ligand-modal and compact-inspector Escape separately while retainin
   });
   const slots = session.snapshot().slots;
   const tool = screen.getByRole("dialog", { name: "Measurements" });
-  await user.click(screen.getByRole("button", { name: "Inspector" }));
-  const drawer = screen.getByRole("dialog", { name: "Inspector panel" });
+  await user.click(screen.getByRole("button", { name: "Ligand information" }));
+  const drawer = screen.getByRole("dialog", { name: "Ligand information panel" });
   await user.click(within(drawer).getByRole("button", { name: "Choose" }));
   const ligand = screen.getByRole("dialog", { name: "Choose ligand of interest" });
   (await within(ligand).findByRole("radio")).focus();
@@ -608,10 +622,10 @@ it("consumes ligand-modal and compact-inspector Escape separately while retainin
   expect(within(drawer).getByRole("button", { name: "Choose" })).toHaveFocus();
   expect(session.snapshot()).toMatchObject({ open: true, acquiring: false, name: "Retained ordered angle", slots });
   await user.keyboard("{Escape}");
-  expect(screen.queryByRole("dialog", { name: "Inspector panel" })).toBeNull();
+  expect(screen.queryByRole("dialog", { name: "Ligand information panel" })).toBeNull();
   expect(tool).toBeVisible();
   expect(session.snapshot()).toMatchObject({ open: true, acquiring: false, name: "Retained ordered angle", slots });
-  await waitFor(() => expect(screen.getByRole("button", { name: "Inspector" })).toHaveFocus());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Ligand information" })).toHaveFocus());
   await user.click(within(tool).getByRole("button", { name: "Review targets" }));
   expect(within(tool).getByLabelText("Measurement name")).toHaveValue("Retained ordered angle");
   expect(session.snapshot().slots).toEqual([3, 1, 2].map(atom_id => ({ structure_id: f.entry.id, atom_id })));
@@ -619,7 +633,7 @@ it("consumes ligand-modal and compact-inspector Escape separately while retainin
 });
 
 
-it.each(["project ABA", "batched preview Cancel"] as const)("retires occurrence retry feedback through %s using the App owner", async transition => {
+it.each(["project ABA", "pure proposal discard"] as const)("qualifies occurrence retry feedback through %s without a removed numerical UI hook", async transition => {
   const f = await setup(), user = userEvent.setup(), first = inventory(f.project);
   first.candidates[0].occurrence_reason = "occurrence_work_busy";
   const candidates = vi.spyOn(ligandApi, "candidates").mockResolvedValue(first);
@@ -630,10 +644,7 @@ it.each(["project ABA", "batched preview Cancel"] as const)("retires occurrence 
   const heading = screen.getByRole("heading", { name: "Choose ligand of interest" });
   if (transition === "project ABA") act(() => leaveAndReturn(f.other, f.project));
   else {
-    const inspector = seen.inspector!;
-    const transform: CoordinateTransform = { entry_id: f.entry.id, scope: "structure", selection: useSelectionStore.getState().selection,
-      translation: [1, 0, 0], rotation_degrees: [0, 0, 0], pivot_mode: "custom", pivot: [0, 0, 0] };
-    await act(async () => { await inspector.onPreviewTransform!(transform); inspector.onClearTransformPreview!(); });
+    pureCoordinateProposal(f);
   }
   heading.focus();
   const known = inventory(f.project);
@@ -641,7 +652,8 @@ it.each(["project ABA", "batched preview Cancel"] as const)("retires occurrence 
     occurrence_basis: "qualified_representation_v1", occurrence_reason: null };
   await act(async () => { held.resolve(known); await held.promise; });
   expect(heading).toHaveFocus();
-  expect(screen.queryByText("Occurrence counts updated.")).not.toBeInTheDocument();
+  if (transition === "project ABA") expect(screen.queryByText("Occurrence counts updated.")).not.toBeInTheDocument();
+  else expect(screen.getByText("Occurrence counts updated.")).toBeVisible();
 });
 
 

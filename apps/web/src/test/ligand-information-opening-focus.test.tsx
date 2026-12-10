@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
+import type { WorkspaceCanvas } from "../components/WorkspaceCanvas";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import metadata from "../../../../tests/fixtures/profiles/registry.json";
 import App from "../App";
@@ -20,8 +22,9 @@ import { structureQueryKey } from "../structures/query";
 import { propertyPreferences } from "./ligand-properties-fixtures";
 import { molecularEntry, molecularProject, proteinProjection } from "./molecular-fixtures";
 
-// Keep both the application owner and the complete Inspector implementation real.
-vi.mock("../components/WorkspaceCanvas", () => ({ WorkspaceCanvas: () => null }));
+// Keep the App and sole information presenter real; the viewer exposes only its typed task launcher.
+vi.mock("../components/WorkspaceCanvas", () => ({ WorkspaceCanvas: (props: ComponentProps<typeof WorkspaceCanvas>) =>
+  <button type="button" aria-label="Selection tools" aria-expanded={props.selectionToolsOpen} onClick={props.onSelectionTools}>Selection tools</button> }));
 vi.mock("../components/LowerPanel", () => ({ LowerPanel: () => null }));
 
 const registry = parseProfileRegistry(metadata);
@@ -141,17 +144,17 @@ async function setup(withProject = true) {
     useWorkspaceStore.getState().setActiveProjectId(project.id);
   }
   render(<QueryClientProvider client={client}><App /></QueryClientProvider>);
-  await screen.findByRole("button", { name: "Inspector" });
+  await screen.findByRole("button", { name: "Ligand information" });
   if (withProject) {
     await waitFor(() => expect(useSelectionStore.getState().projectId).toBe(project.id));
     act(() => useNavigationStore.getState().inspect(project.id, entry.id));
   }
   const frames = heldFrames(), user = userEvent.setup();
   const open = async () => {
-    const trigger = screen.getByRole("button", { name: "Inspector" });
+    const trigger = screen.getByRole("button", { name: "Ligand information" });
     await user.click(trigger);
-    const drawer = screen.getByRole("dialog", { name: "Inspector panel" });
-    await within(drawer).findByRole("region", { name: "Project inspector" });
+    const drawer = screen.getByRole("dialog", { name: "Ligand information panel" });
+    await within(drawer).findByRole("region", { name: "Ligand information panel" });
     const opening = frames.snapshot();
     expect(opening.length).toBeGreaterThan(0);
     return { trigger, drawer, opening };
@@ -159,7 +162,7 @@ async function setup(withProject = true) {
   return { user, frames, open, setCompact };
 }
 
-describe("real Inspector opening focus", () => {
+describe("real information opening focus", () => {
   it.each(["heading", "entry"] as const)("keeps compact resume focus visible when short loading content becomes scrollable later (%s)", async destination => {
     const previous = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollTop");
     const positions = new WeakMap<HTMLElement, number>();
@@ -167,16 +170,16 @@ describe("real Inspector opening focus", () => {
     Object.defineProperty(HTMLElement.prototype, "scrollTop", { configurable: true,
       get(this: HTMLElement) { return positions.get(this) ?? 0; },
       set(this: HTMLElement, top: number) {
-        positions.set(this, this.classList.contains("inspector-scroll") ? Math.min(maximum, Math.max(0, top)) : top);
+        positions.set(this, this.classList.contains("information-scroll") ? Math.min(maximum, Math.max(0, top)) : top);
       } });
     try {
       const f = await setup(), first = await f.open();
       f.frames.invoke(first.opening);
-      first.drawer.querySelector<HTMLElement>(".inspector-scroll")!.scrollTop = 300;
+      first.drawer.querySelector<HTMLElement>(".information-scroll")!.scrollTop = 300;
       await f.user.keyboard("{Escape}");
       maximum = 0;
       const reopened = await f.open();
-      const owner = reopened.drawer.querySelector<HTMLElement>(".inspector-scroll")!;
+      const owner = reopened.drawer.querySelector<HTMLElement>(".information-scroll")!;
       expect(owner.scrollTop).toBe(0);
       f.frames.invoke(reopened.opening);
       const heading = within(reopened.drawer).getByRole("heading", { name: "Ligand information" });
@@ -184,8 +187,9 @@ describe("real Inspector opening focus", () => {
       const entry = within(reopened.drawer).getByRole("combobox", { name: "Entry" });
       if (destination === "entry") {
         await f.user.tab();
-        expect(within(reopened.drawer).getByRole("button", { name: "Inspector tools" })).toHaveFocus();
-        await f.user.tab(); expect(entry).toHaveFocus();
+        expect(within(reopened.drawer).getByRole("button", { name: "Close ligand information" })).toHaveFocus();
+        await f.user.tab();
+        expect(entry).toHaveFocus();
       }
       // Controlled layout/DOM publication, not a chemistry or native rendering claim.
       maximum = 1000;
@@ -207,12 +211,12 @@ describe("real Inspector opening focus", () => {
   it.each([false, true])("resumes a deep compact reading position without offscreen Entry autofocus (later task: %s)", async laterTask => {
     const f = await setup(), first = await f.open();
     f.frames.invoke(first.opening);
-    const owner = first.drawer.querySelector<HTMLElement>(".inspector-scroll")!;
+    const owner = first.drawer.querySelector<HTMLElement>(".information-scroll")!;
     owner.scrollTop = 300;
     await f.user.keyboard("{Escape}");
     expect(first.drawer).not.toBeInTheDocument();
     const reopened = await f.open();
-    const replacement = reopened.drawer.querySelector<HTMLElement>(".inspector-scroll")!;
+    const replacement = reopened.drawer.querySelector<HTMLElement>(".information-scroll")!;
     expect(replacement.scrollTop).toBe(300);
     if (laterTask) {
       await f.user.click(within(reopened.drawer).getByRole("button", { name: "Choose" }));
@@ -229,7 +233,7 @@ describe("real Inspector opening focus", () => {
     }
   });
 
-  it("starts untouched Ligand view at Entry rather than the header or hidden Tools", async () => {
+  it("starts untouched information at Entry without legacy tabs or tools", async () => {
     const f = await setup(), { trigger, drawer, opening } = await f.open();
     expect(trigger).toHaveFocus();
     expect(within(drawer).queryByRole("tab", { name: "selection" })).toBeNull();
@@ -237,23 +241,20 @@ describe("real Inspector opening focus", () => {
     expect(entry).toBeEnabled();
     f.frames.invoke(opening);
     expect(entry).toHaveFocus();
-    expect(within(drawer).getByRole("button", { name: "Inspector tools" })).not.toHaveFocus();
+    expect(within(drawer).queryByRole("button", { name: "Inspector tools" })).toBeNull();
   });
 
-  it("remembers Tools and opens at its selected visible tab after closing and reopening", async () => {
-    const f = await setup(), first = await f.open();
-    f.frames.invoke(first.opening);
-    await f.user.click(within(first.drawer).getByRole("button", { name: "Inspector tools" }));
-    await f.user.click(within(first.drawer).getByRole("tab", { name: "inspect" }));
+  it("keeps an independent Selection draft while the information drawer closes and reopens", async () => {
+    const f = await setup(), first = await f.open(); f.frames.invoke(first.opening);
     await f.user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog", { name: "Inspector panel" })).toBeNull();
-    f.frames.invoke(f.frames.snapshot());
-    const next = await f.open();
-    const selected = within(next.drawer).getByRole("tab", { name: "inspect" });
-    expect(selected).toHaveAttribute("aria-selected", "true");
-    expect(within(next.drawer).queryByRole("combobox", { name: "Entry" })).toBeNull();
-    f.frames.invoke(next.opening);
-    expect(selected).toHaveFocus();
+    await f.user.click(screen.getByRole("button", { name: "Selection tools" }));
+    const query = screen.getByRole("textbox", { name: "Value" }); await f.user.type(query, "Retained query");
+    const next = await f.open(); f.frames.invoke(next.opening);
+    expect(within(next.drawer).getByRole("combobox", { name: "Entry" })).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: "Value" })).toBe(query); expect(query).toHaveValue("Retained query");
+    await f.user.keyboard("{Escape}");
+    act(() => query.focus()); f.frames.invoke(f.frames.snapshot());
+    expect(query).toHaveFocus(); expect(query).toHaveValue("Retained query");
   });
 
   it("yields a delayed opening to Choose and preserves its keyboard activation", async () => {
@@ -278,26 +279,20 @@ describe("real Inspector opening focus", () => {
     expect(chooser).toBeVisible();
   });
 
-  it("preserves keyboard focus on a deliberate view toggle while opening is pending", async () => {
+  it("preserves keyboard focus on a deliberate profile control while information opening is pending", async () => {
     const f = await setup(), { drawer, opening } = await f.open();
-    const toggle = within(drawer).getByRole("button", { name: "Inspector tools" });
-    toggle.focus();
-    await f.user.keyboard("{Enter}");
-    expect(toggle).toHaveAccessibleName("Ligand information");
-    f.frames.invoke(opening);
-    f.frames.invoke(f.frames.snapshot());
-    expect(toggle).toHaveFocus();
-    expect(within(drawer).getByRole("tab", { name: "selection" })).toBeVisible();
+    const profile = await within(drawer).findByRole("combobox", { name: "Profile" });
+    profile.focus(); f.frames.invoke(opening); f.frames.invoke(f.frames.snapshot());
+    expect(profile).toHaveFocus(); expect(profile).toBeVisible();
+    expect(within(drawer).queryByRole("tab")).toBeNull();
   });
 
-  it("resolves the current visible target when a programmatic view change precedes the opening frame", async () => {
+  it("resolves the current enabled information target when Entry becomes unavailable before the opening frame", async () => {
     const f = await setup(), { trigger, drawer, opening } = await f.open();
-    fireEvent.click(within(drawer).getByRole("button", { name: "Inspector tools" }));
-    expect(trigger).toHaveFocus();
-    const selected = within(drawer).getByRole("tab", { name: "selection" });
+    const entry = within(drawer).getByRole("combobox", { name: "Entry" });
+    entry.setAttribute("disabled", ""); expect(trigger).toHaveFocus();
     f.frames.invoke(opening);
-    expect(selected).toHaveFocus();
-    expect(selected).toBeVisible();
+    expect(within(drawer).getByRole("heading", { name: "Ligand information" })).toHaveFocus();
   });
 
   it("rejects a retired callback even when replacement panel visits reuse the same drawer node", async () => {
@@ -305,7 +300,7 @@ describe("real Inspector opening focus", () => {
     fireEvent.click(screen.getByRole("button", { name: "Project browser" }));
     expect(screen.getByRole("dialog", { name: "Project browser panel" })).toBe(first.drawer);
     fireEvent.click(first.trigger);
-    const replacement = screen.getByRole("dialog", { name: "Inspector panel" });
+    const replacement = screen.getByRole("dialog", { name: "Ligand information panel" });
     expect(replacement).toBe(first.drawer);
     expect(first.trigger).toHaveFocus();
     const current = f.frames.snapshot();
@@ -315,39 +310,60 @@ describe("real Inspector opening focus", () => {
     expect(within(replacement).getByRole("combobox", { name: "Entry" })).toHaveFocus();
   });
 
-  it.each(["ligand", "tools"] as const)("retires responsive callbacks and preserves %s view across desktop and compact remounts", async view => {
+  it("retires information opening callbacks across desktop and compact remounts", async () => {
     const f = await setup(), first = await f.open();
-    if (view === "tools") {
-      await f.user.click(within(first.drawer).getByRole("button", { name: "Inspector tools" }));
-      await f.user.click(within(first.drawer).getByRole("tab", { name: "inspect" }));
-    }
-    f.setCompact(false);
-    expect(first.drawer).not.toBeInTheDocument();
-    const desktop = screen.getByRole("region", { name: "Project inspector" });
-    const desktopTarget = view === "tools" ? within(desktop).getByRole("tab", { name: "inspect" })
-      : within(desktop).getByRole("combobox", { name: "Entry" });
-    desktopTarget.focus();
-    f.frames.invoke(first.opening);
-    expect(desktopTarget).toHaveFocus();
+    f.setCompact(false); expect(first.drawer).not.toBeInTheDocument();
+    const desktop = screen.getByRole("region", { name: "Ligand information panel" });
+    const desktopTarget = within(desktop).getByRole("combobox", { name: "Entry" });
+    desktopTarget.focus(); f.frames.invoke(first.opening); expect(desktopTarget).toHaveFocus();
     f.setCompact(true);
-    const replacement = screen.getByRole("dialog", { name: "Inspector panel" });
-    const target = view === "tools" ? within(replacement).getByRole("tab", { name: "inspect" })
-      : within(replacement).getByRole("combobox", { name: "Entry" });
-    const current = f.frames.snapshot();
-    f.frames.invoke(first.opening);
-    expect(target).not.toHaveFocus();
-    f.frames.invoke(current);
-    expect(target).toHaveFocus();
-    expect(target).toBeVisible();
+    const replacement = screen.getByRole("dialog", { name: "Ligand information panel" });
+    const target = within(replacement).getByRole("combobox", { name: "Entry" }), current = f.frames.snapshot();
+    f.frames.invoke(first.opening); expect(target).not.toHaveFocus();
+    f.frames.invoke(current); expect(target).toHaveFocus(); expect(target).toBeVisible();
   });
 
-  it("uses a visible enabled fallback when no preferred Entry exists, excluding hidden Tools", async () => {
+  it("preserves an open Selection draft and focus across responsive information remounts", async () => {
+    const f = await setup(), first = await f.open();
+    fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
+    await f.user.click(screen.getByRole("button", { name: "Selection tools" }));
+    const query = screen.getByRole("textbox", { name: "Value" }); await f.user.type(query, "Responsive query");
+    f.setCompact(false); f.frames.invoke(first.opening);
+    expect(query).toHaveFocus(); expect(query).toHaveValue("Responsive query");
+    f.setCompact(true); f.frames.invoke(first.opening);
+    expect(screen.getByRole("textbox", { name: "Value" })).toBe(query);
+    expect(query).toHaveFocus(); expect(query).toHaveValue("Responsive query");
+    expect(screen.queryByRole("dialog", { name: "Ligand information panel" })).toBeNull();
+  });
+
+  it("does not restore closing information focus after another mobile panel becomes current", async () => {
+    const f = await setup(), first = await f.open(); f.frames.invoke(first.opening);
+    await f.user.keyboard("{Escape}"); const closing = f.frames.snapshot();
+    await f.user.click(screen.getByRole("button", { name: "Project browser" }));
+    const drawer = screen.getByRole("dialog", { name: "Project browser panel" });
+    const search = within(drawer).getByRole("searchbox", { name: "Search entry names" });
+    search.focus(); f.frames.invoke(closing); f.frames.invoke(f.frames.snapshot());
+    expect(search).toHaveFocus(); expect(drawer).toBeVisible();
+    expect(screen.getByRole("button", { name: "Ligand information" })).not.toHaveFocus();
+  });
+
+  it("does not restore closing information focus after a deliberate Selection task focus choice", async () => {
+    const f = await setup(), first = await f.open(); f.frames.invoke(first.opening);
+    await f.user.keyboard("{Escape}"); const closing = f.frames.snapshot();
+    await f.user.click(screen.getByRole("button", { name: "Selection tools" }));
+    const query = screen.getByRole("textbox", { name: "Value" }); await f.user.type(query, "New task owns focus");
+    f.frames.invoke(closing);
+    expect(query).toHaveFocus(); expect(query).toHaveValue("New task owns focus");
+    expect(screen.getByRole("dialog", { name: "Selection tools" })).toBeVisible();
+  });
+
+  it("uses the visible information heading fallback when no project Entry exists", async () => {
     const f = await setup(false), { drawer, opening } = await f.open();
     expect(within(drawer).queryByRole("combobox", { name: "Entry" })).toBeNull();
     expect(within(drawer).queryByRole("tab", { name: "selection" })).toBeNull();
-    const fallback = within(drawer).getByRole("button", { name: "Inspector tools" });
+    const fallback = within(drawer).getByRole("heading", { name: "Ligand information" });
     expect(fallback).toBeVisible();
-    expect(fallback).toBeEnabled();
+    expect(fallback).toHaveAttribute("tabindex", "-1");
     f.frames.invoke(opening);
     expect(fallback).toHaveFocus();
   });

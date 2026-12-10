@@ -1,3 +1,4 @@
+import { openLigandInformation } from "./support/navigation";
 import { expect, test } from "@playwright/test";
 import type { Project } from "../../apps/web/src/api/types";
 import { prepare } from "./support/interactions";
@@ -24,7 +25,7 @@ for (const theme of ["light", "dark"] as const) test(`keeps replacement ligand c
   const selection = await readSelection();
   const toggle = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
   if (await toggle.count()) await toggle.click();
-  await page.getByRole("button", { name: "Inspector", exact: true }).click();
+  await openLigandInformation(page);
   const controls = page.getByRole("region", { name: "Ligand of interest", exact: true });
   await controls.getByRole("combobox", { name: "Entry", exact: true }).selectOption(entry.id);
   const controlsElement = await controls.elementHandle();
@@ -108,7 +109,7 @@ for (const theme of ["light", "dark"] as const) test(`keeps replacement ligand c
       await expect(controls.getByRole("button", { name: /^(Choose|Change)$/, exact: true })).toBeFocused();
       evidence.push({ operation, revision: acknowledged.revision, status: acknowledged.entries[0].ligand_designation.status, summary: await summaryState(), observed });
     }
-    const final: Project = await (await request.get(base)).json();
+    const final = await (await request.get(base)).json() as Project;
     expect(final.revision).toBe(initial.revision + 2);
     expect(final.entries[0].current_artifact_id).toBe(entry.current_artifact_id);
     expect(await (await request.get(`${base}/entries/${entry.id}/original`)).body()).toEqual(original);

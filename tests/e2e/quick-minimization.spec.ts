@@ -1,4 +1,4 @@
-import { openInspectorTools } from "./support/navigation";
+import { closeSelectionTools, openSelectionTools } from "./support/navigation";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -12,14 +12,12 @@ for (const filename of ["New_molecule.sdf", "New_molecule.pdb", "paracetamol.pdb
   const p = await prepare(page, request, [`tests/fixtures/quick-minimization/${filename}`], `Quick ${filename}`);
   const before = await structures(request, p), entry = p.entries[0];
   const mobile = info.project.name === "mobile-chromium";
-  if (mobile) await page.getByRole("button", { name: "Inspector", exact: true }).click();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByRole("combobox", { name: "Select by", exact: true }).selectOption("structure");
-  await page.getByRole("textbox", { name: "Value", exact: true }).fill(entry.id);
-  await page.getByRole("button", { name: "Apply query", exact: true }).click();
+  const tools = await openSelectionTools(page);
+  await tools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("structure");
+  await tools.getByRole("textbox", { name: "Value", exact: true }).fill(entry.id);
+  await tools.getByRole("button", { name: "Apply query", exact: true }).click();
   await expect(page.locator(".viewer-status")).toContainText(`/ ${entry.atom_count} selected`);
-  if (mobile) await page.getByRole("button", { name: "Close panel", exact: true }).click({ position: { x: 2, y: 100 } });
+  await closeSelectionTools(page);
   await page.locator(".molstar-host canvas").first().focus();
   const writes: string[] = [];
   page.on("request", r => { if (r.method() === "POST" && r.url().includes("/quick-minimizations")) writes.push(new URL(r.url()).pathname); });
@@ -60,7 +58,7 @@ test("keeps quick settings and Advanced accessible at 320px in both themes", asy
   await page.setViewportSize({ width: 320, height: 740 });
   // Keyboard input targets the mounted narrow-layout controls, not the outgoing
   // desktop launcher's focus during the responsive viewer replacement.
-  await expect(page.getByRole("button", { name: "Inspector", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Project browser", exact: true })).toBeVisible();
   for (const theme of ["light", "dark"]) {
     if (theme === "dark") await page.getByRole("button", { name: "Use dark theme" }).click();
     const settings = page.getByRole("button", { name: "Minimize selection", exact: true });

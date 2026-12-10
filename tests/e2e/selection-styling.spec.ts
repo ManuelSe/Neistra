@@ -1,4 +1,5 @@
-import { browseComponents, openInspectorTools } from "./support/navigation";
+import { browseComponents, closeSelectionTools, openSelectionTools } from "./support/navigation";
+import { currentSelection, readSavedSelection, restoreSavedSelection, saveSelectionModel } from "./support/saved-selection-model";
 import AxeBuilder from "@axe-core/playwright";
 import { resolve } from "node:path";
 import {
@@ -137,14 +138,16 @@ function componentMembers(payload: StructureRead, category: string): number[] {
 }
 
 async function selectAtom(page: Page, entryId: string, atomId: number): Promise<void> {
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection" }).click();
-  await page.getByRole("group", { name: "Operation mode" }).getByRole("button", {
-    name: "replace",
+  const tools = await openSelectionTools(page);
+  await tools.getByRole("group", { name: "Selection operation mode", exact: true }).getByRole("button", {
+    name: "Replace", exact: true,
   }).click();
-  await page.getByLabel("Select by").selectOption("atom_reference");
-  await page.getByLabel("Value").fill(`${entryId}:${atomId}`);
-  await page.getByRole("button", { name: "Apply query" }).click();
+  await tools.getByLabel("Select by").selectOption("atom_reference");
+  await tools.getByLabel("Value").fill(`${entryId}:${atomId}`);
+  await tools.getByRole("button", { name: "Apply query", exact: true }).click();
+  await expect(tools.getByRole("status")).toHaveText("Selected 1 atom.");
+  await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+  await closeSelectionTools(page);
 }
 
 async function styleSelection(page: Page, label: string): Promise<void> {
@@ -262,10 +265,8 @@ test("styles a 1STP complex without changing scientific or transient state", asy
   await ligands.locator(".hierarchy-disclosure").click();
   await page.getByLabel(`Select Ligands / cofactors in ${entry.name}`).click();
   const selectedStatus = await page.locator(".viewer-status").textContent();
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  await page.getByPlaceholder("Selection name").fill("Biotin styling target");
-  await page.getByRole("button", { name: "Save current selection" }).click();
+  const savedTarget = await currentSelection(page, project.id);
+  expect(savedTarget.atoms.map(reference => reference.atom_id)).toEqual(ligandIds);
 
   const revisionBeforeThin = (await readProject(request, project.id)).revision;
   await styleSelection(page, "Thin sticks");
@@ -289,14 +290,16 @@ test("styles a 1STP complex without changing scientific or transient state", asy
     .filter((atom) => atom.residue_id === bindingResidueId)
     .map((atom) => atom.id);
   await selectAtom(page, entry.id, bindingAtoms[0]);
-  await page
-    .getByRole("group", { name: "Expand current" })
-    .getByRole("button", { name: "residue" })
+  const selectionTools = await openSelectionTools(page);
+  await selectionTools
+    .getByRole("group", { name: "Expand current selection", exact: true })
+    .getByRole("button", { name: "To residue", exact: true })
     .click();
   await expect(page.locator(".viewer-status")).toContainText(`/ ${bindingAtoms.length} selected`);
+  await closeSelectionTools(page);
   const picking = page
-    .getByRole("group", { name: "Viewer pick", exact: true })
-    .getByRole("button", { name: "residue" });
+    .getByRole("group", { name: "Viewer picking mode", exact: true })
+    .getByRole("button", { name: "Pick residues", exact: true });
   await picking.click();
   const revisionBeforeBinding = styled.revision;
   await styleSelection(page, "Thin sticks");
@@ -350,6 +353,9 @@ test("styles a 1STP complex without changing scientific or transient state", asy
   expect(reset.entries[0].viewer_settings.selection_representations).toEqual([
     { style: "thick-stick", atom_ids: ligandIds },
   ]);
+  // Save the captured target through the retained service immediately before the existing reload.
+  await saveSelectionModel(request, project.id, "Biotin styling target", savedTarget);
+  expect((await readSavedSelection(request, project.id, "Biotin styling target")).atom_references).toEqual(savedTarget.atoms);
   await page.reload();
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", {
     timeout: 45_000,
@@ -366,10 +372,7 @@ test("styles a 1STP complex without changing scientific or transient state", asy
     { style: "stick", atom_ids: bindingAtoms },
     { style: "thick-stick", atom_ids: ligandIds },
   ]);
-  await openInspectorTools(page);
-  await page.getByRole("tab", { name: "selection", exact: true }).click();
-  const saved = page.locator(".saved-selection-row").filter({ hasText: "Biotin styling target" });
-  await saved.getByRole("button").first().click();
+  await restoreSavedSelection(page, project.id, await readSavedSelection(request, project.id, "Biotin styling target"));
   await expect(page.locator(".viewer-status")).toContainText(`/ ${ligandIds.length} selected`);
   await styleSelection(page, "Thick sticks");
   expect(structureRequests).toHaveLength(2);

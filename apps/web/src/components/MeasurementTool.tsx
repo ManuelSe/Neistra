@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import type { AtomReference, Entry, Measurement, MeasurementKind, NormalizedStructure, Selection } from "../api/types";
 import { formatMeasurement } from "../measurements/geometry";
 import { atomInspection, inspectionOrderMatches, type SelectionGeometry } from "../selection/inspection";
+import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape, raiseWorkspaceTool, setWorkspaceToolViewport } from "./workspaceToolFocus";
 import "./measurement-tool.css";
 
 export interface MeasurementToolDraft {
@@ -56,6 +57,7 @@ export interface MeasurementToolProps {
   contactsOpen: boolean;
   onContactsOpenChange: (open: boolean) => void;
   contactsContent: ReactNode;
+  onShowSelectionTools?: (launcher: HTMLButtonElement) => void;
   onReturnFocus?: () => void;
 }
 
@@ -89,7 +91,7 @@ export function MeasurementTool(props: MeasurementToolProps) {
 }
 
 function ToolContent(props: MeasurementToolProps) {
-  const { draft } = props;
+  const { draft, onShowSelectionTools } = props;
   const content = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const useSelection = useRef<HTMLButtonElement>(null);
@@ -100,7 +102,7 @@ function ToolContent(props: MeasurementToolProps) {
   latestProps.current = props;
   const minimized = Boolean(draft.minimized);
   const chooseTriggers = useRef(new Map<number, HTMLButtonElement>());
-  const explicitClose = useRef(false);
+  const explicitClose = useRef<Element | null>(null);
   const [chooser, setChooser] = useState<number | null>(null);
   const [ordering, setOrdering] = useState(false);
   const [savedOpen, setSavedOpen] = useState(false);
@@ -130,6 +132,7 @@ function ToolContent(props: MeasurementToolProps) {
     const viewport = window.visualViewport;
     const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
     const width = viewport?.width ?? window.innerWidth, height = viewport?.height ?? window.innerHeight;
+    setWorkspaceToolViewport(panel, width);
     const dockAtBottom = minimized && (width <= 840 || height <= 600);
     const normalTop = Math.min(72, Math.max(8, height - 180));
     panel.style.setProperty("--measurement-left", `${left + Math.max(8, width - Math.min(380, width - 16) - 12)}px`);
@@ -183,7 +186,18 @@ function ToolContent(props: MeasurementToolProps) {
     setChooser(null);
     trigger?.focus({ preventScroll: true });
   };
-  const close = () => { explicitClose.current = true; props.onClose(); };
+  const close = () => {
+    const panel = content.current;
+    const focused = panel?.ownerDocument.activeElement;
+    explicitClose.current = focused && panel?.contains(focused) ? focused : null;
+    props.onClose();
+  };
+  const escape = () => {
+    if (chooserOpen) closeChooser();
+    else if (ordering) { setOrdering(false); props.onChooserEntryChange?.(null); useSelection.current?.focus({ preventScroll: true }); }
+    else if (draft.acquiring) stopPicking();
+    else close();
+  };
   const useCurrentSelection = () => {
     if (disabled || !selectionAvailable) return;
     setChooser(null);
@@ -194,29 +208,36 @@ function ToolContent(props: MeasurementToolProps) {
   };
 
   return <Dialog.Content ref={content} className={`dialog-content measurement-tool${minimized ? " measurement-tool-minimized" : ""}`}
+    aria-modal="false" data-workspace-tool="measurements"
+    onFocusCapture={event => raiseWorkspaceTool(event.currentTarget, event.target)}
+    onKeyDown={event => {
+      if (!ownsWorkspaceToolEscape(event.nativeEvent, event.currentTarget)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      escape();
+    }}
     onOpenAutoFocus={event => { event.preventDefault(); position(); (minimized && props.onReviewTargets ? reviewTargets.current : heading.current)?.focus({ preventScroll: true }); }}
     onInteractOutside={event => { event.preventDefault(); }}
     onEscapeKeyDown={event => {
-      // Radix listens in document capture. Prevent its default dismissal before
-      // leaving an Escape from another focused dialog to that dialog's owner.
-      event.preventDefault();
-      const target = event.target instanceof Element ? event.target : document.activeElement;
-      const dialog = target?.closest('[role="dialog"]');
-      if (dialog && dialog !== content.current) return;
-      if (chooserOpen) closeChooser();
-      else if (ordering) { setOrdering(false); props.onChooserEntryChange?.(null); useSelection.current?.focus({ preventScroll: true }); }
-      else if (draft.acquiring) stopPicking();
-      else close();
+      const dialog = eventDialog(event, content.current);
+      const canHandleCanvas = !dialog && !event.defaultPrevented && !event.repeat && !event.isComposing && event.keyCode !== 229;
+      deferWorkspaceToolEscape(event, dialog);
+      if (canHandleCanvas && content.current && getComputedStyle(content.current).visibility !== "hidden") escape();
     }}
     onCloseAutoFocus={event => {
       event.preventDefault();
-      if (explicitClose.current) props.onReturnFocus?.();
+      const focused = explicitClose.current;
+      explicitClose.current = null;
+      const owner = focused?.ownerDocument;
+      if (owner && (owner.activeElement === focused || (owner.activeElement === owner.body && !focused.isConnected))) props.onReturnFocus?.();
     }}>
     <div className="measurement-tool-heading">
       <Dialog.Title ref={heading} tabIndex={-1}><Ruler size={17} aria-hidden="true" />Measurements</Dialog.Title>
       <div className="measurement-heading-actions">
         {minimized && draft.acquiring ? <button type="button" className="measurement-icon" aria-label="Stop picking" title="Stop picking" onClick={stopPicking}><CircleStop size={18} aria-hidden="true" /></button> : null}
         <button type="button" className="measurement-icon" aria-label="Close measurements" title="Close measurements" onClick={close}><X size={18} aria-hidden="true" /></button>
+        {onShowSelectionTools ? <button type="button" className="workspace-tool-companion" aria-label="Show Selection tools"
+          onClick={event => onShowSelectionTools(event.currentTarget)}>Selection tools</button> : null}
       </div>
     </div>
     {minimized ? <>

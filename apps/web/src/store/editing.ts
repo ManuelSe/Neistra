@@ -12,6 +12,8 @@ export interface PlacementDraft {
 }
 
 interface EditingState {
+  detailsDraft: { element: string; charge: string };
+  setDetailsDraft: (patch: Partial<EditingState["detailsDraft"]>) => void;
   rotationDraft: { context: string; open: boolean; movingEndpointId: number | null; angle: string } | null;
   setRotationDraft: (draft: EditingState["rotationDraft"]) => void;
   launcherFocusRequested: boolean;
@@ -36,12 +38,14 @@ interface EditingState {
   generation: number;
   open: boolean;
   pending: boolean;
-  setProject: (projectId: string | null) => void;
+  setProject: (projectId: string | null, newVisit?: boolean) => void;
   setOpen: (open: boolean) => void;
   setPending: (pending: boolean) => void;
 }
 
 export const useEditingStore = create<EditingState>((set) => ({
+  detailsDraft: { element: "P", charge: "0" },
+  setDetailsDraft: patch => set(state => ({ detailsDraft: { ...state.detailsDraft, ...patch } })),
   rotationDraft: null, setRotationDraft: rotationDraft => set({ rotationDraft, placement: null }),
   launcherFocusRequested: false, setLauncherFocusRequested: launcherFocusRequested => set({ launcherFocusRequested }),
   inspectingPlacement: false, setInspectingPlacement: inspectingPlacement => set({ inspectingPlacement }),
@@ -54,7 +58,7 @@ export const useEditingStore = create<EditingState>((set) => ({
   projectId: null, generation: 0, open: false, pending: false, section: "atoms", focusRequested: false,
   setFocusRequested: focusRequested => set({ focusRequested }),
   setSection: section => set({ section, placement: null, rotationDraft: null }),
-  setProject: projectId => set(state => state.projectId === projectId ? state : { projectId, generation: state.generation + 1, open: false, pending: false, section: "atoms", focusRequested: false, launcherFocusRequested: false, targetEntryId: null, previewBondChanges: false, placement: null, rotationDraft: null, inspectingPlacement: false, focusNewMolecule: null, atomDraft: { element: "C", charge: "0", unknown: false } }),
+  setProject: (projectId, newVisit = false) => set(state => !newVisit && state.projectId === projectId ? state : { projectId, generation: state.generation + 1, detailsDraft: { element: "P", charge: "0" }, open: false, pending: false, section: "atoms", focusRequested: false, launcherFocusRequested: false, targetEntryId: null, previewBondChanges: false, placement: null, rotationDraft: null, inspectingPlacement: false, focusNewMolecule: null, atomDraft: { element: "C", charge: "0", unknown: false } }),
   setOpen: open => set(state => ({ open, placement: open ? state.placement : null })),
   setPending: pending => set({ pending }),
 }));
