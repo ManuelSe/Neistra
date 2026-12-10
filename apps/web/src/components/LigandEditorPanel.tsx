@@ -44,6 +44,7 @@ export function LigandEditorPanel(props: LigandEditorPanelProps) {
   const atomIds = new Set(atoms.map(atom => atom.id));
   const canonicalAtomIds = new Set(entry?.atom_ids ?? []);
   const selected = selection.atoms.filter(reference => reference.structure_id === draft.entryId).map(reference => reference.atom_id);
+  const selectedIds = new Set(selected);
   const selectedValid = Boolean(structure) && selected.every(id => atomIds.has(id) && canonicalAtomIds.has(id));
   const singleton = selected.length === 1 ? atoms.find(atom => atom.id === selected[0]) : undefined;
   const missingAtom = Boolean(structure) && selected.length === 1 && !singleton;
@@ -89,6 +90,15 @@ export function LigandEditorPanel(props: LigandEditorPanelProps) {
   const angle = finiteInput(draft.angle), iterations = integerInput(draft.maxIterations);
   const validSelected = selectedValid && selected.length > 0;
   const scopeValid = (scope: "all" | "selection") => scope === "all" || (scope === "selection" && validSelected);
+  const removalReady = scopeValid(draft.hydrogenScope);
+  const removableHydrogens = removalReady ? atoms.filter(atom => atom.element === "H"
+    && (draft.hydrogenScope === "all" || selectedIds.has(atom.id))).length : 0;
+  const rotationAxis = rotationBond && validSelected
+    && selectedIds.has(rotationBond.atom_1_id) !== selectedIds.has(rotationBond.atom_2_id)
+    ? selectedIds.has(rotationBond.atom_1_id)
+      ? [rotationBond.atom_2_id, rotationBond.atom_1_id]
+      : [rotationBond.atom_1_id, rotationBond.atom_2_id]
+    : null;
   const endpointsValid = atom1 !== null && atom2 !== null && atom1 !== atom2 && atomIds.has(atom1) && atomIds.has(atom2) && canonicalAtomIds.has(atom1) && canonicalAtomIds.has(atom2);
   const existingPair = endpointsValid && bonds.some(matchesEndpoints);
   const validEdit = (edit: LigandEdit): boolean => {
@@ -100,9 +110,9 @@ export function LigandEditorPanel(props: LigandEditorPanelProps) {
       case "bond.add": return endpointsValid && !existingPair && validOrder;
       case "bond.order": return Boolean(bond) && validOrder;
       case "bond.delete": return Boolean(bond);
-      case "hydrogen.remove": return scopeValid(draft.hydrogenScope);
+      case "hydrogen.remove": return removableHydrogens > 0;
       case "hydrogen.add": return false;
-      case "bond.rotate": return Boolean(rotationBond) && validSelected && angle !== null;
+      case "bond.rotate": return rotationAxis !== null && angle !== null;
       case "coordinates.cleanup": return scopeValid(draft.cleanupScope) && iterations !== null && iterations >= 1 && iterations <= 10000 && ["auto", "mmff", "uff"].includes(draft.forceField);
     }
   };
@@ -153,13 +163,17 @@ export function LigandEditorPanel(props: LigandEditorPanelProps) {
     </fieldset>
     <fieldset className="edit-section" disabled={disabled}><legend><Beaker size={15} aria-hidden="true" />Remove hydrogens</legend>
       <div className="segmented-control" role="group" aria-label="Hydrogen removal scope"><button type="button" data-edit-intent="draft" aria-pressed={draft.hydrogenScope === "all"} onClick={() => change({ hydrogenScope: "all" })}>Entire entry</button><button type="button" data-edit-intent="draft" aria-pressed={draft.hydrogenScope === "selection"} onClick={() => change({ hydrogenScope: "selection" })}>Selected atoms ({selected.length})</button></div>
-      <button type="button" disabled={disabled || !scopeValid(draft.hydrogenScope)} onClick={() => void execute({ operation: "hydrogen.remove", atom_ids: draft.hydrogenScope === "selection" ? [...selected] : null })}><CircleMinus size={15} aria-hidden="true" />Remove H</button>
+      {structure && removalReady ? <p className="edit-prerequisite">{removableHydrogens
+        ? `Remove ${removableHydrogens} explicit H.` : "This scope has no explicit H to remove."}</p> : null}
+      <button type="button" disabled={disabled || removableHydrogens === 0} onClick={() => void execute({ operation: "hydrogen.remove", atom_ids: draft.hydrogenScope === "selection" ? [...selected] : null })}><CircleMinus size={15} aria-hidden="true" />Remove H</button>
     </fieldset>
     <fieldset className="edit-section" disabled={disabled}><legend><Rotate3D size={15} aria-hidden="true" />Bond rotation</legend>
-      <label>Rotatable bond<select value={rotationBond?.id ?? ""} onChange={event => change({ rotatableBondId: event.target.value, rotationChoiceMade: true })}><option value="">Choose a bond…</option>{bonds.map(item => <option key={item.id} value={item.id}>{item.id}: {item.atom_1_id} → {item.atom_2_id}</option>)}</select></label>
+      <label>Rotatable bond<select value={rotationBond?.id ?? ""} onChange={event => change({ rotatableBondId: event.target.value, rotationChoiceMade: true })}><option value="">Choose a bond…</option>{bonds.map(item => <option key={item.id} value={item.id}>{item.id}: {item.atom_1_id}–{item.atom_2_id}</option>)}</select></label>
       <label>Angle (degrees)<input type="number" step="any" value={draft.angle} onChange={event => change({ angle: event.target.value })} /></label>
-      <p className="edit-prerequisite">Selected atoms ({selected.length}) form the moving side. The service preserves fixed atoms and checks the exact bond scope.</p>
-      <button type="button" disabled={disabled || !rotationBond || !validSelected || angle === null} onClick={() => { if (rotationBond && angle !== null) void execute({ operation: "bond.rotate", bond_id: rotationBond.id, movable_atom_ids: [...selected], angle_degrees: angle }); }}><Rotate3D size={15} aria-hidden="true" />Rotate selected side</button>
+      <p className="edit-prerequisite">{rotationAxis
+        ? `Axis ${rotationAxis[0]} → ${rotationAxis[1]} (fixed → moving). Positive angles follow the right-hand rule.`
+        : "Select a complete side of the bond, including its moving endpoint."}</p>
+      <button type="button" disabled={disabled || rotationAxis === null || angle === null} onClick={() => { if (rotationBond && angle !== null) void execute({ operation: "bond.rotate", bond_id: rotationBond.id, movable_atom_ids: [...selected], angle_degrees: angle }); }}><Rotate3D size={15} aria-hidden="true" />Rotate selected side</button>
     </fieldset>
     <fieldset className="edit-section" disabled={disabled}><legend><Sparkles size={15} aria-hidden="true" />Coordinate cleanup</legend>
       <div className="segmented-control" role="group" aria-label="Cleanup scope"><button type="button" data-edit-intent="draft" aria-pressed={draft.cleanupScope === "all"} onClick={() => change({ cleanupScope: "all" })}>Entire entry</button><button type="button" data-edit-intent="draft" aria-pressed={draft.cleanupScope === "selection"} onClick={() => change({ cleanupScope: "selection" })}>Selected atoms ({selected.length})</button></div>

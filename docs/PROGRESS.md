@@ -88,6 +88,18 @@ qualification. All 44 originals pass in fresh paired runs with matching
 scientific output and persisted canonical hashes. All 121 focused provenance
 and release recipe tests pass. The complete exact gate runs again.
 
+The exact candidate passed all 43 release steps. Specialist review then
+verified an unnecessary E/Z retirement during remote H removal and found the
+compact minimization panel masking the focused Selection field. D-265 and
+D-266 record the corrections. Scientific tests preserve verified E/Z and
+distinguish unavailable stereo geometry from a conflict. The revised native
+case checks real pointer access while preserving the minimization proposal.
+The retained torsion now shows the actual fixed-to-moving axis. Ligand H
+removal displays its explicit H count and stops locally when that count is
+zero. Focused runs pass 507 editing and scientific cases, 167 provenance and
+fixture cases, 194 frontend cases, and eight native cases in each Chromium
+profile with one original skip per profile. Fresh exact qualification follows.
+
 Parent closeout follows integrated0.41 delivery, all eight child closeouts and final
 acceptance. Exclusions #153/#164/#165 and external dependency boundaries are unchanged.
 

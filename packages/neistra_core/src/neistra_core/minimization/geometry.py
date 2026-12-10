@@ -52,6 +52,15 @@ def stereo_intent_issue(
 ) -> tuple[str, str] | None:
     for i, atom in enumerate(structure.atoms):
         if atom.stereo and f"CHI_{atom.stereo}" != perceived[i]:
+            if (
+                atom.stereo not in {"TETRAHEDRAL_CW", "TETRAHEDRAL_CCW"}
+                or perceived[i] not in {"CHI_TETRAHEDRAL_CW", "CHI_TETRAHEDRAL_CCW"}
+            ):
+                return (
+                    "stereo_conflict",
+                    "Current coordinates do not establish an orientation for "
+                    "supplied tetrahedral intent",
+                )
             return (
                 "stereo_conflict",
                 "Current coordinates conflict with supplied tetrahedral intent",
@@ -62,6 +71,13 @@ def stereo_intent_issue(
             continue
         if bond.stereo not in {"E", "Z"}:
             return "unsupported_stereo", "Bond stereo encoding lacks qualified reference semantics"
-        if f"STEREO{bond.stereo}" != perceived[offset + i]:
+        observed = perceived[offset + i]
+        if f"STEREO{bond.stereo}" != observed:
+            if observed not in {"STEREOE", "STEREOZ"}:
+                return (
+                    "stereo_conflict",
+                    "Current coordinates do not establish an orientation for "
+                    "supplied E/Z intent",
+                )
             return "stereo_conflict", "Current coordinates conflict with supplied E/Z intent"
     return None

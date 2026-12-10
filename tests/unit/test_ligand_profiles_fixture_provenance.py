@@ -29,6 +29,12 @@ def test_current_receipt_separates_generation_and_qualification_without_repinnin
     assert {name for name in generation if generation[name] != qualified[name]} == {
         current.OBSERVER, current.MODEL_EDITOR,
     }
+    assert qualified.keys() - generation.keys() == {current.LIGAND_EDITOR}
+    assert provenance["qualification_coordinate_availability_source"] == {
+        "path": current.LIGAND_EDITOR,
+        "sha256": qualified[current.LIGAND_EDITOR],
+        "decision": "D-265 #163 current coordinate availability dependency",
+    }
     assert provenance["fixture_count"] == len(provenance["fixtures"]) == 44
     assert provenance["qualification_driver"]["sha256"] == frozen.sha(current.HERE.read_bytes())
     assert not provenance["native_performance_qualification"]
@@ -49,7 +55,7 @@ def test_receipt_binds_only_the_reviewed_current_model_editor() -> None:
     qualified = provenance["current_qualification_source_identities"]["repository_sources"]
     assert qualified[path] == changed
 
-    stale = copy.deepcopy(frozen.source_identities())
+    stale = current.current_source_identities()
     stale["repository_sources"][path] = original
     with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
         current.qualification_provenance(frozen.FIXTURES, current_sources=stale)
@@ -61,6 +67,7 @@ SCIENTIFIC_SOURCES = (
     "packages/neistra_core/src/neistra_core/adapters/ligand.py",
     "packages/neistra_core/src/neistra_core/adapters/rdkit_common.py",
     "packages/neistra_core/src/neistra_core/editing/model.py",
+    "packages/neistra_core/src/neistra_core/editing/ligand.py",
     "apps/api/src/neistra_api/project_service.py",
     "apps/api/src/neistra_api/model_edit_service.py",
     "packages/neistra_core/src/neistra_core/ligand_properties/calculate.py",
@@ -111,7 +118,7 @@ def test_receipt_preserves_history_and_appends_exact_window_observer_transition(
     ],
 )
 def test_only_exact_reviewed_current_observer_is_admitted(observer: str) -> None:
-    sources = copy.deepcopy(frozen.source_identities())
+    sources = current.current_source_identities()
     sources["repository_sources"][current.OBSERVER] = observer
     with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
         current.qualification_provenance(frozen.FIXTURES, current_sources=sources)
@@ -119,7 +126,7 @@ def test_only_exact_reviewed_current_observer_is_admitted(observer: str) -> None
 
 @pytest.mark.parametrize("path", SCIENTIFIC_SOURCES)
 def test_each_scientific_or_generator_source_drift_refuses(path: str) -> None:
-    sources = copy.deepcopy(frozen.source_identities())
+    sources = current.current_source_identities()
     sources["repository_sources"][path] = "0" * 64
     with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
         current.qualification_provenance(frozen.FIXTURES, current_sources=sources)
@@ -127,7 +134,7 @@ def test_each_scientific_or_generator_source_drift_refuses(path: str) -> None:
 
 @pytest.mark.parametrize("identity", LIBRARY_IDENTITIES)
 def test_each_library_identity_drift_refuses(identity: str) -> None:
-    sources = copy.deepcopy(frozen.source_identities())
+    sources = current.current_source_identities()
     sources[identity] = "unapproved-version" if identity == "rdkit_version" else "0" * 64
     with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
         current.qualification_provenance(frozen.FIXTURES, current_sources=sources)
@@ -135,7 +142,7 @@ def test_each_library_identity_drift_refuses(identity: str) -> None:
 
 @pytest.mark.parametrize("path", (*SCIENTIFIC_SOURCES, current.OBSERVER, "extra-source.py"))
 def test_repository_identity_keys_are_exact(path: str) -> None:
-    sources = copy.deepcopy(frozen.source_identities())
+    sources = current.current_source_identities()
     if path == "extra-source.py":
         sources["repository_sources"][path] = "0" * 64
     else:
@@ -148,7 +155,7 @@ def test_repository_identity_keys_are_exact(path: str) -> None:
     "identity", (*LIBRARY_IDENTITIES, "repository_sources", "extra-library-identity")
 )
 def test_source_identity_top_level_keys_are_exact(identity: str) -> None:
-    sources = copy.deepcopy(frozen.source_identities())
+    sources = current.current_source_identities()
     if identity == "extra-library-identity":
         sources[identity] = "0" * 64
     else:

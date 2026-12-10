@@ -24,7 +24,7 @@ function source(protein: boolean, unknownOrder = false, proteinFixture?: Protein
       component_type: complex ? "ligand" : "polymer",
     }] : [],
     atoms: atomIds.map((id, index) => {
-      const element = (protein && id === 7) || (complex && (id === 11 || id === 27)) ? "H" : "C";
+      const element = (!protein && id === 20) || (protein && id === 7) || (complex && (id === 11 || id === 27)) ? "H" : "C";
       return { ...template.atoms[0], id, name: `${element}${id}`, element, formal_charge: 0, coordinates: [index, 0, 0], residue_id: !protein || id === 27 ? null : index < 2 ? 0 : 9 };
     }),
     bonds: [{ id: 31, atom_1_id: 3, atom_2_id: 7, order: 1, aromatic: false, stereo: null, inferred: false },
@@ -124,12 +124,14 @@ describe("More editing tools in the existing Edit body", () => {
     const f = setup({ seed: selection("ligand-a", [11, 20]) }), user = userEvent.setup();
     await waitFor(() => expect(screen.getByRole("button", { name: "Add" })).toBeEnabled());
     await user.click(within(screen.getByRole("group", { name: "Hydrogen removal scope" })).getByRole("button", { name: "Selected atoms (2)" }));
+    expect(screen.getByText("Remove 1 explicit H.", { exact: true })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Remove H" })); expect(f.ligand).toHaveBeenLastCalledWith("ligand-a", { operation: "hydrogen.remove", atom_ids: [11, 20] });
     await user.click(screen.getByRole("button", { name: "Minimize coordinates" })); expect(f.ligand).toHaveBeenLastCalledWith("ligand-a", { operation: "coordinates.cleanup", force_field: "auto", max_iterations: 200, atom_ids: null });
     await user.click(within(screen.getByRole("group", { name: "Cleanup scope" })).getByRole("button", { name: "Selected atoms (2)" }));
     await user.selectOptions(screen.getByLabelText("Force field"), "mmff"); await user.clear(screen.getByLabelText("Max iterations")); await user.type(screen.getByLabelText("Max iterations"), "10000");
     await user.click(screen.getByRole("button", { name: "Minimize coordinates" })); expect(f.ligand).toHaveBeenLastCalledWith("ligand-a", { operation: "coordinates.cleanup", force_field: "mmff", max_iterations: 10000, atom_ids: [11, 20] });
     await user.selectOptions(screen.getByLabelText("Rotatable bond"), "47"); await user.clear(screen.getByLabelText("Angle (degrees)")); await user.type(screen.getByLabelText("Angle (degrees)"), "-90");
+    expect(screen.getByText(/^Axis 7 → 11/)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Rotate selected side" })); expect(f.ligand).toHaveBeenLastCalledWith("ligand-a", { operation: "bond.rotate", bond_id: 47, movable_atom_ids: [11, 20], angle_degrees: -90 });
   });
 

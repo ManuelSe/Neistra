@@ -4,7 +4,7 @@ import { prepared, configure, panel, coordinateEntries } from "./support/minimiz
 import { openSelectionTools, closeSelectionTools, openLigandInformation, browseComponents } from "./support/navigation";
 
 const information = (page: Page) => page.getByRole("dialog", { name: "Ligand information panel", exact: true });
-async function activate(page: Page, control: Locator) {
+async function requirePointerTarget(control: Locator) {
   await control.scrollIntoViewIfNeeded();
   const hit = await control.evaluate(node => {
     const rect = node.getBoundingClientRect();
@@ -12,6 +12,9 @@ async function activate(page: Page, control: Locator) {
     return target === node || node.contains(target);
   });
   expect(hit).toBe(true);
+}
+async function activate(page: Page, control: Locator) {
+  await requirePointerTarget(control);
   if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await control.tap(); else await control.click();
 }
 async function closeInformation(page: Page) {
@@ -105,9 +108,21 @@ for (const theme of ["light", "dark"] as const) test(`keeps compact drawer input
     await expect(selection).toBeVisible();
     await draft.focus(); await expect(draft).toHaveValue(entry.id);
     expect(await draftHandle!.evaluate(node => node.isConnected && document.activeElement === node)).toBe(true);
+    await activate(page, draft);
+    await expect(draft).toBeFocused();
     await info.attach(`compact-foreground-tools-${theme}`, { body: await page.screenshot(), contentType: "image/png" });
     expect(await preview()).toEqual(capturedPreview);
+    await activate(page, selection.getByRole("button", { name: "Collapse selection tools", exact: true }));
+    await expect(draft).toBeHidden();
+    for (const name of ["Accept unconverged coordinates", "Discard"]) {
+      await requirePointerTarget(minimization.getByRole("button", { name, exact: true }));
+    }
+    await activate(page, selection.getByRole("button", { name: "Expand selection tools", exact: true }));
+    await expect(draft).toHaveValue(entry.id);
+    await activate(page, draft);
+    expect(await preview()).toEqual(capturedPreview);
     await closeSelectionTools(page); await expect(minimization).toBeVisible();
+    await expect(page.getByRole("button", { name: "Selection tools", exact: true })).toBeFocused();
     await openLigandInformation(page);
     const resumedHeading = information(page).getByRole("heading", { name: "Ligand information", exact: true });
     await expect(resumedHeading).toBeVisible(); await expect(resumedHeading).toBeFocused();

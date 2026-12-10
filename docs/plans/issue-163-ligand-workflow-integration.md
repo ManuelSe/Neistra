@@ -605,3 +605,25 @@ tracked source and library identities. All 44 original cases passed in separate
 fresh previous and current runs with matching scientific reports, geometry,
 canonical hashes and Undo evidence. Refusal tests cover the original model
 digest presented as current. The full release gate repeats on the revised source.
+
+### C4 specialist corrections — 2026-12-10
+
+The exact gate passed all 43 steps. Final review reproduced an E/Z label
+retirement on a remote H removal with a qualified unchanged orientation.
+D-265 preserves existing labels that the original and result conformers
+confirm, reports changed atom IDs, and keeps the existing diagnosis for
+uncertain or affected labels. The current offline fixture record includes
+the coordinate-availability dependency. It preserves the generation manifest.
+
+In the compact preview case, Selection received focus while the minimization
+panel obscured its Value field. D-266 keeps the active Selection tool in front
+of the retained proposal. The same native case checks pointer access, proposal
+controls during collapse, draft restoration on expansion and focus return.
+
+D-267 shows the actual signed rotational axis and the count of explicit H
+to remove. The retained native case checks both exact cut sides at the same
+signed angle, the submitted atom IDs, the fixed coordinates, exact Undo and
+original bytes. It also proves zero dispatch for a heavy-atom-only removal
+scope and preserves the exact mixed scope for a valid submission. The focused
+campaign passes eight cases per profile with one original skip and positive
+process closure. The exact source and release gate runs again.

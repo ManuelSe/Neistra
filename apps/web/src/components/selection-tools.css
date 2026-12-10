@@ -48,6 +48,9 @@ body:has(.selection-tools[data-state="open"]):has(.measurement-tool[data-state="
 body:has(.selection-tools[data-state="open"]):has(.measurement-tool[data-state="open"]) .dialog-content[data-workspace-tools-overlap][data-workspace-tool-front] { z-index: 41; }
 body:has(.selection-tools[data-state="open"][data-workspace-tools-overlap][data-workspace-tool-front][data-selection-tools-collapsed])
   .measurement-tool[data-workspace-tools-overlap]:not(.measurement-tool-minimized) { visibility: hidden; }
+/* The active compact tool can sit above a retained proposal, below modal drawers. */
+body:has(.minimization-panel[data-state="open"])
+  .dialog-content.selection-tools[data-workspace-tools-overlap][data-workspace-tool-front]:not([data-selection-tools-collapsed]):focus-within { z-index: 71; }
 @keyframes selection-tools-progress { to { transform: rotate(360deg); } }
 @media (max-width: 360px) { .selection-tools-body { padding-inline: 8px; } .selection-tools-counts { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { .selection-tools-progress { animation: none; } }

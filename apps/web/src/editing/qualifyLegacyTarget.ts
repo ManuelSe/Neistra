@@ -105,7 +105,13 @@ export function assertLegacyTarget(
     case "bond.order": bond(edit.bond_id); order(edit.order); return;
     case "bond.delete": bond(edit.bond_id); return;
     case "hydrogen.add": atomScope(edit.atom_ids); assignedChemistry(); return;
-    case "hydrogen.remove": atomScope(edit.atom_ids); return;
+    case "hydrogen.remove": {
+      atomScope(edit.atom_ids);
+      const scoped = edit.atom_ids === null ? null : new Set(edit.atom_ids);
+      requireTarget(structure.atoms.some(value => value.element === "H" && (scoped === null || scoped.has(value.id))),
+        "This scope has no explicit H to remove.");
+      return;
+    }
     case "bond.rotate": {
       const axis = bond(edit.bond_id);
       selected(edit.movable_atom_ids, atom);

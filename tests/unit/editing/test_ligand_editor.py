@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from neistra_core.adapters.ligand import XyzAdapter
+from neistra_core.adapters.ligand import MolAdapter, XyzAdapter
 from neistra_core.adapters.rdkit_common import mol_to_normalized
 from neistra_core.editing import InvalidLigandEditError, RdkitLigandEditor
 from neistra_core.hydrogen_protection import protection_facts
@@ -14,9 +14,11 @@ from rdkit.Chem import AllChem
 all_chem: Any = AllChem
 
 
-def ligand(smiles: str) -> NormalizedStructureV1:
+def ligand(smiles: str, *, explicit_hydrogens: bool = False) -> NormalizedStructureV1:
     mol = Chem.MolFromSmiles(smiles)
     assert mol is not None
+    if explicit_hydrogens:
+        mol = Chem.AddHs(mol)
     assert all_chem.EmbedMolecule(mol, randomSeed=0xC0FFEE) == 0
     return mol_to_normalized(
         mol,
@@ -257,6 +259,113 @@ def test_hydrogen_remove_does_not_measure_topology_only_positions(marker: str) -
     ]
     assert saved.active_coordinates == [(0.0, 0.0, 0.0)] * len(saved.atoms)
     assert not any(warning.code.startswith("model_bond_geometry") for warning in saved.warnings)
+
+
+def test_distal_hydrogen_removal_preserves_confirmed_alkene_stereo_and_all_coordinates() -> None:
+    before = ligand("F/C=C/CCC", explicit_hydrogens=True)
+    e_bond, = (bond for bond in before.bonds if bond.order == 2.0)
+    assert e_bond.stereo == "E"
+    first, = before.conformers
+    second = first.model_copy(update={
+        "id": 9,
+        "name": "Translated",
+        "coordinates": [(x, y + 5, z - 2) for x, y, z in first.coordinates],
+    })
+    before = before.model_copy(update={"conformers": [first, second]})
+    retained = [index for index, atom in enumerate(before.atoms) if atom.id != 13]
+    assert before.atoms[12].element == "H"
+
+    result = RdkitLigandEditor().remove_hydrogens(before, [13])
+
+    assert result.deleted_atom_ids == (13,)
+    assert result.changed_atom_ids == (6,)
+    assert result.structure.atoms == [before.atoms[index] for index in retained]
+    assert e_bond in result.structure.bonds
+    assert result.structure.active_conformer_id == before.active_conformer_id
+    for actual, expected in zip(result.structure.conformers, before.conformers, strict=True):
+        assert (actual.id, actual.name) == (expected.id, expected.name)
+        assert actual.coordinates == [expected.coordinates[index] for index in retained]
+    assert not any(w.code == "model_stereo_unassigned" for w in result.warnings)
+    assert not any(w.code == "model_stereo_unassigned" for w in result.structure.warnings)
+
+
+def test_defining_hydrogen_removal_retires_tetrahedral_intent_and_reports_its_center() -> None:
+    before = ligand("F[C@H](Cl)Br", explicit_hydrogens=True)
+    assert before.atoms[1].stereo in {"TETRAHEDRAL_CW", "TETRAHEDRAL_CCW"}
+    assert before.atoms[4].element == "H"
+    result = RdkitLigandEditor().remove_hydrogens(before, [5])
+
+    assert result.deleted_atom_ids == (5,)
+    assert result.changed_atom_ids == (2,)
+    assert result.structure.atoms[1].stereo is None
+    assert result.structure.active_coordinates == before.active_coordinates[:4]
+    assert any(w.code == "model_stereo_unassigned" for w in result.warnings)
+
+
+@pytest.mark.parametrize(
+    "uncertainty", ["conflicting conformer", "missing coordinates", "unknown charge", "defining H"]
+)
+def test_hydrogen_removal_retains_warning_for_unverified_alkene_stereo(uncertainty: str) -> None:
+    before = ligand("F/C=C/CCC", explicit_hydrogens=True)
+    assert before.bonds[1].stereo == "E"
+    explicit_hydrogen = 13
+    if uncertainty == "conflicting conformer":
+        opposite = ligand(r"F/C=C\CCC", explicit_hydrogens=True)
+        assert opposite.bonds[1].stereo == "Z"
+        before = before.model_copy(update={
+            "conformers": [*before.conformers, opposite.conformers[0].model_copy(update={"id": 9})],
+        })
+    elif uncertainty == "missing coordinates":
+        before = before.model_copy(update={
+            "source": before.source.model_copy(update={"facts": {"missing_coordinates": True}}),
+        })
+    elif uncertainty == "unknown charge":
+        before = before.model_copy(update={
+            "atoms": [
+                before.atoms[0].model_copy(update={"formal_charge": None}), *before.atoms[1:],
+            ],
+        })
+    else:
+        explicit_hydrogen = 7
+    result = RdkitLigandEditor().remove_hydrogens(before, [explicit_hydrogen])
+
+    assert result.deleted_atom_ids == (explicit_hydrogen,)
+    assert result.structure.bonds[1].stereo is None
+    assert result.structure.source == before.source
+    assert any(w.code == "model_stereo_unassigned" for w in result.warnings)
+    assert any(w.code == "model_stereo_unassigned" for w in result.structure.warnings)
+
+
+def test_hydrogen_removal_requires_a_ligand_entry() -> None:
+    before = ligand("CC", explicit_hydrogens=True).model_copy(update={"structure_type": "complex"})
+    with pytest.raises(InvalidLigandEditError, match="requires a ligand entry"):
+        RdkitLigandEditor().remove_hydrogens(before)
+
+
+def test_cleanup_reports_wedged_mdl_orientation_unavailable_from_coordinates() -> None:
+    block = b"""Wedged 2D example
+                    2D
+
+  4  3  0  0  0  0  0  0  0  0999 V2000
+    1.2990    0.7500    0.0000 F   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.2990    0.7500    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000   -1.5000    0.0000 Br  0  0  0  0  0  0  0  0  0  0  0  0
+  2  1  1  1
+  2  3  1  0
+  2  4  1  0
+M  END
+"""
+    before, = MolAdapter().parse(block, "wedged.mol").structures
+    assert before.atoms[1].stereo in {"TETRAHEDRAL_CW", "TETRAHEDRAL_CCW"}
+    assert len(set(before.active_coordinates)) == 4
+    assert all(z == 0 for _, _, z in before.active_coordinates)
+    original = before.to_bytes()
+    with pytest.raises(
+        InvalidLigandEditError, match="do not establish an orientation for supplied tetrahedral"
+    ):
+        RdkitLigandEditor().cleanup(before, force_field="auto", max_iterations=10)
+    assert before.to_bytes() == original
 
 
 def test_rotatable_bond_requires_exact_nonterminal_component() -> None:

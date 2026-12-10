@@ -21,6 +21,23 @@ O 2.85 0 0
 H 3.78 0 0
 `),
 };
+const TORSION_MOL = {
+  name: "signed-torsion.mol",
+  mimeType: "chemical/x-mdl-molfile",
+  buffer: Buffer.from(`Butane torsion
+     Neistra          3D
+
+  4  3  0  0  0  0  0  0  0  0999 V2000
+    0.0000    1.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.5000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.5000   -1.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  2  3  1  0
+  3  4  1  0
+M  END
+`),
+};
 // RDKit 2026.03.4: AddHs(MolFromSmiles("B(O)O")), EmbedMolecule(randomSeed=2026).
 const BORANEDIOL_SDF = {
   name: "boranediol.sdf",
@@ -404,16 +421,27 @@ test("preserves unknown source chemistry and qualifies selected force-field clea
     page.on("request", observed => {
       if (observed.method() === "POST" && new URL(observed.url()).pathname === editPath) requests += 1;
     });
-    await selectAtoms(page, entryId, [hydrogenId]);
+    const carbonId = before.atoms.find(atom => atom.element === "C")!.id;
+    await selectAtoms(page, entryId, [carbonId]);
+    const emptyScope = await openMoreEditingTools(page, "Molecule");
+    await emptyScope.getByRole("group", { name: "Hydrogen removal scope" })
+      .getByRole("button", { name: "Selected atoms (1)", exact: true }).click();
+    await expect(emptyScope.getByText("This scope has no explicit H to remove.", { exact: true })).toBeVisible();
+    await expect(emptyScope.getByRole("button", { name: "Remove H", exact: true })).toBeDisabled();
+    expect(requests).toBe(0);
+
+    const removalScope = [carbonId, hydrogenId];
+    await selectAtoms(page, entryId, removalScope);
     const tools = await openMoreEditingTools(page, "Molecule");
     await expect(tools.getByRole("combobox", { name: "Ligand", exact: true })).toHaveValue(entryId);
     await tools.getByRole("group", { name: "Hydrogen removal scope" })
-      .getByRole("button", { name: "Selected atoms (1)", exact: true }).click();
+      .getByRole("button", { name: "Selected atoms (2)", exact: true }).click();
+    await expect(tools.getByText("Remove 1 explicit H.", { exact: true })).toBeVisible();
     const [deletion] = await Promise.all([
       page.waitForRequest(observed => observed.method() === "POST" && new URL(observed.url()).pathname === editPath),
       tools.getByRole("button", { name: "Remove H", exact: true }).click(),
     ]);
-    expect(deletion.postDataJSON()).toMatchObject({ operation: "hydrogen.remove", atom_ids: [hydrogenId] });
+    expect(deletion.postDataJSON()).toMatchObject({ operation: "hydrogen.remove", atom_ids: removalScope });
     await expect.poll(async () => (await project(request, initial.id)).revision).toBe(initial.revision + 1);
     const after = await structure(request, initial.id, entryId);
     expect(after.atoms).toEqual(before.atoms.filter(atom => atom.id !== hydrogenId));
@@ -533,6 +561,45 @@ test("preserves unknown source chemistry and qualifies selected force-field clea
         .toBe(initial.entries[0].current_artifact_id);
       expect(await structure(request, initial.id, entryId)).toEqual(before);
     }
+  });
+
+  await test.step("Use the displayed signed axis for either selected bond side", async () => {
+    const { state: initial, entryId } = await openImportedLigand(page, request, testInfo, TORSION_MOL);
+    const before = await structure(request, initial.id, entryId);
+    expect(before.bonds[1]).toMatchObject({ id: 2, atom_1_id: 2, atom_2_id: 3, order: 1 });
+    const editPath = ligandEditPath(initial.id, entryId);
+    const cases = [
+      { side: [1, 2], fixed: 3, moving: 2, rotated: 1, point: [0, 0, -1] },
+      { side: [3, 4], fixed: 2, moving: 3, rotated: 4, point: [1.5, 0, -1] },
+    ];
+    for (const expected of cases) {
+      await selectAtoms(page, entryId, expected.side);
+      const tools = await openMoreEditingTools(page, "Molecule");
+      const rotation = tools.getByRole("combobox", { name: "Rotatable bond" });
+      await rotation.selectOption("2");
+      await expect(rotation.locator("option:checked")).toHaveText("2: 2–3");
+      await expect(tools.getByText(`Axis ${expected.fixed} → ${expected.moving} (fixed → moving). Positive angles follow the right-hand rule.`, { exact: true })).toBeVisible();
+      await expect(tools.getByRole("button", { name: "Remove H", exact: true })).toBeDisabled();
+      await tools.getByRole("spinbutton", { name: "Angle (degrees)", exact: true }).fill("90");
+      const [response] = await Promise.all([
+        page.waitForResponse(item => item.request().method() === "POST" && new URL(item.url()).pathname === editPath),
+        tools.getByRole("button", { name: "Rotate selected side", exact: true }).click(),
+      ]);
+      expect(response.status()).toBe(200);
+      expect(response.request().postDataJSON()).toMatchObject({
+        operation: "bond.rotate", bond_id: 2, movable_atom_ids: expected.side, angle_degrees: 90,
+      });
+      const after = await structure(request, initial.id, entryId);
+      expect(after.bonds).toEqual(before.bonds);
+      expect(after.atoms.filter(atom => atom.id !== expected.rotated)).toEqual(before.atoms.filter(atom => atom.id !== expected.rotated));
+      const moved = after.atoms.find(atom => atom.id === expected.rotated)!;
+      moved.coordinates.forEach((value, index) => expect(value).toBeCloseTo(expected.point[index], 10));
+      await page.getByRole("button", { name: /^Undo: Rotate bond/ }).click();
+      await expect.poll(async () => (await project(request, initial.id)).entries[0].current_artifact_id)
+        .toBe(initial.entries[0].current_artifact_id);
+      expect(await structure(request, initial.id, entryId)).toEqual(before);
+    }
+    await expectOriginalBytes(request, initial.entries[0].original_artifact_id, TORSION_MOL.buffer);
   });
 });
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import cos, isfinite, radians, remainder, sin
 from typing import Any, Literal, Protocol
 
@@ -425,6 +425,8 @@ class RdkitLigandEditor:
         structure: NormalizedStructureV1,
         atom_ids: list[int] | None = None,
     ) -> EditResult:
+        if structure.structure_type != "ligand":
+            raise InvalidLigandEditError("Ligand editing requires a ligand entry")
         hydrogens = [
             atom.id
             for atom in structure.atoms
@@ -447,11 +449,80 @@ class RdkitLigandEditor:
             )
         except InvalidModelEdit as error:
             raise InvalidLigandEditError(str(error)) from error
-        return EditResult(
-            structure=result.edit.structure,
-            warnings=result.edit.warnings,
-            deleted_atom_ids=result.edit.deleted_atom_ids,
-            deleted_bond_ids=result.edit.deleted_bond_ids,
+        return self._restore_verified_removal_stereo(structure, result.edit)
+
+    def _restore_verified_removal_stereo(
+        self, before: NormalizedStructureV1, edit: EditResult
+    ) -> EditResult:
+        after = edit.structure
+        if not has_observed_coordinates(before) or not any(
+            warning.code == "model_stereo_unassigned" for warning in edit.warnings
+        ):
+            return edit
+        removed_bond_ids = set(edit.deleted_bond_ids)
+        changed_sites = {
+            atom_id for bond in before.bonds if bond.id in removed_bond_ids
+            for atom_id in (bond.atom_1_id, bond.atom_2_id)
+        }
+        # The axis and its immediate substituents must be outside the deletion.
+        local_changes = changed_sites | {
+            atom_id for bond in before.bonds
+            if bond.atom_1_id in changed_sites or bond.atom_2_id in changed_sites
+            for atom_id in (bond.atom_1_id, bond.atom_2_id)
+        }
+        remaining = {bond.id: bond for bond in after.bonds}
+        verified = {
+            bond.id: bond for bond in before.bonds
+            if bond.stereo in {"E", "Z"}
+            and bond.order == 2.0
+            and bond.atom_1_id not in local_changes and bond.atom_2_id not in local_changes
+            and remaining.get(bond.id) == bond.model_copy(update={"stereo": None})
+        }
+        if not verified:
+            return edit
+
+        try:
+            for structure in (before, after):
+                mol = self._qualified_chemistry_mol(structure, "Hydrogen removal")
+                index_by_id = {
+                    bond.id: len(structure.atoms) + index
+                    for index, bond in enumerate(structure.bonds)
+                }
+                for frame in structure.conformers:
+                    stereo = geometry_stereo(mol, np.asarray(frame.coordinates, dtype=np.float64))
+                    verified = {
+                        bond_id: bond for bond_id, bond in verified.items()
+                        if stereo[index_by_id[bond_id]] == f"STEREO{bond.stereo}"
+                    }
+                    if not verified:
+                        return edit
+        except (ValueError, RuntimeError):
+            return edit
+
+        bonds = [verified.get(bond.id, bond) for bond in after.bonds]
+        atom_stereo = {atom.id: atom.stereo for atom in after.atoms}
+        bond_stereo = {bond.id: bond.stereo for bond in bonds}
+        all_resolved = all(
+            atom.stereo in {None, "NONE"} or atom_stereo.get(atom.id) == atom.stereo
+            for atom in before.atoms
+        ) and all(
+            bond.stereo in {None, "NONE"} or bond_stereo.get(bond.id) == bond.stereo
+            for bond in before.bonds
+        )
+        warnings = edit.warnings
+        saved_warnings = after.warnings
+        if all_resolved:
+            warnings = tuple(
+                warning for warning in warnings if warning.code != "model_stereo_unassigned"
+            )
+            saved_warnings = [
+                warning for warning in saved_warnings
+                if warning.code != "model_stereo_unassigned" or warning in before.warnings
+            ]
+        return replace(
+            edit,
+            structure=after.model_copy(update={"bonds": bonds, "warnings": saved_warnings}),
+            warnings=warnings,
         )
 
     def _prepare_bond_rotation(

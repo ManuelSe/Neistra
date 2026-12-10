@@ -12967,3 +12967,48 @@ offline runs matched their scientific output and actual edit and Undo records
 after normalizing generated identities and timestamps. The stored canonical
 artifact hashes match exactly. Generation evidence, fixture content, other
 source pins and library pins remain bound to their original identities.
+
+## D-265 — Preserve established stereo through explicit hydrogen removal
+
+2026-12-10, child 163. Connected-component invalidation in the direct editor
+can retire a known E/Z assignment during explicit removal of a remote H. In
+that case the bond axis and local substituent graph can survive the edit, and
+the qualified current geometry can confirm the same existing assignment.
+
+Keep the original label only when the defining local records survive and the
+existing stereo analysis confirms that same label across the qualified source
+and result conformers. Where evidence is incomplete, retain the established
+conservative retirement and warning. Report the changed atom IDs. Require a
+ligand source for this operation. If the coordinates cannot establish the
+supplied orientation, report that separately from a perceived conflict.
+
+Bind the current ligand editor's coordinate-availability source alongside
+the model source in the current offline qualification. The generation source
+identity and previously approved observer and model records retain their
+literal values.
+
+## D-266 — Keep focused Selection in front of a retained proposal
+
+2026-12-10, child 163. At compact widths, the retained minimization panel
+could cover the focused Selection Value field. The previous check established
+focus without confirming the user could see or reach the field.
+
+Place expanded compact Selection above the minimization panel while Selection
+owns focus. Keep the modal drawers and scrims above both tools. Collapsing
+Selection exposes the existing Accept and Discard controls, and expanding it
+restores the draft. Keep the captured minimization proposal and coordinate
+preview active throughout the tool switch.
+
+## D-267 — Show the exact retained torsion axis and hydrogen scope
+
+2026-12-10, child 163. The stored order of a bond's endpoints can differ
+from the axis order used to rotate a selected side. The ligand hydrogen
+removal form also counted all selected atoms, which could enable a request
+when its scope contained only heavy atoms.
+
+Show the bond endpoints as a pair. Show the directed axis from the fixed
+endpoint to the selected moving endpoint when exactly one is selected.
+Keep the service's complete cut-side checks for each signed angle. Count
+the explicit hydrogens in the chosen removal scope and prevent dispatch
+when that count is zero. Keep successful requests bound to the full
+deliberate scope and the current canonical source.

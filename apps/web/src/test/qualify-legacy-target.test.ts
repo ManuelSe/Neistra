@@ -35,7 +35,7 @@ function fixture(protein = false): { project: Project; projection: StructureProj
       structure: { schema_version: 1, title: "Declared source", structure_type: protein ? "complex" : "ligand",
         chains: [{ id: 0, name: "A", entity_type: "polymer" }, { id: 9, name: "A", entity_type: "other" }],
         residues: [residue(0, 0, "polymer"), residue(27, 0, "polymer"), residue(50, 9, "water"), residue(60, 9, "ion")],
-        atoms: [atom(0, 0), atom(7, 27), atom(42, 50), atom(90, 60)],
+        atoms: [atom(0, 0), atom(7, 27), { ...atom(42, 50), element: "H" }, atom(90, 60)],
         bonds: [{ id: 77, atom_1_id: 0, atom_2_id: 7, order: 1, aromatic: false, stereo: null, inferred: false }],
         conformers: [], warnings: [] } },
   };
@@ -82,6 +82,16 @@ describe("exact current legacy-form target qualification", () => {
     const before = structuredClone({ project, projection, edit }); deepFreeze(project); deepFreeze(projection); deepFreeze(edit);
     expect(() => assertLegacyTarget(project, "chosen", projection, edit)).not.toThrow();
     expect({ project, projection, edit }).toEqual(before);
+  });
+  it("refuses hydrogen removal when the chosen scope contains no explicit H", () => {
+    const { project, projection } = fixture();
+    expect(() => assertLegacyTarget(project, "chosen", projection, {
+      operation: "hydrogen.remove", atom_ids: [0, 7],
+    })).toThrow("This scope has no explicit H to remove.");
+    projection.structure.atoms[2].element = "C";
+    expect(() => assertLegacyTarget(project, "chosen", projection, {
+      operation: "hydrogen.remove", atom_ids: null,
+    })).toThrow("This scope has no explicit H to remove.");
   });
   it.each(proteinEdits)("qualifies exact protein $operation without changing any input", edit => {
     const { project, projection } = fixture(true);

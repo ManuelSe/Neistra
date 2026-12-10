@@ -31,7 +31,19 @@ GENERATION_MODEL_EDITOR_SHA256 = "0c926ad8a182df8d61afacdfca0df3b59ba923b8c7acdd
 QUALIFICATION_MODEL_EDITOR_SHA256 = (
     "1dc496849d277c9f749e2d35300dbc6709027d205769360dbe54e0820b755729"
 )
+LIGAND_EDITOR = "packages/neistra_core/src/neistra_core/editing/ligand.py"
+QUALIFICATION_LIGAND_EDITOR_SHA256 = (
+    "d3624c8a36f7d5c2cf69e8876ccbd902cc75966ef5ef379d04e73e014785ccd6"
+)
 HERE = Path(__file__).resolve()
+
+
+def current_source_identities() -> dict[str, Any]:
+    sources = frozen.source_identities()
+    sources["repository_sources"][LIGAND_EDITOR] = frozen.sha(
+        (frozen.ROOT / LIGAND_EDITOR).read_bytes()
+    )
+    return sources
 
 
 def qualification_provenance(
@@ -49,10 +61,12 @@ def qualification_provenance(
     generation = manifest["source_identities"]
     assert generation["repository_sources"][OBSERVER] == GENERATION_OBSERVER_SHA256
     assert generation["repository_sources"][MODEL_EDITOR] == GENERATION_MODEL_EDITOR_SHA256
+    assert LIGAND_EDITOR not in generation["repository_sources"]
     expected_current = copy.deepcopy(generation)
     expected_current["repository_sources"][OBSERVER] = QUALIFICATION_OBSERVER_SHA256
     expected_current["repository_sources"][MODEL_EDITOR] = QUALIFICATION_MODEL_EDITOR_SHA256
-    current = frozen.source_identities() if current_sources is None else current_sources
+    expected_current["repository_sources"][LIGAND_EDITOR] = QUALIFICATION_LIGAND_EDITOR_SHA256
+    current = current_source_identities() if current_sources is None else current_sources
     assert current == expected_current, "Unapproved scientific, observer or library source drift"
     records = manifest["fixtures"]
     assert len(records) == 44 and len({row["id"] for row in records}) == 44
@@ -111,6 +125,11 @@ def qualification_provenance(
             "current_sha256": QUALIFICATION_MODEL_EDITOR_SHA256,
             "scope": "Skip distance diagnostics for missing-coordinate placeholders",
             "decision": "D-264 #163 current offline qualification of observed-coordinate originals",
+        },
+        "qualification_coordinate_availability_source": {
+            "path": LIGAND_EDITOR,
+            "sha256": QUALIFICATION_LIGAND_EDITOR_SHA256,
+            "decision": "D-265 #163 current coordinate availability dependency",
         },
         "qualification_driver": {"path": str(HERE), "sha256": frozen.sha(HERE.read_bytes())},
         "fixtures": artifacts,
