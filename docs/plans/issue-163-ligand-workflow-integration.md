@@ -6,7 +6,7 @@
 - Repository: `ManuelSe/Neistra`; [child #163](https://github.com/ManuelSe/Neistra/issues/163), required by [parent #11](https://github.com/ManuelSe/Neistra/issues/11).
 - Parent contract: [finite program, shared contracts and release gates](issue-11-ligand-information.md); it owns exclusions, dependency graph, shared state/API/scientific identity and program ledger. Do not duplicate or weaken those contracts here.
 - Authorization: owner's 2026-11-16 explicit plan-and-deliver invocation for parent11 and all eight required children; includes normal checkpoints/push/PR/review/protectedmerge/verifiedrelease/reply/ownedcleanup without another finished-plan approval. No claim of individually reviewed wording.
-- Native prerequisites: #156, #157, #161, #162. Current child open with no comments. No delivered behavior assumed.
+- Native prerequisites: #156, #157, #161, #162. The child was open with no comments at intake. The final release record is below.
 - Base observed during parent intake: `62623a169f4e27da259c40ba1e74b1935b7c7775`; revalidate fresh master before this child implementation.
 - Branch: `feat/issue-163-ligand-workflow-integration` in the owned program checkout. First156 branches from parentC0; later units from verified preceding delivery master. Parent Goal remains active throughout.
 
@@ -633,3 +633,30 @@ removals. Its current projection and report identify the hydrogen removed on
 each request, preserving the warning lifetime and success styling assertions.
 All 3,873 frontend tests pass. The fixture lives in the source-bound web test
 inputs, so the exact matrix and gate run on the revised commit.
+
+### Verified v0.41.0 release — 2026-12-10
+
+Feature PR #187 merged the reviewed commit
+`277bbec443628492ac637f26053bb0cea9bef290` into `a85d9b07631ba51b6a09094538210fc766b44270`.
+All seven independent specialist agent assessments passed for the reviewed
+commit. The primary review inspected the complete feature change and the
+final corrections. [Feature PR](https://github.com/ManuelSe/Neistra/pull/187)
+
+Both exact qualification runs passed all 43 steps. The merged run passed
+5,652 Python tests, 3,873 frontend tests and 733 native browser cases, with
+75 expected exclusions and zero retries. The six parent journeys passed in
+desktop and mobile Chromium. Six source-bound measurement runs covered 72
+queries. The archive compatibility checks exercised the actual v0.40.0 and
+v0.41.0 producers and readers in both directions, including the supported
+old-writer round trip.
+
+The published stable release uses annotated tag object `f0c38b6dcf8c4d8cdeeb795d598a50d6eee07ccc`
+on the exact qualified merge. Anonymous readback verified 410,300,553 bytes
+across three assets. The qualification archive contains 178 independently
+verified members and has SHA-256 `d5d80b38b9559ac5454506f0a5243f1beb6d084fb3855d46c2d1947e5f9b920f`.
+[Release](https://github.com/ManuelSe/Neistra/releases/tag/v0.41.0) · [Qualification archive](https://github.com/ManuelSe/Neistra/releases/download/v0.41.0/neistra-v0.41.0-qualification.zip) ·
+[Package manifest](https://github.com/ManuelSe/Neistra/releases/download/v0.41.0/neistra-v0.41.0-qualification-packages.json)
+
+The terminal issue records cover explicit closure and authorized cleanup.
+[Child #163](https://github.com/ManuelSe/Neistra/issues/163) ·
+[Parent #11](https://github.com/ManuelSe/Neistra/issues/11)

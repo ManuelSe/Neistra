@@ -2,6 +2,20 @@
 
 ## Current milestone
 
+All eight required children of parent #11 reached verified release. Issue #163
+completes the integrated ligand workflow in v0.41.0 at `a85d9b07`.
+Download the release and qualification package from GitHub. [PR #187](https://github.com/ManuelSe/Neistra/pull/187) ·
+[v0.41.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.41.0) · [Qualification manifest](https://github.com/ManuelSe/Neistra/releases/download/v0.41.0/neistra-v0.41.0-qualification-packages.json)
+
+The reviewed feature and the exact merged commit each passed all 43
+qualification steps. The merged run passed 5,652 backend tests, 3,873
+frontend tests and 733 desktop and mobile browser cases. It retained 75
+expected skips and ran all six parent journeys without retries. Current
+and v0.40.0 archive producers and readers passed compatibility checks in
+both directions. All three published assets passed anonymous readback.
+
+## Qualification history
+
 Parent #11 covers exactly required #156–#163. #156–#162 are delivered and closed.
 #162 runtime `9c1dfb1f` is fixed by annotated v0.40.0; all138 assets and
 8,669,408,482 bytes pass anonymous EOF, source hashes, sidecars and required
@@ -395,32 +409,22 @@ release gate are repeated for the updated stylesheet.
 
 ## Known limitations
 
-The general Inspector, old selection handlers, standalone numerical widget and
-measurement fallback are removed after retained-home native qualification. The sole
-information pane passes focused desktop and mobile layout checks. Native
-qualification has passed the standalone and complex journeys and held A/B/C
-source race as focused cases. The source-bound matrix passed on the prior
-runtime. The current focus and tool placement corrections need fresh
-measurement and the exact-commit native gate.
-Generic numeric transform and saved-selection UI are explicitly removed by C0;
-models/APIs/history/archive compatibility remain. Metadata and superposition UI
-remain deferred to excluded issues. No extra tool home or Jobs relocation is added.
+The release retains saved-selection data, command history and the underlying
+APIs after the agreed removal of saved-selection controls and the standalone
+numerical transform panel. Unsupported chemistry and insufficient geometry
+remain explicit limitations for editing. Selection timings characterize the
+qualification host. Strict-host results require separate qualification.
 
-All original timing misses and unavailable resource facts remain explicit. Frozen
-Native10, five private consumer bodies, closed analyses, original/audited stores,
-proof/pins/deadlines/workers/retries and exclusion identities remain unchanged.
-No strict-host timing or speedup claim follows from admission limits.
+The interaction diagram, protein superposition interface and existing-project
+metadata editing remain tracked in #153, #164 and #165. Jobs retains its existing
+location.
 
 ## Blockers
 
-The fresh source-bound matrix, complete clean-candidate gate and final specialist
-assessments are pending.
+None for the verified v0.41.0 release.
 
 ## Next action
 
-Measure all six Selection arms against the current candidate source map.
-Complete the clean candidate gate and obtain all seven final specialist
-assessments, merge through GitHub protections, and run the same gate on the
-exact merged commit. Verify the annotated v0.41.0 tag, published release and
-anonymous asset readback before closing #163 and cleaning its owned branch.
-Close parent #11 after all eight deliveries and the integrated release are verified.
+Track the terminal issue records and owned-branch cleanup in the linked
+GitHub issues. [#163](https://github.com/ManuelSe/Neistra/issues/163) ·
+[#11](https://github.com/ManuelSe/Neistra/issues/11)
