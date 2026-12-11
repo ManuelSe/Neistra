@@ -2,13 +2,23 @@
 
 ## Current milestone
 
-Issue #172 has a passing focused PDB import checkpoint. Prepared 3TDA now
-has all 3,751 independently verified hydrogen parents, including 3,683
-added edges. The untouched upload round-trips byte-for-byte. A second
-exporter and both Chromium profiles qualify exact canonical connectivity,
-downstream deletion and Undo. Ambiguous and unsupported assignments are
-reported. Patch 0.41.1 is prepared. Next action is complete release qualification under
-the [feature plan](plans/issue-172-pdb-hydrogen-connectivity.md).
+Issue #172 shipped in v0.41.1 from qualified merge `cc119432`. Prepared 3TDA
+gained 3,683 missing hydrogen bonds. All 3,751 parents matched the independent
+reference and the original upload remained byte-identical. New PDB imports
+report unresolved and suspicious hydrogen connectivity through existing
+diagnostics. [PR #189](https://github.com/ManuelSe/Neistra/pull/189) ·
+[v0.41.1](https://github.com/ManuelSe/Neistra/releases/tag/v0.41.1)
+
+Both 43-step gates passed. The exact merged run passed 5,676 backend tests,
+3,873 frontend tests and 735 browser cases with 75 expected skips. Actual
+v0.41.0 readers passed in both directions for both archive suffixes.
+All three published assets passed anonymous SHA-256 readback, including
+all 167 members of the qualification archive.
+[Qualification manifest](https://github.com/ManuelSe/Neistra/releases/download/v0.41.1/neistra-v0.41.1-qualification-packages.json) ·
+[Issue closeout](https://github.com/ManuelSe/Neistra/issues/172#issuecomment-7632819288)
+
+The [feature plan](plans/issue-172-pdb-hydrogen-connectivity.md) records
+the import-only scope, limitations and review corrections.
 
 ## Previous milestone
 
