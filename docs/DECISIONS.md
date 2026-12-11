@@ -13034,3 +13034,14 @@ chemistry. No new parent is inferred for a hydrogen with a supplied edge.
 The original upload, atom/conformer facts and bond-order policy remain
 stable. No read-time reconstruction, schema migration or new control is
 introduced.
+
+### D-268 review corrections
+
+Alternate locations can suppress heavy-bond inference even when a residue
+is visibly internal to a segment. Reserve terminal nitrogen capacity for
+observed segment starts and honor supplied heavy neighbors. An unexpected
+heavy attachment can occupy a candidate site, so leave its hydrogen
+unresolved and retain the supplied bond. Match common terminal oxygen and
+side-chain label aliases without changing the recorded names. Report
+unresolved hydrogens in known peptide entities even when their residue
+label is unsupported.

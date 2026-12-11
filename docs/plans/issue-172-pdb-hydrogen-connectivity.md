@@ -94,3 +94,12 @@ median adapter time rose from 167 to 206 ms. The isolated pass used about
 by 437,455 bytes including inferred edges and provenance. Inference-off
 3TDA and two hydrogen-free protein controls produced identical canonical
 bytes. These are adapter-only measurements on the shared host.
+
+The first final-version run exposed an archive test hard-coded to 0.41.0.
+The test now checks historical versions against the current application
+version and includes the 0.41.0 archive case. Specialist review also
+reproduced missing alias support, unreported unsupported peptide sites,
+and invalid capacity at some internal nitrogens and crosslinked sites.
+D-268 records the corrections. The corrected adapter and archive suite
+passed 116 tests, along with Ruff, mypy and the two targeted browser repeats.
+The qualification starts again from a clean corrected commit.

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from functools import cache
+from itertools import pairwise
 from math import dist
 
 from neistra_core.modeling_metadata import modeling_metadata
@@ -15,9 +16,19 @@ from neistra_core.molecular import (
     MolecularWarning,
     NormalizedStructureV1,
 )
+from neistra_core.protein_connectivity import template as standard_template
 
 _HYDROGEN = {"H", "D"}
 _AMINO_ACID_KINDS = {"aa", "aad", "paa", "maa"}
+_PEPTIDE_TYPES = {"peptide_l", "peptide_d", "cyclic_pseudo_peptide"}
+# Common parent-site aliases from the pinned PDB atom naming definitions.
+_TERMINAL_OXYGEN_NAMES = {"O2", "OT2", "OCT2", "OC2", "OT"}
+_PARENT_ALIASES = {
+    "ILE": {"CD": "CD1"},
+    "CYS": {"SG1": "SG"},
+    "SER": {"OG1": "OG"},
+    "THR": {"OG": "OG1", "CG": "CG2"},
+}
 # A standard amino acid has at most 15 heavy atoms including OXT.
 # Leave headroom for extra reported sites while bounding each local search.
 _MAX_HEAVY_SITES_PER_LOCATION = 32
@@ -62,6 +73,7 @@ _DISTANCE_WINDOWS = {"C": (0.70, 1.25), "N": (0.70, 1.25), "O": (0.65, 1.20), "S
 class _Template:
     parents: dict[str, str]
     capacities: dict[str, int]
+    heavy_neighbors: dict[str, set[str]]
 
 
 @cache
@@ -74,7 +86,23 @@ def _template(residue_name: str) -> _Template:
     }
     parents = {name: parent for parent, names in sites.items() for name in names.split()}
     parents.update({"H1": "N", "HN": "N"})
-    return _Template(parents, {site: len(names.split()) for site, names in sites.items()})
+    heavy_neighbors: dict[str, set[str]] = defaultdict(set)
+    for bond in standard_template(residue_name).GetBonds():
+        a, b = (
+            atom.GetPDBResidueInfo().GetName().strip()
+            for atom in (bond.GetBeginAtom(), bond.GetEndAtom())
+        )
+        heavy_neighbors[a].add(b)
+        heavy_neighbors[b].add(a)
+    return _Template(
+        parents, {site: len(names.split()) for site, names in sites.items()}, heavy_neighbors
+    )
+
+
+def _site_name(residue_name: str, atom: Atom) -> str:
+    if atom.name in _TERMINAL_OXYGEN_NAMES:
+        return "OXT"
+    return _PARENT_ALIASES.get(residue_name, {}).get(atom.name, atom.name)
 
 
 def _hydrogen_name(atom: Atom) -> str:
@@ -102,6 +130,7 @@ def _covalent_distance(parent: Atom, separation: float) -> bool:
 def _inferred_parent(
     hydrogen: Atom,
     parents: list[Atom],
+    residue_name: str,
     template: _Template,
     source: NormalizedStructureV1,
     indices: dict[int, int],
@@ -118,35 +147,41 @@ def _inferred_parent(
         if len(nearby) != 1 or (agreed is not None and agreed != nearby[0]):
             return None
         agreed = nearby[0]
-    if agreed is None or agreed.name not in template.capacities or agreed.element != agreed.name[0]:
+    if agreed is None:
+        return None
+    site = _site_name(residue_name, agreed)
+    if site not in template.capacities or agreed.element != site[0]:
         return None
     name = _hydrogen_name(hydrogen)
     expected = template.parents.get(name)
     # Some writers number every H within a residue sequentially. A bare
     # ordinal such as H2 is unreliable evidence for the intended parent.
     generic_ordinal = name.startswith("H") and name[1:].isdigit()
-    if expected and agreed.name != expected and not generic_ordinal:
+    if expected and site != expected and not generic_ordinal:
         return None
     return agreed
 
 
 def _site_capacity(
-    parent: Atom, residue_name: str, template: _Template, neighbors: list[Atom]
+    parent: Atom, residue_name: str, terminal_n: bool, neighbors: list[Atom]
 ) -> int:
-    limit = template.capacities[parent.name]
-    if parent.name == "N":
-        peptide_neighbor = any(
-            other.element == "C" and other.residue_id != parent.residue_id
-            for other in neighbors
-        )
-        if peptide_neighbor:
+    template = _template(residue_name)
+    site = _site_name(residue_name, parent)
+    limit = template.capacities[site]
+    expected_heavy = template.heavy_neighbors.get(site, set())
+    for other in neighbors:
+        if other.element in _HYDROGEN:
+            continue
+        same_residue = other.residue_id == parent.residue_id
+        if site == "N" and other.element == "C" and not same_residue:
+            terminal_n = False
+        elif not same_residue or _site_name(residue_name, other) not in expected_heavy:
+            return 0
+    if site == "N":
+        if not terminal_n:
             return 0 if residue_name == "PRO" else 1
-        return 2 if residue_name == "PRO" else limit
-    if parent.name == "SG" and any(
-        other.element not in _HYDROGEN and other.residue_id != parent.residue_id
-        for other in neighbors
-    ):
-        return 0
+        if residue_name == "PRO":
+            return 2
     return limit
 
 
@@ -158,11 +193,14 @@ def _within_capacity(hydrogens: list[Atom], limit: int) -> bool:
     return shared + max(by_location.values(), default=0) <= limit
 
 
-def infer_pdb_hydrogen_connectivity(source: NormalizedStructureV1) -> NormalizedStructureV1:
+def infer_pdb_hydrogen_connectivity(
+    source: NormalizedStructureV1, *, break_after: set[int]
+) -> NormalizedStructureV1:
     """Record only supported parent edges, leaving supplied connectivity literal."""
     residues = {
         r.id: r for r in source.residues
-        if r.component_type == "polymer" and r.source_residue_kind in _AMINO_ACID_KINDS
+        if r.source_residue_kind in _AMINO_ACID_KINDS
+        or (r.source_entity_type == "polymer" and r.source_polymer_type in _PEPTIDE_TYPES)
     }
     if not residues:
         return source
@@ -171,6 +209,17 @@ def infer_pdb_hydrogen_connectivity(source: NormalizedStructureV1) -> Normalized
     ]
     if not hydrogens:
         return source
+    # A missing heavy edge can reflect alternate-site or sparse coordinates.
+    # Reserve terminal nitrogen capacity for an observed segment start.
+    n_termini = {source.residues[0].id}
+    for previous, current in pairwise(source.residues):
+        if (
+            previous.id in break_after
+            or previous.chain_id != current.chain_id
+            or previous.source_subchain_id != current.source_subchain_id
+        ):
+            n_termini.add(current.id)
+
     indices = {a.id: i for i, a in enumerate(source.atoms)}
     by_id = {a.id: a for a in source.atoms}
     heavy_by_site: dict[tuple[int | None, str | None], list[Atom]] = defaultdict(list)
@@ -212,7 +261,9 @@ def infer_pdb_hydrogen_connectivity(source: NormalizedStructureV1) -> Normalized
                 if hydrogen.alternate_location is not None else []
             )
             if len(common) + len(alternate) <= _MAX_HEAVY_SITES_PER_LOCATION:
-                parent = _inferred_parent(hydrogen, common + alternate, template, source, indices)
+                parent = _inferred_parent(
+                    hydrogen, common + alternate, residue.name, template, source, indices
+                )
         if parent is None or _pair(hydrogen.id, parent.id) in excluded:
             unresolved += 1
         else:
@@ -225,7 +276,7 @@ def infer_pdb_hydrogen_connectivity(source: NormalizedStructureV1) -> Normalized
         residue = residues[parent.residue_id]
         neighbors = adjacency[parent_id]
         existing = [atom for atom in neighbors if atom.element in _HYDROGEN]
-        limit = _site_capacity(parent, residue.name, _template(residue.name), neighbors)
+        limit = _site_capacity(parent, residue.name, residue.id in n_termini, neighbors)
         if _within_capacity(existing + assignments, limit):
             pairs.extend(_pair(hydrogen.id, parent_id) for hydrogen in assignments)
         else:

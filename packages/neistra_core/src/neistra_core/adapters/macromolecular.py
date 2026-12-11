@@ -431,7 +431,10 @@ def _normalized_from_gemmi(
                 if break_residue_id is not None:
                     break_after.add(break_residue_id)
                 previous_atom_id = None
-    return infer_standard_connectivity(normalized, break_after=frozenset(break_after))
+    normalized = infer_standard_connectivity(normalized, break_after=frozenset(break_after))
+    if format_name == "pdb":
+        normalized = infer_pdb_hydrogen_connectivity(normalized, break_after=break_after)
+    return normalized
 
 
 class PdbAdapter:
@@ -463,8 +466,6 @@ class PdbAdapter:
             pdb_text=text,
             infer_bonds=import_options.infer_bonds,
         )
-        if import_options.infer_bonds:
-            normalized = infer_pdb_hydrogen_connectivity(normalized)
         return ParseResult(structures=(normalized,))
 
     def export(self, structure: NormalizedStructureV1, filename_stem: str) -> ExportResult:

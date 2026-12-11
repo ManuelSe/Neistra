@@ -210,3 +210,65 @@ def test_oversized_local_inventory_warns_without_discarding_atoms():
     assert len(repaired.atoms) == 35
     assert not hydrogen_parents(repaired)
     assert any(w.code == "pdb_hydrogen_parent_unresolved" for w in repaired.warnings)
+
+
+@pytest.mark.parametrize(
+    ("residue", "parent", "hydrogen"),
+    [("ILE", "CD", "HD1"), ("SER", "OG1", "HG"), ("ALA", "OT2", "HXT")],
+)
+def test_common_heavy_site_aliases_keep_source_labels(residue, parent, hydrogen):
+    repaired = parse(pdb(
+        site(1, parent, parent[0], 0.0, residue=residue),
+        site(2, hydrogen, "H", 1.09, residue=residue),
+    ))
+    assert [atom.name for atom in repaired.atoms] == [parent, hydrogen]
+    assert hydrogen_parents(repaired) == [(2, 1)]
+
+
+def test_internal_proline_keeps_internal_n_capacity_when_heavy_inference_skips_altloc():
+    data = pdb(
+        site(1, "C", "C", -1.34),
+        site(2, "N", "N", 0.0, residue="PRO", number=2),
+        site(3, "CB", "C", 4.0, "A", residue="PRO", number=2),
+        site(4, "H2", "H", 1.01, residue="PRO", number=2),
+        site(5, "H3", "H", -1.01, residue="PRO", number=2),
+    )
+    assert not hydrogen_parents(parse(data))
+    terminal = data.replace(b"\nATOM      2", b"\nTER\nATOM      2")
+    assert hydrogen_parents(parse(terminal)) == [(4, 2), (5, 2)]
+
+
+def test_supplied_crosslink_can_occupy_a_hydrogen_attachment_site():
+    repaired = parse(pdb(
+        site(1, "CB", "C", -1.43, residue="SER"),
+        site(2, "OG", "O", 0.0, residue="SER"),
+        site(3, "HG", "H", 0.96, residue="SER"),
+        site(4, "P", "P", 1.58, residue="PO4", number=2),
+        "CONECT    2    4",
+    ))
+    assert not hydrogen_parents(repaired)
+    assert any(
+        {bond.atom_1_id, bond.atom_2_id} == {2, 4} and not bond.inferred
+        for bond in repaired.bonds
+    )
+    assert any(w.code == "pdb_hydrogen_parent_unresolved" for w in repaired.warnings)
+
+
+def test_unknown_residue_in_peptide_entity_warns_without_assigning_parent():
+    serial = 0
+    records = []
+    for number, residue in enumerate(("ALA", "HIE", "GLY"), start=1):
+        for name, element, x in (
+            ("N", "N", 0.0), ("CA", "C", 1.43), ("C", "C", 2.95), ("O", "O", 3.9)
+        ):
+            serial += 1
+            records.append(site(serial, name, element, x + 4.28 * number,
+                                residue=residue, number=number))
+        if residue == "HIE":
+            serial += 1
+            records.append(site(serial, "H", "H", 4.28 * number + 1.01,
+                                residue=residue, number=number))
+    repaired = parse(pdb(*records, "TER"))
+    assert repaired.residues[1].source_polymer_type == "peptide_l"
+    assert not hydrogen_parents(repaired)
+    assert any(w.code == "pdb_hydrogen_parent_unresolved" for w in repaired.warnings)
