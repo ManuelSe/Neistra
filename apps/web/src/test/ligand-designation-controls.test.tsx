@@ -445,21 +445,24 @@ describe("entry-owned ligand designation controls", () => {
   });
 
   it("retires cached known counts after a failed retry without publishing a success notice", async () => {
-    const user = userEvent.setup(), owner = entry(), first = inventory(owner), held = deferred<LigandCandidatesRead>();
+    const owner = entry(), first = inventory(owner), held = deferred<LigandCandidatesRead>();
     first.candidates[0] = { ...first.candidates[0], occurrence_count: 3,
       occurrence_basis: "qualified_representation_v1", occurrence_reason: null };
     first.candidates[1].occurrence_reason = "occurrence_work_busy";
     candidatesMock.mockResolvedValue(first); setup(owner);
-    await user.click(screen.getByRole("button", { name: "Choose" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose" }));
     expect(await screen.findByText("3 matching representations in this entry")).toBeVisible();
     candidatesMock.mockReturnValueOnce(held.promise);
-    await user.click(screen.getByRole("button", { name: "Retry counts" }));
-    await act(async () => { held.reject(new ApiError(409, "artifact_integrity_error", "Invalid current input")); await held.promise.catch(() => undefined); });
-    await waitFor(() => expect(screen.queryByText("3 matching representations in this entry")).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Retry counts" }));
+    await waitFor(() => expect(candidatesMock).toHaveBeenCalledTimes(2));
+    act(() => {
+      held.reject(new ApiError(409, "artifact_integrity_error", "Invalid current input"));
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("could not be verified");
+    expect(screen.queryByText("3 matching representations in this entry")).not.toBeInTheDocument();
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
     expect(screen.getByRole("button", { name: "Use ligand" })).toBeDisabled();
     expect(screen.queryByText("Occurrence counts updated.")).not.toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("could not be verified");
   });
 
   it("preserves a chosen page and radio through a durable-only change while requiring its new input check", async () => {
@@ -1416,24 +1419,42 @@ describe("source failures retire earlier inventory checks", () => {
   });
 
   it("retires a pending Retry when another same-source page fails, then accepts only a newer Retry", async () => {
-    const owner = resolvedEntry(); candidatesMock.mockImplementation((_project, item, offset) => Promise.resolve(inventory(item, offset, 13)));
+    const owner = resolvedEntry(), firstRetry = deferred<LigandCandidatesRead>(), fresh = deferred<LigandCandidatesRead>();
+    const firstFailure = new Error("First source failure"), secondFailure = new Error("Second source failure");
+    let summaryChecks = 0, pageChecks = 0;
+    candidatesMock.mockImplementation((_project, item, offset) => {
+      if (offset === 0) {
+        summaryChecks++;
+        return summaryChecks === 1 ? Promise.resolve(inventory(item, offset, 13)) : Promise.reject(secondFailure);
+      }
+      pageChecks++;
+      if (pageChecks === 1) return Promise.reject(firstFailure);
+      return pageChecks === 2 ? firstRetry.promise : fresh.promise;
+    });
     const app = setup(owner); await screen.findByText("ATP 601 · chain A");
-    await userEvent.click(screen.getByRole("button", { name: "Change" })); const dialog = screen.getByRole("dialog");
-    await within(dialog).findAllByRole("radio"); candidatesMock.mockRejectedValueOnce(new Error("First source failure"));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Next ligand page" })); await within(dialog).findByRole("alert");
-    const firstRetry = deferred<LigandCandidatesRead>(); candidatesMock.mockReturnValueOnce(firstRetry.promise);
-    const checks = candidatesMock.mock.calls.length;
-    await userEvent.click(within(dialog).getByRole("button", { name: "Try again" })); await waitFor(() => expect(candidatesMock).toHaveBeenCalledTimes(checks + 1));
-    const summary = app.client.getQueryCache().findAll({ queryKey: ["ligand-candidates"] }).find(query => query.queryKey[9] === 0)!;
-    candidatesMock.mockRejectedValueOnce(new Error("Second source failure"));
-    await act(async () => { await app.client.refetchQueries({ queryKey: summary.queryKey, exact: true }); });
-    await act(async () => { firstRetry.resolve(inventory(owner, 12, 13)); await firstRetry.promise; });
-    expect(within(dialog).queryAllByRole("radio")).toHaveLength(0); expect(within(dialog).queryByText("C13H2")).toBeNull();
-    const fresh = deferred<LigandCandidatesRead>(); candidatesMock.mockReturnValueOnce(fresh.promise);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
-    expect(within(dialog).queryAllByRole("radio")).toHaveLength(0);
-    await act(async () => { fresh.resolve(inventory(owner, 12, 13)); await fresh.promise; });
-    expect(await within(dialog).findAllByRole("radio")).toHaveLength(1); expect(within(dialog).getByText("C13H2")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    const dialog = within(screen.getByRole("dialog"));
+    await dialog.findAllByRole("radio");
+    fireEvent.click(dialog.getByRole("button", { name: "Next ligand page" }));
+    await dialog.findByRole("alert");
+    fireEvent.click(dialog.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(pageChecks).toBe(2));
+
+    const summary = app.client.getQueryCache().findAll({ queryKey: ["ligand-candidates"] })
+      .find(query => query.queryKey[9] === 0)!;
+    act(() => { void app.client.refetchQueries({ queryKey: summary.queryKey, exact: true }); });
+    await waitFor(() => expect(app.client.getQueryState(summary.queryKey)?.error).toBe(secondFailure));
+    act(() => { firstRetry.resolve(inventory(owner, 12, 13)); });
+    await firstRetry.promise;
+    expect(dialog.queryAllByRole("radio")).toHaveLength(0);
+    expect(dialog.queryByText("C13H2")).toBeNull();
+
+    fireEvent.click(dialog.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(pageChecks).toBe(3));
+    expect(dialog.queryAllByRole("radio")).toHaveLength(0);
+    act(() => { fresh.resolve(inventory(owner, 12, 13)); });
+    expect(await dialog.findAllByRole("radio")).toHaveLength(1);
+    expect(dialog.getByText("C13H2")).toBeVisible();
   });
 
   it("cancels only exact-source checks while unrelated project, entry, current and original inputs remain active", async () => {
