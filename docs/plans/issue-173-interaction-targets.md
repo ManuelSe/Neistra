@@ -19,7 +19,7 @@
 | Replace the transient Ligand dropdown | Essential | Binding site reuses the resolved designation on the inspected entry. If there is no explicit entry and exactly one current visible designation, use that one. If several qualify, ask the user to choose the entry through existing navigation. Explicit stale, hidden or missing targets have an actionable status rather than silently switching. |
 | Binding site radius, default 5 Å | Essential | Use the complete target's heavy-atom coordinates. Include a complete environment participant group if any member is within the inclusive radius of any target heavy atom. Keep interaction recognition geometry, result keys and complete sites intact. Radius changes apply to current results in the workspace without a molecular write or new chemistry request. |
 | Counts, stale data and feedback | Essential | Distinguish no contacts, unavailable or partial analysis, and detected contacts with hidden/non-drawable markers. Show only exact current installed markers in the Shown count. Clear replaced mode/artifact/visibility targets and late native receipts. |
-| Raw ligand chemistry | Supporting, bounded | Analysis may use qualified observed chemical evidence via the matching seam from #190. Keep reference-only drawings and experimentally unqualified protonation, charge and coordinating-site roles out of interaction assertions. Leave general CCD assignment and wider coverage in [#52](https://github.com/ManuelSe/Neistra/issues/52). |
+| Raw ligand chemistry | Supporting, bounded | Use exact observed instance mapping and complete source-declared heavy topology for aromatic and hydrophobic geometry only. Check contradictions against current atom and bond evidence. Do not infer hydrogen, charge or protonation from a reference component drawing or a neutral template. Require qualified explicit chemistry for hydrogen bonds, salt bridges and cation–π, and exclude coordinated sites from unsupported free donor/acceptor assignments. Leave general CCD assignment and wider coverage in [#52](https://github.com/ManuelSe/Neistra/issues/52). |
 
 The shared cause with #190 is the loss of the type of retained macromolecular
 edges. Prepared 3TDA exhibits seven deposited metal coordination pairs encoded as
@@ -39,9 +39,13 @@ changing rendering code.
   Verify correct covalent identities, known geometry, local exclusions, clashes
   and conservative coverage. Exercise prepared 3TDA, typed source contacts in
   3HS4/1FJS/6OIM where applicable, existing 1STP and 2REG controls and the
-  analytic six-category cases. In 1FJS the CCD's neutral Z34 drawing alone
-  cannot qualify a salt bridge to Asp189; use independently declared chemistry
-  for that positive control. Run `uv run pytest tests/unit/test_interactions.py
+  analytic six-category cases. In 1FJS the deposited Z34 A500 C21–C26 ring
+  and Phe A174 aromatic ring give a T-shaped positive at 5.01274 Å and
+  80.407°; Z34 C24–Phe174 CE2 gives a hydrophobic positive at 3.64597 Å.
+  The published Trp215 stack lies outside the current fixed angular cutoffs.
+  An explicitly prepared Z34 cation can serve as a salt-bridge oracle
+  (N11–Asp189 OD2 at 2.71050 Å). Prepared 3TDA has a PN0 C17–Ala300 CB
+  hydrophobic positive at 3.41100 Å with two qualified C/H-only neighborhoods. Run `uv run pytest tests/unit/test_interactions.py
   tests/scientific/test_interactions.py tests/integration/test_interactions.py`,
   new chemistry/link tests, Ruff/mypy and existing interaction native
   qualification on both Chromium profiles. Commit as
@@ -61,7 +65,14 @@ changing rendering code.
 ## Verification, data and compatibility
 
 Use original-source digests, canonical identities, typed endpoints and
-simple independent geometry oracles. Keep inputs read-only. The shared #190
+independent geometry oracles. For deposited mmCIF, the embedded component
+graph must map completely through original label atom IDs to one current
+instance, including heavy atoms with no canonical edges when the source
+supplies those edges. Accept explicit current orders only when compatible.
+For the prepared PN0 use the attributed reference match with its complete
+observed graph. Record topology-derived coverage for those two categories
+and explain categories needing additional state. Keep the supplied geometry
+cutoffs and inter/intra scope independent of target selection. Keep inputs read-only. The shared #190
 fixture set records pins, ligand provenance and source-link types. Retain the
 D-163 stable deliberate selection and D-164 installed-receipt guards.
 Preserve existing 100,000-atom, 1,000,000-candidate, 20,000-result, 30-second
