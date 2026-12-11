@@ -1,0 +1,87 @@
+# Issue 172 — Preserve hydrogen connectivity on protein PDB import
+
+## Status and identity
+
+- Status: Authorized within agreed scope; not individually reviewed.
+- Repository and issue: [ManuelSe/Neistra #172](https://github.com/ManuelSe/Neistra/issues/172).
+- Authorization: the owner's explicit plan-and-deliver invocation and supplied
+  prepared 3TDA. The standard delivery endpoint includes verified merge,
+  release, issue closeout and branch cleanup.
+- Base: `master` at `53b395e5`. Delivery branch:
+  `fix/issue-172-pdb-hydrogen-connectivity`.
+- Plan: `docs/plans/issue-172-pdb-hydrogen-connectivity.md`.
+
+## Accepted outcome and requirement disposition
+
+| Requirement | Classification | Treatment |
+| --- | --- | --- |
+| Investigate export-dependent connectivity | Essential | The existing amino-acid template pass builds observed heavy-atom edges. In prepared 3TDA it leaves 3,683 of 3,684 protein hydrogens without an edge. |
+| Recover missing parents and handle common atom names | Essential | On new PDB imports with Infer missing connectivity enabled, match existing H/D to chemically supported parent sites within the same standard amino acid. Use names and coordinate evidence, accepting unambiguous geometry for unrecognized names. |
+| Preserve existing correct and nonstandard connectivity | Essential | Retain the supplied graph and existing heavy-atom inference, including stable IDs and unknown orders. Preserve atoms, charges, names, occupancies, alternate sites, conformer coordinates and original uploads. |
+| Handle ambiguity explicitly | Essential | Qualify alternate-location compatibility and a single parent across all models. Warn on unresolved or suspect supplied connections. Retain source records when a contact cannot be safely distinguished from a supplied bond. |
+| Give editing and calculations the same graph as the viewer | Essential | Publish inferred edges canonically before project artifact publication. Exercise the saved representation and native rendering and a downstream edit. |
+| Verify varied exporters | Essential | Use the original 3TDA and a redistributable fixture copy with one provenance remark omitted, a second exporter, and controlled cases for naming, incomplete connectivity and conflicts. |
+
+D-153 governs the boundary. Archive reads, existing projects, authored
+disconnections and the inference-off import route keep their literal graph.
+This patch does not add atoms, assign protonation or bond orders, or infer
+nonstandard-residue, ligand, water, nucleic-acid or metal-coordination
+topology. The existing PDBx/mmCIF path remains outside the fix. Unsupported
+assignments require a warning instead of a speculative edge.
+
+## Checkpoints
+
+- **C0 — Plan.** Persist this contract and the concise progress entry on a
+  clean worktree. Validate with `git diff --check`, commit as
+  `docs(plan): add approved plan for issue 172`, push and read back the plan
+  commit. This delivery invocation authorizes implementation after C0.
+- **C1 — Import and qualify exact endpoints.** Add the PDB-specific canonical
+  inference pass, provenance, diagnostics, fixture coverage, integration and
+  browser regression. Run `uv run pytest tests/unit/adapters tests/integration`
+  with scope narrowed to the affected integration modules during iteration,
+  lint and type checks, and the two Chromium projects for
+  `tests/e2e/canonical-connectivity.spec.ts`. Independently verify all 3TDA
+  H parents, preserve existing edges and atom/conformer facts, and check
+  byte-for-byte original download and downstream bond use. Compare import
+  cost and avoid a whole-structure spatial search. Commit as
+  `fix(import): connect observed protein hydrogens in PDB files`.
+- **C2 — Release preparation and qualification.** Prepare the five version
+  sources and release notes, then qualify the clean final commit and the exact
+  merged commit before publication. Revert via a normal PR if needed. No
+  migration, schema, dependency, archive layout or API change is expected.
+
+## Verification and review contract
+
+Run the current full gate from the 0.41.0 delivery recipe and development
+guidance, including frozen installs, migration downgrade/re-upgrade,
+scientific/backend and frontend suites, type and lint checks, development
+supervisor, build, legacy and production checks, full desktop and mobile
+native browser coverage and actual tagged 0.41.0 archive producers/readers
+in both directions. Reuse the current source-bound release tooling and
+preserve the previous browser exclusions, measurement policy and package
+integrity checks. Use isolated workspaces, stores and ports. The patch changes
+import work only. Qualify representative import cost separately and retain
+the existing portable performance policy without a strict-host claim.
+Inspect the complete diff and obtain all seven same-candidate specialist
+assessments before pushing implementation. GitHub checks and reviews
+remain separate from these assessments.
+
+## Version, PR and closeout
+
+Observed latest stable release: 0.41.0 at `a85d9b07`. Provisional
+patch: 0.41.1, correcting a default import bug within the existing
+model and option. Update `pyproject.toml`, `uv.lock`,
+`apps/web/package.json`, `apps/api/src/neistra_api/main.py` and
+`apps/api/src/neistra_api/archive_service.py`. Recheck version and base
+before publishing. PR title: `fix(import): connect observed protein hydrogens in PDB files`.
+Use a merge commit, declare scope and exclusions, and close #172 through the
+PR. Publish an annotated tag on the exact qualified merged commit and
+a GitHub release with scope, verification and qualification assets.
+Verify the tag, release, assets, issue reply and closure before deleting the
+owned delivery branch. No additional issue is required for the bounded fix.
+
+## Progress and evidence
+
+| Stage | Observed evidence | Next action |
+| --- | --- | --- |
+| Intake at `53b395e5` | Original 3TDA SHA-256 `c4cc893819e1c6f2e5a1b8928430fca63429af555f6484432c0a1a0a7b8bc8a1`. 7,522 atoms, 3,751 H, 155 supplied edges and 3,945 total edges after existing inference. The same 3,683 protein H are detached in both modes. Independent fixed-column audit identifies one plausible same-residue parent for each; 68 existing H edges include ligand, water and the terminal explicit protein edge. | Build the canonical inference pass and qualify preservation, downstream use and ambiguous cases. |
