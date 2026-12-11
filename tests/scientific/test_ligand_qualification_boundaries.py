@@ -83,7 +83,7 @@ def test_missing_chemistry_does_not_erase_known_nuclear_counts(missing: str) -> 
 
 
 @pytest.mark.parametrize("smiles", ["O", "[2H]O[2H]", "[18OH2]"])
-def test_water_isotopologues_are_ineligible_without_changing_their_representation(
+def test_water_isotopologues_are_manual_only_without_changing_their_representation(
     smiles: str,
 ) -> None:
     original = f"{smiles} water\n".encode()
@@ -91,7 +91,7 @@ def test_water_isotopologues_are_ineligible_without_changing_their_representatio
     before = structure.to_bytes()
     inventory = resolve_candidates(structure, original_bytes=original)
     assert inventory.candidates[0].reason_codes == ["water"]
-    assert inventory.candidates[0].boundary_status == "ineligible"
+    assert inventory.candidates[0].selectable and not inventory.candidates[0].potential_ligand
     assert initial_designation(inventory, "source").status == "not_applicable"
     assert structure.to_bytes() == before
 
@@ -161,7 +161,7 @@ def test_charged_oxygen_hydrogen_molecules_are_not_neutral_water(smiles: str) ->
     assert "water" not in inventory.candidates[0].reason_codes
 
 
-def test_source_assigned_pdb_water_remains_ineligible_without_guessed_chemistry() -> None:
+def test_source_assigned_pdb_water_is_manual_only_without_guessed_chemistry() -> None:
     original = (
         b"HETATM    1  O   HOH A   1       0.000   0.000   0.000  1.00 20.00           O\n"
         b"END\n"
@@ -174,7 +174,7 @@ def test_source_assigned_pdb_water_remains_ineligible_without_guessed_chemistry(
     assert chemistry.formula is None and chemistry.formal_charge is None
 
 
-def test_verified_mmcif_water_remains_ineligible_without_complete_hydrogen_facts() -> None:
+def test_verified_mmcif_water_is_manual_only_without_complete_hydrogen_facts() -> None:
     original = cif().replace(b"2 non-polymer", b"2 water").replace(b"LIG", b"HOH")
     original = b"\n".join(
         row for row in original.split(b"\n") if not row.startswith(b"HETATM 2 C C1")
@@ -183,7 +183,7 @@ def test_verified_mmcif_water_remains_ineligible_without_complete_hydrogen_facts
     before = structure.to_bytes()
     inventory = resolve_candidates(structure, original_bytes=original)
     water = next(candidate for candidate in inventory.candidates if candidate.atom_ids == [2])
-    assert water.boundary_status == "ineligible" and water.reason_codes == ["water"]
+    assert water.selectable and not water.potential_ligand and water.reason_codes == ["water"]
     chemistry = qualify_chemistry(structure, water.atom_ids, original_bytes=original)
     assert chemistry.status == "unavailable"
     assert chemistry.formula is None and chemistry.formal_charge is None

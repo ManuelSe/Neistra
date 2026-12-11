@@ -7,7 +7,7 @@ import type { Entry, Project } from "../api/types";
 import { sourceKey, designationKey, inventoryOptions, currentInventory, transientOccurrenceCounts, PAGE_SIZE,
   depictionOptions, currentDepiction, currentDesignatedCandidate, useDesignatedLigandContext, useInventoryQualification,
   type LigandInventoryOwner, type DesignatedLigandContext, type InventoryQualification } from "../ligands/presentation";
-import type { LigandCandidate, LigandCandidatesRead, LigandDepictionRead } from "../ligands/types";
+import type { LigandCandidate, LigandCandidateView, LigandCandidatesRead, LigandDepictionRead } from "../ligands/types";
 import { IconButton } from "./IconButton";
 import "./ligand-designation.css";
 
@@ -43,7 +43,17 @@ function readableReason(reason: string | null | undefined) {
     depiction_work_busy: "Other depictions are being prepared.",
     depiction_generation_failed: "A 2D depiction could not be prepared.",
     chemical_representation_not_qualified: "The available chemistry cannot support a reliable depiction.",
+    reference_depiction_not_qualified: "No verified reference drawing is available for this instance.",
+    depiction_not_applicable: "A ligand drawing is unavailable for this type of instance.",
     candidate_boundary_not_selectable: "A complete selectable molecule boundary is unavailable.",
+    cross_boundary_link_unqualified: "This instance has a covalent or unverified link outside its boundary.",
+    polymer_boundary_unsupported: "A polymer chain cannot be designated as a ligand instance.",
+    alternate_sites_unresolved: "The alternate atom sites leave the instance boundary unresolved.",
+    source_boundary_unresolved: "The source does not identify a complete instance.",
+    source_instance_requires_deliberate_choice: "The source identifies this instance for manual choice.",
+    water_manual_choice: "Water instance available for manual choice.",
+    monoatomic_ion_manual_choice: "Monoatomic ion available for manual choice.",
+    verified_metal_coordination: "The source verifies the metal coordination link.",
   };
   return reason ? labels[reason] ?? reason.replaceAll("_", " ") : "A reliable 2D depiction is unavailable.";
 }
@@ -171,7 +181,7 @@ function EntryDesignationContent({ project, entry, pausedReason, busy, onDesigna
     : designation.status === "cleared" ? "Left unassigned"
       : designation.status === "stale" ? "Ligand choice needs review"
         : designation.status === "selection_required" ? "Choose a ligand"
-          : designation.status === "not_applicable" ? "No eligible ligand"
+          : designation.status === "not_applicable" ? "No likely ligand"
             : "Ligand not assessed";
   const blocked = pausedReason ?? (busy || pending ? "Another change is being saved." : null);
   const recovery = (matchingContext && designatedContext.error) || qualification.blocked
@@ -222,65 +232,80 @@ function EntryDesignationContent({ project, entry, pausedReason, busy, onDesigna
     {error ? <p className="ligand-designation-error" role={open ? undefined : "alert"}>{error}</p> : null}
     <Dialog.Root open={open} onOpenChange={changeOpen}>
       {open ? <CandidateDialog project={project} entry={entry} pausedReason={pausedReason}
-        busy={busy || pending} pending={pending} error={error} onUse={perform} ownsContext={ownsContext} qualification={qualification}
+        busy={busy || pending} pending={pending} error={error} onUse={perform} ownsContext={ownsContext} qualification={qualification} designated={designated}
         onPublication={onPublication ?? designatedContext.onPublication} returnFocus={() => trigger.current?.focus({ preventScroll: true })} /> : null}
     </Dialog.Root>
   </>;
 }
 
-function CandidateDialog({ project, entry, pausedReason, busy, pending, error, onUse, returnFocus, ownsContext, qualification, onPublication }: {
+function CandidateDialog({ project, entry, pausedReason, busy, pending, error, onUse, returnFocus, ownsContext, qualification, designated, onPublication }: {
   project: Project; entry: Entry; pausedReason: string | null; busy: boolean; pending: boolean;
   error: string | null; onUse: (key: string, hash: string) => Promise<void>; returnFocus: () => void;
-  ownsContext?: () => boolean; qualification: InventoryQualification; onPublication?: () => void;
+  ownsContext?: () => boolean; qualification: InventoryQualification; designated?: LigandCandidate; onPublication?: () => void;
 }) {
   const groupId = useId();
-  const [offset, setOffset] = useState(0);
+  const [{ offset, view }, setPage] = useState<{ offset: number; view: LigandCandidateView }>({ offset: 0, view: "likely" });
   const [chosen, setChosen] = useState<{ key: string; label: string; hash: string } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const retryButton = useRef<HTMLButtonElement>(null);
-  const pageContext = (page: number) => JSON.stringify([sourceKey(project, entry), designationKey(entry), page, Boolean(pausedReason)]);
-  const visitRef = useRef({ context: pageContext(offset) });
-  if (visitRef.current.context !== pageContext(offset)) visitRef.current = { context: pageContext(offset) };
+  const body = useRef<HTMLDivElement>(null);
+  const pageContext = (page: number, filter: LigandCandidateView) =>
+    JSON.stringify([sourceKey(project, entry), designationKey(entry), page, filter, Boolean(pausedReason)]);
+  const currentPageContext = pageContext(offset, view);
+  const visitRef = useRef({ context: currentPageContext });
+  if (visitRef.current.context !== currentPageContext) visitRef.current = { context: currentPageContext };
   const visit = visitRef.current;
   const retrying = useRef<{ visit: typeof visit } | null>(null);
   const [countNotice, setCountNotice] = useState<{ visit: typeof visit; text: string } | null>(null);
   const client = useQueryClient();
-  const options = inventoryOptions(project, entry, offset, qualification);
+  const scope = { offset, view };
+  const options = inventoryOptions(project, entry, offset, qualification, view);
   const query = useQuery({ ...options,
     // A durable choice changes the response's designation fields, not its source
     // inventory. Keep verified rows mounted while checking the new query key.
     // Retained data from a failed check must never become a placeholder.
     placeholderData: (previous, previousQuery) => !qualification.blocked && previousQuery?.state.status === "success"
-      && previous?.offset === offset && currentInventory(previous, project, entry) ? previous : undefined,
+      && previousQuery.queryKey[11] === view && currentInventory(previous, project, entry, scope) ? previous : undefined,
   });
   // A failed recheck leaves cached data in the query. It no longer qualifies
   // composition, depictions or a commit until a current check succeeds.
-  const inventory = query.isError || qualification.blocked ? undefined : currentInventory(query.data, project, entry);
+  const inventory = query.isError || qualification.blocked ? undefined : currentInventory(query.data, project, entry, scope);
   const candidates = inventory?.candidates ?? [];
-  const selectable = new Set(inventory?.selectable_candidate_keys ?? []);
+  const selectable = new Set(inventory?.selectable_candidate_keys);
+  const candidateKeys = new Set(candidates.map(candidate => candidate.candidate_key));
+  const currentDesignation = currentDesignatedCandidate(inventory, project, entry, scope)
+    ?? (!query.isError && !qualification.blocked && query.isPending ? designated : undefined);
+  const cards = candidates.map<{ candidate: LigandCandidate; pageNumber: number | null }>((candidate, index) => ({
+    candidate, pageNumber: offset + index + 1,
+  }));
+  if (currentDesignation && !candidateKeys.has(currentDesignation.candidate_key)) {
+    cards.unshift({ candidate: currentDesignation, pageNumber: null });
+  }
   const active = useRef(true);
   const current = useRef({ project, entry, pausedReason, busy, inventory });
   current.current = { project, entry, pausedReason, busy, inventory };
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   // Query ownership retires page/source work. A preview uses separate disabled
   // slots so old observers detach without cancelling independent consumers.
-  const drawings = useQueries({ queries: Array.from({ length: PAGE_SIZE }, (_, index) => {
-    const candidate = candidates[index];
-    return depictionOptions(project, entry, inventory, candidate, !!pausedReason, index,
-      !!candidate && selectable.has(candidate.candidate_key));
-  }) });
+  const drawings = useQueries({ queries: cards.map(({ candidate, pageNumber }, index) => depictionOptions(
+    project, entry, inventory, candidate, !!pausedReason, index,
+    !!inventory && candidate.potential_ligand && (pageNumber === null
+      ? candidate.boundary_status === "qualified" || candidate.boundary_status === "source_instance"
+      : selectable.has(candidate.candidate_key)),
+  )) });
   const pages = inventory ? Math.ceil(inventory.total / PAGE_SIZE) : 0;
   const currentChosen = chosen && inventory && chosen.hash === inventory.input_hash
-    && selectable.has(chosen.key) ? chosen : null;
+    && candidateKeys.has(chosen.key) && selectable.has(chosen.key) ? chosen : null;
   const recovery = query.isError || qualification.blocked ? inventoryFailure(query.error ?? qualification.error, entry) : designationRecovery(entry);
   const use = async () => {
     const latest = current.current;
     const state = client.getQueryState<LigandCandidatesRead>(options.queryKey);
-    const checked = state?.status === "success" ? currentInventory(state.data, project, entry) : undefined;
-    if (!active.current || !currentChosen || qualification.blocked || query.isPlaceholderData || latest.pausedReason || latest.busy
+    const checked = state?.status === "success" ? currentInventory(state.data, project, entry, scope) : undefined;
+    if (!active.current || visitRef.current !== visit || !currentChosen || qualification.blocked || query.isPlaceholderData || latest.pausedReason || latest.busy
       || latest.entry.id !== entry.id || latest.entry.current_artifact_id !== entry.current_artifact_id
       || latest.project.id !== project.id || latest.inventory?.input_hash !== currentChosen.hash
-      || checked?.input_hash !== currentChosen.hash || !checked.selectable_candidate_keys.includes(currentChosen.key)) return;
+      || checked?.input_hash !== currentChosen.hash || !checked.selectable_candidate_keys.includes(currentChosen.key)
+      || !checked.candidates.some(candidate => candidate.candidate_key === currentChosen.key)) return;
     heading.current?.focus({ preventScroll: true });
     await onUse(currentChosen.key, currentChosen.hash).catch(() => undefined);
   };
@@ -298,7 +323,7 @@ function CandidateDialog({ project, entry, pausedReason, busy, pending, error, o
     try {
       const result = await query.refetch({ cancelRefetch: false });
       if (!ownsVisit(visit, ownsContext)) return;
-      const checked = result.isError ? undefined : currentInventory(result.data, project, entry);
+      const checked = result.isError ? undefined : currentInventory(result.data, project, entry, scope);
       setCountNotice({ visit, text: !checked ? "Occurrence counts could not be checked."
         : transientOccurrenceCounts(checked) ? "Occurrence counts remain unavailable. Retry counts to try again."
           : checked.candidates.some(candidate => candidate.occurrence_count !== null)
@@ -317,10 +342,12 @@ function CandidateDialog({ project, entry, pausedReason, busy, pending, error, o
       if (retrying.current === attempt) retrying.current = null;
     }
   };
-  const changePage = (next: number) => {
-    const owner = { context: pageContext(next) };
+  const changePage = (next: number, filter = view) => {
+    const owner = { context: pageContext(next, filter) };
     visitRef.current = owner;
-    setOffset(next);
+    setPage({ offset: next, view: filter });
+    if (body.current) body.current.scrollTop = 0;
+    if (filter !== view) return;
     requestAnimationFrame(() => {
       if (ownsVisit(owner, ownsContext)) heading.current?.focus({ preventScroll: true });
     });
@@ -338,54 +365,67 @@ function CandidateDialog({ project, entry, pausedReason, busy, pending, error, o
       <Dialog.Description>{entry.name} · Choose one exact instance.</Dialog.Description></div>
       <Dialog.Close asChild><IconButton label="Close ligand choices"><X size={18} aria-hidden="true" /></IconButton></Dialog.Close>
     </header>
-    <div className="ligand-candidate-body" aria-busy={query.isFetching}>
+    <div className="ligand-candidate-filter">
+      <label><input type="checkbox" checked={view === "all"} disabled={busy}
+        onChange={event => changePage(0, event.target.checked ? "all" : "likely")} /> Show all</label>
+      <span aria-live="polite" aria-atomic="true">{inventory && !query.isPlaceholderData
+        ? view === "all" ? `${inventory.total} instance${inventory.total === 1 ? "" : "s"}`
+          : `${inventory.total} likely ligand${inventory.total === 1 ? "" : "s"}` : ""}</span>
+    </div>
+    <div ref={body} className="ligand-candidate-body" aria-busy={query.isFetching}>
       {pausedReason ? <p className="ligand-candidate-warning">Preview: composition and 2D unavailable. Choices describe the committed entry. {pausedReason}</p> : null}
       {query.isPending ? <p className="ligand-candidate-loading" role="status"><LoaderCircle size={17} aria-hidden="true" /> Loading ligand instances…</p> : null}
       {query.isPlaceholderData ? <p className="ligand-candidate-loading" role="status"><LoaderCircle size={17} aria-hidden="true" /> Checking current choices…</p> : null}
       {recovery ? <div className="ligand-candidate-warning" role={query.isError || qualification.blocked ? "alert" : undefined}><p>{recovery}</p>
         {query.isError || qualification.blocked ? <button type="button" className="secondary-button" onClick={() => { void query.refetch({ cancelRefetch: false }); }}>Try again</button> : null}</div> : null}
       {!query.isError && !qualification.blocked && query.data && !inventory ? <p className="ligand-candidate-warning" role="alert">The ligand information no longer matches this entry. Close and reopen choices.</p> : null}
-      {inventory && !inventory.total ? <p>No eligible ligand instances were found.</p> : null}
+      {inventory && !inventory.total ? <p>{view === "all" ? "No instances found."
+        : "No likely ligands found. Select Show all to see other instances."}</p> : null}
       {inventory?.warnings.length ? <details className="ligand-candidate-information"><summary>Input warnings ({inventory.warnings.length})</summary>
         <ul>{inventory.warnings.map((warning, i) => <li key={i}>{readableReason(warning)}</li>)}</ul></details> : null}
       <fieldset className="ligand-candidate-fieldset"><legend className="sr-only">Exact ligand instances</legend>
-        <div className="ligand-candidate-grid">{candidates.map((candidate, index) => {
-          const label = `${candidate.label} · ${locationLabel(candidate)} · instance ${offset + index + 1}`;
-          const isCurrent = entry.ligand_designation.status === "resolved"
-            && candidate.atom_ids.length === entry.ligand_designation.atom_ids.length
-            && candidate.atom_ids.every((id, i) => id === entry.ligand_designation.atom_ids[i]);
+        <div className="ligand-candidate-grid">{cards.map(({ candidate, pageNumber }, index) => {
+          const label = `${candidate.label} · ${locationLabel(candidate)}${pageNumber === null ? "" : ` · instance ${pageNumber}`}`;
+          const isCurrent = currentDesignation?.candidate_key === candidate.candidate_key;
+          const inPage = pageNumber !== null;
+          const canSelect = inPage && selectable.has(candidate.candidate_key);
+          const unavailable = inPage && !canSelect ? `${groupId}-boundary-${pageNumber}` : undefined;
+          const Choice = inPage ? "label" : "div";
           const occurrence = occurrenceReadout(candidate);
           const drawing = drawings[index];
           const response = drawing.data;
           const currentDrawing = currentDepiction(response, entry, candidate, !!pausedReason);
           const imageSource = JSON.stringify([
-            sourceKey(project, entry), offset, inventory?.input_hash, Boolean(pausedReason),
+            sourceKey(project, entry), view, offset, inventory?.input_hash, Boolean(pausedReason),
             candidate.candidate_key, currentDrawing?.input_hash, currentDrawing?.artifact?.id,
             currentDrawing?.artifact?.sha256, currentDrawing?.artifact?.download_url, drawing.isError,
           ]);
           return <DepictionRecovery key={candidate.candidate_key} source={imageSource} onPublication={onPublication}>{recovery =>
             <article className="ligand-candidate-card" data-checked={currentChosen?.key === candidate.candidate_key || undefined}>
-            <label className="ligand-candidate-choice"><span className="ligand-candidate-choice-title"><input type="radio" name={groupId}
-              aria-label={label} checked={currentChosen?.key === candidate.candidate_key}
-              disabled={!selectable.has(candidate.candidate_key) || busy || Boolean(pausedReason)}
-              onChange={() => { if (inventory) setChosen({ key: candidate.candidate_key, label, hash: inventory.input_hash }); }} />
-              <span><strong>{candidate.label}</strong><span>{locationLabel(candidate)}</span><small>Instance {offset + index + 1}</small></span></span>
+            <Choice className={canSelect ? "ligand-candidate-choice" : undefined}><span className="ligand-candidate-choice-title">{inPage ? <input type="radio" name={groupId}
+              aria-label={label} aria-describedby={unavailable} checked={currentChosen?.key === candidate.candidate_key}
+              disabled={!canSelect || busy || Boolean(pausedReason)}
+              onChange={() => { if (inventory) setChosen({ key: candidate.candidate_key, label, hash: inventory.input_hash }); }} /> : null}
+              <span><strong>{candidate.label}</strong><span>{locationLabel(candidate)}</span>{inPage ? <small>Instance {pageNumber}</small> : null}</span></span>
               {isCurrent ? <span className="ligand-candidate-current">Current designation</span> : null}
-              <Depiction candidate={candidate} drawing={currentDrawing} pending={drawing.isFetching}
-                failed={drawing.isError} paused={Boolean(pausedReason)} recovery={recovery} />
-              <span className="ligand-candidate-composition">{pausedReason ? "Composition unavailable during preview"
-                : candidate.formula ?? "Formula unavailable"}</span>
+              {candidate.potential_ligand ? <>
+                <Depiction candidate={candidate} drawing={currentDrawing} pending={drawing.isFetching}
+                  failed={drawing.isError} paused={Boolean(pausedReason)} recovery={recovery} />
+                <span className="ligand-candidate-composition">{pausedReason ? "Composition unavailable during preview"
+                  : candidate.formula ?? "Formula unavailable"}</span>
+              </> : null}
               <span className="ligand-candidate-facts">{pausedReason ? "Atom counts unavailable during preview" : <>
                 {candidate.molecular_weight !== null ? `MW ${candidate.molecular_weight.toFixed(2)} g/mol · ` : ""}
                 {candidate.heavy_atom_count === null ? `${candidate.atom_ids.length} atom sites` : `${candidate.heavy_atom_count} heavy atoms`}
                 {candidate.formal_charge !== null ? ` · charge ${candidate.formal_charge > 0 ? "+" : ""}${candidate.formal_charge}` : ""}
               </>}</span>
-              <span className="ligand-candidate-facts">{pausedReason ? "Occurrence count unavailable during preview" : occurrence.text}</span>
-            </label>
+              {candidate.potential_ligand ? <span className="ligand-candidate-facts">{pausedReason ? "Occurrence count unavailable during preview" : occurrence.text}</span> : null}
+            </Choice>
             <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
               {recovery.announcement ? `${recovery.announcement} ${label}.` : ""}
             </span>
-            {!selectable.has(candidate.candidate_key) ? <p className="ligand-candidate-warning">Not selectable: {candidate.reason_codes.map(readableReason).join("; ") || "A complete molecule boundary is unavailable."}</p> : null}
+            {unavailable ? <p id={unavailable} className="ligand-candidate-warning">{candidate.reason_codes.map(readableReason).join(" ")
+              || "A complete selectable molecule boundary is unavailable."}</p> : null}
             {(drawing.isError || currentDrawing?.status === "busy" || recovery.failed) && !pausedReason ? <button type="button" className="ligand-candidate-retry"
               disabled={drawing.isFetching} onClick={event => {
                 if (recovery.failed) {
@@ -402,7 +442,7 @@ function CandidateDialog({ project, entry, pausedReason, busy, pending, error, o
               <dt>Source</dt><dd>{entry.original_filename ?? entry.source_format ?? "Not recorded"}</dd>
               <dt>Atoms</dt><dd>{candidate.atom_ids.slice(0, 48).join(", ")}{candidate.atom_ids.length > 48 ? ` … (${candidate.atom_ids.length} total)` : ""}</dd>
               <dt>Provenance</dt><dd>{candidate.provenance.map(readableReason).join("; ") || "Not recorded"}</dd>
-              <dt>Occurrence count</dt><dd>{pausedReason ? "Unavailable during preview." : occurrence.detail}</dd>
+              {candidate.potential_ligand ? <><dt>Occurrence count</dt><dd>{pausedReason ? "Unavailable during preview." : occurrence.detail}</dd></> : null}
               {!pausedReason && candidate.chemistry_status !== "qualified" ? <><dt>Chemistry</dt><dd>{readableReason(candidate.chemistry_reason)}</dd></> : null}
               {!pausedReason && currentDrawing?.reason ? <><dt>2D</dt><dd>{readableReason(currentDrawing.reason)}</dd></> : null}
               {candidate.reason_codes.length ? <><dt>Warnings</dt><dd>{candidate.reason_codes.map(readableReason).join("; ")}</dd></> : null}
@@ -411,11 +451,11 @@ function CandidateDialog({ project, entry, pausedReason, busy, pending, error, o
         })}</div>
       </fieldset>
     </div>
-    <footer className="ligand-candidate-footer"><div className="ligand-candidate-pagination" aria-label="Ligand instance pages">
-      <IconButton label="Previous ligand page" disabled={!inventory || offset === 0 || busy} onClick={() => changePage(Math.max(0, offset - PAGE_SIZE))}><ChevronLeft size={17} aria-hidden="true" /></IconButton>
-      <span>{pages ? `Page ${Math.floor(offset / PAGE_SIZE) + 1} of ${pages}` : "No pages"}</span>
-      <IconButton label="Next ligand page" disabled={!inventory || offset + PAGE_SIZE >= inventory.total || busy} onClick={() => changePage(offset + PAGE_SIZE)}><ChevronRight size={17} aria-hidden="true" /></IconButton>
-    </div>
+    <footer className="ligand-candidate-footer">{inventory && pages > 1 ? <div className="ligand-candidate-pagination" aria-label="Ligand instance pages">
+      <IconButton label="Previous ligand page" disabled={offset === 0 || busy} onClick={() => changePage(Math.max(0, offset - PAGE_SIZE))}><ChevronLeft size={17} aria-hidden="true" /></IconButton>
+      <span>Page {Math.floor(offset / PAGE_SIZE) + 1} of {pages}</span>
+      <IconButton label="Next ligand page" disabled={offset + PAGE_SIZE >= inventory.total || busy} onClick={() => changePage(offset + PAGE_SIZE)}><ChevronRight size={17} aria-hidden="true" /></IconButton>
+    </div> : null}
       {!pausedReason && transientOccurrenceCounts(inventory) ? <div className="ligand-candidate-pagination">
         <button ref={retryButton} type="button" className="ligand-candidate-retry" disabled={query.isFetching || busy}
           onClick={() => { void retryCounts(); }}><RotateCw size={14} aria-hidden="true" /> Retry counts</button>
@@ -489,14 +529,18 @@ function Depiction({ candidate, drawing, pending, failed, paused, recovery }: {
   candidate: LigandCandidate; drawing: LigandDepictionRead | undefined; pending: boolean; failed: boolean; paused: boolean;
   recovery: ImageRecovery;
 }) {
-  return <span className="ligand-candidate-depiction">
-    {!paused && !failed && !recovery.failed && drawing?.status === "ready" && drawing.artifact ? <img
-      key={`${drawing.artifact.id}:${recovery.token ?? "initial"}`} src={imageUrl(drawing.artifact.download_url, recovery.token)}
-      onError={recovery.onError} onLoad={recovery.onLoad}
-      alt={`2D depiction of ${candidate.label}, ${locationLabel(candidate)}`} width={240} height={180} />
-      : <span>{paused ? "2D unavailable during preview" : failed || recovery.failed ? "2D could not be loaded" : pending ? "Preparing 2D…"
-        : drawing?.status === "busy" ? "2D is busy" : "2D unavailable"}</span>}
-  </span>;
+  const artifact = !paused && !failed && !recovery.failed && drawing?.status === "ready" ? drawing.artifact : null;
+  const reference = artifact && /^wwpdb_ccd_reference:([A-Z0-9]+)$/.exec(drawing?.provenance ?? "")?.[1];
+  return <>
+    <span className="ligand-candidate-depiction">
+      {artifact ? <img key={`${artifact.id}:${recovery.token ?? "initial"}`} src={imageUrl(artifact.download_url, recovery.token)}
+        onError={recovery.onError} onLoad={recovery.onLoad}
+        alt={`2D ${reference ? "reference " : ""}depiction of ${candidate.label}, ${locationLabel(candidate)}`} width={240} height={180} />
+        : <span>{paused ? "2D unavailable during preview" : failed || recovery.failed ? "2D could not be loaded" : pending ? "Preparing 2D…"
+          : drawing?.status === "busy" ? "2D is busy" : "2D unavailable"}</span>}
+    </span>
+    {reference ? <span className="ligand-candidate-facts">{reference} reference · wwPDB CCD</span> : null}
+  </>;
 }
 
 function DesignatedHeader({ entry, candidate, context, pausedReason, onPublication, returnFocus }: {
@@ -529,6 +573,7 @@ function DesignatedHeader({ entry, candidate, context, pausedReason, onPublicati
     </>}</DepictionRecovery> : null}
     {!pausedReason && !candidate && !context?.pending && context?.error ? <button type="button" className="ligand-candidate-retry" onClick={context.retry}>
       <RotateCw size={14} aria-hidden="true" /> Retry ligand information</button> : null}
-    {!pausedReason && candidate?.chemistry_status === "unavailable" ? <p className="ligand-candidate-warning">{readableReason(candidate.chemistry_reason)}</p> : null}
+    {!pausedReason && candidate?.chemistry_status === "unavailable" && !drawing?.provenance?.startsWith("wwpdb_ccd_reference:")
+      ? <p className="ligand-candidate-warning">{readableReason(candidate.chemistry_reason)}</p> : null}
   </div>;
 }

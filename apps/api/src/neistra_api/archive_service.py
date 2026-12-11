@@ -1272,7 +1272,8 @@ def _validate_manifest_relationships(
                 ligand_structure,
                 original_bytes=contents.get(entry.original_file) if entry.original_file else None,
             )
-            if not any(candidate.selectable and candidate.potential_ligand
+            if not any(candidate.selectable
+                       and (candidate.potential_ligand or designation.origin == "manual")
                        and candidate.atom_ids == designation.atom_ids
                        for candidate in inventory.candidates):
                 raise ArchiveValidationError(

@@ -5,12 +5,17 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import gemmi
 
 from neistra_core.hydrogen_protection import protection_facts
+from neistra_core.ligands.connection_evidence import (
+    ConnectionEvidence,
+    mmcif_connection_evidence,
+    prepared_pdb_connections,
+)
 from neistra_core.molecular import Bond, NormalizedStructureV1
 
 SOURCE_EVIDENCE_KEY = "ligand_mmcif_source_inventory_v1"
@@ -235,6 +240,7 @@ class MmcifSourceInventory:
     status: Literal["unavailable", "qualified", "unsupported"]
     residues: dict[int, tuple[str, str, str]]
     reason: str | None = None
+    connections: ConnectionEvidence = field(default_factory=ConnectionEvidence)
 
     @property
     def nonpolymer_residues(self) -> dict[int, tuple[str, str]]:
@@ -256,36 +262,59 @@ def assess_mmcif_source(
     structure: NormalizedStructureV1,
     original_bytes: bytes | None,
 ) -> MmcifSourceInventory:
+    inventory, _ = inspect_mmcif_source(structure, original_bytes)
+    return inventory
+
+
+def inspect_mmcif_source(
+    structure: NormalizedStructureV1,
+    original_bytes: bytes | None,
+) -> tuple[MmcifSourceInventory, Any]:
     """Original raw identity establishes ownership, independent of current chemistry.
 
     Current canonical/source anchors and residue/chain partitions must remain.
     New clusters need known covalent connectivity to one original instance.
+    A qualified block can be reused by other read-only source assessments.
     """
     if original_bytes is None or structure.source.format.lower() not in {"mmcif", "cif"}:
-        return MmcifSourceInventory("unavailable", {}, "original_mmcif_unavailable")
+        return MmcifSourceInventory("unavailable", {}, "original_mmcif_unavailable"), None
     retained = structure.source.facts.get(SOURCE_EVIDENCE_KEY)
     if SOURCE_EVIDENCE_KEY in structure.source.facts and not isinstance(retained, dict):
-        return MmcifSourceInventory("unsupported", {}, "original_mmcif_receipt_invalid")
+        return MmcifSourceInventory("unsupported", {}, "original_mmcif_receipt_invalid"), None
     try:
         block = gemmi.cif.read_string(original_bytes.decode("utf-8")).sole_block()
         evidence = _source_tables(block, original_bytes)
     except (UnicodeError, RuntimeError, ValueError):
-        return MmcifSourceInventory("unsupported", {}, "original_mmcif_unreadable")
+        return MmcifSourceInventory("unsupported", {}, "original_mmcif_unreadable"), None
     if SOURCE_EVIDENCE_KEY in structure.source.facts and retained != _receipt(evidence):
-        return MmcifSourceInventory("unsupported", {}, "original_mmcif_receipt_mismatch")
+        return MmcifSourceInventory("unsupported", {}, "original_mmcif_receipt_mismatch"), None
     if not evidence["entities"] and not evidence["asymmetries"]:
-        return MmcifSourceInventory("unavailable", {}, "original_mmcif_inventory_not_declared")
+        missing = MmcifSourceInventory("unavailable", {}, "original_mmcif_inventory_not_declared")
+        return missing, None
     matched = _match_mmcif_inventory(structure, block, evidence)
     if matched is None:
-        return MmcifSourceInventory("unsupported", {}, "original_mmcif_inventory_inconsistent")
-    return MmcifSourceInventory("qualified", matched)
+        invalid = MmcifSourceInventory("unsupported", {}, "original_mmcif_inventory_inconsistent")
+        return invalid, None
+    return matched, block
+
+
+def assess_connection_evidence(
+    structure: NormalizedStructureV1,
+    original_bytes: bytes | None,
+    *,
+    source_inventory: MmcifSourceInventory | None = None,
+) -> ConnectionEvidence:
+    if structure.source.format.lower() == "pdb":
+        return prepared_pdb_connections(structure, original_bytes)
+    inventory = source_inventory or assess_mmcif_source(structure, original_bytes)
+    return inventory.connections
 
 
 def _match_mmcif_inventory(
     structure: NormalizedStructureV1,
     block: Any,
     evidence: dict[str, Any],
-) -> dict[int, tuple[str, str, str]] | None:
+) -> MmcifSourceInventory | None:
     entities_rows, asym_rows = evidence["entities"], evidence["asymmetries"]
     entities = dict(entities_rows)
     asymmetries = dict(asym_rows)
@@ -335,7 +364,7 @@ def _match_mmcif_inventory(
             return None
         key: tuple[object, ...] = (
             serial - 1,
-            columns["type_symbol"][index],
+            columns["type_symbol"][index].capitalize(),
             columns["auth_asym_id"][index],
             number,
             insertions[index],
@@ -348,7 +377,7 @@ def _match_mmcif_inventory(
         original_sites[key] = asym, entity, entities[entity].lower()
     # Recover the adapter's original canonical bindings from the immutable
     # first model. Current display labels are editable and are not identities.
-    bindings = {}
+    bindings: dict[int, tuple[tuple[Any, ...], int, int]] = {}
     try:
         native = gemmi.make_structure_from_block(block)
         atom_id, residue_id = 0, 0
@@ -467,4 +496,7 @@ def _match_mmcif_inventory(
             nonpoly_asym[asym].add(residue_id)
     if any(len(ids) != 1 for ids in nonpoly_asym.values()):
         return None
-    return result
+    return MmcifSourceInventory(
+        "qualified", result,
+        connections=mmcif_connection_evidence(structure, block, native, bindings, columns),
+    )

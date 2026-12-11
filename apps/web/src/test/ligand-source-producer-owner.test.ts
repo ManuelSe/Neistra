@@ -9,10 +9,10 @@ afterEach(() => { resources.splice(0).forEach(({ client, owner }) => { owner.dea
 const source: VerifiedArtifactSource = { projectId: "project", entryId: "entry", currentArtifactId: "current", originalArtifactId: "original" };
 const sourceKey = (value: VerifiedArtifactSource) => JSON.stringify([value.projectId, value.entryId, value.currentArtifactId, value.originalArtifactId]);
 function page(value = source, offset = 0) {
-  const key = ["ligand-candidates", "ligand-instance-v3", value.projectId, value.entryId, value.currentArtifactId, value.originalArtifactId,
-    "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", offset, 12];
+  const key = ["ligand-candidates", "ligand-instance-v4", value.projectId, value.entryId, value.currentArtifactId, value.originalArtifactId,
+    "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", offset, 12, "likely"];
   const data: LigandCandidatesRead = { project_id: value.projectId, entry_id: value.entryId, artifact_id: value.currentArtifactId,
-    resolver_version: "ligand-instance-v3", designation: unresolvedLigandDesignation(), input_hash: "inventory", offset, limit: 12,
+    resolver_version: "ligand-instance-v4", designation: unresolvedLigandDesignation(), input_hash: "inventory", offset, limit: 12, view: "likely",
     total: 0, candidates: [], selectable_candidate_keys: [], designated_candidate: null, warnings: [] };
   return { key, data };
 }
@@ -31,7 +31,7 @@ describe("explicit bounded source-failure facts", () => {
     ["artifact_integrity_error", 409, "original"], ["artifact_not_found", 404, "current"], ["artifact_not_found", 404, "original"],
   ] as const)("routes supported depiction source failure %s/%s/%s through the common fact boundary", async (code, status, role) => {
     const { client, owner } = setup(); await qualify(client);
-    const key = ["ligand-depiction", "ligand-instance-v3", "ligand-2d-v1", "committed", source.projectId, source.entryId,
+    const key = ["ligand-depiction", "ligand-instance-v4", "ligand-2d-v1", "committed", source.projectId, source.entryId,
       source.currentArtifactId, source.originalArtifactId, "ligand-exact-representation-v2", "inventory", "candidate", 240, 180];
     const events: unknown[] = []; const stop = owner.subscribeVerificationFailures(event => { events.push(event); });
     await client.fetchQuery({ queryKey: key, queryFn: () => Promise.reject(new ApiError(status, code, "Controlled source failure", [], [], null, role)) }).catch(() => undefined);
@@ -39,9 +39,23 @@ describe("explicit bounded source-failure facts", () => {
     await qualify(client); expect(owner.qualification(sourceKey(source)).blocked).toBe(false);
   });
 
+  it("recognizes the reference drawing key and requires a matching view before unblocking its source", async () => {
+    const { client, owner } = setup(), current = page();
+    await qualify(client);
+    const key = ["ligand-depiction", "ligand-instance-v4", "ligand-2d-v1", "committed", source.projectId, source.entryId,
+      source.currentArtifactId, source.originalArtifactId, "ligand-exact-representation-v2", "inventory", "candidate", 240, 180, "c".repeat(64)];
+    await expect(client.fetchQuery({ queryKey: key, queryFn: () => Promise.reject(
+      new ApiError(409, "artifact_integrity_error", "Controlled original-source failure", [], [], null, "original")) })).rejects.toThrow();
+    expect(owner.qualification(sourceKey(source)).blocked).toBe(true);
+    await qualify(client, { ...current, data: { ...current.data, view: "all" } });
+    expect(owner.qualification(sourceKey(source)).blocked).toBe(true);
+    await qualify(client, current);
+    expect(owner.qualification(sourceKey(source)).blocked).toBe(false);
+  });
+
   it.each(["derived", "transport", "invalid role", "invalid identity", "other identity", "preview", "old policy"])("keeps %s depiction errors local", async mode => {
     const { client, owner } = setup(); await qualify(client);
-    const key = ["ligand-depiction", "ligand-instance-v3", "ligand-2d-v1", mode === "preview" ? "preview-unavailable" : "committed", source.projectId, source.entryId,
+    const key = ["ligand-depiction", "ligand-instance-v4", "ligand-2d-v1", mode === "preview" ? "preview-unavailable" : "committed", source.projectId, source.entryId,
       source.currentArtifactId, source.originalArtifactId, mode === "old policy" ? "old" : "ligand-exact-representation-v2", "inventory", "candidate", 240, 180];
     const error = new ApiError(mode === "transport" ? 503 : 409, mode === "transport" ? "network_error" : "artifact_integrity_error", "Controlled local error", [], [], null,
       mode === "derived" || mode === "transport" ? null : "current",
@@ -67,7 +81,7 @@ describe("explicit bounded source-failure facts", () => {
     expect(observed).toBe(true); expect(signal?.aborted).toBe(true); expect(owner.qualification(sourceKey({ ...source, entryId: "other" })).blocked).toBe(false);
     old.resolve(pending.data); await work; client.setQueryData(current.key, current.data);
     expect(owner.qualification(sourceKey(source)).blocked).toBe(true);
-    const depiction = ["ligand-depiction", "ligand-instance-v3", "ligand-2d-v1", "committed", source.projectId, source.entryId,
+    const depiction = ["ligand-depiction", "ligand-instance-v4", "ligand-2d-v1", "committed", source.projectId, source.entryId,
       source.currentArtifactId, source.originalArtifactId, "ligand-exact-representation-v2", "inventory", "candidate", 240, 180];
     await client.fetchQuery({ queryKey: depiction, queryFn: () => Promise.resolve({ status: "ready" }) });
     expect(owner.qualification(sourceKey(source)).blocked).toBe(true);

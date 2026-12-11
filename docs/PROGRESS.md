@@ -4,8 +4,11 @@
 
 Deliver #190 first and use its source evidence and durable designation in
 [#173](https://github.com/ManuelSe/Neistra/issues/173). The local #190 chooser,
-reference drawing and fixture changes are undergoing focused verification
-under the [feature plan](plans/issue-190-ligand-chooser.md).
+reference drawing and fixture changes passed focused backend, frontend and
+desktop/mobile checks under the [feature plan](plans/issue-190-ligand-chooser.md).
+The prepared PN0 is selectable and draws with reference attribution. Current
+archives preserve the new exact choices. Next action is final-version
+qualification and specialist review.
 
 ## Released prerequisite
 

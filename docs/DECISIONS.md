@@ -13050,3 +13050,28 @@ Keep the existing rule that a TER in any model vetoes a missing heavy
 peptide edge. Extra capacity at a same-chain terminal nitrogen requires
 TER agreement across all models. In a disputed case, a first-model
 subchain split cannot stand in for consistent boundary evidence.
+
+## D-269 — Use verified connection types for ligand boundaries
+
+The preserved source can establish coordination on an existing molecular edge.
+For PDBx/mmCIF, require the local typed record and unambiguous partner mapping.
+For the supplied prepared 3TDA, qualify the seven source edges with the pinned
+preparation digests and deposited local connection records. Match exact current
+canonical endpoints, source indices, residue/chain partitions and original bond
+identity. Preserve the source graph and original upload. A conflicting or
+unverified crossing can prevent standalone designation. The interaction fix may
+reuse this assessment without rebuilding the rendered structure.
+
+A complete PN0 graph that agrees with the pinned CCD, including the observed
+stereochemistry and supplied chemistry, can support an attributed reference
+drawing. The derived cache binds the reference policy and snapshot. Formula,
+formal charge, mass, occurrence identity and property calculations continue to
+use their qualified chemistry. Reference drawing availability is independent
+of designation eligibility.
+
+Filter the chooser before pagination using likely-ligand classification. A
+verified water or monoatomic ion may be chosen deliberately in Show all, with
+automatic designation still reserved for a unique qualified likely ligand.
+Publish the current choice independently of the page. Retain the manual origin
+and exact identity in read, edit and current archive validation. Older readers
+apply their own eligibility policy and may refuse newly enabled designations.

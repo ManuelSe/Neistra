@@ -38,7 +38,7 @@ is introduced here.
   including the supplied C2 stereochemistry, without changing observed properties.
   Add the deposited fixtures and record independent endpoints. Exercise modified,
   duplicate, missing, covalent, symmetry and unverified cases. Validate with
-  `uv run pytest tests/scientific/test_ligand_instances.py tests/scientific/test_ligand_depiction.py tests/unit/adapters`
+  `uv run pytest tests/scientific/test_ligand_instances.py tests/scientific/test_ligand_coordination.py tests/unit/adapters`
   (include the new focused modules) and Ruff/mypy. Commit as
   `fix(ligands): qualify retained coordination and reference drawings`.
 - **C2 — Chooser, current data and durable selection.** Exercise 3TDA from an
@@ -101,3 +101,10 @@ broader interaction dictionary work linked to #52.
 | --- | --- | --- |
 | Intake on `cc119432` | PR #189 merged. Prepared PDB has no LINK records. The deposited 3TDA CIF confirms seven matching local CONECT pairs including PN0 N2–HEM FE at 2.194 Å. PN0 CCD matches the 28 observed heavy sites and H counts. The current candidate resolver fails before depiction and the current depiction requires qualified orders and charges. | Establish the shared typed evidence and reference match. |
 | Coordination with #172 | The 0.41.1 exact-master gate was actively running during intake. No tests or browser launches were started. | Develop in the owned worktree and verify qualification resource availability before running checks. |
+| Local candidate | Typed source-edge matching, independent PN0 reference identity, likely/all pagination and manual-only designation paths are in the owned worktree. Added deposited fixtures, scientific conflict cases, current archive exchange and native chooser regression. | Run focused qualification once #172 releases the shared test resources. |
+| Existing import audit | Read-only inspection of the #172 prepared 3TDA archive confirmed original SHA-256 `c4cc8938…`, retained source bond IDs 1–6 and 88, exact equality of PN0 atom and active-conformer coordinates, 28 heavy sites, 21 H, and 30 supplied intraligand heavy edges. This checks the input evidence without executing the candidate or touching #172's test resources. | Use this exact original and the repository fixture in focused qualification. |
+| Focused C1/C2 checkpoint on reconciled master `08434ff6` | 314 backend cases, 988 frontend cases, ten Chromium and mobile workflow cases, an additional native 3TDA screenshot repeat in both profiles, Ruff, mypy, frontend lint/types, production build and whitespace passed. The first run exposed case differences between CIF element symbols and canonical elements, a malformed reference-cache key case and a modal accessibility test assertion. Fixed the source comparison and cache guard, and verified the accessible header after closing the modal. | Commit the connected chooser/API policy and source-evidence checkpoint, then prepare the final version. |
+
+C1 and C2 share a single passing implementation commit because the chooser
+and backend must change inventory policy together. Their scientific and native
+acceptance checks were run independently.

@@ -21,6 +21,7 @@ from neistra_core.ligands.source_evidence import (
     KNOWN_ENTITY_TYPES,
     SOURCE_EVIDENCE_KEY,
     MmcifSourceInventory,
+    assess_connection_evidence,
     assess_mmcif_source,
     known_covalent_bond_ids,
 )
@@ -68,6 +69,7 @@ def resolve_candidates(
     original_bytes: bytes | None = None,
     source_inventory: MmcifSourceInventory | None = None,
     prepared_chemistry: PreparedLigandChemistry | None = None,
+    coordination: frozenset[int] | None = None,
 ) -> LigandInventoryV1:
     atoms = {atom.id: atom for atom in structure.atoms}
     residues = {residue.id: residue for residue in structure.residues}
@@ -128,11 +130,22 @@ def resolve_candidates(
         structure, original_bytes,
     )
     qualified_residues = source_inventory.nonpolymer_residues
+    if coordination is None:
+        coordination = assess_connection_evidence(
+            structure, original_bytes, source_inventory=source_inventory,
+        ).coordination
+    coordinated_groups = {
+        membership[endpoint]
+        for bond in structure.bonds
+        if bond.id in coordination and membership[bond.atom_1_id] != membership[bond.atom_2_id]
+        for endpoint in (bond.atom_1_id, bond.atom_2_id)
+    }
     atom_group = {atom_id: key for key, ids in groups.items() for atom_id in ids}
     crossing = {
         atom_group[endpoint]
         for bond in structure.bonds
-        if atom_group[bond.atom_1_id] != atom_group[bond.atom_2_id]
+        if bond.id not in coordination
+        and atom_group[bond.atom_1_id] != atom_group[bond.atom_2_id]
         for endpoint in (bond.atom_1_id, bond.atom_2_id)
     }
     # Deliberately authored H-parent edges establish current membership even
@@ -283,11 +296,10 @@ def resolve_candidates(
                 if not is_ion and status == "qualified":
                     status, reasons = "source_instance", ["monoatomic_ion_identity_unresolved"]
         if is_water or is_ion:
-            status, reasons, potential = (
-                "ineligible",
-                ["water" if is_water else "monoatomic_ion"],
-                False,
-            )
+            potential = False
+            if status in {"qualified", "source_instance"}:
+                status = "source_instance"
+                reasons = ["water" if is_water else "monoatomic_ion"]
         candidates.append(
             LigandCandidateV1(
                 candidate_key=_hash([RESOLVER_VERSION, input_hash, ids]),
@@ -313,7 +325,8 @@ def resolve_candidates(
                     and SOURCE_EVIDENCE_KEY not in structure.source.facts
                     else []
                 )
-                + (["authored_hydrogen_connectivity"] if group_key in authored_h_groups else []),
+                + (["authored_hydrogen_connectivity"] if group_key in authored_h_groups else [])
+                + (["verified_metal_coordination"] if group_key in coordinated_groups else []),
                 heavy_atom_count=_known_heavy_count(group_atoms),
                 formal_charge=sum(
                     a.formal_charge for a in group_atoms if a.formal_charge is not None

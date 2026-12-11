@@ -38,8 +38,8 @@ function candidate(id: number): LigandCandidate {
 function inventory(owner: Entry, offset = 0, count = 2): LigandCandidatesRead {
   const all = Array.from({ length: count }, (_, index) => candidate(index + 1));
   return { project_id: "project-1", entry_id: owner.id, artifact_id: owner.current_artifact_id,
-    designation: owner.ligand_designation, input_hash: "exact-inventory-hash", resolver_version: "ligand-instance-v3",
-    total: count, offset, limit: 12, candidates: all.slice(offset, offset + 12),
+    designation: owner.ligand_designation, input_hash: "exact-inventory-hash", resolver_version: "ligand-instance-v4",
+    total: count, offset, limit: 12, view: "likely", candidates: all.slice(offset, offset + 12),
     selectable_candidate_keys: all.slice(offset, offset + 12).map(item => item.candidate_key),
     designated_candidate: owner.ligand_designation.status === "resolved" ? all[0] : null, warnings: [] };
 }
@@ -78,6 +78,121 @@ beforeEach(() => {
 });
 
 describe("entry-owned ligand designation controls", () => {
+  it("shows the attributed drawing without treating reference chemistry as observed composition", async () => {
+    const user = userEvent.setup(), owner = resolvedEntry(), page = inventory(owner, 0, 1);
+    const pn0: LigandCandidate = { ...page.candidates[0], label: "PN0",
+      locations: [{ ...page.candidates[0].locations[0], residue_name: "PN0", author_number: 503 }],
+      chemistry_status: "unavailable", chemistry_reason: "chemical_representation_not_qualified",
+      chemical_input_hash: null, depiction_input_hash: "a".repeat(64),
+      formula: null, molecular_weight: null, formal_charge: null };
+    candidatesMock.mockResolvedValue({ ...page, view: "likely", candidates: [pn0], designated_candidate: pn0 });
+    depictionMock.mockResolvedValue({ ...drawing(owner, pn0.candidate_key), input_hash: pn0.depiction_input_hash!,
+      provenance: "wwpdb_ccd_reference:PN0" });
+    const { client } = setup(owner, { informationHeader: true });
+    const header = screen.getByRole("group", { name: "Designated ligand information" });
+    expect(await within(header).findByText("PN0 reference · wwPDB CCD")).toBeVisible();
+    expect(within(header).getByRole("img", { name: /2D reference depiction of PN0/ })).toBeVisible();
+    expect(within(header).queryByText("C2H6O")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    const dialog = screen.getByRole("dialog");
+    expect(await within(dialog).findByText("PN0 reference · wwPDB CCD")).toBeVisible();
+    expect(within(dialog).getByText("Formula unavailable")).toBeVisible();
+    expect(within(dialog).getByRole("radio", { name: /PN0 503 · chain A/ })).toBeEnabled();
+
+    // The source, candidate and inventory identities have not changed. A new
+    // reference identity must still request its drawing instead of reusing the cache.
+    const updated = { ...pn0, depiction_input_hash: "b".repeat(64) };
+    candidatesMock.mockResolvedValue({ ...page, candidates: [updated], designated_candidate: updated });
+    depictionMock.mockResolvedValue({ ...drawing(owner, pn0.candidate_key, "updated"),
+      input_hash: updated.depiction_input_hash, provenance: "wwpdb_ccd_reference:PN0" });
+    await act(async () => { await client.refetchQueries({ queryKey: ["ligand-candidates"] }); });
+    await waitFor(() => expect(within(dialog).getByRole("img", { name: /2D reference depiction of PN0/ }))
+      .toHaveAttribute("src", "/artifact/updated.svg"));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(within(header).getByRole("img", { name: /2D reference depiction of PN0/ }))
+      .toHaveAttribute("src", "/artifact/updated.svg"));
+    expect(depictionMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a hidden current designation visible while Show all enables deliberate additional choices", async () => {
+    const user = userEvent.setup(), owner = resolvedEntry(), held = deferred<LigandCandidatesRead>();
+    const water: LigandCandidate = { ...candidate(2), label: "Water", potential_ligand: false,
+      boundary_status: "source_instance", reason_codes: ["water"] };
+    const zinc: LigandCandidate = { ...candidate(3), label: "Zinc", potential_ligand: false,
+      boundary_status: "source_instance", reason_codes: ["monoatomic_ion"] };
+    const polymer: LigandCandidate = { ...candidate(4), label: "Protein", potential_ligand: false,
+      boundary_status: "unsupported", reason_codes: ["polymer_boundary_unsupported"] };
+    owner.ligand_designation.atom_ids = water.atom_ids;
+    const likely: LigandCandidatesRead = { ...inventory(owner, 0, 1), view: "likely", designated_candidate: water };
+    const full: LigandCandidatesRead = { ...likely, view: "all", total: 4,
+      candidates: [likely.candidates[0], water, zinc, polymer],
+      selectable_candidate_keys: [likely.candidates[0].candidate_key, water.candidate_key, zinc.candidate_key] };
+    candidatesMock.mockImplementation((_project, _owner, _offset, _signal, view) =>
+      view === "all" ? held.promise : Promise.resolve(likely));
+    const { props } = setup(owner);
+    const trigger = screen.getByRole("button", { name: "Change" });
+    await user.click(trigger);
+    const dialog = within(screen.getByRole("dialog"));
+    expect(await dialog.findByText("Current designation")).toBeVisible();
+    expect(dialog.getByText("Water")).toBeVisible();
+    expect(dialog.queryByRole("radio", { name: /Water/ })).not.toBeInTheDocument();
+    expect(dialog.queryByText("Protein")).not.toBeInTheDocument();
+    const showAll = dialog.getByRole("checkbox", { name: "Show all" });
+    showAll.focus();
+    await user.keyboard(" ");
+    expect(showAll).toBeChecked();
+    expect(showAll).toHaveFocus();
+    expect(dialog.getByText("Current designation")).toBeVisible();
+    expect(dialog.getByRole("button", { name: "Use ligand" })).toBeDisabled();
+    await act(async () => { held.resolve(full); await held.promise; });
+    const disabled = await dialog.findByRole("radio", { name: /Protein/ });
+    expect(disabled).toBeDisabled();
+    expect(disabled).toHaveAccessibleDescription("A polymer chain cannot be designated as a ligand instance.");
+    expect(dialog.getAllByText("Water")).toHaveLength(1);
+    expect(dialog.getByRole("radio", { name: /Water/ })).toBeEnabled();
+    expect(candidatesMock).toHaveBeenLastCalledWith("project-1", owner, 0, expect.any(AbortSignal), "all");
+    await user.click(dialog.getByRole("radio", { name: /Zinc/ }));
+    expect(dialog.getByRole("button", { name: "Use ligand" })).toBeEnabled();
+    await user.click(showAll);
+    expect(dialog.queryByText("Zinc")).not.toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Use ligand" })).toBeDisabled();
+    expect(dialog.getByText("Current designation")).toBeVisible();
+    expect(depictionMock.mock.calls.every(call => call[2] === "candidate-1")).toBe(true);
+    expect(props.onDesignate).not.toHaveBeenCalled();
+    await user.click(showAll);
+    const selected = await dialog.findByRole("radio", { name: /Zinc/ });
+    expect(selected).toBeChecked();
+    await user.click(dialog.getByRole("button", { name: "Use ligand" }));
+    expect(props.onDesignate).toHaveBeenCalledWith(owner, zinc.candidate_key, full.input_hash, expect.any(Function));
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it("rejects a response from the other view and retires a held page after changing filters", async () => {
+    const user = userEvent.setup(), owner = entry(), held = deferred<LigandCandidatesRead>();
+    const likely: LigandCandidatesRead = { ...inventory(owner, 0, 1), view: "likely" };
+    const all: LigandCandidatesRead = { ...inventory(owner), view: "all" };
+    candidatesMock.mockImplementation((_project, _owner, _offset, _signal, view) =>
+      view === "all" ? held.promise : Promise.resolve(likely));
+    const { props } = setup(owner);
+    await user.click(screen.getByRole("button", { name: "Choose" }));
+    const dialog = within(screen.getByRole("dialog"));
+    await dialog.findByRole("radio");
+    const showAll = dialog.getByRole("checkbox", { name: "Show all" });
+    await user.click(showAll);
+    await waitFor(() => expect(candidatesMock).toHaveBeenCalledTimes(2));
+    await user.click(showAll);
+    await act(async () => { held.resolve(all); await held.promise; });
+    expect(dialog.getAllByRole("radio")).toHaveLength(1);
+    expect(dialog.getByRole("button", { name: "Use ligand" })).toBeDisabled();
+    candidatesMock.mockResolvedValueOnce(likely);
+    await user.click(showAll);
+    expect(await dialog.findByRole("alert")).toHaveTextContent("no longer matches this entry");
+    expect(dialog.queryByRole("radio")).not.toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Use ligand" })).toBeDisabled();
+    expect(props.onDesignate).not.toHaveBeenCalled();
+  });
+
   it("shows server-qualified occurrence counts and bases without equating same-label cards", async () => {
     const user = userEvent.setup(), owner = entry(), page = inventory(owner);
     page.candidates[0] = { ...page.candidates[0], occurrence_count: 7,
@@ -173,7 +288,7 @@ describe("entry-owned ligand designation controls", () => {
     const designation = JSON.stringify([value.status, value.instance_id, value.origin, value.selected_at,
       value.resolver_version, value.assessed_at, value.assessed_revision]);
     // A constructed historical-key control, not an actual old producer run.
-    client.setQueryData(["ligand-candidates", "ligand-instance-v3", "project-1", owner.id,
+    client.setQueryData(["ligand-candidates", "ligand-instance-v4", "project-1", owner.id,
       owner.current_artifact_id, owner.original_artifact_id, "ligand-exact-representation-v2", designation, 0, 12], old);
     await user.click(screen.getByRole("button", { name: "Choose" }));
     expect(await screen.findByText("5 matching representations in this entry")).toBeVisible();
@@ -410,7 +525,7 @@ describe("entry-owned ligand designation controls", () => {
     expect(queries.some(query => query.state.status === "success" && query.state.data !== undefined)).toBe(true);
     expect(queries.some(query => query.state.status === "error" && query.state.data === undefined)).toBe(true);
     const reassessed = { ...owner, ligand_designation: { ...owner.ligand_designation, status: "selection_required" as const,
-      resolver_version: "ligand-instance-v3", assessed_at: "2026-11-17T22:40:00Z", assessed_revision: props.project.revision + 2 } };
+      resolver_version: "ligand-instance-v4", assessed_at: "2026-11-17T22:40:00Z", assessed_revision: props.project.revision + 2 } };
     candidatesMock.mockReturnValueOnce(checked.promise);
     update({ ...props, project: { ...props.project, revision: props.project.revision + 2, entries: [reassessed] } });
     expect(screen.getByRole("dialog")).toBe(dialog);
@@ -503,7 +618,7 @@ describe("entry-owned ligand designation controls", () => {
     const dialog = screen.getByRole("dialog"), cancel = within(dialog).getByRole("button", { name: "Cancel" });
     const query = client.getQueryCache().find({ queryKey: ["ligand-candidates"], exact: false })!;
     const independent = new QueryObserver<LigandCandidatesRead>(client, { queryKey: query.queryKey,
-      queryFn: ({ signal }) => ligandApi.candidates("project-1", owner, 0, signal), staleTime: Infinity });
+      queryFn: ({ signal }) => ligandApi.candidates("project-1", owner, 0, signal, "likely"), staleTime: Infinity });
     const release = independent.subscribe(() => undefined);
     try {
       candidatesMock.mockReturnValueOnce(held.promise);
@@ -651,7 +766,7 @@ describe("entry-owned ligand designation controls", () => {
     expect(await screen.findByText("2 atom sites")).toBeVisible();
     expect(screen.getByText(/0 heavy atoms/)).toBeVisible();
   });
-  it.each(["ligand-instance-v1", "ligand-instance-v2"])("does not display or commit inventory from resolver policy %s", async policy => {
+  it.each(["ligand-instance-v1", "ligand-instance-v2", "ligand-instance-v3"])("does not display or commit inventory from resolver policy %s", async policy => {
     const user = userEvent.setup(), owner = resolvedEntry();
     candidatesMock.mockImplementation(() => Promise.resolve({ ...inventory(owner), resolver_version: policy }));
     const { client } = setup(owner);
@@ -767,7 +882,7 @@ describe("entry-owned ligand designation controls", () => {
     await user.click(radios[0]);
     expect(within(dialog).getByRole("button", { name: "Use ligand" })).toBeEnabled();
     expect(props.onDesignate).not.toHaveBeenCalled();
-    expect(candidatesMock).toHaveBeenLastCalledWith("project-1", current, 0, expect.any(AbortSignal));
+    expect(candidatesMock).toHaveBeenLastCalledWith("project-1", current, 0, expect.any(AbortSignal), "likely");
   });
 
   it.each(["new choice", "Undo", "Clear"])("retires an earlier failed Use after same-artifact %s without reviving it on return", async transition => {
@@ -1061,7 +1176,7 @@ describe("entry-owned ligand designation controls", () => {
     await waitFor(() => expect(screen.getAllByRole("radio")).toHaveLength(1));
     await waitFor(() => expect(depictionMock).toHaveBeenCalledTimes(13));
     expect(screen.getByText("Page 2 of 2")).toBeVisible();
-    expect(candidatesMock).toHaveBeenLastCalledWith("project-1", expect.anything(), 12, expect.any(AbortSignal));
+    expect(candidatesMock).toHaveBeenLastCalledWith("project-1", expect.anything(), 12, expect.any(AbortSignal), "likely");
   });
 
   it("bounds concurrent drawing requests and retires held page work on cancellation", async () => {
@@ -1183,7 +1298,7 @@ describe("entry-owned ligand designation controls", () => {
     candidatesMock.mockImplementation((_project, owner) => Promise.resolve(inventory(owner, 0, 0)));
     setup();
     await user.click(screen.getByRole("button", { name: "Choose" }));
-    expect(await screen.findByText("No eligible ligand instances were found.")).toBeVisible();
+    expect(await screen.findByText("No likely ligands found. Select Show all to see other instances.")).toBeVisible();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Use ligand" })).toBeDisabled();
     expect(depictionMock).not.toHaveBeenCalled();
@@ -1325,8 +1440,8 @@ describe("source failures retire earlier inventory checks", () => {
     const { getLigandInventoryOwner, inventorySourceKey } = await import("../ligands/inventoryQualification");
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); clients.push(client);
     const owner = getLigandInventoryOwner(client), item = resolvedEntry(), project = molecularProject([item]);
-    const key = (entry: Entry, projectId = project.id, offset = 0) => ["ligand-candidates", "ligand-instance-v3", projectId, entry.id,
-      entry.current_artifact_id, entry.original_artifact_id, "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", offset, 12];
+    const key = (entry: Entry, projectId = project.id, offset = 0) => ["ligand-candidates", "ligand-instance-v4", projectId, entry.id,
+      entry.current_artifact_id, entry.original_artifact_id, "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", offset, 12, "likely"];
     const pending = deferred<LigandCandidatesRead>(), signals: AbortSignal[] = [];
     client.setQueryData(key(item), inventory(item));
     const original = client.fetchQuery({ queryKey: key(item), queryFn: ({ signal }) => { signals.push(signal); return pending.promise; } });
@@ -1348,8 +1463,8 @@ describe("source failures retire earlier inventory checks", () => {
   it("does not infer recovery from a manual success hiding cached error history before owner creation", async () => {
     const { LigandInventoryOwner, inventorySourceKey } = await import("../ligands/inventoryQualification");
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); clients.push(client);
-    const item = resolvedEntry(), project = molecularProject([item]), key = ["ligand-candidates", "ligand-instance-v3", project.id, item.id,
-      item.current_artifact_id, item.original_artifact_id, "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", 0, 12];
+    const item = resolvedEntry(), project = molecularProject([item]), key = ["ligand-candidates", "ligand-instance-v4", project.id, item.id,
+      item.current_artifact_id, item.original_artifact_id, "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", 0, 12, "likely"];
     await expect(client.fetchQuery({ queryKey: key, queryFn: () => Promise.reject(new Error("Known source failure")) })).rejects.toThrow();
     client.setQueryData(key, inventory(item)); const owner = new LigandInventoryOwner(client); owner.activate();
     expect(owner.qualification(inventorySourceKey(project, item)).blocked).toBe(true);
@@ -1384,8 +1499,8 @@ it("requires one real check after mounted qualification is evicted without start
   await act(async () => {
     for (let i = 0; i < 129; i++) {
       const other = { ...owner, id: `retained-entry-${i}` }, data = inventory(other);
-      const key = ["ligand-candidates", "ligand-instance-v3", app.props.project.id, other.id, other.current_artifact_id,
-        other.original_artifact_id, "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", 0, 12];
+      const key = ["ligand-candidates", "ligand-instance-v4", app.props.project.id, other.id, other.current_artifact_id,
+        other.original_artifact_id, "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", 0, 12, "likely"];
       await app.client.fetchQuery({ queryKey: key, queryFn: () => Promise.resolve(data) });
     }
   });

@@ -1343,10 +1343,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         expected_artifact_id: str | None = None,
         offset: int = 0,
         limit: int = 12,
+        view: Literal["all", "likely"] = "all",
         session: Session = Depends(session_dependency),
     ) -> LigandCandidatesRead:
         return _call(lambda: LigandService(session, app_settings).candidates(
-            project_id, entry_id, expected_artifact_id, offset=offset, limit=limit,
+            project_id, entry_id, expected_artifact_id, offset=offset, limit=limit, view=view,
         ))
 
     @router.put(

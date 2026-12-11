@@ -324,15 +324,21 @@ selection, camera and visibility never author this field.
 
 | Route under `/api/v1` | Contract |
 | --- | --- |
-| `GET /projects/{project}/entries/{entry}/ligand-candidates` | Current-source-qualified bounded inventory page (`offset`, `limit`, maximum 48; UI pages use 12), exact location/membership, qualified composition or unavailable reasons, provenance and warnings. |
+| `GET /projects/{project}/entries/{entry}/ligand-candidates` | Current-source-qualified bounded inventory page (`offset`, `limit`, maximum 48; UI pages use 12, `view=all\|likely`, default `all`), exact location/membership, qualified composition or unavailable reasons, provenance and warnings. |
 | `PUT /projects/{project}/entries/{entry}/ligand-designation` | Revision-locked Use or Clear: `expected_revision`, `expected_artifact_id`, and either `candidate_key` with `expected_input_hash`, or `clear: true`. Ordinary reversible project command. |
 | `POST /projects/{project}/ligand-designations/resolve` | Revision-locked controlled legacy assessment of distinct `entry_ids` (maximum 200). Preserves existing command/redo positions and completes only untouched unresolved migrated defaults. |
 | `GET /projects/{project}/entries/{entry}/ligand-candidates/{candidate}/depiction` | Current-source-qualified disposable 2D result: `ready`, `unavailable` or `busy`, with reason and qualified composition/provenance. Ready output references a verified immutable SVG artifact. |
 
 Exactly one fully qualified eligible candidate with no unresolved potentially eligible
-boundary permits automatic designation. Multiple candidates require explicit choice;
-water/true monoatomic ions are excluded under the documented policy. Uncertain
-chemistry does not fabricate formula, charge or mass. Known element identities can
+boundary permits automatic designation. Multiple candidates require explicit choice.
+The `likely` view filters confidently identified polymers, water and monoatomic ions
+before pagination. Both views return the current designation independently of the
+page. The full view allows supported water or ion choices with exact membership
+through an explicit manual designation. Covalent or unresolved external edges
+can still make an instance unavailable. Uncertain chemistry leaves formula, charge
+and mass unavailable. A matched CCD reference drawing has independent
+`depiction_input_hash` and `wwpdb_ccd_reference:<component>` provenance. Its
+composition fields remain unavailable. Known element identities can
 qualify heavy-site counts independently; unknown is null and known zero remains zero.
 Missing or ambiguous designated membership becomes stale with recovery guidance,
 without silently choosing another instance. Clear persists and suppresses reassignment.

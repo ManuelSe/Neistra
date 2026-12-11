@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, FiniteFloat, model_validator
 
-RESOLVER_VERSION = "ligand-instance-v3"
+RESOLVER_VERSION = "ligand-instance-v4"
 
 
 class LigandDesignationV1(BaseModel):
@@ -80,6 +80,7 @@ class LigandCandidateV1(BaseModel):
     chemistry_status: Literal["qualified", "unavailable"] = "unavailable"
     chemistry_reason: str | None = "chemical_representation_not_qualified"
     chemical_input_hash: str | None = None
+    depiction_input_hash: str | None = None
     occurrence_count: int | None = Field(default=None, ge=1, strict=True)
     occurrence_basis: Literal[
         "qualified_representation_v1", "verified_source_entity_v1"

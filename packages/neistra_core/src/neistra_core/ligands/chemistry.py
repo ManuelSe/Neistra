@@ -16,6 +16,7 @@ from rdkit.Chem.Draw import rdMolDraw2D
 
 from neistra_core.adapters.rdkit_common import mol_to_normalized
 from neistra_core.hydrogen_protection import AtomProtection, protection_facts
+from neistra_core.ligands.reference_depiction import match_reference_drawing
 from neistra_core.molecular import Atom, Bond, NormalizedStructureV1
 
 CHEMISTRY_POLICY = "ligand-exact-representation-v2"
@@ -362,6 +363,58 @@ class PreparedLigandChemistry:
 
     def qualify(self, atom_ids: list[int]) -> QualifiedLigandChemistry:
         return _qualify_prepared(self, atom_ids)
+
+    def qualify_depiction(
+        self,
+        atom_ids: list[int],
+        *,
+        coordination: frozenset[int] = frozenset(),
+        qualified: QualifiedLigandChemistry | None = None,
+    ) -> QualifiedLigandChemistry:
+        exact = qualified if qualified is not None else self.qualify(atom_ids)
+        if exact.status == "qualified":
+            return exact
+        if self._structure.source.format.lower() not in {"pdb", "mmcif", "cif"}:
+            return exact
+        members = set(atom_ids)
+        index = self.index
+        if (
+            not members or len(members) != len(atom_ids) or len(members) > MAX_DEPICTION_ATOMS
+            or not members <= index.atoms.keys()
+            or index.facts_invalid
+        ):
+            return exact
+        atoms = [index.atoms[atom_id] for atom_id in atom_ids]
+        if any(
+            atom.alternate_location or (fact := index.facts.get(atom.id)) is None
+            or not fact.matches(atom) or not fact.ordinary
+            for atom in atoms
+        ):
+            return exact
+        internal_bonds = []
+        coordinated = False
+        for bond in index.bonds(members):
+            if bond.atom_1_id in members and bond.atom_2_id in members:
+                internal_bonds.append(bond)
+            elif bond.id in coordination:
+                coordinated = True
+            else:
+                return exact
+        try:
+            reference = match_reference_drawing(self._structure, atoms, internal_bonds)
+        except (OSError, KeyError, UnicodeError, ValueError, RuntimeError, OverflowError):
+            return QualifiedLigandChemistry("unavailable", "reference_depiction_not_qualified")
+        if reference is None:
+            return (
+                QualifiedLigandChemistry("unavailable", "reference_depiction_not_qualified")
+                if coordinated else exact
+            )
+        payload = [reference.reference_key, rdBase.rdkitVersion, index.rows(members)]
+        digest = hashlib.sha256(json.dumps(payload, separators=(",", ":")).encode()).hexdigest()
+        return QualifiedLigandChemistry(
+            "qualified", input_hash=digest, molecule=reference.molecule,
+            provenance=reference.provenance,
+        )
 
 
 def prepare_chemistry(

@@ -105,7 +105,7 @@ function inventory(project: Project): LigandCandidatesRead {
   const entry = project.entries[0];
   return { project_id: project.id, entry_id: entry.id, artifact_id: entry.current_artifact_id,
     designation: entry.ligand_designation, input_hash: "source-inventory",
-    resolver_version: "ligand-instance-v3", total: 1, offset: 0, limit: 12,
+    resolver_version: "ligand-instance-v4", total: 1, offset: 0, limit: 12, view: "likely",
     designated_candidate: null, warnings: [], selectable_candidate_keys: ["source-instance"],
     candidates: [{ candidate_key: "source-instance", atom_ids: [1, 2], residue_ids: [1],
       component_ids: ["source-instance"], label: "Exact source instance", locations: [],
