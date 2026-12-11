@@ -169,16 +169,19 @@ def _site_capacity(
     site = _site_name(residue_name, parent)
     limit = template.capacities[site]
     expected_heavy = template.heavy_neighbors.get(site, set())
+    external_carbons = 0
     for other in neighbors:
         if other.element in _HYDROGEN:
             continue
         same_residue = other.residue_id == parent.residue_id
         if site == "N" and other.element == "C" and not same_residue:
-            terminal_n = False
+            external_carbons += 1
         elif not same_residue or _site_name(residue_name, other) not in expected_heavy:
             return 0
     if site == "N":
-        if not terminal_n:
+        if external_carbons > 1:
+            return 0
+        if not terminal_n or external_carbons:
             return 0 if residue_name == "PRO" else 1
         if residue_name == "PRO":
             return 2
@@ -194,7 +197,7 @@ def _within_capacity(hydrogens: list[Atom], limit: int) -> bool:
 
 
 def infer_pdb_hydrogen_connectivity(
-    source: NormalizedStructureV1, *, break_after: set[int]
+    source: NormalizedStructureV1, *, confirmed_breaks: set[int], disputed_breaks: set[int]
 ) -> NormalizedStructureV1:
     """Record only supported parent edges, leaving supplied connectivity literal."""
     residues = {
@@ -210,14 +213,18 @@ def infer_pdb_hydrogen_connectivity(
     if not hydrogens:
         return source
     # A missing heavy edge can reflect alternate-site or sparse coordinates.
-    # Reserve terminal nitrogen capacity for an observed segment start.
+    # A first-model subchain split at TER is usable only when every model
+    # confirms the break. Distinct chain labels already mark a boundary.
+    chain_names = {chain.id: chain.name for chain in source.chains}
     n_termini = {source.residues[0].id}
     for previous, current in pairwise(source.residues):
-        if (
-            previous.id in break_after
-            or previous.chain_id != current.chain_id
-            or previous.source_subchain_id != current.source_subchain_id
-        ):
+        different_chain = chain_names[previous.chain_id] != chain_names[current.chain_id]
+        segment_start = (
+            previous.id not in disputed_breaks
+            and (previous.id in confirmed_breaks
+                 or previous.source_subchain_id != current.source_subchain_id)
+        )
+        if different_chain or segment_start:
             n_termini.add(current.id)
 
     indices = {a.id: i for i, a in enumerate(source.atoms)}

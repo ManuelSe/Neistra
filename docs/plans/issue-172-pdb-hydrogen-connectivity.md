@@ -103,3 +103,10 @@ and invalid capacity at some internal nitrogens and crosslinked sites.
 D-268 records the corrections. The corrected adapter and archive suite
 passed 116 tests, along with Ruff, mypy and the two targeted browser repeats.
 The qualification starts again from a clean corrected commit.
+
+A second scientific review found that TER in only one coordinate model
+could enable terminal nitrogen capacity for all models. Mixed TER now
+leaves contested extra hydrogens unassigned. The four TER combinations
+pass among 64 adapter tests, including exact 3TDA and RDKit parent checks.
+The earlier corrected runtime also passed the isolated 3TDA archive exchange
+against the actual v0.41.0 reader for both suffixes and directions.

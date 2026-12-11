@@ -13045,3 +13045,8 @@ unresolved and retain the supplied bond. Match common terminal oxygen and
 side-chain label aliases without changing the recorded names. Report
 unresolved hydrogens in known peptide entities even when their residue
 label is unsupported.
+
+Keep the existing rule that a TER in any model vetoes a missing heavy
+peptide edge. Extra capacity at a same-chain terminal nitrogen requires
+TER agreement across all models. In a disputed case, a first-model
+subchain split cannot stand in for consistent boundary evidence.

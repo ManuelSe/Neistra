@@ -272,3 +272,28 @@ def test_unknown_residue_in_peptide_entity_warns_without_assigning_parent():
     assert repaired.residues[1].source_polymer_type == "peptide_l"
     assert not hydrogen_parents(repaired)
     assert any(w.code == "pdb_hydrogen_parent_unresolved" for w in repaired.warnings)
+
+
+@pytest.mark.parametrize(
+    "model_breaks", [(True, False), (False, True), (True, True), (False, False)]
+)
+def test_extra_n_terminal_capacity_requires_a_consistent_ter_boundary(model_breaks):
+    records = []
+    for model_number, terminated in enumerate(model_breaks, start=1):
+        records.extend([f"MODEL     {model_number:4d}", site(1, "C", "C", -1.34)])
+        if terminated:
+            records.append("TER")
+        records.extend([
+            site(2, "N", "N", 0.0, residue="PRO", number=2),
+            site(3, "CB", "C", 4.0, "A", residue="PRO", number=2),
+            site(4, "H2", "H", 1.01, residue="PRO", number=2),
+            site(5, "H3", "H", -1.01, residue="PRO", number=2),
+            "ENDMDL",
+        ])
+    repaired = parse(pdb(*records))
+    assert len(repaired.conformers) == 2
+    if all(model_breaks):
+        assert hydrogen_parents(repaired) == [(4, 2), (5, 2)]
+    else:
+        assert not hydrogen_parents(repaired)
+        assert any(w.code == "pdb_hydrogen_parent_unresolved" for w in repaired.warnings)
