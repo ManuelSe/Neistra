@@ -8,7 +8,10 @@ reference drawing and fixture changes passed focused backend, frontend and
 desktop/mobile checks under the [feature plan](plans/issue-190-ligand-chooser.md).
 The prepared PN0 is selectable and draws with reference attribution. Current
 archives preserve the new exact choices. Next action is final-version
-qualification and specialist review.
+qualification and same-candidate specialist review. Focused review corrections
+verified conservative link conflicts, independent drawings from complete
+explicit ligand graphs, and the prepared 3TDA reference and attribution in
+the initial desktop and mobile viewports.
 
 ## Released prerequisite
 

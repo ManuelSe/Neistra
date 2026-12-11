@@ -13062,7 +13062,15 @@ identity. Preserve the source graph and original upload. A conflicting or
 unverified crossing can prevent standalone designation. The interaction fix may
 reuse this assessment without rebuilding the rendered structure.
 
-A complete PN0 graph that agrees with the pinned CCD, including the observed
+The adapter can collapse several source rows onto one edge. A contributing row
+with unresolved locality or partner identity prevents that edge from qualifying,
+even when a different row explicitly describes local coordination. A clearly
+nonlocal row supplies no local type.
+
+Omit confirmed external coordination from a disposable drawing when the
+complete current internal graph qualifies. Keep the connectivity in the
+structure and keep the drawing independent of property chemistry. A complete
+PN0 graph that agrees with the pinned CCD, including the observed
 stereochemistry and supplied chemistry, can support an attributed reference
 drawing. The derived cache binds the reference policy and snapshot. Formula,
 formal charge, mass, occurrence identity and property calculations continue to

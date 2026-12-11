@@ -336,9 +336,11 @@ before pagination. Both views return the current designation independently of th
 page. The full view allows supported water or ion choices with exact membership
 through an explicit manual designation. Covalent or unresolved external edges
 can still make an instance unavailable. Uncertain chemistry leaves formula, charge
-and mass unavailable. A matched CCD reference drawing has independent
-`depiction_input_hash` and `wwpdb_ccd_reference:<component>` provenance. Its
-composition fields remain unavailable. Known element identities can
+and mass unavailable. A drawing can omit confirmed external coordination when
+the complete internal graph qualifies, with `current_graph_without_coordination`
+provenance. A matched CCD reference has `wwpdb_ccd_reference:<component>`
+provenance. Both drawing paths supply an independent `depiction_input_hash`
+and leave composition unavailable. Known element identities can
 qualify heavy-site counts independently; unknown is null and known zero remains zero.
 Missing or ambiguous designated membership becomes stale with recovery guidance,
 without silently choosing another instance. Clear persists and suppresses reassignment.

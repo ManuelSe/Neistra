@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from neistra_core.adapters.macromolecular import MmcifAdapter, PdbAdapter
+from neistra_core.adapters.rdkit_common import mol_to_normalized
 from neistra_core.ligands.candidates import resolve_candidates
 from neistra_core.ligands.chemistry import depict_qualified, prepare_chemistry
 from neistra_core.ligands.models import LigandCandidateV1
@@ -276,21 +277,40 @@ def test_3hs4_coordination_preserves_exact_azm_instances(
     assert set(site.atom_ids).isdisjoint(others[0].atom_ids + others[1].atom_ids)
 
 
-def test_equal_nonlocal_symmetry_and_conflicting_link_types_cannot_certify_coordination(
-    deposited_3hs4: tuple[bytes, NormalizedStructureV1],
+@pytest.mark.parametrize(
+    ("variant", "selectable"),
+    [
+        ("nonlocal_only", False),
+        ("conflicting_local", False),
+        ("conflicting_unknown_symmetry", False),
+        ("conflicting_label_address", False),
+        ("distinct_nonlocal_covalent", True),
+        ("uppercase_type", True),
+    ],
+)
+def test_3hs4_qualification_accounts_for_every_contributing_connection_row(
+    deposited_3hs4: tuple[bytes, NormalizedStructureV1], variant: str, selectable: bool,
 ) -> None:
     original, _ = deposited_3hs4
     row = next(line for line in original.splitlines() if line.startswith(b"metalc4 metalc "))
     assert row.count(b"1_555") == 2
-    foreign = original.replace(row, row.replace(b"1_555", b"4_555"), 1)
     covalent_row = row.replace(b"metalc4 metalc", b"covale1 covale")
-    conflicting = original.replace(row, row + b"\n" + covalent_row, 1)
-    for changed in (foreign, conflicting):
-        structure = MmcifAdapter().parse(changed, "changed-3hs4.cif").structures[0]
-        edge = _edge_at_serials(structure, AZM_ZN)
-        # The importer still carries the edge; evidence must not excuse it.
-        assert edge.id not in assess_connection_evidence(structure, changed).coordination
-        assert not _candidate(structure, changed, "AZM", 701).selectable
+    replacement = {
+        "nonlocal_only": row.replace(b"1_555", b"4_555"),
+        "conflicting_local": row + b"\n" + covalent_row,
+        "conflicting_unknown_symmetry": row + b"\n" + covalent_row.replace(b"1_555", b"?", 1),
+        "conflicting_label_address": row + b"\n" + covalent_row.replace(b" D AZM ", b" X AZM "),
+        "distinct_nonlocal_covalent": row + b"\n" + covalent_row.replace(b"1_555", b"1_556"),
+        "uppercase_type": row.replace(b" metalc ", b" METALC "),
+    }[variant]
+    assert replacement != row
+    changed = original.replace(row, replacement, 1)
+    structure = MmcifAdapter().parse(changed, "changed-3hs4.cif").structures[0]
+    edge = _edge_at_serials(structure, AZM_ZN)
+    evidence = assess_connection_evidence(structure, changed)
+    assert (edge.id in evidence.coordination) == selectable
+    assert edge.id not in evidence.covalent
+    assert _candidate(structure, changed, "AZM", 701).selectable == selectable
 
 
 def test_6oim_retains_covalent_mov_protection_and_independent_gdp_coordination() -> None:
@@ -304,3 +324,26 @@ def test_6oim_retains_covalent_mov_protection_and_independent_gdp_coordination()
     mov = _candidate(structure, original, "MOV", 303)
     assert not mov.selectable and "cross_boundary_link_unqualified" in mov.reason_codes
     assert _candidate(structure, original, "GDP", 302).selectable
+
+
+def test_verified_coordination_allows_a_drawing_of_complete_explicit_internal_chemistry() -> None:
+    # Isolate drawing qualification from the upstream typed-source matching
+    # covered by the deposits above. Use a complete explicit NH3 ligand.
+    molecule = Chem.AddHs(Chem.MolFromSmiles("N.[Zn+2]"))
+    structure = mol_to_normalized(molecule, filename="prepared.cif", format_name="mmcif")
+    nitrogen = next(atom for atom in structure.atoms if atom.element == "N")
+    metal = next(atom for atom in structure.atoms if atom.element == "Zn")
+    ligand_ids = [atom.id for atom in structure.atoms if atom.id != metal.id]
+    bond = Bond(id=len(structure.bonds) + 1, atom_1_id=nitrogen.id, atom_2_id=metal.id)
+    structure = structure.model_copy(update={"bonds": [*structure.bonds, bond]})
+    frozen = structure.to_bytes()
+    context = prepare_chemistry(structure)
+
+    assert context.qualify(ligand_ids).status == "unavailable"
+    assert context.qualify_depiction(ligand_ids).status == "unavailable"
+    drawing = context.qualify_depiction(ligand_ids, coordination=frozenset({bond.id}))
+    assert drawing.status == "qualified" and drawing.molecule.GetNumAtoms() == 4
+    assert drawing.provenance == "current_graph_without_coordination"
+    assert (drawing.formula, drawing.molecular_weight, drawing.formal_charge) == (None,) * 3
+    assert depict_qualified(drawing).status == "ready"
+    assert structure.to_bytes() == frozen

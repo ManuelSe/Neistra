@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Any
@@ -158,8 +159,6 @@ def mmcif_connection_evidence(
         return str(values[row]) if row < len(values) and values[row] not in (None, False) else ""
 
     def endpoint(row: int, partner: str) -> _Endpoint | None:
-        if value(f"{partner}_symmetry", row) != "1_555":
-            return None
         if value(f"pdbx_{partner}_label_alt_id", row):
             return None
         label = tuple(value(f"{partner}_label_{suffix}", row)
@@ -194,21 +193,39 @@ def mmcif_connection_evidence(
         )
         return by_address.get(key)
 
-    source_pairs: set[tuple[int, int]] = set()
+    imported_pairs: dict[str, set[tuple[int, int]]] = defaultdict(set)
     for connection in native.connections:
         a = original_endpoint(connection.partner1)
         b = original_endpoint(connection.partner2)
         if a is not None and b is not None and a != b:
-            source_pairs.add((min(a, b), max(a, b)))
+            imported_pairs[connection.name].add((min(a, b), max(a, b)))
+    source_pairs = {pair for pairs in imported_pairs.values() for pair in pairs}
     source_ids = {pair: i for i, pair in enumerate(sorted(source_pairs), start=1)}
 
     matched: list[tuple[_Endpoint, _Endpoint, int, str]] = []
-    for row, kind in enumerate(conn["conn_type_id"]):
+    ambiguous_names: set[str] = set()
+    for row in range(len(conn["conn_type_id"])):
+        symmetry = (value("ptnr1_symmetry", row), value("ptnr2_symmetry", row))
+        if any(code != "1_555" and re.fullmatch(r"[1-9][0-9]*_[0-9]{3}", code)
+               for code in symmetry):
+            continue
+        name = value("id", row)
+        if symmetry != ("1_555", "1_555"):
+            ambiguous_names.add(name)
+            continue
         first, second = endpoint(row, "ptnr1"), endpoint(row, "ptnr2")
-        if first is not None and second is not None:
-            pair = min(first.atom_id, second.atom_id), max(first.atom_id, second.atom_id)
-            bond_id = source_ids.get(pair)
-            if bond_id is not None:
-                matched.append((first, second, bond_id, str(kind)))
-    current = _bond_evidence(structure, matched)
+        if first is None or second is None:
+            ambiguous_names.add(name)
+            continue
+        pair = min(first.atom_id, second.atom_id), max(first.atom_id, second.atom_id)
+        if imported_pairs.get(name) == {pair}:
+            matched.append((first, second, source_ids[pair], value("conn_type_id", row).lower()))
+        else:
+            ambiguous_names.add(name)
+    # The adapter collapses rows by address. An unresolved contributing row can
+    # therefore conflict with a strictly matched row on the same retained edge.
+    ambiguous_ids = {
+        source_ids[pair] for name in ambiguous_names for pair in imported_pairs.get(name, ())
+    }
+    current = _bond_evidence(structure, [row for row in matched if row[2] not in ambiguous_ids])
     return ConnectionEvidence(current.coordination, current.covalent, frozenset(source_pairs))

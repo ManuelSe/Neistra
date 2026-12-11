@@ -104,8 +104,10 @@ test("chooses prepared 3TDA ligands with a source-backed reference drawing and S
   await expect(pn0).toBeEnabled();
   await expect(dialog.getByRole("radio", { name: /HEM 800/ })).toBeVisible();
   await expect(dialog.getByRole("radio", { name: /ZN 600|HOH/i })).toHaveCount(0);
-  await expect(dialog.getByText(/PN0 reference.*wwPDB CCD/i)).toBeVisible();
+  const attribution = dialog.getByText(/PN0 reference.*wwPDB CCD/i);
+  await expect(attribution).toBeInViewport();
   const drawing = dialog.getByRole("img", { name: /PN0 503/ });
+  await expect(drawing).toBeInViewport();
   await expect.poll(() => drawing.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   await page.screenshot({ path: info.outputPath("prepared-ligand-likely.png") });
 

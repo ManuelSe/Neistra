@@ -36,6 +36,12 @@ function locationLabel(candidate: LigandCandidate) {
     return `${location.residue_name} ${number}${chain ? ` · ${chain}` : ""}`;
   }).join("; ") || "Location not recorded";
 }
+
+function candidateLabel(candidate: LigandCandidate) {
+  const location = locationLabel(candidate);
+  return location === candidate.label ? candidate.label : `${candidate.label} · ${location}`;
+}
+
 function readableReason(reason: string | null | undefined) {
   const labels: Record<string, string> = {
     depiction_cache_capacity: "The stored depiction limit has been reached.",
@@ -385,7 +391,8 @@ function CandidateDialog({ project, entry, pausedReason, busy, pending, error, o
         <ul>{inventory.warnings.map((warning, i) => <li key={i}>{readableReason(warning)}</li>)}</ul></details> : null}
       <fieldset className="ligand-candidate-fieldset"><legend className="sr-only">Exact ligand instances</legend>
         <div className="ligand-candidate-grid">{cards.map(({ candidate, pageNumber }, index) => {
-          const label = `${candidate.label} · ${locationLabel(candidate)}${pageNumber === null ? "" : ` · instance ${pageNumber}`}`;
+          const location = locationLabel(candidate);
+          const label = `${candidateLabel(candidate)}${pageNumber === null ? "" : ` · instance ${pageNumber}`}`;
           const isCurrent = currentDesignation?.candidate_key === candidate.candidate_key;
           const inPage = pageNumber !== null;
           const canSelect = inPage && selectable.has(candidate.candidate_key);
@@ -406,7 +413,7 @@ function CandidateDialog({ project, entry, pausedReason, busy, pending, error, o
               aria-label={label} aria-describedby={unavailable} checked={currentChosen?.key === candidate.candidate_key}
               disabled={!canSelect || busy || Boolean(pausedReason)}
               onChange={() => { if (inventory) setChosen({ key: candidate.candidate_key, label, hash: inventory.input_hash }); }} /> : null}
-              <span><strong>{candidate.label}</strong><span>{locationLabel(candidate)}</span>{inPage ? <small>Instance {pageNumber}</small> : null}</span></span>
+              <span><strong>{candidate.label}</strong>{location !== candidate.label ? <span>{location}</span> : null}{inPage ? <small>Instance {pageNumber}</small> : null}</span></span>
               {isCurrent ? <span className="ligand-candidate-current">Current designation</span> : null}
               {candidate.potential_ligand ? <>
                 <Depiction candidate={candidate} drawing={currentDrawing} pending={drawing.isFetching}
@@ -531,15 +538,15 @@ function Depiction({ candidate, drawing, pending, failed, paused, recovery }: {
 }) {
   const artifact = !paused && !failed && !recovery.failed && drawing?.status === "ready" ? drawing.artifact : null;
   const reference = artifact && /^wwpdb_ccd_reference:([A-Z0-9]+)$/.exec(drawing?.provenance ?? "")?.[1];
+  const isolatedGraph = artifact && drawing?.provenance === "current_graph_without_coordination";
   return <>
-    <span className="ligand-candidate-depiction">
-      {artifact ? <img key={`${artifact.id}:${recovery.token ?? "initial"}`} src={imageUrl(artifact.download_url, recovery.token)}
+    {artifact ? <span className="ligand-candidate-depiction"><img key={`${artifact.id}:${recovery.token ?? "initial"}`} src={imageUrl(artifact.download_url, recovery.token)}
         onError={recovery.onError} onLoad={recovery.onLoad}
-        alt={`2D ${reference ? "reference " : ""}depiction of ${candidate.label}, ${locationLabel(candidate)}`} width={240} height={180} />
-        : <span>{paused ? "2D unavailable during preview" : failed || recovery.failed ? "2D could not be loaded" : pending ? "Preparing 2D…"
+        alt={`2D ${reference ? "reference " : ""}depiction of ${candidateLabel(candidate)}`} width={240} height={180} /></span>
+        : <span className="ligand-candidate-depiction-status">{paused ? "2D unavailable during preview" : failed || recovery.failed ? "2D could not be loaded" : pending ? "Preparing 2D…"
           : drawing?.status === "busy" ? "2D is busy" : "2D unavailable"}</span>}
-    </span>
     {reference ? <span className="ligand-candidate-facts">{reference} reference · wwPDB CCD</span> : null}
+    {isolatedGraph ? <span className="ligand-candidate-facts">Current ligand graph · coordination omitted</span> : null}
   </>;
 }
 
