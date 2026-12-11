@@ -1,0 +1,93 @@
+# Issue 173 — Restore protein–ligand interaction inspection
+
+## Status and identity
+
+- Status: Authorized within agreed scope; not individually reviewed.
+- Repository and issue: [ManuelSe/Neistra #173](https://github.com/ManuelSe/Neistra/issues/173).
+- Authorization: the owner's joint delivery request for #173 and #190, including complementary regression complexes. Separate sequential delivery begins with #190.
+- Plan base: master at `cc119432ba9233f31cbc8e18c91ff7fc93ec0ce5`. Implementation base will include the verified #190 release. Branch: `fix/issue-173-interaction-targets`. Plan: `docs/plans/issue-173-interaction-targets.md`.
+- Endpoint: tested and reviewed checkpoints, tested merge, exact-master release, issue reply and cleanup. Preserve #172's live qualification and start no competing tests.
+
+## Accepted outcome and scope
+
+| Requirement | Classification | Treatment |
+| --- | --- | --- |
+| Correct same-entry and cross-entry molecular scope | Essential | Keep qualified coordination out of covalent connectivity and neighbor exclusion. Retain source-instance/polymer ownership and confirmed covalent connectivity. Do not classify ligand-internal contacts as inter. Localize alternate-site and unresolved-link exclusions to their supported scope and keep reasons visible. |
+| Display and inspect all six categories | Essential | Verify real analysis results and their native marker installation by exact participant keys, with same-entry and split-entry examples. Exercise hydrogen bonds, hydrophobic contacts, salt bridges, π stacking, cation–π and clashes using deposited complexes and independently qualified typed or analytic controls. |
+| All visible | Essential | Keep all visible participants eligible for enabled categories/scopes, with no requirement to designate a ligand. Preserve preview/current-artifact guards and component visibility. |
+| Selection | Essential | Entering Selection uses a valid current selection. Keep deliberate Update from selection for later changes, preserving D-163's stable captured target during contact inspection. Match complete participant groups across the target boundary, without modifying molecular scope. |
+| Replace the transient Ligand dropdown | Essential | Binding site reuses the resolved designation on the inspected entry. If there is no explicit entry and exactly one current visible designation, use that one. If several qualify, ask the user to choose the entry through existing navigation. Explicit stale, hidden or missing targets have an actionable status rather than silently switching. |
+| Binding site radius, default 5 Å | Essential | Use the complete target's heavy-atom coordinates. Include a complete environment participant group if any member is within the inclusive radius of any target heavy atom. Keep interaction recognition geometry, result keys and complete sites intact. Radius changes apply to current results in the workspace without a molecular write or new chemistry request. |
+| Counts, stale data and feedback | Essential | Distinguish no contacts, unavailable or partial analysis, and detected contacts with hidden/non-drawable markers. Show only exact current installed markers in the Shown count. Clear replaced mode/artifact/visibility targets and late native receipts. |
+| Raw ligand chemistry | Supporting, bounded | Analysis may use qualified observed chemical evidence via the matching seam from #190. Keep reference-only drawings and experimentally unqualified protonation, charge and coordinating-site roles out of interaction assertions. Leave general CCD assignment and wider coverage in [#52](https://github.com/ManuelSe/Neistra/issues/52). |
+
+The shared cause with #190 is the loss of the type of retained macromolecular
+edges. Prepared 3TDA exhibits seven deposited metal coordination pairs encoded as
+untyped CONECT. The analyzer currently unions such pairs and can reject the
+joined molecular root. Raw ligand bond-order/charge typing and the selection
+dropdown are independent issues. A generic native renderer failure remains
+unconfirmed. Verify the full analyze → classify → target → install path before
+changing rendering code.
+
+## Checkpoints
+
+- **C0 — Plan.** Commit the separate contract as
+  `docs(plan): add approved plan for issue 173` and verify the remote head.
+  Integrate the released #190 base before source changes.
+- **C1 — Contact analysis and native proof.** Use exact current input artifacts
+  and #190 connection evidence under existing analysis admission and deadline.
+  Verify correct covalent identities, known geometry, local exclusions, clashes
+  and conservative coverage. Exercise prepared 3TDA, typed source contacts in
+  3HS4/1FJS/6OIM where applicable, existing 1STP and 2REG controls and the
+  analytic six-category cases. In 1FJS the CCD's neutral Z34 drawing alone
+  cannot qualify a salt bridge to Asp189; use independently declared chemistry
+  for that positive control. Run `uv run pytest tests/unit/test_interactions.py
+  tests/scientific/test_interactions.py tests/integration/test_interactions.py`,
+  new chemistry/link tests, Ruff/mypy and existing interaction native
+  qualification on both Chromium profiles. Commit as
+  `fix(interactions): restore qualified protein-ligand contacts`.
+- **C2 — Keep Selection and add Binding site.** Demonstrate All visible and
+  Selection with no designation, then use exact PN0 without a second chooser.
+  Exercise boundary radius, stale or hidden targets, duplicate designations,
+  contact inspection, keyboard/mobile layouts, current marker counts and no
+  extra requests on target/radius or visibility changes covered by the cache.
+  Run focused frontend interaction tests, matching native specs for desktop and
+  mobile, lint, types and build. Commit as
+  `fix(interactions): reuse ligand designation for binding-site display`.
+- **C3 — Release.** Final version update, current release gate, self-review,
+  seven-role same-candidate review, merge and exact-master qualification. Use
+  a normal revert PR for rollback.
+
+## Verification, data and compatibility
+
+Use original-source digests, canonical identities, typed endpoints and
+simple independent geometry oracles. Keep inputs read-only. The shared #190
+fixture set records pins, ligand provenance and source-link types. Retain the
+D-163 stable deliberate selection and D-164 installed-receipt guards.
+Preserve existing 100,000-atom, 1,000,000-candidate, 20,000-result, 30-second
+analysis limits and the 500,000-segment atomic drawing admission. Measure real
+analysis and cached target toggles under the existing D-148 portable/strict-host
+policy. Use the current full release recipe, including frozen installs, existing
+migrations, static/dependency checks, complete backend/frontend/supervisor/build,
+complete desktop/mobile inventory and existing applicable reader checks.
+Repeat on the exact merged commit. Do not run competing tests during #172.
+Plan no schema, dependency, archive format or database migration.
+
+## Version and publication
+
+Provisional minor 0.43.0 after #190 at 0.42.0. Binding site adds an end-user
+capability and replaces the session-only ligand dropdown. Recheck predecessor
+and version collision before updating `pyproject.toml`, `uv.lock`,
+`apps/web/package.json`, `apps/api/src/neistra_api/main.py` and
+`apps/api/src/neistra_api/archive_service.py`. Use the normal merge commit
+workflow and `fix(interactions): restore protein-ligand interaction inspection`
+as the provisional PR title. Close #173 through the PR after gates, review and
+remote conditions pass. Verify merge SHA, passing exact-master qualification,
+annotated release tag, GitHub assets, release notes and issue reply before owned
+branch cleanup. Keep #52 open for the general dictionary scope.
+
+## Progress and evidence
+
+| Stage | Observation | Next action |
+| --- | --- | --- |
+| Intake on `cc119432` | #152 and #158 are closed. An untyped crossing can exclude a joined macromolecular root. The existing Ligand dropdown uses assigned navigation components, independent of #158. Existing native receipt and six-category controls provide downstream baselines. | Continue #190 first and use its qualified evidence. |
