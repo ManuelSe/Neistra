@@ -2,6 +2,13 @@
 
 ## Current milestone
 
+Issues #190 and #173 will be delivered in order. #190 will qualify the
+metal-coordinating ligand boundary and reference drawing, then #173 will reuse
+the connection evidence and durable designation in interaction inspection.
+The [#190 plan](plans/issue-190-ligand-chooser.md) records the shared cause and
+complementary regression molecules. Implementation and focused verification
+are pending. The #172 exact-master run has priority on shared test resources.
+
 Issue #172 has a passing focused PDB import checkpoint. Prepared 3TDA now
 has all 3,751 independently verified hydrogen parents, including 3,683
 added edges. The untouched upload round-trips byte-for-byte. A second
