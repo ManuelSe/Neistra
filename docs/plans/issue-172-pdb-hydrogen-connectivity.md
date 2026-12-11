@@ -85,3 +85,12 @@ owned delivery branch. No additional issue is required for the bounded fix.
 | Stage | Observed evidence | Next action |
 | --- | --- | --- |
 | Intake at `53b395e5` | Original 3TDA SHA-256 `c4cc893819e1c6f2e5a1b8928430fca63429af555f6484432c0a1a0a7b8bc8a1`. 7,522 atoms, 3,751 H, 155 supplied edges and 3,945 total edges after existing inference. The same 3,683 protein H are detached in both modes. Independent fixed-column audit identifies one plausible same-residue parent for each; 68 existing H edges include ligand, water and the terminal explicit protein edge. | Build the canonical inference pass and qualify preservation, downstream use and ambiguous cases. |
+| C1 | Exact 3TDA API import recovered all 3,751 parents and preserved all 615,094 original bytes. The independent all-H pair digest is `a1a8ddc2c3aaea2533bacd2d5d2bed89e0b9067394b8ad9e87fe28e5f5f1e304`. 54 adapter tests, 130 earlier focused adapter/integration tests, Ruff, mypy and all six desktop/mobile connectivity cases passed. The new browser case verifies the uploaded original, saved and rendered edges, deletion, Undo, and reload. | Advance to final-version candidate checks and specialist assessments. |
+
+The bounded pass checks at most 32 heavy sites per compatible alternate
+location. In paired local parses of prepared 3TDA (14 warmed iterations),
+median adapter time rose from 167 to 206 ms. The isolated pass used about
+4.94 MiB additional traced peak memory, and the stored canonical JSON grew
+by 437,455 bytes including inferred edges and provenance. Inference-off
+3TDA and two hydrogen-free protein controls produced identical canonical
+bytes. These are adapter-only measurements on the shared host.

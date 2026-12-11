@@ -29,6 +29,7 @@ from neistra_core.molecular import (
     Residue,
     SourceFacts,
 )
+from neistra_core.pdb_hydrogen_connectivity import infer_pdb_hydrogen_connectivity
 from neistra_core.protein_connectivity import infer_standard_connectivity
 
 WATER_NAMES = {"DOD", "HOH", "H2O", "WAT"}
@@ -462,6 +463,8 @@ class PdbAdapter:
             pdb_text=text,
             infer_bonds=import_options.infer_bonds,
         )
+        if import_options.infer_bonds:
+            normalized = infer_pdb_hydrogen_connectivity(normalized)
         return ParseResult(structures=(normalized,))
 
     def export(self, structure: NormalizedStructureV1, filename_stem: str) -> ExportResult:
