@@ -110,3 +110,10 @@ leaves contested extra hydrogens unassigned. The four TER combinations
 pass among 64 adapter tests, including exact 3TDA and RDKit parent checks.
 The earlier corrected runtime also passed the isolated 3TDA archive exchange
 against the actual v0.41.0 reader for both suffixes and directions.
+
+The next complete backend invocation reached the legacy namespace and
+ordinary-worker tests. Added the module's compatibility alias and matched
+the qualification environment to its pinned system CPython 3.12.3 and
+resource-tracker source. Ruff, mypy and all 267 focused adapter, alias and
+worker-window checks pass in that environment. The complete gate restarts
+on the corrected candidate.
