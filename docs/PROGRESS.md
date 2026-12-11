@@ -7,7 +7,7 @@ has all 3,751 independently verified hydrogen parents, including 3,683
 added edges. The untouched upload round-trips byte-for-byte. A second
 exporter and both Chromium profiles qualify exact canonical connectivity,
 downstream deletion and Undo. Ambiguous and unsupported assignments are
-reported. Next action is version and complete release qualification under
+reported. Patch 0.41.1 is prepared. Next action is complete release qualification under
 the [feature plan](plans/issue-172-pdb-hydrogen-connectivity.md).
 
 ## Previous milestone
