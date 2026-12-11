@@ -13012,3 +13012,41 @@ Keep the service's complete cut-side checks for each signed angle. Count
 the explicit hydrogens in the chosen removal scope and prevent dispatch
 when that count is zero. Keep successful requests bound to the full
 deliberate scope and the current canonical source.
+
+## D-268 — Record supported protein hydrogen parents during PDB import
+
+Issue #172 extends the D-153 import-only inference boundary to hydrogens
+and deuteriums already present in PDB files. Add inferred edges after the
+existing supplied and heavy-atom graph so its endpoints, IDs and provenance
+stay stable. The stored graph serves display, editing and calculation.
+
+Infer only within standard amino acids. Require one same-residue heavy site
+at a plausible covalent distance in every model. Use element, attachment
+site capacity, supported names and compatible alternate positions as
+constraints. Allow a bare ordinal such as H2 to be a generic exporter label.
+Named and geometrically ambiguous sites, unsupported residues, model
+disagreement and over-capacity assignments remain unresolved with a warning.
+Supplied connectivity is retained with a warning if suspect. A legacy
+`CONECT` record can encode a hydrogen-bond contact, and the import path
+cannot reliably reclassify every such record while preserving supplied
+chemistry. No new parent is inferred for a hydrogen with a supplied edge.
+
+The original upload, atom/conformer facts and bond-order policy remain
+stable. No read-time reconstruction, schema migration or new control is
+introduced.
+
+### D-268 review corrections
+
+Alternate locations can suppress heavy-bond inference even when a residue
+is visibly internal to a segment. Reserve terminal nitrogen capacity for
+observed segment starts and honor supplied heavy neighbors. An unexpected
+heavy attachment can occupy a candidate site, so leave its hydrogen
+unresolved and retain the supplied bond. Match common terminal oxygen and
+side-chain label aliases without changing the recorded names. Report
+unresolved hydrogens in known peptide entities even when their residue
+label is unsupported.
+
+Keep the existing rule that a TER in any model vetoes a missing heavy
+peptide edge. Extra capacity at a same-chain terminal nitrogen requires
+TER agreement across all models. In a disputed case, a first-model
+subchain split cannot stand in for consistent boundary evidence.

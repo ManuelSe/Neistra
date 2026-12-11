@@ -25,8 +25,14 @@ peptide links in the normalized model. Inferred edges have unknown order and
 explicit provenance. Sequence, chain, TER, alternate-site and all-conformer
 distance checks prevent speculative peptide links. Missing atoms, unknown ligand
 graphs, nucleic-acid connectivity and metal coordination are not completed.
-Disabling inference retains supplied connectivity only. XYZ retains its existing
-separate coordinate-based inference behavior.
+For PDB, the same option also connects existing H and D to supported
+heavy-atom parents in standard amino acids. The parent must be supported by
+same-residue geometry across all models, compatible alternate locations and
+the residue's available attachment sites. Names can corroborate or veto an
+assignment. Unsupported or ambiguous hydrogens remain unbonded with a warning.
+Supplied connections stay in the graph, with warnings for suspect protein
+hydrogen connections. Disabling inference retains supplied connectivity only.
+XYZ retains its separate coordinate-based inference behavior.
 
 The stored current graph controls bond display and coordinate minimization. Existing
 projects and native archives are never repaired on load; original source bytes

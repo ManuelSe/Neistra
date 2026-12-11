@@ -1,5 +1,21 @@
 # Neistra Release Notes
 
+## 0.41.1 — Protein PDB hydrogen connectivity
+
+New PDB imports can recover missing parent bonds for hydrogen and deuterium
+atoms already present in standard amino acids. With **Infer missing
+connectivity** enabled, the saved graph supplies the same edges to the
+viewer and downstream tools. Supported alternate sites and coordinate
+models are considered. The import reports unresolved parents and suspicious
+supplied hydrogen connections.
+
+The supplied 3TDA structure recovers 3,683 missing connections. An independent
+check verifies all 3,751 hydrogen parents, including 68 supplied edges.
+Original uploads remain verbatim. Existing projects keep their saved graph,
+and disabling inference imports the supplied connectivity. This patch does
+not perform preparation or protonation, infer missing atoms or nonstandard
+topology, or change archive, API or database schemas.
+
 ## 0.40.0 — Entry filters (unreleased)
 
 Adds one synchronized comma-OR name search and reversible current-property AND

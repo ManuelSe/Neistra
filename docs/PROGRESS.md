@@ -2,6 +2,16 @@
 
 ## Current milestone
 
+Issue #172 has a passing focused PDB import checkpoint. Prepared 3TDA now
+has all 3,751 independently verified hydrogen parents, including 3,683
+added edges. The untouched upload round-trips byte-for-byte. A second
+exporter and both Chromium profiles qualify exact canonical connectivity,
+downstream deletion and Undo. Ambiguous and unsupported assignments are
+reported. Patch 0.41.1 is prepared. Next action is complete release qualification under
+the [feature plan](plans/issue-172-pdb-hydrogen-connectivity.md).
+
+## Previous milestone
+
 All eight required children of parent #11 reached verified release. Issue #163
 completes the integrated ligand workflow in v0.41.0 at `a85d9b07`.
 Download the release and qualification package from GitHub. [PR #187](https://github.com/ManuelSe/Neistra/pull/187) ·

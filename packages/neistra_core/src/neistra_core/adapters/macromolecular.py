@@ -29,6 +29,7 @@ from neistra_core.molecular import (
     Residue,
     SourceFacts,
 )
+from neistra_core.pdb_hydrogen_connectivity import infer_pdb_hydrogen_connectivity
 from neistra_core.protein_connectivity import infer_standard_connectivity
 
 WATER_NAMES = {"DOD", "HOH", "H2O", "WAT"}
@@ -410,11 +411,15 @@ def _normalized_from_gemmi(
         return normalized
     # TER records can be lost by entity/subchain normalization. A break in any
     # model vetoes inference after that observed residue in every conformer.
-    break_after = set()
+    break_models: dict[int, set[int]] = {}
     if pdb_text:
         previous_atom_id: int | None = None
+        model_index = 0
         for line in pdb_text.splitlines():
-            if line.startswith(("MODEL ", "ENDMDL")):
+            if line.startswith("MODEL "):
+                model_index += 1
+                previous_atom_id = None
+            elif line.startswith("ENDMDL"):
                 previous_atom_id = None
             elif line.startswith(("ATOM  ", "HETATM")):
                 try:
@@ -428,9 +433,19 @@ def _normalized_from_gemmi(
             elif line.startswith("TER") and previous_atom_id is not None:
                 break_residue_id = atoms[previous_atom_id - 1].residue_id
                 if break_residue_id is not None:
-                    break_after.add(break_residue_id)
+                    break_models.setdefault(break_residue_id, set()).add(model_index)
                 previous_atom_id = None
-    return infer_standard_connectivity(normalized, break_after=frozenset(break_after))
+    normalized = infer_standard_connectivity(normalized, break_after=frozenset(break_models))
+    if format_name == "pdb":
+        confirmed_breaks = {
+            residue_id for residue_id, models in break_models.items()
+            if len(models) == len(conformers)
+        }
+        normalized = infer_pdb_hydrogen_connectivity(
+            normalized, confirmed_breaks=confirmed_breaks,
+            disputed_breaks=break_models.keys() - confirmed_breaks,
+        )
+    return normalized
 
 
 class PdbAdapter:
