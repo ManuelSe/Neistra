@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import Any, cast
 
@@ -51,6 +51,8 @@ class Chemistry:
     validated_molecules: list[tuple[Any, list[int]]] = field(default_factory=list)
     protein_residues: list[tuple[str, str, dict[str, int]]] = field(default_factory=list)
     missing_hydrogens: set[int] = field(default_factory=set)
+    source_topology_atoms: set[int] = field(default_factory=set)
+    source_rings: list[list[int]] = field(default_factory=list)
 
 
 def type_sites(
@@ -212,13 +214,12 @@ def type_sites(
                 if disulfide:
                     disulfides.add(index)
                 if (
-                    name not in expected
-                    or atom.element != expected_element
+                    atom.element != expected_element
                     or not required.issubset(names)
                     or any(
-                        sites[names[neighbor]].atom.element != neighbor[:1]
+                        names[neighbor] not in neighbors
+                        or sites[names[neighbor]].atom.element != neighbor[:1]
                         for neighbor in required
-                        if neighbor in names
                     )
                     or conflicts
                 ):
@@ -276,6 +277,11 @@ def type_sites(
             - templated
             - protein_members
         )
+        macromolecular = structure.source.format.lower() in {"pdb", "mmcif", "cif"}
+        topology_edges: dict[int, set[tuple[int, int]]] = defaultdict(set)
+        for topology in source.source_evidence.ligand_topologies:
+            for pair in topology.bonds:
+                topology_edges[pair[0]].add(pair)
         while pending:
             first_index = min(pending)
             component, frontier = {first_index}, {first_index}
@@ -288,12 +294,36 @@ def type_sites(
             if component & templated:
                 continue
             ids = {sites[index].atom.id for index in component}
+            if macromolecular:
+                counts = Counter(sites[index].atom.residue_id for index in component)
+                if any(residue is not None and count != len(residue_atoms[residue])
+                       for residue, count in counts.items()):
+                    warnings.append(InteractionWarning(
+                        entry_id=entry,
+                        code="incomplete_ligand_graph",
+                        message=(
+                            "Incomplete source-instance connectivity prevents assignment of "
+                            "polar or ionic roles to a molecular fragment."
+                        ),
+                        atom_ids=sorted(ids),
+                    ))
+                    continue
             atoms = [atom for atom in structure.atoms if atom.id in ids]
             bonds = [
-                bond for bond in structure.bonds if bond.atom_1_id in ids and bond.atom_2_id in ids
+                bond for bond in structure.bonds
+                if bond.atom_1_id in ids and bond.atom_2_id in ids
+                and bond.id not in source.source_evidence.connections.coordination
             ]
-            if any(atom.formal_charge is None for atom in atoms) or any(
-                bond.order not in {1, 1.5, 2, 3} and not bond.aromatic for bond in bonds
+            expected_edges = {pair for atom_id in ids for pair in topology_edges.get(atom_id, ())
+                        if pair[1] in ids}
+            supplied = {(min(bond.atom_1_id, bond.atom_2_id), max(bond.atom_1_id, bond.atom_2_id))
+                        for bond in bonds}
+            if (
+                not expected_edges <= supplied
+                or any(atom.formal_charge is None for atom in atoms)
+                or any(
+                    bond.order not in {1, 1.5, 2, 3} and not bond.aromatic for bond in bonds
+                )
             ):
                 warnings.append(
                     InteractionWarning(
@@ -301,8 +331,7 @@ def type_sites(
                         code="unknown_chemistry",
                         message=(
                             "Unassigned bond orders or formal charges prevent interaction "
-                            "typing. Prepare the structure; raw PDB/mmCIF ligands are not "
-                            "assigned from names or distances."
+                            "typing. Use qualified prepared chemistry for polar and ionic roles."
                         ),
                         atom_ids=sorted(ids),
                     )
@@ -359,7 +388,7 @@ def type_sites(
             if site.reference.structure_id != entry:
                 continue
             if (
-                site.atom.element == "C"
+                site.atom.element == "C" and not site.coordinated and not site.uncertain_link
                 and (site.atom.formal_charge or 0) == 0
                 and site.neighbors
                 and all(
@@ -368,6 +397,40 @@ def type_sites(
                 )
             ):
                 chemistry.hydrophobic.add(index)
+        for topology in source.source_evidence.ligand_topologies:
+            mapped_ids = {atom_id: indices[(entry, atom_id)] for atom_id in topology.atom_ids
+                          if (entry, atom_id) in indices}
+            topology_indices = set(mapped_ids.values())
+            if mapped_ids.keys() != topology.atom_ids or topology_indices & chemistry.typed:
+                continue
+            chemistry.source_topology_atoms.update(topology_indices)
+            chemistry.source_rings.extend(
+                [mapped_ids[atom_id] for atom_id in ring] for ring in topology.rings
+            )
+            if topology.unqualified_aromatic_atoms:
+                warnings.append(InteractionWarning(
+                    entry_id=entry,
+                    code="unqualified_source_aromatic_orders",
+                    message=(
+                        "Source aromatic flags and bond orders disagree; "
+                        "affected ring contacts are skipped."
+                    ),
+                    atom_ids=sorted(topology.unqualified_aromatic_atoms),
+                ))
+            chemistry.hydrophobic.update(
+                mapped_ids[atom_id] for atom_id in topology.hydrophobic
+                if not sites[mapped_ids[atom_id]].coordinated
+            )
+            warnings.append(InteractionWarning(
+                entry_id=entry,
+                code="source_ligand_topology",
+                message=(
+                    f"Verified source topology ({topology.source}) supports aromatic and "
+                    "hydrophobic geometry; molecular charge and donor H require separate evidence."
+                ),
+                atom_ids=sorted(topology.atom_ids),
+            ))
+
         # Explicitly connected water hydrogens are the only water donor evidence.
         for index in chemistry.acceptors:
             if sites[index].reference.structure_id != entry:
@@ -385,6 +448,22 @@ def type_sites(
                     chemistry.donors[index] = sorted(hydrogens)
                 else:
                     chemistry.missing_hydrogens.add(index)
+        restricted_polar_sites = [
+            index for atom in structure.atoms
+            if (index := indices.get((entry, atom.id))) is not None
+            and (sites[index].coordinated or sites[index].uncertain_link)
+        ]
+        for index in restricted_polar_sites:
+            chemistry.acceptors.discard(index)
+            chemistry.donors.pop(index, None)
+            chemistry.missing_hydrogens.discard(index)
+        if restricted_polar_sites:
+            warnings.append(InteractionWarning(
+                entry_id=entry,
+                code="linked_polar_sites_unavailable",
+                message="Metal coordination or an unqualified link prevents polar site typing.",
+                atom_ids=sorted(sites[index].atom.id for index in restricted_polar_sites),
+            ))
         if any(
             sites[index].reference.structure_id == entry for index in chemistry.missing_hydrogens
         ):

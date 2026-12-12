@@ -13083,3 +13083,25 @@ automatic designation still reserved for a unique qualified likely ligand.
 Publish the current choice independently of the page. Retain the manual origin
 and exact identity in read, edit and current archive validation. Older readers
 apply their own eligibility policy and may refuse newly enabled designations.
+
+## D-270 — Resolve interaction scope from current connectivity and source evidence
+
+Build definite molecular membership from canonical boundaries and qualified
+covalent edges. Keep verified coordination out of that connectivity graph.
+An unresolved crossing can make a pair ambiguous. Track its possible
+connectivity separately so it can protect that pair and its local covalent
+exclusions while independent molecules remain assessable.
+
+Use preserved component bond evidence to support hydrophobic neighborhoods
+and aromatic rings only after matching complete observed heavy-atom identity
+and checking current edges. Aromatic flags require compatible aromatic or
+Kekulé bond orders. Incomplete or ambiguous chemistry stays visible in
+coverage warnings. Charge, hydrogen-bond and ionic roles use their independent
+qualification. Neither analysis nor drawing modifies normalized or original data.
+
+Bind Binding site to the current durable designation for the inspected entry,
+with a sole currently visible designation used in the absence of an inspected
+entry. Filter already analyzed complete participant groups using an adjustable
+5 Å radius from the ligand's heavy atoms. Keep Selection capture deliberate.
+Treat exact native installed marker receipts separately from geometric
+detection. Radius, target and display edits remain session presentation.

@@ -33,7 +33,10 @@ changing rendering code.
 
 - **C0 — Plan.** Commit the separate contract as
   `docs(plan): add approved plan for issue 173` and verify the remote head.
-  Integrate the released #190 base before source changes.
+  Draft independent work locally while #172 owns testing resources. A separate
+  checkout can diagnose integration against a passing local #190 checkpoint
+  after #172 releases the test resources. Qualify and commit the delivery
+  checkpoints on the released #190 base.
 - **C1 — Contact analysis and native proof.** Use exact current input artifacts
   and #190 connection evidence under existing analysis admission and deadline.
   Verify correct covalent identities, known geometry, local exclusions, clashes
@@ -76,7 +79,11 @@ cutoffs and inter/intra scope independent of target selection. Keep inputs read-
 fixture set records pins, ligand provenance and source-link types. Retain the
 D-163 stable deliberate selection and D-164 installed-receipt guards.
 Preserve existing 100,000-atom, 1,000,000-candidate, 20,000-result, 30-second
-analysis limits and the 500,000-segment atomic drawing admission. Measure real
+analysis limits and the 500,000-segment atomic drawing admission. Verified
+original reads reuse the existing individual and aggregate import byte caps.
+Template topology is bounded before ring calculation. Binding-site lookup
+allows 8,192 heavy target atoms and 500,000 comparisons; over-limit filters
+show a recoverable status without installing partial markers. Measure real
 analysis and cached target toggles under the existing D-148 portable/strict-host
 policy. Use the current full release recipe, including frozen installs, existing
 migrations, static/dependency checks, complete backend/frontend/supervisor/build,
@@ -102,3 +109,10 @@ branch cleanup. Keep #52 open for the general dictionary scope.
 | Stage | Observation | Next action |
 | --- | --- | --- |
 | Intake on `cc119432` | #152 and #158 are closed. An untyped crossing can exclude a joined macromolecular root. The existing Ligand dropdown uses assigned navigation components, independent of #158. Existing native receipt and six-category controls provide downstream baselines. | Continue #190 first and use its qualified evidence. |
+| Local draft | Source evidence, two-level molecular scope, topology-only raw contacts, designation-driven binding sites and regressions are in the isolated worktree. No runtime tests started during #172. | Integrate #190 and qualify the exact candidate once the shared test resources are free. |
+| Integration diagnostic on local #190 checkpoint `b658f80d` | After #172 finished, 106 backend and 129 web interaction tests passed in a separate checkout. Chromium and mobile both installed the prepared 3TDA Binding site contacts and reused analysis when the radius changed. The retained target journey reached the correct markers and then exposed an overbroad request assertion that counted ligand-information subscriptions as molecular writes. Corrected the request observer and scoped static typing and lint findings. | Repeat focused native tests. Use the released #190 base for checkpoint qualification. |
+| Corrected integration diagnostic | Both desktop and mobile passed the prepared 3TDA Binding site and exact Selection/target-capture journeys with separate stores and ports. Interaction targets and radius reused current analysis, with no structure fetch or molecular write from the interactions. Ruff and targeted backend/frontend types and lint passed. The diagnostic combines the local #190 checkpoint and subsequent source-evidence corrections. | Repeat focused checkpoint qualification against the released #190 base. |
+| Draft science and lifecycle review | Added controls for disconnected charged ligand fragments, authored protein ring edits, contradictory template aromatic orders and carbon valence, and definite covalence versus coordination in 6OIM. Tightened peptide source continuity and separated structure errors from other viewer errors. The viewer schedules scene and preview changes before submitting interaction display requests. The larger diagnostic passed 114 cases and exposed a fixture assumption in the new ring test. Removing the retained edge explicitly corrected the fixture, and all 15 source/scientific controls and backend mypy then passed. | Run the complete focused scientific and six-category native checks after the #190 gate releases the test resources. |
+| Native diagnostic on #190 merge `41f287eb` | Both Chromium profiles passed the exact Binding site and Selection journeys in the independent diagnostic checkout. The prepared 3TDA test confirmed that an unrelated measurement-rendering failure leaves native interaction markers installed. | Integrate the verified #190 release into the delivery branch and qualify both checkpoints. |
+| Native category and release-gate diagnostics on `41f287eb` | Six additional browser cases passed across both profiles. The existing six-type pixel test verified native marks in each category and independent molecular scopes. The raw-ligand case verified partial-coverage guidance. An inherited surface test now verifies acknowledgment between each of three Undo clicks, preserving its deadlines and final restoration assertions. The unchanged test had intermittently sent only two requests during v0.42.0 qualification. | Verify the same workflows on the released base, then run the full gate. |
+| C1 on released v0.42.0 | Integrated the verified release and documentation through `57e53214`. Focused interaction unit, scientific, integration and legacy namespace checks passed 123 cases. Repository Ruff and mypy passed. | Complete native and frontend qualification of the integrated targeting workflow. |

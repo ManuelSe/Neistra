@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import multiprocessing
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -120,8 +121,6 @@ def test_deadline_terminates_child_without_publishing_partial_results(
 def test_six_type_import_analysis_preserves_project_artifacts_and_original(
     client: ApiClient,
 ) -> None:
-    from pathlib import Path
-
     raw = (Path(__file__).parents[1] / "fixtures/interactions/six_types.mol").read_bytes()
     project = create_project(client)
     imported_response = client.post(
@@ -150,3 +149,110 @@ def test_six_type_import_analysis_preserves_project_artifacts_and_original(
     assert client.get(f"/api/v1/projects/{project['id']}").json() == before
     assert client.get(f"{path}/structure").json() == normalized
     assert client.get(f"{path}/original").content == raw
+
+
+def _import_factor_xa(client: ApiClient) -> tuple[dict[str, Any], bytes]:
+    original = (Path(__file__).parents[1] / "fixtures/complex/1fjs.cif").read_bytes()
+    project = create_project(client)
+    root = f"/api/v1/projects/{project['id']}"
+    imported = client.post(
+        f"{root}/imports",
+        data={"expected_revision": 0, "generate_3d": "false"},
+        files=[("files", ("1fjs.cif", original, "chemical/x-mmcif"))],
+    )
+    assert imported.status_code == 201, imported.text
+    before: dict[str, Any] = client.get(root).json()
+    return before, original
+
+
+def test_deposited_source_keeps_same_entry_contacts_and_input_bytes(client: ApiClient) -> None:
+    before, original = _import_factor_xa(client)
+    root = f"/api/v1/projects/{before['id']}"
+    entry = before["entries"][0]
+    entry_url = f"{root}/entries/{entry['id']}"
+    normalized = client.get(f"{entry_url}/structure").json()["structure"]
+    pair = {atom["id"] for atom in normalized["atoms"] if atom["source_index"] + 1 in {1285, 2262}}
+    assert len(pair) == 2
+    reply = client.post(f"{root}/interactions", json=query(before))
+    assert reply.status_code == 200, reply.text
+    evidence = reply.json()
+    marker = next(
+        row for row in evidence["records"]
+        if row["kind"] == "hydrophobic"
+        and {ref["atom_id"] for group in row["participants"] for ref in group} == pair
+    )
+    assert marker["scope"] == "inter"
+    participant_entries = {ref["structure_id"] for group in marker["participants"] for ref in group}
+    assert participant_entries == {entry["id"]}
+    assert marker["geometry"]["distance"] == pytest.approx(3.645971, abs=1e-5)
+    assert any(warning["code"] == "source_ligand_topology" for warning in evidence["warnings"])
+    assert client.get(f"{entry_url}/original").content == original
+    assert client.get(f"{entry_url}/structure").json()["structure"] == normalized
+    assert client.get(root).json() == before
+
+
+@pytest.mark.parametrize("role,failure", [
+    ("current", "corrupt"), ("original", "corrupt"), ("original", "missing"),
+])
+def test_interaction_worker_requires_current_bytes_and_can_disclose_lost_original_source(
+    client: ApiClient, role: str, failure: str,
+) -> None:
+    from neistra_api.models import Artifact
+
+    project, _ = _import_factor_xa(client)
+    with client.app.state.session_factory() as session:
+        artifact = session.get(Artifact, project["entries"][0][f"{role}_artifact_id"])
+        assert artifact is not None
+        path = client.app.state.settings.data_dir / artifact.relative_path
+    original = path.read_bytes()
+    endpoint = f"/api/v1/projects/{project['id']}/interactions"
+    try:
+        if failure == "missing":
+            path.unlink()
+        else:
+            path.write_bytes(b"!" + original[1:])
+        reply = client.post(endpoint, json=query(project))
+        if role == "current":
+            assert reply.status_code == 422 and "records" not in reply.json()
+        else:
+            assert reply.status_code == 200, reply.text
+            codes = {warning["code"] for warning in reply.json()["warnings"]}
+            assert "interaction_source_unavailable" in codes
+            assert "source_ligand_topology" not in codes
+    finally:
+        path.write_bytes(original)
+    repaired = client.post(endpoint, json=query(project))
+    assert repaired.status_code == 200, repaired.text
+    assert any(w["code"] == "source_ligand_topology" for w in repaired.json()["warnings"])
+
+
+def test_original_input_limit_refuses_complete_batch_before_read_and_allows_subset(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import MagicMock
+
+    import neistra_api.interaction_service as service
+    from neistra_core.artifacts import ArtifactRecord
+    from neistra_core.interactions import AnalysisInput, InteractionInputIdentity
+
+    from tests.unit.test_interactions import molecule
+
+    current = ArtifactRecord("canonical", 64, "canonical")
+    source1 = service._InputArtifacts(
+        InteractionInputIdentity(entry_id="a", artifact_id="canonical"),
+        current, ArtifactRecord("original-a", 60, "original-a"), False,
+    )
+    source2 = service._InputArtifacts(
+        InteractionInputIdentity(entry_id="b", artifact_id="canonical"),
+        current, ArtifactRecord("original-b", 60, "original-b"), False,
+    )
+    load = MagicMock(return_value=AnalysisInput(source1.identity, molecule([(0, 0, 0)])))
+    monkeypatch.setattr(service, "_load_input", load)
+    send = MagicMock()
+    for order in ([source1, source2], [source2, source1]):
+        service._analyze_child(send, tmp_path, order, 100, 100)
+        assert send.send.call_args.args[0][0] == "limit"
+    load.assert_not_called()
+    service._analyze_child(send, tmp_path, [source1], 100, 100)
+    load.assert_called_once()
+    assert send.send.call_args.args[0][0] == "result"

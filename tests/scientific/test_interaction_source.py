@@ -1,0 +1,289 @@
+"""Independent scope and geometry oracles for retained source evidence."""
+
+from __future__ import annotations
+
+from itertools import combinations
+from pathlib import Path
+
+import pytest
+from neistra_core.adapters.defaults import create_default_registry
+from neistra_core.interaction_source import (
+    _Component,
+    _observed_topology,
+    interaction_source_evidence,
+)
+from neistra_core.interactions import (
+    AnalysisInput,
+    InteractionInputIdentity,
+    InteractionRecord,
+    _sites,
+    analyze_interactions,
+)
+from neistra_core.modeling_metadata import MODELING_METADATA, ModelingMetadata
+from neistra_core.molecular import Atom, Bond, Chain, NormalizedStructureV1, Residue, SourceFacts
+
+from tests.unit.test_interactions import molecule, source
+
+FIXTURES = Path(__file__).parents[1] / "fixtures"
+INPUT = InteractionInputIdentity(entry_id="complex", artifact_id="canonical")
+
+
+def _load(relative: str) -> tuple[bytes, NormalizedStructureV1]:
+    fixture = FIXTURES / relative
+    original = fixture.read_bytes()
+    registry = create_default_registry()
+    structure = registry.for_filename(fixture.name).parse(original, fixture.name).structures[0]
+    return original, structure
+
+
+def _source_participants(
+    structure: NormalizedStructureV1,
+    record: InteractionRecord,
+) -> set[frozenset[int]]:
+    serials = {atom.id: atom.source_index + 1 for atom in structure.atoms}
+    assert all(ref.structure_id == INPUT.entry_id for group in record.participants for ref in group)
+    return {frozenset(serials[atom.atom_id] for atom in group) for group in record.participants}
+
+
+@pytest.mark.parametrize(
+    "fixture, serials, distance",
+    [
+        ("hydrogens/3tda-prepared.pdb", (4253, 7461), 3.41100),
+        ("complex/1fjs.cif", (1285, 2262), 3.64597),
+    ],
+)
+def test_original_complex_has_known_same_entry_intermolecular_hydrophobic_contact(
+    fixture: str, serials: tuple[int, int], distance: float,
+) -> None:
+    original, structure = _load(fixture)
+    before = structure.to_bytes()
+    evidence = interaction_source_evidence(structure, original)
+    result = analyze_interactions([AnalysisInput(INPUT, structure, evidence)])
+    groups = {frozenset({serial}) for serial in serials}
+    record = next(
+        row for row in result.records
+        if row.kind == "hydrophobic" and _source_participants(structure, row) == groups
+    )
+    assert record.scope == "inter"
+    assert record.geometry["distance"] == pytest.approx(distance, abs=1e-5)
+    assert any(warning.code == "source_ligand_topology" for warning in result.warnings)
+    assert structure.to_bytes() == before
+
+
+def test_1fjs_reports_full_t_shaped_ring_pair_without_using_template_charge() -> None:
+    original, structure = _load("complex/1fjs.cif")
+    evidence = interaction_source_evidence(structure, original)
+    result = analyze_interactions([AnalysisInput(INPUT, structure, evidence)])
+    ligand = frozenset(range(2259, 2265))
+    phenylalanine = next(residue.id for residue in structure.residues
+                         if residue.name == "PHE" and residue.author_number == 174)
+    protein = frozenset(
+        atom.source_index + 1 for atom in structure.atoms
+        if atom.residue_id == phenylalanine
+        and atom.name in {"CG", "CD1", "CE1", "CZ", "CE2", "CD2"}
+    )
+    assert len(protein) == 6
+    record = next(
+        row for row in result.records
+        if row.kind == "pi_pi" and _source_participants(structure, row) == {ligand, protein}
+    )
+    assert record.scope == "inter"
+    assert record.geometry["distance"] == pytest.approx(5.012743, abs=1e-5)
+    assert record.geometry["plane_angle"] == pytest.approx(80.40724, abs=1e-4)
+    indole = set(range(1613, 1622))
+    assert not any(
+        ligand in groups and any(group <= indole for group in groups)
+        for row in result.records if row.kind == "pi_pi"
+        for groups in [_source_participants(structure, row)]
+    )
+    ligand_serials = set(range(2239, 2277))
+    assert not any(
+        row.kind in {"hydrogen_bond", "salt_bridge", "cation_pi"}
+        and any(group & ligand_serials for group in _source_participants(structure, row))
+        for row in result.records
+    )
+
+
+def test_source_ring_geometry_requires_consistent_aromatic_orders() -> None:
+    original, _ = _load("complex/1fjs.cif")
+    bond_row = b"Z34 C23 C24  doub Y"
+    assert original.count(bond_row) == 1
+    altered = original.replace(bond_row, b"Z34 C23 C24  sing Y")
+    adapter = create_default_registry().for_filename("1fjs.cif")
+    structure = adapter.parse(altered, "1fjs.cif").structures[0]
+    result = analyze_interactions([AnalysisInput(
+        INPUT, structure, interaction_source_evidence(structure, altered),
+    )])
+    ligand_ring = frozenset(range(2259, 2265))
+    assert not any(row.kind == "pi_pi" and ligand_ring in _source_participants(structure, row)
+                   for row in result.records)
+    assert any(warning.code == "unqualified_source_aromatic_orders" for warning in result.warnings)
+    assert any(row.kind == "hydrophobic" for row in result.records)
+
+
+@pytest.mark.parametrize("hydrogens", [3, 4])
+def test_source_carbon_rejects_an_overfilled_observed_neighborhood(hydrogens: int) -> None:
+    atoms = {
+        f"C{i}": Atom(id=i, name=f"C{i}", element="C", source_index=i - 1, coordinates=(i, 0, 0))
+        for i in (1, 2)
+    }
+    template = _Component({name: ("C", False) for name in atoms}, {("C1", "C2"): (1.0, False)})
+    observed = [
+        Bond(id=i, atom_1_id=1, atom_2_id=i + 2, order=1) for i in range(1, hydrogens + 1)
+    ]
+    topology = _observed_topology(atoms, template, observed, "bounded-carbon-control")
+    assert topology is not None
+    assert topology.hydrophobic == (frozenset({1, 2}) if hydrogens == 3 else frozenset({2}))
+
+
+def test_explicit_current_bond_exclusion_disables_original_component_fallback() -> None:
+    original, structure = _load("complex/1fjs.cif")
+    pair = tuple(
+        sorted(atom.id for atom in structure.atoms if atom.source_index + 1 in {2259, 2260})
+    )
+    assert len(pair) == 2
+    assert any(pair in topology.bonds
+               for topology in interaction_source_evidence(structure, original).ligand_topologies)
+    changed = structure.model_copy(update={
+        "metadata": {
+            **structure.metadata,
+            MODELING_METADATA: ModelingMetadata(excluded_bonds=[(pair[0], pair[1])]).model_dump(),
+        },
+    })
+    evidence = interaction_source_evidence(changed, original)
+    assert all(pair not in topology.bonds for topology in evidence.ligand_topologies)
+    assert evidence.warning and "removed current edge" in evidence.warning
+
+
+def test_missing_current_protein_ring_bond_blocks_template_ring_assignment() -> None:
+    original, structure = _load("complex/1fjs.cif")
+    phenylalanine = next(residue.id for residue in structure.residues
+                        if (residue.name, residue.author_number) == ("PHE", 174))
+    phenyl = [atom for atom in structure.atoms if atom.residue_id == phenylalanine
+              and atom.name in {"CG", "CD1", "CE1", "CZ", "CE2", "CD2"}]
+    ring = frozenset(atom.source_index + 1 for atom in phenyl)
+    pair = sorted(atom.id for atom in phenyl if atom.name in {"CD1", "CE1"})
+    assert len(pair) == 2
+    remaining = [
+        edge for edge in structure.bonds if sorted((edge.atom_1_id, edge.atom_2_id)) != pair
+    ]
+    assert len(remaining) == len(structure.bonds) - 1
+    changed = structure.model_copy(update={
+        "bonds": remaining,
+        "metadata": {
+            **structure.metadata,
+            MODELING_METADATA: ModelingMetadata(excluded_bonds=[tuple(pair)]).model_dump(),
+        },
+    })
+    result = analyze_interactions([AnalysisInput(
+        INPUT, changed, interaction_source_evidence(changed, original),
+    )])
+    assert not any(row.kind == "pi_pi" and ring in _source_participants(changed, row)
+                   for row in result.records)
+    assert any(warning.code == "incomplete_template_sites" and set(pair) <= set(warning.atom_ids)
+               for warning in result.warnings)
+
+
+@pytest.mark.parametrize("complete", [False, True])
+def test_charged_raw_ligand_requires_complete_observed_molecular_graph(complete: bool) -> None:
+    base = molecule([(0, 0, 0), (1.5, 0, 0), (0, 4, 0)], [(1, 2)] if complete else [])
+    structure = base.model_copy(update={
+        "source": SourceFacts(filename="charged.pdb", format="pdb"),
+        "chains": [Chain(id=1, name="A")],
+        "residues": [
+            Residue(id=1, chain_id=1, name="LIG", author_number=1, component_type="ligand"),
+            Residue(id=2, chain_id=1, name="CL", author_number=2, component_type="ion"),
+        ],
+        "atoms": [
+            base.atoms[0].model_copy(update={"element": "N", "formal_charge": 1, "residue_id": 1}),
+            base.atoms[1].model_copy(update={"residue_id": 1}),
+            base.atoms[2].model_copy(
+                update={"element": "Cl", "formal_charge": -1, "residue_id": 2},
+            ),
+        ],
+    })
+    result = analyze_interactions([source(structure)])
+    bridges = [row for row in result.records if row.kind == "salt_bridge"]
+    assert len(bridges) == int(complete)
+    assert any(warning.code == "incomplete_ligand_graph" for warning in result.warnings) != complete
+    if complete:
+        assert bridges[0].geometry["distance"] == pytest.approx(4.0)
+        assert bridges[0].scope == "inter"
+
+
+def test_untyped_crossing_does_not_hide_independent_component_contacts() -> None:
+    base = molecule([(0, 0, 0), (0, 1, 0), (2, 0, 0)])
+    structure = base.model_copy(update={
+        "source": SourceFacts(filename="unknown.pdb", format="pdb"),
+        "chains": [Chain(id=1, name="A")],
+        "residues": [
+            Residue(id=i, chain_id=1, name="LIG", author_number=i, component_type="ligand")
+            for i in (1, 2, 3)
+        ],
+        "atoms": [atom.model_copy(update={"residue_id": atom.id}) for atom in base.atoms],
+        "bonds": [Bond(id=1, atom_1_id=1, atom_2_id=2)],
+    })
+    result = analyze_interactions([source(structure)])
+    warning = next(item for item in result.warnings if item.code == "ambiguous_molecular_scope")
+    assert warning.atom_ids == [1, 2]
+    assert {
+        tuple(group[0].atom_id for group in row.participants)
+        for row in result.records if row.kind == "clash" and row.scope == "inter"
+    } == {(1, 3), (2, 3)}
+
+
+@pytest.mark.parametrize(("chain", "definite"), [(1, True), (2, False)])
+def test_untyped_peptide_candidates_require_source_continuity(chain: int, definite: bool) -> None:
+    base = molecule([(0, 0, 0), (1.3, 0, 0)])
+    structure = base.model_copy(update={
+        "source": SourceFacts(filename="peptide.pdb", format="pdb"),
+        "chains": [Chain(id=1, name="A"), Chain(id=2, name="B")],
+        "residues": [
+            Residue(id=1, chain_id=1, name="ALA", author_number=1, component_type="polymer"),
+            Residue(id=2, chain_id=chain, name="ALA", author_number=2, component_type="polymer"),
+        ],
+        "atoms": [
+            base.atoms[0].model_copy(update={"name": "C", "residue_id": 1}),
+            base.atoms[1].model_copy(update={"name": "N", "element": "N", "residue_id": 2}),
+        ],
+        "bonds": [Bond(id=1, atom_1_id=1, atom_2_id=2)],
+    })
+    (carbon, nitrogen), warnings = _sites([source(structure)])
+    assert (carbon.molecule == nitrogen.molecule) == definite
+    assert carbon.possible_molecule == nitrogen.possible_molecule
+    assert any(warning.code == "ambiguous_molecular_scope" for warning in warnings) != definite
+
+
+def test_6oim_typed_covalent_and_coordination_edges_have_distinct_scope() -> None:
+    original, structure = _load("complex/6oim.cif")
+    evidence = interaction_source_evidence(structure, original)
+    sites, _ = _sites([AnalysisInput(INPUT, structure, evidence)])
+    by_serial = {site.atom.source_index + 1: (index, site) for index, site in enumerate(sites)}
+    _, cys_sulfur = by_serial[93]
+    ligand_index, ligand_carbon = by_serial[1373]
+    _, magnesium = by_serial[1337]
+    gdp_index, gdp_oxygen = by_serial[1340]
+    assert cys_sulfur.molecule == ligand_carbon.molecule
+    assert ligand_index in cys_sulfur.neighbors
+    assert magnesium.molecule != gdp_oxygen.molecule
+    assert gdp_index not in magnesium.neighbors
+    assert magnesium.coordinated and gdp_oxygen.coordinated
+
+
+def test_dense_graph_is_refused_before_ring_perception(monkeypatch: pytest.MonkeyPatch) -> None:
+    from neistra_core import interaction_source as impl
+
+    by_name = {
+        f"C{i}": Atom(id=i + 1, name=f"C{i}", source_index=i, element="C", coordinates=(i, 0, 0))
+        for i in range(10)
+    }
+    template = _Component(
+        {name: ("C", True) for name in by_name},
+        {pair: (1.0, True) for pair in combinations(sorted(by_name), 2)},
+    )
+
+    def forbid_ring_perception() -> None:
+        raise AssertionError("Dense topology reached ring perception")
+
+    monkeypatch.setattr(impl.Chem, "RWMol", forbid_ring_perception)
+    assert _observed_topology(by_name, template, [], "control") is None
