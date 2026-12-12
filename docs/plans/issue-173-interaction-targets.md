@@ -79,8 +79,10 @@ cutoffs and inter/intra scope independent of target selection. Keep inputs read-
 fixture set records pins, ligand provenance and source-link types. Retain the
 D-163 stable deliberate selection and D-164 installed-receipt guards.
 Preserve existing 100,000-atom, 1,000,000-candidate, 20,000-result, 30-second
-analysis limits and the 500,000-segment atomic drawing admission. Verified
-original reads reuse the existing individual and aggregate import byte caps.
+analysis limits and the 500,000-segment atomic drawing admission. Bound repeated
+local connectivity expansion at ten million edge visits per analysis, independent
+of the spatial candidate budget. Verified original reads reuse the existing
+individual and aggregate import byte caps.
 Template topology is bounded before ring calculation. Binding-site lookup
 allows 8,192 heavy target atoms and 500,000 comparisons; over-limit filters
 show a recoverable status without installing partial markers. Measure real

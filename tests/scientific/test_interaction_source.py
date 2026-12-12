@@ -14,7 +14,9 @@ from neistra_core.interaction_source import (
 )
 from neistra_core.interactions import (
     AnalysisInput,
+    AnalysisLimits,
     InteractionInputIdentity,
+    InteractionLimitError,
     InteractionRecord,
     _local_neighbors,
     _sites,
@@ -345,6 +347,26 @@ def test_omitted_covalent_site_preserves_local_exclusions_and_blocks_ionic_typin
     result = analyze_interactions([ligand, source(ion, "counterion")])
     assert not any(record.kind == "salt_bridge" for record in result.records)
     assert any(warning.code == "incomplete_ligand_graph" for warning in result.warnings)
+
+
+def test_sparse_geometry_cannot_hide_unbounded_local_graph_visits() -> None:
+    base = molecule([(20.0 * i, 0, 0) for i in range(12)])
+    structure = base.model_copy(update={
+        "source": SourceFacts(filename="unknown-star.pdb", format="pdb"),
+        "chains": [Chain(id=1, name="A")],
+        "residues": [
+            Residue(id=i, chain_id=1, name="LIG", component_type="ligand")
+            for i in range(1, 13)
+        ],
+        "atoms": [atom.model_copy(update={"residue_id": atom.id}) for atom in base.atoms],
+        "bonds": [
+            Bond(id=i - 1, atom_1_id=1, atom_2_id=i) for i in range(2, 13)
+        ],
+    })
+    result = analyze_interactions([source(structure)])
+    assert not result.records and result.candidate_comparisons <= 12
+    with pytest.raises(InteractionLimitError, match="local-connectivity edge-visit limit"):
+        analyze_interactions([source(structure)], AnalysisLimits(local_edge_visits=8))
 
 
 def test_6oim_typed_covalent_and_coordination_edges_have_distinct_scope() -> None:

@@ -13111,3 +13111,8 @@ entry. Filter already analyzed complete participant groups using an adjustable
 5 Å radius from the ligand's heavy atoms. Keep Selection capture deliberate.
 Treat exact native installed marker receipts separately from geometric
 detection. Radius, target and display edits remain session presentation.
+
+Limit cumulative local connectivity expansion to ten million edge visits so a
+high-degree uncertain graph cannot evade admission through sparse geometry. The
+analysis reports the limit through the existing failure path without installing
+partial results. Spatial candidate counts continue to measure spatial work.

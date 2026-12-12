@@ -94,6 +94,7 @@ class AnalysisLimits:
     atoms: int = 100_000
     candidates: int = 1_000_000
     records: int = 20_000
+    local_edge_visits: int = 10_000_000
 
 
 class InteractionLimitError(ValueError):
@@ -471,13 +472,19 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
     return result, warnings
 
 
-def _local_neighbors(sites: list[Site], start: int, depth: int = 3) -> set[int]:
+def _local_neighbors(
+    sites: list[Site], start: int, depth: int = 3, *, budget: CandidateBudget | None = None,
+) -> set[int]:
     exclusions = sites[start].exclusion_graph
 
     def adjacent(index: int) -> Iterator[int]:
         if exclusions is not None:
-            return chain(exclusions.certain[index], exclusions.possible.get(index, ()))
-        return chain(sites[index].neighbors, sites[index].possible_neighbors)
+            certain, possible = exclusions.certain[index], exclusions.possible.get(index, ())
+        else:
+            certain, possible = sites[index].neighbors, sites[index].possible_neighbors
+        if budget is not None:
+            budget.visit_local_edges(len(certain) + len(possible))
+        return chain(certain, possible)
 
     origin = sites[start].atom.id if exclusions is not None else start
     visited, frontier = {origin}, {origin}
@@ -501,6 +508,15 @@ def angle(first: np.ndarray, vertex: np.ndarray, last: np.ndarray) -> float | No
 class CandidateBudget:
     limits: AnalysisLimits
     comparisons: int = 0
+    local_edge_visits: int = 0
+
+    def visit_local_edges(self, count: int) -> None:
+        self.local_edge_visits += count
+        if self.local_edge_visits > self.limits.local_edge_visits:
+            raise InteractionLimitError(
+                f"Interaction local-connectivity edge-visit limit exceeded "
+                f"({self.limits.local_edge_visits:,})"
+            )
 
     def neighbors(self, tree: cKDTree, point: np.ndarray, radius: float) -> list[int]:
         count = int(tree.query_ball_point(point, radius, return_length=True))
@@ -562,7 +578,7 @@ def analyze_interactions(
     if acceptors:
         tree = cKDTree(np.asarray([sites[index].point for index in acceptors]))
         for donor, hydrogens in sorted(chemistry.donors.items()):
-            excluded = _local_neighbors(sites, donor)
+            excluded = _local_neighbors(sites, donor, budget=budget)
             for candidate in budget.neighbors(tree, sites[donor].point, 3.5):
                 acceptor = acceptors[candidate]
                 if acceptor in excluded or not _qualified_scope(sites[donor], sites[acceptor]):
@@ -713,7 +729,8 @@ def analyze_interactions(
                     continue
                 a, b = charges[pair[0]], charges[pair[1]]
                 if any(
-                    other in _local_neighbors(sites, atom) for atom in a.atoms for other in b.atoms
+                    not _local_neighbors(sites, atom, budget=budget).isdisjoint(b.atoms)
+                    for atom in a.atoms
                 ):
                     continue
                 distance = min(
@@ -741,7 +758,7 @@ def analyze_interactions(
         radius = max(4.0, max((site.radius or 0 for site in sites), default=0) * 2)
         for first, site in enumerate(sites):
             # Count before allocating a neighbor list: dense inputs remain bounded.
-            excluded = _local_neighbors(sites, first)
+            excluded = _local_neighbors(sites, first, budget=budget)
             for second in budget.neighbors(tree, site.point, radius):
                 if second <= first or second in excluded:
                     continue

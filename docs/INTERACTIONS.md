@@ -98,8 +98,9 @@ changes filter a cached analysis. Camera, selection and theme do not rerun it.
 The fixed `interaction-v1` clash rule uses pinned RDKit element radii and at least
 0.4 Å overlap, with exclusions through three covalent bonds. Incomplete covalent
 connectivity suppresses within-molecule screening. Analysis has explicit limits:
-100,000 atoms, one million candidate admissions, 20,000 records, 30 seconds, and
-one active request per API process. A limit failure returns no complete result.
+100,000 atoms, one million spatial candidate admissions, ten million local
+connectivity edge visits, 20,000 records, 30 seconds, and one active request per
+API process. An analysis that reaches a limit returns no partial result.
 
 Drawing has a separate ceiling of **500,000 conservatively estimated line
 segments** for the entire current overlay. A single unusually long group-center
