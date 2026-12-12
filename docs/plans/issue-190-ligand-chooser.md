@@ -110,3 +110,25 @@ broader interaction dictionary work linked to #52.
 C1 and C2 share a single passing implementation commit because the chooser
 and backend must change inventory policy together. Their scientific and native
 acceptance checks were run independently.
+
+## Release receipt
+
+[PR #193](https://github.com/ManuelSe/Neistra/pull/193) merged reviewed head
+`2f784618` at `41f287ebfac8fd520cc98db531afe72daa0973a9`. The candidate
+and the exact merged commit each passed the complete 43-step gate. All
+seven specialists assessed the same candidate. The complete merged evidence
+includes 5,703 Python tests, 3,878 frontend tests and 737 browser passes
+with the 75 registered exclusions and both v0.41.1 archive suffixes.
+
+The complete candidate run used an isolated supervisor after the desktop
+session invalidated an earlier process receipt. Two exact-merge attempts
+retained a host-network interruption and an inherited surface Undo
+synchronization failure. Focused repeats passed on the unchanged commit.
+The final complete run verified the exact merged commit, registered browser
+identities and full teardown.
+
+The annotated [v0.42.0 release](https://github.com/ManuelSe/Neistra/releases/tag/v0.42.0)
+targets that commit. Anonymous readback verified the manifest, archive,
+checksum, and all 165 archive members.
+[Qualification manifest](https://github.com/ManuelSe/Neistra/releases/download/v0.42.0/neistra-v0.42.0-qualification-packages.json) ·
+[Issue closeout](https://github.com/ManuelSe/Neistra/issues/190#issuecomment-7656164304)
