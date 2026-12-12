@@ -2,9 +2,13 @@
 
 ## Current milestone
 
-Deliver [#173](https://github.com/ManuelSe/Neistra/issues/173) using the source
-connection evidence and durable designation released in v0.42.0. The work
-covers molecular scope, qualified raw-ligand geometry and Binding site targeting.
+The [#173 candidate](plans/issue-173-interaction-targets.md) uses v0.42.0's
+source connection evidence and durable designation. It restores qualified
+same-entry contacts and adds Binding site with a 5 Å default. Focused native
+testing covered all six categories and both Chromium profiles. Scientific
+review corrections passed 129 focused backend controls. The integrated
+frontend passed 129 focused controls. Next action is final native confirmation,
+specialist assessment and the complete release gate.
 
 ## Released ligand chooser
 

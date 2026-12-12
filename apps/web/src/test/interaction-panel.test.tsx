@@ -16,8 +16,8 @@ function fixture(): PanelFixture {
   return {
     open: true, onOpenChange: vi.fn(), collapsed: false, onCollapsedChange: vi.fn(), show: true, onShowChange: vi.fn(),
     choices: { types: ["hydrogen_bond"], inter: true, intra: false }, onToggleType: vi.fn(), onToggleScope: vi.fn(),
-    target: { mode: "all", label: "All visible", message: null, ligandKey: "", candidates: [], canCaptureSelection: true, captureUnavailable: null, selectionChanged: false, needsUpdate: false },
-    onTargetModeChange: vi.fn(), onLigandChange: vi.fn(), onCaptureSelection: vi.fn(),
+    target: { mode: "all", label: "All visible", message: null, radius: 5, canCaptureSelection: true, captureUnavailable: null, selectionChanged: false, needsUpdate: false },
+    onTargetModeChange: vi.fn(), onBindingRadiusChange: vi.fn(), onCaptureSelection: vi.fn(),
     categories: Object.fromEntries(INTERACTION_KINDS.map(kind => [kind, { detected: 3, shown: 1, coverage: "complete" }])) as InteractionPanelProps["categories"],
     status: { message: "1 shown · 3 detected", phase: "ready", partial: false }, contacts: [], resultIdentity: "result-a", inspectedKey: null,
     onInspectContact: vi.fn(), inspected: null, warnings: [], onFocusContact: vi.fn(), onSelectContact: vi.fn(), onSelectWarning: vi.fn(),
@@ -60,17 +60,24 @@ it("shows detected and acknowledged shown counts distinctly, with conservative i
   expect(screen.getByRole("button", { name: "H bonds" })).not.toHaveTextContent("0 shown");
 });
 
-it("requires an explicit ligand instance, including when only one candidate exists", async () => {
+it("uses the designated ligand label and accepts only finite positive radius changes", async () => {
   const props = fixture(), user = userEvent.setup();
-  props.target = { ...props.target, mode: "ligand", candidates: [{ key: "ligand-1", entryId: "entry", componentId: "one", label: "Entry · LIG 1 A", atoms: [], eligible: true, reason: null }] };
-  render(panel(props));
-  const input = screen.getByRole("combobox", { name: "Interaction ligand instance" });
-  expect(input).toHaveValue("");
-  expect(props.onLigandChange).not.toHaveBeenCalled();
-  await user.selectOptions(input, "ligand-1");
-  expect(props.onLigandChange).toHaveBeenCalledExactlyOnceWith("ligand-1");
+  props.target = { ...props.target, mode: "binding-site", label: "Complex · PN0 503 · chain A" };
+  const view = render(panel(props));
+  expect(screen.getByText("Complex · PN0 503 · chain A")).toBeVisible();
+  expect(screen.queryByRole("combobox", { name: "Interaction ligand instance" })).not.toBeInTheDocument();
+  const radius = screen.getByRole("spinbutton", { name: "Binding-site radius (Å)" });
+  expect(radius).toHaveValue(5);
+  fireEvent.change(radius, { target: { value: "0" } });
+  expect(radius).toHaveAccessibleDescription("Enter a radius greater than zero.");
+  expect(props.onBindingRadiusChange).not.toHaveBeenCalled();
+  fireEvent.change(radius, { target: { value: "7.25" } });
+  expect(radius).not.toHaveAttribute("aria-invalid");
+  expect(props.onBindingRadiusChange).toHaveBeenCalledExactlyOnceWith(7.25);
   await user.selectOptions(screen.getByRole("combobox", { name: "Interaction target" }), "selection");
   expect(props.onTargetModeChange).toHaveBeenCalledWith("selection");
+  view.rerender(panel({ ...props, target: { ...props.target, mode: "selection" } }));
+  expect(screen.queryByRole("spinbutton", { name: "Binding-site radius (Å)" })).not.toBeInTheDocument();
   expect(props.onCaptureSelection).not.toHaveBeenCalled();
 });
 
@@ -89,34 +96,14 @@ it("retains captured selection until explicit Update and explains unavailable ca
   expect(props.onCaptureSelection).toHaveBeenCalledTimes(1);
 });
 
-it("explicitly updates changed ligand membership without choosing another instance", async () => {
-  const props = fixture(), user = userEvent.setup();
-  props.target = { ...props.target, mode: "ligand", ligandKey: "same-instance", label: "Original ligand · LIG 4 B", needsUpdate: true,
-    candidates: [{ key: "same-instance", entryId: "entry", componentId: "four", label: "Original ligand · LIG 4 B", atoms: [], eligible: true, reason: null }] };
-  const view = render(panel(props));
-  expect(screen.getByRole("combobox", { name: "Interaction ligand instance" })).toHaveValue("same-instance");
-  expect(props.onLigandChange).not.toHaveBeenCalled();
-  await user.click(screen.getByRole("button", { name: "Update ligand target" }));
-  expect(props.onLigandChange).toHaveBeenCalledExactlyOnceWith("same-instance");
-  view.rerender(panel({ ...props, target: { ...props.target, candidates: [{ ...props.target.candidates[0], eligible: false, reason: "This instance is now ambiguously connected." }] } }));
-  expect(screen.queryByRole("button", { name: "Update ligand target" })).not.toBeInTheDocument();
-  expect(screen.getByText("This instance is now ambiguously connected.", { selector: "p" })).toBeVisible();
-  expect(props.onLigandChange).toHaveBeenCalledTimes(1);
-});
-
-it("retains the unavailable captured ligand in its chooser instead of displaying another candidate", async () => {
-  const props = fixture(), user = userEvent.setup();
-  props.target = { ...props.target, mode: "ligand", ligandKey: "retired", label: "Captured ligand · LIG 9 A", needsUpdate: true, message: "The captured ligand is no longer available. Update the interaction target.",
-    candidates: [{ key: "other", entryId: "entry", componentId: "other", label: "Different ligand · LIG 10 A", atoms: [], eligible: true, reason: null }] };
+it("explains an unavailable binding site without presenting a replacement chooser", () => {
+  const props = fixture();
+  props.target = { ...props.target, mode: "binding-site", label: "Unavailable complex",
+    message: "Update the ligand designation for this entry in Ligand information." };
   render(panel(props));
-  const chooser = screen.getByRole("combobox", { name: "Interaction ligand instance" });
-  expect(chooser).toHaveValue("retired");
-  const retained = within(chooser).getByRole("option", { name: "Captured ligand · LIG 9 A · unavailable" });
-  expect(retained).toBeDisabled();
-  expect(retained).toHaveProperty("selected", true);
-  expect(props.onLigandChange).not.toHaveBeenCalled();
-  await user.selectOptions(chooser, "other");
-  expect(props.onLigandChange).toHaveBeenCalledExactlyOnceWith("other");
+  expect(screen.getByText(props.target.message!)).toBeVisible();
+  expect(screen.queryByRole("combobox", { name: "Interaction ligand instance" })).not.toBeInTheDocument();
+  expect(screen.getByRole("spinbutton", { name: "Binding-site radius (Å)" })).toHaveValue(5);
 });
 
 it("keeps the full captured target accessible in the collapsed strip", () => {

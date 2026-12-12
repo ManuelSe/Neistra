@@ -11,24 +11,27 @@ reloading restores types off, Inter on, Intra off and default appearance.
 
 ## Targets and contact inspection
 
-**All visible** uses current visible entries. **Ligand** requires an explicit
-assigned instance choice; repeated names/copies remain separate. A navigation
-component is not universally an entire multi-residue molecule. Known links to
-another nonpolymer instance require explicit selection rather than guessed grouping.
-This target is transient and does not create a durable ligand designation.
+**All visible** shows qualifying contacts across visible entries and components.
 
-**Selection** captures exact existing atoms only when **Use current selection**
-or **Update from selection** is activated. Later selection changes, including
-Select atoms in contact details, do not change that target. Contacts touching one
-captured participant site and not the other are included. Complete donor/H, ring
-and charge groups are retained; no partial-ring chemistry or global selection
-expansion is performed. Inter/Intra remains the scientific molecule relationship.
+**Selection** captures the current atom selection when you enter that mode. If
+the selection changes later, choose **Update from selection**. Select atoms in
+contact details leaves the captured target in place. A contact must involve the
+selected atoms in one participant group and an environment group outside the
+selection. Complete donor/H, ring, and charge groups are retained.
 
-Captured selection IDs survive valid coordinate/chemistry changes. A whole-ligand
-target additionally requires identical full instance membership; adding/removing
-members requires deliberate Update. Invalid targets are never silently pruned or
-replaced. Hidden targets retain their identity. Missing current ligand data means
-validation is pending, not that the target has disappeared.
+**Binding site** uses the exact **Ligand of interest** on the inspected entry.
+When no entry is inspected, a sole current visible designation can supply the
+target. If several entries have designations, inspect the one you want to use.
+The adjustable radius defaults to **5 Å**. The ligand must supply one complete
+participant group. At least one atom of the environment group must fall within
+the radius of any observed ligand heavy atom. The radius includes its boundary
+and leaves the original interaction geometry intact.
+
+Captured selection IDs survive valid coordinate and chemistry changes. Binding
+site follows the currently valid designation. If its ligand is hidden, show the
+entry or its components, or clear isolation. A missing or stale designation
+requires a current choice in Ligand information. **Inter** and **Intra** describe
+molecular identity independently of the target.
 
 Open **Contacts** to inspect a paged list, with at most 30 rows displayed at once.
 Details identify canonical entry/residue/atom participants and named evidence in
@@ -79,9 +82,14 @@ crystallographic symmetry, periodic boundaries or automatic alignment.
 Results are geometric screening, not evidence of binding or an energy estimate.
 **Partial coverage** means some chemistry or connectivity could not be assessed;
 zero detected does not imply a complete assessment. Warnings shows preparation
-guidance and grouped structured warnings. Unsupported metal coordination and unresolved
-alternate sites are skipped. Analysis-only templates never change molecular
-artifacts, original uploads, history, jobs, scenes or archives.
+guidance and grouped structured warnings. Verified metal coordination preserves a local link in the structure while
+keeping it out of covalent molecular grouping. Coordination has no interaction
+marker category. Ambiguous alternate sites and relationships are omitted where
+their identity or geometry is unqualified. Local exclusions account for paths
+through an omitted covalent site. PDB peptide edges follow the import decision
+across all supplied models. Analysis-only templates leave
+molecular artifacts, original uploads, history, jobs, scenes and archives
+intact.
 
 Markers pause during coordinate previews. Cancel restores matching committed
 results; Apply analyzes the new committed artifacts. Type/scope and visibility
@@ -114,7 +122,14 @@ Hydrophobic contacts connect nonpolar carbon pairs within 4.0 Å, requiring an
 established carbon/hydrogen-only neighborhood and local covalent exclusions.
 Small-molecule typing validates supplied bond orders and charges with pinned
 RDKit. Canonical amino acids use only observed, unambiguous OpenMM template sites;
-missing/contradictory sites and uncertain ligand chemistry produce warnings.
+missing or contradictory sites and uncertain ligand chemistry produce warnings.
+A complete observed heavy-atom match to a preserved component template can
+support hydrophobic and aromatic geometry. Source-declared aromatic rings
+require consistent aromatic orders or a compatible pattern of alternating
+double bonds. Carbon neighborhoods with conflicting H attachments or more
+than four total bond orders are skipped. Incomplete macromolecular ligand
+graphs leave polar and ionic roles unavailable. Charge, protonation and donor-H
+roles require their own qualified evidence.
 
 π–π requires complete aromatic 5/6-member rings, center distance≤5.5 Å and either
 parallel planes (acute angle≤30°, both offsets≤2 Å) or T geometry (angle≥60°,
@@ -136,9 +151,12 @@ scope-dependent results or unsafe within-molecule exclusions. Chemically defined
 ligands use supplied graph evidence; CCD assignment remains separate.
 
 An immutable cached superset can serve hidden/deleted-entry subsets without a new
-request; revealing a new or changed artifact requires analysis. Coverage warnings
-remain conservative for that superset. Busy/limit/timeout errors never publish a
-truncated result; use the retry icon after resolving the cause. CCD ligand
+request; revealing a new or changed artifact requires analysis. Warnings
+follow the current visible inputs, and coverage identifies when it includes
+hidden analyzed entries. Busy, limit and timeout errors withhold the result.
+Use Retry after resolving the cause. Binding-site filtering has its own bounded
+work check and can recover by narrowing the visible environment or using
+Selection. CCD ligand
 assignment is tracked separately in [#52](https://github.com/ManuelSe/Neistra/issues/52).
 
 Exactly coincident clash endpoints use a three-axis cross centered at their true

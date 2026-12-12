@@ -2,12 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { AtomReference, StructureProjection } from "../api/types";
+import type { AtomReference, Entry, StructureProjection } from "../api/types";
 import { interactionApi } from "../api/client";
 import { canonicalSelection } from "../selection/selection";
 import { useInteractionStore } from "../store/interactions";
 import { interactionParticipants, interactionRecordKey } from "../interactions/presentation";
-import { captureSelectionTarget, captureLigandTarget, resolveInteractionLigands } from "../interactions/target";
+import { captureSelectionTarget } from "../interactions/target";
 import { INTERACTION_KINDS, type InteractionDisplayState, type InteractionRecord, type InteractionResult } from "../interactions/types";
 import { useInteractionInspection, type InteractionNativeState } from "../interactions/useInteractionInspection";
 import { interactionKey } from "../interactions/useInteractions";
@@ -23,6 +23,8 @@ function fixture() {
   const projections = new Map(entries.map(entry => {
     const normalized = proteinStructure();
     normalized.residues = normalized.residues.map(residue => ({ ...residue, component_type: "ligand" }));
+    const shift = entry.id === "b" ? 6 : 0;
+    normalized.conformers = [{ id: 1, name: "Current", coordinates: normalized.atoms.map(({ coordinates: [x, y, z] }) => [x + shift, y, z]) }];
     return [entry.id, { entry_id: entry.id, artifact_id: entry.current_artifact_id!, structure: normalized,
       hierarchy: componentHierarchy(normalized), viewer: { format: "mmcif", data: "projection" } } satisfies StructureProjection] as const;
   }));
@@ -46,8 +48,8 @@ function fixture() {
   const onSelect = vi.fn<(atoms: AtomReference[]) => void>();
   const focusAtoms = vi.fn<(atoms: AtomReference[]) => void>();
   const viewer = { current: { focusAtoms } as unknown as MolecularViewer };
-  const props = { project, selection: canonicalSelection([]), projections, structures, isolation: null,
-    paused: false, busy: false, viewerReady: true, viewReady: true, viewer,
+  const props = { project, selection: canonicalSelection([]), inspectedEntryId: null as string | null, projections, structures, isolation: null,
+    paused: false, busy: false, viewerReady: true, viewReady: true, viewError: null as string | null, retryView: vi.fn(), viewer,
     native: null as InteractionNativeState | null, renderFailure: null, onSelect };
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
   const hook = renderHook(next => useInteractionInspection(next), { initialProps: props, wrapper });
@@ -153,12 +155,10 @@ it("explains coincident marker endpoints while keeping detected participants sel
   expect(h.onSelect).toHaveBeenCalledWith(interactionParticipants(coincident));
 });
 
-it("captures a partial donor group and keeps that target independent of Select participants", () => {
+it("captures a partial donor group on mode entry and updates only on a deliberate selection action", () => {
   const h = fixture();
   h.props.selection = canonicalSelection([ref("a", 1)]); h.rerender({ ...h.props });
   act(() => { h.result.current.panel.onTargetModeChange("selection"); });
-  expect(h.result.current.panel.status.message).toBe("Capture a selection");
-  act(() => { h.result.current.panel.onCaptureSelection(); });
   expect(h.result.current.panel.contacts).toHaveLength(1);
   const key = h.result.current.panel.contacts[0].key;
   h.acknowledge([h.records[0]]);
@@ -171,6 +171,10 @@ it("captures a partial donor group and keeps that target independent of Select p
   expect(h.result.current.panel.contacts.map(row => row.key)).toEqual([key]);
   expect(useInteractionStore.getState().selectionTarget?.atoms).toEqual([ref("a", 1)]);
   expect(h.result.current.panel.target.selectionChanged).toBe(true);
+  act(() => { h.result.current.panel.onCaptureSelection(); });
+  expect(useInteractionStore.getState().selectionTarget?.atoms).toEqual([ref("a", 3)]);
+  expect(h.result.current.panel.contacts.map(row => row.kind)).toEqual(["salt_bridge"]);
+  expect(h.result.current.panel.inspected).toBeNull();
 });
 
 it("retains visibility choices and appearance without repeating cached chemistry", () => {
@@ -201,24 +205,75 @@ it("retires inspected evidence on a new artifact even when structural record key
   expect(h.result.current.panel.resultIdentity).toBeNull();
 });
 
-it("marks changed whole-ligand membership and allows deliberate recapture of the same instance", () => {
-  const h = fixture();
-  const candidate = resolveInteractionLigands(h.props.project.entries, h.props.projections)[0];
-  act(() => { h.store.captureTarget(captureLigandTarget(candidate)!); });
-  expect(h.result.current.panel.target.needsUpdate).toBe(false);
-  const previous = h.props.projections.get("a")!;
-  const projection = structuredClone(previous);
-  projection.artifact_id = "new-a";
-  projection.structure.atoms.push({ ...projection.structure.atoms[0], id: 4 });
-  h.props.project = { ...h.props.project, entries: h.props.project.entries.map(entry => entry.id === "a" ? { ...entry, atom_ids: [1, 2, 3, 4], current_artifact_id: "new-a" } : entry) };
-  h.props.projections = new Map(h.props.projections).set("a", projection);
+function designate(entry: Entry, atom_ids: number[]): Entry {
+  return { ...entry, ligand_designation: { ...entry.ligand_designation, status: "resolved", instance_id: `instance-${entry.id}`,
+    source_artifact_id: entry.current_artifact_id, atom_ids } };
+}
+
+it("uses the existing designation and retires the old marker/inspection on a radius change without new analysis", () => {
+  const analyze = vi.spyOn(interactionApi, "analyze");
+  const h = fixture(), key = interactionRecordKey(h.records[0]);
+  h.props.project = { ...h.props.project, entries: h.props.project.entries.map(entry => entry.id === "a" ? designate(entry, [1, 2]) : entry) };
+  h.props.inspectedEntryId = "a";
   h.queryClient.setQueryData(["project", h.props.project.id], h.props.project);
   h.rerender({ ...h.props });
-  expect(h.result.current.panel.target.needsUpdate).toBe(true);
-  expect(useInteractionStore.getState().ligandTarget?.atoms).toEqual(candidate.atoms);
-  act(() => { h.result.current.panel.onLigandChange(candidate.key); });
-  expect(h.result.current.panel.target.needsUpdate).toBe(false);
-  expect(useInteractionStore.getState().ligandTarget?.atoms).toContainEqual(ref("a", 4));
+  const before = JSON.stringify(h.props.project);
+  act(() => { h.result.current.panel.onTargetModeChange("binding-site"); });
+  expect(h.result.current.panel.target).toMatchObject({ mode: "binding-site", radius: 5, label: "Entry a · GLY 10 · chain A" });
+  expect(h.result.current.panel.contacts.map(row => row.key)).toEqual([key]);
+  h.acknowledge([h.records[0]]);
+  act(() => { h.result.current.panel.onInspectContact(key); });
+  const oldKey = h.result.current.displayKey;
+  const oldReceipt = h.props.native;
+  const oldActions = h.result.current.panel;
+  expect(oldActions.inspected?.focusUnavailable).toBeNull();
+  act(() => { h.result.current.panel.onBindingRadiusChange(4.999); });
+  expect(h.result.current.displayKey).not.toBe(oldKey);
+  expect(h.result.current.panel.inspected).toBeNull();
+  expect(h.result.current.panel.categories.hydrogen_bond).toMatchObject({ shown: null, detected: 0 });
+  act(() => { oldActions.onFocusContact(key); oldActions.onSelectContact(key); });
+  expect(h.focusAtoms).not.toHaveBeenCalled();
+  expect(h.onSelect).not.toHaveBeenCalled();
+  h.acknowledge([]);
+  expect(h.result.current.panel.status.message).toContain("No contacts detected");
+  act(() => { h.result.current.panel.onBindingRadiusChange(5); });
+  expect(h.result.current.panel.contacts.map(row => row.key)).toEqual([key]);
+  expect(h.result.current.displayKey).not.toBe(oldKey);
+  expect(h.result.current.panel.inspected).toBeNull();
+  h.props.native = oldReceipt;
+  h.rerender({ ...h.props });
+  expect(h.result.current.panel.categories.hydrogen_bond.shown).toBeNull();
+  expect(analyze).not.toHaveBeenCalled();
+  expect(JSON.stringify(h.props.project)).toBe(before);
+});
+
+it("reports which visibility control can restore a hidden designated ligand", () => {
+  const h = fixture();
+  h.props.project = { ...h.props.project, entries: h.props.project.entries.map(entry => entry.id === "a" ? designate(entry, [1, 2]) : entry) };
+  h.props.inspectedEntryId = "a";
+  h.queryClient.setQueryData(["project", h.props.project.id], h.props.project);
+  h.rerender({ ...h.props });
+  act(() => { h.result.current.panel.onTargetModeChange("binding-site"); });
+  h.acknowledge([h.records[0]]);
+  h.props.structures = h.props.structures.map(source => source.entryId === "a" ? {
+    ...source, settings: { ...source.settings, components: { ...source.settings.components, ligands: false } },
+  } : source);
+  h.rerender({ ...h.props }); h.acknowledge([]);
+  expect(h.result.current.panel.status.message).toContain("0 shown · 1 detected");
+  expect(h.result.current.panel.status.message).toContain("Reveal it in Components or clear isolation.");
+});
+
+it("offers structure recovery on a known projection failure and retires the receipt", () => {
+  const h = fixture();
+  h.acknowledge();
+  h.props.viewReady = false;
+  h.props.viewError = "A visible structure could not be loaded.";
+  h.rerender({ ...h.props });
+  expect(h.result.current.panel.status).toMatchObject({ phase: "error", message: h.props.viewError });
+  expect(h.result.current.panel.categories.hydrogen_bond.shown).toBeNull();
+  expect(h.result.current.panel.retryLabel).toBe("Retry structures");
+  h.result.current.panel.onRetry?.();
+  expect(h.props.retryView).toHaveBeenCalledOnce();
 });
 
 it("separates hidden participants from a negative result and rejects stale hidden superset records", () => {
@@ -232,6 +287,8 @@ it("separates hidden participants from a negative result and rejects stale hidde
   h.props.structures = h.props.structures.filter(source => source.entryId !== "b");
   h.rerender({ ...h.props }); h.acknowledge([]);
   expect(h.result.current.panel.status.message).toContain("0 shown · 0 detected");
+  expect(h.result.current.panel.status.message).toContain("coverage includes hidden analyzed entries");
+  expect(h.result.current.panel.categories.hydrogen_bond.coverage).toBeNull();
   h.props.project = { ...h.props.project, entries: h.props.project.entries.map(entry => entry.id === "b" ? { ...entry, current_artifact_id: "changed-hidden" } : entry) };
   h.rerender({ ...h.props }); h.acknowledge([]);
   expect(h.result.current.panel.status.message).toContain("0 shown · 0 detected");
@@ -268,20 +325,30 @@ it("resets all transient controls on project change while same-project remount r
   h.store.setProject(h.props.project.id);
   expect(useInteractionStore.getState()).toMatchObject({ show: false, collapsed: true, targetMode: "selection" });
   h.store.setProject("another-project");
-  expect(useInteractionStore.getState()).toMatchObject({ show: true, collapsed: false, targetMode: "all", inspectedKey: null, inspectedResultKey: null, selectionTarget: null, ligandTarget: null, cache: null, choices: { types: [], inter: true, intra: false } });
+  expect(useInteractionStore.getState()).toMatchObject({ show: true, collapsed: false, targetMode: "all", inspectedKey: null, inspectedResultKey: null, selectionTarget: null, bindingInspectedEntryId: null, bindingRadius: 5, cache: null, choices: { types: [], inter: true, intra: false } });
   expect(useInteractionStore.getState().appearance.clash.width).toBe(2.5);
 });
 
-it("retains the captured ligand label after removal without choosing another instance", () => {
+it("explains multiple, hidden and removed designations without silently retargeting an inspected entry", () => {
   const h = fixture();
-  act(() => { h.result.current.panel.onTargetModeChange("ligand"); });
-  const candidate = h.result.current.panel.target.candidates[0];
-  act(() => { h.result.current.panel.onLigandChange(candidate.key); });
-  h.props.project = { ...h.props.project, entries: h.props.project.entries.filter(entry => entry.id !== candidate.entryId) };
-  h.queryClient.setQueryData(["project", h.props.project.id], h.props.project);
+  h.props.project = { ...h.props.project, entries: h.props.project.entries.map(entry => designate(entry, [1, 2])) };
   h.rerender({ ...h.props });
-  expect(h.result.current.panel.target.label).toBe(`${candidate.label} · unavailable`);
-  expect(h.result.current.panel.target.ligandKey).toBe(candidate.key);
-  expect(h.result.current.panel.target.needsUpdate).toBe(true);
-  expect(useInteractionStore.getState().ligandTarget?.entryId).toBe(candidate.entryId);
+  act(() => { h.result.current.panel.onTargetModeChange("binding-site"); });
+  expect(h.result.current.panel.status.message).toMatch(/Inspect an entry/);
+  h.props.inspectedEntryId = "a";
+  h.rerender({ ...h.props });
+  expect(h.result.current.panel.target.label).toContain("Entry a");
+  h.props.project = { ...h.props.project, entries: h.props.project.entries.map(entry => entry.id === "a" ? { ...entry, visible: false } : entry) };
+  h.rerender({ ...h.props });
+  expect(h.result.current.panel.status.message).toMatch(/Show the inspected entry/);
+  expect(h.result.current.panel.contacts).toHaveLength(0);
+  h.props.project = { ...h.props.project, entries: h.props.project.entries.filter(entry => entry.id !== "a") };
+  h.props.inspectedEntryId = null;
+  h.rerender({ ...h.props });
+  expect(h.result.current.panel.status.message).toMatch(/inspected entry is unavailable/);
+  expect(h.result.current.panel.contacts).toHaveLength(0);
+  expect(useInteractionStore.getState().bindingInspectedEntryId).toBe("a");
+  h.props.inspectedEntryId = "b";
+  h.rerender({ ...h.props });
+  expect(h.result.current.panel.target.label).toContain("Entry b");
 });

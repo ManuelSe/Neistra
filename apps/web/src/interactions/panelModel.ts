@@ -1,13 +1,12 @@
-import type { InteractionLigandCandidate } from "./target";
+import type { InteractionTarget } from "./target";
 import type { InteractionAppearance, InteractionChoices, InteractionKind } from "./types";
 
-export type InteractionTargetMode = "all" | "ligand" | "selection";
+export type InteractionTargetMode = InteractionTarget["kind"];
 export interface InteractionTargetView {
   mode: InteractionTargetMode;
   label: string;
   message: string | null;
-  ligandKey: string;
-  candidates: readonly InteractionLigandCandidate[];
+  radius: number;
   canCaptureSelection: boolean;
   captureUnavailable: string | null;
   selectionChanged: boolean;
@@ -59,7 +58,7 @@ export interface InteractionPanelProps {
   onToggleScope(scope: "inter" | "intra"): void;
   target: InteractionTargetView;
   onTargetModeChange(mode: InteractionTargetMode): void;
-  onLigandChange(key: string): void;
+  onBindingRadiusChange(radius: number): void;
   onCaptureSelection(): void;
   categories: Readonly<Record<InteractionKind, InteractionCategoryView>>;
   status: InteractionStatusView;

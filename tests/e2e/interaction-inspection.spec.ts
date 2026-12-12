@@ -6,6 +6,7 @@ import type { AtomReference, Project, StructureProjection } from "../../apps/web
 import type { InteractionKind, InteractionRecord, InteractionResult } from "../../apps/web/src/interactions/types";
 import { frameFixture, native, prepare } from "./support/interactions";
 import { select } from "./support/minimization";
+import { openLigandInformation } from "./support/navigation";
 
 const kinds: InteractionKind[] = ["hydrogen_bond", "hydrophobic", "pi_pi", "cation_pi", "salt_bridge", "clash"];
 const panel = (page: Page) => page.getByRole("dialog", { name: "Interactions", exact: true });
@@ -63,7 +64,6 @@ async function session(page: Page) {
       selection: useSelectionStore.getState().selection.atoms,
       targetMode: interactions.targetMode,
       selectionTarget: interactions.selectionTarget,
-      ligandTarget: interactions.ligandTarget,
       show: interactions.show,
       choices: interactions.choices,
       appearance: interactions.appearance,
@@ -92,9 +92,13 @@ function watchRequests(page: Page, projectId: string) {
   const observations = { analyses: 0, structureGets: 0, molecularWrites: [] as string[] };
   page.on("request", outgoing => {
     const path = new URL(outgoing.url()).pathname;
+    const projectPath = `/api/v1/projects/${projectId}/`;
+    const endpoint = path.startsWith(projectPath) ? path.slice(projectPath.length) : null;
+    const propertySubscription = endpoint === "ligand-properties/read"
+      || /^ligand-properties\/consumers(?:\/[^/]+)?$/.test(endpoint ?? "");
     if (path.endsWith("/interactions") && outgoing.method() === "POST") observations.analyses++;
     if (/\/entries\/[^/]+\/structure$/.test(path)) observations.structureGets++;
-    if (path.startsWith(`/api/v1/projects/${projectId}`) && !path.endsWith("/interactions")
+    if (endpoint !== null && endpoint !== "interactions" && !propertySubscription
       && !["GET", "HEAD", "OPTIONS"].includes(outgoing.method())) {
       observations.molecularWrites.push(`${outgoing.method()} ${path}`);
     }
@@ -181,25 +185,36 @@ test("captures explicit ligand and selection targets independently of inspected 
   await expectInstalled(page, expected);
   await expect(panel(page).getByRole("status")).toContainText("3 shown · 3 detected");
 
-  await panel(page).getByRole("combobox", { name: "Interaction target", exact: true }).selectOption("ligand");
-  await expect(panel(page).getByRole("status")).toHaveText("Choose a ligand instance");
-  const ligand = panel(page).getByRole("combobox", { name: "Interaction ligand instance", exact: true });
-  await expect(ligand).toHaveValue("");
-  const choices = await ligand.locator("option").evaluateAll(options => options.map(option => ({ value: option.value, disabled: option.disabled })));
-  expect(choices.filter(choice => choice.value && !choice.disabled)).toHaveLength(3);
-  const firstChoice = choices.find(choice => choice.value && JSON.parse(choice.value)[0] === first.id)!;
-  await ligand.selectOption(firstChoice.value);
   const firstContacts = expected.filter(record => record.participants.flat().some(atom => atom.structure_id === first.id));
+  const captured = [{ structure_id: first.id, atom_id: first.atom_ids[0] }];
   expect(firstContacts).toHaveLength(2);
+  await panel(page).getByRole("button", { name: "Close interactions", exact: true }).click();
+  await expect(launcher(page).locator('[data-interaction-status="partial"]')).toBeVisible();
+  const information = await openLigandInformation(page);
+  await information.getByRole("combobox", { name: "Entry", exact: true }).selectOption(first.id);
+  const drawer = page.locator("aside.mobile-panel[role=dialog]:visible");
+  if (await drawer.isVisible()) {
+    await drawer.focus();
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+  }
+  await launcher(page).click();
+  await panel(page).getByRole("combobox", { name: "Interaction target", exact: true }).selectOption("binding-site");
+  await expect(panel(page).getByRole("spinbutton", { name: "Binding-site radius (Å)" })).toHaveValue("5");
   await expectInstalled(page, firstContacts);
-  expect((await session(page)).ligandTarget?.atoms).toEqual(first.atom_ids.map(atom_id => ({ structure_id: first.id, atom_id })));
+  await panel(page).getByRole("button", { name: "Close interactions", exact: true }).click();
+  await select(page, captured, info.project.name === "mobile-chromium");
+  await launcher(page).click();
+  await panel(page).getByRole("combobox", { name: "Interaction target", exact: true }).selectOption("selection");
+  await expectInstalled(page, firstContacts);
+  expect((await session(page)).selectionTarget?.atoms).toEqual(captured);
 
   await panel(page).locator(".interaction-contacts > summary").click();
   await expectAnchoredPanel(page);
   const cationRow = panel(page).locator(".interaction-contact-row").filter({ hasText: "Cation–π" });
   await expect(cationRow).toHaveCount(1);
   await cationRow.click();
-  expect((await session(page)).selection).toEqual([]);
+  expect((await session(page)).selection).toEqual(captured);
   const details = panel(page).getByRole("region", { name: "Contact details", exact: true });
   await expect(details.getByText("Charge-center–ring-center distance", { exact: true })).toBeVisible();
   await expect(details.getByText("4 Å", { exact: true })).toBeVisible();
@@ -216,22 +231,7 @@ test("captures explicit ligand and selection targets independently of inspected 
   await selectContact.click();
   await expect.poll(async () => (await session(page)).selection).toEqual(canonical(cationContact.participants.flat()));
   expect((await native(page)).camera).toEqual(focused);
-  expect((await session(page)).ligandTarget?.atoms).toHaveLength(6);
-
-  await panel(page).getByRole("button", { name: "Close interactions", exact: true }).click();
-  await expect(launcher(page).locator('[data-interaction-status="partial"]')).toBeVisible();
-  await select(page, [{ structure_id: first.id, atom_id: first.atom_ids[0] }], info.project.name === "mobile-chromium");
-  await launcher(page).click();
-  await panel(page).getByRole("combobox", { name: "Interaction target", exact: true }).selectOption("selection");
-  await expect(panel(page).getByRole("status")).toHaveText("Capture a selection");
-  await panel(page).getByRole("button", { name: "Use current selection", exact: true }).click();
-  await expectInstalled(page, firstContacts);
-  expect((await session(page)).selectionTarget?.atoms).toEqual([{ structure_id: first.id, atom_id: first.atom_ids[0] }]);
-  await panel(page).locator(".interaction-contacts > summary").click();
-  await panel(page).locator(".interaction-contact-row").filter({ hasText: "Cation–π" }).click();
-  await panel(page).getByRole("region", { name: "Contact details" }).getByRole("button", { name: "Select atoms", exact: true }).click();
-  await expect.poll(async () => (await session(page)).selection).toEqual(canonical(cationContact.participants.flat()));
-  expect((await session(page)).selectionTarget?.atoms).toEqual([{ structure_id: first.id, atom_id: first.atom_ids[0] }]);
+  expect((await session(page)).selectionTarget?.atoms).toEqual(captured);
   await expectInstalled(page, firstContacts);
 
   await panel(page).getByRole("button", { name: "Close interactions", exact: true }).click();
@@ -326,7 +326,6 @@ test("exposes known preparation sites and retains an accessible collapsed target
   await affected.click();
   await expect.poll(async () => (await session(page)).selection).toEqual(canonical(warning.atom_ids.map(atom_id => ({ structure_id: warning.entry_id, atom_id }))));
   await panel(page).getByRole("combobox", { name: "Interaction target", exact: true }).selectOption("selection");
-  await panel(page).getByRole("button", { name: "Use current selection", exact: true }).click();
   const label = `${warning.atom_ids.length} captured atom${warning.atom_ids.length === 1 ? "" : "s"}`;
   await expect(panel(page).getByText(label, { exact: true })).toBeVisible();
   await expectInstalled(page, []);
@@ -361,4 +360,84 @@ test("exposes known preparation sites and retains an accessible collapsed target
   expect(observed).toEqual({ analyses: 1, structureGets: 0, molecularWrites: [] });
   await expectUnchanged(request, before, source);
   writeFileSync(info.outputPath("interaction-uncertainty-layout.json"), JSON.stringify({ project: info.project.name, observed, warning, captured: await session(page), collapsedBounds: bounded }, null, 2));
+});
+
+test("uses the prepared 3TDA designation for native Binding site with an adjustable radius", async ({ page, request }, info) => {
+  test.setTimeout(150_000);
+  const project = await prepare(page, request, ["tests/fixtures/hydrogens/3tda-prepared.pdb"], "Prepared binding site");
+  const entry = project.entries[0];
+  const root = `/api/v1/projects/${project.id}`;
+  const endpoint = `${root}/entries/${entry.id}`;
+  const inventory = await (await request.get(`${endpoint}/ligand-candidates`, {
+    params: { expected_artifact_id: entry.current_artifact_id!, view: "likely" },
+  })).json();
+  const pn0 = inventory.candidates.find((candidate: { label: string }) => candidate.label.includes("PN0 503"));
+  expect(pn0).toBeDefined();
+  const designation = await request.put(`${endpoint}/ligand-designation`, {
+    data: {
+      expected_revision: project.revision, expected_artifact_id: entry.current_artifact_id,
+      candidate_key: pn0.candidate_key, expected_input_hash: inventory.input_hash,
+    },
+  });
+  expect(designation.ok()).toBe(true);
+  await page.reload();
+  await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
+  await frameFixture(page);
+  const before = await current(request, project);
+  const frozen = await sources(request, before);
+  const structure = frozen[entry.id].projection.structure;
+  const atSerial = (serial: number) => structure.atoms.find(atom => atom.source_index === serial - 1)!;
+  const ligandAtoms = new Set<number>(before.entries[0].ligand_designation.atom_ids);
+  const ligandHeavy = structure.atoms.filter(atom => ligandAtoms.has(atom.id) && atom.element !== "H");
+  const atomById = new Map(structure.atoms.map(atom => [atom.id, atom]));
+  const near = (atom: AtomReference, radius: number) => {
+    const point = atomById.get(atom.atom_id)!.coordinates;
+    return ligandHeavy.some(site => Math.hypot(...site.coordinates.map((value, axis) => value - point[axis])) <= radius + 1e-10);
+  };
+  const bindingRecords = (records: InteractionRecord[], radius: number) => records.filter(record => {
+    const [a, b] = record.participants;
+    const intersects = (group: AtomReference[]) => group.some(atom => ligandAtoms.has(atom.atom_id));
+    if (intersects(a) === intersects(b)) return false;
+    return (intersects(a) ? b : a).some(atom => near(atom, radius));
+  });
+
+  const observed = watchRequests(page, project.id);
+  const response = page.waitForResponse(reply => new URL(reply.url()).pathname.endsWith("/interactions") && reply.request().method() === "POST");
+  await launcher(page).click();
+  await panel(page).getByRole("button", { name: "Hydrophobic", exact: true }).click();
+  const reply = await response;
+  expect(reply.ok()).toBe(true);
+  const analysis = await reply.json() as InteractionResult;
+  const exactPair = [atSerial(7461).id, atSerial(4253).id].sort((a, b) => a - b);
+  const oracle = (record: InteractionRecord) => record.kind === "hydrophobic"
+    && record.participants.flat().map(atom => atom.atom_id).sort((a, b) => a - b).join(",") === exactPair.join(",");
+  expect(analysis.records.find(oracle)?.scope).toBe("inter");
+  await expect.poll(async () => (await native(page)).records.some(oracle)).toBe(true);
+  const allVisible = (await native(page)).records;
+
+  const target = panel(page).getByRole("combobox", { name: "Interaction target", exact: true });
+  await target.selectOption("binding-site");
+  const radius = panel(page).getByRole("spinbutton", { name: /Binding-site radius/ });
+  await expect(radius).toHaveValue("5");
+  const siteRecords = bindingRecords(allVisible, 5);
+  expect(siteRecords.some(oracle)).toBe(true);
+  await expectInstalled(page, siteRecords);
+  await page.screenshot({ path: info.outputPath("prepared-binding-site-default.png") });
+  await radius.fill("1");
+  await radius.press("Tab");
+  await expectInstalled(page, bindingRecords(allVisible, 1));
+  await page.evaluate(() => {
+    const engine = window.interactionEngines.at(-1)!;
+    const setMeasurements = engine.setMeasurements.bind(engine);
+    engine.setMeasurements = () => {
+      engine.setMeasurements = setMeasurements;
+      return Promise.reject(new Error("Saved measurement rendering unavailable."));
+    };
+  });
+  await target.selectOption("all");
+  await expect(page.getByText("Saved measurement rendering unavailable.", { exact: true })).toBeVisible();
+  await expectInstalled(page, allVisible);
+  expect(observed).toEqual({ analyses: 1, structureGets: 0, molecularWrites: [] });
+  await expectUnchanged(request, before, frozen);
+  await page.screenshot({ path: info.outputPath("prepared-binding-site.png") });
 });

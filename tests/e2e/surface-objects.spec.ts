@@ -289,7 +289,16 @@ test("manages production object appearance and explicit sources independently th
   }).toBe(20);
   await manager.getByRole("button", { name: "Close surfaces" }).click();
   // Undo explicit seed replacement, radius replacement, then fragment replacement.
-  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: /^Undo:/ }).click();
+  for (let i = 0; i < 3; i++) {
+    const undo = page.getByRole("button", { name: /^Undo:/ });
+    await expect(undo).toBeEnabled();
+    const [reply] = await Promise.all([
+      page.waitForResponse(response => response.request().method() === "POST"
+        && new URL(response.url()).pathname === `/api/v1/projects/${project.id}/history/undo`),
+      undo.click(),
+    ]);
+    expect(reply.ok()).toBe(true);
+  }
   await expect.poll(async () => {
     const restored: Project = await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project;
     return restored.entries[0].viewer_settings.surface_objects[1].source;
