@@ -13091,11 +13091,17 @@ covalent edges. Keep verified coordination out of that connectivity graph.
 An unresolved crossing can make a pair ambiguous. Track its possible
 connectivity separately so it can protect that pair and its local covalent
 exclusions while independent molecules remain assessable.
+Keep local exclusion paths through omitted alternate sites. A surviving site
+with an incomplete covalent neighborhood cannot supply unsupported chemical
+roles. Respect PDB peptide connectivity established at import, including
+TER checks across models. For mmCIF, known label sequence gaps take
+precedence over author numbering.
 
 Use preserved component bond evidence to support hydrophobic neighborhoods
 and aromatic rings only after matching complete observed heavy-atom identity
 and checking current edges. Aromatic flags require compatible aromatic or
-Kekulé bond orders. Incomplete or ambiguous chemistry stays visible in
+Kekulé bond orders and consistent observed valence and hydrogen attachment.
+Incomplete or ambiguous chemistry stays visible in
 coverage warnings. Charge, hydrogen-bond and ionic roles use their independent
 qualification. Neither analysis nor drawing modifies normalized or original data.
 

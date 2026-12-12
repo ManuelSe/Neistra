@@ -7,6 +7,7 @@ Template connectivity is an analysis assumption and cannot modify those inputs.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from importlib.resources import files
 from itertools import chain, pairwise
@@ -99,6 +100,13 @@ class InteractionLimitError(ValueError):
     """No partial result may be published after a resource bound is exceeded."""
 
 
+@dataclass(frozen=True)
+class _ExclusionGraph:
+    certain: dict[int, set[int]]
+    possible: dict[int, set[int]]
+    visible: dict[int, int]
+
+
 @dataclass
 class Site:
     reference: AtomIdentity
@@ -112,6 +120,8 @@ class Site:
     uncertain_link: bool = False
     possible_molecule: str | None = None
     possible_neighbors: set[int] = field(default_factory=set)
+    omitted_neighbor: bool = False
+    exclusion_graph: _ExclusionGraph | None = None
 
 
 def _template_bonds() -> dict[str, list[tuple[str, str]]]:
@@ -129,9 +139,9 @@ def _peptide_successor(previous: Residue, current: Residue) -> bool:
         current.chain_id, current.source_subchain_id,
     ):
         return False
+    if previous.label_number is not None and current.label_number is not None:
+        return current.label_number == previous.label_number + 1
     return (
-        previous.label_number is not None and current.label_number == previous.label_number + 1
-    ) or (
         previous.author_number is not None and current.author_number == previous.author_number + 1
         and not previous.insertion_code and not current.insertion_code
     )
@@ -262,6 +272,7 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
             if residue.component_type == "polymer":
                 polymers[(residue.chain_id, residue.source_subchain_id)].append(residue.id)
         inferred_peptides = 0
+        pdb_connectivity = structure.source.format.lower() == "pdb"
         for residue_ids in polymers.values():
             for previous_id, current_id in pairwise(residue_ids):
                 previous, current = residues[previous_id], residues[current_id]
@@ -276,6 +287,10 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
                     incomplete_residues.update((previous_id, current_id))
                     continue
                 if b["N"].id in adjacency[a["C"].id]:
+                    continue
+                if pdb_connectivity:
+                    # Import has already considered TER across every model.
+                    incomplete_residues.update((previous_id, current_id))
                     continue
                 carbon, nitrogen = sorted((a["C"].id, b["N"].id))
                 if (
@@ -416,6 +431,10 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
                     possible_molecule=f"{entry}:{root(atom.id, possible_parent)}",
                 )
             )
+        exclusions = (
+            _ExclusionGraph(adjacency, possible_neighbors, local)
+            if len(local) < len(adjacency) else None
+        )
         for atom_id, index in local.items():
             result[index].neighbors = {
                 local[neighbor] for neighbor in adjacency[atom_id] if neighbor in local
@@ -424,6 +443,8 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
                 local[neighbor] for neighbor in possible_neighbors.get(atom_id, ())
                 if neighbor in local
             }
+            result[index].omitted_neighbor = len(result[index].neighbors) != len(adjacency[atom_id])
+            result[index].exclusion_graph = exclusions
         if unsafe_roots:
             warnings.append(
                 InteractionWarning(
@@ -451,13 +472,20 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
 
 
 def _local_neighbors(sites: list[Site], start: int, depth: int = 3) -> set[int]:
-    visited, frontier = {start}, {start}
+    exclusions = sites[start].exclusion_graph
+
+    def adjacent(index: int) -> Iterator[int]:
+        if exclusions is not None:
+            return chain(exclusions.certain[index], exclusions.possible.get(index, ()))
+        return chain(sites[index].neighbors, sites[index].possible_neighbors)
+
+    origin = sites[start].atom.id if exclusions is not None else start
+    visited, frontier = {origin}, {origin}
     for _ in range(depth):
-        frontier = {
-            neighbor for index in frontier
-            for neighbor in chain(sites[index].neighbors, sites[index].possible_neighbors)
-        } - visited
+        frontier = {neighbor for index in frontier for neighbor in adjacent(index)} - visited
         visited.update(frontier)
+    if exclusions is not None:
+        return {exclusions.visible[index] for index in visited if index in exclusions.visible}
     return visited
 
 

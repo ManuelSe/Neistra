@@ -16,12 +16,14 @@ from neistra_core.interactions import (
     AnalysisInput,
     InteractionInputIdentity,
     InteractionRecord,
+    _local_neighbors,
     _sites,
     analyze_interactions,
 )
 from neistra_core.modeling_metadata import MODELING_METADATA, ModelingMetadata
 from neistra_core.molecular import Atom, Bond, Chain, NormalizedStructureV1, Residue, SourceFacts
 
+from tests.unit.adapters.test_pdb_hydrogen_connectivity import parse, pdb, site
 from tests.unit.test_interactions import molecule, source
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -134,6 +136,28 @@ def test_source_carbon_rejects_an_overfilled_observed_neighborhood(hydrogens: in
     topology = _observed_topology(atoms, template, observed, "bounded-carbon-control")
     assert topology is not None
     assert topology.hydrophobic == (frozenset({1, 2}) if hydrogens == 3 else frozenset({2}))
+
+
+@pytest.mark.parametrize("hydrogens", [1, 2])
+def test_source_aromatic_ring_obeys_observed_carbon_valence(hydrogens: int) -> None:
+    members = {
+        f"C{i}": Atom(id=i, name=f"C{i}", element="C", source_index=i - 1, coordinates=(i, 0, 0))
+        for i in range(1, 7)
+    }
+    ring = list(members)
+    pairs = ((min(a, b), max(a, b)) for a, b in zip(ring, [*ring[1:], ring[0]], strict=True))
+    template = _Component(
+        {name: ("C", True) for name in ring},
+        {pair: (2.0 if i % 2 == 0 else 1.0, True) for i, pair in enumerate(pairs)},
+    )
+    observed = [
+        Bond(id=i, atom_1_id=1, atom_2_id=i + 6, order=1) for i in range(1, hydrogens + 1)
+    ]
+    topology = _observed_topology(members, template, observed, "aromatic-carbon-control")
+    assert topology is not None
+    assert bool(topology.rings) == (hydrogens == 1)
+    assert bool(topology.unqualified_aromatic_neighborhood_atoms) == (hydrogens == 2)
+    assert (1 in topology.hydrophobic) == (hydrogens == 1)
 
 
 def test_explicit_current_bond_exclusion_disables_original_component_fallback() -> None:
@@ -252,6 +276,75 @@ def test_untyped_peptide_candidates_require_source_continuity(chain: int, defini
     assert (carbon.molecule == nitrogen.molecule) == definite
     assert carbon.possible_molecule == nitrogen.possible_molecule
     assert any(warning.code == "ambiguous_molecular_scope" for warning in warnings) != definite
+
+
+@pytest.mark.parametrize("second_model_ter", [False, True])
+def test_analysis_preserves_a_pdb_import_peptide_boundary(second_model_ter: bool) -> None:
+    models = []
+    for model_number in (1, 2):
+        models.extend([
+            f"MODEL     {model_number:4d}", site(1, "CA", "C", -1.4), site(2, "C", "C", 0.0),
+        ])
+        if model_number == 2 and second_model_ter:
+            models.append("TER")
+        models.extend([
+            site(3, "N", "N", 1.34, number=2), site(4, "CA", "C", 2.7, number=2), "ENDMDL",
+        ])
+    structure = parse(pdb(*models))
+    carbon, nitrogen = structure.atoms[1:3]
+    imported_link = any(
+        {bond.atom_1_id, bond.atom_2_id} == {carbon.id, nitrogen.id} for bond in structure.bonds
+    )
+    assert imported_link != second_model_ter
+    sites, _ = _sites([source(structure)])
+    assert (2 in sites[1].neighbors) == imported_link
+
+
+def test_mmcif_label_gap_wins_over_consecutive_author_numbers() -> None:
+    base = molecule([(0, 0, 0), (1.3, 0, 0)])
+    structure = base.model_copy(update={
+        "source": SourceFacts(filename="gap.cif", format="mmcif"),
+        "chains": [Chain(id=1, name="A")],
+        "residues": [
+            Residue(id=1, chain_id=1, name="ALA", author_number=1, label_number=10,
+                    component_type="polymer"),
+            Residue(id=2, chain_id=1, name="ALA", author_number=2, label_number=12,
+                    component_type="polymer"),
+        ],
+        "atoms": [
+            base.atoms[0].model_copy(update={"name": "C", "residue_id": 1}),
+            base.atoms[1].model_copy(update={"name": "N", "element": "N", "residue_id": 2}),
+        ],
+    })
+    sites, _ = _sites([source(structure)])
+    assert not sites[0].neighbors and not sites[1].neighbors
+
+
+def test_omitted_covalent_site_preserves_local_exclusions_and_blocks_ionic_typing() -> None:
+    base = molecule([(0, 0, 0), (1, 0, 0), (2, 0, 0)], [(1, 2), (2, 3)])
+    structure = base.model_copy(update={
+        "source": SourceFacts(filename="alternate.pdb", format="pdb"),
+        "chains": [Chain(id=1, name="A")],
+        "residues": [Residue(id=i, chain_id=1, name="LIG", component_type="ligand")
+                     for i in (1, 2, 3)],
+        "atoms": [
+            base.atoms[0].model_copy(update={"element": "N", "formal_charge": 1, "residue_id": 1}),
+            base.atoms[1].model_copy(update={"alternate_location": "A", "residue_id": 2}),
+            base.atoms[2].model_copy(update={"residue_id": 3}),
+        ],
+    })
+    ligand = source(structure, "ligand")
+    sites, _ = _sites([ligand])
+    assert [item.atom.id for item in sites] == [1, 3]
+    assert all(item.omitted_neighbor for item in sites)
+    assert sites[0].molecule == sites[1].molecule
+    assert _local_neighbors(sites, 0, depth=1) == {0}
+    assert _local_neighbors(sites, 0, depth=2) == {0, 1}
+    ion = molecule([(0, 4, 0)])
+    ion.atoms[0] = ion.atoms[0].model_copy(update={"element": "Cl", "formal_charge": -1})
+    result = analyze_interactions([ligand, source(ion, "counterion")])
+    assert not any(record.kind == "salt_bridge" for record in result.records)
+    assert any(warning.code == "incomplete_ligand_graph" for warning in result.warnings)
 
 
 def test_6oim_typed_covalent_and_coordination_edges_have_distinct_scope() -> None:

@@ -28,6 +28,7 @@ class ObservedLigandTopology:
     atom_ids: frozenset[int]
     source: str
     unqualified_aromatic_atoms: frozenset[int] = frozenset()
+    unqualified_aromatic_neighborhood_atoms: frozenset[int] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -104,35 +105,22 @@ def _observed_topology(
             return None
         seen.add(pair)
 
-    # Use the graph only for ring membership. No H addition, valence,
-    # protonation or formal-charge result is taken from this molecule.
     adjacent: dict[str, set[str]] = defaultdict(set)
     heavy_orders: dict[str, float] = defaultdict(float)
-    for (first, second), (order, _) in component.bonds.items():
+    fractional_aromatic_bonds: dict[str, int] = defaultdict(int)
+    explicit_aromatic_double: set[str] = set()
+    for (first, second), (order, aromatic) in component.bonds.items():
         adjacent[first].add(second)
         adjacent[second].add(first)
         heavy_orders[first] += order
         heavy_orders[second] += order
+        if aromatic and order == 1.5:
+            fractional_aromatic_bonds[first] += 1
+            fractional_aromatic_bonds[second] += 1
+        elif aromatic and order == 2.0:
+            explicit_aromatic_double.update((first, second))
         if max(len(adjacent[first]), len(adjacent[second])) > _MAX_HEAVY_DEGREE:
             return None
-    graph = Chem.RWMol()
-    order_names = sorted(members)
-    positions = {name: int(graph.AddAtom(Chem.Atom("C"))) for name in order_names}
-    for first, second in component.bonds:
-        graph.AddBond(positions[first], positions[second], Chem.BondType.SINGLE)
-    if len(Chem.GetMolFrags(graph)) != 1:
-        return None
-    rings = []
-    unqualified_aromatic: set[int] = set()
-    for cycle in Chem.GetSymmSSSR(graph):
-        ring = [order_names[index] for index in cycle]
-        if len(ring) not in {5, 6} or not all(component.atoms[name][1] for name in ring):
-            continue
-        atom_ids = tuple(sorted(members[name].id for name in ring))
-        if _aromatic_ring(ring, component):
-            rings.append(atom_ids)
-        else:
-            unqualified_aromatic.update(atom_ids)
 
     inconsistent_hydrogens: set[str] = set()
     hydrogen_counts: dict[str, int] = defaultdict(int)
@@ -143,6 +131,49 @@ def _observed_topology(
             inconsistent_hydrogens.update(name for name, _ in bonds)
         else:
             hydrogen_counts[bonds[0][0]] += 1
+
+    def overfilled_aromatic_carbon(name: str) -> bool:
+        if members[name].element != "C":
+            return False
+        attached_h = hydrogen_counts[name]
+        # The neutral ring carbon has at most three sigma attachments. For
+        # fractional aromatic orders, count one pi contribution at the site
+        # rather than summing 1.5 over all edges of a degree-three fused carbon.
+        fractional_bonds = fractional_aromatic_bonds[name]
+        valence = heavy_orders[name] + attached_h - 0.5 * fractional_bonds
+        if fractional_bonds and name not in explicit_aromatic_double:
+            valence += 1
+        return len(adjacent[name]) + attached_h > 3 or valence > 4
+
+    # Use the graph only for ring membership. No H addition, valence,
+    # protonation or formal-charge result is taken from this molecule.
+    graph = Chem.RWMol()
+    order_names = sorted(members)
+    positions = {name: int(graph.AddAtom(Chem.Atom("C"))) for name in order_names}
+    for first, second in component.bonds:
+        graph.AddBond(positions[first], positions[second], Chem.BondType.SINGLE)
+    if len(Chem.GetMolFrags(graph)) != 1:
+        return None
+    rings = []
+    unqualified_aromatic: set[int] = set()
+    unqualified_neighborhoods: set[int] = set()
+    for cycle in Chem.GetSymmSSSR(graph):
+        ring = [order_names[index] for index in cycle]
+        if len(ring) not in {5, 6} or not all(component.atoms[name][1] for name in ring):
+            continue
+        atom_ids = tuple(sorted(members[name].id for name in ring))
+        if not _aromatic_ring(ring, component):
+            unqualified_aromatic.update(atom_ids)
+            continue
+        conflicting_atoms = {
+            members[name].id for name in ring
+            if name in inconsistent_hydrogens or overfilled_aromatic_carbon(name)
+        }
+        if conflicting_atoms:
+            unqualified_neighborhoods.update(conflicting_atoms)
+        else:
+            rings.append(atom_ids)
+
     hydrophobic = frozenset(
         atom.id for name, atom in members.items()
         if atom.element == "C" and adjacent[name]
@@ -155,7 +186,7 @@ def _observed_topology(
     ))
     return ObservedLigandTopology(
         edges, tuple(sorted(set(rings))), hydrophobic, frozenset(names), source,
-        frozenset(unqualified_aromatic),
+        frozenset(unqualified_aromatic), frozenset(unqualified_neighborhoods),
     )
 
 

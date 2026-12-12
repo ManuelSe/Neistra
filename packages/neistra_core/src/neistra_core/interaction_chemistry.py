@@ -84,6 +84,7 @@ def type_sites(
                     and all(
                         sites[index].atom.element in {"H", "O"}
                         and sites[index].atom.formal_charge in {None, 0}
+                        and not sites[index].omitted_neighbor
                         for index in members
                     )
                     and sum(sites[index].atom.element == "H" for index in members) <= 2
@@ -214,7 +215,7 @@ def type_sites(
                 if disulfide:
                     disulfides.add(index)
                 if (
-                    atom.element != expected_element
+                    atom.element != expected_element or sites[index].omitted_neighbor
                     or not required.issubset(names)
                     or any(
                         names[neighbor] not in neighbors
@@ -294,20 +295,24 @@ def type_sites(
             if component & templated:
                 continue
             ids = {sites[index].atom.id for index in component}
+            incomplete_neighborhood = any(sites[index].omitted_neighbor for index in component)
             if macromolecular:
                 counts = Counter(sites[index].atom.residue_id for index in component)
-                if any(residue is not None and count != len(residue_atoms[residue])
-                       for residue, count in counts.items()):
-                    warnings.append(InteractionWarning(
-                        entry_id=entry,
-                        code="incomplete_ligand_graph",
-                        message=(
-                            "Incomplete source-instance connectivity prevents assignment of "
-                            "polar or ionic roles to a molecular fragment."
-                        ),
-                        atom_ids=sorted(ids),
-                    ))
-                    continue
+                incomplete_neighborhood |= any(
+                    residue is not None and count != len(residue_atoms[residue])
+                    for residue, count in counts.items()
+                )
+            if incomplete_neighborhood:
+                warnings.append(InteractionWarning(
+                    entry_id=entry,
+                    code="incomplete_ligand_graph",
+                    message=(
+                        "Incomplete or ambiguous connectivity prevents polar or ionic "
+                        "assignment to a molecular fragment."
+                    ),
+                    atom_ids=sorted(ids),
+                ))
+                continue
             atoms = [atom for atom in structure.atoms if atom.id in ids]
             bonds = [
                 bond for bond in structure.bonds
@@ -416,6 +421,16 @@ def type_sites(
                         "affected ring contacts are skipped."
                     ),
                     atom_ids=sorted(topology.unqualified_aromatic_atoms),
+                ))
+            if topology.unqualified_aromatic_neighborhood_atoms:
+                warnings.append(InteractionWarning(
+                    entry_id=entry,
+                    code="unqualified_source_aromatic_neighborhood",
+                    message=(
+                        "Conflicting H attachments or overfilled aromatic carbon prevent "
+                        "source ring qualification."
+                    ),
+                    atom_ids=sorted(topology.unqualified_aromatic_neighborhood_atoms),
                 ))
             chemistry.hydrophobic.update(
                 mapped_ids[atom_id] for atom_id in topology.hydrophobic
