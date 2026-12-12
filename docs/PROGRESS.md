@@ -2,6 +2,19 @@
 
 ## Current milestone
 
+Deliver #190 first and use its source evidence and durable designation in
+[#173](https://github.com/ManuelSe/Neistra/issues/173). The local #190 chooser,
+reference drawing and fixture changes passed focused backend, frontend and
+desktop/mobile checks under the [feature plan](plans/issue-190-ligand-chooser.md).
+The prepared PN0 is selectable and draws with reference attribution. Current
+archives preserve the new exact choices. Next action is final-version
+qualification and same-candidate specialist review. Focused review corrections
+verified conservative link conflicts, independent drawings from complete
+explicit ligand graphs, and the prepared 3TDA reference and attribution in
+the initial desktop and mobile viewports.
+
+## Released prerequisite
+
 Issue #172 shipped in v0.41.1 from qualified merge `cc119432`. Prepared 3TDA
 gained 3,683 missing hydrogen bonds. All 3,751 parents matched the independent
 reference and the original upload remained byte-identical. New PDB imports

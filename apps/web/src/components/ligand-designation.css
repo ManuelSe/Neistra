@@ -16,6 +16,9 @@
 .ligand-candidate-header h2 { font-size: var(--text-lg); margin: 0; }
 .ligand-candidate-header p { margin: 4px 0 0; color: var(--text-soft); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .ligand-candidate-header h2:focus { outline: none; }
+.ligand-candidate-filter { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--border); color: var(--text-soft); background: var(--surface); font-size: var(--text-sm); }
+.ligand-candidate-filter label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--text); cursor: pointer; }
+.ligand-candidate-filter input { margin: 0; width: 16px; height: 16px; accent-color: var(--accent); }
 .ligand-candidate-body { position: relative; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px; }
 .ligand-candidate-loading { display: flex; gap: 8px; align-items: center; font-size: var(--text-sm); }
 .ligand-candidate-fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
@@ -29,8 +32,9 @@
 .ligand-candidate-choice-title strong { display: block; font-size: var(--text-md); }
 .ligand-candidate-choice-title span span, .ligand-candidate-choice-title small { display: block; font-size: var(--text-xs); color: var(--text-soft); margin-top: 3px; }
 .ligand-candidate-current { display: inline-block; margin: 4px 0 6px; padding: 3px 5px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--text-xs); }
-.ligand-candidate-depiction { display: grid; place-items: center; width: 100%; min-width: 0; aspect-ratio: 4 / 3; margin: 5px 0 7px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; color: #555b63; font-size: var(--text-sm); text-align: center; }
+.ligand-candidate-depiction { display: grid; place-items: center; width: 100%; min-width: 0; aspect-ratio: 4 / 3; margin: 5px 0 7px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; }
 .ligand-candidate-depiction img { display: block; width: 100%; height: 100%; max-width: 100%; object-fit: contain; }
+.ligand-candidate-depiction-status { display: block; margin: 5px 0 7px; padding: 4px 0; color: var(--text-soft); font-size: var(--text-sm); }
 .ligand-candidate-composition, .ligand-candidate-facts { display: block; margin-top: 4px; overflow-wrap: anywhere; font-size: var(--text-sm); }
 .ligand-candidate-facts { color: var(--text-soft); font-size: var(--text-xs); }
 .ligand-candidate-warning { color: var(--warning); background: var(--warning-soft); padding: 6px; font-size: var(--text-xs); line-height: 1.45; overflow-wrap: anywhere; }
@@ -46,10 +50,10 @@
 .ligand-candidate-draft { margin: 5px 0; max-height: 3.8em; overflow: auto; overflow-wrap: anywhere; line-height: 1.4; font-size: var(--text-xs); }
 .ligand-candidate-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .ligand-candidate-actions button { min-height: 36px; }
-.ligand-entry-choice select:focus-visible, .ligand-designation-clear:focus-visible, .ligand-candidate-choice-title input:focus-visible, .ligand-candidate-information summary:focus-visible, .ligand-candidate-retry:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ligand-entry-choice select:focus-visible, .ligand-designation-clear:focus-visible, .ligand-candidate-filter input:focus-visible, .ligand-candidate-choice-title input:focus-visible, .ligand-candidate-information summary:focus-visible, .ligand-candidate-retry:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (max-width: 560px) { .ligand-candidate-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (any-pointer: coarse), (max-width: 840px) {
-  .ligand-entry-choice select, .ligand-designation-summary .secondary-button, .ligand-designation-clear, .ligand-candidate-actions button, .ligand-candidate-retry, .ligand-candidate-information summary, .ligand-candidate-header .icon-button, .ligand-candidate-pagination .icon-button { min-height: 44px; }
+  .ligand-entry-choice select, .ligand-designation-summary .secondary-button, .ligand-designation-clear, .ligand-candidate-filter label, .ligand-candidate-actions button, .ligand-candidate-retry, .ligand-candidate-information summary, .ligand-candidate-header .icon-button, .ligand-candidate-pagination .icon-button { min-height: 44px; }
   .ligand-candidate-header .icon-button, .ligand-candidate-pagination .icon-button { min-width: 44px; }
 }
 .ligand-designated-information { min-width: 0; margin-top: 8px; }

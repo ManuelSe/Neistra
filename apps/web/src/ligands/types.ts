@@ -41,10 +41,13 @@ export interface LigandCandidate {
   chemistry_status: "qualified" | "unavailable";
   chemistry_reason: string | null;
   chemical_input_hash: string | null;
+  depiction_input_hash?: string | null;
   occurrence_count: number | null;
   occurrence_basis: "qualified_representation_v1" | "verified_source_entity_v1" | null;
   occurrence_reason: string | null;
 }
+export type LigandCandidateView = "likely" | "all";
+
 export interface LigandCandidatesRead {
   project_id: string;
   entry_id: string;
@@ -55,6 +58,7 @@ export interface LigandCandidatesRead {
   total: number;
   offset: number;
   limit: number;
+  view: LigandCandidateView;
   candidates: LigandCandidate[];
   selectable_candidate_keys: string[];
   designated_candidate: LigandCandidate | null;
@@ -84,7 +88,7 @@ export interface LigandDesignationCommand {
   clear?: boolean;
 }
 export interface LigandApi {
-  candidates(projectId: string, entry: Entry, offset: number, signal: AbortSignal): Promise<LigandCandidatesRead>;
+  candidates(projectId: string, entry: Entry, offset: number, signal: AbortSignal, view?: LigandCandidateView): Promise<LigandCandidatesRead>;
   depiction(projectId: string, entry: Entry, candidateKey: string, signal: AbortSignal): Promise<LigandDepictionRead>;
   designate(projectId: string, entryId: string, command: LigandDesignationCommand): Promise<Project>;
   resolve(projectId: string, revision: number, entryIds: string[]): Promise<Project>;

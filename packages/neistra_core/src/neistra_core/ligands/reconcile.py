@@ -19,7 +19,7 @@ def select_candidate(
     origin: Literal["automatic_single_candidate", "manual"] = "manual",
 ) -> LigandDesignationV1:
     candidate = next((c for c in inventory.candidates if c.candidate_key == candidate_key), None)
-    if candidate is None or not candidate.selectable or not candidate.potential_ligand:
+    if candidate is None or not candidate.selectable:
         raise ValueError("The current exact candidate is unavailable for designation")
     if origin == "automatic_single_candidate" and candidate != inventory.automatic_candidate:
         raise ValueError("Automatic designation requires exactly one qualified eligible instance")
@@ -121,7 +121,9 @@ def reconcile_designation(
         return stale("designated_instance_split_or_ambiguous")
     candidate = overlapping[0]
     current = set(candidate.atom_ids)
-    if not candidate.selectable or not candidate.potential_ligand:
+    if not candidate.selectable or (
+        not candidate.potential_ligand and designation.origin != "manual"
+    ):
         return stale("designated_instance_boundary_unresolved")
     if not remaining <= current:
         return stale("designated_instance_split_or_ambiguous")

@@ -140,11 +140,12 @@ def test_canonical_source_or_partition_tampering_cannot_borrow_original_proof(ch
 
 
 @pytest.mark.parametrize("smiles", ["[H+]", "[H-]", "[O-]", "[O-2]", "[C-]", "[N-3]"])
-def test_true_charged_monoatomic_species_are_ineligible_for_designation(smiles: str) -> None:
+def test_true_charged_monoatomic_species_are_manual_only(smiles: str) -> None:
     inventory = resolve_candidates(molecule(smiles), original_bytes=smiles.encode())
     assert inventory.automatic_candidate is None
     assert inventory.candidates[0].reason_codes == ["monoatomic_ion"]
-    assert not inventory.candidates[0].selectable
+    assert inventory.candidates[0].selectable
+    assert not inventory.candidates[0].potential_ligand
     assert initial_designation(inventory, "source").status == "not_applicable"
 
 

@@ -172,6 +172,12 @@ def test_unavailable_chemistry_does_not_publish_observed_atom_charge_as_molecula
         def qualify(self, _atom_ids: list[int]) -> QualifiedLigandChemistry:
             return QualifiedLigandChemistry("unavailable", reason="unknown_valence")
 
+        def qualify_depiction(
+            self, _atom_ids: list[int], *, coordination: frozenset[int],
+            qualified: QualifiedLigandChemistry,
+        ) -> QualifiedLigandChemistry:
+            return qualified
+
     monkeypatch.setattr(
         module, "prepare_chemistry", lambda *_args, **_kwargs: UnavailableChemistry(),
     )
@@ -182,7 +188,7 @@ def test_unavailable_chemistry_does_not_publish_observed_atom_charge_as_molecula
     assert client.get(f"/api/v1/projects/{project['id']}").json() == project
 
 
-def test_ineligible_card_does_not_expose_an_unqualified_molecular_charge(client: ApiClient) -> None:
+def test_manual_only_ion_card_hides_unqualified_molecular_charge(client: ApiClient) -> None:
     project = client.post("/api/v1/projects", json={"name": "Ion exclusion"}).json()
     imported_response = client.post(
         f"/api/v1/projects/{project['id']}/imports",
@@ -192,7 +198,9 @@ def test_ineligible_card_does_not_expose_an_unqualified_molecular_charge(client:
     assert imported_response.status_code == 201, imported_response.text
     project = client.get(f"/api/v1/projects/{project['id']}").json()
     card = candidates(client, project)["candidates"][0]
-    assert card["boundary_status"] == "ineligible"
+    assert card["boundary_status"] == "source_instance"
+    assert not card["potential_ligand"]
+    assert project["entries"][0]["ligand_designation"]["status"] == "not_applicable"
     assert card["formal_charge"] is None
 
 

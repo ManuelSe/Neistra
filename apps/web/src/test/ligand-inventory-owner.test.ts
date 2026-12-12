@@ -13,15 +13,15 @@ function setup() {
 }
 function source(index: number, padding = "") {
   const projectId = `project-${index}`, entryId = `entry-${index}${padding}`, artifactId = `artifact-${index}`, originalId = `original-${index}`;
-  const key = ["ligand-candidates", "ligand-instance-v3", projectId, entryId, artifactId, originalId,
-    "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", 0, 12] as const;
+  const key = ["ligand-candidates", "ligand-instance-v4", projectId, entryId, artifactId, originalId,
+    "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", 0, 12, "likely"] as const;
   const data: LigandCandidatesRead = { project_id: projectId, entry_id: entryId, artifact_id: artifactId,
-    resolver_version: "ligand-instance-v3", designation: unresolvedLigandDesignation(), input_hash: `inventory-${index}`,
-    total: 0, offset: 0, limit: 12, candidates: [], selectable_candidate_keys: [], designated_candidate: null, warnings: [] };
+    resolver_version: "ligand-instance-v4", designation: unresolvedLigandDesignation(), input_hash: `inventory-${index}`,
+    total: 0, offset: 0, limit: 12, view: "likely", candidates: [], selectable_candidate_keys: [], designated_candidate: null, warnings: [] };
   return { key, data, source: JSON.stringify([projectId, entryId, artifactId, originalId]) };
 }
 function page(value: ReturnType<typeof source>, offset: number) {
-  return { ...value, key: [...value.key.slice(0, 9), offset, 12], data: { ...value.data, offset } };
+  return { ...value, key: [...value.key.slice(0, 9), offset, 12, "likely"], data: { ...value.data, offset } };
 }
 function deferred<T>() {
   let resolve!: (value: T) => void, reject!: (error: Error) => void;

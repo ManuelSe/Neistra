@@ -34,7 +34,12 @@ from neistra_core.ligands.occurrences import (
     build_occurrence_index,
 )
 from neistra_core.ligands.reconcile import clear_designation, initial_designation, select_candidate
-from neistra_core.ligands.source_evidence import MmcifSourceInventory, assess_mmcif_source
+from neistra_core.ligands.reference_depiction import REFERENCE_DEPICTION_POLICY_KEY
+from neistra_core.ligands.source_evidence import (
+    MmcifSourceInventory,
+    assess_connection_evidence,
+    assess_mmcif_source,
+)
 from neistra_core.molecular import NormalizedStructureV1
 from rdkit import rdBase
 from sqlalchemy import delete, func, select
@@ -119,6 +124,7 @@ class _LigandInputs:
     inventory: LigandInventoryV1
     source_inventory: MmcifSourceInventory | None
     chemistry: PreparedLigandChemistry | None
+    coordination: frozenset[int] = frozenset()
 
 
 class LigandService:
@@ -211,13 +217,17 @@ class LigandService:
         chemistry = (
             prepare_chemistry(structure, original_bytes=original) if with_chemistry else None
         )
+        coordination = assess_connection_evidence(
+            structure, original, source_inventory=source,
+        ).coordination
         inventory = resolve_candidates(
             structure,
             original_bytes=original,
             source_inventory=source,
             prepared_chemistry=chemistry,
+            coordination=coordination,
         )
-        return _LigandInputs(structure, original, inventory, source, chemistry)
+        return _LigandInputs(structure, original, inventory, source, chemistry, coordination)
 
     def _occurrences(self, inputs: _LigandInputs) -> OccurrenceIndex | None:
         structure, context = inputs.structure, inputs.chemistry
@@ -244,7 +254,7 @@ class LigandService:
 
     def candidates(
         self, project_id: str, entry_id: str, expected_artifact_id: str | None,
-        *, offset: int = 0, limit: int = 12,
+        *, offset: int = 0, limit: int = 12, view: Literal["all", "likely"] = "all",
     ) -> LigandCandidatesRead:
         if offset < 0 or not 1 <= limit <= 48:
             raise InvalidProjectOperationError("Use a bounded ligand candidate page")
@@ -268,10 +278,15 @@ class LigandService:
             if context is None or not candidate.selectable or not candidate.potential_ligand:
                 return candidate.model_copy(update={"formal_charge": None})
             chemistry = context.qualify(candidate.atom_ids)
+            depiction = context.qualify_depiction(
+                candidate.atom_ids, coordination=inputs.coordination, qualified=chemistry,
+            )
             return candidate.model_copy(update={
                 "chemistry_status": chemistry.status,
                 "chemistry_reason": chemistry.reason,
                 "chemical_input_hash": chemistry.input_hash,
+                "depiction_input_hash": depiction.input_hash
+                if depiction.input_hash != chemistry.input_hash else None,
                 "formula": chemistry.formula,
                 "molecular_weight": chemistry.molecular_weight,
                 "formal_charge": chemistry.formal_charge if chemistry.status == "qualified"
@@ -279,7 +294,9 @@ class LigandService:
             })
 
         # Presentation ranking never changes eligibility or automatic assignment.
-        ordered = sorted(inventory.candidates, key=lambda candidate: (
+        matching = [candidate for candidate in inventory.candidates
+                    if view == "all" or candidate.potential_ligand]
+        ordered = sorted(matching, key=lambda candidate: (
             0 if candidate.selectable and candidate.potential_ligand else
             1 if candidate.potential_ligand and candidate.boundary_status != "ineligible" else 2,
             candidate.atom_ids[0], candidate.candidate_key,
@@ -295,10 +312,10 @@ class LigandService:
         return LigandCandidatesRead(
             project_id=project_id, entry_id=entry_id, artifact_id=entry.current_artifact_id,
             designation=designation, input_hash=inventory.input_hash,
-            resolver_version=inventory.resolver_version, total=len(inventory.candidates),
-            offset=offset, limit=limit, candidates=page, designated_candidate=designated,
+            resolver_version=inventory.resolver_version, total=len(ordered),
+            offset=offset, limit=limit, view=view, candidates=page, designated_candidate=designated,
             selectable_candidate_keys=[candidate.candidate_key for candidate in page
-                                       if candidate.selectable and candidate.potential_ligand],
+                                       if candidate.selectable],
             warnings=inventory.warnings,
         )
 
@@ -371,7 +388,8 @@ class LigandService:
     def _request_key(entry: StructureEntry, candidate_key: str) -> str:
         return hashlib.sha256(json.dumps([
             entry.current_artifact_id, entry.original_artifact_id, candidate_key,
-            RESOLVER_VERSION, CHEMISTRY_POLICY, DEPICTION_POLICY, rdBase.rdkitVersion, 240, 180,
+            RESOLVER_VERSION, CHEMISTRY_POLICY, DEPICTION_POLICY,
+            REFERENCE_DEPICTION_POLICY_KEY, rdBase.rdkitVersion, 240, 180,
         ], separators=(",", ":")).encode()).hexdigest()
 
     def _cached(
@@ -435,13 +453,18 @@ class LigandService:
             structure, inventory = inputs.structure, inputs.inventory
             candidate = next((candidate for candidate in inventory.candidates
                               if candidate.candidate_key == candidate_key), None)
-            if structure is None or candidate is None or not candidate.selectable \
-                    or not candidate.potential_ligand:
+            if structure is None or candidate is None or not candidate.selectable:
                 return LigandDepictionRead(
                     **common, status="unavailable", reason="candidate_boundary_not_selectable",
                 )
+            if not candidate.potential_ligand:
+                return LigandDepictionRead(
+                    **common, status="unavailable", reason="depiction_not_applicable",
+                )
             assert inputs.chemistry is not None
-            chemistry = inputs.chemistry.qualify(candidate.atom_ids)
+            chemistry = inputs.chemistry.qualify_depiction(
+                candidate.atom_ids, coordination=inputs.coordination,
+            )
             if chemistry.status != "qualified" or not chemistry.input_hash:
                 return LigandDepictionRead(**common, status="unavailable", reason=chemistry.reason)
             content_key = depiction_cache_key(chemistry.input_hash)
