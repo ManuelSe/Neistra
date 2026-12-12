@@ -16,6 +16,7 @@ class Ring:
     atoms: list[int]
     center: np.ndarray
     normal: np.ndarray
+    source_topology: bool = False
 
 
 @dataclass(frozen=True)
@@ -33,7 +34,9 @@ PROTEIN_RINGS: dict[str, list[tuple[str, ...]]] = {
 }
 
 
-def ring_geometry(atoms: list[int], sites: list[Site]) -> Ring | None:
+def ring_geometry(
+    atoms: list[int], sites: list[Site], *, source_topology: bool = False,
+) -> Ring | None:
     points = np.asarray([sites[index].point for index in atoms])
     center = points.mean(axis=0)
     _, singular, vectors = np.linalg.svd(points - center)
@@ -43,7 +46,7 @@ def ring_geometry(atoms: list[int], sites: list[Site]) -> Ring | None:
     rms = float(np.sqrt(np.mean(((points - center) @ normal) ** 2)))
     if rms > 0.1 + 1e-9:
         return None
-    return Ring(sorted(atoms), center, normal)
+    return Ring(sorted(atoms), center, normal, source_topology)
 
 
 def interaction_groups(
@@ -52,8 +55,8 @@ def interaction_groups(
     rings: list[Ring] = []
     charges: list[ChargeGroup] = []
 
-    def add_ring(atoms: list[int]) -> None:
-        ring = ring_geometry(atoms, sites)
+    def add_ring(atoms: list[int], *, source_topology: bool = False) -> None:
+        ring = ring_geometry(atoms, sites, source_topology=source_topology)
         if ring is None:
             warnings.append(
                 InteractionWarning(
@@ -69,13 +72,18 @@ def interaction_groups(
             rings.append(ring)
 
     def add_charge(atoms: list[int], charge: int) -> None:
-        if charge and all(sites[index].radius is not None for index in atoms):
+        if charge and all(
+            sites[index].radius is not None and not sites[index].coordinated
+            and not sites[index].uncertain_link for index in atoms
+        ):
             charges.append(
                 ChargeGroup(
                     sorted(atoms), charge, np.mean([sites[index].point for index in atoms], axis=0)
                 )
             )
 
+    for ring_atoms in chemistry.source_rings:
+        add_ring(ring_atoms, source_topology=True)
     for mol, mapped in chemistry.validated_molecules:
         assigned: set[int] = set()
         for atom_ring in mol.GetRingInfo().AtomRings():

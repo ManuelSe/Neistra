@@ -1,5 +1,25 @@
 # Neistra Release Notes
 
+## 0.43.0 — Protein–ligand interaction inspection
+
+Verified source evidence keeps metal coordination separate from covalent
+molecular identity. Same-entry and cross-entry contacts report independent
+Inter and Intra classifications. The viewer distinguishes detected contacts
+from installed markers and reports partial input coverage.
+
+All visible and Selection remain available. Binding site uses the exact
+designated ligand for the inspected entry and starts at a radius of 5 Å.
+Adjusting the radius filters the current records and shows complete
+participant groups. Selection captures the current atoms when entered and
+offers Update from selection to change the target.
+
+Complete source-declared ligand topology can support hydrophobic and aromatic
+geometry for the observed atoms. Hydrogen bonding and ionic interactions
+retain their qualified hydrogen, charge and chemistry requirements. General
+component typing remains tracked separately.
+
+Project and archive formats and the database migration head remain the same.
+
 ## 0.42.0 — Ligand choice and reference drawings
 
 The ligand chooser opens on likely ligands. Show all reveals the complete

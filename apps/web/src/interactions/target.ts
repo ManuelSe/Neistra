@@ -1,33 +1,30 @@
-import type { AtomReference, Entry, MolecularComponent, StructureProjection } from "../api/types";
-import { buildComponentMembership } from "../selection/componentMembership";
+import type { AtomReference, Entry, NormalizedStructure, Point3D, StructureProjection } from "../api/types";
 import { canonicalSelection } from "../selection/selection";
+import { structureHasMissingCoordinates, structureInspectionIndex } from "../structures/inspectionIndex";
 import type { InteractionRecord } from "./types";
 
-export type InteractionTarget =
-  | { kind: "all" }
-  | { kind: "selection"; atoms: AtomReference[] }
-  | { kind: "ligand"; entryId: string; componentId: string; atoms: AtomReference[] };
+export interface InteractionSelectionTarget {
+  kind: "selection";
+  atoms: AtomReference[];
+}
 
-export interface InteractionLigandCandidate {
-  key: string;
+interface BindingSiteTarget {
+  kind: "binding-site";
   entryId: string;
-  componentId: string;
-  label: string;
+  artifactId: string;
+  instanceId: string;
   atoms: AtomReference[];
-  eligible: boolean;
-  reason: string | null;
+  heavyPoints: readonly Point3D[];
 }
 
-export interface InteractionTargetResolution {
-  status: "ready" | "validating" | "needs-update";
-  atoms: AtomReference[];
-  hidden: boolean;
-  message: string | null;
-}
+export type InteractionTarget = { kind: "all" } | InteractionSelectionTarget | BindingSiteTarget;
 
-const polymerCategories = new Set(["protein", "dna", "rna", "other_polymer"]);
-const atomKey = (atom: AtomReference) => JSON.stringify([atom.structure_id, atom.atom_id]);
-const canonicalAtoms = (atoms: Iterable<AtomReference>) => canonicalSelection(atoms).atoms;
+export type BindingSiteResolution =
+  | { status: "ready"; label: string; target: BindingSiteTarget; message: null }
+  | { status: "validating" | "needs-update"; label: string; target: null; message: string };
+
+export const DEFAULT_BINDING_SITE_RADIUS = 5;
+export const validBindingSiteRadius = (radius: number) => Number.isFinite(radius) && radius > 0;
 
 function currentProjection(entry: Entry, projections: ReadonlyMap<string, StructureProjection>) {
   const projection = projections.get(entry.id);
@@ -35,113 +32,220 @@ function currentProjection(entry: Entry, projections: ReadonlyMap<string, Struct
     && projection.projection_state !== "coordinate-seed" ? projection : null;
 }
 
-function ligandMembership(projection: StructureProjection) {
-  const membership = buildComponentMembership(projection.structure, projection.hierarchy).components;
-  const owners = new Map<number, Set<string>>();
-  for (const component of projection.hierarchy.components) {
-    if (polymerCategories.has(component.category)) continue;
-    for (const id of membership.get(component.id) ?? []) {
-      const components = owners.get(id) ?? new Set<string>();
-      components.add(component.id); owners.set(id, components);
+const pointIndexes = new WeakMap<NormalizedStructure, ReadonlyMap<number, Point3D>>();
+
+/** Match the same committed active-conformer coordinate basis as interaction analysis. */
+function interactionPoints(structure: NormalizedStructure): ReadonlyMap<number, Point3D> {
+  const cached = pointIndexes.get(structure);
+  if (cached) return cached;
+  const coordinates = structure.conformers.find(conformer => conformer.id === (structure.active_conformer_id ?? 1))?.coordinates;
+  const points = new Map<number, Point3D>();
+  if (!structureHasMissingCoordinates(structure) && coordinates?.length === structure.atoms.length) {
+    let complete = true;
+    for (const [offset, atom] of structure.atoms.entries()) {
+      const point = coordinates[offset];
+      if (points.has(atom.id) || point?.length !== 3 || !point.every(Number.isFinite)) { complete = false; break; }
+      points.set(atom.id, point);
     }
+    if (!complete) points.clear();
   }
-  const crosslinked = new Set<string>();
-  for (const bond of projection.structure.bonds) {
-    for (const first of owners.get(bond.atom_1_id) ?? []) {
-      for (const second of owners.get(bond.atom_2_id) ?? []) {
-        if (first !== second) { crosslinked.add(first); crosslinked.add(second); }
-      }
-    }
-  }
-  return { membership, crosslinked };
+  pointIndexes.set(structure, points);
+  return points;
 }
 
-function candidateReason(component: MolecularComponent, ids: ReadonlySet<number>, crosslinked: ReadonlySet<string>): string | null {
-  if (!ids.size) return "This ligand has no available atoms. Use an explicit selection.";
-  if (crosslinked.has(component.id)) {
-    return "This component is linked to another nonpolymer instance. Use an explicit selection for the complete target.";
+function hasCurrentDesignation(entry: Entry): boolean {
+  const { status, instance_id, source_artifact_id, atom_ids } = entry.ligand_designation;
+  return status === "resolved" && !!instance_id && !!entry.current_artifact_id && source_artifact_id === entry.current_artifact_id
+    && atom_ids.length > 0 && atom_ids.every((id, i) => Number.isSafeInteger(id) && id > 0 && (i === 0 || id > atom_ids[i - 1]));
+}
+
+function unreadyBindingSite(message: string, label = "No binding site", status: "validating" | "needs-update" = "needs-update"): BindingSiteResolution {
+  return { status, label, target: null, message };
+}
+
+/** Use the persisted exact designation. Hierarchy and residue labels supply presentation only. */
+export function resolveBindingSiteTarget(entries: readonly Entry[], projections: ReadonlyMap<string, StructureProjection>, inspectedEntryId: string | null): BindingSiteResolution {
+  const candidates = inspectedEntryId === null ? entries.filter(entry => entry.visible && hasCurrentDesignation(entry)) : null;
+  if (candidates && candidates.length > 1) return unreadyBindingSite("Inspect an entry to choose which designated ligand to use.");
+  const entry = inspectedEntryId === null ? candidates?.[0] : entries.find(item => item.id === inspectedEntryId);
+  if (!entry) return unreadyBindingSite(inspectedEntryId === null
+    ? "Designate a ligand in Ligand information to show its binding site."
+    : "The inspected entry is unavailable. Inspect an entry with a designated ligand.");
+  if (!entry.visible) return unreadyBindingSite("Show the inspected entry to display its binding site.", entry.name);
+  if (entry.ligand_designation.status === "stale"
+    || (entry.ligand_designation.status === "resolved" && !hasCurrentDesignation(entry))) {
+    return unreadyBindingSite("Update the ligand designation for this entry in Ligand information.", entry.name);
   }
-  return null;
+  if (!hasCurrentDesignation(entry)) return unreadyBindingSite("Designate a ligand for this entry in Ligand information.", entry.name);
+  const projection = currentProjection(entry, projections);
+  if (!projection) return unreadyBindingSite("Waiting for the inspected entry’s current structure.", entry.name, "validating");
+
+  const { atom_ids, instance_id, source_artifact_id } = entry.ligand_designation;
+  const index = structureInspectionIndex(projection.structure);
+  const currentIds = new Set(entry.atom_ids);
+  const atoms = atom_ids.map(id => index.atoms.get(id));
+  if (!instance_id || !source_artifact_id || index.atoms.size !== projection.structure.atoms.length
+    || !atoms.every(atom => atom !== undefined) || atoms.some(atom => !currentIds.has(atom.id))) {
+    return unreadyBindingSite("The designation does not match the current atoms. Update it in Ligand information.", entry.name);
+  }
+  const residueId = atoms[0]?.residue_id;
+  const residue = residueId != null && atoms.every(atom => atom.residue_id === residueId) ? index.residues.get(residueId) : undefined;
+  const chain = residue ? index.chains.get(residue.chain_id) : undefined;
+  const label = residue ? `${entry.name} · ${residue.name} ${residue.author_number ?? residue.label_number ?? residue.id}${residue.insertion_code ?? ""}${chain ? ` · chain ${chain.name || chain.id}` : ""}` : entry.name;
+  const heavy = atoms.filter(atom => !["H", "D", "T"].includes(atom.element));
+  const points = interactionPoints(projection.structure);
+  const heavyPoints = heavy.map(atom => points.get(atom.id));
+  if (!heavyPoints.length) return unreadyBindingSite("The designated ligand has no heavy atoms for a binding-site radius.", label);
+  if (!heavyPoints.every(point => point !== undefined)) return unreadyBindingSite("The designated ligand’s current coordinates are unavailable.", label);
+  return { status: "ready", label, message: null, target: {
+    kind: "binding-site", entryId: entry.id, artifactId: source_artifact_id, instanceId: instance_id,
+    atoms: atom_ids.map(atom_id => ({ structure_id: entry.id, atom_id })), heavyPoints,
+  } };
 }
 
-/** Existing assigned navigation instances only; never infer a whole ligand. */
-export function resolveInteractionLigands(entries: readonly Entry[], projections: ReadonlyMap<string, StructureProjection>): InteractionLigandCandidate[] {
-  const candidates = entries.flatMap(entry => {
-    const projection = currentProjection(entry, projections);
-    if (!projection) return [];
-    const { membership, crosslinked } = ligandMembership(projection);
-    return projection.hierarchy.components
-      .filter(component => component.category === "ligand" && component.classification_status === "assigned")
-      .map(component => {
-        const ids = new Set(membership.get(component.id));
-        const reason = candidateReason(component, ids, crosslinked);
-        return {
-          key: JSON.stringify([entry.id, component.id]), entryId: entry.id, componentId: component.id,
-          label: `${entry.name} · ${component.display_label}`,
-          atoms: canonicalAtoms([...ids].map(atom_id => ({ structure_id: entry.id, atom_id }))),
-          eligible: reason === null, reason,
-        };
-      });
-  });
-  const labels = new Map<string, number>();
-  for (const candidate of candidates) labels.set(candidate.label, (labels.get(candidate.label) ?? 0) + 1);
-  return candidates.map(candidate => (labels.get(candidate.label) ?? 0) > 1
-    ? { ...candidate, label: `${candidate.label} · ${candidate.entryId}/${candidate.componentId}` }
-    : candidate);
-}
-
-export function captureSelectionTarget(atoms: Iterable<AtomReference>): InteractionTarget | null {
-  const captured = canonicalAtoms(atoms).map(atom => ({ ...atom }));
+export function captureSelectionTarget(atoms: Iterable<AtomReference>): InteractionSelectionTarget | null {
+  const captured = canonicalSelection(atoms).atoms.map(atom => ({ ...atom }));
   return captured.length ? { kind: "selection", atoms: captured } : null;
 }
 
-export function captureLigandTarget(candidate: InteractionLigandCandidate): InteractionTarget | null {
-  return candidate.eligible && candidate.atoms.length ? {
-    kind: "ligand", entryId: candidate.entryId, componentId: candidate.componentId,
-    atoms: canonicalAtoms(candidate.atoms).map(atom => ({ ...atom })),
-  } : null;
+/** Selection can survive a coordinate/artifact update while its exact IDs remain available. */
+export function validateSelectionTarget(target: InteractionSelectionTarget | null, entries: readonly Entry[]) {
+  if (!target?.atoms.length) return { ready: false, message: "Select atoms to set the interaction target." };
+  const entriesById = new Map(entries.map(entry => [entry.id, entry]));
+  const entryIds = new Set(target.atoms.map(atom => atom.structure_id));
+  const idsByEntry = new Map([...entryIds].map(id => [id, new Set(entriesById.get(id)?.atom_ids)]));
+  if (target.atoms.some(atom => !idsByEntry.get(atom.structure_id)?.has(atom.atom_id))) {
+    return { ready: false, message: "Captured atoms are no longer available. Update from the current selection." };
+  }
+  const hidden = [...entryIds].some(id => entriesById.get(id)?.visible === false);
+  return { ready: true, message: hidden ? "The captured target includes hidden structures." : null };
 }
 
-/** Validate intent against canonical identity, independently of display visibility. */
-export function validateInteractionTarget(target: InteractionTarget, entries: readonly Entry[], projections: ReadonlyMap<string, StructureProjection>): InteractionTargetResolution {
-  if (target.kind === "all") return { status: "ready", atoms: [], hidden: false, message: null };
-  const atoms = canonicalAtoms(target.atoms);
-  const byEntry = new Map(entries.map(entry => [entry.id, entry]));
-  const entryIds = new Set(atoms.map(atom => atom.structure_id));
-  const hidden = [...entryIds].some(id => byEntry.get(id)?.visible === false);
-  const invalid = (message: string): InteractionTargetResolution => ({ status: "needs-update", atoms, hidden, message });
-  if (!atoms.length) return invalid("The captured target is empty. Update the interaction target.");
-  const validIds = new Map([...entryIds].map(id => [id, new Set(byEntry.get(id)?.atom_ids)]));
-  if (atoms.some(atom => !byEntry.has(atom.structure_id) || !validIds.get(atom.structure_id)?.has(atom.atom_id))) {
-    return invalid("Captured atoms are no longer available. Update the interaction target.");
+export function bindingSiteEnvironment(entries: readonly Entry[], projections: ReadonlyMap<string, StructureProjection>) {
+  const byEntry = new Map<string, NormalizedStructure>();
+  for (const entry of entries) {
+    const projection = entry.visible ? currentProjection(entry, projections) : null;
+    if (projection) byEntry.set(entry.id, projection.structure);
   }
-  if (target.kind === "ligand") {
-    const entry = byEntry.get(target.entryId);
-    if (!entry || atoms.some(atom => atom.structure_id !== target.entryId)) {
-      return invalid("The captured ligand is no longer available. Update the interaction target.");
-    }
-    const projection = currentProjection(entry, projections);
-    if (!projection) return { status: "validating", atoms, hidden, message: "Waiting for current ligand data to validate the target." };
-    const component = projection.hierarchy.components.find(item => item.id === target.componentId);
-    if (!component || component.category !== "ligand" || component.classification_status !== "assigned") {
-      return invalid("The captured ligand instance has changed. Update the interaction target.");
-    }
-    const { membership, crosslinked } = ligandMembership(projection);
-    const ids = new Set(membership.get(component.id));
-    const reason = candidateReason(component, ids, crosslinked);
-    if (reason) return invalid(reason);
-    if (ids.size !== atoms.length || atoms.some(atom => !ids.has(atom.atom_id))) {
-      return invalid("Ligand membership has changed. Update the interaction target.");
-    }
-  }
-  return { status: "ready", atoms, hidden, message: hidden ? "The captured target includes hidden structures." : null };
+  return (atom: AtomReference) => {
+    const structure = byEntry.get(atom.structure_id);
+    return structure ? interactionPoints(structure).get(atom.atom_id) : undefined;
+  };
 }
 
-/** Target-to-rest means exactly one complete participant group touches the set. */
-export function filterTargetInteractions(records: readonly InteractionRecord[], target: InteractionTarget): InteractionRecord[] {
+type DistanceBudget = () => void;
+type BindingSiteDistance = ((atom: AtomReference, count: DistanceBudget) => number)
+  & { commit?: (count: DistanceBudget) => void };
+type BindingSiteScope = { radius: number; distance: BindingSiteDistance };
+type PointBox = { min: Point3D; max: Point3D };
+type DistanceNode = PointBox & ({ points: readonly Point3D[] } | { left: DistanceNode; right: DistanceNode });
+
+const MAX_BINDING_SITE_HEAVY_ATOMS = 8_192;
+const MAX_BINDING_SITE_COMPARISONS = 500_000;
+export class BindingSiteWorkLimitError extends Error {
+  constructor() {
+    super("Binding-site filtering reached its work limit. Hide entries or use Selection to continue.");
+  }
+}
+
+function buildDistanceTree(points: readonly Point3D[]): DistanceNode {
+  const min: Point3D = [...points[0]], max: Point3D = [...points[0]];
+  for (const point of points) {
+    for (const axis of [0, 1, 2] as const) {
+      min[axis] = Math.min(min[axis], point[axis]);
+      max[axis] = Math.max(max[axis], point[axis]);
+    }
+  }
+  if (min.every((value, axis) => value === max[axis])) return { min, max, points: [points[0]] };
+  if (points.length <= 8) return { min, max, points };
+  const span = max.map((value, axis) => value - min[axis]);
+  const axis = span.indexOf(Math.max(...span));
+  const sorted = [...points].sort((a, b) => a[axis] - b[axis]);
+  const middle = Math.floor(sorted.length / 2);
+  return { min, max, left: buildDistanceTree(sorted.slice(0, middle)), right: buildDistanceTree(sorted.slice(middle)) };
+}
+
+function boxDistance(box: PointBox, [x, y, z]: Point3D): number {
+  return Math.hypot(Math.max(0, box.min[0] - x, x - box.max[0]),
+    Math.max(0, box.min[1] - y, y - box.max[1]), Math.max(0, box.min[2] - z, z - box.max[2]));
+}
+
+function nearestDistance(node: DistanceNode, [x, y, z]: Point3D, best: number, count: DistanceBudget): number {
+  count();
+  if ("points" in node) {
+    for (const point of node.points) {
+      count();
+      best = Math.min(best, Math.hypot(point[0] - x, point[1] - y, point[2] - z));
+    }
+    return best;
+  }
+  const point: Point3D = [x, y, z];
+  const leftBound = boxDistance(node.left, point), rightBound = boxDistance(node.right, point);
+  const [near, far, lower, upper] = leftBound <= rightBound
+    ? [node.left, node.right, leftBound, rightBound] as const : [node.right, node.left, rightBound, leftBound] as const;
+  if (lower < best) best = nearestDistance(near, point, best, count);
+  return upper < best ? nearestDistance(far, point, best, count) : best;
+}
+
+/** Reuse exact nearest distances for the same immutable target and environment across radius changes. */
+export function bindingSiteDistances(points: readonly Point3D[], point: (atom: AtomReference) => Point3D | undefined): BindingSiteDistance {
+  let tree: DistanceNode | undefined;
+  const visited = new Map<string, Map<number, number>>();
+  const pending = new WeakMap<DistanceBudget, Map<string, Map<number, number>>>();
+  const distance: BindingSiteDistance = (atom, count) => {
+    const cached = visited.get(atom.structure_id)?.get(atom.atom_id);
+    if (cached !== undefined) return cached;
+    let attempt = pending.get(count);
+    if (!attempt) { attempt = new Map(); pending.set(count, attempt); }
+    let entry = attempt.get(atom.structure_id);
+    if (!entry) { entry = new Map(); attempt.set(atom.structure_id, entry); }
+    const staged = entry.get(atom.atom_id);
+    if (staged !== undefined) return staged;
+    const position = point(atom);
+    if (!position || !points.length) return Infinity;
+    if (points.length > MAX_BINDING_SITE_HEAVY_ATOMS) throw new BindingSiteWorkLimitError();
+    tree ??= buildDistanceTree(points);
+    const nearest = nearestDistance(tree, position, Infinity, count);
+    entry.set(atom.atom_id, nearest);
+    return nearest;
+  };
+  distance.commit = count => {
+    const attempt = pending.get(count);
+    if (!attempt) return;
+    for (const [structureId, atoms] of attempt) {
+      const current = visited.get(structureId);
+      if (current) for (const [atomId, value] of atoms) current.set(atomId, value);
+      else visited.set(structureId, atoms);
+    }
+    pending.delete(count);
+  };
+  return distance;
+}
+
+/** A contact crosses the target boundary when only one complete site touches the target. */
+export function filterTargetInteractions(records: readonly InteractionRecord[], target: InteractionTarget, site?: BindingSiteScope): InteractionRecord[] {
   if (target.kind === "all") return [...records];
-  const keys = new Set(target.atoms.map(atomKey));
-  return records.filter(record => record.participants.length === 2
-    && record.participants[0].some(atom => keys.has(atomKey(atom)))
-      !== record.participants[1].some(atom => keys.has(atomKey(atom))));
+  if (target.kind === "binding-site" && (!site || !validBindingSiteRadius(site.radius))) return [];
+  const targetIds = new Map<string, Set<number>>();
+  for (const atom of target.atoms) {
+    let ids = targetIds.get(atom.structure_id);
+    if (!ids) { ids = new Set(); targetIds.set(atom.structure_id, ids); }
+    ids.add(atom.atom_id);
+  }
+  const inTarget = (atom: AtomReference) => targetIds.get(atom.structure_id)?.has(atom.atom_id);
+  let comparisons = 0;
+  const count = () => { if (++comparisons > MAX_BINDING_SITE_COMPARISONS) throw new BindingSiteWorkLimitError(); };
+  const near = target.kind === "binding-site" && site ? (atom: AtomReference) => site.distance(atom, count) <= site.radius : null;
+  const filtered = records.filter(record => {
+    if (record.participants.length !== 2) return false;
+    const [first, second] = record.participants;
+    const firstInTarget = first.some(inTarget), secondInTarget = second.some(inTarget);
+    if (firstInTarget === secondInTarget) return false;
+    if (!near) return true;
+    const [site, environment] = firstInTarget ? [first, second] : [second, first];
+    return site.every(inTarget) && environment.some(near);
+  });
+  // A failed filter visit cannot improve the budget of a replay.
+  if (near) site?.distance.commit?.(count);
+  return filtered;
 }

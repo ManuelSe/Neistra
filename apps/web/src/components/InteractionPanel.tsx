@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Eye, EyeOff, Focus, HelpCircle, MousePointer2, RotateCcw, X } from "lucide-react";
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import type { InteractionPanelProps } from "../interactions/panelModel";
+import { validBindingSiteRadius } from "../interactions/target";
 import { INTERACTION_KINDS, INTERACTION_LABELS } from "../interactions/types";
 import { IconButton } from "./IconButton";
 import { InteractionSwatch } from "./InteractionSwatch";
@@ -24,7 +25,6 @@ export function InteractionPanel(props: InteractionPanelProps) {
   const warningsPages = Math.max(1, Math.ceil(props.warnings.length / pageSize));
   const shownWarningPage = Math.min(warningPage, warningsPages - 1);
   const inspected = props.inspected?.key === props.inspectedKey ? props.inspected : null;
-  const selectedLigand = target.candidates.find(candidate => candidate.key === target.ligandKey);
   const position = useCallback(() => {
     const panel = content.current;
     if (!panel) return;
@@ -79,15 +79,12 @@ export function InteractionPanel(props: InteractionPanelProps) {
       <div id={bodyId} hidden={collapsed} className="interaction-body">
         <div className="interaction-target">
           <label>Target<select aria-label="Interaction target" value={target.mode} onChange={event => props.onTargetModeChange(event.target.value as typeof target.mode)}>
-            <option value="all">All visible</option><option value="ligand">Ligand</option><option value="selection">Selection</option>
+            <option value="all">All visible</option><option value="binding-site">Binding site</option><option value="selection">Selection</option>
           </select></label>
-          {target.mode === "ligand" ? <label className="interaction-ligand-label">Ligand instance<select aria-label="Interaction ligand instance" value={target.ligandKey} onChange={event => props.onLigandChange(event.target.value)}>
-            <option value="">Choose a ligand…</option>
-            {target.ligandKey && !selectedLigand ? <option value={target.ligandKey} disabled>{target.label} · unavailable</option> : null}
-            {target.candidates.map(candidate => <option key={candidate.key} value={candidate.key} disabled={!candidate.eligible}>{candidate.label}{candidate.reason ? ` · ${candidate.reason}` : ""}</option>)}
-          </select></label> : null}
-          {target.mode === "ligand" && target.needsUpdate && selectedLigand?.eligible ? <button className="interaction-update-ligand" type="button" onClick={() => props.onLigandChange(target.ligandKey)}>Update ligand target</button> : null}
-          {target.mode === "ligand" && selectedLigand?.reason && selectedLigand.reason !== target.message ? <p className="interaction-secondary">{selectedLigand.reason}</p> : null}
+          {target.mode === "binding-site" ? <div className="interaction-binding-target">
+            <p className="interaction-target-label">{target.label}</p>
+            <BindingSiteRadius radius={target.radius} onChange={radius => props.onBindingRadiusChange(radius)} />
+          </div> : null}
           {target.mode === "selection" ? <div className="interaction-selection-target">
             <p className="interaction-target-label">{target.label}</p>
             <button type="button" aria-disabled={!target.canCaptureSelection} aria-describedby={target.captureUnavailable ? captureReasonId : undefined}
@@ -96,7 +93,6 @@ export function InteractionPanel(props: InteractionPanelProps) {
             {target.selectionChanged ? <p className="interaction-secondary">Current selection differs. The captured target is retained.</p> : null}
           </div> : null}
           {target.message ? <p className="interaction-target-message">{target.message}</p> : null}
-          {target.mode === "ligand" && !target.candidates.length ? <p className="interaction-secondary">No assigned ligand instances. Use an explicit selection.</p> : null}
         </div>
         <div role="group" aria-label="Interaction scope" className="interaction-scopes">
           {(["inter", "intra"] as const).map(scope => <button type="button" key={scope} aria-label={`${scope === "inter" ? "Intermolecular" : "Intramolecular"} interactions`} aria-pressed={choices[scope]}
@@ -170,8 +166,9 @@ export function InteractionPanel(props: InteractionPanelProps) {
           <h3>Interaction help</h3>
           <p>Geometric screening, not binding energy. Uncertain sites are skipped. Counts describe records, not detection completeness.</p>
           <p>Detected counts use the current target and Inter/Intra scopes. Shown counts confirm installed eligible records; markers can be off-screen or occluded.</p>
-          <p>Ligand and Selection show contacts from that target to the rest of the visible workspace. Changing molecular selection does not change a captured target.</p>
-          <p>Contacts touching a captured site retain the entire donor, ring or charge group. Contacts with both sites touched are excluded.</p>
+          <p>Binding site uses the designated ligand for the inspected entry. The radius measures from ligand heavy atoms to the other contact site.</p>
+          <p>Selection uses the current selection when entering the mode. Use Update from selection to change the captured target during inspection.</p>
+          <p>Contacts retain the entire donor, ring or charge group. Contacts with both sites in the target are excluded.</p>
           <details><summary>Scientific criteria</summary>
             <p>Fixed interaction-v1 geometry in the current workspace. Clashes use element radii and ≥0.4 Å overlap, excluding up to three covalent bonds. Metal coordination is unsupported.</p>
             <p>H bonds need explicit H, donor angle ≥130° and applicable acceptor angle ≥90°. π contacts require complete planar aromatic rings and directional geometry. Salt bridges use opposite charged groups within 4.5 Å.</p>
@@ -181,4 +178,20 @@ export function InteractionPanel(props: InteractionPanelProps) {
       </div>
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
+}
+
+function BindingSiteRadius({ radius, onChange }: { radius: number; onChange: (radius: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const errorId = useId();
+  const invalid = draft !== null && !validBindingSiteRadius(Number(draft));
+  return <>
+    <label className="interaction-binding-radius">Radius (Å)<input aria-label="Binding-site radius (Å)"
+      aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined}
+      type="number" min={0} step="any" value={draft ?? String(radius)} onChange={event => {
+        const { value, valueAsNumber } = event.currentTarget;
+        setDraft(value);
+        if (validBindingSiteRadius(valueAsNumber)) onChange(valueAsNumber);
+      }} onBlur={() => setDraft(null)} /></label>
+    {invalid ? <p id={errorId} className="interaction-secondary">Enter a radius greater than zero.</p> : null}
+  </>;
 }

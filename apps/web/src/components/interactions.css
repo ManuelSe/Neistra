@@ -19,13 +19,16 @@
 .interaction-body { margin-top: 8px; }
 .interaction-panel label { font-size: var(--text-sm); }
 .interaction-target > label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
-.interaction-target > .interaction-ligand-label { grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 8px; }
+.interaction-binding-target { margin-top: 8px; }
+.interaction-binding-radius { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.interaction-binding-radius input { width: 88px; min-height: 34px; padding: 4px 6px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; }
+.interaction-binding-radius input[aria-invalid="true"] { border-color: var(--danger); }
+.interaction-binding-radius input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .interaction-panel select { min-width: 0; width: 100%; min-height: 34px; font-size: var(--text-sm); }
 .interaction-panel button:not(.icon-button) { min-height: 34px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text); padding: 5px 8px; font-size: var(--text-sm); }
 .interaction-panel button[aria-disabled="true"], .interaction-panel button:disabled { color: var(--text-soft); cursor: default; }
 .interaction-panel button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .interaction-selection-target { margin-top: 8px; }
-.interaction-update-ligand { margin-top: 7px; }
 .interaction-target-label, .interaction-target-message { margin: 6px 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
 .interaction-target-message { border-left: 2px solid var(--border-strong); padding-left: 7px; }
 .interaction-panel .interaction-secondary { font-size: var(--text-xs); line-height: 1.5; color: var(--text-soft); margin: 6px 0; overflow-wrap: anywhere; }
@@ -80,7 +83,7 @@
 .interaction-launcher-icon { display: inline-flex; position: relative; }
 .interaction-launcher-state { position: absolute; right: -5px; bottom: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); color: var(--accent-strong); }
 @media (pointer: coarse) {
-  .interaction-panel button, .interaction-panel select, .interaction-panel summary { min-height: 44px !important; }
+  .interaction-panel button, .interaction-panel select, .interaction-panel summary, .interaction-binding-radius input { min-height: 44px !important; }
   .interaction-header .icon-button { width: 44px; min-width: 44px; }
   .interaction-header h2 { font-size: 13px; }
   .interaction-appearance fieldset { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 6px; }

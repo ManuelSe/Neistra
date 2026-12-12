@@ -13083,3 +13083,36 @@ automatic designation still reserved for a unique qualified likely ligand.
 Publish the current choice independently of the page. Retain the manual origin
 and exact identity in read, edit and current archive validation. Older readers
 apply their own eligibility policy and may refuse newly enabled designations.
+
+## D-270 — Resolve interaction scope from current connectivity and source evidence
+
+Build definite molecular membership from canonical boundaries and qualified
+covalent edges. Keep verified coordination out of that connectivity graph.
+An unresolved crossing can make a pair ambiguous. Track its possible
+connectivity separately so it can protect that pair and its local covalent
+exclusions while independent molecules remain assessable.
+Keep local exclusion paths through omitted alternate sites. A surviving site
+with an incomplete covalent neighborhood cannot supply unsupported chemical
+roles. Respect PDB peptide connectivity established at import, including
+TER checks across models. For mmCIF, known label sequence gaps take
+precedence over author numbering.
+
+Use preserved component bond evidence to support hydrophobic neighborhoods
+and aromatic rings only after matching complete observed heavy-atom identity
+and checking current edges. Aromatic flags require compatible aromatic or
+Kekulé bond orders and consistent observed valence and hydrogen attachment.
+Incomplete or ambiguous chemistry stays visible in
+coverage warnings. Charge, hydrogen-bond and ionic roles use their independent
+qualification. Neither analysis nor drawing modifies normalized or original data.
+
+Bind Binding site to the current durable designation for the inspected entry,
+with a sole currently visible designation used in the absence of an inspected
+entry. Filter already analyzed complete participant groups using an adjustable
+5 Å radius from the ligand's heavy atoms. Keep Selection capture deliberate.
+Treat exact native installed marker receipts separately from geometric
+detection. Radius, target and display edits remain session presentation.
+
+Limit cumulative local connectivity expansion to ten million edge visits so a
+high-degree uncertain graph cannot evade admission through sparse geometry. The
+analysis reports the limit through the existing failure path without installing
+partial results. Spatial candidate counts continue to measure spatial work.

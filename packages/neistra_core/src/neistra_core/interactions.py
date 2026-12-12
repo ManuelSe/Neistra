@@ -7,9 +7,10 @@ Template connectivity is an analysis assumption and cannot modify those inputs.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from importlib.resources import files
-from itertools import pairwise
+from itertools import chain, pairwise
 from typing import Literal
 from xml.etree import ElementTree
 
@@ -18,7 +19,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from rdkit import Chem
 from scipy.spatial import cKDTree  # type: ignore[import-untyped]
 
-from neistra_core.molecular import Atom, NormalizedStructureV1
+from neistra_core.interaction_source import InteractionSourceEvidence
+from neistra_core.modeling_metadata import MODELING_METADATA, modeling_metadata
+from neistra_core.molecular import Atom, NormalizedStructureV1, Residue
 
 InteractionType = Literal[
     "clash", "hydrogen_bond", "hydrophobic", "pi_pi", "cation_pi", "salt_bridge"
@@ -83,6 +86,7 @@ class InteractionResult(BaseModel):
 class AnalysisInput:
     identity: InteractionInputIdentity
     structure: NormalizedStructureV1
+    source_evidence: InteractionSourceEvidence = field(default_factory=InteractionSourceEvidence)
 
 
 @dataclass(frozen=True)
@@ -90,10 +94,18 @@ class AnalysisLimits:
     atoms: int = 100_000
     candidates: int = 1_000_000
     records: int = 20_000
+    local_edge_visits: int = 10_000_000
 
 
 class InteractionLimitError(ValueError):
     """No partial result may be published after a resource bound is exceeded."""
+
+
+@dataclass(frozen=True)
+class _ExclusionGraph:
+    certain: dict[int, set[int]]
+    possible: dict[int, set[int]]
+    visible: dict[int, int]
 
 
 @dataclass
@@ -105,6 +117,12 @@ class Site:
     safe_connectivity: bool
     radius: float | None
     neighbors: set[int] = field(default_factory=set)
+    coordinated: bool = False
+    uncertain_link: bool = False
+    possible_molecule: str | None = None
+    possible_neighbors: set[int] = field(default_factory=set)
+    omitted_neighbor: bool = False
+    exclusion_graph: _ExclusionGraph | None = None
 
 
 def _template_bonds() -> dict[str, list[tuple[str, str]]]:
@@ -115,6 +133,19 @@ def _template_bonds() -> dict[str, list[tuple[str, str]]]:
         for residue in root
         if residue.attrib["name"] in CANONICAL
     }
+
+
+def _peptide_successor(previous: Residue, current: Residue) -> bool:
+    if (previous.chain_id, previous.source_subchain_id) != (
+        current.chain_id, current.source_subchain_id,
+    ):
+        return False
+    if previous.label_number is not None and current.label_number is not None:
+        return current.label_number == previous.label_number + 1
+    return (
+        previous.author_number is not None and current.author_number == previous.author_number + 1
+        and not previous.insertion_code and not current.insertion_code
+    )
 
 
 def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWarning]]:
@@ -133,6 +164,15 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
                 )
             )
             continue
+        evidence = source.source_evidence
+        if evidence.warning:
+            warnings.append(InteractionWarning(
+                entry_id=entry, code="interaction_source_unavailable", message=evidence.warning,
+            ))
+        authored_exclusions = (
+            set(modeling_metadata(structure).excluded_bonds)
+            if MODELING_METADATA in structure.metadata else set()
+        )
         residues = {residue.id: residue for residue in structure.residues}
         by_residue: dict[int | None, list[Atom]] = defaultdict(list)
         for atom in structure.atoms:
@@ -146,12 +186,47 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
         # Names need not be unique in a residue-less ligand graph.
         ambiguous.discard(None)
         adjacency: dict[int, set[int]] = {atom.id: set() for atom in structure.atoms}
+        coordinated: set[int] = set()
+        possible_edges: list[tuple[int, int]] = []
+        atom_lookup = {atom.id: atom for atom in structure.atoms}
         for bond in structure.bonds:
-            adjacency[bond.atom_1_id].add(bond.atom_2_id)
-            adjacency[bond.atom_2_id].add(bond.atom_1_id)
+            first_atom, second_atom = atom_lookup[bond.atom_1_id], atom_lookup[bond.atom_2_id]
+            if bond.id in evidence.connections.coordination:
+                coordinated.update((first_atom.id, second_atom.id))
+                continue
+            a_residue = residues.get(first_atom.residue_id or -1)
+            b_residue = residues.get(second_atom.residue_id or -1)
+            standard = (
+                a_residue is not None and b_residue is not None
+                and a_residue.component_type == b_residue.component_type == "polymer"
+                and a_residue.name in CANONICAL and b_residue.name in CANONICAL
+                and (
+                    (first_atom.name == first_atom.element == "C"
+                        and second_atom.name == second_atom.element == "N"
+                        and _peptide_successor(a_residue, b_residue))
+                    or (first_atom.name == first_atom.element == "N"
+                        and second_atom.name == second_atom.element == "C"
+                        and _peptide_successor(b_residue, a_residue))
+                    or (a_residue.name == b_residue.name == "CYS"
+                        and first_atom.name == second_atom.name == "SG"
+                        and first_atom.element == second_atom.element == "S")
+                )
+            )
+            if (
+                first_atom.residue_id != second_atom.residue_id and bond.order is None
+                and bond.id not in evidence.connections.covalent and not standard
+            ):
+                possible_edges.append((first_atom.id, second_atom.id))
+            else:
+                adjacency[first_atom.id].add(second_atom.id)
+                adjacency[second_atom.id].add(first_atom.id)
+        for topology in evidence.ligand_topologies:
+            for first_id, second_id in topology.bonds:
+                adjacency[first_id].add(second_id)
+                adjacency[second_id].add(first_id)
         templated: set[int] = set()
         incomplete: set[int] = set()
-        incomplete_residues: set[int] = set()
+        incomplete_residues = {residue_id for residue_id in ambiguous if residue_id is not None}
         for residue_id, atoms in by_residue.items():
             residue = residues.get(residue_id) if residue_id is not None else None
             if residue_id in ambiguous:
@@ -175,8 +250,12 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
                         continue
                     expected.update((first, second))
                     if first in names and second in names:
-                        adjacency[names[first].id].add(names[second].id)
-                        adjacency[names[second].id].add(names[first].id)
+                        pair = tuple(sorted((names[first].id, names[second].id)))
+                        if pair in authored_exclusions:
+                            incomplete_residues.add(residue.id)
+                        else:
+                            adjacency[pair[0]].add(pair[1])
+                            adjacency[pair[1]].add(pair[0])
                 for atom in atoms:
                     if atom.name in expected:
                         templated.add(atom.id)
@@ -194,6 +273,7 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
             if residue.component_type == "polymer":
                 polymers[(residue.chain_id, residue.source_subchain_id)].append(residue.id)
         inferred_peptides = 0
+        pdb_connectivity = structure.source.format.lower() == "pdb"
         for residue_ids in polymers.values():
             for previous_id, current_id in pairwise(residue_ids):
                 previous, current = residues[previous_id], residues[current_id]
@@ -209,20 +289,17 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
                     continue
                 if b["N"].id in adjacency[a["C"].id]:
                     continue
-                label_contiguous = (
-                    previous.label_number is not None
-                    and current.label_number == previous.label_number + 1
-                )
-                author_contiguous = (
-                    previous.author_number is not None
-                    and current.author_number == previous.author_number + 1
-                    and not previous.insertion_code
-                    and not current.insertion_code
-                )
+                if pdb_connectivity:
+                    # Import has already considered TER across every model.
+                    incomplete_residues.update((previous_id, current_id))
+                    continue
+                carbon, nitrogen = sorted((a["C"].id, b["N"].id))
                 if (
                     previous.name in templates
                     and current.name in templates
-                    and (label_contiguous or author_contiguous)
+                    and _peptide_successor(previous, current)
+                    and a["C"].element == "C" and b["N"].element == "N"
+                    and (carbon, nitrogen) not in authored_exclusions
                 ):
                     adjacency[a["C"].id].add(b["N"].id)
                     adjacency[b["N"].id].add(a["C"].id)
@@ -262,7 +339,7 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
             return atom_id
 
         def union(first: int, second: int, parent: dict[int, int] = parent) -> None:
-            a, b = root(first), root(second)
+            a, b = root(first, parent), root(second, parent)
             parent[max(a, b)] = min(a, b)
 
         instances: dict[tuple[object, ...], int] = {}
@@ -293,47 +370,31 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
             root(atom.id) for atom in structure.atoms if atom.residue_id in incomplete_residues
         }
         unsafe_roots = {root(atom_id) for atom_id in incomplete} | polymer_roots
-        ambiguous_roots = {
-            root(atom.id) for atom in structure.atoms if atom.residue_id in ambiguous
-        }
-        atom_lookup = {atom.id: atom for atom in structure.atoms}
-        for bond in structure.bonds:
-            first_atom, second_atom = atom_lookup[bond.atom_1_id], atom_lookup[bond.atom_2_id]
-            if first_atom.residue_id == second_atom.residue_id or bond.order is not None:
-                continue
-            a_residue, b_residue = (
-                residues.get(first_atom.residue_id or -1),
-                residues.get(second_atom.residue_id or -1),
-            )
-            canonical_link = (
-                a_residue is not None
-                and b_residue is not None
-                and a_residue.name in CANONICAL
-                and b_residue.name in CANONICAL
-                and (
-                    set((first_atom.name, second_atom.name)) == {"C", "N"}
-                    or (a_residue.name == b_residue.name == "CYS"
-                    and first_atom.name == second_atom.name == "SG")
-                )
-            )
-            if not canonical_link:
-                ambiguous_roots.update((root(first_atom.id), root(second_atom.id)))
-        if ambiguous_roots:
+        possible_parent = parent.copy() if possible_edges else parent
+        possible_neighbors: dict[int, set[int]] = defaultdict(set)
+        for first_id, second_id in possible_edges:
+            union(first_id, second_id, possible_parent)
+            possible_neighbors[first_id].add(second_id)
+            possible_neighbors[second_id].add(first_id)
+        if possible_edges:
             warnings.append(
                 InteractionWarning(
                     entry_id=entry,
                     code="ambiguous_molecular_scope",
                     message=(
-                        "Alternate sites or links without unambiguous covalent evidence "
-                        "prevent molecular scope assignment; affected groups are skipped."
+                        "Unqualified external links make scope ambiguous between some instances. "
+                        "Those pairs are excluded; independent instances remain assessable."
                     ),
+                    atom_ids=sorted(possible_neighbors),
                 )
             )
         local: dict[int, int] = {}
         for atom, point in zip(structure.atoms, structure.active_coordinates, strict=True):
             if not np.isfinite(point).all():
                 raise ValueError("Interaction coordinates must be finite")
-            if root(atom.id) in ambiguous_roots:
+            if atom.coordinates != point:
+                raise ValueError("Canonical atom and active conformer coordinates disagree")
+            if atom.residue_id in ambiguous:
                 continue
             try:
                 number = periodic.GetAtomicNumber(atom.element)
@@ -366,12 +427,25 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
                     f"{entry}:{root(atom.id)}",
                     root(atom.id) not in unsafe_roots,
                     radius,
+                    coordinated=atom.id in coordinated,
+                    uncertain_link=atom.id in possible_neighbors,
+                    possible_molecule=f"{entry}:{root(atom.id, possible_parent)}",
                 )
             )
+        exclusions = (
+            _ExclusionGraph(adjacency, possible_neighbors, local)
+            if len(local) < len(adjacency) else None
+        )
         for atom_id, index in local.items():
             result[index].neighbors = {
                 local[neighbor] for neighbor in adjacency[atom_id] if neighbor in local
             }
+            result[index].possible_neighbors = {
+                local[neighbor] for neighbor in possible_neighbors.get(atom_id, ())
+                if neighbor in local
+            }
+            result[index].omitted_neighbor = len(result[index].neighbors) != len(adjacency[atom_id])
+            result[index].exclusion_graph = exclusions
         if unsafe_roots:
             warnings.append(
                 InteractionWarning(
@@ -398,11 +472,27 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
     return result, warnings
 
 
-def _local_neighbors(sites: list[Site], start: int, depth: int = 3) -> set[int]:
-    visited, frontier = {start}, {start}
+def _local_neighbors(
+    sites: list[Site], start: int, depth: int = 3, *, budget: CandidateBudget | None = None,
+) -> set[int]:
+    exclusions = sites[start].exclusion_graph
+
+    def adjacent(index: int) -> Iterator[int]:
+        if exclusions is not None:
+            certain, possible = exclusions.certain[index], exclusions.possible.get(index, ())
+        else:
+            certain, possible = sites[index].neighbors, sites[index].possible_neighbors
+        if budget is not None:
+            budget.visit_local_edges(len(certain) + len(possible))
+        return chain(certain, possible)
+
+    origin = sites[start].atom.id if exclusions is not None else start
+    visited, frontier = {origin}, {origin}
     for _ in range(depth):
-        frontier = {neighbor for index in frontier for neighbor in sites[index].neighbors} - visited
+        frontier = {neighbor for index in frontier for neighbor in adjacent(index)} - visited
         visited.update(frontier)
+    if exclusions is not None:
+        return {exclusions.visible[index] for index in visited if index in exclusions.visible}
     return visited
 
 
@@ -418,6 +508,15 @@ def angle(first: np.ndarray, vertex: np.ndarray, last: np.ndarray) -> float | No
 class CandidateBudget:
     limits: AnalysisLimits
     comparisons: int = 0
+    local_edge_visits: int = 0
+
+    def visit_local_edges(self, count: int) -> None:
+        self.local_edge_visits += count
+        if self.local_edge_visits > self.limits.local_edge_visits:
+            raise InteractionLimitError(
+                f"Interaction local-connectivity edge-visit limit exceeded "
+                f"({self.limits.local_edge_visits:,})"
+            )
 
     def neighbors(self, tree: cKDTree, point: np.ndarray, radius: float) -> list[int]:
         count = int(tree.query_ball_point(point, radius, return_length=True))
@@ -425,6 +524,12 @@ class CandidateBudget:
             raise InteractionLimitError("Interaction candidate limit exceeded (1,000,000)")
         self.comparisons += count
         return sorted(tree.query_ball_point(point, radius))
+
+
+def _qualified_scope(first: Site, second: Site) -> bool:
+    return first.molecule == second.molecule or (
+        (first.possible_molecule or first.molecule) != (second.possible_molecule or second.molecule)
+    )
 
 
 def add_record(
@@ -436,9 +541,11 @@ def add_record(
     geometry: dict[str, float],
     endpoints: list[tuple[float, float, float]] | None = None,
 ) -> None:
+    first, second = sites[groups[0][0]], sites[groups[1][0]]
+    if not _qualified_scope(first, second):
+        return
     if len(records) >= limits.records:
         raise InteractionLimitError("Interaction result limit exceeded (20,000)")
-    first, second = sites[groups[0][0]], sites[groups[1][0]]
     records.append(
         InteractionRecord(
             kind=kind,
@@ -471,10 +578,10 @@ def analyze_interactions(
     if acceptors:
         tree = cKDTree(np.asarray([sites[index].point for index in acceptors]))
         for donor, hydrogens in sorted(chemistry.donors.items()):
-            excluded = _local_neighbors(sites, donor)
+            excluded = _local_neighbors(sites, donor, budget=budget)
             for candidate in budget.neighbors(tree, sites[donor].point, 3.5):
                 acceptor = acceptors[candidate]
-                if acceptor in excluded:
+                if acceptor in excluded or not _qualified_scope(sites[donor], sites[acceptor]):
                     continue
                 donor_distance = float(np.linalg.norm(sites[donor].point - sites[acceptor].point))
                 for hydrogen in hydrogens:
@@ -575,7 +682,7 @@ def analyze_interactions(
                 continue
             for candidate in budget.neighbors(ring_tree, charge.center, 6.0):
                 ring = rings[candidate]
-                if set(charge.atoms).intersection(ring.atoms):
+                if ring.source_topology or set(charge.atoms).intersection(ring.atoms):
                     continue
                 vector = charge.center - ring.center
                 distance = float(np.linalg.norm(vector))
@@ -622,7 +729,8 @@ def analyze_interactions(
                     continue
                 a, b = charges[pair[0]], charges[pair[1]]
                 if any(
-                    other in _local_neighbors(sites, atom) for atom in a.atoms for other in b.atoms
+                    not _local_neighbors(sites, atom, budget=budget).isdisjoint(b.atoms)
+                    for atom in a.atoms
                 ):
                     continue
                 distance = min(
@@ -650,11 +758,13 @@ def analyze_interactions(
         radius = max(4.0, max((site.radius or 0 for site in sites), default=0) * 2)
         for first, site in enumerate(sites):
             # Count before allocating a neighbor list: dense inputs remain bounded.
-            excluded = _local_neighbors(sites, first)
+            excluded = _local_neighbors(sites, first, budget=budget)
             for second in budget.neighbors(tree, site.point, radius):
                 if second <= first or second in excluded:
                     continue
                 other = sites[second]
+                if not _qualified_scope(site, other):
+                    continue
                 intra = site.molecule == other.molecule
                 distance = float(np.linalg.norm(site.point - other.point))
                 if (
@@ -698,8 +808,12 @@ def analyze_interactions(
         assessed_atoms=assessed,
         skipped_atoms=total - assessed,
     )
-    typed = sum(sites[index].radius is not None for index in chemistry.typed)
     for kind in ("hydrogen_bond", "hydrophobic", "pi_pi", "cation_pi", "salt_bridge"):
+        assessed_sites = (
+            chemistry.typed | chemistry.source_topology_atoms
+            if kind in {"hydrophobic", "pi_pi"} else chemistry.typed
+        )
+        typed = sum(sites[index].radius is not None for index in assessed_sites)
         coverage[kind] = InteractionCoverage(
             status="unavailable"
             if not typed

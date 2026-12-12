@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import multiprocessing
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from multiprocessing.connection import Connection
 from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from neistra_core.artifacts import LocalArtifactStore
+from neistra_core.artifacts import ArtifactRecord, LocalArtifactStore
+from neistra_core.interaction_source import interaction_source_evidence
 from neistra_core.interactions import (
     AnalysisInput,
     InteractionInputIdentity,
@@ -21,6 +24,7 @@ from neistra_core.interactions import (
 )
 from neistra_core.molecular import NormalizedStructureV1
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from neistra_api.models import Artifact, Project, StructureEntry
@@ -40,15 +44,72 @@ class InteractionQuery(BaseModel):
         return self
 
 
+@dataclass(frozen=True)
+class _InputArtifacts:
+    identity: InteractionInputIdentity
+    current: ArtifactRecord
+    original: ArtifactRecord | None
+    missing_original: bool
+
+
+def _artifact_record(artifact: Artifact) -> ArtifactRecord:
+    return ArtifactRecord(artifact.sha256, artifact.size, artifact.relative_path)
+
+
+def _verified_input(store: LocalArtifactStore, record: ArtifactRecord) -> bytes:
+    payload = store.read_bytes_bounded(record.relative_path, max(1, record.size))
+    if len(payload) != record.size or hashlib.sha256(payload).hexdigest() != record.sha256:
+        raise ValueError("The molecular source failed its integrity check")
+    return payload
+
+
+def _load_input(
+    store: LocalArtifactStore, source: _InputArtifacts, max_original_bytes: int,
+) -> AnalysisInput:
+    structure = NormalizedStructureV1.from_bytes(_verified_input(store, source.current))
+    original = None
+    unavailable = source.missing_original
+    if source.original:
+        if source.original.size > max_original_bytes:
+            unavailable = True
+        else:
+            try:
+                original = _verified_input(store, source.original)
+            except (OSError, ValueError):
+                unavailable = True
+    evidence = interaction_source_evidence(structure, original, unavailable=unavailable)
+    return AnalysisInput(source.identity, structure, evidence)
+
+
 def _analyze_child(
-    connection: Connection, data_dir: Path, sources: list[tuple[InteractionInputIdentity, str]]
+    connection: Connection,
+    data_dir: Path,
+    sources: list[_InputArtifacts],
+    max_original_bytes: int,
+    max_original_request_bytes: int,
 ) -> None:
     try:
         store = LocalArtifactStore(data_dir)
-        inputs = [
-            AnalysisInput(identity, NormalizedStructureV1.from_bytes(store.read_bytes(path)))
-            for identity, path in sources
-        ]
+        loaded: dict[tuple[ArtifactRecord, ArtifactRecord | None, bool], AnalysisInput] = {}
+        distinct = {(source.current, source.original) for source in sources}
+        original_bytes = sum(
+            original.size for _, original in distinct
+            if original is not None and 0 < original.size <= max_original_bytes
+        )
+        if original_bytes > max_original_request_bytes:
+            raise InteractionLimitError(
+                "Preserved source files exceed the analysis byte limit. Hide entries and retry."
+            )
+        inputs = []
+        for source in sorted(sources, key=lambda item: item.identity.entry_id):
+            key = source.current, source.original, source.missing_original
+            previous = loaded.get(key)
+            if previous is None:
+                previous = _load_input(store, source, max_original_bytes)
+                loaded[key] = previous
+            inputs.append(
+                AnalysisInput(source.identity, previous.structure, previous.source_evidence)
+            )
         connection.send(("result", analyze_interactions(inputs)))
     except InteractionLimitError as error:
         connection.send(("limit", str(error)))
@@ -82,7 +143,7 @@ def interaction_router(settings: Settings, session_dependency: Callable[..., obj
             )
         if session.get(Project, project_id) is None:
             raise HTTPException(404, detail="Project not found")
-        sources: list[tuple[InteractionInputIdentity, str]] = []
+        entries: list[tuple[InteractionInputIdentity, str | None]] = []
         atoms = 0
         for identity in payload.inputs:
             entry = session.get(StructureEntry, identity.entry_id)
@@ -96,11 +157,12 @@ def interaction_router(settings: Settings, session_dependency: Callable[..., obj
                         "message": "Structure changed; refresh interaction inputs.",
                     },
                 )
-            artifact = session.get(Artifact, identity.artifact_id)
-            if artifact is None:
-                raise HTTPException(404, detail="Normalized artifact unavailable")
+            original = (
+                entry.original_artifact_id if entry.source_format in {"pdb", "mmcif", "cif"}
+                else None
+            )
+            entries.append((identity, original))
             atoms += entry.atom_count
-            sources.append((identity, artifact.relative_path))
         if atoms > 100_000:
             raise HTTPException(
                 413,
@@ -109,10 +171,31 @@ def interaction_router(settings: Settings, session_dependency: Callable[..., obj
                     "message": "Interaction atom limit exceeded (100,000).",
                 },
             )
+        artifact_ids = {identity.artifact_id for identity, _ in entries}
+        artifact_ids.update(original for _, original in entries if original is not None)
+        artifacts = {
+            artifact.id: _artifact_record(artifact)
+            for artifact in session.scalars(select(Artifact).where(Artifact.id.in_(artifact_ids)))
+        }
+        sources = []
+        for identity, original_id in entries:
+            current = artifacts.get(identity.artifact_id)
+            if current is None:
+                raise HTTPException(404, detail="Normalized artifact unavailable")
+            original_record = artifacts.get(original_id) if original_id else None
+            sources.append(_InputArtifacts(
+                identity, current, original_record,
+                original_id is not None and original_record is None,
+            ))
         context = multiprocessing.get_context("spawn")
         receiver, sender = context.Pipe(duplex=False)
         process = context.Process(
-            target=_analyze_child, args=(sender, settings.data_dir, sources), daemon=True
+            target=_analyze_child,
+            args=(
+                sender, settings.data_dir, sources, settings.max_structure_file_bytes,
+                settings.max_upload_request_bytes,
+            ),
+            daemon=True,
         )
         active = True  # No await between admission check and acquisition.
         started = False

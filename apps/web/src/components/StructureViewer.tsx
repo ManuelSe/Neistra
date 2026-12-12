@@ -5,6 +5,7 @@ import type { MeasurementSession } from "../measurements/session";
 import { captureHydrogenTarget } from "../selection/hydrogenAction";
 import { canonicalSelection } from "../selection/selection";
 import { useSelectionStore } from "../store/selection";
+import { useNavigationStore } from "../store/navigation";
 import { createSurfaceManagerSession, type SurfaceCreationRequest, type SurfaceManagerSession } from "../surfaces/surfaceManagerSession";
 import { replaySurfacePreviews } from "../surfaces/surfacePreviewBinding";
 import { SequenceViewer } from "./SequenceViewer";
@@ -507,6 +508,7 @@ export function StructureViewer({
     .join("|");
   const structuresPending = structureQueries.some((query) => query.isPending);
   viewerStructuresRef.current = viewerStructures;
+  const projectedFailures = structureQueries.filter(query => query.isError);
   const interactionViewReady = structureQueries.every((query, index) => !query.isPlaceholderData && !query.isError
     && isCompleteProjection(query.data, visibleEntries[index].id, visibleEntries[index].current_artifact_id));
   const interactionProjectionKey = JSON.stringify(project.entries.map(entry => [entry.id, entry.current_artifact_id,
@@ -518,27 +520,20 @@ export function StructureViewer({
       return complete && data ? [[entryId, data] as const] : [];
     }));
   }, [interactionProjectionKey, project.id, queryClient]);
-  const interactions = useInteractionInspection({ project, selection, projections: interactionProjections,
+  const inspectedEntryId = useNavigationStore(state => state.projectId === project.id ? state.inspectedEntryId : null);
+  const interactions = useInteractionInspection({ project, selection, inspectedEntryId, projections: interactionProjections,
     structures: viewerStructures, isolation, paused: interactionPaused, busy,
     viewerReady: Boolean(interactionBinding?.projectId === project.id && interactionBinding.viewer === viewerRef.current && interactionBinding.ready),
-    viewReady: interactionViewReady, viewer: viewerRef, native: interactionNative, renderFailure: interactionFailure,
+    viewReady: interactionViewReady,
+    viewError: projectedFailures.length ? "A visible structure could not be loaded." : null,
+    retryView: projectedFailures.length ? () => {
+      for (const query of projectedFailures) void query.refetch();
+    } : undefined,
+    viewer: viewerRef, native: interactionNative, renderFailure: interactionFailure,
     onSelect: atoms => onViewerSelection(canonicalSelection(atoms, "atom", "inspector"), "replace"),
   });
   const interactionRequest = useRef(interactions);
   interactionRequest.current = interactions;
-  useLayoutEffect(() => {
-    const viewer = viewerRef.current;
-    if (!viewer || interactionBinding?.viewer !== viewer || interactionBinding.projectId !== project.id || !interactionBinding.ready) return;
-    const request = interactionRequest.current;
-    setInteractionFailure(null);
-    void viewer.setInteractions(request.displayRecords, { displayKey: request.displayKey, appearance: request.appearance })
-      .catch((error: unknown) => {
-        if (viewerRef.current === viewer && interactionOwnerProject.current === project.id && interactionRequest.current.displayKey === request.displayKey) {
-          setInteractionFailure({ viewer, displayKey: request.displayKey,
-            message: error instanceof Error ? error.message : "Interaction markers could not be displayed." });
-        }
-      });
-  }, [interactions.displayKey, syncKey, interactionBinding, project.id]);
   const renderedCallback = useRef(onRenderedMovementAtoms);
   renderedCallback.current = onRenderedMovementAtoms;
   useEffect(() => {
@@ -684,6 +679,21 @@ export function StructureViewer({
       : coordinatePreview ? [coordinatePreview] : !editOpen ? minimizationPreview.patches : [];
     previewQueue.current?.set(patches, Boolean(!movementActive && !coordinatePreview && minimizationPreview.state.live));
   }, [coordinatePreview, movement?.state, movementActive, minimizationPreview.patches, minimizationPreview.state.live, editOpen, viewerReady]);
+
+  // Register scene and preview changes before requesting a receipt for this display.
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || interactionBinding?.viewer !== viewer || interactionBinding.projectId !== project.id || !interactionBinding.ready) return;
+    const request = interactionRequest.current;
+    setInteractionFailure(null);
+    void viewer.setInteractions(request.displayRecords, { displayKey: request.displayKey, appearance: request.appearance })
+      .catch((error: unknown) => {
+        if (viewerRef.current === viewer && interactionOwnerProject.current === project.id && interactionRequest.current.displayKey === request.displayKey) {
+          setInteractionFailure({ viewer, displayKey: request.displayKey,
+            message: error instanceof Error ? error.message : "Interaction markers could not be displayed." });
+        }
+      });
+  }, [interactions.displayKey, syncKey, interactionBinding, project.id]);
 
   useEffect(() => {
     if (!viewerReady) return;

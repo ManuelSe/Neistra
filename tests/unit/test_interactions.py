@@ -158,3 +158,13 @@ def test_unknown_xyz_fragment_boundaries_do_not_fabricate_interactions() -> None
     result = analyze_interactions([source(structure)])
     assert not result.records
     assert any(warning.code == "incomplete_connectivity" for warning in result.warnings)
+
+
+def test_mismatched_active_conformer_requires_current_geometry_before_interactions() -> None:
+    structure = molecule([(0, 0, 0), (2, 0, 0)])
+    changed = structure.model_copy(update={
+        "atoms": [structure.atoms[0].model_copy(update={"coordinates": (1.0, 0.0, 0.0)}),
+                  structure.atoms[1]],
+    })
+    with pytest.raises(ValueError, match="conformer coordinates disagree"):
+        analyze_interactions([source(changed)])
