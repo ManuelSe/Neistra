@@ -44,7 +44,7 @@ function deferred<T>() {
 function inventory(project: Project, entryId = project.entries[0].id): LigandCandidatesRead {
   const entry = project.entries.find(value => value.id === entryId)!;
   return { project_id: project.id, entry_id: entry.id, artifact_id: entry.current_artifact_id,
-    designation: entry.ligand_designation, input_hash: "inventory", resolver_version: "ligand-instance-v3", total: 1, offset: 0, limit: 12,
+    designation: entry.ligand_designation, input_hash: "inventory", resolver_version: "ligand-instance-v4", total: 1, offset: 0, limit: 12, view: "likely",
     designated_candidate: null, warnings: [], selectable_candidate_keys: ["candidate"], candidates: [{ candidate_key: "candidate", atom_ids: [1, 2], residue_ids: [1],
       component_ids: ["LIG"], label: "Exact instance", locations: [], boundary_status: "qualified", potential_ligand: true,
       reason_codes: [], provenance: [], heavy_atom_count: 2, formal_charge: 0, formula: "C2H6", molecular_weight: 30,

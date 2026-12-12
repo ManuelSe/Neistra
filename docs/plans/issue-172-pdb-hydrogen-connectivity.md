@@ -117,3 +117,32 @@ the qualification environment to its pinned system CPython 3.12.3 and
 resource-tracker source. Ruff, mypy and all 267 focused adapter, alias and
 worker-window checks pass in that environment. The complete gate restarts
 on the corrected candidate.
+
+## Verified v0.41.1 delivery
+
+The reviewed branch tip `92a015e1` and exact merged runtime `cc119432`
+each passed all 43 qualification steps. The merge tree matches the
+reviewed candidate. All seven specialists passed the final candidate.
+The merged run passed 5,676 backend tests, 3,873 frontend tests and
+735 browser cases with 75 expected skips. Both browser startup checks,
+actual v0.41.0 archive readers in both directions, both suffixes, and
+73 reader and fixture bindings passed. The independent exact-merge 3TDA
+archive exchange preserved all 3,751 repaired parents and original
+bytes. The same exchange retained the previously stored graph for a
+v0.41.0 archive.
+
+Earlier merged runs exposed a transient frontend timeout and a native
+camera sample before the restored projection was drawn. The frontend
+suite passed independently and the camera case passed 20 focused
+repeats. The passing complete run used the same commit, deadlines and
+assertions.
+
+Annotated v0.41.1 dereferences to
+`cc119432ba9233f31cbc8e18c91ff7fc93ec0ce5`. The 275,830,102-byte ZIP
+has SHA-256 `4a440601c6c5de7727a737d173dd021e2abb91afbb0a9054bff3a661346a235f`.
+Anonymous readback verified all 167 members, the ZIP checksum sidecar
+and the package manifest. The issue is closed with a verified final
+reply. [Merged PR](https://github.com/ManuelSe/Neistra/pull/189) ·
+[Release](https://github.com/ManuelSe/Neistra/releases/tag/v0.41.1) ·
+[Qualification manifest](https://github.com/ManuelSe/Neistra/releases/download/v0.41.1/neistra-v0.41.1-qualification-packages.json) ·
+[Issue reply](https://github.com/ManuelSe/Neistra/issues/172#issuecomment-7632819288)

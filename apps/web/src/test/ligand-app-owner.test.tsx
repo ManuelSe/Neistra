@@ -73,8 +73,8 @@ function deferred<T>() {
 function inventory(project: Project): LigandCandidatesRead {
   const entry = project.entries[0];
   return { project_id: project.id, entry_id: entry.id, artifact_id: entry.current_artifact_id,
-    designation: entry.ligand_designation, input_hash: "inventory", resolver_version: "ligand-instance-v3",
-    total: 1, offset: 0, limit: 12, designated_candidate: null, warnings: [], selectable_candidate_keys: ["candidate"],
+    designation: entry.ligand_designation, input_hash: "inventory", resolver_version: "ligand-instance-v4",
+    total: 1, offset: 0, limit: 12, view: "likely", designated_candidate: null, warnings: [], selectable_candidate_keys: ["candidate"],
     candidates: [{ candidate_key: "candidate", atom_ids: [1, 2], residue_ids: [1], component_ids: ["LIG"],
       label: "Exact instance", locations: [], boundary_status: "qualified", potential_ligand: true,
       reason_codes: [], provenance: [], heavy_atom_count: 2, formal_charge: 0, formula: "C2H6",
@@ -525,7 +525,7 @@ it("completes one legacy baseline after StrictMode setup replay without strandin
   await waitFor(() => expect(f.query.isFetching()).toBe(0));
   await act(async () => { held.resolve({ ...f.project, revision: f.project.revision + 1,
     entries: [{ ...f.entry, ligand_designation: { ...f.entry.ligand_designation, status: "not_applicable",
-      resolver_version: "ligand-instance-v3", assessed_at: "2026-11-17T00:00:00Z", assessed_revision: f.project.revision + 1 } }],
+      resolver_version: "ligand-instance-v4", assessed_at: "2026-11-17T00:00:00Z", assessed_revision: f.project.revision + 1 } }],
   }); await held.promise; });
   await waitFor(() => expect(f.query.getQueryData<Project>(["project", f.project.id])?.entries[0].ligand_designation.status).toBe("not_applicable"));
   expect(screen.queryByText(/The ligand context changed/)).toBeNull();
@@ -665,7 +665,7 @@ function changedDesignationAck(project: Project, status: "resolved" | "cleared")
       instance_id: status === "resolved" ? "2ddacbe4-e795-41e6-8946-eef6a5a11769" : null,
       atom_ids: status === "resolved" ? [1, 2] : [], origin: status === "resolved" ? "manual" : null,
       selected_at: status === "resolved" ? timestamp : null, reason_code: null,
-      resolver_version: "ligand-instance-v3", assessed_at: timestamp, assessed_revision: revision,
+      resolver_version: "ligand-instance-v4", assessed_at: timestamp, assessed_revision: revision,
     };
     return { ...entry, ligand_designation, dirty: true, modified_at: timestamp };
   });

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Entry, Project } from "../api/types";
 import { ligandApi } from "./api";
-import type { LigandCandidate, LigandCandidatesRead, LigandDepictionRead } from "./types";
+import type { LigandCandidate, LigandCandidateView, LigandCandidatesRead, LigandDepictionRead } from "./types";
 
 import { INVENTORY_POLICY, INVENTORY_CHEMISTRY_POLICY, INVENTORY_OCCURRENCE_POLICY,
   getLigandInventoryOwner, useInventoryQualification, type LigandInventoryOwner, type InventoryQualification } from "./inventoryQualification";
@@ -69,27 +69,37 @@ export function transientOccurrenceCounts(data: LigandCandidatesRead | undefined
     && (candidate.occurrence_reason === "occurrence_work_busy" || candidate.occurrence_reason === "occurrence_work_limit")) ?? false;
 }
 
-export function inventoryOptions(project: Project, entry: Entry, offset: number, qualification?: InventoryQualification) {
+export function inventoryOptions(project: Project, entry: Entry, offset: number, qualification?: InventoryQualification,
+  view: LigandCandidateView = "likely") {
   return {
     queryKey: ["ligand-candidates", POLICY, project.id, entry.id, entry.current_artifact_id,
-      entry.original_artifact_id, CHEMISTRY_POLICY, OCCURRENCE_POLICY, designationKey(entry), offset, PAGE_SIZE],
-    queryFn: ({ signal }: { signal: AbortSignal }) => ligandApi.candidates(project.id, entry, offset, signal),
+      entry.original_artifact_id, CHEMISTRY_POLICY, OCCURRENCE_POLICY, designationKey(entry), offset, PAGE_SIZE, view],
+    queryFn: ({ signal }: { signal: AbortSignal }) => ligandApi.candidates(project.id, entry, offset, signal, view),
     staleTime: (query: { state: { data: LigandCandidatesRead | undefined } }) => qualification?.blocked || transientOccurrenceCounts(query.state.data) ? 0 : Infinity,
     gcTime: 60_000,
     retry: false,
   };
 }
-export function currentInventory(data: LigandCandidatesRead | undefined, project: Project, entry: Entry) {
+interface InventoryScope {
+  offset: number;
+  view: LigandCandidateView;
+}
+
+export function currentInventory(data: LigandCandidatesRead | undefined, project: Project, entry: Entry,
+  scope: InventoryScope = { offset: 0, view: "likely" }) {
   return data?.project_id === project.id && data.entry_id === entry.id
-    && data.artifact_id === entry.current_artifact_id && data.resolver_version === POLICY ? data : undefined;
+    && data.artifact_id === entry.current_artifact_id && data.resolver_version === POLICY
+    && data.offset === scope.offset && data.limit === PAGE_SIZE && data.candidates.length <= PAGE_SIZE
+    && data.view === scope.view ? data : undefined;
 }
 
 function canonicalMembers(ids: number[]): boolean {
   return ids.length > 0 && ids.every((id, index) => Number.isSafeInteger(id) && id > 0 && (index === 0 || id > ids[index - 1]));
 }
-export function currentDesignatedCandidate(data: LigandCandidatesRead | undefined, project: Project, entry: Entry): LigandCandidate | undefined {
-  const inventory = currentInventory(data, project, entry), designation = entry.ligand_designation, reported = inventory?.designation;
-  const candidate = inventory?.offset === 0 ? inventory.designated_candidate : null;
+export function currentDesignatedCandidate(data: LigandCandidatesRead | undefined, project: Project, entry: Entry,
+  scope?: InventoryScope): LigandCandidate | undefined {
+  const inventory = currentInventory(data, project, entry, scope), designation = entry.ligand_designation, reported = inventory?.designation;
+  const candidate = inventory?.designated_candidate;
   return designation.status === "resolved" && !!designation.instance_id && !!designation.source_artifact_id
     && designation.source_artifact_id === entry.current_artifact_id && reported?.status === "resolved"
     && reported.instance_id === designation.instance_id && reported.source_artifact_id === designation.source_artifact_id
@@ -100,9 +110,11 @@ export function currentDesignatedCandidate(data: LigandCandidatesRead | undefine
 }
 export function depictionOptions(project: Project, entry: Entry, inventory: LigandCandidatesRead | undefined,
   candidate: LigandCandidate | undefined, paused: boolean, slot = 0, enabled = true) {
-  return { queryKey: ["ligand-depiction", POLICY, DRAWING_POLICY, paused ? "preview-unavailable" : "committed", project.id, entry.id,
+  const queryKey = ["ligand-depiction", POLICY, DRAWING_POLICY, paused ? "preview-unavailable" : "committed", project.id, entry.id,
     entry.current_artifact_id, entry.original_artifact_id, CHEMISTRY_POLICY, inventory?.input_hash,
-    candidate?.candidate_key ?? `unused-${slot}`, 240, 180],
+    candidate?.candidate_key ?? `unused-${slot}`, 240, 180];
+  if (candidate?.depiction_input_hash) queryKey.push(candidate.depiction_input_hash);
+  return { queryKey,
   enabled: enabled && !paused && !!candidate,
   queryFn: ({ signal }: { signal: AbortSignal }) => queuedDepiction(() => {
     if (!candidate) throw new Error("No current ligand instance is available.");
@@ -110,9 +122,10 @@ export function depictionOptions(project: Project, entry: Entry, inventory: Liga
   }, signal), staleTime: Infinity, gcTime: 60_000, retry: false };
 }
 export function currentDepiction(data: LigandDepictionRead | undefined, entry: Entry, candidate: LigandCandidate | undefined, paused: boolean) {
+  const inputHash = candidate?.depiction_input_hash ?? candidate?.chemical_input_hash;
   return !paused && candidate && data?.entry_id === entry.id && data.artifact_id === entry.current_artifact_id
     && data.candidate_key === candidate.candidate_key && data.implementation === DRAWING_POLICY
-    && (data.status !== "ready" || data.input_hash === candidate.chemical_input_hash) ? data : undefined;
+    && (data.status !== "ready" || (!!inputHash && data.input_hash === inputHash)) ? data : undefined;
 }
 export interface DesignatedLigandContext {
   readonly key: string; readonly entry: Entry | undefined; readonly inventory: LigandCandidatesRead | undefined;
@@ -133,7 +146,7 @@ export function useDesignatedLigandContext({ project, entryId, pausedReason, own
   const inventory = project && entry && !summary.isError && !qualification.blocked ? currentInventory(summary.data, project, entry) : undefined;
   const candidate = project && entry ? currentDesignatedCandidate(inventory, project, entry) : undefined;
   const drawing = useQuery(project && entry ? depictionOptions(project, entry, inventory, candidate, !!pausedReason, 0,
-    depiction && !!candidate && ["qualified", "source_instance"].includes(candidate.boundary_status))
+    depiction && !!candidate?.potential_ligand && ["qualified", "source_instance"].includes(candidate.boundary_status))
     : { queryKey: ["ligand-depiction", "unavailable", project?.id ?? null, entryId], queryFn: () => Promise.reject(new Error("Choose a current entry.")), enabled: false });
   return { key: project && entry ? `${sourceKey(project, entry)}:${designationKey(entry)}` : "", entry, owner, qualification,
     inventory, candidate, pausedReason, pending: summary.isPending && !!entry && entry.ligand_designation.status === "resolved",

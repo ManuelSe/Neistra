@@ -279,7 +279,7 @@ describe("canonical project property matrix bridge", () => {
     const canonical = project();
     // A real cache error after bridge unmount must still reach the shared owner.
     await state.client.fetchQuery({ queryKey: ["ligand-candidates", INVENTORY_POLICY, canonical.id, "a", "artifact-a", "original-a",
-      INVENTORY_CHEMISTRY_POLICY, INVENTORY_OCCURRENCE_POLICY, "designation", 0, 12],
+      INVENTORY_CHEMISTRY_POLICY, INVENTORY_OCCURRENCE_POLICY, "designation", 0, 12, "likely"],
     queryFn: () => Promise.reject(new ApiError(409, "artifact_integrity_error", "Controlled source failure")) }).catch(() => undefined);
     expect(state.inventory.qualification(inventorySourceKey(canonical, canonical.entries[0])).blocked).toBe(true);
   });

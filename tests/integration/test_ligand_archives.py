@@ -147,3 +147,88 @@ def test_archive_refuses_invalid_designation_before_project_publication(
                                         "application/vnd.neistra.project+zip")})
     assert reply.status_code == 422, reply.text
     assert client.get("/api/v1/projects").json() == before
+
+
+@pytest.mark.parametrize("target", ["PN0", "HOH"])
+def test_prepared_complex_new_choices_roundtrip_with_original_source(
+    client: ApiClient, target: str,
+) -> None:
+    from pathlib import Path
+
+    from neistra_api.models import StructureEntry
+
+    original = (
+        Path(__file__).resolve().parents[1] / "fixtures" / "hydrogens" / "3tda-prepared.pdb"
+    ).read_bytes()
+    created = client.post("/api/v1/projects", json={"name": "Prepared complex"}).json()
+    root = f"/api/v1/projects/{created['id']}"
+    supplied = client.post(
+        f"{root}/imports",
+        data={"expected_revision": created["revision"], "generate_3d": "false"},
+        files=[("files", ("3tda-prepared.pdb", original, "chemical/x-pdb"))],
+    )
+    assert supplied.status_code == 201, supplied.text
+    entry = client.get(root).json()["entries"][0]
+    entry_url = f"{root}/entries/{entry['id']}"
+    with client.app.state.session_factory() as session:
+        stored = session.get(StructureEntry, entry["id"])
+        assert stored is not None
+        stored.ligand_designation = LigandDesignationV1(
+            status="unresolved", resolver_version="ligand-instance-v3",
+            source_artifact_id=entry["current_artifact_id"],
+        ).model_dump(mode="json")
+        session.commit()
+    before = client.get(root).json()
+    structure = client.get(f"{entry_url}/structure").json()["structure"]
+    params = {"expected_artifact_id": entry["current_artifact_id"], "limit": 48}
+    likely = client.get(f"{entry_url}/ligand-candidates", params={**params, "view": "likely"})
+    all_candidates = client.get(f"{entry_url}/ligand-candidates", params=params)
+    assert likely.status_code == all_candidates.status_code == 200
+    likely_page, all_page = likely.json(), all_candidates.json()
+    assert likely_page["view"] == "likely" and all_page["view"] == "all"
+    assert likely_page["total"] < all_page["total"]
+    assert likely_page["input_hash"] == all_page["input_hash"]
+    likely_names = {c["locations"][0]["residue_name"] for c in likely_page["candidates"]}
+    assert {"PN0", "HEM"} <= likely_names
+    assert not likely_names & {"HOH", "ZN"}
+    assert all(c["potential_ligand"] for c in likely_page["candidates"])
+    page = likely_page if target == "PN0" else all_page
+    card = next(
+        c for c in page["candidates"]
+        if any(location["residue_name"] == target for location in c["locations"])
+    )
+    assert card["candidate_key"] in page["selectable_candidate_keys"]
+    assert card["formula"] is card["formal_charge"] is card["chemical_input_hash"] is None
+    if target == "PN0":
+        assert "verified_metal_coordination" in card["provenance"]
+        drawing = client.get(
+            f"{entry_url}/ligand-candidates/{card['candidate_key']}/depiction",
+            params={"expected_artifact_id": entry["current_artifact_id"]},
+        ).json()
+        assert drawing["status"] == "ready", drawing
+        assert drawing["provenance"] == "wwpdb_ccd_reference:PN0"
+        assert drawing["input_hash"] == card["depiction_input_hash"]
+        assert drawing["formula"] is drawing["formal_charge"] is None
+        assert b"<svg" in client.get(drawing["artifact"]["download_url"]).content
+    assert client.get(root).json() == before
+    saved = client.request(
+        "PUT", f"{entry_url}/ligand-designation",
+        json={
+            "expected_revision": before["revision"],
+            "expected_artifact_id": entry["current_artifact_id"],
+            "candidate_key": card["candidate_key"],
+            "expected_input_hash": page["input_hash"],
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    refreshed = client.get(f"{entry_url}/ligand-candidates", params={**params, "view": "likely"})
+    assert refreshed.json()["designated_candidate"]["atom_ids"] == card["atom_ids"]
+    archive = exported(client, saved.json())
+    restored = import_archive(client, archive)["project"]
+    restored_entry = restored["entries"][0]
+    restored_url = f"/api/v1/projects/{restored['id']}/entries/{restored_entry['id']}"
+    designation = restored_entry["ligand_designation"]
+    assert designation["status"] == "resolved" and designation["origin"] == "manual"
+    assert designation["atom_ids"] == card["atom_ids"]
+    assert client.get(f"{restored_url}/original").content == original
+    assert client.get(f"{restored_url}/structure").json()["structure"] == structure

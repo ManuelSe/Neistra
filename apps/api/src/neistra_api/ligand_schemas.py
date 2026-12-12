@@ -18,6 +18,7 @@ class LigandCandidatesRead(BaseModel):
     total: int
     offset: int
     limit: int
+    view: Literal["all", "likely"] = "all"
     candidates: list[LigandCandidateV1]
     selectable_candidate_keys: list[str]
     designated_candidate: LigandCandidateV1 | None = None

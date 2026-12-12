@@ -1,5 +1,22 @@
 # Neistra Release Notes
 
+## 0.42.0 — Ligand choice and reference drawings
+
+The ligand chooser opens on likely ligands. Show all reveals the complete
+inventory and allows supported water and monoatomic-ion choices. The current
+designation stays visible across views.
+
+Prepared 3TDA's prinomastat can be designated and shows an attributed
+wwPDB Chemical Component Dictionary reference drawing. Exact coordination
+evidence allows supported ligands to be selected while the complex retains
+its metal links. Covalent and unresolved crossings remain protected.
+Drawings do not supply observed formula, molecular weight, charge or
+physicochemical property inputs.
+
+Preserved originals enable the fix for existing imports. This release keeps
+the current project and archive schema and database migration head. A preceding
+reader can refuse a project archive that contains a newly supported designation.
+
 ## 0.41.1 — Protein PDB hydrogen connectivity
 
 New PDB imports can recover missing parent bonds for hydrogen and deuterium

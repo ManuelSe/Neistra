@@ -15,11 +15,11 @@ const disposals: (() => void)[] = [];
 afterEach(() => { cleanup(); disposals.splice(0).reverse().forEach(dispose => dispose()); vi.useRealTimers(); });
 const settle = async () => { for (let i = 0; i < 25; i++) await Promise.resolve(); };
 function inventory(source: VerifiedArtifactSource) {
-  const key = ["ligand-candidates", "ligand-instance-v3", source.projectId, source.entryId, source.currentArtifactId,
-    source.originalArtifactId, "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", 0, 12];
+  const key = ["ligand-candidates", "ligand-instance-v4", source.projectId, source.entryId, source.currentArtifactId,
+    source.originalArtifactId, "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", 0, 12, "likely"];
   const data: LigandCandidatesRead = { project_id: source.projectId, entry_id: source.entryId, artifact_id: source.currentArtifactId,
-    designation: unresolvedLigandDesignation(), input_hash: "inventory", resolver_version: "ligand-instance-v3", total: 0,
-    offset: 0, limit: 12, candidates: [], selectable_candidate_keys: [], designated_candidate: null, warnings: [] };
+    designation: unresolvedLigandDesignation(), input_hash: "inventory", resolver_version: "ligand-instance-v4", total: 0,
+    offset: 0, limit: 12, view: "likely", candidates: [], selectable_candidate_keys: [], designated_candidate: null, warnings: [] };
   return { key, data };
 }
 function physical(target = propertyTarget(), role: "current" | "original" = "current", kind = "bytes"): PropertyAggregate {

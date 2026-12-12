@@ -4,7 +4,7 @@ import type { Entry, Project } from "../api/types";
 import { ApiError } from "../api/client";
 import type { LigandCandidatesRead } from "./types";
 
-export const INVENTORY_POLICY = "ligand-instance-v3";
+export const INVENTORY_POLICY = "ligand-instance-v4";
 export const INVENTORY_CHEMISTRY_POLICY = "ligand-exact-representation-v2";
 export const INVENTORY_OCCURRENCE_POLICY = "ligand-occurrence-v1";
 export const MAX_INVENTORY_SOURCE_RECORDS = 128;
@@ -94,9 +94,11 @@ interface SourceQuery {
 function querySource(query: InventoryQuery): SourceQuery | null {
   const key = query.queryKey;
   let channel: SourceQuery["channel"], offset: number;
-  if (key[0] === "ligand-candidates" && key[1] === INVENTORY_POLICY && key[6] === INVENTORY_CHEMISTRY_POLICY
-    && key[7] === INVENTORY_OCCURRENCE_POLICY) { channel = "inventory"; offset = 2; }
-  else if (key.length === 13 && key[0] === "ligand-depiction" && key[1] === INVENTORY_POLICY
+  if (key.length === 12 && key[0] === "ligand-candidates" && key[1] === INVENTORY_POLICY
+    && key[6] === INVENTORY_CHEMISTRY_POLICY && key[7] === INVENTORY_OCCURRENCE_POLICY
+    && (key[11] === "likely" || key[11] === "all")) { channel = "inventory"; offset = 2; }
+  else if ((key.length === 13 || (key.length === 14 && typeof key[13] === "string" && /^[0-9a-f]{64}$/.test(key[13])))
+    && key[0] === "ligand-depiction" && key[1] === INVENTORY_POLICY
     && key[2] === "ligand-2d-v1" && key[3] === "committed" && key[8] === INVENTORY_CHEMISTRY_POLICY
     && typeof key[9] === "string" && typeof key[10] === "string" && key[11] === 240 && key[12] === 180) {
     channel = "depiction"; offset = 4;
@@ -126,7 +128,8 @@ function queryRecovery(source: SourceQuery, error: unknown): InventoryRecovery |
 function matchingInventory(query: InventoryQuery): boolean {
   const data = query.state.data as LigandCandidatesRead | undefined;
   return !!data && data.project_id === query.queryKey[2] && data.entry_id === query.queryKey[3]
-    && data.artifact_id === query.queryKey[4] && data.resolver_version === INVENTORY_POLICY;
+    && data.artifact_id === query.queryKey[4] && data.resolver_version === INVENTORY_POLICY
+    && data.offset === query.queryKey[9] && data.limit === query.queryKey[10] && data.view === query.queryKey[11];
 }
 
 /** Bounded source qualification facts and request-start tokens only; never molecular values.

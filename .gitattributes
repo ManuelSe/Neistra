@@ -9,3 +9,8 @@ apps/web/public/licenses/molstar.txt -text whitespace=cr-at-eol
 # Hydrogen import inputs retain fixed-column PDB padding.
 tests/fixtures/hydrogens/3tda-prepared.pdb -text whitespace=-blank-at-eol
 tests/fixtures/hydrogens/rdkit-agst.pdb -text whitespace=-blank-at-eol
+# Deposited complex and CCD inputs retain their source bytes.
+tests/fixtures/complex/1fjs.cif -text whitespace=-blank-at-eol
+tests/fixtures/complex/3hs4.cif -text whitespace=-blank-at-eol
+tests/fixtures/complex/6oim.cif -text whitespace=-blank-at-eol
+packages/neistra_core/src/neistra_core/ligands/reference_data/PN0.cif -text whitespace=-blank-at-eol

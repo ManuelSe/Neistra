@@ -32,7 +32,7 @@ function candidate(index = 20): LigandCandidate {
 function inventory(item = entry(), offset = 0): LigandCandidatesRead {
   const all = Array.from({ length: 24 }, (_, index) => candidate(index + 1));
   return { project_id: "project-1", entry_id: item.id, artifact_id: item.current_artifact_id, designation: structuredClone(item.ligand_designation),
-    resolver_version: "ligand-instance-v3", input_hash: `inventory-${item.current_artifact_id}`, offset, limit: 12, total: 24,
+    resolver_version: "ligand-instance-v4", input_hash: `inventory-${item.current_artifact_id}`, offset, limit: 12, view: "likely", total: 24,
     candidates: all.slice(offset, offset + 12), selectable_candidate_keys: all.slice(offset, offset + 12).map(candidate => candidate.candidate_key),
     designated_candidate: all.find(candidate => candidate.atom_ids.join() === item.ligand_designation.atom_ids.join()) ?? null, warnings: [] };
 }
@@ -81,7 +81,7 @@ describe("exact designated ligand context", () => {
     expect(within(header()).getByText("C2H6O")).toBeVisible(); expect(within(header()).getByText("0", { exact: true })).toBeVisible();
     expect(app.context().candidate?.candidate_key).toBe("candidate-20");
     expect(app.context().inventory?.candidates.some(candidate => candidate.candidate_key === "candidate-20")).toBe(false);
-    expect(candidatesMock).toHaveBeenCalledWith("project-1", expect.objectContaining({ id: "entry-a" }), 0, expect.any(AbortSignal));
+    expect(candidatesMock).toHaveBeenCalledWith("project-1", expect.objectContaining({ id: "entry-a" }), 0, expect.any(AbortSignal), "likely");
     expect(depictionMock).toHaveBeenCalledWith("project-1", expect.objectContaining({ id: "entry-a" }), "candidate-20", expect.any(AbortSignal));
     expect(screen.getByText("LIG 601A · chain chain-20")).toBeVisible();
   });

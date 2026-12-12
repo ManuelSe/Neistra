@@ -16,6 +16,7 @@ from rdkit.Chem.Draw import rdMolDraw2D
 
 from neistra_core.adapters.rdkit_common import mol_to_normalized
 from neistra_core.hydrogen_protection import AtomProtection, protection_facts
+from neistra_core.ligands.reference_depiction import match_reference_drawing
 from neistra_core.molecular import Atom, Bond, NormalizedStructureV1
 
 CHEMISTRY_POLICY = "ligand-exact-representation-v2"
@@ -271,7 +272,7 @@ class _OriginalVariant:
         return prepared.match(current, members)
 
 
-def _explicit_molecule(index: _StructureIndex, members: set[int]) -> Any:
+def _explicit_molecule(index: _StructureIndex, members: set[int], bonds: list[Bond]) -> Any:
     facts = index.facts
     editable = Chem.RWMol()
     indices = {}
@@ -290,10 +291,7 @@ def _explicit_molecule(index: _StructureIndex, members: set[int]) -> Any:
         native.SetNoImplicit(True)
         native.SetNumExplicitHs(0)
         indices[atom.id] = editable.AddAtom(native)
-    bonds = index.bonds(members)
     for bond in bonds:
-        if bond.atom_1_id not in members or bond.atom_2_id not in members:
-            raise ValueError("candidate_has_external_bond")
         if bond.order not in _ORDERS or bond.aromatic != (bond.order == 1.5):
             raise ValueError("bond_order_or_aromaticity_unqualified")
         if bond.stereo not in {None, "NONE"}:
@@ -304,13 +302,12 @@ def _explicit_molecule(index: _StructureIndex, members: set[int]) -> Any:
     if any(atom.GetNumRadicalElectrons() or atom.GetNumImplicitHs() for atom in mol.GetAtoms()):
         raise ValueError("hydrogen_semantics_unavailable")
     for bond in bonds:
-        if bond.atom_1_id in members and bond.atom_2_id in members:
-            native_bond = mol.GetBondBetweenAtoms(indices[bond.atom_1_id], indices[bond.atom_2_id])
-            if (native_bond.GetBondTypeAsDouble(), native_bond.GetIsAromatic()) != (
-                bond.order,
-                bond.aromatic,
-            ):
-                raise ValueError("sanitization_would_change_current_graph")
+        native_bond = mol.GetBondBetweenAtoms(indices[bond.atom_1_id], indices[bond.atom_2_id])
+        if (native_bond.GetBondTypeAsDouble(), native_bond.GetIsAromatic()) != (
+            bond.order,
+            bond.aromatic,
+        ):
+            raise ValueError("sanitization_would_change_current_graph")
     return mol
 
 
@@ -363,6 +360,62 @@ class PreparedLigandChemistry:
     def qualify(self, atom_ids: list[int]) -> QualifiedLigandChemistry:
         return _qualify_prepared(self, atom_ids)
 
+    def qualify_depiction(
+        self,
+        atom_ids: list[int],
+        *,
+        coordination: frozenset[int] = frozenset(),
+        qualified: QualifiedLigandChemistry | None = None,
+    ) -> QualifiedLigandChemistry:
+        exact = qualified if qualified is not None else self.qualify(atom_ids)
+        if exact.status == "qualified":
+            return exact
+        if self._structure.source.format.lower() not in {"pdb", "mmcif", "cif"}:
+            return exact
+        members = set(atom_ids)
+        index = self.index
+        if (
+            not members or len(members) != len(atom_ids) or len(members) > MAX_DEPICTION_ATOMS
+            or not members <= index.atoms.keys()
+            or index.facts_invalid
+        ):
+            return exact
+        atoms = [index.atoms[atom_id] for atom_id in atom_ids]
+        if any(
+            atom.alternate_location or (fact := index.facts.get(atom.id)) is None
+            or not fact.matches(atom) or not fact.ordinary
+            for atom in atoms
+        ):
+            return exact
+        internal_bonds: list[Bond] = []
+        coordinated = False
+        for bond in index.bonds(members):
+            if bond.atom_1_id in members and bond.atom_2_id in members:
+                internal_bonds.append(bond)
+            elif bond.id in coordination:
+                coordinated = True
+            else:
+                return exact
+        if coordinated:
+            drawing = _qualify_prepared(self, atom_ids, omit_coordination=coordination)
+            if drawing.status == "qualified":
+                return drawing
+        try:
+            reference = match_reference_drawing(self._structure, atoms, internal_bonds)
+        except (OSError, KeyError, UnicodeError, ValueError, RuntimeError, OverflowError):
+            return QualifiedLigandChemistry("unavailable", "reference_depiction_not_qualified")
+        if reference is None:
+            return (
+                QualifiedLigandChemistry("unavailable", "reference_depiction_not_qualified")
+                if coordinated else exact
+            )
+        payload = [reference.reference_key, rdBase.rdkitVersion, index.rows(members)]
+        digest = hashlib.sha256(json.dumps(payload, separators=(",", ":")).encode()).hexdigest()
+        return QualifiedLigandChemistry(
+            "qualified", input_hash=digest, molecule=reference.molecule,
+            provenance=reference.provenance,
+        )
+
 
 def prepare_chemistry(
     structure: NormalizedStructureV1,
@@ -375,6 +428,8 @@ def prepare_chemistry(
 def _qualify_prepared(
     prepared: PreparedLigandChemistry,
     atom_ids: list[int],
+    *,
+    omit_coordination: frozenset[int] = frozenset(),
 ) -> QualifiedLigandChemistry:
     members = set(atom_ids)
     if not members or len(members) != len(atom_ids):
@@ -386,17 +441,24 @@ def _qualify_prepared(
         return QualifiedLigandChemistry("unavailable", "candidate_atoms_missing")
     if any(index.atoms[atom_id].alternate_location for atom_id in members):
         return QualifiedLigandChemistry("unavailable", "alternate_sites_unresolved")
-    if any((b.atom_1_id in members) != (b.atom_2_id in members) for b in index.bonds(members)):
-        return QualifiedLigandChemistry("unavailable", "candidate_has_external_bond")
+    internal_bonds = []
+    drawing_only = False
+    for bond in index.bonds(members):
+        if bond.atom_1_id in members and bond.atom_2_id in members:
+            internal_bonds.append(bond)
+        elif bond.id in omit_coordination:
+            drawing_only = True
+        else:
+            return QualifiedLigandChemistry("unavailable", "candidate_has_external_bond")
     provenance = "current_explicit_graph"
     try:
         if index.facts_invalid:
             return QualifiedLigandChemistry("unavailable", "chemical_representation_not_qualified")
-        mol = prepared.recover(members)
+        mol = None if drawing_only else prepared.recover(members)
         if mol is not None:
             provenance = "exact_immutable_source_match"
         else:
-            mol = _explicit_molecule(index, members)
+            mol = _explicit_molecule(index, members, internal_bonds)
         # Exact source recovery preserves representation; it does not make
         # placeholders or query predicates a fully specified molecule.
         if any(atom.GetAtomicNum() <= 0 or atom.HasQuery() for atom in mol.GetAtoms()) or any(
@@ -411,9 +473,16 @@ def _qualify_prepared(
             "current": index.rows(members),
             "representation": Chem.MolToSmiles(mol, isomericSmiles=True, allHsExplicit=True),
         }
+        if drawing_only:
+            identity["policy"] = "ligand-explicit-depiction-without-coordination-v1"
         input_hash = hashlib.sha256(
             json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()
+        if drawing_only:
+            return QualifiedLigandChemistry(
+                "qualified", input_hash=input_hash, molecule=mol,
+                provenance="current_graph_without_coordination",
+            )
         return QualifiedLigandChemistry(
             "qualified",
             input_hash=input_hash,

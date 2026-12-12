@@ -105,7 +105,7 @@ def test_disconnected_salt_and_repeated_graph_instances_remain_exact() -> None:
     assert initial_designation(inventory, "source").status == "selection_required"
 
 
-def test_source_known_water_is_ineligible_and_missing_h_semantics_remains_unknown() -> None:
+def test_source_known_water_is_manual_only_and_missing_h_semantics_remains_unknown() -> None:
     source = molecule("O")
     assert resolve_candidates(source, original_bytes=b"O\n").candidates[0].reason_codes == ["water"]
     # One oxygen graph does not itself prove water or a guessed molecular weight.
@@ -495,7 +495,8 @@ def test_hundred_water_inventory_parses_original_once_with_linear_current_atom_v
     monkeypatch.setattr(Chem, "AddHs", counted_add_h)
     inventory = resolve_candidates(source, original_bytes=original)
     assert len(inventory.candidates) == 100
-    assert all(c.reason_codes == ["water"] and not c.selectable for c in inventory.candidates)
+    assert all(c.reason_codes == ["water"] and c.selectable for c in inventory.candidates)
+    assert not any(c.potential_ligand for c in inventory.candidates)
     assert inventory.automatic_candidate is None
     assert calls == {"parse": 1, "normalize": 1, "add_h": 0}
     assert visits[0] <= 15 * len(source.atoms)
