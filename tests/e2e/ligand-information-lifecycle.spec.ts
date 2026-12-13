@@ -181,6 +181,7 @@ for (const value of ["light", "dark"] as const) {
       expect(candidate!.atom_ids).toEqual(Array.from({ length: 16 }, (_, index) => 902 + index));
       expect(candidate!.residue_ids).toEqual([122]);
       expect(candidate!.formula).toBeNull(); expect(candidate!.molecular_weight).toBeNull(); expect(candidate!.formal_charge).toBeNull();
+      expect(candidate!.observed_formula).toBe("C10N2O3S");
       const inventory = inventories.at(-1)!; expect(inventory.offset).toBe(0); expect(inventory.selectable_candidate_keys).toContain(candidate!.candidate_key);
       await information(page).getByRole("button", { name: "Choose", exact: true }).click();
       const chooser = page.getByRole("dialog", { name: "Choose ligand of interest", exact: true });
@@ -194,11 +195,13 @@ for (const value of ["light", "dark"] as const) {
       expect(assigned.ligand_designation.atom_ids).toEqual(candidate!.atom_ids);
       expect(assigned.ligand_designation.source_artifact_id).toBe(entry.current_artifact_id);
       await expect(header(page)).toContainText(assigned.ligand_designation.instance_id!);
-      for (const label of ["Formula", "Formal charge"]) await expect(header(page).locator(".ligand-designated-composition > div").filter({ hasText: label }).locator("dd")).toHaveText("Unavailable");
+      const composition = header(page).locator(".ligand-designated-composition > div");
+      await expect(composition.filter({ hasText: "Observed composition" }).locator("dd")).toHaveText("C10N2O3S");
+      await expect(composition.filter({ hasText: "Formal charge" }).locator("dd")).toHaveText("Unavailable");
       await expect(header(page).locator("img")).toHaveCount(0); await expect(header(page)).toContainText("2D unavailable");
       await profile(page).selectOption("ro5");
-      await expect(properties(page).getByRole("status")).toContainText("Some properties are unavailable", { timeout: 30_000 });
-      await expect(properties(page).getByRole("status")).toContainText("Profile unavailable for the current molecular representation.");
+      await expect(properties(page).getByRole("status")).toHaveText("Reference properties available CCD reference · BTN · Within profile criteria.", { timeout: 30_000 });
+      await expect(properties(page).locator(".ligand-properties-reference")).toContainText("C10H16N2O3S");
       const counts = [["Heavy atoms", "16"], ["Heteroatoms", "6"], ["Carbon atoms", "10"]] as const;
       for (const [label, count] of counts) await expect(properties(page).locator(".ligand-properties-groups dl > div").filter({ has: page.locator("dt", { hasText: label }) }).locator("dd")).toHaveText(count);
       const registry = await (await request.get("/api/v1/ligand-properties/registry")).json() as { definitions: { id: string }[] };
@@ -212,13 +215,17 @@ for (const value of ["light", "dark"] as const) {
       expect(report.values.find(item => item.descriptor_id === "formal_charge")).toMatchObject({ value: null, status: "unavailable", reason: "atomic_charge_not_qualified" });
       for (const [id, count] of [["heavy_atom_count", 16], ["heteroatom_count", 6], ["carbon_count", 10]] as const)
         expect(report.values.find(item => item.descriptor_id === id)).toMatchObject({ status: "ready", value: count });
+      const reference = report.ccd_reference!;
+      expect(reference).toMatchObject({ component_id: "BTN", formula: "C10H16N2O3S", contains_formally_charged_atoms: false });
+      for (const [id, value] of [["formal_charge", 0], ["hbd", 3], ["hba", 3]] as const)
+        expect(reference.values.find(item => item.descriptor_id === id)).toMatchObject({ status: "ready", value });
+      expect(reference.values.find(item => item.descriptor_id === "molecular_weight")?.value).toBeCloseTo(244.316, 3);
       const criteria = await openDetails(page, ".ligand-profile-details");
-      await expect(criteria).toContainText("profile required descriptor unavailable");
-      await expect(criteria).not.toContainText("Within profile criteria");
+      await expect(criteria.getByText("Met", { exact: true })).toHaveCount(4);
       await openDetails(page, ".comparison-table");
       await expect(comparison(page).locator("tbody tr")).toHaveCount(4);
-      await expect(comparison(page).locator('tr[data-descriptor="molecular_weight"] td > span:first-child')).toHaveText("Unavailable");
-      await expect(comparison(page).locator(".comparison-point")).toHaveCount(0);
+      await expect(comparison(page).locator('tr[data-descriptor="molecular_weight"] td > span:first-child')).toHaveText(/^244\.316\d* g\/mol$/);
+      await expect(comparison(page).getByRole("img", { name: "CCD reference · BTN profile comparison" }).locator(".comparison-point")).toHaveCount(4);
       const interactions = information(page).locator(".ligand-interaction-unavailable"); await interactions.locator("summary").click();
       await expect(interactions).toContainText("Interaction diagram unavailable — choose exact ligand and protein inputs when this tool is available.");
       await expect(interactions.locator("svg,canvas")).toHaveCount(0);
@@ -933,10 +940,10 @@ for (const value of ["light", "dark"] as const) {
       expect(inventoryResponse.ok()).toBe(true); const currentInventory = await inventoryResponse.json() as LigandCandidatesRead;
       expect(currentInventory.artifact_id).toBe(next.current_artifact_id);
       expect(currentInventory.designated_candidate?.atom_ids).toEqual(next.ligand_designation.atom_ids);
-      const formula = currentInventory.designated_candidate!.formula;
-      expect(formula).toBeNull(); expect(currentInventory.designated_candidate!.formal_charge).toBeNull();
-      await expect(header(page).locator(".ligand-designated-composition > div").filter({ hasText: "Formula" }).locator("dd"))
-        .toHaveText(formula ?? "Unavailable");
+      expect(currentInventory.designated_candidate).toMatchObject({ formula: null, observed_formula: "CNO", formal_charge: null });
+      const composition = header(page).locator(".ligand-designated-composition > div");
+      await expect(composition.filter({ hasText: "Observed composition" }).locator("dd")).toHaveText("CNO");
+      await expect(composition.filter({ hasText: "Formal charge" }).locator("dd")).toHaveText("Unavailable");
       await expect(header(page)).not.toContainText("C2H6O");
       await openDetails(page, ".comparison-table");
       await currentUnavailable();

@@ -16,7 +16,10 @@ showed four attributed reference Ro5 axes. Review corrections qualify all
 deposited models and explicit component chemistry, exclude reference covalent
 neighbors from contacts, and preserve the ordinary previous-reader report
 shape. The corrected changes passed 331 focused backend and eight desktop and
-mobile browser cases. Release qualification is next.
+mobile browser cases. A later run passed all 5,802 backend and 3,886 frontend
+tests before a superseded 1STP browser assertion stopped native qualification.
+The updated native assertions passed 30 focused desktop and mobile cases with
+the locked AmberTools environment. Complete release qualification is next.
 The #141/#191 viewer delivery follows.
 
 ## Released interaction targeting

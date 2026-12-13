@@ -161,7 +161,10 @@ test("keeps a repeated raw-complex ligand fixed through other-target native insp
       const header = information(page).getByRole("group", { name: "Designated ligand information", exact: true });
       await expect(header).toContainText(designation.instance_id!);
       await expect(header).toContainText("2D unavailable"); await expect(header.locator("img")).toHaveCount(0);
-      for (const label of ["Formula", "Formal charge"]) await expect(header.locator(".ligand-designated-composition > div").filter({ hasText: label }).locator("dd")).toHaveText("Unavailable");
+      const composition = header.locator(".ligand-designated-composition > div");
+      await expect(composition.filter({ hasText: "Observed composition" }).locator("dd")).toHaveText("CO");
+      await expect(composition.filter({ hasText: "Formal charge" }).locator("dd")).toHaveText("Unavailable");
+      await expect(properties(page).locator(".ligand-properties-reference")).toHaveCount(0);
       await expect(properties(page).getByRole("status")).toContainText("Some properties are unavailable");
       await expect(properties(page).getByRole("status")).toContainText("Profile unavailable for the current molecular representation.");
       for (const [label, count] of [["Heavy atoms", "2"], ["Heteroatoms", "1"], ["Carbon atoms", "1"]]) {
@@ -186,6 +189,7 @@ test("keeps a repeated raw-complex ligand fixed through other-target native insp
     const rawReport = aggregate.entries.find(row => row.source.entry_id === raw.id)!;
     expect(rawReport.source).toEqual({ entry_id: raw.id, source_artifact_id: raw.current_artifact_id, instance_id: designation.instance_id, atom_ids: designation.atom_ids });
     expect(rawReport.report?.model_status).toBe("unavailable"); expect(rawReport.report?.contains_formally_charged_atoms).toBeNull();
+    expect(rawReport.report?.ccd_reference ?? null).toBeNull();
     expect(rawReport.report?.values.find(value => value.descriptor_id === "formal_charge")).toMatchObject({ status: "unavailable", value: null, reason: "atomic_charge_not_qualified" });
 
     await selectPair(page, geometry.id, [1, 2, 3, 4], info.project.name === "mobile-chromium");
