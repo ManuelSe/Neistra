@@ -20,6 +20,7 @@ from neistra_core.ligand_properties.registry import (
     POLICY_VERSION,
     descriptor_coverage,
 )
+from neistra_core.ligands.ccd_catalog import CCD_CATALOG_UNAVAILABLE
 from neistra_core.ligands.models import LigandDesignationV1
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -1101,6 +1102,7 @@ class LigandPropertyService:
                 or (
                     capture["expected_input_hash"] is not None
                     and report.input_hash != capture["expected_input_hash"]
+                    and report.ccd_reference_reason != CCD_CATALOG_UNAVAILABLE
                 )
             ):
                 raise ValueError("Derived report implementation/coverage mismatch")
@@ -1148,6 +1150,14 @@ class LigandPropertyService:
         publication_verification = PropertySourceVerification(self)
         if not current.cancellation_requested:
             for fingerprint, report in reports.items():
+                if report.ccd_reference_reason == CCD_CATALOG_UNAVAILABLE:
+                    # A repaired installation can qualify this same source on retry.
+                    for target in expected[fingerprint]["targets"]:
+                        self._fail_target(
+                            target,
+                            "The ligand dictionary is unavailable. Restore the catalog and retry.",
+                        )
+                    continue
                 self.cache.publish(report, semantic_fingerprints=(fingerprint,))
                 associated = self.cache.read_associated(report.input_hash, fingerprint)
                 if associated is None:

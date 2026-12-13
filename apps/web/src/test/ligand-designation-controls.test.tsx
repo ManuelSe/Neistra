@@ -84,13 +84,15 @@ describe("entry-owned ligand designation controls", () => {
       locations: [{ ...page.candidates[0].locations[0], residue_name: "PN0", author_number: 503 }],
       chemistry_status: "unavailable", chemistry_reason: "chemical_representation_not_qualified",
       chemical_input_hash: null, depiction_input_hash: "a".repeat(64),
-      formula: null, molecular_weight: null, formal_charge: null };
+      formula: null, observed_formula: "C18H21N3O5S2", molecular_weight: null, formal_charge: null };
     candidatesMock.mockResolvedValue({ ...page, view: "likely", candidates: [pn0], designated_candidate: pn0 });
     depictionMock.mockResolvedValue({ ...drawing(owner, pn0.candidate_key), input_hash: pn0.depiction_input_hash!,
       provenance: "wwpdb_ccd_reference:PN0" });
     const { client } = setup(owner, { informationHeader: true });
     const header = screen.getByRole("group", { name: "Designated ligand information" });
     expect(await within(header).findByText("PN0 reference · wwPDB CCD")).toBeVisible();
+    expect(within(header).getByText("Observed composition").parentElement).toHaveTextContent("C18H21N3O5S2");
+    expect(within(header).getByText("Formal charge").parentElement).toHaveTextContent("Unavailable");
     expect(within(header).getByRole("img", { name: /2D reference depiction of PN0/ })).toBeVisible();
     expect(within(header).queryByText("C2H6O")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Change" }));

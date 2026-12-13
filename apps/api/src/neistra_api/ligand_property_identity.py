@@ -9,10 +9,13 @@ import re
 from typing import Any
 
 from neistra_core.ligand_properties.registry import (
+    CCD_DESCRIPTOR_POLICY,
+    CCD_FORMATS,
     IMPLEMENTATION_VERSION,
     LIBRARY_VERSION,
     POLICY_VERSION,
 )
+from neistra_core.ligands.ccd_catalog import CATALOG_SHA256, CCD_MATCH_POLICY
 
 MAX_CAPTURE_ENVELOPE_BYTES = 96 * 1024 * 1024
 
@@ -34,11 +37,10 @@ def raw_source_fingerprint(
     atom_ids: list[int] | tuple[int, ...],
     original_identity: dict[str, Any] | None,
 ) -> str:
-    """Locate only a previously child-qualified proof for exact noncoordinate data.
+    """Locate a previously child-qualified proof for the relevant source evidence.
 
-    Every field, including unknown metadata, IDs, active conformer and inference
-    facts, is retained except validated atom/conformer coordinate values. This
-    digest is not a scientific input digest and cannot independently qualify data.
+    Keep noncoordinate data for all sources and current ligand geometry where
+    reference matching can depend on it. This digest cannot qualify chemistry.
     """
     if not isinstance(structure, dict) or structure.get("schema_version") != 1:
         raise ValueError("Unsupported normalized source for property proof")
@@ -79,7 +81,7 @@ def raw_source_fingerprint(
             raise ValueError("Original proof identity is malformed")
         original = {"sha256": digest, "size": size}
     retained = {**structure, "atoms": stripped_atoms, "conformers": stripped_conformers}
-    payload = [
+    payload: list[object] = [
         RAW_PROOF_VERSION,
         retained,
         list(atom_ids),
@@ -88,6 +90,17 @@ def raw_source_fingerprint(
         POLICY_VERSION,
         LIBRARY_VERSION,
     ]
+    source = structure.get("source")
+    if isinstance(source, dict) and str(source.get("format", "")).lower() in CCD_FORMATS:
+        selected = set(atom_ids)
+        indices = [index for index, atom in enumerate(atoms) if atom.get("id") in selected]
+        payload.append([
+            CCD_DESCRIPTOR_POLICY,
+            CCD_MATCH_POLICY,
+            CATALOG_SHA256,
+            [atoms[index]["coordinates"] for index in indices],
+            [[item["coordinates"][index] for index in indices] for item in conformers],
+        ])
     return hashlib.sha256(
         json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     ).hexdigest()

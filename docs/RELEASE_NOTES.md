@@ -1,5 +1,25 @@
 # Neistra Release Notes
 
+## 0.44.0 — Qualified ligand chemistry, properties, and profiles
+
+Supported ligands in macromolecular structures can use a pinned offline
+chemical component reference after exact instance matching. The interaction
+analysis uses supplied H positions and keeps metal-bound roles separate.
+Prepared 3TDA shows the PN0 hydrogen bonds to Ser304 and the Asp301 backbone
+oxygen. Ambiguous sites, unresolved charge and unsupported attachments retain
+their qualification limits.
+
+Ligand information can show observed composition and independently labeled
+CCD reference formula, charge and properties. Profile assessment uses one
+qualified model, shows its reference basis when applicable, and explains
+missing required values beside the chart. Entry filters retain their
+current-model meaning. The original and normalized structures, designation,
+archive formats, and migration head stay the same.
+
+The deterministic dictionary compiler and pinned data support general offline
+lookup across 46,435 released non-polymer components. The qualification
+archive retains the exact upstream snapshot used to build the packaged catalog.
+
 ## 0.43.0 — Protein–ligand interaction inspection
 
 Verified source evidence keeps metal coordination separate from covalent

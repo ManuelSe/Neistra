@@ -60,6 +60,17 @@ class DescriptorValue(BaseModel):
         return self
 
 
+class CcdReferenceProperties(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    component_id: str = Field(pattern=r"^[A-Z0-9]{1,5}$")
+    revision: str
+    dictionary_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    formula: str = Field(min_length=1, max_length=256)
+    contains_formally_charged_atoms: StrictBool
+    values: tuple[DescriptorValue, ...]
+
+
 class DescriptorReport(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -75,6 +86,8 @@ class DescriptorReport(BaseModel):
     contains_formally_charged_atoms: StrictBool | None
     coverage: tuple[str, ...]
     values: tuple[DescriptorValue, ...]
+    ccd_reference: CcdReferenceProperties | None = None
+    ccd_reference_reason: str | None = None
 
     @model_validator(mode="after")
     def complete_coverage(self) -> DescriptorReport:
@@ -84,6 +97,10 @@ class DescriptorReport(BaseModel):
             raise ValueError("Report coverage cannot contain duplicate descriptors")
         if (self.model_status == "qualified") != (self.model_reason is None):
             raise ValueError("Unavailable model preparation requires a reason")
+        if (self.model_status == "qualified"
+            and (self.ccd_reference is not None or self.ccd_reference_reason is not None)
+        ) or (self.ccd_reference is not None and self.ccd_reference_reason is not None):
+            raise ValueError("A separate reference requires unavailable current chemistry")
         return self
 
     def get_value(self, descriptor_id: str) -> DescriptorValue:

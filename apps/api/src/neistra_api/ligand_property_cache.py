@@ -41,6 +41,7 @@ def validate_report(report: DescriptorReport) -> DescriptorReport:
         POLICY_VERSION,
         descriptor_coverage,
     )
+    from neistra_core.ligands.ccd_catalog import CATALOG_SHA256
 
     report = DescriptorReport.model_validate(report.model_dump())
     if (report.implementation_version, report.policy_version, report.library_version) != (
@@ -51,7 +52,13 @@ def validate_report(report: DescriptorReport) -> DescriptorReport:
         raise PropertyCacheError("Descriptor implementation identity mismatch")
     if report.coverage != descriptor_coverage(report.coverage):
         raise PropertyCacheError("Descriptor coverage does not match the registry order")
-    for outcome in report.values:
+    reference = report.ccd_reference
+    if reference is not None and (
+        reference.dictionary_sha256 != CATALOG_SHA256
+        or tuple(value.descriptor_id for value in reference.values) != descriptor_coverage(None)
+    ):
+        raise PropertyCacheError("CCD descriptor model identity or coverage is invalid")
+    for outcome in report.values + (reference.values if reference is not None else ()):
         definition = DESCRIPTOR_REGISTRY[outcome.descriptor_id]
         if outcome.status != "ready":
             continue
@@ -265,9 +272,15 @@ class LigandPropertyCache:
             raise PropertyCacheError(
                 "This descriptor content has reached its source proof capacity"
             )
+        # A preceding strict reader recognizes the ordinary sealed report under
+        # the same proof key. Omit only the optional CCD extension fields.
+        absent_extensions = {
+            field for field in ("ccd_reference", "ccd_reference_reason")
+            if getattr(report, field) is None
+        }
         payload = {
             "schema_version": 1,
-            "report": report.model_dump(mode="json"),
+            "report": report.model_dump(mode="json", exclude=absent_extensions),
             "semantic_fingerprints": fingerprints,
         }
         data = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()

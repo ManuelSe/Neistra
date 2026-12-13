@@ -11,6 +11,7 @@ from typing import Any
 from neistra_core.jobs import InputArtifact, JobContext, JobDefinition, JobResult, ResourcePolicy
 from neistra_core.ligand_properties import calculate_prepared, prepare_descriptor_input
 from neistra_core.ligand_properties.registry import IMPLEMENTATION_VERSION
+from neistra_core.ligands.ccd_catalog import CCD_CATALOG_UNAVAILABLE
 from neistra_core.molecular import NormalizedStructureV1
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -100,7 +101,11 @@ class LigandPropertyPlugin:
             report = calculate_prepared(prepared, descriptor_ids=captured["descriptor_ids"])
             calculation_seconds = time.perf_counter() - calculating
             expected = captured["expected_input_hash"]
-            if expected is not None and report.input_hash != expected:
+            if (
+                expected is not None
+                and report.input_hash != expected
+                and report.ccd_reference_reason != CCD_CATALOG_UNAVAILABLE
+            ):
                 raise ValueError("Previously qualified source proof changed scientific identity")
             reports.append(
                 {"semantic_fingerprint": fingerprint, "report": report.model_dump(mode="json")}

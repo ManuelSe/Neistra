@@ -19,8 +19,15 @@ const categories: { id: DescriptorCategory; name: string }[] = [
   { id: "composition", name: "Composition" }, { id: "polarity", name: "Polarity" },
   { id: "lipophilicity", name: "Lipophilicity" }, { id: "flexibility", name: "Flexibility and rings" },
 ];
+const referenceReasons: Record<string, string> = {
+  ccd_alternate_or_partial_site_unresolved: "Resolve alternate or partially occupied ligand sites before using a reference.",
+  ccd_source_model_identity_conflict: "Ligand atom identities differ across source models. Inspect a consistent model separately.",
+  ccd_source_model_charge_conflict: "Source models disagree on ligand charge. Inspect a consistent model separately.",
+  ccd_embedded_atom_conflict: "The deposited ligand atom chemistry does not agree with the dictionary.",
+  ccd_embedded_bond_conflict: "The deposited ligand bond chemistry does not agree with the dictionary.",
+};
 function readableReason(reason: string | null | undefined): string {
-  return reason ? reason.replaceAll("_", " ") : "A reliable value is unavailable for this input.";
+  return reason ? referenceReasons[reason] ?? reason.replaceAll("_", " ") : "A reliable value is unavailable for this input.";
 }
 function valueText(value: DescriptorValue | undefined, definition: DescriptorDefinition, updating: boolean): string {
   if (!value && updating) return "Updating…";
@@ -40,8 +47,10 @@ export function LigandProperties({ state, session, profiles, showComparison = fa
   const view = target && state.owner.matches(target) ? session.view(target) : null;
   const current = !pausedReason && !configurationError
     && (view?.status === "ready" || view?.status === "pending") && view.current?.report ? view.current : undefined;
-  const values = current?.report?.values;
-  const warning = current?.report?.model_status === "unavailable" || values?.some(value => value.status !== "ready");
+  const report = current?.report;
+  const reference = report?.ccd_reference ?? undefined;
+  const values = reference?.values ?? report?.values;
+  const warning = (!reference && report?.model_status === "unavailable") || values?.some(value => value.status !== "ready");
   const configured = registry && preferences && !configurationError;
   let status: string;
   if (pausedReason) status = pausedReason.startsWith("Preview") ? "Preview — properties unavailable" : "Properties unavailable while the molecular change is reconciled.";
@@ -55,6 +64,7 @@ export function LigandProperties({ state, session, profiles, showComparison = fa
   else if (view?.status === "failed") status = view.reason ?? "Properties could not be calculated.";
   else if (view?.status === "unavailable") status = readableReason(view.reason);
   else if (view?.status === "pending") status = "Updating properties…";
+  else if (reference) status = warning ? "Some reference properties are unavailable" : "Reference properties available";
   else if (current) status = warning ? "Some properties are unavailable" : "Properties current";
   else status = "Updating properties…";
   const updating = !!configured && !!target && descriptorIds.length > 0 && !pausedReason && view?.status === "pending";
@@ -72,21 +82,28 @@ export function LigandProperties({ state, session, profiles, showComparison = fa
       {retryable ? <button type="button" className="ligand-properties-action" onClick={() => session.retry(target)}><RotateCw size={12} aria-hidden="true" />Retry</button> : null}
       {configurationError && !pausedReason ? <button type="button" className="ligand-properties-action" onClick={state.retryOptions}>Retry options</button> : null}
     </div>
-    {profiles ? <ProfileReadout profiles={profiles} properties={state} session={session} propertyStatus={status} showComparison={showComparison} /> : null}
+    {reference ? <p className="ligand-properties-reference">
+      <strong>CCD reference · {reference.component_id}</strong> · {reference.formula}<br />
+      The values and charge describe the dictionary model.
+    </p> : null}
+    {profiles ? <ProfileReadout profiles={profiles} properties={state} session={session} propertyStatus={status}
+      showComparison={showComparison} reference={reference} /> : null}
     {current && values ? <div className="ligand-properties-groups">{categories.map(category => {
       const definitions = enabledDefinitions.filter(definition => definition.category === category.id);
       return definitions.length ? <div key={category.id} className="ligand-properties-group">
         <h3>{category.name}</h3><dl>{definitions.map(definition => {
           const value = values.find(item => item.descriptor_id === definition.id);
-          return <div key={definition.id}><dt>{definition.name}</dt>
+          return <div key={definition.id}><dt>{reference && definition.id === "formal_charge" ? "Reference formal charge" : definition.name}</dt>
             <dd data-unavailable={value?.status !== "ready"}>{valueText(value, definition, updating)}
               {value?.status === "ready" && definition.unit ? <span className="ligand-properties-unit"> {definition.unit}</span> : null}</dd></div>;
         })}</dl>
       </div> : null;
     })}</div> : null}
     {configured && descriptorIds.length > 0 ? <details className="ligand-property-methods" data-information-disclosure="methods-and-limits"><summary>Methods and limits</summary>
-      <p>Values describe the exact designated molecule in its current representation.</p>
-      {current?.report?.model_reason ? <p className="warning">{readableReason(current.report.model_reason)}</p> : null}
+      {reference ? <p>Reference model {reference.component_id} · Revision {reference.revision} · Dictionary SHA-256 {reference.dictionary_sha256}</p>
+        : <p>Values describe the exact designated molecule in its current representation.</p>}
+      {report?.model_reason ? <p className="warning">{readableReason(report.model_reason)}</p> : null}
+      {report?.ccd_reference_reason ? <p className="warning">CCD reference unavailable · {readableReason(report.ccd_reference_reason)}</p> : null}
       <dl>{methodDefinitions.map(definition => {
         const value = values?.find(item => item.descriptor_id === definition.id);
         return <div key={definition.id}><dt>{definition.name}{definition.unit ? ` (${definition.unit})` : ""}</dt>
@@ -95,8 +112,8 @@ export function LigandProperties({ state, session, profiles, showComparison = fa
               : !value && updating ? <span>Updating…</span> : null}</dd></div>;
       })}</dl>
       <p>Method {registry.implementation_version} · Policy {registry.policy_version} · Library {registry.library_version}</p>
-      {current?.report ? <><p>Latest report <time dateTime={current.report.created_at}>{new Date(current.report.created_at).toLocaleString()}</time></p>
-        {current.report.provenance.length ? <ul>{current.report.provenance.map((item, index) => <li key={index}>{readableReason(item)}</li>)}</ul> : null}</> : null}
+      {report ? <><p>Latest report <time dateTime={report.created_at}>{new Date(report.created_at).toLocaleString()}</time></p>
+        {report.provenance.length ? <ul>{report.provenance.map((item, index) => <li key={index}>{readableReason(item)}</li>)}</ul> : null}</> : null}
     </details> : null}
   </>;
   return anchored ? <InspectorContentAnchor className="ligand-properties" aria-label="Properties" scope={entry?.id ?? null}>{content}</InspectorContentAnchor>

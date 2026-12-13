@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import importlib
 import itertools
+from pathlib import Path
 from typing import Any
 
 import pytest
+from neistra_core.adapters.defaults import create_default_registry
 from neistra_core.adapters.rdkit_common import mol_to_normalized
 from neistra_core.ligand_properties import (
     DESCRIPTOR_DEFINITIONS,
@@ -42,6 +44,37 @@ def report(smiles: str, *, explicit: bool = False) -> DescriptorReport:
 
 def values(result: DescriptorReport) -> dict[str, int | float | None]:
     return {value.descriptor_id: value.value for value in result.values}
+
+
+@pytest.mark.parametrize(("relative", "component", "formula", "expected"), [
+    ("hydrogens/3tda-prepared.pdb", "PN0", "C18H21N3O5S2", (423.516, 2, 7, 108.83, 2.264)),
+    ("complex/1stp.pdb", "BTN", "C10H16N2O3S", (244.316, 3, 3, 78.43, 0.7968)),
+])
+def test_reference_report_keeps_bound_state_and_reference_values_distinct(
+    relative: str, component: str, formula: str, expected: tuple[float, ...],
+) -> None:
+    path = Path(__file__).parents[1] / "fixtures" / relative
+    original = path.read_bytes()
+    structure = create_default_registry().for_filename(path.name).parse(
+        original, path.name,
+    ).structures[0]
+    residue = next(residue for residue in structure.residues if residue.name == component)
+    selected = [atom.id for atom in structure.atoms if atom.residue_id == residue.id]
+    before = structure.to_bytes()
+    result = calculate_properties(structure, selected, original_bytes=original)
+    assert result.model_status == "unavailable"
+    assert result.contains_formally_charged_atoms is None
+    for name in ("molecular_weight", "formal_charge", "hbd", "hba", "tpsa", "calculated_logp"):
+        assert result.get_value(name).value is None
+    ref = result.ccd_reference
+    assert ref is not None and ref.component_id == component and ref.formula == formula
+    assert ref.contains_formally_charged_atoms is False
+    values_ref = {value.descriptor_id: value.value for value in ref.values}
+    assert values_ref["formal_charge"] == 0
+    assert tuple(values_ref[key] for key in (
+        "molecular_weight", "hbd", "hba", "tpsa", "calculated_logp",
+    )) == pytest.approx(expected, abs=1e-7)
+    assert structure.to_bytes() == before
 
 
 def test_ethanol_analytic_counts_and_source_bound_fragment_goldens() -> None:

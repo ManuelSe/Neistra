@@ -236,9 +236,8 @@ test("keeps a third committed ligand source current while two real former-source
       await expect(carbonValue(page)).toHaveText("1", { timeout: 30_000 });
       await expect(header(page)).toContainText(sourceC.instance_id);
       const composition = header(page).locator(".ligand-designated-composition > div");
-      for (const label of ["Formula", "Formal charge"]) {
-        await expect(composition.filter({ has: page.getByText(label, { exact: true }) }).locator("dd")).toHaveText("Unavailable");
-      }
+      await expect(composition.filter({ hasText: "Observed composition" }).locator("dd")).toHaveText("CH4NO");
+      await expect(composition.filter({ hasText: "Formal charge" }).locator("dd")).toHaveText("Unavailable");
       await expect(header(page).getByText("2D unavailable", { exact: true })).toBeVisible();
       await expect(header(page).locator("img")).toHaveCount(0);
       await expect(profile(page)).toHaveValue("ro5");
@@ -267,7 +266,7 @@ test("keeps a third committed ligand source current while two real former-source
     expect(inventoryC).toMatchObject({ project_id: original.id, entry_id: entry.id,
       artifact_id: sourceC.source_artifact_id, designation: edited.entries[0].ligand_designation });
     const candidate = inventoryC.designated_candidate!;
-    expect(candidate).toMatchObject({ atom_ids: sourceC.atom_ids, formula: null, formal_charge: null,
+    expect(candidate).toMatchObject({ atom_ids: sourceC.atom_ids, formula: null, observed_formula: "CH4NO", formal_charge: null,
       chemistry_status: "unavailable", chemistry_reason: unavailableReason });
     const drawing = await readJson<LigandDepictionRead>(request,
       `${endpoint}/entries/${entry.id}/ligand-candidates/${encodeURIComponent(candidate.candidate_key)}/depiction?expected_artifact_id=${sourceC.source_artifact_id}`);

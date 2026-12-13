@@ -288,6 +288,8 @@ class LigandService:
                 "depiction_input_hash": depiction.input_hash
                 if depiction.input_hash != chemistry.input_hash else None,
                 "formula": chemistry.formula,
+                "observed_formula": context.observed_formula(candidate.atom_ids)
+                if chemistry.formula is None else None,
                 "molecular_weight": chemistry.molecular_weight,
                 "formal_charge": chemistry.formal_charge if chemistry.status == "qualified"
                 else None,

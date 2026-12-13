@@ -33,8 +33,8 @@ def imported(client: ApiClient) -> dict[str, Any]:
     return client.get(f"/api/v1/projects/{project['id']}").json()
 
 
-def source(project: dict[str, Any]) -> dict[str, Any]:
-    entry = project["entries"][0]
+def source(project: dict[str, Any], *, entry_index: int = 0) -> dict[str, Any]:
+    entry = project["entries"][entry_index]
     designation = entry["ligand_designation"]
     return {
         "entry_id": entry["id"],
@@ -95,6 +95,162 @@ def captured_result(parameters: dict[str, Any], children: tuple[Any, ...]) -> di
     return plugin.execute(
         "ligand.properties", PropertyExecutionParameters.model_validate(parameters), inputs, context
     ).values
+
+
+def test_prepared_pn0_reference_is_published_separately_from_current_values(
+    client: ApiClient,
+) -> None:
+    path = FIXTURE.parents[1] / "hydrogens" / "3tda-prepared.pdb"
+    project = client.post("/api/v1/projects", json={"name": "PN0 reference"}).json()
+    root = f"/api/v1/projects/{project['id']}"
+    imported = client.post(
+        f"{root}/imports", data={"expected_revision": 0},
+        files=[("files", (path.name, path.read_bytes(), "chemical/x-pdb"))],
+    )
+    assert imported.status_code == 201, imported.text
+    project = client.get(root).json()
+    entry = project["entries"][0]
+    endpoint = f"{root}/entries/{entry['id']}"
+    inventory = client.get(
+        f"{endpoint}/ligand-candidates",
+        params={"expected_artifact_id": entry["current_artifact_id"], "view": "likely"},
+    ).json()
+    candidate = next(row for row in inventory["candidates"] if "PN0 503" in row["label"])
+    assert candidate["observed_formula"] == "C18H21N3O5S2"
+    assert candidate["formula"] is None and candidate["formal_charge"] is None
+    selected = client.request("PUT", f"{endpoint}/ligand-designation", json={
+        "expected_revision": project["revision"],
+        "expected_artifact_id": entry["current_artifact_id"],
+        "candidate_key": candidate["candidate_key"],
+        "expected_input_hash": inventory["input_hash"],
+    })
+    assert selected.status_code == 200, selected.text
+    project = client.get(root).json()
+    consumer = allocate(client, project)
+    assert demand(client, project, consumer).status_code == 200
+    assert worker(client).run_once()
+    row = read(client, project).json()["entries"][0]
+    assert row["status"] == "ready", row
+    report = row["report"]
+    assert report["model_status"] == "unavailable"
+    current = {value["descriptor_id"]: value["value"] for value in report["values"]}
+    assert current["formal_charge"] is None and current["molecular_weight"] is None
+    reference = report["ccd_reference"]
+    assert reference["component_id"] == "PN0" and reference["formula"] == "C18H21N3O5S2"
+    assert len(reference["values"]) == 14
+    assert client.get(root).json() == project
+
+
+def test_catalog_failure_retries_without_sealing_a_false_source_proof(
+    client: ApiClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from neistra_api.job_service import JobService
+    from neistra_api.ligand_property_service import LigandPropertyService
+    from neistra_api.models import LigandPropertyBinding, LigandPropertyProof
+    from neistra_core.ligands import ccd_instance
+    from neistra_core.ligands.ccd_catalog import CcdCatalogError
+
+    project = imported(client)
+    root = f"/api/v1/projects/{project['id']}"
+    specimen = FIXTURE.parents[1] / "complex" / "1stp.pdb"
+    upload = client.post(
+        f"{root}/imports", data={"expected_revision": project["revision"]},
+        files=[("files", (specimen.name, specimen.read_bytes(), "chemical/x-pdb"))],
+    )
+    assert upload.status_code == 201, upload.text
+    project = client.get(root).json()
+    entry = project["entries"][1]
+    endpoint = f"{root}/entries/{entry['id']}"
+    inventory = client.get(
+        f"{endpoint}/ligand-candidates",
+        params={"expected_artifact_id": entry["current_artifact_id"], "view": "likely"},
+    ).json()
+    btn = next(row for row in inventory["candidates"] if "BTN 300" in row["label"])
+    selected = client.request("PUT", f"{endpoint}/ligand-designation", json={
+        "expected_revision": project["revision"],
+        "expected_artifact_id": entry["current_artifact_id"],
+        "candidate_key": btn["candidate_key"],
+        "expected_input_hash": inventory["input_hash"],
+    })
+    assert selected.status_code == 200, selected.text
+    project = client.get(root).json()
+    preference = client.request(
+        "PUT", PREFERENCES, json={"expected_revision": 0, "enabled_categories": []},
+    )
+    assert preference.status_code == 200, preference.text
+    ethanol, bound_btn = source(project), source(project, entry_index=1)
+    consumer = allocate(client, project)
+    count = ["heavy_atom_count"]
+    wider = [*count, "molecular_weight"]
+
+    def request_properties(sequence: int, descriptor_ids: list[str]) -> None:
+        reply = client.request(
+            "PUT", f"{root}/ligand-properties/consumers/{consumer}", json={
+                "entries": [bound_btn, ethanol], "descriptor_ids": descriptor_ids,
+                "active_entry_id": entry["id"], "sequence": sequence,
+            },
+        )
+        assert reply.status_code == 200, reply.text
+
+    def rows(descriptor_ids: list[str]) -> list[dict[str, Any]]:
+        reply = client.post(f"{root}/ligand-properties/read", json={
+            "entries": [bound_btn, ethanol], "descriptor_ids": descriptor_ids,
+        })
+        assert reply.status_code == 200, reply.text
+        return reply.json()["entries"]
+
+    def run_batch(size: int) -> None:
+        with client.app.state.session_factory() as session:
+            service = LigandPropertyService(session, client.app.state.settings)
+            job = service.materialize("catalog-recovery-child")
+            assert isinstance(job, Job)
+            children = service.execution_inputs(job)
+            parameters, job_id = dict(job.parameters), job.id
+        assert len(children) == size
+        values = captured_result(parameters, children)
+        with client.app.state.session_factory() as session:
+            JobService(session, client.app.state.settings, client.app.state.job_registry).complete(
+                job_id, (), values, [], "Completed captures"
+            )
+            LigandPropertyService(session, client.app.state.settings).reaped(job_id)
+
+    def unavailable(_code: str) -> None:
+        raise CcdCatalogError("Controlled checksum failure")
+
+    request_properties(1, count)
+    with monkeypatch.context() as damaged:
+        damaged.setattr(ccd_instance, "load_component", unavailable)
+        run_batch(2)
+    unavailable_btn, explicit = rows(count)
+    assert unavailable_btn["status"] == "failed" and unavailable_btn["report"] is None
+    assert "Restore the catalog and retry" in unavailable_btn["reason"]
+    assert explicit["status"] == "ready" and explicit["report"]["model_status"] == "qualified"
+    with client.app.state.session_factory() as session:
+        assert session.get(LigandPropertyBinding, entry["id"]) is None
+        assert session.scalar(select(func.count()).select_from(LigandPropertyProof)) == 1
+
+    request_properties(2, count)
+    run_batch(1)
+    recovered = rows(count)[0]
+    assert recovered["status"] == "ready"
+    assert recovered["report"]["ccd_reference"]["component_id"] == "BTN"
+
+    request_properties(3, wider)
+    with monkeypatch.context() as damaged:
+        damaged.setattr(ccd_instance, "load_component", unavailable)
+        run_batch(2)
+    expanded_btn, expanded_explicit = rows(wider)
+    assert expanded_btn["status"] == "failed" and expanded_explicit["status"] == "ready"
+    assert rows(count)[0] == recovered
+
+    request_properties(4, wider)
+    run_batch(1)
+    final = rows(wider)[0]
+    assert final["status"] == "ready"
+    assert final["report"]["input_hash"] == recovered["report"]["input_hash"]
+    assert final["report"]["ccd_reference"] == recovered["report"]["ccd_reference"]
+    assert set(final["report"]["coverage"]) == set(wider)
+    assert client.get(root).json() == project
 
 
 def test_preference_revision_and_defaults_are_installation_owned(client: ApiClient) -> None:

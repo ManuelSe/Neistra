@@ -2,6 +2,36 @@
 
 ## Current milestone
 
+The next milestone integrates local channel appearance and native cartoon
+residue feedback. It qualifies ordinary archives and archives using the new
+settings against v0.44.0.
+[#141](https://github.com/ManuelSe/Neistra/issues/141) ·
+[#191](https://github.com/ManuelSe/Neistra/issues/191)
+
+## Released qualified ligand chemistry
+
+Issues #52 and #197 shipped in v0.44.0 from qualified merge `de9162fe`. The
+offline dictionary provides 46,435 released components. Exact source and
+geometry checks recover the prepared 3TDA PN0 hydrogen bonds to Ser304 OG
+and the Asp301 backbone oxygen. The ligand panel shows observed composition
+and attributed reference properties and profiles. The regression set spans
+nine public complexes with independent positive and negative controls.
+[PR #198](https://github.com/ManuelSe/Neistra/pull/198) ·
+[v0.44.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.44.0)
+
+The exact reviewed candidate and exact merged commit passed all 43 release
+checks. The merged run passed 5,803 backend tests, 3,886 frontend tests and
+741 desktop and mobile browser cases with 75 registered skips. Actual
+v0.43.0 readers exchanged both archive suffixes and passed the editing and
+property-reader checks. All seven specialist roles passed the exact candidate.
+Anonymous readback verified all three assets and 166 archive members,
+including the exact dictionary source for reproducible offline builds.
+[Qualification manifest](https://github.com/ManuelSe/Neistra/releases/download/v0.44.0/neistra-v0.44.0-qualification-packages.json) ·
+[#52 closeout](https://github.com/ManuelSe/Neistra/issues/52#issuecomment-7680814510) ·
+[#197 closeout](https://github.com/ManuelSe/Neistra/issues/197#issuecomment-7680814520)
+
+## Released interaction targeting
+
 Issue #173 shipped in v0.43.0 from qualified merge `e55f92ac`. Inter and Intra
 use molecular identity within and across entries. Binding site reuses the exact
 ligand designation with an adjustable 5 Å default, and Selection captures
@@ -19,8 +49,8 @@ in the qualification archive.
 [Issue closeout](https://github.com/ManuelSe/Neistra/issues/173#issuecomment-7663549596)
 
 The [feature plan](plans/issue-173-interaction-targets.md) records the evidence
-and limits of raw ligand chemistry. Broader component assignment remains in
-[#52](https://github.com/ManuelSe/Neistra/issues/52).
+and limits of raw ligand chemistry. Broader component assignment shipped in
+v0.44.0 with [#52](https://github.com/ManuelSe/Neistra/issues/52).
 
 ## Released ligand chooser
 
