@@ -38,7 +38,7 @@ def test_current_receipt_separates_generation_and_qualification_without_repinnin
         "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6"
     )
     assert {name for name in generation if generation[name] != qualified[name]} == {
-        current.OBSERVER, current.MODEL_EDITOR, *REVIEWED_DESCRIPTORS,
+        current.OBSERVER, current.MODEL_EDITOR, current.PROJECT_SERVICE, *REVIEWED_DESCRIPTORS,
     }
     assert qualified.keys() - generation.keys() == {current.LIGAND_EDITOR}
     assert provenance["qualification_coordinate_availability_source"] == {
@@ -89,6 +89,26 @@ def test_receipt_binds_only_the_reviewed_current_model_editor() -> None:
     assert evolution["generation_sha256"] == original
     assert evolution["current_sha256"] == changed
     assert evolution["decision"].startswith("D-264 ")
+    assert provenance["generation_source_identities"]["repository_sources"][path] == original
+    qualified = provenance["current_qualification_source_identities"]["repository_sources"]
+    assert qualified[path] == changed
+
+    stale = current.current_source_identities()
+    stale["repository_sources"][path] = original
+    with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
+        current.qualification_provenance(frozen.FIXTURES, current_sources=stale)
+
+
+def test_receipt_binds_only_the_reviewed_current_project_service() -> None:
+    provenance = current.qualification_provenance(frozen.FIXTURES)
+    evolution = provenance["reviewed_project_service_evolution"]
+    path = "apps/api/src/neistra_api/project_service.py"
+    original = "fdc799f27504f6c1ed497080ecb3cee8725b9fc32b36d34172e504f3e160fefd"
+    changed = "ebc244bd65cac2de04482183ec70a0aac45a8613ceab14564ac8ad775429c86d"
+    assert evolution["path"] == path
+    assert evolution["generation_sha256"] == original
+    assert evolution["current_sha256"] == changed
+    assert evolution["decision"].startswith("D-277 #141 ")
     assert provenance["generation_source_identities"]["repository_sources"][path] == original
     qualified = provenance["current_qualification_source_identities"]["repository_sources"]
     assert qualified[path] == changed

@@ -13225,3 +13225,12 @@ Check the installed representation owner before handling cached native hover.
 Modifier inputs can replay an old hit after a local representation is replaced.
 Measurements, selection ownership and project serialization stay in their
 existing application paths.
+
+## D-277 — Qualify frozen fixture history with the current project service
+
+Pin the current project service that records local appearance and reconciles
+viewer settings after molecular edits. Keep the frozen generation manifest,
+original inputs, scientific calculation sources and library identities
+unchanged. The 44 frozen originals still require qualified current-model
+values, compatible local editing and hydrogen reconciliation, and restoration
+of original molecular bytes through the real project undo history.

@@ -4,6 +4,7 @@ Generation records remain immutable. The reviewed observer transitions add atomi
 publication, opt-in cache/staging and finite ordinary-window ownership. The modeled
 coordinate-availability correction has its own exact current qualification identity.
 The attributed CCD descriptor path adds two reviewed descriptor source identities.
+The viewer release records its reviewed project history and presentation changes.
 This is not native performance evidence.
 """
 
@@ -35,6 +36,13 @@ QUALIFICATION_MODEL_EDITOR_SHA256 = (
 LIGAND_EDITOR = "packages/neistra_core/src/neistra_core/editing/ligand.py"
 QUALIFICATION_LIGAND_EDITOR_SHA256 = (
     "d3624c8a36f7d5c2cf69e8876ccbd902cc75966ef5ef379d04e73e014785ccd6"
+)
+PROJECT_SERVICE = "apps/api/src/neistra_api/project_service.py"
+GENERATION_PROJECT_SERVICE_SHA256 = (
+    "fdc799f27504f6c1ed497080ecb3cee8725b9fc32b36d34172e504f3e160fefd"
+)
+QUALIFICATION_PROJECT_SERVICE_SHA256 = (
+    "ebc244bd65cac2de04482183ec70a0aac45a8613ceab14564ac8ad775429c86d"
 )
 DESCRIPTOR_TRANSITIONS = {
     "packages/neistra_core/src/neistra_core/ligand_properties/input.py": (
@@ -72,11 +80,13 @@ def qualification_provenance(
     generation = manifest["source_identities"]
     assert generation["repository_sources"][OBSERVER] == GENERATION_OBSERVER_SHA256
     assert generation["repository_sources"][MODEL_EDITOR] == GENERATION_MODEL_EDITOR_SHA256
+    assert generation["repository_sources"][PROJECT_SERVICE] == GENERATION_PROJECT_SERVICE_SHA256
     assert LIGAND_EDITOR not in generation["repository_sources"]
     expected_current = copy.deepcopy(generation)
     expected_current["repository_sources"][OBSERVER] = QUALIFICATION_OBSERVER_SHA256
     expected_current["repository_sources"][MODEL_EDITOR] = QUALIFICATION_MODEL_EDITOR_SHA256
     expected_current["repository_sources"][LIGAND_EDITOR] = QUALIFICATION_LIGAND_EDITOR_SHA256
+    expected_current["repository_sources"][PROJECT_SERVICE] = QUALIFICATION_PROJECT_SERVICE_SHA256
     for path, (original, reviewed) in DESCRIPTOR_TRANSITIONS.items():
         assert generation["repository_sources"][path] == original
         expected_current["repository_sources"][path] = reviewed
@@ -152,6 +162,13 @@ def qualification_provenance(
                 {"path": path, "from_sha256": original, "to_sha256": reviewed}
                 for path, (original, reviewed) in DESCRIPTOR_TRANSITIONS.items()
             ],
+        },
+        "reviewed_project_service_evolution": {
+            "path": PROJECT_SERVICE,
+            "generation_sha256": GENERATION_PROJECT_SERVICE_SHA256,
+            "current_sha256": QUALIFICATION_PROJECT_SERVICE_SHA256,
+            "scope": "Revisioned local appearance and viewer-setting reconciliation after edits",
+            "decision": "D-277 #141 qualification of frozen fixture edit and undo history",
         },
         "qualification_driver": {"path": str(HERE), "sha256": frozen.sha(HERE.read_bytes())},
         "fixtures": artifacts,
