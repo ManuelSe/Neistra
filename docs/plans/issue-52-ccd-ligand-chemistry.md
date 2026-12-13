@@ -50,3 +50,10 @@ The application uses a disposable derived interpretation. Durable chemistry,
 automatic protonation and generalized metal/force-field preparation remain
 outside this unit. Existing designation and drawing behavior remains reachable
 when descriptor or contact evidence is incomplete.
+
+## Release
+
+Shipped with #197 in [PR #198](https://github.com/ManuelSe/Neistra/pull/198) and
+[v0.44.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.44.0). The
+[joint qualification record](issue-197-qualified-ligand-chemistry.md) covers
+both exact commits, the public regression set, and the archived catalog source.
