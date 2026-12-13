@@ -228,6 +228,41 @@ it("applies both edited properties once, with per-channel inheritance and keyboa
   expect(await screen.findByRole("status")).toHaveTextContent("Polymer appearance applied.");
 });
 
+it("keeps Cancel unavailable during Apply and restores it with the draft after failure", async () => {
+  const user = userEvent.setup();
+  const { props } = channelAppearanceFixture();
+  let reject = (_error: Error) => { void _error; };
+  const pending = new Promise<void>((_resolve, fail) => { reject = fail; });
+  props.onChannelAppearance.mockReturnValue(pending);
+  render(<Tooltip.Provider><SelectionStyleDialog {...props} /></Tooltip.Provider>);
+  const toggle = screen.getByRole("button", { name: "Polymer appearance" });
+  await user.click(toggle);
+  const form = within(screen.getByRole("form", { name: "Polymer appearance settings" }));
+  const color = form.getByLabelText("Color theme");
+  const apply = form.getByRole("button", { name: "Apply" });
+  const cancel = form.getByRole("button", { name: "Cancel" });
+  await user.selectOptions(color, "chain");
+  await user.click(apply);
+  expect(cancel).toBeDisabled();
+  expect(apply).toBeDisabled();
+  expect(toggle).toHaveFocus();
+
+  await act(async () => {
+    reject(new Error("Appearance could not be applied"));
+    await pending.catch(() => undefined);
+  });
+  expect(screen.getByRole("alert")).toHaveTextContent("Appearance could not be applied");
+  expect(color).toHaveValue("chain");
+  expect(cancel).toBeEnabled();
+  expect(apply).toBeEnabled();
+  await user.click(cancel);
+  expect(toggle).toHaveFocus();
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(props.onChannelAppearance).toHaveBeenCalledExactlyOnceWith({
+    channel: "polymer", appearance: { color: { color_by: "chain" } },
+  });
+});
+
 it("reports a mixed local mask and restores or resets only the chosen display channel", async () => {
   const user = userEvent.setup();
   const { props, entry } = channelAppearanceFixture();

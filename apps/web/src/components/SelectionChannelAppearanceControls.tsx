@@ -114,7 +114,7 @@ export function SelectionChannelAppearanceControls({ name, state, selection, con
           {invalidOpacity ? <p id={`${id}-opacity-error`} className="selection-appearance-error">Enter a value from 0 to 100%.</p> : null}
         </div>
         <div className="selection-appearance-actions">
-          <button type="button" className="selection-reset" onClick={close}>Cancel</button>
+          <button type="button" className="selection-reset" disabled={busy} onClick={close}>Cancel</button>
           <button type="submit" className="primary-button" disabled={!canApply}>Apply</button>
         </div>
       </form> : null}

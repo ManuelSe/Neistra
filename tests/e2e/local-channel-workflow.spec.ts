@@ -130,6 +130,18 @@ test("keeps local polymer and atom detail changes independent across 1FAP chains
   await openPalette();
   await expect(button("Hide polymer")).toBeDisabled();
   await expect(button("Expand to complete residues")).toBeEnabled();
+  if (!mobile) {
+    const form = await openAppearance("Atom detail");
+    await form.getByLabel("Opacity", { exact: true }).selectOption("set");
+    await form.getByLabel("Opacity (%)", { exact: true }).fill("25");
+    await expect(form.getByRole("button", { name: "Apply", exact: true })).toBeEnabled();
+    await form.getByRole("button", { name: "Cancel", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(button("Atom detail appearance")).toBeFocused();
+    await expect(form).toHaveCount(0);
+    expect((await readProject()).revision).toBe(current.revision);
+    expect(posted).toHaveLength(0);
+  }
   const atomic: LocalViewerSettings = { ...inherited, schema_version: 3,
     selection_hidden_polymer_residues: [],
     selection_channel_colors: [{ channel: "atomic", target_ids: [target.traceId], color_by: "residue", custom_color: null }],

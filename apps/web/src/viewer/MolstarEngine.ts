@@ -228,6 +228,7 @@ export class MolstarEngine implements MolecularViewer {
   private hover: ViewerHover | null = null;
   private hoverListeners = new Set<(event: ViewerHover | null) => void>();
   private hoverSources: { sources: ViewerStructure[]; byEntry: Map<string, ViewerStructure> } | undefined;
+  private molecularRepresentationRefs = new WeakMap<Representation.Any, string>();
   private cartoonEntries = new WeakMap<Representation.Any, string>();
   private cartoonDisplay = new Map<string, CartoonDisplay>();
   private selectedCartoonResidues = new Map<string, Set<number>>();
@@ -436,6 +437,15 @@ export class MolstarEngine implements MolecularViewer {
         || this.boundGeneration !== this.generation || this.movementInteraction !== "inactive"
         || this.surfaceVisuals.isManaged(current.repr) || Loci.isEmpty(current.loci)) {
         this.clearHover(); return;
+      }
+      // Modifier changes can replay a cached hit after its representation was
+      // replaced while the canonical model remained bound.
+      const ref = current.repr && this.molecularRepresentationRefs.get(current.repr);
+      if (ref !== undefined) {
+        const owner = plugin.state.data.cells.get(ref)?.obj;
+        if (!PluginStateObject.Molecule.Structure.Representation3D.is(owner) || owner.data.repr !== current.repr) {
+          this.clearHover(); return;
+        }
       }
       // Raw atom feedback is independent of the expanded highlighting target.
       // It must update within a chain without rematerializing chain membership.
@@ -2090,6 +2100,7 @@ export class MolstarEngine implements MolecularViewer {
       }, { tag: `neistra-representation-${layer.id}` });
       const native = representation?.obj?.data;
       if (!representation || !native) continue;
+      this.molecularRepresentationRefs.set(native.repr, representation.ref);
       native.repr.setState({
         pickable: layer.opacityGroups?.some(group => group.opacity >= 0.5) ?? layer.opacity >= 0.5,
         // The pinned shader opts in to absolute group opacity with negative strength.

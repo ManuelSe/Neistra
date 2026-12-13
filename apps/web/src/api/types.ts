@@ -872,7 +872,7 @@ export interface BatchExportResult {
 
 export interface ArchiveExportResult {
   artifact: Artifact;
-  manifest_schema_version: 3;
+  manifest_schema_version: 3 | 4;
   source_revision: number;
 }
 

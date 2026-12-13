@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import type { MolecularAtom, Project, StructureProjection } from "../../apps/web/src/api/types";
 import type * as OutlineHarness from "../../apps/web/src/test/residueOutlineHarness";
+import type { ViewerStructure } from "../../apps/web/src/viewer/MolecularViewer";
 import { frameFixture, prepare } from "./support/interactions";
 import { observe, selectPair } from "./support/modeling";
 import { closeSelectionTools, openSelectionTools } from "./support/navigation";
@@ -160,6 +161,7 @@ test("shows passive cartoon residue outlines and exact 1FJS insertion-code feedb
       action: "apply", style: "ball-and-stick",
     } });
     expect(update.ok()).toBe(true);
+    const atomic = await update.json() as Project;
     await page.reload();
     await frameFixture(page);
     await page.evaluate(reference => window.interactionEngines.at(-1)!.focusAtoms([reference]), {
@@ -200,6 +202,45 @@ test("shows passive cartoon residue outlines and exact 1FJS insertion-code feedb
         throw error;
       }
       expect((await picture(page)).hovered).toEqual([]);
+      if (mode === "residue") {
+        // Apply persisted appearance without moving the pointer off the actual
+        // atom hit. Local styling retires its representation but keeps its model.
+        const reference = { structure_id: entry.id, atom_id: detail.id };
+        const previous = await page.evaluate(() => window.hoverObservation.inspect());
+        const hidden = await request.post(`/api/v1/projects/${project.id}/selection-channel-appearance`, { data: {
+          expected_revision: atomic.revision,
+          selection: { schema_version: 1, atoms: [reference], granularity: "atom", source: "project" },
+          channel: "atomic", visibility: "hide",
+        } });
+        expect(hidden.ok()).toBe(true);
+        const persisted = await hidden.json() as Project;
+        const settings = persisted.entries[0].viewer_settings;
+        expect(settings.selection_hidden_atoms).toContain(detail.id);
+        await page.evaluate(async ({ entryId, settings }) => {
+          const engine = window.interactionEngines.at(-1)!;
+          const { structures } = engine as unknown as { structures: ViewerStructure[] };
+          await engine.syncStructures(structures.map(source => source.entryId === entryId ? { ...source, settings } : source));
+        }, { entryId: entry.id, settings });
+        await expect.poll(async () => (await picture(page)).hover).toBeNull();
+        const baseline = await page.evaluate(() => window.hoverObservation.inspect());
+        expect(baseline.generation).toBeGreaterThan(previous.generation);
+        expect(baseline.boundGeneration).toBe(baseline.generation);
+        expect(baseline.busy).toBe(false);
+        await page.keyboard.down("Shift");
+        try {
+          await expect.poll(() => page.evaluate(() => window.hoverObservation.inspect().hoverSamples))
+            .toBeGreaterThan(baseline.hoverSamples);
+          const replay = await page.evaluate(() => window.hoverObservation.inspect());
+          expect(replay.lastHover?.atoms).toEqual([reference]);
+          expect(replay.atomHoverPublications).toBe(baseline.atomHoverPublications);
+          expect(replay.resolutions).toBe(baseline.resolutions);
+          expect(replay.atomHover).toBeNull();
+          expect(replay.target).toEqual([]);
+          expect(replay.highlighted).toEqual([]);
+        } finally {
+          await page.keyboard.up("Shift");
+        }
+      }
       await outside();
     }
   }
