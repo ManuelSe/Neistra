@@ -3,7 +3,8 @@ import { ArrowDownUp, ChevronLeft, ChevronRight, Info, ListOrdered, X } from "lu
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AtomReference, Entry, MeasurementKind, NormalizedStructure, Selection } from "../api/types";
 import { formatMeasurement } from "../measurements/geometry";
-import { atomInspection, inspectMeasurementDraft, inspectSelectionGeometry } from "../selection/inspection";
+import { atomInspection, inspectMeasurementDraft, inspectSelectionGeometry, residueInspectionLabel } from "../selection/inspection";
+import type { ViewerResidueReference } from "../viewer/MolecularViewer";
 import "./viewer-information.css";
 
 export interface ViewerInformationStripProps {
@@ -12,7 +13,7 @@ export interface ViewerInformationStripProps {
   order: AtomReference[] | null;
   structures: ReadonlyMap<string, NormalizedStructure>;
   entries: readonly Entry[];
-  hover: AtomReference | null;
+  hover: AtomReference | ViewerResidueReference | null;
   paused: boolean;
   onOrder: (targets: AtomReference[]) => void;
   onLoadEntry?: (entryId: string) => Promise<void>;
@@ -55,9 +56,11 @@ export function ViewerInformationStrip({ selection, order, structures, entries, 
   const orderTrigger = useRef<HTMLButtonElement>(null);
   const returnTarget = useRef<HTMLButtonElement | null>(null);
   const outsideInteraction = useRef(false);
-  const hoverInfo = hover ? atomInspection(hover, structures, targetNames) : null;
+  const hoverLabel = !hover ? null : "atom_id" in hover
+    ? atomInspection(hover, structures, targetNames)?.label
+    : residueInspectionLabel(hover, structures, targetNames);
   const selectedInfo = selection.atoms.length === 1 ? atomInspection(selection.atoms[0], structures, targetNames) : null;
-  const shownInfo = hoverInfo ?? selectedInfo;
+  const identity = hoverLabel ?? selectedInfo?.label;
   const readout = geometry.status === "ready" && geometry.kind && geometry.value !== undefined
     ? `${geometry.kind === "dihedral" ? "Torsion" : geometry.kind === "angle" ? "Angle" : "Distance"} ${formatMeasurement(geometry.kind, geometry.value)}`
     : geometry.status === "ordering_required" ? "Order targets"
@@ -109,8 +112,8 @@ export function ViewerInformationStrip({ selection, order, structures, entries, 
   return <div className={`viewer-information-strip${measurementBasis ? " has-measurement-basis" : ""}`} role="region" aria-label="Viewer information">
     <div className="viewer-info-body">
       <div className="viewer-info-identity">
-        <span className="viewer-info-text" title={shownInfo?.label} data-testid="viewer-atom-information">
-          {shownInfo?.label ?? (selection.atoms.length > 1 ? "Selected atoms" : "Hover or select an atom")}
+        <span className="viewer-info-text" title={identity} data-testid="viewer-atom-information">
+          {identity ?? (selection.atoms.length > 1 ? "Selected atoms" : "Hover or select an atom")}
         </span>
         <button ref={detailsTrigger} type="button" className="viewer-info-action" aria-label="Atom details" title="Inspect selected atom details"
           aria-haspopup="dialog" aria-expanded={open && dialog.kind === "details"} disabled={!selection.atoms.length}

@@ -27,7 +27,7 @@ async function noncanonicalInformation(page: Page, reference: AtomReference, art
   const receipt = await page.evaluate(() => {
     const engine = window.interactionEngines.at(-1)!;
     const native = engine as unknown as { structures: ViewerStructure[] };
-    const event = engine.getAtomHover();
+    const event = engine.getHover();
     return { reference: event?.reference, artifactId: event?.source.artifactId,
       canonicalSourcePresent: Boolean(window.hoverCanonicalSource),
       noncanonical: Boolean(event && window.hoverCanonicalSource && event.source.normalized !== window.hoverCanonicalSource.normalized),
@@ -314,9 +314,9 @@ test("protein/individual complex hover preserves hidden membership, anchors and 
   expect(await page.evaluate(index => {
     const old = window.interactionEngines[index - 1] as unknown as {
       plugin?: unknown; hoverSubscription?: unknown; stopHoverMarking?: unknown; hoverTarget: unknown;
-      atomHover: unknown; atomHoverListeners: Set<unknown> };
+      hover: unknown; hoverListeners: Set<unknown> };
     return !old.plugin && !old.hoverSubscription && !old.stopHoverMarking && old.hoverTarget === null
-      && old.atomHover === null && old.atomHoverListeners.size === 0;
+      && old.hover === null && old.hoverListeners.size === 0;
   }, engines)).toBe(true);
   await observe(page);
   await page.evaluate(async () => {

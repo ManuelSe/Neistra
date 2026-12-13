@@ -39,8 +39,13 @@ export interface ViewerStructure {
   settings: ViewerSettings;
 }
 
-export interface ViewerAtomHover {
-  reference: AtomReference;
+export interface ViewerResidueReference {
+  structure_id: string;
+  residue_id: number;
+}
+
+export interface ViewerHover {
+  reference: AtomReference | ViewerResidueReference;
   source: ViewerStructure;
   sceneGeneration: number;
 }
@@ -124,8 +129,8 @@ export interface MolecularViewer {
   focusAtoms(atoms: AtomReference[]): void;
   fitVisible(): void;
   subscribeCamera(listener: (camera: CameraState) => void): () => void;
-  getAtomHover?(): ViewerAtomHover | null;
-  subscribeAtomHover?(listener: (event: ViewerAtomHover | null) => void): () => void;
+  getHover?(): ViewerHover | null;
+  subscribeHover?(listener: (event: ViewerHover | null) => void): () => void;
   subscribeSelection(listener: (event: ViewerSelectionEvent) => void): () => void;
   subscribeSurfaces(listener: (statuses: SurfaceStatus[]) => void): () => void;
   previewSurfaceAppearance(identity: SurfaceIdentity, appearance: SurfaceAppearance | null): Promise<void>;

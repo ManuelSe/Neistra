@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ViewerAtomHover, ViewerStructure } from "../viewer/MolecularViewer";
+import type { ViewerHover, ViewerStructure } from "../viewer/MolecularViewer";
 import type { SessionCamera } from "../workspacePresentation/types";
 import { WorkspacePresentationController } from "../workspacePresentation/controller";
 import {
@@ -36,8 +36,8 @@ const calls = vi.hoisted(() => ({
   sessionSet: vi.fn(),
   sessionGet: vi.fn<() => SessionCamera | null>(() => null),
   sessionSubscribe: vi.fn((listener: unknown) => { void listener; return vi.fn(); }),
-  atomHoverGet: vi.fn<() => ViewerAtomHover | null>(() => null),
-  atomHoverSubscribe: vi.fn((listener: (value: ViewerAtomHover | null) => void) => { listener(null); return vi.fn(); }),
+  atomHoverGet: vi.fn<() => ViewerHover | null>(() => null),
+  atomHoverSubscribe: vi.fn((listener: (value: ViewerHover | null) => void) => { listener(null); return vi.fn(); }),
   drawableSubscribe: vi.fn((listener: (value: boolean) => void) => { listener(false); return vi.fn(); }),
 }));
 
@@ -90,8 +90,8 @@ vi.mock("../viewer/MolstarEngine", () => ({
     getSessionCamera() { return calls.sessionGet(); }
     setSessionCamera(camera: SessionCamera) { calls.sessionSet(camera); }
     subscribeSessionCamera(listener: unknown) { return calls.sessionSubscribe(listener); }
-    getAtomHover() { return calls.atomHoverGet(); }
-    subscribeAtomHover(listener: (value: ViewerAtomHover | null) => void) { return calls.atomHoverSubscribe(listener); }
+    getHover() { return calls.atomHoverGet(); }
+    subscribeHover(listener: (value: ViewerHover | null) => void) { return calls.atomHoverSubscribe(listener); }
     subscribeDrawable(listener: (value: boolean) => void) { return calls.drawableSubscribe(listener); }
 
     getMovementView() { return null; }
@@ -136,7 +136,7 @@ describe("MolecularViewer Molstar adapter", () => {
   it("binds atom feedback after lazy mount and refuses held callbacks after unsubscribe/dispose", async () => {
     const { createMolstarViewer } = await import("../viewer/MolstarViewer");
     const viewer = createMolstarViewer(), listener = vi.fn();
-    const release = viewer.subscribeAtomHover!(listener);
+    const release = viewer.subscribeHover!(listener);
     expect(listener).toHaveBeenCalledExactlyOnceWith(null);
     await viewer.mount(document.createElement("div"));
     const native = calls.atomHoverSubscribe.mock.calls[0][0];
@@ -156,7 +156,7 @@ describe("MolecularViewer Molstar adapter", () => {
     const count = listener.mock.calls.length;
     release(); native(event);
     expect(listener).toHaveBeenCalledTimes(count);
-    const second = vi.fn(); viewer.subscribeAtomHover!(second);
+    const second = vi.fn(); viewer.subscribeHover!(second);
     const held = calls.atomHoverSubscribe.mock.calls[1][0];
     viewer.dispose();
     expect(second).toHaveBeenLastCalledWith(null);
@@ -169,11 +169,11 @@ describe("MolecularViewer Molstar adapter", () => {
   it("does not bind a retired pre-mount atom consumer or a disposed viewer", async () => {
     const { createMolstarViewer } = await import("../viewer/MolstarViewer");
     const viewer = createMolstarViewer();
-    viewer.subscribeAtomHover!(vi.fn())();
+    viewer.subscribeHover!(vi.fn())();
     await viewer.mount(document.createElement("div"));
     expect(calls.atomHoverSubscribe).not.toHaveBeenCalled();
     viewer.dispose();
-    const late = vi.fn(); viewer.subscribeAtomHover!(late);
+    const late = vi.fn(); viewer.subscribeHover!(late);
     expect(late).toHaveBeenCalledExactlyOnceWith(null);
     expect(calls.atomHoverSubscribe).not.toHaveBeenCalled();
   });
