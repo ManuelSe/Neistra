@@ -2,6 +2,15 @@
 
 ## Current milestone
 
+The [joint #52 and #197 plan](plans/issue-197-qualified-ligand-chemistry.md)
+starts shared ligand chemistry for interaction typing, property information and
+profiles. The nine-deposit regression set includes supplied hydrogen geometry,
+noncovalent, coordinating and covalent ligands, alternate occupancy, isotope
+evidence and multi-chain viewer controls. The next checkpoint is the offline
+dictionary and instance mapping. The #141/#191 viewer delivery follows.
+
+## Released interaction targeting
+
 Issue #173 shipped in v0.43.0 from qualified merge `e55f92ac`. Inter and Intra
 use molecular identity within and across entries. Binding site reuses the exact
 ligand designation with an adjustable 5 Å default, and Selection captures
