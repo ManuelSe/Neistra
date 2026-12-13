@@ -1,0 +1,98 @@
+# Issue 141 — Independent local polymer visibility and appearance
+
+## Status and identity
+
+Authorized within agreed scope; not individually reviewed. The owner requested
+full delivery of [#141](https://github.com/ManuelSe/Neistra/issues/141),
+[#191](https://github.com/ManuelSe/Neistra/issues/191), #52 and #197, delegated
+grouping and order, and required 5–20 distinct public complexes. The owner
+chose lossless exports with safe refusal by older readers where new settings
+are used. This second release unit uses `feat/issue-141-local-viewer-appearance`
+with the [#191 contract](issue-191-cartoon-residue-feedback.md). C0 base `master`
+at `c7ee87557cd77be11f61768833e89f46f061ebf5`. Integrate verified chemistry
+delivery and closeout before qualifying the viewer release candidate. Preserve
+the separately running application and its data.
+
+## Outcomes and requirement disposition
+
+| Outcome | Classification | Treatment |
+| --- | --- | --- |
+| Independent visibility | Essential | Hide and Show in each channel. Hide preserves assignments; Show removes only that channel’s local hide mask. Entry, component and isolation visibility still applies. Channel Reset restores entry inheritance. |
+| Local appearance | Essential | Reuse the existing compact Selection palette with a channel-specific Appearance disclosure. Support local opacity, display color/theme and reset to inheritance, with explicit effective, mixed and unavailable states. Preserve legacy styles/colors and current default behavior. |
+| Stable target and one Undo | Essential | Exact atomic targets and complete supported polymer residues, with explicit expansion recovery. One revisioned Apply per completed action, exact multi-entry Undo/Redo, no mutation on cancel, stale capture or no-op. |
+| Persistence and lossless archives | Essential | Version typed viewer settings, preserve live entries, checkpoint, retained history and scenes. Export old-compatible shape where fully representable. New settings round-trip losslessly, with safe older-reader refusal when needed. Preserve original files and geometry. |
+| Native feedback and accessibility | Essential | Verify pointer, keyboard, focus and cancellation in both themes and layouts. Preserve camera, surface behavior, ordinary molecular picks and measurement authority. Bound renderer work. |
+| Mapped scientific colors, new surfaces, general scene framework | Deferred | Keep [#64](https://github.com/ManuelSe/Neistra/issues/64) and other surface work separate. Retain [#140](https://github.com/ManuelSe/Neistra/issues/140) camera semantics and [#107](https://github.com/ManuelSe/Neistra/issues/107) picking protections. |
+
+## Checkpoints
+
+### C0 — Persist both contracts
+
+Commit the #141 and #191 contracts as `docs(plan): add approved plan for issue 141`,
+check the scoped diff, push and verify the exact C0. No application edits in C0.
+
+### C1 — Durable appearance and archive support
+
+Extend the existing revisioned project selection commands with typed channel
+state. Validate exact IDs, complete polymer residues, disjoint assignments and
+finite opacity. Preserve effective precedence across existing and new settings.
+Keep the historical strict viewer validator available for old archive input.
+Qualify a versioned newer viewer representation and an archive form that older
+readers cannot silently misread. Preserve old-compatible export for unaffected
+state. Test populated live entries, current and checkpoint documents, named
+scenes and both directions of retained history. Preserve the existing archive
+semantics for imported command history. If a persisted-store migration is
+needed, use the next available migration and prove rollback/refusal with
+actual previous-version tools before claiming compatibility.
+
+Focused verification includes Ruff, mypy, `tests/integration/test_viewer_state.py`,
+`test_appearance_inheritance.py`, `test_migrations.py`, and
+`test_archive_roundtrip.py` plus new coverage. Test real readers in both
+directions and both archive suffixes. Commit `feat(viewer): persist local display channel settings`.
+
+### C2 — Palette, independent render channels and picking
+
+Use a complete residue in the compact 1STP and the mixed-chain 1FAP complex.
+Hide and restore one channel, edit inherited/local appearance and apply it once,
+then verify undo, redo and the other channel. Use the existing complete-residue
+expansion flow and test mixed/stale/canceled captures. Keep quick styling compact
+and appearance draft editing keyboard accessible.
+
+Before choosing the native opacity path, measure trace continuity across adjacent
+overrides and actual rendered opacity near picking thresholds. The installed
+shader clamps small group transparency changes, and splitting by style can break
+the polymer trace. Prove visible rendering, ordinary molecular and passive
+surface predictions, and preserve camera/measurement ownership. Use bounded
+native allocation and the existing performance policy.
+
+Run existing frontend lint/types/build, focused representation and selection
+style Vitest, and isolated `tests/e2e/selection-appearance.spec.ts` and
+`surface-passive-picking.spec.ts` with dedicated new native coverage as needed.
+Commit `feat(viewer): apply captured local channel appearance`.
+
+### C3 — Cartoon residue feedback
+
+Follow the [#191 checkpoint and independent oracles](issue-191-cartoon-residue-feedback.md).
+
+### C4 — Full qualification and publication
+
+Provisionally release minor `v0.45.0` after `v0.44.0`; confirm actual version,
+SemVer impact, base, tag availability, migration and reader boundaries just
+before the candidate. Update `pyproject.toml`, `uv.lock`, `apps/web/package.json`,
+API main and archive version. Run complete current frozen, migration, build,
+native inventory, performance-policy and preceding-reader gates. Test newer
+settings separately alongside ordinary exchange. Require seven specialist
+assessments on the same complete candidate, self-review and protected normal
+merge. Repeat the full gate on its exact verified `master` SHA. Publish the
+annotated version, verify public qualification assets, verify both issue replies
+and closure, integrate closeout docs and clean owned branches. Roll back with a
+normal revert PR and preserve saved state where required.
+
+Use the nine-deposit shared set in `issue-197-qualified-ligand-chemistry.md` after
+integration, including 1STP, 1FJS, 2REG and 1FAP for viewer-specific checks.
+
+## Progress and evidence
+
+| Stage | Observation | Next action |
+| --- | --- | --- |
+| Intake at `c7ee8755` | Current atomic mask, independent polymer styles, strict older reader, and existing camera/picking boundaries inspected. The owner confirmed lossless appearance archive policy. No native implementation or test pass is claimed. | Persist C0 and qualify the durable channel contract before native adoption. |
