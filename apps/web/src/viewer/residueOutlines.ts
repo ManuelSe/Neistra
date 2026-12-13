@@ -7,6 +7,7 @@ import { Shape } from "molstar/lib/mol-model/shape";
 import { ShapeRepresentation } from "molstar/lib/mol-repr/shape/representation";
 import { Color } from "molstar/lib/mol-util/color";
 import { gestureIndex } from "../selection/gestures";
+import { structureHasMissingCoordinates } from "../structures/inspectionIndex";
 import type { ViewerStructure } from "./MolecularViewer";
 
 type Point = [number, number, number];
@@ -23,8 +24,9 @@ export function cartoonOnlyResidues(
   cartoonAtoms: ReadonlySet<number>,
   detailAtoms: ReadonlySet<number>,
 ): ReadonlyMap<number, CartoonOnlyResidue> {
-  const proteins = gestureIndex(source).proteinResidues;
   const result = new Map<number, CartoonOnlyResidue>();
+  if (structureHasMissingCoordinates(source.normalized)) return result;
+  const proteins = gestureIndex(source).proteinResidues;
   for (const residueId of traceResidues) {
     const residue = proteins.get(residueId);
     if (!residue || residue.atomIds.some(id => detailAtoms.has(id))) continue;

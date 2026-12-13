@@ -13215,6 +13215,8 @@ Distinguish an actual native cartoon locus from a direct atom. Bind hover
 information to the current entry, artifact and canonical residue, and display
 author and chain identity first. Use complete canonical selection membership
 for persistent outlines and committed visible positions for their geometry.
+Require coordinate availability from source facts and structure warnings
+before drawing either outline.
 
 Keep the native shape passive and transient. Exclude active and retiring outline
 objects from camera bounds, keep their culling work bounded for distant entries,

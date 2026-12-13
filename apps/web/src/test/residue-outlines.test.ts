@@ -26,6 +26,24 @@ it("keeps visible outline points separate from complete canonical residue select
   expect(cartoonOnlyResidues(structure, new Set([1]), new Set([1, 2, 3]), new Set([2])).size).toBe(0);
 });
 
+it.each(["source fact", "warning"])("withholds finite placeholder positions flagged by a %s", evidence => {
+  const structure = source();
+  const traces = new Set([1]);
+  const visible = new Set([1, 2]);
+  const detail = new Set<number>();
+  expect(structure.normalized.atoms[0].coordinates).toEqual([0, 0, 0]);
+  expect(cartoonOnlyResidues(structure, traces, visible, detail).get(1)?.visibleAtomIds).toEqual([1, 2]);
+  if (evidence === "source fact") {
+    Object.assign(structure.normalized, { source: { facts: { missing_coordinates: true } } });
+  } else {
+    structure.normalized.warnings.push({
+      code: "missing_coordinates", message: "Coordinates are missing.",
+      severity: "warning", operation: "import", field: "coordinates", blocking: false,
+    });
+  }
+  expect(cartoonOnlyResidues(structure, traces, visible, detail).size).toBe(0);
+});
+
 it("labels repeated author numbers using the exact canonical residue, chain and insertion code", () => {
   const entry = source();
   const structures = new Map([[entry.entryId, entry.normalized]]);
