@@ -193,6 +193,35 @@ def test_residue_deletion_reconciles_local_scene_and_checkpoint_undo(client: Api
     assert client.get(f"{path}/entries/{entry_id}/original").content == _PDB.read_bytes()
 
 
+def test_inherited_channel_reset_after_pruning_keeps_checkpoint_and_redo(client: ApiClient) -> None:
+    project, entry_id, atoms, residue_id = load_complex(client)
+    path = f"/api/v1/projects/{project['id']}"
+    normalized = client.get(f"{path}/entries/{entry_id}/structure").json()["structure"]
+    next_residue = next(atom["residue_id"] for atom in normalized["atoms"]
+                        if atom["name"] == "CA" and atom["residue_id"] != residue_id)
+    following = [atom["id"] for atom in normalized["atoms"] if atom["residue_id"] == next_residue]
+    last_id = normalized["atoms"][-1]["id"]
+    styled = change(client, project, selection(entry_id, atoms[0], last_id), "atomic",
+                    appearance={"color": {"color_by": "chain"}}).json()
+    styled = change(client, styled, selection(entry_id, following[0]), "atomic",
+                    appearance={"color": {"color_by": "residue"}}).json()
+    deleted = edit(client, styled, entry_id, {
+        "operation": "protein.residue.delete", "residue_ids": [residue_id],
+    })["project"]
+    saved = client.post(f"{path}/save", json={"expected_revision": deleted["revision"]}).json()
+    restored = change(client, saved, selection(entry_id, following[1]), "atomic",
+                      appearance={"opacity": 0.58}).json()
+    before = client.post(f"{path}/history/undo", json={"expected_revision": restored["revision"]})
+    assert before.status_code == 200, before.text
+    project = client.get(path).json()
+    assert project["revision"] == before.json()["revision"]
+    assert project["history"]["can_redo"] and not project["has_uncheckpointed_changes"]
+    reset = change(client, project, selection(entry_id, *following), "polymer", reset=True)
+    assert reset.status_code == 200, reset.text
+    assert reset.json() == project
+    assert client.get(path).json() == project
+
+
 @pytest.mark.parametrize("suffix", ["legacy", "neistra"])
 def test_archive_uses_v4_for_scene_only_and_round_trips_original(
     client: ApiClient, suffix: str,
@@ -274,6 +303,36 @@ def test_archive_refuses_forged_old_schema_and_unowned_residue(client: ApiClient
         assert response.status_code == 422, response.text
         assert response.json()["detail"]["code"] == expected
     assert client.get("/api/v1/projects").json() == baseline
+
+
+def test_empty_v4_appearance_import_remains_exportable_as_v3(client: ApiClient) -> None:
+    project, _, _, _ = load_complex(client)
+    exported = client.post(f"/api/v1/projects/{project['id']}/archive", json={
+        "operation_id": "empty-channel-source",
+    }).json()
+    payload = client.get(exported["artifact"]["download_url"]).content
+    manifest = archive_manifest(payload)
+    manifest["schema_version"] = 4
+    manifest["entries"][0]["viewer_settings"].update(
+        schema_version=3, selection_hidden_polymer_residues=[],
+        selection_channel_colors=[], selection_channel_opacities=[],
+    )
+    rebuilt = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(payload)) as original, zipfile.ZipFile(rebuilt, "w") as copy:
+        for name in original.namelist():
+            content = json.dumps(manifest) if name == "manifest.json" else original.read(name)
+            copy.writestr(name, content)
+    imported = client.post(
+        "/api/v1/projects/import-archive", data={"operation_id": "empty-import"},
+        files={"file": ("empty.neistra.zip", rebuilt.getvalue(), "application/zip")},
+    )
+    assert imported.status_code == 201, imported.text
+    restored = imported.json()["project"]
+    assert settings(restored) == settings(project)
+    again = client.post(f"/api/v1/projects/{restored['id']}/archive", json={
+        "operation_id": "empty-channel-restored",
+    }).json()
+    assert again["manifest_schema_version"] == 3
 
 
 def test_ordinary_update_preserves_channels_and_cannot_bypass_action(client: ApiClient) -> None:

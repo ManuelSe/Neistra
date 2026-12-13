@@ -257,6 +257,17 @@ def _replace_channel_targets(
     target_ids: set[int],
     value: dict[str, Any] | None,
 ) -> list[dict[str, Any]]:
+    matching = {
+        target
+        for item in assignments
+        if item["channel"] == channel
+        and (value is None or all(item.get(key) == field for key, field in value.items()))
+        for target in item["target_ids"]
+    }
+    if (value is None and target_ids.isdisjoint(matching)) or (
+        value is not None and target_ids <= matching
+    ):
+        return assignments
     result = []
     new_ids = target_ids.copy()
     for item in assignments:
@@ -264,13 +275,17 @@ def _replace_channel_targets(
             result.append(item)
             continue
         retained = set(item["target_ids"]) - target_ids
-        if value is not None and all(item[key] == field for key, field in value.items()):
+        if value is not None and all(item.get(key) == field for key, field in value.items()):
             new_ids.update(retained)
         elif retained:
             result.append({**item, "target_ids": sorted(retained)})
     if value is not None and new_ids:
         result.append({"channel": channel, **value, "target_ids": sorted(new_ids)})
-    return sorted(result, key=lambda item: (item["channel"], item["target_ids"]))
+    return sorted(result, key=_channel_target_order)
+
+
+def _channel_target_order(item: dict[str, Any]) -> tuple[str, list[int]]:
+    return str(item["channel"]), list(item["target_ids"])
 
 
 def update_local_channel(
@@ -284,12 +299,12 @@ def update_local_channel(
     visibility = payload.visibility
     if payload.reset:
         visibility = "show"
-        result["selection_representations"] = update_selection_representations(
-            settings.get("selection_representations", []),
-            selected_atom_ids,
-            action="reset",
-            channel=channel,
-        )
+        representations = settings.get("selection_representations", [])
+        if any(selection_style_channel(item["style"]) == channel
+               and not selected_atom_ids.isdisjoint(item["atom_ids"]) for item in representations):
+            result["selection_representations"] = update_selection_representations(
+                representations, selected_atom_ids, action="reset", channel=channel,
+            )
     if visibility:
         field = (
             "selection_hidden_atoms" if channel == "atomic" else "selection_hidden_polymer_residues"
@@ -339,7 +354,7 @@ def prune_local_channels(
                 ids &= valid_polymer_residue_ids
             if ids:
                 assigned.append({**item, "target_ids": sorted(ids)})
-        result[field] = assigned
+        result[field] = sorted(assigned, key=_channel_target_order)
     return normalize_local_channels(result)
 
 

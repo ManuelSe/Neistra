@@ -60,6 +60,7 @@ from neistra_api.settings import Settings
 from neistra_api.surface_upgrade import upgrade_surface_settings
 from neistra_api.viewer_state import (
     POLYMER_SELECTION_STYLES,
+    normalize_local_channels,
     remap_pocket_seeds,
     supported_polymer_residue_ids,
     validate_polymer_selection,
@@ -898,9 +899,9 @@ class ProjectArchiveService:
                         warnings=[warning.model_dump(mode="json") for warning in entry.warnings],
                         next_atom_id=entry.next_atom_id,
                         next_bond_id=entry.next_bond_id,
-                        viewer_settings=remap_pocket_seeds(
-                            entry.viewer_settings.model_dump(mode="json"), entry_ids
-                        ),
+                        viewer_settings=normalize_local_channels(remap_pocket_seeds(
+                            entry.viewer_settings.model_dump(mode="json"), entry_ids,
+                        )),
                         visible=entry.visible,
                         locked=entry.locked,
                         user_metadata=deepcopy(entry.user_metadata),
@@ -1069,9 +1070,9 @@ class ProjectArchiveService:
                             {
                                 **state.model_dump(mode="json"),
                                 "entry_id": entry_ids[state.entry_id],
-                                "viewer_settings": remap_pocket_seeds(
-                                    state.viewer_settings.model_dump(mode="json"), entry_ids
-                                ),
+                                "viewer_settings": normalize_local_channels(remap_pocket_seeds(
+                                    state.viewer_settings.model_dump(mode="json"), entry_ids,
+                                )),
                             }
                             for state in scene_item.entry_states
                         ],
