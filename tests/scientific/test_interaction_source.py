@@ -296,6 +296,38 @@ def test_pdb_blank_occupancy_is_not_evidence_of_absence() -> None:
     assert not any(warning.code == "zero_occupancy_sites" for warning in warnings)
 
 
+@pytest.mark.parametrize("format_variant", ["hybrid36", "unknown_model", "inapplicable_model"])
+def test_active_zero_occupancy_accepts_the_importers_pdb_and_cif_identifiers(
+    format_variant: str,
+) -> None:
+    format_name = "pdb" if format_variant == "hybrid36" else "cif"
+    data = _biotin_source(format_name=format_name, change="first_occupancy", include_water=True)
+    rows = []
+    for row in data.decode().splitlines():
+        if row.startswith("HETATM") and format_name == "cif":
+            tail = row.rsplit(" ", 2)
+            if tail[1] == "4":
+                model = "?" if format_variant == "unknown_model" else "."
+                rows.append(" ".join((tail[0], model, tail[2])))
+        else:
+            if row.startswith("HETATM") and row[12:16].strip() == "C11":
+                row = row[:6] + "A0001" + row[11:]
+            rows.append(row)
+    original = "\n".join(rows).encode() + b"\n"
+    filename = f"biotin.{format_name}"
+    registry = create_default_registry()
+    structure = registry.for_filename(filename).parse(original, filename).structures[0]
+    carbon = next(atom for atom in structure.atoms if atom.name == "C11")
+    if format_variant == "hybrid36":
+        assert carbon.source_index == 100_000
+    else:
+        assert [model.name for model in structure.conformers] == ["Model 0"]
+    evidence = interaction_source_evidence(structure, original)
+    assert evidence.active_zero_occupancy == {carbon.id}
+    sites, _ = _sites([AnalysisInput(INPUT, structure, evidence)])
+    assert all(site.atom.id != carbon.id for site in sites)
+
+
 def test_reference_covalent_edges_exclude_close_biotin_pairs_without_authoring_bonds() -> None:
     original = (FIXTURES / "complex/1stp.pdb").read_bytes()
     without_conect = b"\n".join(

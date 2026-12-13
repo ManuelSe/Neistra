@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -86,6 +88,35 @@ def _matched(result: CcdMatchResult) -> CcdMatch:
     assert result.reason is None
     assert result.match is not None
     return result.match
+
+
+@pytest.mark.parametrize(("payload", "error"), [(b"long", "size"), (b"x", "checksum")])
+def test_corrupt_catalog_is_refused_once_across_component_codes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, payload: bytes, error: str,
+) -> None:
+    from neistra_core.ligands import ccd_catalog
+
+    directory = tmp_path / "reference_data"
+    directory.mkdir()
+    index = json.dumps({
+        "format": "wwpdb-ccd-nonpolymer-v1", "data_bytes": 1,
+        "data_sha256": sha256(b"b").hexdigest(), "entries": {},
+    }).encode()
+    (directory / "ccd-index.json").write_bytes(index)
+    (directory / "ccd-data.bin").write_bytes(payload)
+    monkeypatch.setattr(ccd_catalog, "files", lambda _: tmp_path)
+    monkeypatch.setattr(ccd_catalog, "CATALOG_SHA256", sha256(index).hexdigest())
+    ccd_catalog._catalog_index.cache_clear()
+    ccd_catalog.load_component.cache_clear()
+    try:
+        for code in ("BTN", "PN0", "BTN", "AZM"):
+            with pytest.raises(ccd_catalog.CcdCatalogError, match=error):
+                ccd_catalog.load_component(code)
+        assert ccd_catalog._catalog_index.cache_info().misses == 1
+        assert ccd_catalog._catalog_index.cache_info().hits == 3
+    finally:
+        ccd_catalog._catalog_index.cache_clear()
+        ccd_catalog.load_component.cache_clear()
 
 
 def test_partial_hydrogen_inventory_qualifies_reference_without_inventing_observed_sites() -> None:

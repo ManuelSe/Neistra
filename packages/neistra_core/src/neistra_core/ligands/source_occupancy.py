@@ -16,7 +16,7 @@ def pdb_zero_occupancy_serials(original: bytes, ordinal: int) -> set[int]:
     """Distinguish blank PDB occupancy fields from recorded zeroes."""
     model = 1
     model_count = 0
-    zero = set()
+    zero_rows = []
     for row in original.splitlines():
         tag = row[:6]
         if tag == b"MODEL ":
@@ -29,20 +29,30 @@ def pdb_zero_occupancy_serials(original: bytes, ordinal: int) -> set[int]:
         elif model == ordinal and tag in {b"ATOM  ", b"HETATM"}:
             try:
                 if float(row[54:60]) == 0:
-                    zero.add(int(row[6:11]))
+                    zero_rows.append(row)
             except ValueError:
                 continue
-    return zero
+    if not zero_rows:
+        return set()
+    try:
+        # Use the adapter's parser for serials, including hybrid-36 records.
+        records = gemmi.read_pdb_string(b"\n".join(zero_rows).decode("utf-8") + "\nEND\n")
+        return {atom.serial for chain in records[0] for residue in chain for atom in residue}
+    except (IndexError, RuntimeError, ValueError):
+        return set()
 
 
 def mmcif_zero_occupancy_serials(block: gemmi.cif.Block, model: int) -> set[int]:
     rows = block.find("_atom_site.", ["id", "occupancy", "?pdbx_PDB_model_num"])
+    # Gemmi numbers a missing model column as 1 and an explicit null as 0.
+    implicit_model = "0" if len(block.find_values("_atom_site.pdbx_PDB_model_num")) else "1"
     zero = set()
     for row in rows:
         if gemmi.cif.as_number(row[1]) != 0:
             continue
         try:
-            if int(gemmi.cif.as_string(row[2]) if row.has(2) else "1") == model:
+            number = gemmi.cif.as_string(row[2]) if row.has(2) else ""
+            if int(number or implicit_model) == model:
                 zero.add(int(gemmi.cif.as_string(row[0])))
         except ValueError:
             continue
