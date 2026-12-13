@@ -22,6 +22,7 @@ from neistra_core.interactions import (
     _sites,
     analyze_interactions,
 )
+from neistra_core.ligands.ccd_instance import CcdInstanceContext
 from neistra_core.modeling_metadata import MODELING_METADATA, ModelingMetadata
 from neistra_core.molecular import Atom, Bond, Chain, NormalizedStructureV1, Residue, SourceFacts
 
@@ -72,6 +73,65 @@ def test_original_complex_has_known_same_entry_intermolecular_hydrophobic_contac
     assert record.geometry["distance"] == pytest.approx(distance, abs=1e-5)
     assert any(warning.code == "source_ligand_topology" for warning in result.warnings)
     assert structure.to_bytes() == before
+
+
+def test_prepared_3tda_matches_two_observed_hydrogen_bonds() -> None:
+    original, structure = _load("hydrogens/3tda-prepared.pdb")
+    before = structure.to_bytes()
+    evidence = interaction_source_evidence(structure, original)
+    model = next(item for item in evidence.reference_models if item.component_code == "PN0")
+    residues = {residue.id: residue for residue in structure.residues}
+    atoms = {atom.id: atom for atom in structure.atoms}
+    ligand = set(model.heavy_atom_ids.values())
+    result = analyze_interactions([AnalysisInput(INPUT, structure, evidence)])
+    found = {}
+    for contact in result.records:
+        if contact.kind != "hydrogen_bond" or not any(
+            ref.atom_id in ligand for group in contact.participants for ref in group
+        ):
+            continue
+        hydrogen, donor = [atoms[ref.atom_id] for ref in contact.participants[0]]
+        acceptor = atoms[contact.participants[1][0].atom_id]
+        residue = residues[acceptor.residue_id or 0]
+        assert contact.scope == "inter"
+        found[(hydrogen.name, donor.name, residue.author_number, acceptor.name)] = contact
+    expected = {
+        ("HN3", "N3", 304, "OG"): (2.0015, 154.6514),
+        ("HO4", "O4", 301, "O"): (2.3734, 147.8360),
+    }
+    assert found.keys() == expected.keys()
+    for key, (distance, angle) in expected.items():
+        assert found[key].geometry["distance"] == pytest.approx(distance, abs=0.0002)
+        assert found[key].geometry["donor_angle"] == pytest.approx(angle, abs=0.002)
+    assert structure.to_bytes() == before
+
+
+def test_1stp_reference_without_supplied_h_does_not_gain_hydrogen_bonds() -> None:
+    original, structure = _load("complex/1stp.pdb")
+    evidence = interaction_source_evidence(structure, original)
+    model = next(item for item in evidence.reference_models if item.component_code == "BTN")
+    assert not model.hydrogen_complete
+    ligand = set(model.heavy_atom_ids.values())
+    result = analyze_interactions([AnalysisInput(INPUT, structure, evidence)])
+    assert not any(record.kind == "hydrogen_bond" and any(
+        atom.atom_id in ligand for group in record.participants for atom in group
+    ) for record in result.records)
+
+
+@pytest.mark.parametrize(("filename", "code", "reason"), [
+    ("3fwa", "REN", "ccd_alternate_or_partial_site_unresolved"),
+    ("2inq", "MT1", "ccd_alternate_or_partial_site_unresolved"),
+    ("1fap", "RAP", "ccd_alternate_or_partial_site_unresolved"),
+    ("6oim", "MOV", "ccd_covalent_or_unresolved_attachment"),
+])
+def test_deposited_ligand_limits_stay_explicit(filename: str, code: str, reason: str) -> None:
+    original, structure = _load(f"complex/{filename}.cif")
+    context = CcdInstanceContext(structure, original)
+    residues = [residue_id for residue_id, name in context.codes.items() if name == code]
+    assert residues
+    for residue_id in residues:
+        outcome = context.match_residue(residue_id)
+        assert outcome.match is None and outcome.reason == reason
 
 
 def test_1fjs_reports_full_t_shaped_ring_pair_without_using_template_charge() -> None:

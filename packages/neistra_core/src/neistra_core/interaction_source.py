@@ -9,6 +9,8 @@ from typing import Any
 import gemmi
 from rdkit import Chem
 
+from neistra_core.ligands.ccd_instance import CcdInstanceContext
+from neistra_core.ligands.ccd_match import CcdMatch
 from neistra_core.ligands.chemistry import prepare_chemistry
 from neistra_core.ligands.connection_evidence import ConnectionEvidence
 from neistra_core.ligands.source_evidence import assess_connection_evidence, inspect_mmcif_source
@@ -36,6 +38,7 @@ class InteractionSourceEvidence:
     connections: ConnectionEvidence = field(default_factory=ConnectionEvidence)
     ligand_topologies: tuple[ObservedLigandTopology, ...] = ()
     warning: str | None = None
+    reference_models: tuple[CcdMatch, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -337,13 +340,20 @@ def interaction_source_evidence(
             connections,
             warning="Preserved source identity is inconsistent; ligand templates skipped.",
         )
+    context = CcdInstanceContext(
+        structure, original, source_inventory=inventory, connections=connections,
+    )
+    reference_models = tuple(
+        match for residue_id in sorted(context.codes)
+        if (match := context.match_residue(residue_id).match) is not None
+    )
     nonpolymers = inventory.nonpolymer_residues
     prepared = {
         residue.id for residue in structure.residues if residue.name == "PN0"
     } if format_name == "pdb" and connections.coordination else set()
     candidate_residues = set(nonpolymers) | prepared
     if not candidate_residues:
-        return InteractionSourceEvidence(connections)
+        return InteractionSourceEvidence(connections, reference_models=reference_models)
 
     atom_residues = {atom.id: atom.residue_id for atom in structure.atoms}
     internal_bonds: dict[int, list[Bond]] = defaultdict(list)
@@ -357,7 +367,7 @@ def interaction_source_evidence(
             if second is not None:
                 candidate_residues.discard(second)
     if not candidate_residues:
-        return InteractionSourceEvidence(connections)
+        return InteractionSourceEvidence(connections, reference_models=reference_models)
     residue_atoms: dict[int, list[Atom]] = defaultdict(list)
     for atom in structure.atoms:
         if atom.residue_id is not None and atom.residue_id in candidate_residues:
@@ -383,6 +393,7 @@ def interaction_source_evidence(
     except (RuntimeError, KeyError, ValueError, IndexError):
         return InteractionSourceEvidence(
             connections, warning="Preserved ligand templates could not be qualified.",
+            reference_models=reference_models,
         )
     allowed = tuple(
         topology for topology in topologies if forbidden_edges.isdisjoint(topology.bonds)
@@ -390,5 +401,6 @@ def interaction_source_evidence(
     if len(allowed) != len(topologies):
         return InteractionSourceEvidence(
             connections, allowed, "Source topology conflicts with a removed current edge.",
+            reference_models,
         )
-    return InteractionSourceEvidence(connections, allowed)
+    return InteractionSourceEvidence(connections, allowed, reference_models=reference_models)

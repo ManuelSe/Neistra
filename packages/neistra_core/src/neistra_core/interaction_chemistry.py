@@ -11,6 +11,7 @@ from rdkit.Chem import Lipinski
 
 from neistra_core.adapters.rdkit_common import normalized_to_mol
 from neistra_core.interactions import AnalysisInput, InteractionWarning, Site, _template_bonds
+from neistra_core.ligands.ccd_match import CcdMatch
 
 # Explicit site registry. Backbone amide N is never an acceptor; proline N is
 # not a donor. Histidine requires observed tautomer evidence, not assumed charge.
@@ -53,6 +54,79 @@ class Chemistry:
     missing_hydrogens: set[int] = field(default_factory=set)
     source_topology_atoms: set[int] = field(default_factory=set)
     source_rings: list[list[int]] = field(default_factory=list)
+    source_hbond_atoms: set[int] = field(default_factory=set)
+
+
+def _apply_reference_roles(
+    chemistry: Chemistry,
+    model: CcdMatch,
+    entry: str,
+    indices: dict[tuple[str, int], int],
+    sites: list[Site],
+    warnings: list[InteractionWarning],
+) -> None:
+    members = set(model.heavy_atom_ids.values())
+    mapped = {atom_id: indices[(entry, atom_id)] for atom_id in members
+              if (entry, atom_id) in indices}
+    if mapped.keys() != members or set(mapped.values()) & chemistry.typed:
+        return
+    molecule = model.reference_molecule
+    atom_ids = [model.heavy_atom_ids[atom.GetProp("ccd_atom_id")]
+                for atom in molecule.GetAtoms()]
+    positions = [mapped[atom_id] for atom_id in atom_ids]
+    if chemistry.source_topology_atoms.isdisjoint(positions):
+        chemistry.source_topology_atoms.update(positions)
+        for ring in molecule.GetRingInfo().AtomRings():
+            if len(ring) in {5, 6} and all(
+                molecule.GetAtomWithIdx(index).GetIsAromatic() for index in ring
+            ):
+                chemistry.source_rings.append([positions[index] for index in ring])
+        for atom, index in zip(molecule.GetAtoms(), positions, strict=True):
+            if (
+                atom.GetAtomicNum() == 6 and atom.GetFormalCharge() == 0
+                and all(neighbor.GetAtomicNum() == 6 for neighbor in atom.GetNeighbors())
+                and not sites[index].coordinated and not sites[index].uncertain_link
+            ):
+                chemistry.hydrophobic.add(index)
+
+    polar = model.hydrogen_complete and all(
+        sites[mapped[atom_id]].atom.formal_charge is not None or charge == 0
+        for atom_id, charge in model.charges.items()
+    ) and all(mapped[b] in sites[mapped[a]].neighbors for a, b in model.bonds)
+    if polar:
+        for match in molecule.GetSubstructMatches(cast(Any, Lipinski).HAcceptorSmarts):
+            index = match[0]
+            site = sites[positions[index]]
+            if (molecule.GetAtomWithIdx(index).GetFormalCharge() <= 0
+                    and not site.omitted_neighbor and not site.coordinated
+                    and not site.uncertain_link):
+                chemistry.acceptors.add(positions[index])
+        for match in molecule.GetSubstructMatches(cast(Any, Lipinski).HDonorSmarts):
+            index = match[0]
+            donor = positions[index]
+            site = sites[donor]
+            hydrogens = [indices[(entry, atom_id)]
+                         for atom_id in model.observed_hydrogens.get(atom_ids[index], ())
+                         if (entry, atom_id) in indices]
+            if (hydrogens and not site.omitted_neighbor and not site.coordinated
+                    and not site.uncertain_link):
+                chemistry.donors[donor] = sorted(hydrogens)
+        chemistry.source_hbond_atoms.update(
+            index for index in positions
+            if not sites[index].omitted_neighbor and not sites[index].coordinated
+            and not sites[index].uncertain_link
+        )
+    warning = (
+        "Compatible observed hydrogens support qualified local hydrogen-bond roles. "
+        if polar else "Hydrogen-bond roles still require qualified current chemistry and H. "
+    )
+    warnings.append(InteractionWarning(
+        entry_id=entry,
+        code="ccd_reference_ligand",
+        message=(f"CCD reference {model.component_code} ({model.component_revision}) "
+                 f"matches this ligand. {warning}Bound charge is assessed independently."),
+        atom_ids=sorted(members),
+    ))
 
 
 def type_sites(
@@ -335,7 +409,7 @@ def type_sites(
                         entry_id=entry,
                         code="unknown_chemistry",
                         message=(
-                            "Unassigned bond orders or formal charges prevent interaction "
+                            "Unassigned bond orders or formal charges prevent current-graph "
                             "typing. Use qualified prepared chemistry for polar and ionic roles."
                         ),
                         atom_ids=sorted(ids),
@@ -445,6 +519,9 @@ def type_sites(
                 ),
                 atom_ids=sorted(topology.atom_ids),
             ))
+
+        for model in source.source_evidence.reference_models:
+            _apply_reference_roles(chemistry, model, entry, indices, sites, warnings)
 
         # Explicitly connected water hydrogens are the only water donor evidence.
         for index in chemistry.acceptors:

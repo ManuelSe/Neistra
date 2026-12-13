@@ -241,6 +241,8 @@ class MmcifSourceInventory:
     residues: dict[int, tuple[str, str, str]]
     reason: str | None = None
     connections: ConnectionEvidence = field(default_factory=ConnectionEvidence)
+    component_codes: dict[int, str] = field(default_factory=dict)
+    atom_labels: dict[int, str] = field(default_factory=dict)
 
     @property
     def nonpolymer_residues(self) -> dict[int, tuple[str, str]]:
@@ -351,6 +353,7 @@ def _match_mmcif_inventory(
     residues = {residue.id: residue for residue in structure.residues}
     chains = {chain.id: chain for chain in structure.chains}
     original_sites: dict[tuple[object, ...], tuple[str, str, str]] = {}
+    original_labels: dict[tuple[object, ...], tuple[str, str]] = {}
     for index in range(count):
         if models[index] != first_model:
             continue
@@ -375,6 +378,7 @@ def _match_mmcif_inventory(
         if key in original_sites:
             return None
         original_sites[key] = asym, entity, entities[entity].lower()
+        original_labels[key] = columns["label_comp_id"][index], columns["label_atom_id"][index]
     # Recover the adapter's original canonical bindings from the immutable
     # first model. Current display labels are editable and are not identities.
     bindings: dict[int, tuple[tuple[Any, ...], int, int]] = {}
@@ -448,6 +452,8 @@ def _match_mmcif_inventory(
                 return None
     matched: set[tuple[object, ...]] = set()
     residue_sources: dict[int, set[tuple[str, str, str]]] = defaultdict(set)
+    residue_codes: dict[int, set[str]] = defaultdict(set)
+    atom_labels = {}
     for atom in structure.atoms:
         residue = residues.get(atom.residue_id or -1)
         if residue is None or residue.chain_id not in chains:
@@ -467,6 +473,11 @@ def _match_mmcif_inventory(
             return None
         matched.add(key)
         residue_sources[residue.id].add(original_sites[key])
+        if original_sites[key][2] in NONPOLYMER_ENTITY_TYPES:
+            code, name = original_labels[key]
+            residue_codes[residue.id].add(code)
+            if name:
+                atom_labels[atom.id] = name
     anchored_residues = {
         binding[1]
         for identity, binding in bindings.items()
@@ -499,4 +510,8 @@ def _match_mmcif_inventory(
     return MmcifSourceInventory(
         "qualified", result,
         connections=mmcif_connection_evidence(structure, block, native, bindings, columns),
+        component_codes={residue_id: next(iter(codes))
+                         for residue_id, codes in residue_codes.items()
+                         if len(codes) == 1 and "" not in codes},
+        atom_labels=atom_labels,
     )

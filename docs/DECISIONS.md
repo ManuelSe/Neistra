@@ -13116,3 +13116,19 @@ Limit cumulative local connectivity expansion to ten million edge visits so a
 high-degree uncertain graph cannot evade admission through sparse geometry. The
 analysis reports the limit through the existing failure path without installing
 partial results. Spatial candidate counts continue to measure spatial work.
+
+## D-271 — Bind dictionary chemistry to a current ligand instance
+
+Use the verified original atom records to bind a versioned offline reference to
+an exact current ligand. Check element and connectivity, agreement with supplied
+state, conformer geometry and stereochemistry, current omissions, and explicit
+hydrogen parents. Preserve the original and normalized graph.
+
+Use qualified topology for supported hydrophobic and aromatic roles. For
+reference-derived polar typing, require complete compatible observed H and
+retained heavy neighbors, plus explicit evidence for charged reference sites.
+Keep verified metal-bound sites out of unsupported free polar roles. Reference
+chemistry leaves bound charge uncertain unless the current evidence establishes
+it. Keep covalent attachments and unresolved source crossings outside the
+standalone reference match. Reference values and observed composition retain
+their own provenance across properties and profiles.

@@ -6,8 +6,11 @@ The [joint #52 and #197 plan](plans/issue-197-qualified-ligand-chemistry.md)
 starts shared ligand chemistry for interaction typing, property information and
 profiles. The nine-deposit regression set includes supplied hydrogen geometry,
 noncovalent, coordinating and covalent ligands, alternate occupancy, isotope
-evidence and multi-chain viewer controls. The next checkpoint is the offline
-dictionary and instance mapping. The #141/#191 viewer delivery follows.
+evidence and multi-chain viewer controls. The offline dictionary contains
+46,435 released components. Exact instance matching recovered both independently
+measured prepared 3TDA hydrogen bonds in the focused analysis. An expanded
+focused run passed 143 cases. Property and profile adoption is next.
+The #141/#191 viewer delivery follows.
 
 ## Released interaction targeting
 

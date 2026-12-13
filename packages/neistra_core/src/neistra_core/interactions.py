@@ -809,10 +809,11 @@ def analyze_interactions(
         skipped_atoms=total - assessed,
     )
     for kind in ("hydrogen_bond", "hydrophobic", "pi_pi", "cation_pi", "salt_bridge"):
-        assessed_sites = (
-            chemistry.typed | chemistry.source_topology_atoms
-            if kind in {"hydrophobic", "pi_pi"} else chemistry.typed
-        )
+        assessed_sites = chemistry.typed
+        if kind in {"hydrophobic", "pi_pi"}:
+            assessed_sites = assessed_sites | chemistry.source_topology_atoms
+        elif kind == "hydrogen_bond":
+            assessed_sites = assessed_sites | chemistry.source_hbond_atoms
         typed = sum(sites[index].radius is not None for index in assessed_sites)
         coverage[kind] = InteractionCoverage(
             status="unavailable"
