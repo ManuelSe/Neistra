@@ -142,10 +142,11 @@ M  END
   const before = (await canonical()).structure, original = await (await request.get(`${path}/entries/${entry.id}/original`)).body();
   await selectAtom(page, entry.id, info.project.name === "mobile-chromium", [2, 3]);
   await expect(page.locator(".viewer-status")).toContainText("/ 2 selected");
+  // The installation shares its camera across projects, including prior protein fixtures.
+  await frameFixture(page);
   if (info.project.name === "mobile-chromium") {
     // The proposed endpoint lies behind an axis atom in the initial view.
     // Tilt with a native touch gesture so the pixel check can resolve the proposal.
-    await frameFixture(page);
     const canvas = (await page.locator(".molstar-host canvas").first().boundingBox())!;
     const x = canvas.x + canvas.width * 0.8, y = canvas.y + canvas.height * 0.6;
     const camera = () => page.evaluate(() => window.interactionEngines.at(-1)?.getCamera()?.position);
