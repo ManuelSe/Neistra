@@ -21,6 +21,8 @@ shared branch, base, fixture manifest, C0–C3 checkpoints and full release.
    retrieved during intake has a last-modified date of 2026-12-05, length
    121,456,627 bytes, and SHA-256
    `157c746c966139b6458e2679e81a56e1e128f6dbdc247a4280bc328fcbc50238`.
+   The release qualification archive retains these exact source bytes for
+   rebuilding with `tools/build_ccd_catalog.py` after the upstream link rotates.
    [Source archive](https://files.rcsb.org/pub/pdb/data/monomers/components.cif.gz)
 2. **Map one observed instance.** Use preserved source and canonical member
    identity, model/alternate state, and named element/graph evidence. Require
