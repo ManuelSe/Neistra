@@ -409,8 +409,9 @@ def type_sites(
                         entry_id=entry,
                         code="unknown_chemistry",
                         message=(
-                            "Unassigned bond orders or formal charges prevent current-graph "
-                            "typing. Use qualified prepared chemistry for polar and ionic roles."
+                            "Unassigned bond orders or formal charges prevent interaction typing "
+                            "from the current graph. Polar and ionic roles require qualified "
+                            "evidence."
                         ),
                         atom_ids=sorted(ids),
                     )
