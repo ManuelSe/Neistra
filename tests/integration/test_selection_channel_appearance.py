@@ -57,6 +57,44 @@ def settings(project: dict[str, Any]) -> dict[str, Any]:
     return project["entries"][0]["viewer_settings"]
 
 
+def test_channel_appearance_rechecks_revision_after_polymer_validation(
+    client: ApiClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from neistra_api.ligand_schemas import LigandDesignationCreate
+    from neistra_api.ligand_service import LigandService
+    from neistra_api.models import StructureEntry
+    from neistra_api.selection_style_service import SelectionStyleService
+
+    project, entry_id, atoms, _ = load_complex(client)
+    validation = SelectionStyleService._validate_polymer_target
+
+    def validate_then_publish_designation(
+        service: SelectionStyleService, entry: StructureEntry, atom_ids: set[int],
+    ) -> set[int]:
+        residues = validation(service, entry, atom_ids)
+        with client.app.state.session_factory() as other_session:
+            published = LigandService(other_session, client.app.state.settings).designate(
+                project["id"], entry_id, LigandDesignationCreate(
+                    expected_revision=project["revision"],
+                    expected_artifact_id=entry.current_artifact_id,
+                    clear=True,
+                ),
+            )
+        assert published.revision == project["revision"] + 1
+        return residues
+
+    monkeypatch.setattr(
+        SelectionStyleService, "_validate_polymer_target", validate_then_publish_designation,
+    )
+    reply = change(client, project, selection(entry_id, *atoms), "polymer", visibility="hide")
+    assert reply.status_code == 409, reply.text
+    current = client.get(f"/api/v1/projects/{project['id']}").json()
+    assert current["revision"] == project["revision"] + 1
+    assert current["history"]["retained_commands"] == project["history"]["retained_commands"] + 1
+    assert current["entries"][0]["ligand_designation"]["status"] == "cleared"
+    assert settings(current) == settings(project)
+
+
 def test_exact_channels_grouping_inheritance_and_undo(client: ApiClient) -> None:
     project, entry_id, atoms, residue = load_complex(client)
     path = f"/api/v1/projects/{project['id']}"

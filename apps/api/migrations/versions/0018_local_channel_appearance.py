@@ -58,14 +58,27 @@ def _check(settings: Iterable[dict[str, Any]], location: str) -> None:
             )
 
 
+def _begin_sqlite_write(connection: sa.Connection) -> None:
+    # Legacy sqlite3 leaves DDL outside the database transaction unless it has
+    # already begun. Alembic owns the commit of the rename and revision stamp.
+    if op.get_context().as_sql or connection.dialect.name != "sqlite":
+        return
+    driver = connection.connection.driver_connection
+    assert driver is not None
+    if not driver.in_transaction:
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+
+
 def upgrade() -> None:
     # An older direct API may start without running migrations before serving requests.
     # Its missing root table prevents it from reconstructing or writing project data.
+    _begin_sqlite_write(op.get_bind())
     op.rename_table(OLD_PROJECTS, NEW_PROJECTS)
 
 
 def downgrade() -> None:
     connection = op.get_bind()
+    _begin_sqlite_write(connection)
     if OLD_PROJECTS in sa.inspect(connection).get_table_names():
         raise RuntimeError("Cannot downgrade 0018: an incompatible older project table exists")
     projects = sa.table(NEW_PROJECTS, sa.column("checkpoint_state", sa.JSON()))

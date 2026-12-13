@@ -5,6 +5,9 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
+from alembic.operations import Operations
 from neistra_api.database import create_database_engine, create_session_factory
 from neistra_api.models import CommandRecord, Project, Scene, StructureEntry
 from neistra_api.viewer_state import default_viewer_settings
@@ -103,3 +106,41 @@ def test_unaffected_state_downgrades_losslessly_and_older_table_is_fenced(tmp_pa
     upgrade = migrate(tmp_path, "upgrade", "0018")
     assert upgrade.returncode == 0, upgrade.stderr
     assert snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("direction", ["upgrade", "downgrade"])
+def test_interrupted_project_rename_rolls_back_to_a_retriable_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, direction: str,
+) -> None:
+    populated(tmp_path)
+    if direction == "upgrade":
+        prepared = migrate(tmp_path, "downgrade", "0017")
+        assert prepared.returncode == 0, prepared.stderr
+    before = snapshot(tmp_path)
+    target = "0018" if direction == "upgrade" else "0017"
+    config = Config()
+    config.set_main_option(
+        "script_location", str(Path(__file__).resolve().parents[2] / "apps/api/migrations"),
+    )
+    rename = Operations.rename_table
+
+    def interrupted_rename(
+        operations: Operations, old: str, new: str, *, schema: str | None = None,
+    ) -> None:
+        rename(operations, old, new, schema=schema)
+        assert {old, new} == {"project_documents_v3", "project_documents_v4"}
+        raise InterruptedError("Stop before recording the migration version")
+
+    with monkeypatch.context() as interrupted:
+        interrupted.setenv("NEISTRA_DATA_DIR", str(tmp_path))
+        interrupted.setenv("NEISTRA_DATABASE_URL", f"sqlite:///{tmp_path}/store.db")
+        interrupted.setattr(Operations, "rename_table", interrupted_rename)
+        with pytest.raises(InterruptedError, match="Stop before recording"):
+            getattr(command, direction)(config, target)
+
+    assert snapshot(tmp_path) == before
+    retried = migrate(tmp_path, direction, target)
+    assert retried.returncode == 0, retried.stderr
+    with closing(sqlite3.connect(tmp_path / "store.db")) as connection:
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (target,)
+        assert not connection.execute("PRAGMA foreign_key_check").fetchall()

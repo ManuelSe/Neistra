@@ -24,6 +24,7 @@ from neistra_api.models import (
     Scene,
     StructureEntry,
 )
+from neistra_api.project_publication import lock_project_publication
 from neistra_api.schemas import (
     VIEWER_SETTINGS,
     CoordinatePatch,
@@ -1001,6 +1002,9 @@ class ProjectService:
         payload: SelectionChannelAppearanceUpdate,
         polymer_targets: dict[str, set[int]] | None,
     ) -> ProjectRead:
+        # Artifact validation can overlap a different project publication.
+        lock_project_publication(self.session, project_id)
+        self.session.expire_all()
         project = self._project(project_id)
         self._check_revision(project, payload.expected_revision)
         references = [item.model_dump(mode="json") for item in payload.selection.atoms]
