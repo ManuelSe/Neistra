@@ -13133,6 +13133,12 @@ it. Keep covalent attachments and unresolved source crossings outside the
 standalone reference match. Reference values and observed composition retain
 their own provenance across properties and profiles.
 
+Check observed occupancy, elements, explicit charge and identities across the
+original ensemble. Explicit deposited component atom and bond chemistry limits
+the offline reference independently of which fields normalization carries.
+Use qualified reference edges to exclude covalent contacts without adding
+current edges or granting roles. Explain material refusals by source and site.
+
 ## D-272 — Keep observed, current-model and reference properties attributable
 
 Keep current descriptor values and filter inputs under their existing model
@@ -13148,3 +13154,7 @@ for PDB/mmCIF sources because the assigned model can depend on geometry.
 Coordination classification, edits and chemistry evidence remain separately
 bound to the current source. Preserve coordinate-independent proofs for
 explicit graph formats.
+
+Omit absent CCD extension fields from ordinary serialized reports to retain
+compatibility with strict previous cache readers. Reference-extended reports
+are derived work and can be regenerated after an older runtime retires them.

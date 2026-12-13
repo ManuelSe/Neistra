@@ -9,28 +9,43 @@ import gemmi
 
 from neistra_core.hydrogen_protection import protection_facts
 from neistra_core.ligands.ccd_catalog import CcdCatalogError, load_component
+from neistra_core.ligands.ccd_embedded import EmbeddedCcdChemistry
 from neistra_core.ligands.ccd_match import CcdMatchResult, match_ccd_instance
 from neistra_core.ligands.connection_evidence import ConnectionEvidence, prepared_pdb_connections
-from neistra_core.ligands.source_evidence import MmcifSourceInventory, assess_mmcif_source
+from neistra_core.ligands.source_evidence import MmcifSourceInventory, inspect_mmcif_source
 from neistra_core.modeling_metadata import modeling_metadata
 from neistra_core.molecular import Atom, Bond, NormalizedStructureV1
+
+_PdbSite = tuple[str, str, int | None, str, str, str]
+
+
+def _pdb_site_key(
+    chain: gemmi.Chain, residue: gemmi.Residue, atom: gemmi.Atom,
+) -> _PdbSite:
+    return (
+        chain.name, residue.name, residue.seqid.num, str(residue.seqid.icode).strip("\x00 "),
+        atom.name.strip(), str(atom.altloc).strip("\x00 "),
+    )
 
 
 def _pdb_instance_labels(
     structure: NormalizedStructureV1, original_bytes: bytes,
-) -> tuple[dict[int, str], dict[int, str]]:
-    """Confirm the adapter's first-model IDs against preserved PDB records."""
+) -> tuple[dict[int, str], dict[int, str], dict[int, str], dict[int, int]]:
+    """Bind canonical IDs and verify site chemistry in every deposited model."""
     candidates = {res.id: res for res in structure.residues if res.component_type == "ligand"}
     if not candidates:
-        return {}, {}
+        return {}, {}, {}, {}
     try:
         native = gemmi.read_pdb_string(original_bytes.decode("utf-8"))
         first_model = native[0]
     except (IndexError, RuntimeError, ValueError):
-        return {}, {}
+        return {}, {}, {}, {}
     by_id = {atom.id: atom for atom in structure.atoms}
     atom_id, residue_id = 0, 0
     labels, codes = {}, {}
+    sites: dict[_PdbSite, tuple[int, gemmi.Atom]] = {}
+    refusals: dict[int, str] = {}
+    charges: dict[int, int] = {}
     for chain_id, chain in enumerate(first_model, 1):
         for residue in chain:
             residue_id += 1
@@ -53,10 +68,39 @@ def _pdb_instance_labels(
                     and (observed.alternate_location or "") == str(atom.altloc).strip("\x00 ")
                 ):
                     labels[atom_id] = atom.name.strip()
+                    key = _pdb_site_key(chain, residue, atom)
+                    if key in sites:
+                        refusals[residue_id] = "ccd_source_model_identity_conflict"
+                    if key[-1] or atom.occ != 1.0:
+                        refusals.setdefault(residue_id, "ccd_alternate_or_partial_site_unresolved")
+                    if atom.charge:
+                        charges[atom_id] = atom.charge
+                    sites[key] = residue_id, atom
     for observed in structure.atoms:
         if observed.id not in labels and observed.residue_id in codes:
             del codes[observed.residue_id]
-    return codes, labels
+    if len(native) != len(structure.conformers):
+        return codes, labels, dict.fromkeys(codes, "ccd_source_model_identity_conflict"), charges
+    for model_index in range(1, len(native)):
+        seen = set()
+        for chain in native[model_index]:
+            for residue in chain:
+                for atom in residue:
+                    key = _pdb_site_key(chain, residue, atom)
+                    source = sites.get(key)
+                    if source is None:
+                        continue
+                    residue_id, first = source
+                    if key in seen or atom.element != first.element:
+                        refusals[residue_id] = "ccd_source_model_identity_conflict"
+                    elif key[-1] or atom.occ != 1.0:
+                        refusals.setdefault(residue_id, "ccd_alternate_or_partial_site_unresolved")
+                    elif atom.charge != first.charge:
+                        refusals.setdefault(residue_id, "ccd_source_model_charge_conflict")
+                    seen.add(key)
+        for key in sites.keys() - seen:
+            refusals[sites[key][0]] = "ccd_source_model_identity_conflict"
+    return codes, labels, refusals, charges
 
 
 class CcdInstanceContext:
@@ -67,7 +111,7 @@ class CcdInstanceContext:
         structure: NormalizedStructureV1,
         original_bytes: bytes,
         *,
-        source_inventory: MmcifSourceInventory | None = None,
+        mmcif_source: tuple[MmcifSourceInventory, gemmi.cif.Block | None] | None = None,
         connections: ConnectionEvidence | None = None,
     ) -> None:
         self.structure = structure
@@ -76,14 +120,28 @@ class CcdInstanceContext:
         self.internal_bonds: dict[int, list[Bond]] = defaultdict(list)
         self.external_bonds: dict[int, list[Bond]] = defaultdict(list)
         self.atom_labels: dict[int, str] = {}
+        self.source_charges: dict[int, int] = {}
+        self.source_refusals: dict[int, str] = {}
+        self.embedded_refusals: dict[str, str | None] = {}
+        self.embedded: EmbeddedCcdChemistry | None = None
         format_name = structure.source.format.lower()
         if format_name in {"mmcif", "cif"}:
-            inventory = source_inventory or assess_mmcif_source(structure, original_bytes)
-            self.codes = inventory.component_codes
-            self.atom_labels = inventory.atom_labels
-            self.connections = connections or inventory.connections
+            source_inventory, source_block = mmcif_source or inspect_mmcif_source(
+                structure, original_bytes,
+            )
+            self.codes = source_inventory.component_codes
+            self.atom_labels = source_inventory.atom_labels
+            self.source_charges = source_inventory.ccd_source_charges
+            self.source_refusals = source_inventory.ccd_source_refusals
+            self.connections = connections or source_inventory.connections
+            if source_block is not None and self.codes:
+                self.embedded = EmbeddedCcdChemistry.from_block(
+                    source_block, set(self.codes.values()),
+                )
         elif format_name == "pdb":
-            self.codes, self.atom_labels = _pdb_instance_labels(structure, original_bytes)
+            self.codes, self.atom_labels, self.source_refusals, self.source_charges = (
+                _pdb_instance_labels(structure, original_bytes)
+            )
             self.connections = connections or prepared_pdb_connections(structure, original_bytes)
         else:
             self.codes = {}
@@ -116,6 +174,8 @@ class CcdInstanceContext:
         code = self.codes.get(residue_id)
         if code is None or not self.by_residue.get(residue_id):
             return CcdMatchResult(None, "ccd_instance_not_qualified")
+        if reason := self.source_refusals.get(residue_id):
+            return CcdMatchResult(None, reason)
         if any(
             edge.id not in self.connections.coordination
             for edge in self.external_bonds.get(residue_id, ())
@@ -127,10 +187,16 @@ class CcdInstanceContext:
             return CcdMatchResult(None, "ccd_catalog_unavailable")
         if component is None:
             return CcdMatchResult(None, "ccd_component_unavailable")
+        if self.embedded is not None:
+            if code not in self.embedded_refusals:
+                self.embedded_refusals[code] = self.embedded.conflict(component)
+            if reason := self.embedded_refusals[code]:
+                return CcdMatchResult(None, reason)
         return match_ccd_instance(
             self.structure, component, self.by_residue[residue_id],
             self.internal_bonds.get(residue_id, ()), forbidden_pairs=self.forbidden_pairs,
             protections=self.protections, source_names=self.atom_labels,
+            source_charges=self.source_charges,
         )
 
     def match_members(self, atom_ids: Sequence[int]) -> CcdMatchResult:

@@ -86,8 +86,10 @@ class DescriptorReport(BaseModel):
     contains_formally_charged_atoms: StrictBool | None
     coverage: tuple[str, ...]
     values: tuple[DescriptorValue, ...]
-    ccd_reference: CcdReferenceProperties | None = None
-    ccd_reference_reason: str | None = None
+    ccd_reference: CcdReferenceProperties | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
+    ccd_reference_reason: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def complete_coverage(self) -> DescriptorReport:
@@ -97,9 +99,9 @@ class DescriptorReport(BaseModel):
             raise ValueError("Report coverage cannot contain duplicate descriptors")
         if (self.model_status == "qualified") != (self.model_reason is None):
             raise ValueError("Unavailable model preparation requires a reason")
-        if self.ccd_reference is not None and (
-            self.model_status == "qualified" or self.ccd_reference_reason is not None
-        ):
+        if (self.model_status == "qualified"
+            and (self.ccd_reference is not None or self.ccd_reference_reason is not None)
+        ) or (self.ccd_reference is not None and self.ccd_reference_reason is not None):
             raise ValueError("A separate reference requires unavailable current chemistry")
         return self
 

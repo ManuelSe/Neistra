@@ -11,6 +11,7 @@ from hashlib import sha256
 from importlib.resources import files
 
 CATALOG_SHA256 = "af9cee289d16a0e3b44c81e908c8004422cf25bf3180db8c8e2dbc771438a967"
+CCD_MATCH_POLICY = "ccd-exact-instance-v1"
 CATALOG_RELEASE = "2026-12-05"
 _FORMAT = "wwpdb-ccd-nonpolymer-v1"
 _MAX_COMPRESSED_RECORD = 64 * 1024

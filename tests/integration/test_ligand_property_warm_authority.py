@@ -305,6 +305,9 @@ def test_33_distinct_raw_aliases_finish_and_stay_ready_without_proof_eviction_th
         )
         sealed = json.loads(path.read_bytes())
         assert len(sealed["semantic_fingerprints"]) == 33
+        assert "ccd_reference" not in sealed["report"]
+        assert "ccd_reference_reason" not in sealed["report"]
+        assert sealed["report"]["model_reason"] is None
         assert content.size <= 128 * 1024
         assert session.scalar(select(func.count()).select_from(Job)) <= 8
 

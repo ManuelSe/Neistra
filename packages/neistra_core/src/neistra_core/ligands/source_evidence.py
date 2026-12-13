@@ -243,6 +243,8 @@ class MmcifSourceInventory:
     connections: ConnectionEvidence = field(default_factory=ConnectionEvidence)
     component_codes: dict[int, str] = field(default_factory=dict)
     atom_labels: dict[int, str] = field(default_factory=dict)
+    ccd_source_charges: dict[int, int] = field(default_factory=dict)
+    ccd_source_refusals: dict[int, str] = field(default_factory=dict)
 
     @property
     def nonpolymer_residues(self) -> dict[int, tuple[str, str]]:
@@ -271,7 +273,7 @@ def assess_mmcif_source(
 def inspect_mmcif_source(
     structure: NormalizedStructureV1,
     original_bytes: bytes | None,
-) -> tuple[MmcifSourceInventory, Any]:
+) -> tuple[MmcifSourceInventory, gemmi.cif.Block | None]:
     """Original raw identity establishes ownership, independent of current chemistry.
 
     Current canonical/source anchors and residue/chain partitions must remain.
@@ -310,6 +312,77 @@ def assess_connection_evidence(
         return prepared_pdb_connections(structure, original_bytes)
     inventory = source_inventory or assess_mmcif_source(structure, original_bytes)
     return inventory.connections
+
+
+def _ccd_mmcif_model_sites(
+    block: Any,
+    columns: dict[str, list[str]],
+    models: list[str],
+    members: dict[int, tuple[int, int]],
+    model_count: int,
+) -> tuple[dict[int, int], dict[int, str]]:
+    if not members:
+        return {}, {}
+    residues = {residue_id for _, residue_id in members.values()}
+    counts = set(models)
+    count = len(models)
+    occupancies = block.find_values("_atom_site.occupancy")
+    charges = block.find_values("_atom_site.pdbx_formal_charge")
+    if len(counts) != model_count or any(len(values) not in {0, count}
+                                         for values in (occupancies, charges)):
+        return {}, dict.fromkeys(residues, "ccd_source_model_identity_conflict")
+
+    source_charges: dict[int, int] = {}
+    refusals: dict[int, str] = {}
+
+    def observed(row: int, residue_id: int) -> int | None:
+        occupancy = _value(occupancies[row]) if len(occupancies) else ""
+        if occupancy and gemmi.cif.as_number(occupancy) != 1.0:
+            refusals.setdefault(residue_id, "ccd_alternate_or_partial_site_unresolved")
+        charge = _value(charges[row]) if len(charges) else ""
+        try:
+            return int(charge) if charge else None
+        except ValueError:
+            refusals.setdefault(residue_id, "ccd_source_model_charge_conflict")
+            return None
+
+    for row, (atom_id, residue_id) in members.items():
+        if (charge := observed(row, residue_id)) is not None:
+            source_charges[atom_id] = charge
+    if model_count == 1:
+        return source_charges, refusals
+
+    identifiers = [columns[name] for name in (
+        "auth_asym_id", "auth_seq_id", "auth_comp_id", "auth_atom_id", "pdbx_PDB_ins_code",
+        "label_asym_id", "label_entity_id", "label_comp_id", "label_atom_id", "label_alt_id",
+    ) if columns[name]]
+
+    def site_key(row: int) -> tuple[str, ...]:
+        return tuple(column[row] for column in identifiers)
+
+    by_site: dict[tuple[str, ...], int] = {}
+    for row, (_, residue_id) in members.items():
+        key = site_key(row)
+        if key in by_site:
+            refusals[residue_id] = "ccd_source_model_identity_conflict"
+            refusals[members[by_site[key]][1]] = "ccd_source_model_identity_conflict"
+        by_site[key] = row
+    elements = columns["type_symbol"]
+    seen: dict[int, set[str]] = defaultdict(set)
+    for row, model in enumerate(models):
+        original = by_site.get(site_key(row))
+        if original is None:
+            continue
+        atom_id, residue_id = members[original]
+        if model in seen[original] or elements[row].capitalize() != elements[original].capitalize():
+            refusals[residue_id] = "ccd_source_model_identity_conflict"
+        elif model != models[0] and observed(row, residue_id) != source_charges.get(atom_id):
+            refusals.setdefault(residue_id, "ccd_source_model_charge_conflict")
+        seen[original].add(model)
+    for row, (_, residue_id) in members.items():
+        if seen[row] != counts:
+            refusals[residue_id] = "ccd_source_model_identity_conflict"
+    return source_charges, refusals
 
 
 def _match_mmcif_inventory(
@@ -354,6 +427,7 @@ def _match_mmcif_inventory(
     chains = {chain.id: chain for chain in structure.chains}
     original_sites: dict[tuple[object, ...], tuple[str, str, str]] = {}
     original_labels: dict[tuple[object, ...], tuple[str, str]] = {}
+    original_rows: dict[tuple[object, ...], int] = {}
     for index in range(count):
         if models[index] != first_model:
             continue
@@ -379,6 +453,7 @@ def _match_mmcif_inventory(
             return None
         original_sites[key] = asym, entity, entities[entity].lower()
         original_labels[key] = columns["label_comp_id"][index], columns["label_atom_id"][index]
+        original_rows[key] = index
     # Recover the adapter's original canonical bindings from the immutable
     # first model. Current display labels are editable and are not identities.
     bindings: dict[int, tuple[tuple[Any, ...], int, int]] = {}
@@ -454,6 +529,7 @@ def _match_mmcif_inventory(
     residue_sources: dict[int, set[tuple[str, str, str]]] = defaultdict(set)
     residue_codes: dict[int, set[str]] = defaultdict(set)
     atom_labels = {}
+    ccd_members = {}
     for atom in structure.atoms:
         residue = residues.get(atom.residue_id or -1)
         if residue is None or residue.chain_id not in chains:
@@ -476,6 +552,7 @@ def _match_mmcif_inventory(
         if original_sites[key][2] in NONPOLYMER_ENTITY_TYPES:
             code, name = original_labels[key]
             residue_codes[residue.id].add(code)
+            ccd_members[original_rows[key]] = atom.id, residue.id
             if name:
                 atom_labels[atom.id] = name
     anchored_residues = {
@@ -507,6 +584,11 @@ def _match_mmcif_inventory(
             nonpoly_asym[asym].add(residue_id)
     if any(len(ids) != 1 for ids in nonpoly_asym.values()):
         return None
+    source_charges, source_refusals = _ccd_mmcif_model_sites(
+        block, columns, models, ccd_members, len(native),
+    )
+    if len(native) != len(structure.conformers):
+        source_refusals.update(dict.fromkeys(residue_codes, "ccd_source_model_identity_conflict"))
     return MmcifSourceInventory(
         "qualified", result,
         connections=mmcif_connection_evidence(structure, block, native, bindings, columns),
@@ -514,4 +596,6 @@ def _match_mmcif_inventory(
                          for residue_id, codes in residue_codes.items()
                          if len(codes) == 1 and "" not in codes},
         atom_labels=atom_labels,
+        ccd_source_charges=source_charges,
+        ccd_source_refusals=source_refusals,
     )

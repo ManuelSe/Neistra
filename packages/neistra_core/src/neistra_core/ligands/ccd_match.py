@@ -20,7 +20,6 @@ from neistra_core.hydrogen_protection import AtomProtection, protection_facts
 from neistra_core.ligands.ccd_catalog import CcdAtom, CcdBond, CcdComponent
 from neistra_core.molecular import Atom, Bond, NormalizedStructureV1
 
-CCD_MATCH_POLICY = "ccd-exact-instance-v1"
 _ATOM_LIMIT = 1_024
 _BOND_LIMIT = 4_096
 _COORDINATE_LIMIT = 100_000
@@ -64,6 +63,7 @@ def _mapping(
     members: Mapping[int, Atom],
     expected: Mapping[str, CcdAtom],
     source_names: Mapping[int, str],
+    source_charges: Mapping[int, int],
 ) -> tuple[dict[str, Atom], frozenset[int]]:
     alias_groups: dict[str, list[str]] = defaultdict(list)
     for name, row in expected.items():
@@ -83,7 +83,9 @@ def _mapping(
             aliases.add(atom.id)
         if name in heavy or atom.element != expected[name].element:
             raise _MatchRefused("ccd_atom_mapping_unresolved")
-        if atom.formal_charge not in {None, expected[name].charge}:
+        charge = expected[name].charge
+        if (atom.formal_charge not in {None, charge}
+            or source_charges.get(atom.id, charge) != charge):
             raise _MatchRefused("ccd_atomic_charge_conflict")
         heavy[name] = atom
     if heavy.keys() != expected.keys():
@@ -409,6 +411,7 @@ def match_ccd_instance(
     forbidden_pairs: Set[tuple[int, int]] = frozenset(),
     protections: Mapping[int, AtomProtection] | None = None,
     source_names: Mapping[int, str] | None = None,
+    source_charges: Mapping[int, int] | None = None,
 ) -> CcdMatchResult:
     """Return reference chemistry for an independently identified residue instance.
 
@@ -460,7 +463,10 @@ def match_ccd_instance(
     if not expected or len({row.name for row in component.atoms}) != len(component.atoms):
         return CcdMatchResult(reason="ccd_reference_inventory_not_qualified")
     try:
-        heavy, aliases = _mapping(members, expected, source_names or {})
+        source_charges = source_charges or {}
+        if any(atom.element == "H" and source_charges.get(atom.id, 0) for atom in atoms):
+            raise _MatchRefused("ccd_atomic_charge_conflict")
+        heavy, aliases = _mapping(members, expected, source_names or {}, source_charges)
         if any(
             atom.stereo not in {None, "", "UNSPECIFIED", expected[name].stereo}
             for name, atom in heavy.items()

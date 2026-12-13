@@ -22,6 +22,7 @@ from neistra_core.interactions import (
     _sites,
     analyze_interactions,
 )
+from neistra_core.ligand_properties.calculate import calculate_properties
 from neistra_core.ligands.ccd_instance import CcdInstanceContext
 from neistra_core.modeling_metadata import MODELING_METADATA, ModelingMetadata
 from neistra_core.molecular import Atom, Bond, Chain, NormalizedStructureV1, Residue, SourceFacts
@@ -116,6 +117,146 @@ def test_1stp_reference_without_supplied_h_does_not_gain_hydrogen_bonds() -> Non
     assert not any(record.kind == "hydrogen_bond" and any(
         atom.atom_id in ligand for group in record.participants for atom in group
     ) for record in result.records)
+
+
+def _biotin_source(*, format_name: str, change: str) -> bytes:
+    deposited = (FIXTURES / "complex/1stp.pdb").read_text().splitlines()
+    ligand = [line for line in deposited if line.startswith("HETATM") and line[17:20] == "BTN"]
+    assert len(ligand) == 16
+    if format_name == "pdb":
+        later = []
+        for row in ligand:
+            if row[12:16].strip() == "C11":
+                if change == "occupancy":
+                    row = row[:54] + "  0.00" + row[60:]
+                elif change == "element":
+                    row = row[:76] + " N" + row[78:]
+                elif change == "charge":
+                    row = row[:78] + "1+"
+            later.append(row)
+        return ("\n".join(["MODEL        4", *ligand, "ENDMDL", "MODEL        9", *later,
+                           "ENDMDL", "END"]) + "\n").encode()
+    headers = (
+        "group_PDB", "id", "type_symbol", "label_atom_id", "label_alt_id", "label_comp_id",
+        "label_asym_id", "label_entity_id", "label_seq_id", "Cartn_x", "Cartn_y", "Cartn_z",
+        "occupancy", "B_iso_or_equiv", "auth_seq_id", "auth_asym_id", "auth_atom_id",
+        "auth_comp_id", "pdbx_PDB_ins_code", "pdbx_PDB_model_num", "pdbx_formal_charge",
+    )
+    rows = []
+    for model in (4, 9):
+        for row in ligand:
+            name, element = row[12:16].strip(), row[76:78].strip()
+            x, y, z = row[30:54].split()
+            target = model == 9 and name == "C11"
+            occupancy = "0.00" if target and change == "occupancy" else "1.00"
+            charge = "1" if target and change == "charge" else "?"
+            if target and change == "element":
+                element = "N"
+            rows.append(f"HETATM {len(rows) + 1} {element} {name} . BTN B 1 . {x} {y} {z} "
+                        f"{occupancy} 15.0 300 A {name} BTN ? {model} {charge}")
+    return "\n".join([
+        "data_biotin", "loop_", "_entity.id", "_entity.type", "1 non-polymer",
+        "loop_", "_struct_asym.id", "_struct_asym.entity_id", "B 1", "loop_",
+        *(f"_atom_site.{name}" for name in headers), *rows, "",
+    ]).encode()
+
+
+@pytest.mark.parametrize("format_name", ["pdb", "cif"])
+@pytest.mark.parametrize(("change", "reason"), [
+    ("none", None),
+    ("occupancy", "ccd_alternate_or_partial_site_unresolved"),
+    ("element", "ccd_source_model_identity_conflict"),
+    ("charge", "ccd_source_model_charge_conflict"),
+])
+def test_biotin_reference_checks_chemistry_in_every_deposited_model(
+    format_name: str, change: str, reason: str | None,
+) -> None:
+    original = _biotin_source(format_name=format_name, change=change)
+    filename = f"biotin.{format_name}"
+    registry = create_default_registry()
+    structure = registry.for_filename(filename).parse(original, filename).structures[0]
+    assert [model.name for model in structure.conformers] == ["Model 4", "Model 9"]
+    source = structure.model_copy(update={"active_conformer_id": 2})
+    before = source.to_bytes()
+    residue = next(residue for residue in source.residues if residue.name == "BTN")
+    assert CcdInstanceContext(source, original).codes[residue.id] == "BTN"
+    ids = [atom.id for atom in source.atoms if atom.residue_id == residue.id]
+    report = calculate_properties(source, ids, original_bytes=original)
+    assert report.ccd_reference_reason == reason
+    evidence = interaction_source_evidence(source, original)
+    if reason is None:
+        assert report.ccd_reference is not None and report.ccd_reference.formula == "C10H16N2O3S"
+        assert [model.component_code for model in evidence.reference_models] == ["BTN"]
+    else:
+        assert report.ccd_reference is None and not evidence.reference_models
+        assert evidence.reference_limits == ((reason, tuple(ids)),)
+    assert source.to_bytes() == before
+
+
+@pytest.mark.parametrize("order", ["SING", "DOUB"])
+def test_biotin_reference_respects_embedded_mmcif_bond_orders(order: str) -> None:
+    original = _biotin_source(format_name="cif", change="none") + (
+        "loop_\n_chem_comp_bond.comp_id\n_chem_comp_bond.atom_id_1\n"
+        "_chem_comp_bond.atom_id_2\n_chem_comp_bond.value_order\n"
+        "_chem_comp_bond.pdbx_aromatic_flag\n_chem_comp_bond.pdbx_stereo_config\n"
+        f"BTN C10 C11 {order} N N\n"
+    ).encode()
+    registry = create_default_registry()
+    structure = registry.for_filename("biotin.cif").parse(original, "biotin.cif").structures[0]
+    report = calculate_properties(structure, [atom.id for atom in structure.atoms],
+                                  original_bytes=original)
+    evidence = interaction_source_evidence(structure, original)
+    if order == "SING":
+        assert report.ccd_reference is not None and report.ccd_reference_reason is None
+        assert [model.component_code for model in evidence.reference_models] == ["BTN"]
+    else:
+        assert report.ccd_reference is None
+        assert report.ccd_reference_reason == "ccd_embedded_bond_conflict"
+        assert not evidence.reference_models
+        contacts = analyze_interactions([AnalysisInput(INPUT, structure, evidence)])
+        warning = next(
+            item for item in contacts.warnings if item.code == "ccd_embedded_bond_conflict"
+        )
+        assert warning.atom_ids == [atom.id for atom in structure.atoms]
+
+
+def test_1fap_zero_occupancy_atoms_do_not_contribute_geometric_contacts() -> None:
+    original, structure = _load("complex/1fap.cif")
+    absent = {atom.id for atom in structure.atoms if atom.occupancy == 0}
+    assert absent
+    result = analyze_interactions([
+        AnalysisInput(INPUT, structure, interaction_source_evidence(structure, original)),
+    ])
+    assert any(warning.code == "zero_occupancy_sites" and set(warning.atom_ids) == absent
+               for warning in result.warnings)
+    assert all(ref.atom_id not in absent for row in result.records for group in row.participants
+               for ref in group)
+
+
+def test_reference_covalent_edges_exclude_close_biotin_pairs_without_authoring_bonds() -> None:
+    original = (FIXTURES / "complex/1stp.pdb").read_bytes()
+    without_conect = b"\n".join(
+        row for row in original.splitlines() if not row.startswith(b"CONECT")
+    )
+    registry = create_default_registry()
+    structure = registry.for_filename("1stp.pdb").parse(without_conect, "1stp.pdb").structures[0]
+    before = structure.to_bytes()
+    evidence = interaction_source_evidence(structure, without_conect)
+    model = next(item for item in evidence.reference_models if item.component_code == "BTN")
+    bonded = tuple(sorted((model.heavy_atom_ids["C10"], model.heavy_atom_ids["C9"])))
+    assert bonded in model.bonds
+    assert all((edge.atom_1_id, edge.atom_2_id) != bonded for edge in structure.bonds)
+    source = AnalysisInput(INPUT, structure, evidence)
+    sites, _ = _sites([source])
+    local = {site.atom.id: index for index, site in enumerate(sites)}
+    assert local[bonded[1]] not in sites[local[bonded[0]]].neighbors
+    assert local[bonded[1]] in _local_neighbors(sites, local[bonded[0]])
+    result = analyze_interactions([source])
+    for row in result.records:
+        if row.kind == "hydrophobic" and row.scope == "intra":
+            pair = tuple(sorted(ref.atom_id for group in row.participants for ref in group))
+            assert pair not in model.bonds
+    assert structure.to_bytes() == before
 
 
 @pytest.mark.parametrize(("filename", "code", "reason"), [

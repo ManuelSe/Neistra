@@ -12,7 +12,11 @@ measured prepared 3TDA hydrogen bonds in the focused analysis. An expanded
 focused run passed 143 cases. The property and profile checkpoint passed
 147 backend tests, 299 frontend tests and the prepared 3TDA walkthrough in
 desktop and mobile Chromium. It retained both native H-bond markers and
-showed four attributed reference Ro5 axes. Release qualification is next.
+showed four attributed reference Ro5 axes. Review corrections qualify all
+deposited models and explicit component chemistry, exclude reference covalent
+neighbors from contacts, and preserve the ordinary previous-reader report
+shape. The corrected changes passed 331 focused backend and eight desktop and
+mobile browser cases. Release qualification is next.
 The #141/#191 viewer delivery follows.
 
 ## Released interaction targeting

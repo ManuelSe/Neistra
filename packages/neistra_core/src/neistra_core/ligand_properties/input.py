@@ -22,7 +22,7 @@ from neistra_core.ligand_properties.registry import (
     MAX_PROPERTY_BONDS,
     POLICY_VERSION,
 )
-from neistra_core.ligands.ccd_catalog import CATALOG_SHA256
+from neistra_core.ligands.ccd_catalog import CATALOG_SHA256, CCD_MATCH_POLICY
 from neistra_core.ligands.ccd_instance import CcdInstanceContext
 from neistra_core.ligands.chemistry import prepare_chemistry
 from neistra_core.molecular import Atom, Bond, InferenceRecord, NormalizedStructureV1
@@ -581,6 +581,7 @@ def prepare_descriptor_input(
         )
         identity["ccd_reference"] = {
             "policy": CCD_DESCRIPTOR_POLICY,
+            "match_policy": CCD_MATCH_POLICY,
             "dictionary": CATALOG_SHA256,
             "reason": ccd_reference_reason,
             "component": ccd_reference.component_id if ccd_reference else None,

@@ -133,7 +133,12 @@ graphs leave polar and ionic roles unavailable. Charge, protonation and donor-H
 roles require their own qualified evidence.
 
 An exact match to the pinned offline chemical component dictionary can supply
-an attributed internal model for a supported ligand. Reference-derived hydrogen
+an attributed internal model for a supported ligand. Each deposited model must
+retain compatible ligand identities, occupancy and charge evidence. Explicit
+component chemistry in the source can rule out the reference. Reference edges
+can exclude covalent neighbors from contact searches while preserving the
+current graph. Zero recorded occupancy excludes a site from contacts.
+Reference-derived hydrogen
 bond roles use retained heavy neighbors and complete compatible observed H.
 Verified coordinated and unqualified linked sites remain outside this role
 assignment. Unsupported charged sites retain the current chemistry requirement.

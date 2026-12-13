@@ -19,8 +19,15 @@ const categories: { id: DescriptorCategory; name: string }[] = [
   { id: "composition", name: "Composition" }, { id: "polarity", name: "Polarity" },
   { id: "lipophilicity", name: "Lipophilicity" }, { id: "flexibility", name: "Flexibility and rings" },
 ];
+const referenceReasons: Record<string, string> = {
+  ccd_alternate_or_partial_site_unresolved: "Resolve alternate or partially occupied ligand sites before using a reference.",
+  ccd_source_model_identity_conflict: "Ligand atom identities differ across source models. Inspect a consistent model separately.",
+  ccd_source_model_charge_conflict: "Source models disagree on ligand charge. Inspect a consistent model separately.",
+  ccd_embedded_atom_conflict: "The deposited ligand atom chemistry does not agree with the dictionary.",
+  ccd_embedded_bond_conflict: "The deposited ligand bond chemistry does not agree with the dictionary.",
+};
 function readableReason(reason: string | null | undefined): string {
-  return reason ? reason.replaceAll("_", " ") : "A reliable value is unavailable for this input.";
+  return reason ? referenceReasons[reason] ?? reason.replaceAll("_", " ") : "A reliable value is unavailable for this input.";
 }
 function valueText(value: DescriptorValue | undefined, definition: DescriptorDefinition, updating: boolean): string {
   if (!value && updating) return "Updating…";
