@@ -86,7 +86,7 @@ export async function mountProductionSurfaceHarness(container: HTMLElement, sour
   const engine = new MolstarEngine();
   await engine.mount(container);
   const internal = engine as unknown as {
-    plugin: PluginUIContext; syncQueue: Promise<void>; savedMeasurementBatch?: SavedMeasurementBatch; measurementRefs: string[]; labelRefs: string[]; pendingSelection: ViewerSelectionEvent["atoms"];
+    plugin: PluginUIContext; syncQueue: Promise<void>; savedMeasurementBatch?: SavedMeasurementBatch; measurementRefs: string[]; labelRefs: Map<string, string[]>; pendingSelection: ViewerSelectionEvent["atoms"];
     loaded: Map<string, { structure: Structure; atomIds: number[] }>;
     surfaceBindings: Map<string, { representationRef?: string; installedGeometry?: SurfaceGeometry }>; surfaceRefs: Map<string, string>;
     surfaces: { statuses(): SurfaceStatus[];
@@ -133,7 +133,7 @@ export async function mountProductionSurfaceHarness(container: HTMLElement, sour
   await new Promise(requestAnimationFrame);
   await new Promise(requestAnimationFrame);
   return { engine, source, workers, wait, sync, inspect,
-    details: () => ({ labels: internal.labelRefs.length, measurements: internal.measurementRefs.length,
+    details: () => ({ labels: [...internal.labelRefs.values()].flat().length, measurements: internal.measurementRefs.length,
       selection: structuredClone(internal.pendingSelection),
       representations: [...internal.plugin.state.data.cells.values()].flatMap((cell) => {
         const tags = cell.transform.tags?.filter((tag) => tag.startsWith("neistra-representation-")) ?? [];

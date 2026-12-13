@@ -30,3 +30,91 @@ index d3438ed3fb7eddcc9962d9669bb4b1b9aee12156..f9671991fdb8800e2735bf999e939de9
          return this.getPickData(x, y, camera);
      }
      asyncIdentify(x, y, camera) {
+diff --git a/lib/mol-gl/shader/chunks/assign-material-color.glsl.js b/lib/mol-gl/shader/chunks/assign-material-color.glsl.js
+--- a/lib/mol-gl/shader/chunks/assign-material-color.glsl.js
++++ b/lib/mol-gl/shader/chunks/assign-material-color.glsl.js
+@@ -55,7 +55,7 @@
+         #if defined(dTransparency)
+             float dta = 1.0 - vTransparency;
+             #if __VERSION__ == 100 || defined(dVaryingGroup)
+-                if (vTransparency < 0.1) dta = 1.0; // hard cutoff to avoid artifacts
++                if (uTransparencyStrength >= 0.0 && vTransparency < 0.1) dta = 1.0; // hard cutoff to avoid artifacts
+             #endif
+
+             if (uAlpha * materialOpacity * dta < 1.0) {
+@@ -146,7 +146,7 @@
+ // apply per-group transparency
+ #if defined(dTransparency) && (defined(dRenderVariant_pick) || defined(dRenderVariant_color) || defined(dRenderVariant_emissive) || defined(dRenderVariant_tracing))
+     float ta = 1.0 - vTransparency;
+-    if (vTransparency < 0.09) ta = 1.0; // hard cutoff looks better
++    if (uTransparencyStrength >= 0.0 && vTransparency < 0.09) ta = 1.0; // hard cutoff looks better
+
+     #if defined(dRenderVariant_pick)
+         if (ta * uAlpha < uPickingAlphaThreshold)
+diff --git a/lib/mol-gl/shader/chunks/assign-color-varying.glsl.js b/lib/mol-gl/shader/chunks/assign-color-varying.glsl.js
+--- a/lib/mol-gl/shader/chunks/assign-color-varying.glsl.js
++++ b/lib/mol-gl/shader/chunks/assign-color-varying.glsl.js
+@@ -136,6 +136,7 @@
+         vec3 tgridPos = (uTransparencyGridTransform.w * (vModelPosition / uModelScale - uTransparencyGridTransform.xyz)) / uTransparencyGridDim;
+         vTransparency = texture3dFrom2dLinear(tTransparencyGrid, tgridPos, uTransparencyGridDim, uTransparencyTexDim).a;
+     #endif
+-    vTransparency *= uTransparencyStrength;
++    // Negative strength opts in to exact group transparency.
++    vTransparency *= abs(uTransparencyStrength);
+ #endif
+ `;
+diff --git a/lib/mol-gl/shader/chunks/color-frag-params.glsl.js b/lib/mol-gl/shader/chunks/color-frag-params.glsl.js
+--- a/lib/mol-gl/shader/chunks/color-frag-params.glsl.js
++++ b/lib/mol-gl/shader/chunks/color-frag-params.glsl.js
+@@ -59,6 +59,7 @@
+ #endif
+
+ #ifdef dTransparency
++    uniform float uTransparencyStrength;
+     varying float vTransparency;
+ #endif
+ `;
+diff --git a/lib/commonjs/mol-gl/shader/chunks/assign-material-color.glsl.js b/lib/commonjs/mol-gl/shader/chunks/assign-material-color.glsl.js
+--- a/lib/commonjs/mol-gl/shader/chunks/assign-material-color.glsl.js
++++ b/lib/commonjs/mol-gl/shader/chunks/assign-material-color.glsl.js
+@@ -58,7 +58,7 @@
+         #if defined(dTransparency)
+             float dta = 1.0 - vTransparency;
+             #if __VERSION__ == 100 || defined(dVaryingGroup)
+-                if (vTransparency < 0.1) dta = 1.0; // hard cutoff to avoid artifacts
++                if (uTransparencyStrength >= 0.0 && vTransparency < 0.1) dta = 1.0; // hard cutoff to avoid artifacts
+             #endif
+
+             if (uAlpha * materialOpacity * dta < 1.0) {
+@@ -149,7 +149,7 @@
+ // apply per-group transparency
+ #if defined(dTransparency) && (defined(dRenderVariant_pick) || defined(dRenderVariant_color) || defined(dRenderVariant_emissive) || defined(dRenderVariant_tracing))
+     float ta = 1.0 - vTransparency;
+-    if (vTransparency < 0.09) ta = 1.0; // hard cutoff looks better
++    if (uTransparencyStrength >= 0.0 && vTransparency < 0.09) ta = 1.0; // hard cutoff looks better
+
+     #if defined(dRenderVariant_pick)
+         if (ta * uAlpha < uPickingAlphaThreshold)
+diff --git a/lib/commonjs/mol-gl/shader/chunks/assign-color-varying.glsl.js b/lib/commonjs/mol-gl/shader/chunks/assign-color-varying.glsl.js
+--- a/lib/commonjs/mol-gl/shader/chunks/assign-color-varying.glsl.js
++++ b/lib/commonjs/mol-gl/shader/chunks/assign-color-varying.glsl.js
+@@ -139,6 +139,7 @@
+         vec3 tgridPos = (uTransparencyGridTransform.w * (vModelPosition / uModelScale - uTransparencyGridTransform.xyz)) / uTransparencyGridDim;
+         vTransparency = texture3dFrom2dLinear(tTransparencyGrid, tgridPos, uTransparencyGridDim, uTransparencyTexDim).a;
+     #endif
+-    vTransparency *= uTransparencyStrength;
++    // Negative strength opts in to exact group transparency.
++    vTransparency *= abs(uTransparencyStrength);
+ #endif
+ `;
+diff --git a/lib/commonjs/mol-gl/shader/chunks/color-frag-params.glsl.js b/lib/commonjs/mol-gl/shader/chunks/color-frag-params.glsl.js
+--- a/lib/commonjs/mol-gl/shader/chunks/color-frag-params.glsl.js
++++ b/lib/commonjs/mol-gl/shader/chunks/color-frag-params.glsl.js
+@@ -62,6 +62,7 @@
+ #endif
+
+ #ifdef dTransparency
++    uniform float uTransparencyStrength;
+     varying float vTransparency;
+ #endif
+ `;

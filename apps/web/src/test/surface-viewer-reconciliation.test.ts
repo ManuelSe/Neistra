@@ -42,6 +42,7 @@ interface EngineProbe {
   plugin: PluginUIContext; structures: ViewerStructure[]; surfaceSyncSnapshot: SurfaceSyncSnapshot;
   surfaceDefinitions: Map<string, string>; surfaceBindings: Map<string, BindingProbe>;
   surfaceRefs: Map<string, string>; surfaceRenderedAtoms: Map<string, AtomReference[]>; renderedAtomReferences: Map<string, AtomReference[]>;
+  loaded: Map<string, { structure: Structure; structureRef: string }>; representationComponentRefs: Map<string, string[]>;
   surfaces: SurfaceRuntime; generation: number; boundGeneration: number;
   syncQueue: Promise<void>; surfaceVisuals: SurfaceVisualRegistry;
   surfaceHitIgnored(representation: Representation.Any): boolean;
@@ -98,6 +99,7 @@ function setup(sources = [source(), source("unrelated")]) {
   const canvasProps = vi.fn();
   state.plugin = { clear, state: { data: { cells, build } }, builders: { structure: { representation: { addRepresentation: add } } },
     representation: { structure: { themes: { colorThemeRegistry: { get: (name: string) => ({ name }) } } } },
+    managers: { interactivity: { lociHighlights: { clearHighlights: vi.fn() } } },
     canvas3d: { setProps: canvasProps, requestDraw: vi.fn() },
   } as unknown as PluginUIContext;
   const runtime = { updateLabel: vi.fn(), remove: vi.fn(), retain: vi.fn(), statuses: vi.fn(() => []),
@@ -240,6 +242,31 @@ describe("surface-only viewer updates", () => {
     expect(h.engine.getRenderedAtomReferences()).toEqual([{ structure_id: "entry", atom_id: 2 }, { structure_id: "entry", atom_id: 1 }]);
     await h.engine.syncStructures(changed(h.state.structures, identity, {}, false));
     expect(h.engine.getRenderedAtomReferences()).toEqual(atomic);
+  });
+
+  it("refreshes changed molecular components without clearing installed surface owners", async () => {
+    const h = setup(), changed = h.state.structures[0], nativeSource = {} as Structure;
+    const priorSurfaces = [...h.state.surfaceBindings];
+    h.state.loaded.set(changed.entryId, { structure: nativeSource, structureRef: "molecule" });
+    h.cells.set("molecule", { obj: {} });
+    h.cells.set("trace-visual", { obj: {} });
+    h.state.representationComponentRefs.set(changed.entryId, ["trace-visual"]);
+    const addRepresentations = vi.spyOn(h.state, "addRepresentations").mockResolvedValue();
+    const styled: ViewerStructure = { ...changed, settings: { ...changed.settings,
+      schema_version: 3, selection_hidden_polymer_residues: [], selection_channel_colors: [],
+      selection_channel_opacities: [{ channel: "polymer", target_ids: [1], opacity: 0.49 }],
+    } };
+    await h.engine.syncStructures([styled, h.state.structures[1]]);
+    expect(h.clear).not.toHaveBeenCalled();
+    expect(h.load).not.toHaveBeenCalled();
+    expect(h.deleted).toEqual(["trace-visual"]);
+    expect(h.cells.has("molecule")).toBe(true);
+    expect(addRepresentations).toHaveBeenCalledExactlyOnceWith(styled, "molecule", nativeSource);
+    for (const [id, binding] of priorSurfaces) {
+      expect(h.state.surfaceBindings.get(id)).toBe(binding);
+      expect(binding.controller.signal.aborted).toBe(false);
+    }
+    expect(h.fields).not.toHaveBeenCalled();
   });
 
   it("does not count requested entry surfaces as drawn atomic detail before their worker installs", async () => {

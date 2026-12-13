@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import userEvent from "@testing-library/user-event";
 import { useState, type ComponentProps } from "react";
@@ -185,6 +185,112 @@ describe("selection style dialog", () => {
     await user.click(screen.getByRole("button", { name: "Line" }));
     expect(onAction).toHaveBeenCalledWith("apply", "line");
   });
+});
+
+function channelAppearanceFixture() {
+  const entry = molecularEntry("protein", "Receptor", "protein");
+  const props = { open: true, selection: completeResidue, projectRevision: 2, entries: [entry],
+    structures: new Map([[entry.id, proteinProjection()]]), eligibilityBusy: false, busy: false,
+    onOpenChange: vi.fn(), onAction: vi.fn().mockResolvedValue(undefined),
+    onChannelAppearance: vi.fn().mockResolvedValue(undefined) };
+  return { entry, props };
+}
+
+it("applies both edited properties once, with per-channel inheritance and keyboard access", async () => {
+  const user = userEvent.setup();
+  const { props } = channelAppearanceFixture();
+  render(<Tooltip.Provider><SelectionStyleDialog {...props} /></Tooltip.Provider>);
+  const toggle = screen.getByRole("button", { name: "Polymer appearance" });
+  toggle.focus();
+  await user.keyboard("{Enter}");
+  const form = within(screen.getByRole("form", { name: "Polymer appearance settings" }));
+  expect(form.getByText("Element · Inherited")).toBeVisible();
+  expect(form.getByText("100% · Inherited")).toBeVisible();
+  expect(form.getByRole("button", { name: "Apply" })).toBeDisabled();
+
+  await user.selectOptions(form.getByLabelText("Color theme"), "chain");
+  await user.selectOptions(form.getByLabelText("Opacity"), "set");
+  const opacity = form.getByLabelText("Opacity (%)");
+  await user.clear(opacity);
+  await user.type(opacity, "101");
+  expect(form.getByRole("button", { name: "Apply" })).toBeDisabled();
+  expect(form.getByText("Enter a value from 0 to 100%.")).toBeVisible();
+  await user.clear(opacity);
+  await user.type(opacity, "38.5");
+  expect(props.onChannelAppearance).not.toHaveBeenCalled();
+  await user.click(form.getByRole("button", { name: "Apply" }));
+  expect(props.onChannelAppearance).toHaveBeenCalledExactlyOnceWith({
+    channel: "polymer", appearance: { color: { color_by: "chain" }, opacity: 0.385 },
+  });
+  expect(props.onAction).not.toHaveBeenCalled();
+  expect(toggle).toHaveFocus();
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(await screen.findByRole("status")).toHaveTextContent("Polymer appearance applied.");
+});
+
+it("reports a mixed local mask and restores or resets only the chosen display channel", async () => {
+  const user = userEvent.setup();
+  const { props, entry } = channelAppearanceFixture();
+  entry.viewer_settings = { ...entry.viewer_settings, schema_version: 3,
+    selection_hidden_atoms: [1], selection_hidden_polymer_residues: [1],
+    selection_channel_colors: [{ channel: "polymer", target_ids: [1], color_by: "custom", custom_color: "#aacc11" }],
+    selection_channel_opacities: [{ channel: "polymer", target_ids: [1], opacity: 0.5 }],
+  };
+  render(<Tooltip.Provider><SelectionStyleDialog {...props} /></Tooltip.Provider>);
+  expect(screen.getByRole("button", { name: "Hide atom detail (mixed visibility)" })).toBeEnabled();
+  await user.click(screen.getByRole("button", { name: "Show atom detail" }));
+  expect(props.onChannelAppearance).toHaveBeenLastCalledWith({ channel: "atomic", visibility: "show" });
+  expect(screen.getByLabelText("Polymer state")).toHaveTextContent("Hidden · Entry default: Cartoon");
+  await user.click(screen.getByRole("button", { name: "Show polymer" }));
+  expect(props.onChannelAppearance).toHaveBeenLastCalledWith({ channel: "polymer", visibility: "show" });
+  await user.click(screen.getByRole("button", { name: "Reset polymer representation" }));
+  expect(props.onChannelAppearance).toHaveBeenLastCalledWith({ channel: "polymer", reset: true });
+  await user.click(screen.getByRole("button", { name: "Reset atom detail" }));
+  expect(props.onChannelAppearance).toHaveBeenLastCalledWith({ channel: "atomic", reset: true });
+
+  await user.click(screen.getByRole("button", { name: "Polymer appearance" }));
+  const form = within(screen.getByRole("form", { name: "Polymer appearance settings" }));
+  expect(form.getByText("#aacc11 · Local")).toBeVisible();
+  expect(form.getByText("50% · Local")).toBeVisible();
+  await user.selectOptions(form.getByLabelText("Opacity"), "set");
+  expect(form.getByRole("button", { name: "Apply" })).toBeDisabled();
+  await user.selectOptions(form.getByLabelText("Opacity"), "inherit");
+  await user.click(form.getByRole("button", { name: "Apply" }));
+  expect(props.onChannelAppearance).toHaveBeenLastCalledWith({ channel: "polymer", appearance: { opacity: null } });
+});
+
+it("discards unsubmitted drafts on Cancel, Escape and selection or revision changes", async () => {
+  const user = userEvent.setup();
+  const { props } = channelAppearanceFixture();
+  const view = render(<Tooltip.Provider><SelectionStyleDialog {...props} /></Tooltip.Provider>);
+  const toggle = screen.getByRole("button", { name: "Atom detail appearance" });
+  const draft = async () => {
+    await user.click(toggle);
+    const form = within(screen.getByRole("form", { name: "Atom detail appearance settings" }));
+    expect(form.getByLabelText("Color theme")).toHaveValue("keep");
+    await user.selectOptions(form.getByLabelText("Color theme"), "residue");
+    return form;
+  };
+
+  await user.click((await draft()).getByRole("button", { name: "Cancel" }));
+  expect(toggle).toHaveFocus();
+  await draft();
+  view.rerender(<Tooltip.Provider><SelectionStyleDialog {...props} projectRevision={3} /></Tooltip.Provider>);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(toggle).toHaveFocus();
+
+  await draft();
+  view.rerender(<Tooltip.Provider><SelectionStyleDialog {...props} projectRevision={3}
+    selection={{ ...completeResidue, atoms: [completeResidue.atoms[0]] }} /></Tooltip.Provider>);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByRole("button", { name: "Polymer appearance" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Hide polymer" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Reset polymer representation" })).toBeDisabled();
+
+  await draft();
+  await user.keyboard("{Escape}");
+  expect(props.onOpenChange).toHaveBeenCalledWith(false);
+  expect(props.onChannelAppearance).not.toHaveBeenCalled();
 });
 
 it("shows mixed effective hydrogen preferences with an icon toggle and separate reset", async () => {

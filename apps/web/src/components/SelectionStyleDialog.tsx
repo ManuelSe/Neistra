@@ -1,15 +1,18 @@
 import { Eye, EyeOff, Info, RotateCcw } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import type { ChangeHydrogenTarget, ChangeSelectionAppearance, Entry, Selection, SelectionColorMode, SelectionRepresentationStyle, SelectionRepresentationChannel, StructureProjection } from "../api/types";
+import type { ChangeHydrogenTarget, ChangeSelectionAppearance, ChangeSelectionChannelAppearance, Entry, Selection, SelectionColorMode, SelectionDisplayChannel, SelectionRepresentationStyle, SelectionRepresentationChannel, StructureProjection } from "../api/types";
 import type { ExpandSelection } from "../selection/expansion";
 import { polymerStyleUnavailableReason } from "../viewer/selectionStyleEligibility";
 import { atomicRepresentationStyles, polymerRepresentationStyles } from "../viewer/settings";
 import { SelectionPalette } from "./SelectionPalette";
 import { SelectionColorControls } from "./SelectionColorControls";
+import { SelectionChannelAppearanceControls } from "./SelectionChannelAppearanceControls";
 import { SelectionHydrogenControls } from "./SelectionHydrogenControls";
 import { SelectionExpansion } from "./SelectionExpansion";
 import { RepresentationGlyph } from "./RepresentationGlyph";
-import { completeResidueStyleSelection, representationLabels as LABELS, selectionRepresentationSummary } from "../viewer/selectionStyleState";
+import { completeResidueStyleSelection, representationLabels as LABELS, selectionChannelState } from "../viewer/selectionStyleState";
+
+const channelNames = { atomic: "Atom detail", polymer: "Polymer" } as const;
 
 interface SelectionStyleDialogProps {
   open: boolean;
@@ -17,6 +20,8 @@ interface SelectionStyleDialogProps {
   selection: Selection;
   entries: Entry[];
   structures: ReadonlyMap<string, StructureProjection>;
+  projectRevision?: number;
+  isolation?: Selection["atoms"] | null;
   eligibilityBusy: boolean;
   eligibilityError?: string | null;
   busy: boolean;
@@ -29,6 +34,7 @@ interface SelectionStyleDialogProps {
   onManageSurfaces?: () => void;
   onCreateSurface?: () => void;
   onAppearance?: ChangeSelectionAppearance;
+  onChannelAppearance?: ChangeSelectionChannelAppearance;
   onHydrogenAppearance?: ChangeHydrogenTarget;
   onAction: (action: "apply" | "reset", style?: SelectionRepresentationStyle, channel?: SelectionRepresentationChannel) => Promise<void>;
 }
@@ -40,39 +46,36 @@ export function SelectionStyleDialog(props: SelectionStyleDialogProps) {
   </SelectionPalette>;
 }
 
-function SelectionStyleContent({ selection, entries, structures, eligibilityBusy,
-  eligibilityError, busy, selectionColorMode, onSelectionColorModeChange, onAction, onExpandDistance, onExpandResidues, onAppearance, onHydrogenAppearance, onCreateSurface, onAtomVisibility, onManageSurfaces }: SelectionStyleDialogProps) {
+function SelectionStyleContent({ selection, entries, structures, projectRevision, isolation, eligibilityBusy,
+  eligibilityError, busy, selectionColorMode, onSelectionColorModeChange, onAction, onExpandDistance,
+  onExpandResidues, onAppearance, onChannelAppearance, onHydrogenAppearance, onCreateSurface,
+  onAtomVisibility, onManageSurfaces }: SelectionStyleDialogProps) {
   const [pending, setPending] = useState(false);
   const locked = useRef(false);
   const [message, setMessage] = useState<{ text: string; failed: boolean; context: string } | null>(null);
-  const context = JSON.stringify([selection.atoms, entries.map((entry) => [entry.id, entry.current_artifact_id])]);
+  const context = useMemo(() => JSON.stringify([selection.atoms, entries.map(entry => [entry.id, entry.current_artifact_id])]), [selection, entries]);
+  const appearanceContext = `${projectRevision ?? ""}:${context}`;
   const entryCount = new Set(selection.atoms.map((atom) => atom.structure_id)).size;
   const disabled = busy || pending || !selection.atoms.length;
   const polymerReason = eligibilityBusy ? "Checking complete-residue compatibility"
     : eligibilityError ?? polymerStyleUnavailableReason(selection, structures);
   const residueExpansion = useMemo(() => eligibilityBusy || eligibilityError ? null
     : completeResidueStyleSelection(selection, structures), [eligibilityBusy, eligibilityError, selection, structures]);
-  const summaries = useMemo(() => ({
-    atomic: selectionRepresentationSummary(selection, entries, "atomic"),
-    polymer: selectionRepresentationSummary(selection, entries, "polymer"),
-  }), [selection, entries]);
+  const states = useMemo(() => ({
+    atomic: selectionChannelState(selection, entries, "atomic", structures, isolation),
+    polymer: selectionChannelState(selection, entries, "polymer", structures, isolation),
+  }), [selection, entries, structures, isolation]);
   const memberships = useMemo(() => new Map(entries.map((entry) => [entry.id,
     new Map(entry.viewer_settings.selection_representations.map((item) =>
       [item.style, new Set(item.atom_ids)] as const)),
   ])), [entries]);
-  const hiddenMemberships = useMemo(() => new Map(entries.map((entry) => [
-    entry.id, new Set(entry.viewer_settings.selection_hidden_atoms),
-  ])), [entries]);
-  const hiddenCount = selection.atoms.filter((atom) => hiddenMemberships.get(atom.structure_id)?.has(atom.atom_id)).length;
-  const allHidden = selection.atoms.length > 0 && hiddenCount === selection.atoms.length;
-  const mixedHidden = hiddenCount > 0 && !allHidden;
   const surfaceCount = entries.reduce((sum, entry) => sum + entry.viewer_settings.surface_objects.length, 0);
   const assigned = (style: SelectionRepresentationStyle) => {
     const count = selection.atoms.filter((atom) => memberships.get(atom.structure_id)?.get(style)?.has(atom.atom_id)).length;
     return count === 0 ? false : count === selection.atoms.length ? true : "mixed" as const;
   };
   const perform = async (operation: () => Promise<void>, success: string, preserveFocus = false) => {
-    if (disabled || locked.current) return;
+    if (disabled || locked.current) return false;
     locked.current = true;
     // Disabling a focused button otherwise moves browser focus to the document.
     if (!preserveFocus && document.activeElement instanceof HTMLElement) {
@@ -83,18 +86,55 @@ function SelectionStyleContent({ selection, entries, structures, eligibilityBusy
     try {
       await operation();
       setMessage({ text: success, failed: false, context });
+      return true;
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "Selection change failed. Try again.", failed: true, context });
+      return false;
     } finally { locked.current = false; setPending(false); }
   };
-  const appearance: ChangeSelectionAppearance = (change) => perform(
-    () => onAppearance!(change),
-    change.property === "color" ? `Selection color ${change.action === "reset" ? "reset" : "applied"}.`
-      : "Selection hydrogen visibility stored.",
+  const appearance: ChangeSelectionAppearance = async (change) => {
+    await perform(() => onAppearance!(change), change.property === "color"
+      ? `Selection color ${change.action === "reset" ? "reset" : "applied"}.` : "Selection hydrogen visibility stored.");
+  };
+  const hydrogenAppearance: ChangeHydrogenTarget = async (change, target) => {
+    await perform(() => onHydrogenAppearance!(change, target), "Selection hydrogen visibility stored.", true);
+  };
+  const unavailable = (channel: SelectionDisplayChannel) => channel === "polymer" && polymerReason !== null;
+  const reset = (channel: SelectionDisplayChannel) => perform(
+    () => onChannelAppearance ? onChannelAppearance({ channel, reset: true }) : onAction("reset", undefined, channel),
+    channel === "atomic" ? "Atom detail reset to entry defaults." : "Polymer representation reset to entry defaults.",
   );
-  const hydrogenAppearance: ChangeHydrogenTarget = (change, target) => perform(
-    () => onHydrogenAppearance!(change, target), "Selection hydrogen visibility stored.", true,
+  const setVisibility = (channel: SelectionDisplayChannel, visibility: "hide" | "show") => perform(
+    () => onChannelAppearance ? onChannelAppearance({ channel, visibility }) : onAtomVisibility!(visibility),
+    visibility === "hide" ? `${channelNames[channel]} hidden.` : `${channelNames[channel]} follows configured visibility.`,
   );
+  const renderVisibility = (channel: SelectionDisplayChannel) => {
+    const show = states[channel].locallyHidden === "all";
+    const mixed = states[channel].locallyHidden === "mixed";
+    const Icon = show ? Eye : EyeOff;
+    return <button type="button" className="selection-style-option" data-mixed={mixed || undefined}
+      aria-label={`${show ? "Show" : "Hide"} ${channelNames[channel].toLowerCase()}${mixed ? " (mixed visibility)" : ""}`}
+      aria-describedby={unavailable(channel) ? "selection-polymer-reason" : undefined}
+      disabled={disabled || unavailable(channel) || (!onChannelAppearance && !onAtomVisibility)}
+      onClick={() => void setVisibility(channel, show ? "show" : "hide")}>
+      <Icon size={channel === "atomic" ? 25 : 18} aria-hidden="true" />
+      <span>{show ? "Show" : "Hide"}</span>
+      {mixed ? <span className="selection-mixed-mark" aria-hidden="true">−</span> : null}
+    </button>;
+  };
+  const renderLocalAppearance = (channel: SelectionDisplayChannel) => onChannelAppearance
+    ? <div className="selection-local-controls">
+      <SelectionChannelAppearanceControls name={channelNames[channel]} state={states[channel]}
+        selection={selection} context={appearanceContext} busy={disabled}
+        unavailable={!selection.atoms.length || unavailable(channel)}
+        onApply={change => perform(() => onChannelAppearance({ channel, appearance: change }),
+          `${channelNames[channel]} appearance applied.`, true)} />
+      {states[channel].locallyHidden === "mixed" ? <button type="button" className="selection-reset selection-show-mixed"
+        aria-label={`Show ${channelNames[channel].toLowerCase()}`}
+        disabled={disabled || unavailable(channel)} onClick={() => void setVisibility(channel, "show")}>
+        <Eye size={14} aria-hidden="true" /> Show
+      </button> : null}
+    </div> : null;
   const renderStyle = (style: SelectionRepresentationStyle, reason: string | null) => <button
     key={style} type="button" className="selection-style-option" aria-label={LABELS[style]} aria-pressed={assigned(style)}
     disabled={disabled || reason !== null} aria-describedby={reason ? "selection-polymer-reason" : undefined}
@@ -111,35 +151,34 @@ function SelectionStyleContent({ selection, entries, structures, eligibilityBusy
       </button>
     </div>
     <fieldset className="selection-style-group" aria-label="Atom detail">
-      <legend className="selection-channel-legend"><span className="selection-channel-heading"><span>Atom detail</span><span className="selection-channel-summary" aria-label="Atom detail state">{summaries.atomic}</span>
+      <legend className="selection-channel-legend"><span className="selection-channel-heading"><span>Atom detail</span><span className="selection-channel-summary" aria-label="Atom detail state">{states.atomic.representation}</span>
         <button type="button" className="selection-reset" aria-label="Reset atom detail" disabled={disabled}
-          onClick={() => void perform(() => onAction("reset", undefined, "atomic"), "Atom detail reset to entry defaults.")}>
+          onClick={() => void reset("atomic")}>
           <RotateCcw size={13} aria-hidden="true" /> Reset
         </button>
       </span></legend>
       <div className="selection-style-grid">{atomicRepresentationStyles.map((style) => renderStyle(style, null))}
-        <button type="button" className="selection-style-option" data-mixed={mixedHidden || undefined}
-          aria-label={allHidden ? "Show atom detail" : `Hide atom detail${mixedHidden ? " (mixed visibility)" : ""}`}
-          disabled={disabled || !onAtomVisibility}
-          onClick={() => void perform(() => onAtomVisibility!(allHidden ? "show" : "hide"),
-            allHidden ? "Atom detail shown." : "Atom detail hidden.")}>
-          {allHidden ? <Eye size={25} aria-hidden="true" /> : <EyeOff size={25} aria-hidden="true" />}
-          <span>{allHidden ? "Show" : "Hide"}</span>
-          {mixedHidden ? <span className="selection-mixed-mark" aria-hidden="true">−</span> : null}
-        </button>
+        {renderVisibility("atomic")}
       </div>
+      {renderLocalAppearance("atomic")}
     </fieldset>
     {onHydrogenAppearance ? <SelectionHydrogenControls selection={selection} entries={entries}
       structures={structures} loading={eligibilityBusy} error={eligibilityError} busy={disabled}
       onChange={hydrogenAppearance} /> : null}
     <fieldset className="selection-style-group" aria-label="Polymer">
-      <legend className="selection-channel-legend"><span className="selection-channel-heading"><span>Polymer</span><span className="selection-channel-summary" aria-label="Polymer state">{summaries.polymer}</span>
-        <button type="button" className="selection-reset" aria-label="Reset polymer representation" disabled={disabled}
-          onClick={() => void perform(() => onAction("reset", undefined, "polymer"), "Polymer representation reset to entry defaults.")}>
+      <legend className="selection-channel-legend"><span className="selection-channel-heading"><span>Polymer</span><span className="selection-channel-summary" aria-label="Polymer state">{states.polymer.representation}</span>
+        <button type="button" className="selection-reset" aria-label="Reset polymer representation"
+          aria-describedby={onChannelAppearance && polymerReason ? "selection-polymer-reason" : undefined}
+          disabled={disabled || Boolean(onChannelAppearance && polymerReason)}
+          onClick={() => void reset("polymer")}>
           <RotateCcw size={13} aria-hidden="true" /> Reset
         </button>
       </span></legend>
-      <div className="selection-style-grid polymer">{polymerRepresentationStyles.map((style) => renderStyle(style, polymerReason))}</div>
+      <div className="selection-style-grid polymer" data-local-controls={Boolean(onChannelAppearance) || undefined}>
+        {polymerRepresentationStyles.map((style) => renderStyle(style, polymerReason))}
+        {onChannelAppearance ? renderVisibility("polymer") : null}
+      </div>
+      {renderLocalAppearance("polymer")}
       {residueExpansion && onExpandResidues ? <div className="selection-residue-recovery">
         <p className="selection-channel-summary">Expand to {residueExpansion.selection.atoms.length} atoms in {residueExpansion.residueCount} {residueExpansion.residueCount === 1 ? "residue" : "residues"}.</p>
         <button type="button" disabled={disabled} onClick={() => onExpandResidues(residueExpansion.selection)}>Expand to complete residues</button>
@@ -168,9 +207,9 @@ function SelectionStyleContent({ selection, entries, structures, eligibilityBusy
     </details> : null}
     <details className="selection-help"><summary>Selection help</summary>
       <p>{entryCount} {entryCount === 1 ? "entry" : "entries"}. Entry representations remain the default.
-        Styles replace only their atom-detail or polymer channel. A dash indicates mixed assignments.
-        Hide affects atom detail only; polymer and surfaces stay visible. Show restores prior styles.
-        Reset representation restores both channels and shows its target; color and hydrogen resets are independent.</p>
+        Styles and local visibility apply to their channel. A dash indicates mixed assignments.
+        Show restores that channel’s configured visibility. Reset in a channel restores its inherited style and appearance.
+        The top Reset restores both representation styles. Quick colors, hydrogens and surfaces have separate controls.</p>
     </details>
     <div className="selection-feedback" aria-busy={pending}>
       {pending ? <p role="status">Applying…</p> : feedback ? <p role={feedback.failed ? "alert" : "status"}>

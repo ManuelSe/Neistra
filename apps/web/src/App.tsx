@@ -18,6 +18,7 @@ import type { DescriptorRegistry, PropertyPreferences } from "./ligandProperties
 import { ligandApi } from "./ligands/api";
 import { useLegacyLigandResolution } from "./ligands/useLegacyLigandResolution";
 import { hydrogenAppearanceCommand } from "./selection/hydrogenAction";
+import { selectionChannelAppearanceCommand } from "./selection/channelAppearanceAction";
 import { MeasurementSession, type MeasurementPorts } from "./measurements/session";
 import { measurementPreviewPaused } from "./measurements/preview";
 import { createSurfaceManagerSession } from "./surfaces/surfaceManagerSession";
@@ -87,6 +88,7 @@ import type {
   SelectionRepresentationStyle,
   SelectionRepresentationChannel,
   SelectionAppearanceChange,
+  SelectionChannelAppearanceChange,
   HydrogenAppearanceChange,
   CapturedHydrogenTarget,
   StructureProjection,
@@ -1465,10 +1467,6 @@ export default function App() {
     },
     onLoadSelectionStructures: () =>
       loadStructureProjections(selectedEntryIds(selection)),
-    onAtomVisibility: async (action: "hide" | "show") => {
-      if (!project) return;
-      await projectMutation.mutateAsync(() => projectApi.updateSelectionAtomVisibility(project, selection, action));
-    },
     onLoadPocketStructures: () => loadStructureProjections(project?.entries.map((entry) => entry.id) ?? []),
     cameraPresentation,
     surfaceSession,
@@ -1499,6 +1497,12 @@ export default function App() {
     onAppearance: async (change: SelectionAppearanceChange) => {
       if (!project) return;
       await projectMutation.mutateAsync(() => projectApi.updateSelectionAppearance(project, selection, change));
+    },
+    onChannelAppearance: async (change: SelectionChannelAppearanceChange) => {
+      if (!project) throw new Error("Open a project before changing selection appearance.");
+      const command = selectionChannelAppearanceCommand(project, selection, selectionProjectEpoch, change,
+        selectionTargetContext, projectApi.updateSelectionChannelAppearance);
+      await commandMutation.mutateAsync(command);
     },
     onHydrogenAppearance: async (change: HydrogenAppearanceChange, capture: CapturedHydrogenTarget) => {
       if (!project) throw new Error("Open a project before changing hydrogen visibility.");

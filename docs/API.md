@@ -464,7 +464,19 @@ validation, atomicity, history, and topology reconciliation cannot be bypassed.
 
 ## Viewer, Measurement, And Scene Contracts
 
-Viewer settings require `schema_version: 2` on writes. Ordinary representations
+Viewer settings use `schema_version: 2` or `3` on writes. Version 3 stores local
+polymer visibility and per-channel color and opacity overrides. Retain these
+fields on whole-entry settings writes. Use
+`POST /api/v1/projects/{project_id}/selection-channel-appearance` to change them.
+Supply `expected_revision`, a canonical `selection`, and `channel` (`atomic`
+or `polymer`). Supply `visibility` (`hide` or `show`), an `appearance` object,
+or `reset: true` by itself. `appearance.color` accepts a `color_by` theme and
+`custom_color` when the theme is `custom`. `appearance.opacity` accepts a number
+from 0 to 1. Set either field to `null` to inherit, or omit it to keep its current
+value. Polymer actions require complete supported residues. A change uses one
+revision and one undo entry across all targeted entries. A no-op preserves both.
+
+Ordinary representations
 may be empty and must have unique IDs.
 Supported entry-level styles are `cartoon`, `backbone`, `line`, `stick`,
 `thick-stick`, `ball-and-stick`, and `space-filling`. Whole-entry surfaces

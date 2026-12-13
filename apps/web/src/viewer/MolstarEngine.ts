@@ -39,6 +39,7 @@ import {
   type Frame,
 } from "molstar/lib/mol-model/structure/coordinates/coordinates";
 import { Color } from "molstar/lib/mol-util/color";
+import { Task } from "molstar/lib/mol-task";
 import type { UnitIndex } from "molstar/lib/mol-model/structure/structure/element/util";
 import type { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
 import { NeistraViewport } from "./viewport";
@@ -46,7 +47,7 @@ import { mountViewerPlugin } from "./mountPlugin";
 import { DefaultPluginUISpec } from "molstar/lib/mol-plugin-ui/spec";
 import { StateTransforms } from "molstar/lib/mol-plugin-state/transforms";
 import { createStructureRepresentationParams } from "molstar/lib/mol-plugin-state/helpers/structure-representation-params";
-import { captureSurfaceSync, surfaceDefinitionKey, surfaceIdentityKey, surfaceSyncChanges, SurfaceUpdateQueue, type SurfaceSyncSnapshot } from "./surfaceReconciliation";
+import { captureSurfaceSync, localChannelSyncChanges, surfaceDefinitionKey, surfaceIdentityKey, surfaceSyncChanges, SurfaceUpdateQueue, type SurfaceSyncSnapshot } from "./surfaceReconciliation";
 import type {
   AtomReference,
   CameraState,
@@ -76,6 +77,7 @@ import {
   withCameraNeutralPrimarySelection,
 } from "./interaction";
 import { selectionColorLayers } from "./selectionColors";
+import { nativeChannelAppearance, nativeColorTheme } from "./channelAppearance";
 import { representationLayers, visibleRepresentationAtomIds } from "./representationProjection";
 import { THEME_TOKENS } from "../theme";
 import type { SessionCamera } from "../workspacePresentation/types";
@@ -228,7 +230,8 @@ export class MolstarEngine implements MolecularViewer {
   private savedMeasurementBatch: SavedMeasurementBatch | undefined;
   private stagedMeasurementBatches = new Set<SavedMeasurementBatch>();
   private measurementEpoch = 0;
-  private labelRefs: string[] = [];
+  private labelRefs = new Map<string, string[]>();
+  private representationComponentRefs = new Map<string, string[]>();
   private structures: ViewerStructure[] = [];
   private pocketPreviewEntries = new Set<string>();
   private coordinatePreviews = new Map<string, Map<number, Point3D>>();
@@ -697,11 +700,14 @@ export class MolstarEngine implements MolecularViewer {
 
   syncStructures(structures: ViewerStructure[]): Promise<void> {
     const snapshot = captureSurfaceSync(structures, this.isolation);
-    const changes = this.plugin && !this.rebuilding && this.boundGeneration === this.generation
+    const currentScene = this.plugin && !this.rebuilding && this.boundGeneration === this.generation
       && this.interactionSourceGeneration === this.generation && !this.interactionSourceError
-      && this.interactionSourceCompleted === this.interactionSourceOperation
-      ? surfaceSyncChanges(this.surfaceSyncSnapshot, snapshot) : undefined;
+      && this.interactionSourceCompleted === this.interactionSourceOperation;
+    const changes = currentScene ? surfaceSyncChanges(this.surfaceSyncSnapshot, snapshot) : undefined;
     const artifactChanged = structures.some((source, index) => source.artifactId !== this.structures[index]?.artifactId);
+    const localChanges = changes === undefined && currentScene && !artifactChanged && !this.modelPreview
+      && !this.coordinatePreviews.size && !this.interactionPreviewEntries.size && !this.pocketPreviewEntries.size
+      ? localChannelSyncChanges(this.surfaceSyncSnapshot, snapshot) : undefined;
     if (changes === undefined || changes.length || artifactChanged) {
       this.retireMeasurementAcquisition("source");
     }
@@ -730,14 +736,16 @@ export class MolstarEngine implements MolecularViewer {
     this.doubleClicks.clear();
     // The generation invalidates retired visual hits immediately, even if the
     // serialized rebuild waits. Camera navigation retains its existing owner.
-    this.surfaces.retain(new Set(structures.flatMap(item => item.settings.surface_objects
-      .map(surface => surfaceKey(item.entryId, surface.source.kind, surface.id)))));
-    for (const binding of this.surfaceBindings.values()) { binding.controller.abort(); binding.unregister?.(); }
-    this.surfaceBindings.clear();
-    this.surfaceVisuals.clearVisuals();
-    this.movementCueRefs.clear();
-    this.renderedAtomReferences.clear();
-    this.surfaceRenderedAtoms.clear();
+    if (!localChanges) {
+      this.surfaces.retain(new Set(structures.flatMap(item => item.settings.surface_objects
+        .map(surface => surfaceKey(item.entryId, surface.source.kind, surface.id)))));
+      for (const binding of this.surfaceBindings.values()) { binding.controller.abort(); binding.unregister?.(); }
+      this.surfaceBindings.clear();
+      this.surfaceVisuals.clearVisuals();
+      this.movementCueRefs.clear();
+      this.renderedAtomReferences.clear();
+      this.surfaceRenderedAtoms.clear();
+    }
     const generation = ++this.generation;
     const sourceOperation = this.beginInteractionSourceUpdate("pending");
     this.syncQueue = this.syncQueue.catch(() => undefined).then(async () => {
@@ -748,18 +756,38 @@ export class MolstarEngine implements MolecularViewer {
       let publishMeasurements: void | (() => void) = undefined;
       this.rebuilding = true;
       try {
-        await plugin.clear();
-        if (!current()) return;
-        this.surfaceRefs.clear();
-        this.measurementRefs = [];
-        this.labelRefs = [];
-        this.loaded.clear();
-        this.nonpolarHydrogenIds.clear();
-        this.models.clear();
+        if (localChanges) {
+          const refs = [...localChanges].flatMap(id => [
+            ...(this.representationComponentRefs.get(id) ?? []), ...(this.labelRefs.get(id) ?? []),
+          ]).filter(ref => plugin.state.data.cells.has(ref));
+          if (refs.length) {
+            const update = plugin.state.data.build();
+            for (const ref of refs) update.delete(ref);
+            await update.commit({ revertOnError: true });
+          }
+          if (!current()) return;
+        } else {
+          await plugin.clear();
+          if (!current()) return;
+          this.surfaceRefs.clear();
+          this.measurementRefs = [];
+          this.labelRefs.clear();
+          this.representationComponentRefs.clear();
+          this.loaded.clear();
+          this.nonpolarHydrogenIds.clear();
+          this.models.clear();
+        }
         for (const structure of structures) {
           if (!current()) return;
           if (structure.normalized.atoms.length === 0) continue;
-          await this.loadStructure(structure);
+          if (localChanges) {
+            if (!localChanges.has(structure.entryId)) continue;
+            const loaded = this.loaded.get(structure.entryId);
+            if (!loaded) throw new Error(`Missing display source for ${structure.label}.`);
+            await this.addRepresentations(structure, loaded.structureRef, loaded.structure);
+          } else {
+            await this.loadStructure(structure);
+          }
           if (!current()) return;
           await this.addStructureLabels(structure);
           if (!current()) return;
@@ -1692,6 +1720,8 @@ export class MolstarEngine implements MolecularViewer {
     for (const binding of this.surfaceBindings.values()) { binding.controller.abort(); binding.unregister?.(); }
     this.surfaceBindings.clear();
     this.surfaceRefs.clear();
+    this.labelRefs.clear();
+    this.representationComponentRefs.clear();
     this.movementCueRefs.clear();
     this.renderedAtomReferences.clear();
     this.surfaceRenderedAtoms.clear();
@@ -1895,10 +1925,11 @@ export class MolstarEngine implements MolecularViewer {
     if (!plugin) return;
     const isolatedIds = this.isolation === null ? null : new Set(this.isolation.filter(atom => atom.structure_id === structure.entryId).map(atom => atom.atom_id));
     const localHydrogens = structure.settings.selection_nonpolar_hydrogens.length > 0;
-    const nonpolarHydrogens = new Set<number>();
+    const cachedNonpolar = this.nonpolarHydrogenIds.get(structure.entryId);
+    const nonpolarHydrogens = cachedNonpolar ?? new Set<number>();
     // Classify before filtering: a selected O-H must not lose its polar neighbour.
     // Only the disposable Mol* projection owns connectivity-based display polarity.
-    if (nonpolarHydrogens) {
+    if (!cachedNonpolar) {
       for (const unit of molstarStructure.units) {
         if (!Unit.isAtomic(unit)) continue;
         for (let index = 0; index < unit.elements.length; index++) {
@@ -1912,10 +1943,13 @@ export class MolstarEngine implements MolecularViewer {
       }
     }
     this.nonpolarHydrogenIds.set(structure.entryId, nonpolarHydrogens);
+    const componentRefs: string[] = [];
+    this.representationComponentRefs.set(structure.entryId, componentRefs);
     const colorLayers = selectionColorLayers(structure.settings.selection_colors, structure.normalized.atoms);
+    const legacyColors = new Map(colorLayers.flatMap(({ color, atomIds }) => atomIds.map(id => [id, color] as const)));
     const layers = representationLayers(structure, isolatedIds, nonpolarHydrogens);
     const hidden = new Set(structure.settings.selection_hidden_atoms);
-    const visibleAtoms = [...new Set(layers.filter(layer => !layer.surface && layer.opacity > 0).flatMap(layer => layer.atomIds))].filter(id => !hidden.has(id));
+    const visibleAtoms = [...new Set(layers.filter(layer => !layer.surface && layer.opacity > 0).flatMap(layer => layer.atomIds))];
     this.renderedAtomReferences.set(structure.entryId, visibleAtoms.map(atom_id => ({ structure_id: structure.entryId, atom_id })));
     if (this.coordinatePreviews.has(structure.entryId)) {
       const visible = new Set(this.previewRenderedAtoms.get(structure.entryId)?.map(atom => atom.atom_id) ?? []);
@@ -1933,6 +1967,7 @@ export class MolstarEngine implements MolecularViewer {
       }, `${layer.id}-${structure.entryId}`);
       if (!component) continue;
       if (layer.id === "movement-preview") this.movementCueRefs.set(structure.entryId, component.ref);
+      else componentRefs.push(component.ref);
       const profile = molstarRepresentationProfile(layer.style, {
         opacity: layer.opacity, hydrogenMode: localHydrogens ? "all" : hydrogenDisplayMode(structure.settings.components),
         exactTarget: layer.exactTarget || localHydrogens,
@@ -1941,18 +1976,43 @@ export class MolstarEngine implements MolecularViewer {
         type: profile.type,
         typeParams: layer.id === "movement-preview" ? { ...profile.typeParams, ...movementCueParams } : profile.typeParams,
         size: profile.size, sizeParams: profile.sizeParams,
-        color: this.colorTheme(layer.colorBy),
+        color: nativeColorTheme(layer.colorBy),
         colorParams: layer.colorBy === "custom" ? { value: Color.fromHexStyle(layer.customColor) } : undefined,
       }, { tag: `neistra-representation-${layer.id}` });
-      if (!representation) continue;
-      representation.obj?.data.repr.setState({ pickable: layer.opacity >= 0.5 });
-      const visible = new Set(layer.atomIds);
-      const colors = colorLayers.flatMap(assignment => {
-        const colorLoci = this.lociFor(assignment.atomIds.filter(id => visible.has(id)).map(atom_id => ({ structure_id: structure.entryId, atom_id })));
-        return colorLoci ? [{ bundle: StructureElement.Bundle.fromLoci(colorLoci), color: assignment.color, clear: false }] : [];
+      const native = representation?.obj?.data;
+      if (!representation || !native) continue;
+      native.repr.setState({
+        pickable: layer.opacityGroups?.some(group => group.opacity >= 0.5) ?? layer.opacity >= 0.5,
+        // The pinned shader opts in to absolute group opacity with negative strength.
+        ...(layer.opacityGroups ? { themeStrength: { ...native.repr.state.themeStrength, transparency: -1 } } : {}),
       });
-      if (colors.length) await plugin.state.data.build().to(representation)
-        .apply(StateTransforms.Representation.OverpaintStructureRepresentation3DFromBundle, { layers: colors }).commit();
+      if (!legacyColors.size && !layer.localColors?.length && !layer.opacityGroups?.length) continue;
+      const registry = plugin.representation.structure.themes.colorThemeRegistry;
+      const colorContext = { structure: native.sourceData };
+      const secondary = layer.localColors?.some(group => group.colorBy === "secondary-structure")
+        ? registry.get("secondary-structure").ensureCustomProperties
+        : undefined;
+      if (secondary) await plugin.runTask(Task.create("Local secondary structure color", runtime =>
+        secondary.attach({ runtime, assetManager: plugin.managers.asset, errorContext: plugin.errorContext }, colorContext)));
+      let appearance;
+      try {
+        appearance = nativeChannelAppearance(loci, structure.atomIds, layer, legacyColors, (scheme, color) => {
+          const theme = registry.create(nativeColorTheme(scheme), colorContext, scheme === "custom" && color
+            ? { value: Color.fromHexStyle(color) } : undefined);
+          if (!("color" in theme)) throw new Error(`Unsupported local color theme: ${scheme}.`);
+          return location => theme.color(location, false);
+        });
+      } finally {
+        secondary?.detach(colorContext);
+      }
+      const update = plugin.state.data.build();
+      if (appearance.colors.length) update.to(representation)
+        .apply(StateTransforms.Representation.OverpaintStructureRepresentation3DFromBundle, { layers: appearance.colors });
+      if (appearance.transparency.length) {
+        update.to(representation)
+          .apply(StateTransforms.Representation.TransparencyStructureRepresentation3DFromBundle, { layers: appearance.transparency });
+      }
+      if (appearance.colors.length || appearance.transparency.length) await update.commit({ revertOnError: true });
     }
   }
 
@@ -2254,13 +2314,15 @@ export class MolstarEngine implements MolecularViewer {
 
   private async addStructureLabels(structure: ViewerStructure): Promise<void> {
     const labels = structure.settings.labels;
+    const refs: string[] = [];
+    this.labelRefs.set(structure.entryId, refs);
     const add = async (atoms: AtomReference[], text: string) => {
       const loci = this.lociFor(atoms);
       if (!loci) return;
       const result = await this.plugin?.managers.structure.measurement.addLabel(loci, {
         visualParams: { customText: text },
       });
-      if (result) this.labelRefs.push(result.selection.ref);
+      if (result) refs.push(result.selection.ref);
     };
     if (labels.structure) {
       await add(
@@ -2273,6 +2335,11 @@ export class MolstarEngine implements MolecularViewer {
     }
     if (labels.atoms && structure.normalized.atoms.length <= 500) {
       const hidden = new Set(structure.settings.selection_hidden_atoms);
+      for (const assignment of structure.settings.selection_channel_opacities ?? []) {
+        if (assignment.channel === "atomic" && assignment.opacity === 0) {
+          for (const atomId of assignment.target_ids) hidden.add(atomId);
+        }
+      }
       for (const atom of structure.normalized.atoms) {
         if (hidden.has(atom.id)) continue;
         await add(
@@ -2309,19 +2376,6 @@ export class MolstarEngine implements MolecularViewer {
   }
 
   private colorTheme(color: ColorScheme) {
-    return {
-      element: "element-symbol",
-      chain: "chain-id",
-      residue: "residue-name",
-      "secondary-structure": "secondary-structure",
-      structure: "model-index",
-      custom: "uniform",
-    }[color] as
-      | "element-symbol"
-      | "chain-id"
-      | "residue-name"
-      | "secondary-structure"
-      | "model-index"
-      | "uniform";
+    return nativeColorTheme(color);
   }
 }

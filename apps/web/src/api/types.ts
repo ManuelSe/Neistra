@@ -241,8 +241,7 @@ export interface SurfaceActions {
   refresh?: () => Promise<readonly Entry[]>;
 }
 
-export interface ViewerSettings {
-  schema_version: 2;
+interface ViewerSettingsCommon {
   surface_objects: SurfaceObject[];
   selection_hidden_atoms: number[];
   representations: RepresentationSettings[];
@@ -267,6 +266,39 @@ export interface ViewerSettings {
 
 export type SelectionRepresentationStyle = Exclude<RepresentationStyle, "surface">;
 export type SelectionRepresentationChannel = "atomic" | "polymer" | "all";
+export type SelectionDisplayChannel = Exclude<SelectionRepresentationChannel, "all">;
+
+export type SelectionChannelColor =
+  | { color_by: "custom"; custom_color: string }
+  | { color_by: Exclude<ColorScheme, "custom">; custom_color?: null };
+
+interface SelectionChannelTargets {
+  channel: SelectionDisplayChannel;
+  target_ids: number[];
+}
+
+interface LocalViewerAppearance {
+  selection_hidden_polymer_residues: number[];
+  selection_channel_colors: (SelectionChannelTargets & SelectionChannelColor)[];
+  selection_channel_opacities: (SelectionChannelTargets & { opacity: number })[];
+}
+
+export type ViewerSettings = ViewerSettingsCommon & (
+  | ({ schema_version: 2 } & { [Field in keyof LocalViewerAppearance]?: never })
+  | ({ schema_version: 3 } & LocalViewerAppearance)
+);
+
+export interface SelectionChannelAppearance {
+  color?: SelectionChannelColor | null;
+  opacity?: number | null;
+}
+
+export type SelectionChannelAppearanceChange = { channel: SelectionDisplayChannel } & (
+  | { reset: true; visibility?: never; appearance?: never }
+  | { reset?: never; visibility: "hide" | "show"; appearance?: SelectionChannelAppearance }
+  | { reset?: never; visibility?: never; appearance: SelectionChannelAppearance }
+);
+export type ChangeSelectionChannelAppearance = (change: SelectionChannelAppearanceChange) => Promise<void>;
 
 export interface SelectionRepresentation {
   style: SelectionRepresentationStyle;
