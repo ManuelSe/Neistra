@@ -13116,3 +13116,71 @@ Limit cumulative local connectivity expansion to ten million edge visits so a
 high-degree uncertain graph cannot evade admission through sparse geometry. The
 analysis reports the limit through the existing failure path without installing
 partial results. Spatial candidate counts continue to measure spatial work.
+
+## D-271 — Bind dictionary chemistry to a current ligand instance
+
+Use the verified original atom records to bind a versioned offline reference to
+an exact current ligand. Check element and connectivity, agreement with supplied
+state, conformer geometry and stereochemistry, current omissions, and explicit
+hydrogen parents. Preserve the original and normalized graph.
+
+Use qualified topology for supported hydrophobic and aromatic roles. For
+reference-derived polar typing, require complete compatible observed H and
+retained heavy neighbors, plus explicit evidence for charged reference sites.
+Keep verified metal-bound sites out of unsupported free polar roles. Reference
+chemistry leaves bound charge uncertain unless the current evidence establishes
+it. Keep covalent attachments and unresolved source crossings outside the
+standalone reference match. Reference values and observed composition retain
+their own provenance across properties and profiles.
+
+Check observed occupancy, elements, explicit charge and identities across the
+original ensemble. Explicit deposited component atom and bond chemistry limits
+the offline reference independently of which fields normalization carries.
+Use qualified reference edges to exclude covalent contacts without adding
+current edges or granting roles. Explain material refusals by source and site.
+
+## D-272 — Keep observed, current-model and reference properties attributable
+
+Keep current descriptor values and filter inputs under their existing model
+contract. If that model is unavailable and the exact instance supports a
+reference interpretation, publish separate reference values covering the
+whole descriptor registry. A sidebar profile evaluates exactly one model and
+visibly names a reference assessment. Known atom inventory remains useful with
+either model. Actual bound state is independent of dictionary charge.
+
+Bind reference content to the dictionary, component revision and assignment
+policy. The raw property proof retains selected coordinates across conformers
+for PDB/mmCIF sources because the assigned model can depend on geometry.
+Coordination classification, edits and chemistry evidence remain separately
+bound to the current source. Preserve coordinate-independent proofs for
+explicit graph formats.
+
+Omit absent CCD extension fields from ordinary serialized reports to retain
+compatibility with strict previous cache readers. Reference-extended reports
+are derived work and can be regenerated after an older runtime retires them.
+Keep the omission at the sealed cache write boundary so it works throughout
+the declared validation library range.
+
+## D-273 — Qualify frozen profile fixtures with the attributed descriptor sources
+
+Pin the reviewed descriptor input and calculation revisions in the current
+offline qualification receipt. These revisions can supply an attributed CCD
+reference for a qualified PDB or mmCIF ligand when its current model cannot
+supply descriptors. The existing 44 frozen SDF originals exercise explicit-graph
+preparation, atom and bond editing, all 14 current-model values, and authentic
+history restoration. Require each original and edited model to qualify its
+current values on that path.
+
+Retain the original generation manifest and fixture bytes, the existing
+observer and model-editor transitions, and the descriptor and library versions.
+Require both exact reviewed descriptor hashes together. The native performance
+checks provide their own timing evidence.
+
+## D-274 — Keep dictionary read failures out of sealed property reports
+
+A catalog checksum or read failure is an installation condition. Report it
+through the retryable property consumer failure for the affected capture.
+Complete other verified captures in the batch and retain any previously sealed
+healthy coverage. A retry after catalog repair can qualify the same source and
+add coverage under its original scientific identity. Continue to cache
+deterministic scientific refusals tied to source evidence.

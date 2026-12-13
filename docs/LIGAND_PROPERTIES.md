@@ -13,6 +13,9 @@ The ligand information sidebar and profile radar are added in
 Open **Ligand information** in the right sidebar. Choose an **Entry** in
 **Ligand of interest**, then choose an exact ligand when required. The header
 shows its instance, automatic/manual origin and qualified formula/formal charge.
+When molecular formula is unavailable, a qualified observed element inventory
+can be shown as **Observed composition**. It counts the sites in the current
+selection without supplying missing hydrogens or charge.
 Use **Change** to choose another instance or **Clear** to leave the entry
 unassigned. Cached 2D depiction has its own unavailable and recovery states;
 choosing a ligand does not require a successful drawing.
@@ -33,6 +36,13 @@ qualified numerical value; it does not mean zero. Open **Methods and limits** fo
 its reason, method, units, implementation/policy/library versions and available
 provenance. Known counts can remain available when chemical model descriptors
 cannot be calculated.
+
+An exact matching chemical component can provide a separately labeled **CCD
+reference** report. Its formula, mass, charge, and descriptors describe that
+whole reference model. Bound-state charge can still be unavailable. The
+reference can support a labeled profile and leaves current-model entry filters
+and their qualification rules intact. Source chemistry conflicts, inconsistent
+deposited models and unresolved occupancy can prevent a reference from qualifying.
 
 Open the sliders icon labelled **Property options** to choose Composition,
 Polarity, Lipophilicity, or Flexibility and rings. **Save options** applies the
@@ -76,6 +86,8 @@ The sidebar's profile radar uses numbered axes with an ordered property legend.
 Open **Values and criteria** for exact values, units, display domains, operators,
 limits and individual outcomes. Values outside a display domain are visibly
 clipped while their actual values remain in the table. Missing values leave gaps.
+If all plot values are missing, the comparison lists the needed properties and
+keeps their criteria table available.
 The plot's size and area are display geometry, not a scientific score; larger is
 not necessarily better. The table provides the equivalent information without
 requiring interpretation of the plot.
@@ -107,6 +119,10 @@ depiction recovery does not by itself restore numerical authority; a fresh match
 property read must qualify it separately. Automatic property work does
 not add molecular commands, dirty the project, or populate ordinary user job
 links/results. Original uploads are preserved.
+
+Ordinary cached reports retain their existing shape. An older runtime may
+discard and regenerate a private report containing CCD extensions. Projects
+and exported archives keep the same format.
 
 ## Entry filters
 

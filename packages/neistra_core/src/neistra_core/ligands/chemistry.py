@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -359,6 +359,26 @@ class PreparedLigandChemistry:
 
     def qualify(self, atom_ids: list[int]) -> QualifiedLigandChemistry:
         return _qualify_prepared(self, atom_ids)
+
+    def observed_formula(self, atom_ids: list[int]) -> str | None:
+        """Element inventory of the supplied sites, without completing H or charge."""
+        index = self.index
+        members = set(atom_ids)
+        if not members or len(members) != len(atom_ids) or not members <= index.atoms.keys():
+            return None
+        atoms = [index.atoms[atom_id] for atom_id in atom_ids]
+        if index.facts_invalid or any(
+            atom.alternate_location or (atom.occupancy is not None and atom.occupancy != 1)
+            or (fact := index.facts.get(atom.id)) is None or not fact.matches(atom)
+            or not fact.ordinary
+            for atom in atoms
+        ):
+            return None
+        counts = Counter(atom.element for atom in atoms)
+        ordered = [item for item in ("C", "H") if item in counts] if "C" in counts else []
+        ordered.extend(sorted(counts.keys() - set(ordered)))
+        return "".join(element if counts[element] == 1 else f"{element}{counts[element]}"
+                       for element in ordered)
 
     def qualify_depiction(
         self,

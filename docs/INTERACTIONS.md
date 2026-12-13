@@ -132,6 +132,20 @@ than four total bond orders are skipped. Incomplete macromolecular ligand
 graphs leave polar and ionic roles unavailable. Charge, protonation and donor-H
 roles require their own qualified evidence.
 
+An exact match to the pinned offline chemical component dictionary can supply
+an attributed internal model for a supported ligand. Each deposited model must
+retain compatible ligand identities, occupancy and charge evidence. Explicit
+component chemistry in the source can rule out the reference. Reference edges
+can exclude covalent neighbors from contact searches while preserving the
+current graph. Verified zero occupancy in the active model excludes a site
+from contacts.
+Reference-derived hydrogen
+bond roles use retained heavy neighbors and complete compatible observed H.
+Verified coordinated and unqualified linked sites remain outside this role
+assignment. Unsupported charged sites retain the current chemistry requirement.
+The analyzer uses supplied H positions and provides no reference-derived
+bound charge or ionic groups.
+
 π–π requires complete aromatic 5/6-member rings, center distance≤5.5 Å and either
 parallel planes (acute angle≤30°, both offsets≤2 Å) or T geometry (angle≥60°,
 minimum offset≤2 Å). Ring plane RMS≤0.1 Å; degenerate rings are unassessable.

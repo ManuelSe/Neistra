@@ -1,4 +1,4 @@
-import type { DescriptorReport, DescriptorValue } from "../ligandProperties/types";
+import type { CcdReferenceProperties, DescriptorReport, DescriptorValue } from "../ligandProperties/types";
 import { capturePropertyBasis, qualifyPropertyRow, samePropertySource, validPropertySource } from "../ligandProperties/qualification";
 import { compareNumber } from "../ligandProperties/comparison";
 import type { CriterionOutcome, ProfileAxisValue, ProfileConstraint, ProfileDefinition, ProfileEvaluation,
@@ -7,7 +7,8 @@ import { profileConstraints } from "./validate";
 
 const digest = /^[0-9a-f]{64}$/;
 type InputFailure = { status: Exclude<ProfileStatus, "pass" | "fail">; reason: string };
-type QualifiedInput = { snapshot: ProfileInputSnapshot; report: DescriptorReport; values: ReadonlyMap<string, DescriptorValue> };
+type QualifiedInput = { snapshot: ProfileInputSnapshot; report: DescriptorReport;
+  reference: CcdReferenceProperties | null; values: ReadonlyMap<string, DescriptorValue> };
 
 function current(snapshot: ProfileInputSnapshot): boolean {
   try { return typeof snapshot.isCurrent === "function" && snapshot.isCurrent() === true; }
@@ -63,9 +64,15 @@ function qualifyInput(registry: ProfileRegistry, authority: ProfileInputAuthorit
   const qualified = qualifyPropertyRow(binding, basis);
   if (!qualified.ok) return { status: "unavailable", reason: `profile_${qualified.reason}` };
   const qualifiedReport = qualified.current.report!;
-  const values = new Map(qualifiedReport.values.map(value => [value.descriptor_id, value]));
+  const reference = snapshot.referenceModel ? qualifiedReport.ccd_reference ?? null : null;
+  if (snapshot.referenceModel && (!reference || reference.component_id !== snapshot.referenceModel.componentId
+    || reference.revision !== snapshot.referenceModel.revision
+    || reference.dictionary_sha256 !== snapshot.referenceModel.dictionarySha256)) {
+    return { status: "unavailable", reason: "profile_reference_model_mismatch" };
+  }
+  const values = new Map((reference?.values ?? qualifiedReport.values).map(value => [value.descriptor_id, value]));
   if (!current(snapshot)) return { status: "stale", reason: "profile_input_owner_retired" };
-  return { snapshot, report: qualifiedReport, values };
+  return { snapshot, report: qualifiedReport, reference, values };
 }
 
 function definition(registry: ProfileRegistry, profileId: string): ProfileDefinition {
@@ -84,7 +91,9 @@ function identity(registry: ProfileRegistry, profile: ProfileDefinition, qualifi
   return Object.freeze({ projectId: snapshot.projectId, source, originalArtifactId: snapshot.originalArtifactId,
     ownerEpoch: snapshot.ownerEpoch, bindingKey: snapshot.binding!.binding_key, inputHash: report.input_hash,
     registryVersion: registry.registry_version, profileId: profile.id, profileVersion: profile.definition_version,
-    method: registry.descriptor_method });
+    method: registry.descriptor_method,
+    ...(qualified.reference ? { referenceModel: Object.freeze({ componentId: qualified.reference.component_id,
+      revision: qualified.reference.revision, dictionarySha256: qualified.reference.dictionary_sha256 }) } : {}) });
 }
 
 /** Exact conjunctions; presentation rounding and plotting never participate. */
@@ -94,8 +103,9 @@ export function evaluateProfile(registry: ProfileRegistry, profileId: string, au
     { status: "unavailable", reason: profile.unavailable_reason! });
   const qualified = qualifyInput(registry, authority);
   if (!("report" in qualified)) return withheld(registry, profile, constraints, qualified);
-  const domainReason = profile.source_domain === "no_formally_charged_atoms" && qualified.report.contains_formally_charged_atoms !== false
-    ? qualified.report.contains_formally_charged_atoms === true ? "source_profile_charged_representation_unsupported" : "source_profile_charge_qualification_missing" : null;
+  const chargedAtoms = qualified.reference?.contains_formally_charged_atoms ?? qualified.report.contains_formally_charged_atoms;
+  const domainReason = profile.source_domain === "no_formally_charged_atoms" && chargedAtoms !== false
+    ? chargedAtoms === true ? "source_profile_charged_representation_unsupported" : "source_profile_charge_qualification_missing" : null;
   const criteria: CriterionOutcome[] = constraints.map(constraint => {
     const value = qualified.values.get(constraint.descriptor_id);
     if (!value) return { constraint, value: null,

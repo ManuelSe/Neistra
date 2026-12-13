@@ -3,6 +3,7 @@
 Generation records remain immutable. The reviewed observer transitions add atomic
 publication, opt-in cache/staging and finite ordinary-window ownership. The modeled
 coordinate-availability correction has its own exact current qualification identity.
+The attributed CCD descriptor path adds two reviewed descriptor source identities.
 This is not native performance evidence.
 """
 
@@ -35,6 +36,16 @@ LIGAND_EDITOR = "packages/neistra_core/src/neistra_core/editing/ligand.py"
 QUALIFICATION_LIGAND_EDITOR_SHA256 = (
     "d3624c8a36f7d5c2cf69e8876ccbd902cc75966ef5ef379d04e73e014785ccd6"
 )
+DESCRIPTOR_TRANSITIONS = {
+    "packages/neistra_core/src/neistra_core/ligand_properties/input.py": (
+        "d67db6eb51ff9754cecc7f0338a658ff3c7ead00532b706feda099f5e08cf99c",
+        "fce1d3e1860c215d0b19237711199e5eb38097215f3352d35e1ac40904ff9493",
+    ),
+    "packages/neistra_core/src/neistra_core/ligand_properties/calculate.py": (
+        "696b4f634db97ab0bbb11ab04c4ccd3cd405a950d0150712d5c11824a636d432",
+        "d2849c298a21139f461c657edd4112c999226542356fbb1a48b7e4d227e17a45",
+    ),
+}
 HERE = Path(__file__).resolve()
 
 
@@ -66,6 +77,9 @@ def qualification_provenance(
     expected_current["repository_sources"][OBSERVER] = QUALIFICATION_OBSERVER_SHA256
     expected_current["repository_sources"][MODEL_EDITOR] = QUALIFICATION_MODEL_EDITOR_SHA256
     expected_current["repository_sources"][LIGAND_EDITOR] = QUALIFICATION_LIGAND_EDITOR_SHA256
+    for path, (original, reviewed) in DESCRIPTOR_TRANSITIONS.items():
+        assert generation["repository_sources"][path] == original
+        expected_current["repository_sources"][path] = reviewed
     current = current_source_identities() if current_sources is None else current_sources
     assert current == expected_current, "Unapproved scientific, observer or library source drift"
     records = manifest["fixtures"]
@@ -130,6 +144,14 @@ def qualification_provenance(
             "path": LIGAND_EDITOR,
             "sha256": QUALIFICATION_LIGAND_EDITOR_SHA256,
             "decision": "D-265 #163 current coordinate availability dependency",
+        },
+        "reviewed_descriptor_evolution": {
+            "decision": "D-273 #197 qualification of frozen explicit-graph specimens",
+            "scope": "Attributed CCD reference descriptors for qualified macromolecular sources",
+            "transitions": [
+                {"path": path, "from_sha256": original, "to_sha256": reviewed}
+                for path, (original, reviewed) in DESCRIPTOR_TRANSITIONS.items()
+            ],
         },
         "qualification_driver": {"path": str(HERE), "sha256": frozen.sha(HERE.read_bytes())},
         "fixtures": artifacts,

@@ -1,5 +1,5 @@
 import { sameVerifiedArtifactSource, type VerifiedArtifactSource, type VerifiedSourceFailure } from "../ligands/inventoryQualification";
-import type { DescriptorDefinition, DescriptorRegistry, DescriptorReport, DescriptorValue, PropertyCurrent, PropertySource } from "./types";
+import type { CcdReferenceProperties, DescriptorDefinition, DescriptorRegistry, DescriptorReport, DescriptorValue, PropertyCurrent, PropertySource } from "./types";
 
 const digest = /^[0-9a-f]{64}$/;
 const array = (value: unknown): value is readonly unknown[] => Array.isArray(value);
@@ -75,6 +75,36 @@ function validNumber(value: unknown, definition: DescriptorDefinition): value is
   return definition.id !== "fraction_sp3" || value <= 1;
 }
 
+function qualifiedDescriptorValue(outcome: unknown, definition: DescriptorDefinition): DescriptorValue | null {
+  if (!record(outcome) || outcome.descriptor_id !== definition.id) return null;
+  if (outcome.status === "ready" && outcome.reason === null && validNumber(outcome.value, definition)) {
+    return Object.freeze({ descriptor_id: definition.id, status: outcome.status, value: outcome.value, reason: null });
+  }
+  if ((outcome.status === "unavailable" || outcome.status === "error") && outcome.value === null
+    && typeof outcome.reason === "string" && outcome.reason.trim()) {
+    return Object.freeze({ descriptor_id: definition.id, status: outcome.status, value: null, reason: outcome.reason });
+  }
+  return null;
+}
+
+function qualifyCcdReference(value: unknown, registry: DescriptorRegistry): CcdReferenceProperties | null {
+  if (!record(value) || !identifier(value.component_id) || !/^[A-Z0-9]{1,5}$/.test(value.component_id)
+    || !identifier(value.revision) || !identifier(value.formula) || typeof value.dictionary_sha256 !== "string"
+    || !digest.test(value.dictionary_sha256) || typeof value.contains_formally_charged_atoms !== "boolean"
+    || !array(value.values) || value.values.length !== registry.definitions.length) return null;
+  const definitions = [...registry.definitions].sort((left, right) => left.order - right.order);
+  const values: DescriptorValue[] = [];
+  for (const [index, definition] of definitions.entries()) {
+    const outcome = qualifiedDescriptorValue(value.values[index], definition);
+    if (!outcome || (definition.id === "formal_charge" && outcome.status === "ready"
+      && !value.contains_formally_charged_atoms && outcome.value !== 0)) return null;
+    values.push(outcome);
+  }
+  return Object.freeze({ component_id: value.component_id, revision: value.revision, formula: value.formula,
+    dictionary_sha256: value.dictionary_sha256, contains_formally_charged_atoms: value.contains_formally_charged_atoms,
+    values: Object.freeze(values) });
+}
+
 /** Self-consistency only. A valid report never establishes source ownership/currentness. */
 export function qualifyDescriptorReport(value: unknown, registry: DescriptorRegistry): ReportQualification {
   if (!record(value) || value.schema_version !== 1 || typeof value.input_hash !== "string" || !digest.test(value.input_hash)
@@ -92,28 +122,33 @@ export function qualifyDescriptorReport(value: unknown, registry: DescriptorRegi
   let previousOrder = -1;
   for (const [index, outcome] of value.values.entries()) {
     const definition = registry.definitions.find(item => item.id === (record(outcome) ? outcome.descriptor_id : undefined));
-    if (!record(outcome) || !definition || outcome.descriptor_id !== value.coverage[index] || definition.order <= previousOrder
-      || typeof outcome.status !== "string" || !["ready", "unavailable", "error"].includes(outcome.status)
-      || (outcome.status === "ready" ? outcome.reason !== null || !validNumber(outcome.value, definition)
-        : outcome.value !== null || typeof outcome.reason !== "string" || !outcome.reason.trim())) {
+    const cell = definition ? qualifiedDescriptorValue(outcome, definition) : null;
+    if (!cell || !definition || cell.descriptor_id !== value.coverage[index] || definition.order <= previousOrder) {
       return failure("descriptor_value_invalid");
     }
-    if (value.model_status === "unavailable" && definition.depends_on === "qualified_graph" && outcome.status === "ready") {
+    if (value.model_status === "unavailable" && definition.depends_on === "qualified_graph" && cell.status === "ready") {
       return failure("model_dependency_contradiction");
     }
     previousOrder = definition.order;
-    values.set(definition.id, Object.freeze({ descriptor_id: definition.id, status: outcome.status,
-      value: outcome.value, reason: outcome.reason }) as DescriptorValue);
+    values.set(definition.id, cell);
   }
   const charge = values.get("formal_charge");
   if (value.contains_formally_charged_atoms === false && charge?.status === "ready" && charge.value !== 0) {
     return failure("charge_fact_contradiction");
   }
+  const reference = value.ccd_reference == null ? value.ccd_reference : qualifyCcdReference(value.ccd_reference, registry);
+  const referenceReason = value.ccd_reference_reason;
+  if ((value.ccd_reference != null && !reference) || (referenceReason != null && !identifier(referenceReason))
+    || (value.model_status === "qualified" && (reference || referenceReason)) || (reference && referenceReason)) {
+    return failure("ccd_reference_qualification_failed");
+  }
   const report: DescriptorReport = { schema_version: 1, input_hash: value.input_hash,
     implementation_version: registry.implementation_version, policy_version: registry.policy_version, library_version: registry.library_version,
     created_at: value.created_at, model_status: value.model_status, model_reason: value.model_reason as string | null,
     contains_formally_charged_atoms: value.contains_formally_charged_atoms,
-    provenance: [...value.provenance as string[]], coverage: [...values.keys()], values: [...values.values()] };
+    provenance: [...value.provenance as string[]], coverage: [...values.keys()], values: [...values.values()],
+    ...(reference !== undefined ? { ccd_reference: reference } : {}),
+    ...(referenceReason !== undefined ? { ccd_reference_reason: referenceReason } : {}) };
   Object.freeze(report.provenance); Object.freeze(report.coverage); Object.freeze(report.values); Object.freeze(report);
   return { ok: true, report, values };
 }
@@ -211,6 +246,9 @@ export function mergeDescriptorReports(previous: unknown, next: unknown, registr
   for (const [id, value] of incoming.values) latest.set(id, value);
   const values = [...registry.definitions].sort((left, right) => left.order - right.order)
     .flatMap(definition => { const value = latest.get(definition.id); return value ? [value] : []; });
+  const referenceReport = incoming.report.ccd_reference === undefined && incoming.report.ccd_reference_reason === undefined
+    ? before.report : incoming.report;
   return qualifyDescriptorReport({ ...incoming.report, coverage: values.map(value => value.descriptor_id), values,
+    ccd_reference: referenceReport.ccd_reference, ccd_reference_reason: referenceReport.ccd_reference_reason,
     provenance: [...new Set([...before.report.provenance, ...incoming.report.provenance])] }, registry);
 }

@@ -8,7 +8,7 @@ const labels = { pass: "Met", fail: "Not met", pending: "Updating", unavailable:
 const readable = (reason: string) => reason.replaceAll("_", " ");
 
 /** Missing axes retain their positions. Only adjacent known points are joined. */
-export function ProfileComparison({ comparison }: { comparison: Comparison }) {
+export function ProfileComparison({ comparison, modelLabel }: { comparison: Comparison; modelLabel?: string }) {
   const id = useId(), { rows, reason } = comparison;
   if (reason) return <p className="profile-comparison-reason">Comparison unavailable: {readable(reason)}.</p>;
   if (!rows.length) return null;
@@ -19,9 +19,15 @@ export function ProfileComparison({ comparison }: { comparison: Comparison }) {
   };
   const points = rows.map((row, index) => row.normalized === null ? null : position(index, row.normalized));
   const complete = count >= 3 && points.every(point => point !== null);
+  const hasPoints = points.some(point => point !== null);
+  const evaluation = comparison.evaluation;
+  const missing = evaluation && evaluation.domain !== "unavailable"
+    && (evaluation.status === "unavailable" || evaluation.status === "fail" || evaluation.status === "error")
+    ? rows.filter(row => row.value === null).map(row => row.definition.name) : [];
   return <section className="profile-comparison" aria-label="Profile comparison">
-    <svg viewBox="0 0 240 240" role="img" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`}>
-      <title id={`${id}-title`}>Current ligand profile comparison</title>
+    {missing.length ? <p className="ligand-profile-status">Missing values · {missing.join(", ")}</p> : null}
+    {hasPoints ? <><svg viewBox="0 0 240 240" role="img" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`}>
+      <title id={`${id}-title`}>{modelLabel ? `${modelLabel} profile comparison` : "Current ligand profile comparison"}</title>
       <desc id={`${id}-description`}>Display scales, not a quality score. Missing values are gaps. Exact values and criteria are in the comparison table.</desc>
       {[0.5, 1].map(scale => <circle key={scale} cx={center} cy={center} r={radius * scale} className="comparison-guide" />)}
       {rows.map((row, index) => {
@@ -43,7 +49,7 @@ export function ProfileComparison({ comparison }: { comparison: Comparison }) {
         className="comparison-point" data-clipped={rows[index].clipped ?? undefined} /> : null)}
     </svg>
     <ol className="comparison-legend">{rows.map(row => <li key={row.axis.id}>{row.definition.name}</li>)}</ol>
-    <p className="comparison-caption">Display scales · larger is not necessarily better</p>
+    <p className="comparison-caption">Display scales · larger is not necessarily better</p></> : null}
     <details className="comparison-table" data-information-disclosure="values-and-criteria"><summary tabIndex={0}>Values and criteria</summary>
       <table><caption>Exact profile comparison values</caption><thead><tr><th scope="col">Property</th><th scope="col">Value / criteria</th></tr></thead>
         <tbody>{rows.map((row, index) => <tr key={row.axis.id} data-descriptor={row.axis.descriptor_id}>

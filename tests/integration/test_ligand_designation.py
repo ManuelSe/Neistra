@@ -161,14 +161,17 @@ def test_unavailable_chemistry_does_not_publish_observed_atom_charge_as_molecula
     client: ApiClient, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import neistra_api.ligand_service as module
-    from neistra_core.ligands.chemistry import QualifiedLigandChemistry
+    from neistra_core.ligands.chemistry import (
+        PreparedLigandChemistry,
+        QualifiedLigandChemistry,
+    )
 
     project = imported(client)
     qualified = candidates(client, project)["candidates"][0]
     assert qualified["chemistry_status"] == "qualified"
     assert qualified["formal_charge"] == 0
 
-    class UnavailableChemistry:
+    class UnavailableChemistry(PreparedLigandChemistry):
         def qualify(self, _atom_ids: list[int]) -> QualifiedLigandChemistry:
             return QualifiedLigandChemistry("unavailable", reason="unknown_valence")
 
@@ -178,9 +181,7 @@ def test_unavailable_chemistry_does_not_publish_observed_atom_charge_as_molecula
         ) -> QualifiedLigandChemistry:
             return qualified
 
-    monkeypatch.setattr(
-        module, "prepare_chemistry", lambda *_args, **_kwargs: UnavailableChemistry(),
-    )
+    monkeypatch.setattr(module, "prepare_chemistry", UnavailableChemistry)
     unavailable = candidates(client, project)
     assert unavailable["candidates"][0]["chemistry_status"] == "unavailable"
     assert unavailable["candidates"][0]["formal_charge"] is None

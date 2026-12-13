@@ -2,6 +2,31 @@
 
 ## Current milestone
 
+The [joint #52 and #197 plan](plans/issue-197-qualified-ligand-chemistry.md)
+starts shared ligand chemistry for interaction typing, property information and
+profiles. The nine-deposit regression set includes supplied hydrogen geometry,
+noncovalent, coordinating and covalent ligands, alternate occupancy, isotope
+evidence and multi-chain viewer controls. The offline dictionary contains
+46,435 released components. Exact instance matching recovered both independently
+measured prepared 3TDA hydrogen bonds in the focused analysis. An expanded
+focused run passed 143 cases. The property and profile checkpoint passed
+147 backend tests, 299 frontend tests and the prepared 3TDA walkthrough in
+desktop and mobile Chromium. It retained both native H-bond markers and
+showed four attributed reference Ro5 axes. Review corrections qualify all
+deposited models and explicit component chemistry, exclude reference covalent
+neighbors from contacts, and preserve the ordinary previous-reader report
+shape. The corrected changes passed 331 focused backend and eight desktop and
+mobile browser cases. A later run passed all 5,802 backend and 3,886 frontend
+tests before a superseded 1STP browser assertion stopped native qualification.
+The updated native assertions passed 30 focused desktop and mobile cases with
+the locked AmberTools environment. The property worker now treats a faulty
+dictionary package as retryable and retains verified results for other
+captures. Recovery, property caching and scientific coverage passed 316
+focused tests. Complete release qualification is next.
+The #141/#191 viewer delivery follows.
+
+## Released interaction targeting
+
 Issue #173 shipped in v0.43.0 from qualified merge `e55f92ac`. Inter and Intra
 use molecular identity within and across entries. Binding site reuses the exact
 ligand designation with an adjustable 5 Å default, and Selection captures

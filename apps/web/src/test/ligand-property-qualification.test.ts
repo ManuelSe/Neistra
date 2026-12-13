@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import metadata from "../../../../tests/fixtures/profiles/registry.json";
 import boundaries from "../../../../tests/fixtures/profiles/boundaries.json";
 import { compareNumber, type NumericOperator } from "../ligandProperties/comparison";
+import { mergeCompactPropertyCoverage } from "../ligandProperties/coverage";
 import { capturePropertyBasis, decodePropertySourceFailure, mergeDescriptorReports, qualifyDescriptorReport,
   qualifyPropertyAggregate, qualifyPropertyRow, sameDescriptorReportCohort, validPropertySource } from "../ligandProperties/qualification";
 import type { DescriptorRegistry, DescriptorReport, PropertyCurrent, PropertySourceFailure } from "../ligandProperties/types";
@@ -22,6 +23,16 @@ function subset(ids: string[], value = report()): DescriptorReport {
   value.values = value.values.filter(outcome => ids.includes(outcome.descriptor_id));
   value.coverage = value.values.map(outcome => outcome.descriptor_id);
   return value;
+}
+function referenceOnly(): DescriptorReport {
+  const raw = subset(["molecular_weight"]);
+  raw.model_status = "unavailable";
+  raw.model_reason = "candidate_has_external_bond";
+  raw.contains_formally_charged_atoms = null;
+  raw.values = [{ descriptor_id: "molecular_weight", status: "unavailable", value: null, reason: raw.model_reason }];
+  raw.ccd_reference = { component_id: "PN0", revision: "2021-03-13", dictionary_sha256: "b".repeat(64),
+    formula: "C18H21N3O5S2", contains_formally_charged_atoms: false, values: report().values };
+  return raw;
 }
 function basis(entry = "entry-a") {
   const target = propertyTarget();
@@ -112,6 +123,32 @@ describe("one report qualification boundary", () => {
   it("rejects contradictory charge facts even when no profile requires charge", () => {
     const raw = report(); raw.values.find(value => value.descriptor_id === "formal_charge")!.value = -1;
     expect(qualifyDescriptorReport(raw, registry)).toEqual({ ok: false, reason: "charge_fact_contradiction" });
+  });
+  it("qualifies a complete reference separately from current filter values", () => {
+    const raw = referenceOnly(), qualified = qualifyDescriptorReport(raw, registry);
+    expect(qualified.ok).toBe(true);
+    if (!qualified.ok) throw new Error(qualified.reason);
+    expect(qualified.values.get("molecular_weight")).toMatchObject({ status: "unavailable", value: null });
+    expect(qualified.report.ccd_reference?.values.find(value => value.descriptor_id === "molecular_weight")).toMatchObject({ status: "ready", value: 250 });
+    const filter = mergeCompactPropertyCoverage(null, raw, registry);
+    expect(filter.ok).toBe(true);
+    if (!filter.ok) throw new Error(filter.reason);
+    expect(filter.coverage.values).toEqual(raw.values);
+    expect(filter.coverage.cohort.contains_formally_charged_atoms).toBeNull();
+    expect(filter.coverage.cohort).not.toHaveProperty("ccd_reference");
+    expect(Object.isFrozen(qualified.report.ccd_reference?.values)).toBe(true);
+  });
+  for (const control of ["missing", "order", "nonfinite", "charge"] as const) it(`rejects ${control} reference coverage`, () => {
+    const raw = referenceOnly(), reference = raw.ccd_reference!, values = [...reference.values];
+    if (control === "missing") values.pop();
+    if (control === "order") values.reverse();
+    if (control === "nonfinite") values[0] = { ...values[0], value: Infinity };
+    if (control === "charge") {
+      const chargeIndex = values.findIndex(value => value.descriptor_id === "formal_charge");
+      values[chargeIndex] = { ...values[chargeIndex], value: 1 };
+    }
+    expect(qualifyDescriptorReport({ ...raw, ccd_reference: { ...reference, values } }, registry))
+      .toEqual({ ok: false, reason: "ccd_reference_qualification_failed" });
   });
   it("permits observed elements and qualified atomic charge under an unavailable graph", () => {
     const raw = report(); raw.model_status = "unavailable"; raw.model_reason = "source_bond_orders_unknown";
@@ -302,6 +339,16 @@ describe("compatible scientific coverage cohorts", () => {
     if (result.ok) { expect(result.report.coverage).toEqual(["molecular_weight", "hbd"]);
       expect(result.report.provenance).toEqual(["independent_boundary_fixture", "other_qualified_fact"]); }
     expect(a.coverage).toEqual(["molecular_weight"]); expect(b.coverage).toEqual(["hbd"]);
+  });
+  it("retains a complete reference across current subsets and clears it for a new cohort", () => {
+    const raw = referenceOnly(), incoming = referenceOnly();
+    delete incoming.ccd_reference;
+    const merged = mergeDescriptorReports(raw, incoming, registry);
+    expect(merged.ok && merged.report.ccd_reference).toEqual(raw.ccd_reference);
+    const changed = mergeDescriptorReports(raw, { ...incoming, input_hash: "c".repeat(64),
+      ccd_reference: null, ccd_reference_reason: "ccd_current_bond_removed" }, registry);
+    expect(changed.ok && changed.report.ccd_reference).toBeNull();
+    expect(changed.ok && changed.report.ccd_reference_reason).toBe("ccd_current_bond_removed");
   });
   for (const control of ["hash", "method", "model", "charge", "unknown charge", "model reason"] as const) it(`replaces incompatible ${control} cohorts`, () => {
     const a = subset(["heavy_atom_count"]), b = subset(["formal_charge"]);

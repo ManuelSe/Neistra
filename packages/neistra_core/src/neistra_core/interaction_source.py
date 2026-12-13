@@ -9,6 +9,9 @@ from typing import Any
 import gemmi
 from rdkit import Chem
 
+from neistra_core.ligands.ccd_catalog import CCD_CATALOG_UNAVAILABLE
+from neistra_core.ligands.ccd_instance import CcdInstanceContext
+from neistra_core.ligands.ccd_match import CcdMatch
 from neistra_core.ligands.chemistry import prepare_chemistry
 from neistra_core.ligands.connection_evidence import ConnectionEvidence
 from neistra_core.ligands.source_evidence import assess_connection_evidence, inspect_mmcif_source
@@ -18,6 +21,20 @@ from neistra_core.molecular import Atom, Bond, NormalizedStructureV1
 _ORDERS = {"sing": 1.0, "arom": 1.5, "doub": 2.0, "trip": 3.0}
 _MAX_COMPONENT_ATOMS = 1024
 _MAX_HEAVY_DEGREE = 8
+CCD_INTERACTION_LIMITS = {
+    "ccd_alternate_or_partial_site_unresolved":
+        "Alternate or partially occupied ligand sites prevent reference-assisted typing.",
+    "ccd_source_model_identity_conflict":
+        "Ligand atom identities differ across models. Inspect a consistent model separately.",
+    "ccd_source_model_charge_conflict":
+        "Source models disagree on ligand charge. Inspect a consistent model separately.",
+    "ccd_embedded_atom_conflict": "Deposited ligand atom chemistry conflicts with the CCD.",
+    "ccd_embedded_bond_conflict": "Deposited ligand bond chemistry conflicts with the CCD.",
+    "ccd_covalent_or_unresolved_attachment":
+        "A covalent or unresolved attachment prevents typing from the free ligand reference.",
+    CCD_CATALOG_UNAVAILABLE: "The offline CCD catalog could not be verified.",
+    "ccd_current_bond_removed": "A removed current bond prevents CCD reference typing.",
+}
 
 
 @dataclass(frozen=True)
@@ -36,6 +53,9 @@ class InteractionSourceEvidence:
     connections: ConnectionEvidence = field(default_factory=ConnectionEvidence)
     ligand_topologies: tuple[ObservedLigandTopology, ...] = ()
     warning: str | None = None
+    reference_models: tuple[CcdMatch, ...] = ()
+    reference_limits: tuple[tuple[str, tuple[int, ...]], ...] = ()
+    active_zero_occupancy: frozenset[int] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -337,13 +357,30 @@ def interaction_source_evidence(
             connections,
             warning="Preserved source identity is inconsistent; ligand templates skipped.",
         )
+    context = CcdInstanceContext(
+        structure, original, mmcif_source=(inventory, block), connections=connections,
+    )
+    matches = []
+    refused: dict[str, list[int]] = defaultdict(list)
+    for residue_id in sorted(context.codes):
+        result = context.match_residue(residue_id)
+        if result.match is not None:
+            matches.append(result.match)
+        elif result.reason is not None and result.reason in CCD_INTERACTION_LIMITS:
+            refused[result.reason].extend(atom.id for atom in context.by_residue[residue_id])
+    reference_models = tuple(matches)
+    reference_limits = tuple(
+        (reason, tuple(sorted(ids))) for reason, ids in sorted(refused.items())
+    )
     nonpolymers = inventory.nonpolymer_residues
     prepared = {
         residue.id for residue in structure.residues if residue.name == "PN0"
     } if format_name == "pdb" and connections.coordination else set()
-    candidate_residues = set(nonpolymers) | prepared
+    candidate_residues = (set(nonpolymers) | prepared) - context.source_refusals.keys()
     if not candidate_residues:
-        return InteractionSourceEvidence(connections)
+        return InteractionSourceEvidence(connections, reference_models=reference_models,
+                                         reference_limits=reference_limits,
+                                         active_zero_occupancy=context.active_zero_occupancy)
 
     atom_residues = {atom.id: atom.residue_id for atom in structure.atoms}
     internal_bonds: dict[int, list[Bond]] = defaultdict(list)
@@ -357,7 +394,9 @@ def interaction_source_evidence(
             if second is not None:
                 candidate_residues.discard(second)
     if not candidate_residues:
-        return InteractionSourceEvidence(connections)
+        return InteractionSourceEvidence(connections, reference_models=reference_models,
+                                         reference_limits=reference_limits,
+                                         active_zero_occupancy=context.active_zero_occupancy)
     residue_atoms: dict[int, list[Atom]] = defaultdict(list)
     for atom in structure.atoms:
         if atom.residue_id is not None and atom.residue_id in candidate_residues:
@@ -383,6 +422,9 @@ def interaction_source_evidence(
     except (RuntimeError, KeyError, ValueError, IndexError):
         return InteractionSourceEvidence(
             connections, warning="Preserved ligand templates could not be qualified.",
+            reference_models=reference_models,
+            reference_limits=reference_limits,
+            active_zero_occupancy=context.active_zero_occupancy,
         )
     allowed = tuple(
         topology for topology in topologies if forbidden_edges.isdisjoint(topology.bonds)
@@ -390,5 +432,8 @@ def interaction_source_evidence(
     if len(allowed) != len(topologies):
         return InteractionSourceEvidence(
             connections, allowed, "Source topology conflicts with a removed current edge.",
+            reference_models, reference_limits, context.active_zero_occupancy,
         )
-    return InteractionSourceEvidence(connections, allowed)
+    return InteractionSourceEvidence(connections, allowed, reference_models=reference_models,
+                                     reference_limits=reference_limits,
+                                     active_zero_occupancy=context.active_zero_occupancy)

@@ -35,6 +35,21 @@ function result(projectId: string, source: PropertySource, ids: string[], status
       provenance: ["Qualified current source"], coverage, values: coverage.map(id => ({ descriptor_id: id, status: "ready", reason: null,
         value: overrides[id] ?? baseValues[id] })) } }] };
 }
+function unqualifiedModel(projectId: string, source: PropertySource, ids: string[], withReference = true): PropertyAggregate {
+  const response = result(projectId, source, ids), report = response.entries[0].report!;
+  report.model_status = "unavailable";
+  report.model_reason = "candidate_has_external_bond";
+  report.contains_formally_charged_atoms = null;
+  report.values = report.values.map(value => ({ ...value, status: "unavailable", value: null, reason: report.model_reason }));
+  if (!withReference) return response;
+  const referenceNumbers: Record<string, number> = { molecular_weight: 423.516, hbd: 2, hba: 7,
+    calculated_logp: 2.264, formal_charge: 0 };
+  report.ccd_reference = { component_id: "PN0", revision: "2021-03-13", dictionary_sha256: "a".repeat(64),
+    formula: "C18H21N3O5S2", contains_formally_charged_atoms: false,
+    values: descriptorRegistry.definitions.map(({ id }) => ({ descriptor_id: id, status: "ready", reason: null,
+      value: referenceNumbers[id] ?? baseValues[id] })) };
+  return response;
+}
 beforeEach(() => {
   vi.spyOn(ligandProfileApi, "registry").mockResolvedValue(registry);
   vi.spyOn(ligandPropertyApi, "registry").mockResolvedValue(descriptorRegistry);
@@ -90,6 +105,43 @@ const waitCatalog = () => screen.findByRole("option", { name: "Ro5 — all four"
 const currentStatus = () => screen.findByText("Within profile criteria.");
 
 describe("profile and property integration", () => {
+  it("uses one labeled CCD model in the sidebar and keeps the default current evaluation independent", async () => {
+    vi.mocked(ligandPropertyApi.read).mockImplementation((projectId, body) =>
+      Promise.resolve(unqualifiedModel(projectId, body.entries[0], body.descriptor_ids)));
+    const app = setup({ showComparison: true, categories: ["composition"] });
+    expect(await screen.findByText("Reference properties available", { selector: "p.ligand-properties-status" })).toBeVisible();
+    const properties = screen.getByRole("region", { name: "Properties" });
+    expect(within(properties).getByText("CCD reference · PN0")).toBeVisible();
+    expect(within(properties).getByText("Reference formal charge").parentElement).toHaveTextContent("0 e");
+    expect(screen.getByText("Choose a profile to compare properties.")).toBeVisible();
+    await app.change("ro5");
+    expect(await screen.findByText("CCD reference · PN0 · Within profile criteria.")).toBeVisible();
+    const comparison = screen.getByRole("region", { name: "Profile comparison" });
+    expect(within(comparison).getByRole("img", { name: "CCD reference · PN0 profile comparison" })).toBeVisible();
+    expect(comparison.querySelectorAll(".comparison-point")).toHaveLength(4);
+    expect(comparison.querySelectorAll(".comparison-shape")).toHaveLength(1);
+    await userEvent.click(within(comparison).getByText("Values and criteria"));
+    expect(within(comparison).getByText("423.516 g/mol")).toBeVisible();
+    expect(app.evaluate()).toMatchObject({ status: "unavailable", complete: false });
+    expect(app.evaluate().criteria.every(row => row.value === null)).toBe(true);
+    expect(app.evaluate().identity).not.toHaveProperty("referenceModel");
+    app.update({ pausedReason: "Preview molecule" });
+    expect(within(properties).queryByText("CCD reference · PN0")).not.toBeInTheDocument();
+    expect(within(properties).queryByRole("img")).not.toBeInTheDocument();
+  });
+  it("names missing required values and keeps criteria usable without an empty plot", async () => {
+    vi.mocked(ligandPropertyApi.read).mockImplementation((projectId, body) =>
+      Promise.resolve(unqualifiedModel(projectId, body.entries[0], body.descriptor_ids, false)));
+    const app = setup({ showComparison: true });
+    await waitCatalog(); await app.change("ro5");
+    const missing = await screen.findByText(/^Missing values ·.*Molecular weight/);
+    expect(missing).toHaveTextContent("Hydrogen bond donors");
+    expect(missing).toHaveTextContent("Hydrogen bond acceptors");
+    const comparison = screen.getByRole("region", { name: "Profile comparison" });
+    expect(within(comparison).queryByRole("img")).not.toBeInTheDocument();
+    await userEvent.click(within(comparison).getByText("Values and criteria"));
+    expect(within(comparison).getByRole("table")).toBeVisible();
+  });
   it("compares profile-only current rows without extra demand or changing category preferences", async () => {
     const app = setup({ showComparison: true }); await waitCatalog();
     expect(screen.getByText("Choose a profile to compare properties.")).toBeVisible();

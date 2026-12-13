@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from rdkit import Chem
 from scipy.spatial import cKDTree  # type: ignore[import-untyped]
 
-from neistra_core.interaction_source import InteractionSourceEvidence
+from neistra_core.interaction_source import CCD_INTERACTION_LIMITS, InteractionSourceEvidence
 from neistra_core.modeling_metadata import MODELING_METADATA, modeling_metadata
 from neistra_core.molecular import Atom, NormalizedStructureV1, Residue
 
@@ -169,6 +169,9 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
             warnings.append(InteractionWarning(
                 entry_id=entry, code="interaction_source_unavailable", message=evidence.warning,
             ))
+        warnings.extend(InteractionWarning(
+            entry_id=entry, code=reason, message=CCD_INTERACTION_LIMITS[reason], atom_ids=list(ids),
+        ) for reason, ids in evidence.reference_limits)
         authored_exclusions = (
             set(modeling_metadata(structure).excluded_bonds)
             if MODELING_METADATA in structure.metadata else set()
@@ -389,12 +392,18 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
                 )
             )
         local: dict[int, int] = {}
+        zero_occupancy = []
+        canonical_occupancy = structure.source.format.lower() not in {"pdb", "mmcif", "cif"}
         for atom, point in zip(structure.atoms, structure.active_coordinates, strict=True):
             if not np.isfinite(point).all():
                 raise ValueError("Interaction coordinates must be finite")
             if atom.coordinates != point:
                 raise ValueError("Canonical atom and active conformer coordinates disagree")
             if atom.residue_id in ambiguous:
+                continue
+            if (atom.id in evidence.active_zero_occupancy
+                or (canonical_occupancy and atom.occupancy == 0)):
+                zero_occupancy.append(atom.id)
                 continue
             try:
                 number = periodic.GetAtomicNumber(atom.element)
@@ -432,9 +441,26 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
                     possible_molecule=f"{entry}:{root(atom.id, possible_parent)}",
                 )
             )
+        if zero_occupancy:
+            warnings.append(InteractionWarning(
+                entry_id=entry, code="zero_occupancy_sites",
+                message="Atoms with zero recorded occupancy are excluded from contacts.",
+                atom_ids=zero_occupancy,
+            ))
+        # Qualified reference edges can exclude nearby covalent neighbors. They
+        # never add observed neighbors, assign molecular scope, or type roles.
+        reference_neighbors: dict[int, set[int]] = defaultdict(set)
+        for model in evidence.reference_models:
+            for first_id, second_id in model.bonds:
+                reference_neighbors[first_id].add(second_id)
+                reference_neighbors[second_id].add(first_id)
+        exclusion_adjacency = adjacency | {
+            atom_id: adjacency[atom_id] | neighbors
+            for atom_id, neighbors in reference_neighbors.items()
+        } if reference_neighbors else adjacency
         exclusions = (
-            _ExclusionGraph(adjacency, possible_neighbors, local)
-            if len(local) < len(adjacency) else None
+            _ExclusionGraph(exclusion_adjacency, possible_neighbors, local)
+            if reference_neighbors or len(local) < len(adjacency) else None
         )
         for atom_id, index in local.items():
             result[index].neighbors = {
@@ -809,10 +835,11 @@ def analyze_interactions(
         skipped_atoms=total - assessed,
     )
     for kind in ("hydrogen_bond", "hydrophobic", "pi_pi", "cation_pi", "salt_bridge"):
-        assessed_sites = (
-            chemistry.typed | chemistry.source_topology_atoms
-            if kind in {"hydrophobic", "pi_pi"} else chemistry.typed
-        )
+        assessed_sites = chemistry.typed
+        if kind in {"hydrophobic", "pi_pi"}:
+            assessed_sites = assessed_sites | chemistry.source_topology_atoms
+        elif kind == "hydrogen_bond":
+            assessed_sites = assessed_sites | chemistry.source_hbond_atoms
         typed = sum(sites[index].radius is not None for index in assessed_sites)
         coverage[kind] = InteractionCoverage(
             status="unavailable"

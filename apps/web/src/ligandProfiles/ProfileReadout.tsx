@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { PropertyPresentation } from "../ligandProperties/useProperties";
 import type { LigandPropertySession } from "../ligandProperties/session";
+import type { CcdReferenceProperties } from "../ligandProperties/types";
 import { profileInputAuthority } from "./authority";
 import { evaluateProfile } from "./evaluate";
 import { profileComparison } from "./comparison";
@@ -15,15 +16,18 @@ const outcomeLabels: Record<ProfileStatus | "missing", string> = {
   stale: "Unavailable", preview: "Preview unavailable", cancelled: "Cancelled", missing: "Missing value",
 };
 const operators = { lt: "<", le: "≤", gt: ">", ge: "≥" };
-export function ProfileReadout({ profiles, properties, session, propertyStatus, showComparison = false }: {
-  profiles: ProfilePresentation; properties: PropertyPresentation; session: LigandPropertySession; propertyStatus: string; showComparison?: boolean;
+export function ProfileReadout({ profiles, properties, session, propertyStatus, showComparison = false, reference }: {
+  profiles: ProfilePresentation; properties: PropertyPresentation; session: LigandPropertySession; propertyStatus: string;
+  showComparison?: boolean; reference?: CcdReferenceProperties;
 }) {
   const id = useId(), { registry, selectedId } = profiles;
   const profile = registry?.profiles.find(profile => profile.id === selectedId);
-  const comparison = showComparison && registry && profile && properties.target
-    ? profileComparison(registry, selectedId, profileInputAuthority(properties, session, profiles.selection, registry, selectedId)) : null;
-  const evaluation = comparison ? comparison.evaluation : registry && profile && (properties.target || profile.availability === "unavailable")
-    ? evaluateProfile(registry, selectedId, profileInputAuthority(properties, session, profiles.selection, registry, selectedId)) : null;
+  const authority = registry && profile
+    ? profileInputAuthority(properties, session, profiles.selection, registry, selectedId, reference) : null;
+  const comparison = showComparison && registry && profile && authority && properties.target
+    ? profileComparison(registry, selectedId, authority) : null;
+  const evaluation = comparison ? comparison.evaluation : registry && profile && authority && (properties.target || profile.availability === "unavailable")
+    ? evaluateProfile(registry, selectedId, authority) : null;
   let status = "No profile selected.";
   if (profiles.error) status = "Profile options could not be loaded. Property updates remain independent.";
   else if (profiles.loading) status = "Loading profile options…";
@@ -43,6 +47,8 @@ export function ProfileReadout({ profiles, properties, session, propertyStatus, 
     else status = "Profile unavailable for the current molecular representation.";
   }
   const constraints = registry && profile ? profileConstraints(registry, profile.id) : [];
+  const model = evaluation?.identity?.referenceModel;
+  const modelLabel = model ? `CCD reference · ${model.componentId}` : undefined;
   return <div className="ligand-profile">
     <div className="ligand-profile-choice"><label htmlFor={id}>Profile</label>
       <select id={id} value={selectedId} onChange={event => profiles.select(event.target.value)}>
@@ -51,9 +57,10 @@ export function ProfileReadout({ profiles, properties, session, propertyStatus, 
         {registry?.profiles.map(option => <option key={option.id} value={option.id}>{option.name}{option.availability === "unavailable" && !option.name.toLowerCase().includes("unavailable") ? " — unavailable" : ""}</option>)}
       </select>
     </div>
-    <p role="status" className="ligand-profile-status"><span className="sr-only">{propertyStatus} </span>{status}</p>
+    <p role="status" className="ligand-profile-status"><span className="sr-only">{propertyStatus} </span>
+      {modelLabel ? `${modelLabel} · ${status}` : status}</p>
     {showComparison && !selectedId ? <p>Choose a profile to compare properties.</p> : null}
-    {comparison ? <ProfileComparison comparison={comparison} /> : null}
+    {comparison ? <ProfileComparison comparison={comparison} modelLabel={modelLabel} /> : null}
     {profiles.error ? <button type="button" className="ligand-properties-action ligand-profile-retry" onClick={profiles.retry}>Retry profiles</button> : null}
     {profile && registry ? <details className="ligand-profile-details"><summary>Criteria and sources</summary>
       <p>{profile.description}</p>

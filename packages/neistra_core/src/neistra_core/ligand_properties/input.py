@@ -13,6 +13,8 @@ from rdkit.Chem import rdCIPLabeler
 
 from neistra_core.hydrogen_protection import AtomProtection, protection_facts
 from neistra_core.ligand_properties.registry import (
+    CCD_DESCRIPTOR_POLICY,
+    CCD_FORMATS,
     IMPLEMENTATION_VERSION,
     LIBRARY_VERSION,
     MAX_CIP_RECURSIVE_ITERATIONS,
@@ -20,6 +22,8 @@ from neistra_core.ligand_properties.registry import (
     MAX_PROPERTY_BONDS,
     POLICY_VERSION,
 )
+from neistra_core.ligands.ccd_catalog import CATALOG_SHA256, CCD_MATCH_POLICY
+from neistra_core.ligands.ccd_instance import CcdInstanceContext
 from neistra_core.ligands.chemistry import prepare_chemistry
 from neistra_core.molecular import Atom, Bond, InferenceRecord, NormalizedStructureV1
 
@@ -44,6 +48,12 @@ _SUPPORTED_BOND_STEREO = frozenset(
         Chem.BondStereo.STEREOTRANS,
     }
 )
+@dataclass(frozen=True, slots=True)
+class PreparedCcdReference:
+    component_id: str
+    revision: str
+    dictionary_sha256: str
+    _molecule: Any = field(repr=False, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +70,8 @@ class PreparedDescriptorInput:
     contains_formally_charged_atoms: bool | None
     provenance: tuple[str, ...]
     _molecule: Any = field(default=None, repr=False, compare=False)
+    ccd_reference: PreparedCcdReference | None = None
+    ccd_reference_reason: str | None = None
 
     def __post_init__(self) -> None:
         if (self.model_reason is None) != (self._molecule is not None):
@@ -88,6 +100,27 @@ def _signature(molecule: Any) -> str:
             Chem.CXSmilesFields.CX_RADICALS | Chem.CXSmilesFields.CX_ENHANCEDSTEREO,
         )
     )
+
+
+def _prepare_reference(
+    structure: NormalizedStructureV1, atom_ids: list[int] | tuple[int, ...],
+    original_bytes: bytes | None,
+) -> tuple[PreparedCcdReference | None, str | None]:
+    if original_bytes is None:
+        return None, "ccd_original_source_unavailable"
+    result = CcdInstanceContext(structure, original_bytes).match_members(atom_ids)
+    match = result.match
+    if match is None:
+        return None, result.reason
+    try:
+        molecule = Chem.Mol(match.reference_molecule)
+        if (reason := _model_reason(molecule)) is not None:
+            return None, reason
+        molecule = _normalize_hydrogens(molecule)
+    except (ValueError, RuntimeError, OverflowError):
+        return None, "ccd_descriptor_preparation_not_qualified"
+    return PreparedCcdReference(match.component_code, match.component_revision,
+                                CATALOG_SHA256, molecule), None
 
 
 def _hydrogen_inventory(molecule: Any) -> int:
@@ -540,6 +573,21 @@ def prepare_descriptor_input(
         "qualification": provenance,
         "model_reason": reason,
     }
+    ccd_reference = None
+    ccd_reference_reason = None
+    if reason is not None and valid_membership and structure.source.format.lower() in CCD_FORMATS:
+        ccd_reference, ccd_reference_reason = _prepare_reference(
+            structure, atom_ids, original_bytes,
+        )
+        identity["ccd_reference"] = {
+            "policy": CCD_DESCRIPTOR_POLICY,
+            "match_policy": CCD_MATCH_POLICY,
+            "dictionary": CATALOG_SHA256,
+            "reason": ccd_reference_reason,
+            "component": ccd_reference.component_id if ccd_reference else None,
+            "revision": ccd_reference.revision if ccd_reference else None,
+            "representation": _signature(ccd_reference._molecule) if ccd_reference else None,
+        }
     return PreparedDescriptorInput(
         input_hash=hashlib.sha256(_json(identity).encode()).hexdigest(),
         model_reason=reason,
@@ -547,4 +595,6 @@ def prepare_descriptor_input(
         contains_formally_charged_atoms=charge_presence,
         provenance=provenance,
         _molecule=molecule if reason is None else None,
+        ccd_reference=ccd_reference,
+        ccd_reference_reason=ccd_reference_reason,
     )

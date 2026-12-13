@@ -34,6 +34,21 @@ def test_only_validated_coordinate_values_are_excluded_from_raw_proof() -> None:
     assert original == raw()
 
 
+@pytest.mark.parametrize("format_name", ["pdb", "mmcif"])
+def test_reference_proof_binds_candidate_geometry_only(format_name: str) -> None:
+    original = raw()
+    original["source"]["format"] = format_name
+    ids = [1, 2]
+    expected = raw_source_fingerprint(original, ids, None)
+    changed = copy.deepcopy(original)
+    changed["atoms"][2]["coordinates"][0] += 3
+    changed["conformers"][0]["coordinates"][2][0] += 3
+    assert raw_source_fingerprint(changed, ids, None) == expected
+    changed["atoms"][1]["coordinates"][0] += 3
+    changed["conformers"][0]["coordinates"][1][0] += 3
+    assert raw_source_fingerprint(changed, ids, None) != expected
+
+
 @pytest.mark.parametrize(
     "change",
     [

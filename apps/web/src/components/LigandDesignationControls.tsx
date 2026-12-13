@@ -557,13 +557,15 @@ function DesignatedHeader({ entry, candidate, context, pausedReason, onPublicati
   if (entry.ligand_designation.status !== "resolved") return null;
   const designation = entry.ligand_designation;
   const drawing = currentDepiction(context?.drawing, entry, candidate, !!pausedReason);
+  const observedFormula = candidate?.formula == null && typeof candidate?.observed_formula === "string"
+    ? candidate.observed_formula.trim() : "";
   const source = JSON.stringify([context?.key, context?.inventory?.input_hash, Boolean(pausedReason), candidate?.candidate_key,
     drawing?.input_hash, drawing?.artifact?.id, drawing?.artifact?.sha256, drawing?.artifact?.download_url, context?.drawingFailed]);
   return <div className="ligand-designated-information" role="group" aria-label="Designated ligand information">
     <dl className="ligand-designated-identity"><div><dt>Instance</dt><dd>{designation.instance_id ?? "Unavailable"}</dd></div>
       <div><dt>Origin</dt><dd>{designation.origin === "manual" ? "Chosen manually" : designation.origin === "automatic_single_candidate" ? "Automatic single instance" : "Not recorded"}</dd></div></dl>
     {candidate && !pausedReason ? <dl className="ligand-designated-composition">
-      <div><dt>Formula</dt><dd>{candidate.formula ?? "Unavailable"}</dd></div>
+      <div><dt>{observedFormula ? "Observed composition" : "Formula"}</dt><dd>{candidate.formula ?? (observedFormula || "Unavailable")}</dd></div>
       <div><dt>Formal charge</dt><dd>{candidate.formal_charge !== null && Number.isSafeInteger(candidate.formal_charge)
         ? `${candidate.formal_charge > 0 ? "+" : ""}${candidate.formal_charge}` : "Unavailable"}</dd></div>
     </dl> : <p className="ligand-designation-notice">{pausedReason ? "Composition unavailable during preview."

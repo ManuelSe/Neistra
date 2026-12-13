@@ -41,6 +41,7 @@ def test_original_has_current_qualified_edit_and_authentic_history(
     assert history["edited_artifact_id"] != history["before_artifact_id"]
     for report in (history["actual_before_report"], history["actual_edited_report"]):
         assert report["model_status"] == "qualified" and len(report["values"]) == 14
+        assert report.get("ccd_reference") is None and report.get("ccd_reference_reason") is None
         assert all(
             value["status"] == "ready" and math.isfinite(value["value"])
             for value in report["values"]
