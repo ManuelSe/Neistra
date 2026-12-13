@@ -96,3 +96,4 @@ integration, including 1STP, 1FJS, 2REG and 1FAP for viewer-specific checks.
 | Stage | Observation | Next action |
 | --- | --- | --- |
 | Intake at `c7ee8755` | Current atomic mask, independent polymer styles, strict older reader, and existing camera/picking boundaries inspected. The owner confirmed lossless appearance archive policy. No native implementation or test pass is claimed. | Persist C0 and qualify the durable channel contract before native adoption. |
+| C1 durable settings | Scoped Ruff and mypy passed. The broad integration run passed 283 cases and exposed a test assumption about scene modification time. After comparing the restored scene fields separately, all seven channel cases passed. The exact v0.43.0 reader exchanged ordinary archives under both suffixes and refused the new archive format without changing its isolated store. | Connect the palette and native projection. Run the exact v0.44.0 predecessor after publication. |

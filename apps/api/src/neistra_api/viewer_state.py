@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from neistra_core.components import component_atom_ids, derive_component_hierarchy
+from neistra_core.components import derive_component_hierarchy
 from neistra_core.molecular import MolecularWarning, NormalizedStructureV1
+
+from neistra_api.schemas import SelectionChannelAppearanceUpdate
 
 ATOMIC_SELECTION_STYLES = frozenset(
     {"line", "stick", "thick-stick", "ball-and-stick", "space-filling"}
@@ -14,6 +16,11 @@ TRACE_NAMES = {
     "dna": {"C4'", "C4*"},
     "rna": {"C4'", "C4*"},
 }
+LOCAL_CHANNEL_FIELDS = (
+    "selection_hidden_polymer_residues",
+    "selection_channel_colors",
+    "selection_channel_opacities",
+)
 
 
 def selection_style_channel(style: str) -> str:
@@ -178,20 +185,34 @@ def update_selection_colors(
     ]
 
 
-def validate_polymer_selection(structure: NormalizedStructureV1, selected: set[int]) -> None:
+def _polymer_residues(structure: NormalizedStructureV1) -> dict[int, str]:
     hierarchy = derive_component_hierarchy(structure)
+    return {
+        residue_id: component.category
+        for component in hierarchy.components
+        if component.category in TRACE_NAMES
+        for residue_id in component.residue_ids
+    }
+
+
+def supported_polymer_residue_ids(structure: NormalizedStructureV1) -> set[int]:
+    residues = _polymer_residues(structure)
+    return {
+        atom.residue_id
+        for atom in structure.atoms
+        if atom.residue_id is not None
+        and (category := residues.get(atom.residue_id)) is not None
+        and atom.name.strip().upper() in TRACE_NAMES[category]
+    }
+
+
+def validate_polymer_selection(structure: NormalizedStructureV1, selected: set[int]) -> set[int]:
     atom_by_id = {atom.id: atom for atom in structure.atoms}
     residue_atoms: dict[int, set[int]] = {}
     for atom in structure.atoms:
         if atom.residue_id is not None:
             residue_atoms.setdefault(atom.residue_id, set()).add(atom.id)
-    supported_residues: dict[int, str] = {}
-    for component in hierarchy.components:
-        if component.category not in TRACE_NAMES:
-            continue
-        if selected.intersection(component_atom_ids(structure, component)):
-            for residue_id in component.residue_ids:
-                supported_residues[residue_id] = component.category
+    supported_residues = _polymer_residues(structure)
     selected_residues: set[int] = set()
     for atom_id in selected:
         selected_atom = atom_by_id.get(atom_id)
@@ -216,6 +237,110 @@ def validate_polymer_selection(structure: NormalizedStructureV1, selected: set[i
             raise ValueError(
                 "Backbone and Cartoon require usable trace atoms in every selected residue"
             )
+    return selected_residues
+
+
+def normalize_local_channels(settings: dict[str, Any]) -> dict[str, Any]:
+    """Write new settings only when the state needs the newer viewer schema."""
+    if any(settings.get(field) for field in LOCAL_CHANNEL_FIELDS):
+        defaults: dict[str, list[Any]] = {field: [] for field in LOCAL_CHANNEL_FIELDS}
+        return {**defaults, **settings, "schema_version": 3}
+    return {
+        **{key: value for key, value in settings.items() if key not in LOCAL_CHANNEL_FIELDS},
+        "schema_version": 2,
+    }
+
+
+def _replace_channel_targets(
+    assignments: list[dict[str, Any]],
+    channel: str,
+    target_ids: set[int],
+    value: dict[str, Any] | None,
+) -> list[dict[str, Any]]:
+    result = []
+    new_ids = target_ids.copy()
+    for item in assignments:
+        if item["channel"] != channel:
+            result.append(item)
+            continue
+        retained = set(item["target_ids"]) - target_ids
+        if value is not None and all(item[key] == field for key, field in value.items()):
+            new_ids.update(retained)
+        elif retained:
+            result.append({**item, "target_ids": sorted(retained)})
+    if value is not None and new_ids:
+        result.append({"channel": channel, **value, "target_ids": sorted(new_ids)})
+    return sorted(result, key=lambda item: (item["channel"], item["target_ids"]))
+
+
+def update_local_channel(
+    settings: dict[str, Any],
+    payload: SelectionChannelAppearanceUpdate,
+    target_ids: set[int],
+    selected_atom_ids: set[int],
+) -> dict[str, Any]:
+    channel = payload.channel
+    result = settings.copy()
+    visibility = payload.visibility
+    if payload.reset:
+        visibility = "show"
+        result["selection_representations"] = update_selection_representations(
+            settings.get("selection_representations", []),
+            selected_atom_ids,
+            action="reset",
+            channel=channel,
+        )
+    if visibility:
+        field = (
+            "selection_hidden_atoms" if channel == "atomic" else "selection_hidden_polymer_residues"
+        )
+        current = set(settings.get(field, []))
+        updated = current | target_ids if visibility == "hide" else current - target_ids
+        result[field] = sorted(updated)
+    appearance = payload.appearance
+    changed = appearance.model_fields_set if appearance is not None else set()
+    if payload.reset or "color" in changed:
+        color = (
+            appearance.color.model_dump(mode="json") if appearance and appearance.color else None
+        )
+        result["selection_channel_colors"] = _replace_channel_targets(
+            settings.get("selection_channel_colors", []), channel, target_ids, color,
+        )
+    if payload.reset or "opacity" in changed:
+        opacity = (
+            {"opacity": appearance.opacity}
+            if appearance is not None and appearance.opacity is not None else None
+        )
+        result["selection_channel_opacities"] = _replace_channel_targets(
+            settings.get("selection_channel_opacities", []), channel, target_ids, opacity,
+        )
+    return normalize_local_channels(result)
+
+
+def prune_local_channels(
+    settings: dict[str, Any],
+    deleted_atom_ids: set[int],
+    valid_polymer_residue_ids: set[int] | None,
+) -> dict[str, Any]:
+    if settings.get("schema_version") != 3:
+        return settings
+    result = settings.copy()
+    if valid_polymer_residue_ids is not None:
+        result["selection_hidden_polymer_residues"] = sorted(
+            set(settings.get("selection_hidden_polymer_residues", [])) & valid_polymer_residue_ids
+        )
+    for field in ("selection_channel_colors", "selection_channel_opacities"):
+        assigned = []
+        for item in settings.get(field, []):
+            ids = set(item["target_ids"])
+            if item["channel"] == "atomic":
+                ids -= deleted_atom_ids
+            elif valid_polymer_residue_ids is not None:
+                ids &= valid_polymer_residue_ids
+            if ids:
+                assigned.append({**item, "target_ids": sorted(ids)})
+        result[field] = assigned
+    return normalize_local_channels(result)
 
 
 def default_viewer_settings(structure_type: str) -> dict[str, Any]:

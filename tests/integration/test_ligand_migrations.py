@@ -68,15 +68,15 @@ def test_ligand_schema_fences_the_old_mapper_and_roundtrips_only_default_state(
         # silently reconstruct a checkpoint/archive that omits designation.
         with pytest.raises(OperationalError, match="no such table: projects"):
             session.get(Project, "p")
-    from neistra_api.models import Project as CurrentProject
     from neistra_api.models import StructureEntry as CurrentEntry
 
+    projects = Table("project_documents_v3", MetaData(), autoload_with=engine)
     with create_session_factory(engine)() as session:
-        current = session.get(CurrentProject, "p")
+        current = session.execute(select(projects).where(projects.c.id == "p")).mappings().one()
         entry = session.get(CurrentEntry, "e")
         assert current and entry
-        assert current.checkpoint_state["schema_version"] == 3
-        assert current.checkpoint_state["entries"][0]["user_metadata"] == {
+        assert current["checkpoint_state"]["schema_version"] == 3
+        assert current["checkpoint_state"]["entries"][0]["user_metadata"] == {
             "ligand_designation": "user value"
         }
         assert LigandDesignationV1.model_validate(entry.ligand_designation).status == "unresolved"
@@ -96,21 +96,24 @@ def test_ligand_downgrade_refuses_retained_clear_before_any_row_or_schema_change
     config, engine = store(tmp_path, monkeypatch)
     command.upgrade(config, "0016")
     from neistra_api.models import CommandRecord as CurrentCommand
-    from neistra_api.models import Project as CurrentProject
     from neistra_api.models import StructureEntry as CurrentEntry
 
     cleared = LigandDesignationV1(status="cleared").model_dump(mode="json")
+    projects = Table("project_documents_v3", MetaData(), autoload_with=engine)
     with create_session_factory(engine)() as session:
         entry = session.get(CurrentEntry, "e")
-        project = session.get(CurrentProject, "p")
         history = session.get(CurrentCommand, "c")
-        assert entry and project and history
+        assert entry and history
         if location == "live":
             entry.ligand_designation = cleared
         elif location == "checkpoint":
-            state = deepcopy(project.checkpoint_state)
+            state = deepcopy(session.scalar(
+                select(projects.c.checkpoint_state).where(projects.c.id == "p")
+            ))
             state["entries"][0]["ligand_designation"] = cleared
-            project.checkpoint_state = state
+            session.execute(projects.update().where(projects.c.id == "p").values(
+                checkpoint_state=state,
+            ))
         elif location == "values":
             history.inverse_actions = [{
                 "kind": "entry.update", "entry_id": "e", "values": {"ligand_designation": cleared},

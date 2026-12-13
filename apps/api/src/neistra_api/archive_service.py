@@ -42,26 +42,31 @@ from neistra_api.models import (
 )
 from neistra_api.project_service import ProjectNotFoundError, project_read, project_state
 from neistra_api.schemas import (
+    VIEWER_SETTINGS,
     ArchiveExportRead,
     ArchiveImportRead,
     CameraState,
+    CurrentViewerSettings,
     LegacyRepresentationSettings,
     MeasurementKind,
+    SceneEntryState,
     SceneEntryStateV2,
     SelectionPocketSurface,
     SelectionSurface,
     ViewerSettingsV2,
+    ViewerSettingsV3,
 )
 from neistra_api.settings import Settings
 from neistra_api.surface_upgrade import upgrade_surface_settings
 from neistra_api.viewer_state import (
     POLYMER_SELECTION_STYLES,
     remap_pocket_seeds,
+    supported_polymer_residue_ids,
     validate_polymer_selection,
 )
 
 ARCHIVE_MEDIA_TYPE = "application/vnd.molweave.project+zip"
-ARCHIVE_SCHEMA_VERSION = 3
+ARCHIVE_SCHEMA_VERSION = 4
 APPLICATION_VERSION = "0.43.0"
 MANIFEST_PATH = "manifest.json"
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -128,7 +133,7 @@ class ManifestFile(ManifestModel):
         return self
 
 
-class ManifestEntry(ManifestModel):
+class _ManifestEntryCommon(ManifestModel):
     id: str
     group_id: str | None
     name: str = Field(min_length=1, max_length=160)
@@ -145,7 +150,6 @@ class ManifestEntry(ManifestModel):
     warnings: list[MolecularWarning]
     next_atom_id: int = Field(ge=1)
     next_bond_id: int = Field(ge=1)
-    viewer_settings: ViewerSettingsV2
     visible: bool
     locked: bool
     user_metadata: dict[str, Any]
@@ -162,7 +166,7 @@ class ManifestEntry(ManifestModel):
     )
 
     @model_validator(mode="after")
-    def validate_atom_identity(self) -> ManifestEntry:
+    def validate_atom_identity(self) -> _ManifestEntryCommon:
         if self.atom_ids != sorted(set(self.atom_ids)):
             raise ValueError("Entry atom IDs must be unique and sorted")
         if len(self.atom_ids) != self.atom_count:
@@ -172,9 +176,21 @@ class ManifestEntry(ManifestModel):
         return self
 
 
-class ManifestEntryV3(ManifestEntry):
+class ManifestEntry(_ManifestEntryCommon):
+    viewer_settings: ViewerSettingsV2
+
+
+class _ManifestEntryWithDesignation(_ManifestEntryCommon):
     ligand_designation: LigandDesignationV1
     designation_source_file: str | None
+
+
+class ManifestEntryV3(_ManifestEntryWithDesignation):
+    viewer_settings: ViewerSettingsV2
+
+
+class ManifestEntryV4(_ManifestEntryWithDesignation):
+    viewer_settings: CurrentViewerSettings
 
 
 class ManifestGroup(ManifestModel):
@@ -230,16 +246,23 @@ class ManifestMeasurement(ManifestModel):
         return self
 
 
-class ManifestScene(ManifestModel):
+class _ManifestSceneCommon(ManifestModel):
     id: str
     name: str = Field(min_length=1, max_length=120)
     camera: CameraState
-    entry_states: list[SceneEntryStateV2]
     selection: SelectionV1
     created_at: datetime
     modified_at: datetime
 
     _scene_uuid = field_validator("id")(_validate_uuid)
+
+
+class ManifestScene(_ManifestSceneCommon):
+    entry_states: list[SceneEntryStateV2]
+
+
+class ManifestSceneV4(_ManifestSceneCommon):
+    entry_states: list[SceneEntryState]
 
 
 class ManifestJobInput(ManifestModel):
@@ -324,8 +347,7 @@ class ProjectManifestV2(ManifestModel):
         return value
 
 
-class ProjectManifestV3(ManifestModel):
-    schema_version: Literal[3] = 3
+class _ProjectManifestWithDesignations(ManifestModel):
     application_version: str = Field(min_length=5, max_length=64)
     source_project_id: str
     source_revision: int = Field(ge=0)
@@ -334,11 +356,9 @@ class ProjectManifestV3(ManifestModel):
     description: str | None = Field(default=None, max_length=2000)
     created_at: datetime
     modified_at: datetime
-    entries: list[ManifestEntryV3]
     groups: list[ManifestGroup]
     saved_selections: list[ManifestSavedSelection]
     measurements: list[ManifestMeasurement]
-    scenes: list[ManifestScene]
     jobs: list[ManifestJobSummary] = Field(default_factory=list)
     files: list[ManifestFile]
 
@@ -350,6 +370,18 @@ class ProjectManifestV3(ManifestModel):
         if _APPLICATION_VERSION_PATTERN.fullmatch(value) is None:
             raise ValueError("Application version must be a semantic version")
         return value
+
+
+class ProjectManifestV3(_ProjectManifestWithDesignations):
+    schema_version: Literal[3] = 3
+    entries: list[ManifestEntryV3]
+    scenes: list[ManifestScene]
+
+
+class ProjectManifestV4(_ProjectManifestWithDesignations):
+    schema_version: Literal[4] = 4
+    entries: list[ManifestEntryV4]
+    scenes: list[ManifestSceneV4]
 
 
 def _upgrade_legacy_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
@@ -394,13 +426,13 @@ def _upgrade_v2_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
 
 @dataclass(frozen=True, slots=True)
 class ArchiveBuildInput:
-    manifest: ProjectManifestV3
+    manifest: ProjectManifestV3 | ProjectManifestV4
     contents: dict[str, bytes]
 
 
 @dataclass(frozen=True, slots=True)
 class PreparedArchive:
-    manifest: ProjectManifestV3
+    manifest: ProjectManifestV3 | ProjectManifestV4
     contents: dict[str, bytes]
 
 
@@ -500,7 +532,9 @@ def read_project_archive(data: bytes, limits: ArchiveLimits) -> PreparedArchive:
                 "Archive manifest must be a JSON object.",
             )
         schema_version = raw_manifest.get("schema_version")
-        if type(schema_version) is not int or schema_version not in {1, 2, ARCHIVE_SCHEMA_VERSION}:
+        if type(schema_version) is not int or schema_version not in {
+            1, 2, 3, ARCHIVE_SCHEMA_VERSION,
+        }:
             raise ArchiveValidationError(
                 "unsupported_archive_schema",
                 f"Archive schema {schema_version!r} is not supported.",
@@ -510,7 +544,8 @@ def read_project_archive(data: bytes, limits: ArchiveLimits) -> PreparedArchive:
                 raw_manifest = _upgrade_legacy_manifest(raw_manifest)
             if raw_manifest.get("schema_version") == 2:
                 raw_manifest = _upgrade_v2_manifest(raw_manifest)
-            manifest = ProjectManifestV3.model_validate(raw_manifest)
+            manifest_model = ProjectManifestV4 if schema_version == 4 else ProjectManifestV3
+            manifest = manifest_model.model_validate(raw_manifest)
         except (ValueError, TypeError, KeyError, AttributeError) as error:
             raise ArchiveValidationError(
                 "invalid_archive_manifest",
@@ -588,7 +623,7 @@ class ProjectArchiveService:
             return path
 
         entries = [
-            ManifestEntryV3(
+            ManifestEntryV4(
                 id=entry.id,
                 group_id=entry.group_id,
                 name=entry.name,
@@ -605,7 +640,7 @@ class ProjectArchiveService:
                 warnings=[MolecularWarning.model_validate(item) for item in entry.warnings],
                 next_atom_id=entry.next_atom_id,
                 next_bond_id=entry.next_bond_id,
-                viewer_settings=ViewerSettingsV2.model_validate(entry.viewer_settings),
+                viewer_settings=VIEWER_SETTINGS.validate_python(entry.viewer_settings),
                 visible=entry.visible,
                 locked=entry.locked,
                 user_metadata=deepcopy(entry.user_metadata),
@@ -674,7 +709,7 @@ class ProjectArchiveService:
             for job in sorted(project.jobs, key=lambda item: item.id)
             if not is_owned_property_job(self.session, job)
         ]
-        manifest = ProjectManifestV3(
+        new_manifest = ProjectManifestV4(
             application_version=APPLICATION_VERSION,
             source_project_id=project.id,
             source_revision=project.revision,
@@ -730,12 +765,12 @@ class ProjectArchiveService:
                 for item in sorted(project.measurements, key=lambda item: item.id)
             ],
             scenes=[
-                ManifestScene(
+                ManifestSceneV4(
                     id=item.id,
                     name=item.name,
                     camera=CameraState.model_validate(item.camera),
                     entry_states=[
-                        SceneEntryStateV2.model_validate(state) for state in item.entry_states
+                        SceneEntryState.model_validate(state) for state in item.entry_states
                     ],
                     selection=SelectionV1.model_validate(item.selection),
                     created_at=item.created_at,
@@ -746,6 +781,15 @@ class ProjectArchiveService:
             jobs=jobs,
             files=[file_records[path] for path in sorted(file_records)],
         )
+        manifest: ProjectManifestV3 | ProjectManifestV4 = new_manifest
+        entry_needs_v4 = any(entry.viewer_settings.schema_version == 3
+                             for entry in new_manifest.entries)
+        scene_needs_v4 = any(state.viewer_settings.schema_version == 3
+                             for scene in new_manifest.scenes for state in scene.entry_states)
+        if not entry_needs_v4 and not scene_needs_v4:
+            manifest = ProjectManifestV3.model_validate({
+                **new_manifest.model_dump(mode="python"), "schema_version": 3,
+            })
         _validate_manifest_relationships(manifest, contents)
         return ArchiveBuildInput(manifest=manifest, contents=contents)
 
@@ -755,6 +799,8 @@ class ProjectArchiveService:
         source_revision: int,
         prepared: bytes,
         filename_style: Literal["legacy", "neistra"] = "legacy",
+        *,
+        manifest_schema_version: Literal[3, 4] = 3,
     ) -> ArchiveExportRead:
         suffix = "neistra" if filename_style == "neistra" else "molweave"
         filename = f"{safe_filename_stem(project_name)}.{suffix}.zip"
@@ -762,7 +808,7 @@ class ProjectArchiveService:
         self.session.commit()
         return ArchiveExportRead(
             artifact=self.artifacts.response(artifact, filename=filename),
-            manifest_schema_version=ARCHIVE_SCHEMA_VERSION,
+            manifest_schema_version=manifest_schema_version,
             source_revision=source_revision,
         )
 
@@ -1101,7 +1147,7 @@ def _validate_member(info: zipfile.ZipInfo, limits: ArchiveLimits) -> None:
 
 
 def _validate_manifest_relationships(
-    manifest: ProjectManifestV3,
+    manifest: ProjectManifestV3 | ProjectManifestV4,
     contents: dict[str, bytes],
 ) -> None:
     _require_unique("entry", [item.id for item in manifest.entries])
@@ -1313,7 +1359,7 @@ def _validate_manifest_relationships(
 
 
 def _validate_selection_assignments(
-    settings: ViewerSettingsV2,
+    settings: CurrentViewerSettings,
     valid_atom_ids: set[int],
     structure: NormalizedStructureV1 | None,
     atom_ids_by_entry: dict[str, set[int]],
@@ -1356,6 +1402,24 @@ def _validate_selection_assignments(
                 raise ArchiveValidationError(
                     "invalid_archive_selection_representation", str(error)
                 ) from error
+
+    if isinstance(settings, ViewerSettingsV3):
+        residue_ids = set(settings.selection_hidden_polymer_residues)
+        for item in [*settings.selection_channel_colors, *settings.selection_channel_opacities]:
+            if item.channel == "polymer":
+                residue_ids.update(item.target_ids)
+            elif not valid_atom_ids.issuperset(item.target_ids):
+                raise ArchiveValidationError(
+                    "invalid_archive_atom_reference",
+                    "Archive local appearance targets a missing atom.",
+                )
+        if residue_ids and (
+            structure is None or not residue_ids <= supported_polymer_residue_ids(structure)
+        ):
+            raise ArchiveValidationError(
+                "invalid_archive_selection_representation",
+                "Archive local appearance targets a missing or unsupported polymer residue.",
+            )
 
 
 def _ordered_groups(groups: list[ManifestGroup]) -> list[ManifestGroup]:

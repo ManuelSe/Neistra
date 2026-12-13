@@ -25,7 +25,9 @@ from neistra_api.models import (
     StructureEntry,
 )
 from neistra_api.schemas import (
+    VIEWER_SETTINGS,
     CoordinatePatch,
+    CurrentViewerSettings,
     EntryRead,
     GroupRead,
     HistoryRead,
@@ -37,19 +39,24 @@ from neistra_api.schemas import (
     SceneRead,
     SelectionAppearanceUpdate,
     SelectionAtomVisibilityUpdate,
+    SelectionChannelAppearanceUpdate,
     SurfaceCreate,
     SurfaceObject,
     SurfaceSource,
     SurfaceUpdate,
     TopologyPatch,
-    ViewerSettings,
 )
 from neistra_api.viewer_state import (
     ATOMIC_SELECTION_STYLES,
+    LOCAL_CHANNEL_FIELDS,
     default_viewer_settings,
+    normalize_local_channels,
+    prune_local_channels,
     prune_pocket_seeds,
     prune_selection_representations,
     remap_pocket_seeds,
+    supported_polymer_residue_ids,
+    update_local_channel,
     update_selection_colors,
     update_selection_hydrogens,
     update_selection_representations,
@@ -577,7 +584,7 @@ class ProjectService:
         project_id: str,
         entry_id: str,
         expected_revision: int,
-        settings: ViewerSettings,
+        settings: CurrentViewerSettings,
     ) -> ProjectRead:
         project = self._project(project_id)
         self._check_revision(project, expected_revision)
@@ -604,6 +611,13 @@ class ProjectService:
             raise InvalidProjectOperationError(
                 "Use the selection representation action to change selected-atom styles"
             )
+        for field in LOCAL_CHANNEL_FIELDS:
+            current = entry.viewer_settings.get(field, [])
+            if field not in settings.model_fields_set:
+                values[field] = deepcopy(current)
+            elif values[field] != current:
+                raise InvalidProjectOperationError("Use the selection channel appearance action")
+        values = normalize_local_channels(values)
         return self._record(
             project,
             "entry.viewer_settings",
@@ -836,7 +850,7 @@ class ProjectService:
         forward: list[dict[str, Any]] = []
         inverse: list[dict[str, Any]] = []
         for entry_id, after in changes.items():
-            ViewerSettings.model_validate(after)
+            VIEWER_SETTINGS.validate_python(after)
             forward.append(
                 {"kind": "entry.update", "entry_id": entry_id, "values": {"viewer_settings": after}}
             )
@@ -978,6 +992,54 @@ class ProjectService:
             forward,
             inverse,
             sorted(targets),
+            selection_snapshot=references,
+        )
+
+    def update_selection_channel_appearance(
+        self,
+        project_id: str,
+        payload: SelectionChannelAppearanceUpdate,
+        polymer_targets: dict[str, set[int]] | None,
+    ) -> ProjectRead:
+        project = self._project(project_id)
+        self._check_revision(project, payload.expected_revision)
+        references = [item.model_dump(mode="json") for item in payload.selection.atoms]
+        self._validate_atom_references(project, references)
+        selected: dict[str, set[int]] = {}
+        for item in payload.selection.atoms:
+            selected.setdefault(item.structure_id, set()).add(item.atom_id)
+        if payload.channel == "polymer":
+            if polymer_targets is None or polymer_targets.keys() != selected.keys():
+                raise InvalidProjectOperationError("Complete polymer residue targets are required")
+            targets = polymer_targets
+        else:
+            targets = selected
+        forward: list[dict[str, Any]] = []
+        inverse: list[dict[str, Any]] = []
+        affected = []
+        for entry_id, target_ids in sorted(targets.items()):
+            entry = self._entry(project, entry_id)
+            before = deepcopy(entry.viewer_settings)
+            after = update_local_channel(before, payload, target_ids, selected[entry_id])
+            if after == before:
+                continue
+            forward.append({
+                "kind": "entry.update", "entry_id": entry_id, "values": {"viewer_settings": after},
+            })
+            inverse.insert(0, {
+                "kind": "entry.update", "entry_id": entry_id, "values": {"viewer_settings": before},
+            })
+            affected.append(entry_id)
+        if not affected:
+            return self.get_project(project_id)
+        action = "Reset" if payload.reset else (payload.visibility or "Apply").title()
+        return self._record(
+            project,
+            "selection.channel_appearance",
+            f"{action} local {payload.channel} appearance",
+            forward,
+            inverse,
+            affected,
             selection_snapshot=references,
         )
 
@@ -1593,6 +1655,19 @@ class ProjectService:
             deleted = set(deleted_by_entry.get(entry.id, []))
             replacement_settings = (viewer_settings_by_entry or {}).get(entry.id)
             if deleted or replacement_settings is not None:
+                valid_polymer_residue_ids = None
+                if deleted and any(
+                    settings.get("schema_version") == 3
+                    for settings in (
+                        entry.viewer_settings,
+                        *(state["viewer_settings"] for scene in project.scenes
+                          for state in scene.entry_states if state["entry_id"] == entry.id),
+                    )
+                ):
+                    if self.load_structure is None:
+                        raise InvalidProjectOperationError("Current structure data is unavailable")
+                    structure = self.load_structure(str(change["after_artifact_id"]))
+                    valid_polymer_residue_ids = supported_polymer_residue_ids(structure)
                 self._append_atom_reference_reconciliation(
                     project,
                     entry,
@@ -1601,6 +1676,7 @@ class ProjectService:
                     inverse,
                     operation=command_type,
                     replacement_settings=replacement_settings,
+                    valid_polymer_residue_ids=valid_polymer_residue_ids,
                 )
             patches.append(
                 TopologyPatch(entry_id=entry.id, artifact_id=str(change["after_artifact_id"]))
@@ -1635,6 +1711,7 @@ class ProjectService:
         *,
         operation: str,
         replacement_settings: dict[str, Any] | None = None,
+        valid_polymer_residue_ids: set[int] | None = None,
     ) -> None:
         for owner in project.entries:
             before_settings = deepcopy(owner.viewer_settings)
@@ -1644,7 +1721,11 @@ class ProjectService:
                 else before_settings
             )
             after_settings = (
-                prune_selection_representations(candidate_settings, deleted_atom_ids)
+                prune_local_channels(
+                    prune_selection_representations(candidate_settings, deleted_atom_ids),
+                    deleted_atom_ids,
+                    valid_polymer_residue_ids,
+                )
                 if owner.id == entry.id
                 else before_settings
             )
@@ -1736,7 +1817,11 @@ class ProjectService:
             for state in entry_states:
                 before_scene_settings = state["viewer_settings"]
                 after_scene_settings = (
-                    prune_selection_representations(before_scene_settings, deleted_atom_ids)
+                    prune_local_channels(
+                        prune_selection_representations(before_scene_settings, deleted_atom_ids),
+                        deleted_atom_ids,
+                        valid_polymer_residue_ids,
+                    )
                     if state["entry_id"] == entry.id
                     else before_scene_settings
                 )

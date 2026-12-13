@@ -173,6 +173,7 @@ from neistra_api.schemas import (
     SceneCreate,
     SelectionAppearanceUpdate,
     SelectionAtomVisibilityUpdate,
+    SelectionChannelAppearanceUpdate,
     SelectionEditCreate,
     SelectionEditRead,
     SelectionRepresentationUpdate,
@@ -1143,6 +1144,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         )
 
+    @router.post("/projects/{project_id}/selection-channel-appearance", response_model=ProjectRead)
+    async def update_selection_channel_appearance(
+        project_id: str,
+        payload: SelectionChannelAppearanceUpdate,
+        session: Session = Depends(session_dependency),
+    ) -> ProjectRead:
+        return _call(
+            lambda: SelectionStyleService(session, app_settings).update_channel_appearance(
+                project_id, payload
+            )
+        )
+
     @router.delete("/projects/{project_id}/entries/{entry_id}", response_model=ProjectRead)
     async def delete_entry(
         project_id: str,
@@ -1805,6 +1818,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     source.manifest.source_revision,
                     prepared,
                     payload.filename_style,
+                    manifest_schema_version=source.manifest.schema_version,
                 )
             )
         finally:

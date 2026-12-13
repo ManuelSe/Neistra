@@ -13,7 +13,15 @@ from neistra_core.editing.selection import SelectionAction
 from neistra_core.ligands.models import LigandDesignationV1
 from neistra_core.molecular import MolecularWarning, NormalizedStructureV1
 from neistra_core.selection import AtomReference, SelectionGranularity, SelectionV1
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    TypeAdapter,
+    field_validator,
+    model_validator,
+)
 
 
 class ProjectCreate(BaseModel):
@@ -382,9 +390,8 @@ class SurfaceObject(BaseModel):
             raise ValueError("Surface identifier must be a UUID") from error
 
 
-class ViewerSettingsV2(BaseModel):
+class _ViewerSettingsCommon(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    schema_version: Literal[2] = 2
     surface_objects: list[SurfaceObject] = Field(default_factory=list, max_length=16)
     selection_hidden_atoms: list[int] = Field(default_factory=list, strict=True)
 
@@ -471,12 +478,85 @@ class ViewerSettingsV2(BaseModel):
         return value
 
 
-# Retain versioned validators for historical migration and archive readers.
-# A future current schema must introduce a new class rather than change V2.
+class ViewerSettingsV2(_ViewerSettingsCommon):
+    schema_version: Literal[2] = 2
+
+
+DisplayChannel = Literal["atomic", "polymer"]
+
+
+class ChannelColor(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    color_by: ColorScheme
+    custom_color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+
+    @field_validator("custom_color")
+    @classmethod
+    def normalize_color(cls, value: str | None) -> str | None:
+        return value.lower() if value is not None else None
+
+    @model_validator(mode="after")
+    def require_custom_color_only_for_custom_theme(self) -> ChannelColor:
+        if (self.color_by == "custom") != (self.custom_color is not None):
+            raise ValueError("Custom color is required only for the custom theme")
+        return self
+
+
+class _ChannelTarget(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    channel: DisplayChannel
+    # Atomic assignments address stable atoms. Polymer assignments address whole residues.
+    target_ids: list[StrictInt] = Field(min_length=1, strict=True)
+
+    @field_validator("target_ids")
+    @classmethod
+    def canonical_targets(cls, value: list[int]) -> list[int]:
+        return SelectionRepresentation.atom_ids_are_canonical(value)
+
+
+class SelectionChannelColor(ChannelColor, _ChannelTarget):
+    pass
+
+
+class SelectionChannelOpacity(_ChannelTarget):
+    opacity: float = Field(ge=0, le=1, allow_inf_nan=False, strict=True)
+
+
+class ViewerSettingsV3(_ViewerSettingsCommon):
+    schema_version: Literal[3] = 3
+    selection_hidden_polymer_residues: list[StrictInt] = Field(
+        default_factory=list, strict=True,
+    )
+    selection_channel_colors: list[SelectionChannelColor] = Field(default_factory=list)
+    selection_channel_opacities: list[SelectionChannelOpacity] = Field(default_factory=list)
+
+    @field_validator("selection_hidden_polymer_residues")
+    @classmethod
+    def canonical_residues(cls, value: list[int]) -> list[int]:
+        return SelectionRepresentation.atom_ids_are_canonical(value)
+
+    @model_validator(mode="after")
+    def channel_assignments_are_disjoint(self) -> ViewerSettingsV3:
+        for assignments in (self.selection_channel_colors, self.selection_channel_opacities):
+            assigned: dict[DisplayChannel, set[int]] = {"atomic": set(), "polymer": set()}
+            for item in assignments:
+                if assigned[item.channel].intersection(item.target_ids):
+                    raise ValueError("Local appearance targets must be disjoint within a channel")
+                assigned[item.channel].update(item.target_ids)
+        return self
+
+
+# Retain the original validator for historical payloads and explicit callers.
 ViewerSettings = ViewerSettingsV2
+CurrentViewerSettings = Annotated[ViewerSettingsV2 | ViewerSettingsV3, Field(
+    discriminator="schema_version",
+)]
+VIEWER_SETTINGS: TypeAdapter[ViewerSettingsV2 | ViewerSettingsV3] = TypeAdapter(
+    CurrentViewerSettings,
+)
 
 
-class EntryReadV2(BaseModel):
+class _EntryReadCommon(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
@@ -492,7 +572,6 @@ class EntryReadV2(BaseModel):
     residue_count: int
     conformer_count: int
     warnings: list[MolecularWarning]
-    viewer_settings: ViewerSettings
     original_artifact_id: str | None
     current_artifact_id: str | None
     visible: bool
@@ -505,7 +584,12 @@ class EntryReadV2(BaseModel):
     modified_at: datetime
 
 
-class EntryRead(EntryReadV2):
+class EntryReadV2(_EntryReadCommon):
+    viewer_settings: ViewerSettingsV2
+
+
+class EntryRead(_EntryReadCommon):
+    viewer_settings: CurrentViewerSettings
     ligand_designation: LigandDesignationV1 = Field(default_factory=LigandDesignationV1)
 
 
@@ -560,7 +644,10 @@ class SceneEntryStateV2(BaseModel):
     viewer_settings: ViewerSettingsV2
 
 
-SceneEntryState = SceneEntryStateV2
+class SceneEntryState(BaseModel):
+    entry_id: str
+    visible: bool
+    viewer_settings: CurrentViewerSettings
 
 
 class SceneRead(BaseModel):
@@ -704,9 +791,15 @@ class ViewerSettingsWrite(ViewerSettings):
     schema_version: Literal[2] = Field(...)
 
 
+class ViewerSettingsV3Write(ViewerSettingsV3):
+    schema_version: Literal[3] = Field(...)
+
+
 class ViewerSettingsUpdate(BaseModel):
     expected_revision: int = Field(ge=0)
-    settings: ViewerSettingsWrite
+    settings: Annotated[ViewerSettingsWrite | ViewerSettingsV3Write, Field(
+        discriminator="schema_version",
+    )]
 
 
 class SurfaceCreateItem(BaseModel):
@@ -799,6 +892,42 @@ class SelectionAppearanceUpdate(BaseModel):
             raise ValueError("A property value is required for set")
         if self.action == "reset" and value is not None:
             raise ValueError("Omit the property value for reset")
+        return self
+
+
+class ChannelAppearanceChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    color: ChannelColor | None = None
+    opacity: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False, strict=True)
+
+    @model_validator(mode="after")
+    def has_change(self) -> ChannelAppearanceChange:
+        if not self.model_fields_set:
+            raise ValueError("Specify a local appearance property to change")
+        return self
+
+
+class SelectionChannelAppearanceUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_revision: int = Field(ge=0)
+    selection: SelectionV1
+    channel: DisplayChannel
+    visibility: Literal["hide", "show"] | None = None
+    appearance: ChannelAppearanceChange | None = None
+    reset: Literal[True] | None = None
+
+    @model_validator(mode="after")
+    def valid_change(self) -> SelectionChannelAppearanceUpdate:
+        if not self.selection.atoms:
+            raise ValueError("Select at least one atom to change its appearance")
+        for field in self.model_fields_set & {"visibility", "appearance", "reset"}:
+            if getattr(self, field) is None:
+                raise ValueError("Omit the action rather than passing null")
+        if self.reset:
+            if self.visibility is not None or self.appearance is not None:
+                raise ValueError("A channel reset cannot be combined with other changes")
+        elif self.visibility is None and self.appearance is None:
+            raise ValueError("Specify a visibility or appearance change")
         return self
 
 
@@ -1396,7 +1525,7 @@ class ArchiveExportCreate(BaseModel):
 
 class ArchiveExportRead(BaseModel):
     artifact: ArtifactRead
-    manifest_schema_version: Literal[3] = 3
+    manifest_schema_version: Literal[3, 4] = 3
     source_revision: int = Field(ge=0)
 
 
