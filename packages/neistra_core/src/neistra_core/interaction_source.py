@@ -9,6 +9,7 @@ from typing import Any
 import gemmi
 from rdkit import Chem
 
+from neistra_core.ligands.ccd_catalog import CCD_CATALOG_UNAVAILABLE
 from neistra_core.ligands.ccd_instance import CcdInstanceContext
 from neistra_core.ligands.ccd_match import CcdMatch
 from neistra_core.ligands.chemistry import prepare_chemistry
@@ -31,7 +32,7 @@ CCD_INTERACTION_LIMITS = {
     "ccd_embedded_bond_conflict": "Deposited ligand bond chemistry conflicts with the CCD.",
     "ccd_covalent_or_unresolved_attachment":
         "A covalent or unresolved attachment prevents typing from the free ligand reference.",
-    "ccd_catalog_unavailable": "The offline CCD catalog could not be verified.",
+    CCD_CATALOG_UNAVAILABLE: "The offline CCD catalog could not be verified.",
     "ccd_current_bond_removed": "A removed current bond prevents CCD reference typing.",
 }
 

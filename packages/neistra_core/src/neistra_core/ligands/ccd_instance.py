@@ -8,7 +8,11 @@ from collections.abc import Sequence
 import gemmi
 
 from neistra_core.hydrogen_protection import protection_facts
-from neistra_core.ligands.ccd_catalog import CcdCatalogError, load_component
+from neistra_core.ligands.ccd_catalog import (
+    CCD_CATALOG_UNAVAILABLE,
+    CcdCatalogError,
+    load_component,
+)
 from neistra_core.ligands.ccd_embedded import EmbeddedCcdChemistry
 from neistra_core.ligands.ccd_match import CcdMatchResult, match_ccd_instance
 from neistra_core.ligands.connection_evidence import ConnectionEvidence, prepared_pdb_connections
@@ -194,7 +198,7 @@ class CcdInstanceContext:
         try:
             component = load_component(code)
         except CcdCatalogError:
-            return CcdMatchResult(None, "ccd_catalog_unavailable")
+            return CcdMatchResult(None, CCD_CATALOG_UNAVAILABLE)
         if component is None:
             return CcdMatchResult(None, "ccd_component_unavailable")
         if self.embedded is not None:

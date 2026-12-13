@@ -13175,3 +13175,12 @@ Retain the original generation manifest and fixture bytes, the existing
 observer and model-editor transitions, and the descriptor and library versions.
 Require both exact reviewed descriptor hashes together. The native performance
 checks provide their own timing evidence.
+
+## D-274 — Keep dictionary read failures out of sealed property reports
+
+A catalog checksum or read failure is an installation condition. Report it
+through the retryable property consumer failure for the affected capture.
+Complete other verified captures in the batch and retain any previously sealed
+healthy coverage. A retry after catalog repair can qualify the same source and
+add coverage under its original scientific identity. Continue to cache
+deterministic scientific refusals tied to source evidence.

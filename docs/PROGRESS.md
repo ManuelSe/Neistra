@@ -19,7 +19,10 @@ shape. The corrected changes passed 331 focused backend and eight desktop and
 mobile browser cases. A later run passed all 5,802 backend and 3,886 frontend
 tests before a superseded 1STP browser assertion stopped native qualification.
 The updated native assertions passed 30 focused desktop and mobile cases with
-the locked AmberTools environment. Complete release qualification is next.
+the locked AmberTools environment. The property worker now treats a faulty
+dictionary package as retryable and retains verified results for other
+captures. Recovery, property caching and scientific coverage passed 316
+focused tests. Complete release qualification is next.
 The #141/#191 viewer delivery follows.
 
 ## Released interaction targeting
