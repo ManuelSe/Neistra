@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { useCallback, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { ColorScheme, Selection, SelectionChannelAppearance } from "../api/types";
 import { colorSchemes } from "../viewer/settings";
 import { channelThemeLabels, type selectionChannelState } from "../viewer/selectionStyleState";
@@ -13,13 +13,14 @@ interface AppearanceDraft {
   opacityPercent: string;
 }
 
-export function SelectionChannelAppearanceControls({ name, state, selection, context, busy, unavailable, onApply }: {
+export function SelectionChannelAppearanceControls({ name, state, selection, context, busy, unavailable, feedback, onApply }: {
   name: string;
   state: ReturnType<typeof selectionChannelState>;
   selection: Selection;
   context: string;
   busy: boolean;
   unavailable: boolean;
+  feedback: ReactNode;
   onApply: (appearance: SelectionChannelAppearance) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState<AppearanceDraft | null>(null);
@@ -80,6 +81,7 @@ export function SelectionChannelAppearanceControls({ name, state, selection, con
       disabled={unavailable} onClick={toggle}>
       <ChevronRight size={14} aria-hidden="true" /> Appearance
     </button>
+    {feedback}
     <div id={id} hidden={!active}>
       {active ? <form ref={restoreRetiredFocus} className="selection-appearance-form" aria-label={`${name} appearance settings`}
         onSubmit={(event) => void apply(event)}>

@@ -218,4 +218,37 @@ test("keeps local polymer and atom detail changes independent across 1FAP chains
   expect(final.entries[0].viewer_settings).toEqual(inherited);
   expect(posted).toHaveLength(8);
   expect(await (await request.get(`${entryPath}/original`)).body()).toEqual(original);
+
+  if (mobile) {
+    await expect(button("Polymer appearance")).toHaveAttribute("aria-expanded", "false");
+    const applyStale = await stage("Polymer", "chain", "55");
+    await page.route(`**${appearancePath}`, async route => {
+      const advance = await request.patch(projectPath, { data: {
+        expected_revision: final.revision, name: final.name, description: "Updated by another client",
+      } });
+      expect(advance.ok()).toBe(true);
+      expect((await advance.json() as Project).revision).toBe(final.revision + 1);
+      await route.continue();
+    }, { times: 1 });
+    const [conflict] = await Promise.all([
+      page.waitForResponse(response => response.request().method() === "POST"
+        && new URL(response.url()).pathname === appearancePath),
+      applyStale.click(),
+    ]);
+    expect(conflict.status()).toBe(409);
+    const alert = palette.getByRole("group", { name: "Polymer", exact: true }).getByRole("alert");
+    await expect(alert).toContainText(`Project changed; current revision is ${final.revision + 1}`);
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    const feedbackBounds = await alert.boundingBox();
+    const headingBounds = await palette.locator(".dialog-heading").boundingBox();
+    expect(feedbackBounds).not.toBeNull();
+    expect(headingBounds).not.toBeNull();
+    expect(feedbackBounds!.y).toBeGreaterThanOrEqual(headingBounds!.y + headingBounds!.height - 1);
+    const after = await readProject();
+    expect(after.revision).toBe(final.revision + 1);
+    expect(after.history.retained_commands).toBe(final.history.retained_commands + 1);
+    expect(after.entries[0].viewer_settings).toEqual(inherited);
+    expect(posted).toHaveLength(9);
+    await page.screenshot({ path: info.outputPath("local-channel-conflict.png") });
+  }
 });

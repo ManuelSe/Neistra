@@ -50,9 +50,12 @@ function SelectionStyleContent({ selection, entries, structures, projectRevision
   eligibilityError, busy, selectionColorMode, onSelectionColorModeChange, onAction, onExpandDistance,
   onExpandResidues, onAppearance, onChannelAppearance, onHydrogenAppearance, onCreateSurface,
   onAtomVisibility, onManageSurfaces }: SelectionStyleDialogProps) {
-  const [pending, setPending] = useState(false);
+  const [pendingAction, setPendingAction] = useState<{ channel?: SelectionDisplayChannel } | null>(null);
+  const pending = pendingAction !== null;
   const locked = useRef(false);
-  const [message, setMessage] = useState<{ text: string; failed: boolean; context: string } | null>(null);
+  const [message, setMessage] = useState<{
+    text: string; failed: boolean; context: string; channel?: SelectionDisplayChannel;
+  } | null>(null);
   const context = useMemo(() => JSON.stringify([selection.atoms, entries.map(entry => [entry.id, entry.current_artifact_id])]), [selection, entries]);
   const appearanceContext = `${projectRevision ?? ""}:${context}`;
   const entryCount = new Set(selection.atoms.map((atom) => atom.structure_id)).size;
@@ -74,39 +77,45 @@ function SelectionStyleContent({ selection, entries, structures, projectRevision
     const count = selection.atoms.filter((atom) => memberships.get(atom.structure_id)?.get(style)?.has(atom.atom_id)).length;
     return count === 0 ? false : count === selection.atoms.length ? true : "mixed" as const;
   };
-  const perform = async (operation: () => Promise<void>, success: string, preserveFocus = false) => {
+  const perform = async (operation: () => Promise<void>, success: string, {
+    preserveFocus = false, channel,
+  }: { preserveFocus?: boolean; channel?: SelectionDisplayChannel } = {}) => {
     if (disabled || locked.current) return false;
     locked.current = true;
     // Disabling a focused button otherwise moves browser focus to the document.
     if (!preserveFocus && document.activeElement instanceof HTMLElement) {
       document.activeElement.closest<HTMLElement>(".selection-palette")?.focus();
     }
-    setPending(true);
+    setPendingAction({ channel });
     setMessage(null);
     try {
       await operation();
-      setMessage({ text: success, failed: false, context });
+      setMessage({ text: success, failed: false, context, channel });
       return true;
     } catch (error) {
-      setMessage({ text: error instanceof Error ? error.message : "Selection change failed. Try again.", failed: true, context });
+      setMessage({ text: error instanceof Error ? error.message : "Selection change failed. Try again.",
+        failed: true, context, channel });
       return false;
-    } finally { locked.current = false; setPending(false); }
+    } finally { locked.current = false; setPendingAction(null); }
   };
   const appearance: ChangeSelectionAppearance = async (change) => {
     await perform(() => onAppearance!(change), change.property === "color"
       ? `Selection color ${change.action === "reset" ? "reset" : "applied"}.` : "Selection hydrogen visibility stored.");
   };
   const hydrogenAppearance: ChangeHydrogenTarget = async (change, target) => {
-    await perform(() => onHydrogenAppearance!(change, target), "Selection hydrogen visibility stored.", true);
+    await perform(() => onHydrogenAppearance!(change, target), "Selection hydrogen visibility stored.",
+      { preserveFocus: true });
   };
   const unavailable = (channel: SelectionDisplayChannel) => channel === "polymer" && polymerReason !== null;
   const reset = (channel: SelectionDisplayChannel) => perform(
     () => onChannelAppearance ? onChannelAppearance({ channel, reset: true }) : onAction("reset", undefined, channel),
     channel === "atomic" ? "Atom detail reset to entry defaults." : "Polymer representation reset to entry defaults.",
+    { channel: onChannelAppearance ? channel : undefined },
   );
   const setVisibility = (channel: SelectionDisplayChannel, visibility: "hide" | "show") => perform(
     () => onChannelAppearance ? onChannelAppearance({ channel, visibility }) : onAtomVisibility!(visibility),
     visibility === "hide" ? `${channelNames[channel]} hidden.` : `${channelNames[channel]} follows configured visibility.`,
+    { channel: onChannelAppearance ? channel : undefined },
   );
   const renderVisibility = (channel: SelectionDisplayChannel) => {
     const show = states[channel].locallyHidden === "all";
@@ -122,13 +131,24 @@ function SelectionStyleContent({ selection, entries, structures, projectRevision
       {mixed ? <span className="selection-mixed-mark" aria-hidden="true">−</span> : null}
     </button>;
   };
+  const renderFeedback = (channel?: SelectionDisplayChannel) => {
+    const applying = pendingAction !== null && pendingAction.channel === channel;
+    const feedback = message && message.channel === channel && (message.failed || message.context === context)
+      ? message : null;
+    return <div className="selection-feedback" aria-busy={channel === undefined ? applying : undefined}>
+      {applying ? <p role="status">Applying…</p> : feedback ? <p role={feedback.failed ? "alert" : "status"}>
+        {feedback.context !== context ? "Previous selection: " : ""}{feedback.text}
+      </p> : null}
+    </div>;
+  };
   const renderLocalAppearance = (channel: SelectionDisplayChannel) => onChannelAppearance
     ? <div className="selection-local-controls">
       <SelectionChannelAppearanceControls name={channelNames[channel]} state={states[channel]}
         selection={selection} context={appearanceContext} busy={disabled}
         unavailable={!selection.atoms.length || unavailable(channel)}
+        feedback={renderFeedback(channel)}
         onApply={change => perform(() => onChannelAppearance({ channel, appearance: change }),
-          `${channelNames[channel]} appearance applied.`, true)} />
+          `${channelNames[channel]} appearance applied.`, { channel, preserveFocus: true })} />
       {states[channel].locallyHidden === "mixed" ? <button type="button" className="selection-reset selection-show-mixed"
         aria-label={`Show ${channelNames[channel].toLowerCase()}`}
         disabled={disabled || unavailable(channel)} onClick={() => void setVisibility(channel, "show")}>
@@ -142,7 +162,6 @@ function SelectionStyleContent({ selection, entries, structures, projectRevision
     <RepresentationGlyph style={style} /><span>{style === "ball-and-stick" ? "Ball & stick" : LABELS[style]}</span>
     {assigned(style) === "mixed" ? <span className="selection-mixed-mark" aria-hidden="true">−</span> : null}
   </button>;
-  const feedback = message && (message.failed || message.context === context) ? message : null;
   return <div className="selection-style-dialog">
     <div className="selection-section-heading"><span>Representation</span>
       <button type="button" className="selection-reset" aria-label="Reset representation"
@@ -211,10 +230,6 @@ function SelectionStyleContent({ selection, entries, structures, projectRevision
         Show restores that channel’s configured visibility. Reset in a channel restores its inherited style and appearance.
         The top Reset restores both representation styles. Quick colors, hydrogens and surfaces have separate controls.</p>
     </details>
-    <div className="selection-feedback" aria-busy={pending}>
-      {pending ? <p role="status">Applying…</p> : feedback ? <p role={feedback.failed ? "alert" : "status"}>
-        {feedback.context !== context ? "Previous selection: " : ""}{feedback.text}
-      </p> : null}
-    </div>
+    {renderFeedback()}
   </div>;
 }

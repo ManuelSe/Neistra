@@ -237,6 +237,7 @@ it("keeps Cancel unavailable during Apply and restores it with the draft after f
   render(<Tooltip.Provider><SelectionStyleDialog {...props} /></Tooltip.Provider>);
   const toggle = screen.getByRole("button", { name: "Polymer appearance" });
   await user.click(toggle);
+  const polymer = within(screen.getByRole("group", { name: "Polymer" }));
   const form = within(screen.getByRole("form", { name: "Polymer appearance settings" }));
   const color = form.getByLabelText("Color theme");
   const apply = form.getByRole("button", { name: "Apply" });
@@ -246,12 +247,13 @@ it("keeps Cancel unavailable during Apply and restores it with the draft after f
   expect(cancel).toBeDisabled();
   expect(apply).toBeDisabled();
   expect(toggle).toHaveFocus();
+  expect(polymer.getByRole("status")).toHaveTextContent("Applying…");
 
   await act(async () => {
     reject(new Error("Appearance could not be applied"));
     await pending.catch(() => undefined);
   });
-  expect(screen.getByRole("alert")).toHaveTextContent("Appearance could not be applied");
+  expect(polymer.getByRole("alert")).toHaveTextContent("Appearance could not be applied");
   expect(color).toHaveValue("chain");
   expect(cancel).toBeEnabled();
   expect(apply).toBeEnabled();
