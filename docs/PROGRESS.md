@@ -2,13 +2,25 @@
 
 ## Current milestone
 
-The [#173 candidate](plans/issue-173-interaction-targets.md) uses v0.42.0's
-source connection evidence and durable designation. It restores qualified
-same-entry contacts and adds Binding site with a 5 Å default. Focused native
-testing covered all six categories and both Chromium profiles. Scientific
-review corrections passed 129 focused backend controls. The integrated
-frontend passed 129 focused controls. Next action is final native confirmation,
-specialist assessment and the complete release gate.
+Issue #173 shipped in v0.43.0 from qualified merge `e55f92ac`. Inter and Intra
+use molecular identity within and across entries. Binding site reuses the exact
+ligand designation with an adjustable 5 Å default, and Selection captures
+current atoms with deliberate updates. The panel reports detected contacts,
+installed markers and partial coverage separately. [PR #195](https://github.com/ManuelSe/Neistra/pull/195) ·
+[v0.43.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.43.0)
+
+The candidate and exact merged commit passed all 43 release checks. The merged
+run passed 5,731 backend tests, 3,878 frontend tests and 739 desktop/mobile
+browser cases with 75 registered skips. Existing archive exchange passed with
+v0.42.0 for both suffixes. Seven specialist assessments passed on the reviewed
+candidate. Anonymous readback verified three release assets and all 165 members
+in the qualification archive.
+[Qualification manifest](https://github.com/ManuelSe/Neistra/releases/download/v0.43.0/neistra-v0.43.0-qualification-packages.json) ·
+[Issue closeout](https://github.com/ManuelSe/Neistra/issues/173#issuecomment-7663549596)
+
+The [feature plan](plans/issue-173-interaction-targets.md) records the evidence
+and limits of raw ligand chemistry. Broader component assignment remains in
+[#52](https://github.com/ManuelSe/Neistra/issues/52).
 
 ## Released ligand chooser
 
