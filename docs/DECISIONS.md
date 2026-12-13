@@ -13160,3 +13160,18 @@ compatibility with strict previous cache readers. Reference-extended reports
 are derived work and can be regenerated after an older runtime retires them.
 Keep the omission at the sealed cache write boundary so it works throughout
 the declared validation library range.
+
+## D-273 — Qualify frozen profile fixtures with the attributed descriptor sources
+
+Pin the reviewed descriptor input and calculation revisions in the current
+offline qualification receipt. These revisions can supply an attributed CCD
+reference for a qualified PDB or mmCIF ligand when its current model cannot
+supply descriptors. The existing 44 frozen SDF originals exercise explicit-graph
+preparation, atom and bond editing, all 14 current-model values, and authentic
+history restoration. Require each original and edited model to qualify its
+current values on that path.
+
+Retain the original generation manifest and fixture bytes, the existing
+observer and model-editor transitions, and the descriptor and library versions.
+Require both exact reviewed descriptor hashes together. The native performance
+checks provide their own timing evidence.

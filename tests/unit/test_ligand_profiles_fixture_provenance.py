@@ -14,6 +14,17 @@ import pytest
 from tests.support import ligand_profiles_fixture_qualification as current
 from tests.support import ligand_property_performance_fixtures as frozen
 
+REVIEWED_DESCRIPTORS = {
+    "packages/neistra_core/src/neistra_core/ligand_properties/input.py": (
+        "d67db6eb51ff9754cecc7f0338a658ff3c7ead00532b706feda099f5e08cf99c",
+        "fce1d3e1860c215d0b19237711199e5eb38097215f3352d35e1ac40904ff9493",
+    ),
+    "packages/neistra_core/src/neistra_core/ligand_properties/calculate.py": (
+        "696b4f634db97ab0bbb11ab04c4ccd3cd405a950d0150712d5c11824a636d432",
+        "d2849c298a21139f461c657edd4112c999226542356fbb1a48b7e4d227e17a45",
+    ),
+}
+
 
 def test_current_receipt_separates_generation_and_qualification_without_repinning() -> None:
     original = (frozen.FIXTURES / "manifest.json").read_bytes()
@@ -27,7 +38,7 @@ def test_current_receipt_separates_generation_and_qualification_without_repinnin
         "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6"
     )
     assert {name for name in generation if generation[name] != qualified[name]} == {
-        current.OBSERVER, current.MODEL_EDITOR,
+        current.OBSERVER, current.MODEL_EDITOR, *REVIEWED_DESCRIPTORS,
     }
     assert qualified.keys() - generation.keys() == {current.LIGAND_EDITOR}
     assert provenance["qualification_coordinate_availability_source"] == {
@@ -39,6 +50,33 @@ def test_current_receipt_separates_generation_and_qualification_without_repinnin
     assert provenance["qualification_driver"]["sha256"] == frozen.sha(current.HERE.read_bytes())
     assert not provenance["native_performance_qualification"]
     assert (frozen.FIXTURES / "manifest.json").read_bytes() == original
+
+
+def test_receipt_appends_exact_reviewed_descriptor_sources() -> None:
+    provenance = current.qualification_provenance(frozen.FIXTURES)
+    evolution = provenance["reviewed_descriptor_evolution"]
+    assert evolution["decision"].startswith("D-273 #197 ")
+    generation = provenance["generation_source_identities"]["repository_sources"]
+    qualified = provenance["current_qualification_source_identities"]["repository_sources"]
+    assert len(evolution["transitions"]) == len(REVIEWED_DESCRIPTORS)
+    assert {
+        row["path"]: (row["from_sha256"], row["to_sha256"])
+        for row in evolution["transitions"]
+    } == REVIEWED_DESCRIPTORS
+    for path, (original, reviewed) in REVIEWED_DESCRIPTORS.items():
+        assert generation[path] == original and qualified[path] == reviewed
+
+
+@pytest.mark.parametrize("reverted_paths", [
+    (next(iter(REVIEWED_DESCRIPTORS)),), (next(reversed(REVIEWED_DESCRIPTORS)),),
+    tuple(REVIEWED_DESCRIPTORS),
+])
+def test_previous_or_mixed_descriptor_sources_refuse(reverted_paths: tuple[str, ...]) -> None:
+    sources = current.current_source_identities()
+    for path in reverted_paths:
+        sources["repository_sources"][path] = REVIEWED_DESCRIPTORS[path][0]
+    with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
+        current.qualification_provenance(frozen.FIXTURES, current_sources=sources)
 
 
 def test_receipt_binds_only_the_reviewed_current_model_editor() -> None:
