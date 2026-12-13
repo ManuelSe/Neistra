@@ -13158,3 +13158,5 @@ explicit graph formats.
 Omit absent CCD extension fields from ordinary serialized reports to retain
 compatibility with strict previous cache readers. Reference-extended reports
 are derived work and can be regenerated after an older runtime retires them.
+Keep the omission at the sealed cache write boundary so it works throughout
+the declared validation library range.

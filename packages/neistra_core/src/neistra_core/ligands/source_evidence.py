@@ -16,6 +16,10 @@ from neistra_core.ligands.connection_evidence import (
     mmcif_connection_evidence,
     prepared_pdb_connections,
 )
+from neistra_core.ligands.source_occupancy import (
+    active_model_zero_occupancy,
+    mmcif_zero_occupancy_serials,
+)
 from neistra_core.molecular import Bond, NormalizedStructureV1
 
 SOURCE_EVIDENCE_KEY = "ligand_mmcif_source_inventory_v1"
@@ -245,6 +249,7 @@ class MmcifSourceInventory:
     atom_labels: dict[int, str] = field(default_factory=dict)
     ccd_source_charges: dict[int, int] = field(default_factory=dict)
     ccd_source_refusals: dict[int, str] = field(default_factory=dict)
+    active_zero_occupancy: frozenset[int] = frozenset()
 
     @property
     def nonpolymer_residues(self) -> dict[int, tuple[str, str]]:
@@ -293,7 +298,16 @@ def inspect_mmcif_source(
     if SOURCE_EVIDENCE_KEY in structure.source.facts and retained != _receipt(evidence):
         return MmcifSourceInventory("unsupported", {}, "original_mmcif_receipt_mismatch"), None
     if not evidence["entities"] and not evidence["asymmetries"]:
-        missing = MmcifSourceInventory("unavailable", {}, "original_mmcif_inventory_not_declared")
+        active_zero: frozenset[int] = frozenset()
+        try:
+            native = gemmi.make_structure_from_block(block)
+            active_zero = _mmcif_active_zero(structure, block, native)
+        except (RuntimeError, ValueError, IndexError):
+            pass
+        missing = MmcifSourceInventory(
+            "unavailable", {}, "original_mmcif_inventory_not_declared",
+            active_zero_occupancy=active_zero,
+        )
         return missing, None
     matched = _match_mmcif_inventory(structure, block, evidence)
     if matched is None:
@@ -312,6 +326,16 @@ def assess_connection_evidence(
         return prepared_pdb_connections(structure, original_bytes)
     inventory = source_inventory or assess_mmcif_source(structure, original_bytes)
     return inventory.connections
+
+
+def _mmcif_active_zero(
+    structure: NormalizedStructureV1, block: gemmi.cif.Block, native: gemmi.Structure,
+) -> frozenset[int]:
+    active_model = structure.active_conformer_id
+    if not 1 <= active_model <= len(native):
+        return frozenset()
+    zero = mmcif_zero_occupancy_serials(block, native[active_model - 1].num)
+    return active_model_zero_occupancy(structure, native, zero)
 
 
 def _ccd_mmcif_model_sites(
@@ -598,4 +622,5 @@ def _match_mmcif_inventory(
         atom_labels=atom_labels,
         ccd_source_charges=source_charges,
         ccd_source_refusals=source_refusals,
+        active_zero_occupancy=_mmcif_active_zero(structure, block, native),
     )

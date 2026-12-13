@@ -119,23 +119,36 @@ def test_1stp_reference_without_supplied_h_does_not_gain_hydrogen_bonds() -> Non
     ) for record in result.records)
 
 
-def _biotin_source(*, format_name: str, change: str) -> bytes:
+def _biotin_source(*, format_name: str, change: str, include_water: bool = False) -> bytes:
     deposited = (FIXTURES / "complex/1stp.pdb").read_text().splitlines()
     ligand = [line for line in deposited if line.startswith("HETATM") and line[17:20] == "BTN"]
     assert len(ligand) == 16
+    carbon = next(row for row in ligand if row[12:16].strip() == "C11")
+    x, y, z = (float(coordinate) for coordinate in carbon[30:54].split())
+    water_point = x + 2.15, y, z
     if format_name == "pdb":
-        later = []
-        for row in ligand:
-            if row[12:16].strip() == "C11":
-                if change == "occupancy":
-                    row = row[:54] + "  0.00" + row[60:]
-                elif change == "element":
-                    row = row[:76] + " N" + row[78:]
-                elif change == "charge":
-                    row = row[:78] + "1+"
-            later.append(row)
-        return ("\n".join(["MODEL        4", *ligand, "ENDMDL", "MODEL        9", *later,
-                           "ENDMDL", "END"]) + "\n").encode()
+        pdb_rows = []
+        for model in (4, 9):
+            pdb_rows.append(f"MODEL     {model:4d}")
+            for row in ligand:
+                if row[12:16].strip() == "C11":
+                    if ((model == 9 and change == "occupancy")
+                        or (model == 4 and change == "first_occupancy")):
+                        row = row[:54] + "  0.00" + row[60:]
+                    elif model == 9 and change == "element":
+                        row = row[:76] + " N" + row[78:]
+                    elif model == 9 and change == "charge":
+                        row = row[:78] + "1+"
+                    elif change == "blank_occupancy":
+                        row = row[:54] + "      " + row[60:]
+                pdb_rows.append(row)
+            if include_water:
+                coordinates = "".join(f"{value:8.3f}" for value in water_point)
+                pdb_rows.append(
+                    f"HETATM 9999  O   HOH W   1    {coordinates}  1.00 15.00           O"
+                )
+            pdb_rows.append("ENDMDL")
+        return "\n".join([*pdb_rows, "END", ""]).encode()
     headers = (
         "group_PDB", "id", "type_symbol", "label_atom_id", "label_alt_id", "label_comp_id",
         "label_asym_id", "label_entity_id", "label_seq_id", "Cartn_x", "Cartn_y", "Cartn_z",
@@ -146,17 +159,25 @@ def _biotin_source(*, format_name: str, change: str) -> bytes:
     for model in (4, 9):
         for row in ligand:
             name, element = row[12:16].strip(), row[76:78].strip()
-            x, y, z = row[30:54].split()
+            point = " ".join(row[30:54].split())
             target = model == 9 and name == "C11"
-            occupancy = "0.00" if target and change == "occupancy" else "1.00"
+            absent = ((target and change == "occupancy")
+                      or (model == 4 and name == "C11" and change == "first_occupancy"))
+            occupancy = "0.00" if absent else "1.00"
             charge = "1" if target and change == "charge" else "?"
             if target and change == "element":
                 element = "N"
-            rows.append(f"HETATM {len(rows) + 1} {element} {name} . BTN B 1 . {x} {y} {z} "
+            rows.append(f"HETATM {len(rows) + 1} {element} {name} . BTN B 1 . {point} "
                         f"{occupancy} 15.0 300 A {name} BTN ? {model} {charge}")
+        if include_water:
+            x, y, z = water_point
+            rows.append(f"HETATM {len(rows) + 1} O O . HOH W 2 . {x} {y} {z} "
+                        f"1.0 15.0 1 W O HOH ? {model} ?")
     return "\n".join([
         "data_biotin", "loop_", "_entity.id", "_entity.type", "1 non-polymer",
-        "loop_", "_struct_asym.id", "_struct_asym.entity_id", "B 1", "loop_",
+        *(["2 water"] if include_water else []),
+        "loop_", "_struct_asym.id", "_struct_asym.entity_id", "B 1",
+        *(["W 2"] if include_water else []), "loop_",
         *(f"_atom_site.{name}" for name in headers), *rows, "",
     ]).encode()
 
@@ -231,6 +252,48 @@ def test_1fap_zero_occupancy_atoms_do_not_contribute_geometric_contacts() -> Non
                for warning in result.warnings)
     assert all(ref.atom_id not in absent for row in result.records for group in row.participants
                for ref in group)
+
+
+@pytest.mark.parametrize("format_name", ["pdb", "cif"])
+@pytest.mark.parametrize("zero_model", [1, 2])
+def test_biotin_clash_uses_active_model_occupancy(format_name: str, zero_model: int) -> None:
+    original = _biotin_source(
+        format_name=format_name,
+        change="first_occupancy" if zero_model == 1 else "occupancy",
+        include_water=True,
+    )
+    filename = f"biotin.{format_name}"
+    registry = create_default_registry()
+    structure = registry.for_filename(filename).parse(original, filename).structures[0]
+    carbon = next(atom.id for atom in structure.atoms if atom.name == "C11")
+    water = next(residue.id for residue in structure.residues if residue.name == "HOH")
+    oxygen = next(atom.id for atom in structure.atoms if atom.residue_id == water)
+    for active in (1, 2):
+        source = structure.model_copy(update={"active_conformer_id": active})
+        evidence = interaction_source_evidence(source, original)
+        result = analyze_interactions([AnalysisInput(INPUT, source, evidence)])
+        clash = next((row for row in result.records if row.kind == "clash"
+                      and {ref.atom_id for group in row.participants for ref in group}
+                      == {carbon, oxygen}), None)
+        if active == zero_model:
+            assert clash is None
+            assert any(warning.code == "zero_occupancy_sites" and carbon in warning.atom_ids
+                       for warning in result.warnings)
+        else:
+            assert clash is not None
+            assert clash.geometry["distance"] == pytest.approx(2.15)
+
+
+def test_pdb_blank_occupancy_is_not_evidence_of_absence() -> None:
+    original = _biotin_source(format_name="pdb", change="blank_occupancy", include_water=True)
+    registry = create_default_registry()
+    structure = registry.for_filename("biotin.pdb").parse(original, "biotin.pdb").structures[0]
+    carbon = next(atom for atom in structure.atoms if atom.name == "C11")
+    assert carbon.occupancy == 0  # The parser represents a blank field as zero.
+    evidence = interaction_source_evidence(structure, original)
+    assert not evidence.active_zero_occupancy
+    _, warnings = _sites([AnalysisInput(INPUT, structure, evidence)])
+    assert not any(warning.code == "zero_occupancy_sites" for warning in warnings)
 
 
 def test_reference_covalent_edges_exclude_close_biotin_pairs_without_authoring_bonds() -> None:

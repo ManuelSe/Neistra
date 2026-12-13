@@ -137,7 +137,8 @@ an attributed internal model for a supported ligand. Each deposited model must
 retain compatible ligand identities, occupancy and charge evidence. Explicit
 component chemistry in the source can rule out the reference. Reference edges
 can exclude covalent neighbors from contact searches while preserving the
-current graph. Zero recorded occupancy excludes a site from contacts.
+current graph. Verified zero occupancy in the active model excludes a site
+from contacts.
 Reference-derived hydrogen
 bond roles use retained heavy neighbors and complete compatible observed H.
 Verified coordinated and unqualified linked sites remain outside this role

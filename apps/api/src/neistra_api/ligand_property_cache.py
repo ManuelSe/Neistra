@@ -272,9 +272,15 @@ class LigandPropertyCache:
             raise PropertyCacheError(
                 "This descriptor content has reached its source proof capacity"
             )
+        # A preceding strict reader recognizes the ordinary sealed report under
+        # the same proof key. Omit only the optional CCD extension fields.
+        absent_extensions = {
+            field for field in ("ccd_reference", "ccd_reference_reason")
+            if getattr(report, field) is None
+        }
         payload = {
             "schema_version": 1,
-            "report": report.model_dump(mode="json"),
+            "report": report.model_dump(mode="json", exclude=absent_extensions),
             "semantic_fingerprints": fingerprints,
         }
         data = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()

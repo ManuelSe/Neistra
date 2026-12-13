@@ -393,6 +393,7 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
             )
         local: dict[int, int] = {}
         zero_occupancy = []
+        canonical_occupancy = structure.source.format.lower() not in {"pdb", "mmcif", "cif"}
         for atom, point in zip(structure.atoms, structure.active_coordinates, strict=True):
             if not np.isfinite(point).all():
                 raise ValueError("Interaction coordinates must be finite")
@@ -400,7 +401,8 @@ def _sites(inputs: list[AnalysisInput]) -> tuple[list[Site], list[InteractionWar
                 raise ValueError("Canonical atom and active conformer coordinates disagree")
             if atom.residue_id in ambiguous:
                 continue
-            if atom.occupancy == 0:
+            if (atom.id in evidence.active_zero_occupancy
+                or (canonical_occupancy and atom.occupancy == 0)):
                 zero_occupancy.append(atom.id)
                 continue
             try:

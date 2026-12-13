@@ -54,6 +54,7 @@ class InteractionSourceEvidence:
     warning: str | None = None
     reference_models: tuple[CcdMatch, ...] = ()
     reference_limits: tuple[tuple[str, tuple[int, ...]], ...] = ()
+    active_zero_occupancy: frozenset[int] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -377,7 +378,8 @@ def interaction_source_evidence(
     candidate_residues = (set(nonpolymers) | prepared) - context.source_refusals.keys()
     if not candidate_residues:
         return InteractionSourceEvidence(connections, reference_models=reference_models,
-                                         reference_limits=reference_limits)
+                                         reference_limits=reference_limits,
+                                         active_zero_occupancy=context.active_zero_occupancy)
 
     atom_residues = {atom.id: atom.residue_id for atom in structure.atoms}
     internal_bonds: dict[int, list[Bond]] = defaultdict(list)
@@ -392,7 +394,8 @@ def interaction_source_evidence(
                 candidate_residues.discard(second)
     if not candidate_residues:
         return InteractionSourceEvidence(connections, reference_models=reference_models,
-                                         reference_limits=reference_limits)
+                                         reference_limits=reference_limits,
+                                         active_zero_occupancy=context.active_zero_occupancy)
     residue_atoms: dict[int, list[Atom]] = defaultdict(list)
     for atom in structure.atoms:
         if atom.residue_id is not None and atom.residue_id in candidate_residues:
@@ -420,6 +423,7 @@ def interaction_source_evidence(
             connections, warning="Preserved ligand templates could not be qualified.",
             reference_models=reference_models,
             reference_limits=reference_limits,
+            active_zero_occupancy=context.active_zero_occupancy,
         )
     allowed = tuple(
         topology for topology in topologies if forbidden_edges.isdisjoint(topology.bonds)
@@ -427,7 +431,8 @@ def interaction_source_evidence(
     if len(allowed) != len(topologies):
         return InteractionSourceEvidence(
             connections, allowed, "Source topology conflicts with a removed current edge.",
-            reference_models, reference_limits,
+            reference_models, reference_limits, context.active_zero_occupancy,
         )
     return InteractionSourceEvidence(connections, allowed, reference_models=reference_models,
-                                     reference_limits=reference_limits)
+                                     reference_limits=reference_limits,
+                                     active_zero_occupancy=context.active_zero_occupancy)

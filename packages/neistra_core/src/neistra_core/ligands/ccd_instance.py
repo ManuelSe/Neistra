@@ -13,6 +13,10 @@ from neistra_core.ligands.ccd_embedded import EmbeddedCcdChemistry
 from neistra_core.ligands.ccd_match import CcdMatchResult, match_ccd_instance
 from neistra_core.ligands.connection_evidence import ConnectionEvidence, prepared_pdb_connections
 from neistra_core.ligands.source_evidence import MmcifSourceInventory, inspect_mmcif_source
+from neistra_core.ligands.source_occupancy import (
+    active_model_zero_occupancy,
+    pdb_zero_occupancy_serials,
+)
 from neistra_core.modeling_metadata import modeling_metadata
 from neistra_core.molecular import Atom, Bond, NormalizedStructureV1
 
@@ -30,16 +34,20 @@ def _pdb_site_key(
 
 def _pdb_instance_labels(
     structure: NormalizedStructureV1, original_bytes: bytes,
-) -> tuple[dict[int, str], dict[int, str], dict[int, str], dict[int, int]]:
+) -> tuple[dict[int, str], dict[int, str], dict[int, str], dict[int, int], frozenset[int]]:
     """Bind canonical IDs and verify site chemistry in every deposited model."""
     candidates = {res.id: res for res in structure.residues if res.component_type == "ligand"}
-    if not candidates:
-        return {}, {}, {}, {}
+    zero_serials = pdb_zero_occupancy_serials(original_bytes, structure.active_conformer_id)
+    if not candidates and not zero_serials:
+        return {}, {}, {}, {}, frozenset()
     try:
         native = gemmi.read_pdb_string(original_bytes.decode("utf-8"))
         first_model = native[0]
     except (IndexError, RuntimeError, ValueError):
-        return {}, {}, {}, {}
+        return {}, {}, {}, {}, frozenset()
+    active_zero = active_model_zero_occupancy(structure, native, zero_serials)
+    if not candidates:
+        return {}, {}, {}, {}, active_zero
     by_id = {atom.id: atom for atom in structure.atoms}
     atom_id, residue_id = 0, 0
     labels, codes = {}, {}
@@ -80,7 +88,8 @@ def _pdb_instance_labels(
         if observed.id not in labels and observed.residue_id in codes:
             del codes[observed.residue_id]
     if len(native) != len(structure.conformers):
-        return codes, labels, dict.fromkeys(codes, "ccd_source_model_identity_conflict"), charges
+        refusals.update(dict.fromkeys(codes, "ccd_source_model_identity_conflict"))
+        return codes, labels, refusals, charges, active_zero
     for model_index in range(1, len(native)):
         seen = set()
         for chain in native[model_index]:
@@ -100,7 +109,7 @@ def _pdb_instance_labels(
                     seen.add(key)
         for key in sites.keys() - seen:
             refusals[sites[key][0]] = "ccd_source_model_identity_conflict"
-    return codes, labels, refusals, charges
+    return codes, labels, refusals, charges, active_zero
 
 
 class CcdInstanceContext:
@@ -122,6 +131,7 @@ class CcdInstanceContext:
         self.atom_labels: dict[int, str] = {}
         self.source_charges: dict[int, int] = {}
         self.source_refusals: dict[int, str] = {}
+        self.active_zero_occupancy: frozenset[int] = frozenset()
         self.embedded_refusals: dict[str, str | None] = {}
         self.embedded: EmbeddedCcdChemistry | None = None
         format_name = structure.source.format.lower()
@@ -133,15 +143,15 @@ class CcdInstanceContext:
             self.atom_labels = source_inventory.atom_labels
             self.source_charges = source_inventory.ccd_source_charges
             self.source_refusals = source_inventory.ccd_source_refusals
+            self.active_zero_occupancy = source_inventory.active_zero_occupancy
             self.connections = connections or source_inventory.connections
             if source_block is not None and self.codes:
                 self.embedded = EmbeddedCcdChemistry.from_block(
                     source_block, set(self.codes.values()),
                 )
         elif format_name == "pdb":
-            self.codes, self.atom_labels, self.source_refusals, self.source_charges = (
-                _pdb_instance_labels(structure, original_bytes)
-            )
+            (self.codes, self.atom_labels, self.source_refusals, self.source_charges,
+             self.active_zero_occupancy) = _pdb_instance_labels(structure, original_bytes)
             self.connections = connections or prepared_pdb_connections(structure, original_bytes)
         else:
             self.codes = {}

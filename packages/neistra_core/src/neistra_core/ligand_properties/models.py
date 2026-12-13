@@ -86,10 +86,8 @@ class DescriptorReport(BaseModel):
     contains_formally_charged_atoms: StrictBool | None
     coverage: tuple[str, ...]
     values: tuple[DescriptorValue, ...]
-    ccd_reference: CcdReferenceProperties | None = Field(
-        default=None, exclude_if=lambda value: value is None,
-    )
-    ccd_reference_reason: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    ccd_reference: CcdReferenceProperties | None = None
+    ccd_reference_reason: str | None = None
 
     @model_validator(mode="after")
     def complete_coverage(self) -> DescriptorReport:
