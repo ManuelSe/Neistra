@@ -13184,3 +13184,42 @@ Complete other verified captures in the batch and retain any previously sealed
 healthy coverage. A retry after catalog repair can qualify the same source and
 add coverage under its original scientific identity. Continue to cache
 deterministic scientific refusals tied to source evidence.
+
+## D-275 — Persist display channel overrides by canonical target
+
+Use entry-local atom IDs for Atom detail and complete supported residue IDs for
+Polymer. A scoped command can set visibility, theme or opacity and records at
+most one revision across all targeted entries. Hide retains style assignments.
+Show removes its channel’s mask. Reset restores that channel’s entry defaults.
+Retain independently assigned attributes and preserve history for no-op changes.
+Validate polymer membership outside the publication lock. Re-read the current
+project revision under that lock before recording the appearance change.
+
+Keep trace geometry continuous when applying local colors and opacity. Use native
+per-group appearance within the existing geometry, preserve atomic bond detail,
+and retain installed independent surface objects. A target remains pickable at
+50% opacity. Component visibility, isolation and hydrogen filters retain their
+authority.
+
+Preserve ordinary archive schema 3 when it can describe all exported state. Use
+schema 4 when live entries or named scenes have the new settings. Migration 0018
+fences older writers and permits downgrade after checking live settings,
+checkpoints, scenes and retained forward and inverse commands.
+Use a real SQLite transaction for migration 0018 so the root-table rename and
+Alembic revision stamp commit together. Keep the downgrade scan and rename
+under the same writer lock.
+
+## D-276 — Derive passive residue outlines from the installed cartoon
+
+Distinguish an actual native cartoon locus from a direct atom. Bind hover
+information to the current entry, artifact and canonical residue, and display
+author and chain identity first. Use complete canonical selection membership
+for persistent outlines and committed visible positions for their geometry.
+
+Keep the native shape passive and transient. Exclude active and retiring outline
+objects from camera bounds, keep their culling work bounded for distant entries,
+and retire obsolete geometry after selection, source or viewport changes.
+Check the installed representation owner before handling cached native hover.
+Modifier inputs can replay an old hit after a local representation is replaced.
+Measurements, selection ownership and project serialization stay in their
+existing application paths.
