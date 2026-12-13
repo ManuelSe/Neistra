@@ -76,6 +76,7 @@ class LigandCandidateV1(BaseModel):
     heavy_atom_count: int | None = Field(default=None, ge=0)
     formal_charge: int | None = None
     formula: str | None = None
+    observed_formula: str | None = None
     molecular_weight: FiniteFloat | None = None
     chemistry_status: Literal["qualified", "unavailable"] = "unavailable"
     chemistry_reason: str | None = "chemical_representation_not_qualified"

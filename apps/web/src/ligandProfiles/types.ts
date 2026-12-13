@@ -36,6 +36,12 @@ export interface ProfileRegistry {
   readonly profiles: readonly ProfileDefinition[]; readonly limitations: readonly string[];
 }
 
+export interface ProfileReferenceModel {
+  readonly componentId: string;
+  readonly revision: string;
+  readonly dictionarySha256: string;
+}
+
 /** The integration adapter captures this from the property session and its independent App owner.
  * A report alone cannot establish current source authority. Pending may include a qualified
  * partial binding; stale/preview/error snapshots never expose its old numbers as current.
@@ -45,6 +51,7 @@ export interface ProfileInputSnapshot {
   readonly ownerEpoch: number; readonly profileRegistryVersion: string;
   readonly status: "current" | "pending" | "stale" | "preview" | "unavailable" | "error" | "cancelled";
   readonly reason?: string; readonly binding?: PropertyCurrent;
+  readonly referenceModel?: ProfileReferenceModel;
   readonly descriptorRegistry: DescriptorRegistry;
   readonly isCurrent: () => boolean;
 }
@@ -54,6 +61,7 @@ export interface ProfileEvaluationIdentity {
   readonly ownerEpoch: number; readonly bindingKey: string; readonly inputHash: string;
   readonly registryVersion: string; readonly profileId: string; readonly profileVersion: string;
   readonly method: DescriptorMethod;
+  readonly referenceModel?: ProfileReferenceModel;
 }
 export type ProfileStatus = "pass" | "fail" | "pending" | "unavailable" | "error" | "stale" | "preview" | "cancelled";
 export type CriterionStatus = ProfileStatus | "missing";

@@ -15,11 +15,21 @@ export interface DescriptorValue {
   descriptor_id: string; status: "ready" | "unavailable" | "error";
   value: number | null; reason: string | null;
 }
+export interface CcdReferenceProperties {
+  readonly component_id: string;
+  readonly revision: string;
+  readonly dictionary_sha256: string;
+  readonly formula: string;
+  readonly contains_formally_charged_atoms: boolean;
+  readonly values: readonly DescriptorValue[];
+}
 export interface DescriptorReport {
   schema_version: 1; input_hash: string; implementation_version: string; library_version: string;
   policy_version: string; created_at: string; model_status: "qualified" | "unavailable";
   model_reason: string | null; provenance: string[]; contains_formally_charged_atoms: boolean | null;
   coverage: string[]; values: DescriptorValue[];
+  ccd_reference?: CcdReferenceProperties | null;
+  ccd_reference_reason?: string | null;
 }
 export interface PropertyPreferences {
   schema_version: 1; revision: number; enabled_categories: DescriptorCategory[];

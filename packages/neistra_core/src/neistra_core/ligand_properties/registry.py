@@ -11,6 +11,8 @@ from neistra_core.ligand_properties.models import DescriptorCategory, Descriptor
 
 IMPLEMENTATION_VERSION = "ligand-properties-v1"
 POLICY_VERSION = "strict-current-graph-terminal-h-cip-v2"
+CCD_DESCRIPTOR_POLICY = "ccd-reference-descriptors-v1"
+CCD_FORMATS = frozenset({"pdb", "mmcif", "cif"})
 LIBRARY_VERSION: str = rdBase.rdkitVersion
 MAX_PROPERTY_ATOMS = 1024
 MAX_PROPERTY_BONDS = 4096

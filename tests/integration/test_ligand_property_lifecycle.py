@@ -97,6 +97,50 @@ def captured_result(parameters: dict[str, Any], children: tuple[Any, ...]) -> di
     ).values
 
 
+def test_prepared_pn0_reference_is_published_separately_from_current_values(
+    client: ApiClient,
+) -> None:
+    path = FIXTURE.parents[1] / "hydrogens" / "3tda-prepared.pdb"
+    project = client.post("/api/v1/projects", json={"name": "PN0 reference"}).json()
+    root = f"/api/v1/projects/{project['id']}"
+    imported = client.post(
+        f"{root}/imports", data={"expected_revision": 0},
+        files=[("files", (path.name, path.read_bytes(), "chemical/x-pdb"))],
+    )
+    assert imported.status_code == 201, imported.text
+    project = client.get(root).json()
+    entry = project["entries"][0]
+    endpoint = f"{root}/entries/{entry['id']}"
+    inventory = client.get(
+        f"{endpoint}/ligand-candidates",
+        params={"expected_artifact_id": entry["current_artifact_id"], "view": "likely"},
+    ).json()
+    candidate = next(row for row in inventory["candidates"] if "PN0 503" in row["label"])
+    assert candidate["observed_formula"] == "C18H21N3O5S2"
+    assert candidate["formula"] is None and candidate["formal_charge"] is None
+    selected = client.request("PUT", f"{endpoint}/ligand-designation", json={
+        "expected_revision": project["revision"],
+        "expected_artifact_id": entry["current_artifact_id"],
+        "candidate_key": candidate["candidate_key"],
+        "expected_input_hash": inventory["input_hash"],
+    })
+    assert selected.status_code == 200, selected.text
+    project = client.get(root).json()
+    consumer = allocate(client, project)
+    assert demand(client, project, consumer).status_code == 200
+    assert worker(client).run_once()
+    row = read(client, project).json()["entries"][0]
+    assert row["status"] == "ready", row
+    report = row["report"]
+    assert report["model_status"] == "unavailable"
+    current = {value["descriptor_id"]: value["value"] for value in report["values"]}
+    assert current["formal_charge"] is None and current["molecular_weight"] is None
+    reference = report["ccd_reference"]
+    assert reference["component_id"] == "PN0" and reference["formula"] == "C18H21N3O5S2"
+    assert len(reference["values"]) == 14
+    assert client.get(root).json() == project
+
+
 def test_preference_revision_and_defaults_are_installation_owned(client: ApiClient) -> None:
     project = imported(client)
     before = copy.deepcopy(project)

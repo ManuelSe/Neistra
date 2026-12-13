@@ -37,6 +37,7 @@ export interface LigandCandidate {
   heavy_atom_count: number | null;
   formal_charge: number | null;
   formula: string | null;
+  observed_formula?: string | null;
   molecular_weight: number | null;
   chemistry_status: "qualified" | "unavailable";
   chemistry_reason: string | null;

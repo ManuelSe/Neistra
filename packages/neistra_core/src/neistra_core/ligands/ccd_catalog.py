@@ -11,6 +11,7 @@ from hashlib import sha256
 from importlib.resources import files
 
 CATALOG_SHA256 = "af9cee289d16a0e3b44c81e908c8004422cf25bf3180db8c8e2dbc771438a967"
+CATALOG_RELEASE = "2026-12-05"
 _FORMAT = "wwpdb-ccd-nonpolymer-v1"
 _MAX_COMPRESSED_RECORD = 64 * 1024
 _MAX_EXPANDED_RECORD = 512 * 1024
@@ -94,7 +95,7 @@ def load_component(code: str) -> CcdComponent | None:
         if component != code:
             raise CcdCatalogError("The installed CCD record has a mismatched identity")
         return CcdComponent(
-            code, revision, tuple(CcdAtom(*row) for row in atoms),
+            code, revision or CATALOG_RELEASE, tuple(CcdAtom(*row) for row in atoms),
             tuple(CcdBond(*row) for row in bonds),
         )
     except (OSError, TypeError, zlib.error, json.JSONDecodeError) as error:

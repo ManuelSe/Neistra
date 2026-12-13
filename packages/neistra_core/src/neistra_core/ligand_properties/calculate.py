@@ -11,7 +11,11 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors, rdMolDescriptors
 
 from neistra_core.ligand_properties.input import PreparedDescriptorInput, prepare_descriptor_input
-from neistra_core.ligand_properties.models import DescriptorReport, DescriptorValue
+from neistra_core.ligand_properties.models import (
+    CcdReferenceProperties,
+    DescriptorReport,
+    DescriptorValue,
+)
 from neistra_core.ligand_properties.registry import (
     DESCRIPTOR_REGISTRY,
     IMPLEMENTATION_VERSION,
@@ -45,15 +49,10 @@ _CALCULATORS: dict[str, Callable[[Any], int | float]] = {
 }
 
 
-def calculate_prepared(
-    prepared: PreparedDescriptorInput,
-    descriptor_ids: Iterable[str] | None = None,
-) -> DescriptorReport:
-    coverage = descriptor_coverage(descriptor_ids)
-    known = dict(prepared.known_values)
-    # A private disposable copy prevents native descriptor caches from changing
-    # either the caller's molecular model or a reused preparation context.
-    molecule = Chem.Mol(prepared._molecule) if prepared._molecule is not None else None
+def _descriptor_values(
+    coverage: tuple[str, ...], known: dict[str, int | None],
+    molecule: Any, model_reason: str | None,
+) -> tuple[DescriptorValue, ...]:
     outcomes: list[DescriptorValue] = []
     for key in coverage:
         if key in known:
@@ -73,12 +72,12 @@ def calculate_prepared(
                 )
             )
             continue
-        if prepared.model_reason is not None or molecule is None:
+        if model_reason is not None or molecule is None:
             outcomes.append(
                 DescriptorValue(
                     descriptor_id=key,
                     status="unavailable",
-                    reason=prepared.model_reason or "chemical_representation_not_qualified",
+                    reason=model_reason or "chemical_representation_not_qualified",
                 )
             )
             continue
@@ -105,6 +104,39 @@ def calculate_prepared(
         except (ValueError, RuntimeError, OverflowError, ZeroDivisionError, TypeError):
             reason = "descriptor_calculation_failed"
         outcomes.append(DescriptorValue(descriptor_id=key, status="error", reason=reason))
+    return tuple(outcomes)
+
+
+def calculate_prepared(
+    prepared: PreparedDescriptorInput,
+    descriptor_ids: Iterable[str] | None = None,
+) -> DescriptorReport:
+    coverage = descriptor_coverage(descriptor_ids)
+    # Native descriptor caches stay on a disposable copy of each representation.
+    molecule = Chem.Mol(prepared._molecule) if prepared._molecule is not None else None
+    reference = None
+    if source := prepared.ccd_reference:
+        reference_model = Chem.Mol(source._molecule)
+        charges = [atom.GetFormalCharge() for atom in reference_model.GetAtoms()]
+        elements = [atom.GetAtomicNum() for atom in reference_model.GetAtoms()]
+        reference_values = _descriptor_values(
+            descriptor_coverage(None),
+            {
+                "heavy_atom_count": sum(number > 1 for number in elements),
+                "carbon_count": elements.count(6),
+                "heteroatom_count": sum(number not in {1, 6} for number in elements),
+                "formal_charge": sum(charges),
+            },
+            reference_model, None,
+        )
+        reference = CcdReferenceProperties(
+            component_id=source.component_id,
+            revision=source.revision,
+            dictionary_sha256=source.dictionary_sha256,
+            formula=rdMolDescriptors.CalcMolFormula(reference_model),
+            contains_formally_charged_atoms=any(charges),
+            values=reference_values,
+        )
     return DescriptorReport(
         input_hash=prepared.input_hash,
         implementation_version=IMPLEMENTATION_VERSION,
@@ -116,7 +148,11 @@ def calculate_prepared(
         provenance=prepared.provenance,
         contains_formally_charged_atoms=prepared.contains_formally_charged_atoms,
         coverage=coverage,
-        values=tuple(outcomes),
+        values=_descriptor_values(
+            coverage, dict(prepared.known_values), molecule, prepared.model_reason,
+        ),
+        ccd_reference=reference,
+        ccd_reference_reason=prepared.ccd_reference_reason,
     )
 
 

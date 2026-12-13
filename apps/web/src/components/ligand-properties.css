@@ -4,6 +4,8 @@
 .ligand-properties-status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: 2px 0 5px; }
 .ligand-properties-status { flex: 1 1 auto; min-width: 0; margin: 0; line-height: 1.45; color: var(--text-soft); }
 .ligand-properties-status.warning { color: var(--warning); }
+.ligand-properties-reference { margin: 4px 0 6px; line-height: 1.45; color: var(--text-soft); overflow-wrap: anywhere; }
+.ligand-properties-reference strong { color: var(--text); }
 .ligand-properties-status-row > .spin { flex: 0 0 auto; animation: movement-spin 1s linear infinite; }
 .ligand-properties-action { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px 6px; color: var(--text); background: var(--surface); font: inherit; cursor: pointer; }
 .ligand-properties-group h3 { margin: 8px 0 3px; font-size: var(--text-xs); color: var(--text-soft); font-weight: 600; }

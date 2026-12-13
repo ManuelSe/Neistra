@@ -13132,3 +13132,19 @@ chemistry leaves bound charge uncertain unless the current evidence establishes
 it. Keep covalent attachments and unresolved source crossings outside the
 standalone reference match. Reference values and observed composition retain
 their own provenance across properties and profiles.
+
+## D-272 — Keep observed, current-model and reference properties attributable
+
+Keep current descriptor values and filter inputs under their existing model
+contract. If that model is unavailable and the exact instance supports a
+reference interpretation, publish separate reference values covering the
+whole descriptor registry. A sidebar profile evaluates exactly one model and
+visibly names a reference assessment. Known atom inventory remains useful with
+either model. Actual bound state is independent of dictionary charge.
+
+Bind reference content to the dictionary, component revision and assignment
+policy. The raw property proof retains selected coordinates across conformers
+for PDB/mmCIF sources because the assigned model can depend on geometry.
+Coordination classification, edits and chemistry evidence remain separately
+bound to the current source. Preserve coordinate-independent proofs for
+explicit graph formats.
