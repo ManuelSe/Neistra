@@ -2,7 +2,8 @@
 
 ## Status and identity
 
-Authorized within agreed scope; not individually reviewed. The owner requested
+Released in [v0.45.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.45.0) with [PR #200](https://github.com/ManuelSe/Neistra/pull/200)
+from qualified merge `01d7384c`. The owner requested
 full delivery of [#141](https://github.com/ManuelSe/Neistra/issues/141),
 [#191](https://github.com/ManuelSe/Neistra/issues/191), #52 and #197, delegated
 grouping and order, and required 5–20 distinct public complexes. The owner
@@ -106,3 +107,4 @@ integration, including 1STP, 1FJS, 2REG and 1FAP for viewer-specific checks.
 | Frozen fixture qualification | Pinned the exact reviewed project-service source under D-277. The full records for 44 unchanged originals matched their published v0.44.0 receipts after accounting for run timestamps and generated identifiers, including 176 descriptor reports, 2,464 descriptor values, the edit and hydrogen reconciliation checks, and Undo restoration. All 172 affected tests and 3,906 web unit tests passed. | Obtain the same-candidate specialist reconfirmations and complete the release gate. |
 | Browser fixture framing | Desktop torsion preview inherited the valid shared camera from 2REG. The four-atom fixture was only a few pixels across before the preview, although native geometry and exact coordinate checks passed. The fixture now uses the existing Fit all visible helper in both profiles. The ordered 2REG and torsion sequence passed all four desktop and mobile cases with the original pixel assertions. | Recheck the complete inventory without changing any test deadlines or exclusions. |
 | Retained surface qualification | The native state record changed enumeration order because the surface remained installed while the molecular representations were replaced. The browser trace matched all four representations, ten draw objects and 41,391 captured attribute values when ordered by tag. The test compares the full records by tag. Both profiles passed the preserved geometry, camera and measurement checks and the exact native GLY2 pick. | Recheck the complete inventory. |
+| Published v0.45.0 | The exact reviewed candidate `02610eed` and merge `01d7384c` passed all 43 checks. The merged gate verified 749 browser cases, actual v0.44.0 archive exchange and refusal, lossless reopen, writer fencing and compatible downgrade. Anonymous readback verified all three qualification assets and 198 members. | [Issue reply](https://github.com/ManuelSe/Neistra/issues/141#issuecomment-7694742984) verified. |

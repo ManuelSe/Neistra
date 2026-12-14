@@ -2,7 +2,8 @@
 
 ## Status and scope
 
-Authorized within agreed scope; not individually reviewed. The owner requested
+Released in [v0.45.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.45.0) with [PR #200](https://github.com/ManuelSe/Neistra/pull/200)
+from qualified merge `01d7384c`. The owner requested
 [#191](https://github.com/ManuelSe/Neistra/issues/191) with #141, #52 and #197
 and delegated grouping. Deliver with [#141](issue-141-local-viewer-appearance.md)
 on `feat/issue-141-local-viewer-appearance`, C0 base `c7ee8755` and provisional
@@ -46,3 +47,4 @@ Commit `feat(viewer): outline cartoon-only residues during inspection`.
 | C3 native feedback | 1FJS desktop verified actual ribbon hits for A:LEU131A and A:MET131B, the direct CD1 atom in both picking modes, the retained distance readout, passive native geometry, and outlines after responsive remount. Mobile verified touch picking and Sequence outline selection. Both 2REG cases verified A:GLU29 and B:GLU29 as independent targets and retired outlines when polymer was hidden. The existing 10,000-residue Sequence check installed all 30,000 selected atom outlines in both browser profiles. Scoped frontend typecheck, lint and 34 tests passed. | Integrate the verified chemistry release and run the complete viewer gate. |
 | Retired hover replay | A real Shift event replayed the native direct CD1 hit after a persisted atom-detail visibility change replaced its representation with the pointer still over the atom. The viewer withheld stale inspection and highlighting. The amended 1FJS case and the other seven focused desktop and mobile cases passed. | Recheck the same interaction in the integrated release gate. |
 | Coordinate availability | The outline eligibility check uses the same source facts and warnings as coordinate inspection. Both focused cases withheld finite placeholders from a source marked as lacking coordinates. The same finite points qualified with coordinates available. Residue and selection identity retain their existing paths. | Recheck the complete integrated workflows and preserve the coordinate boundary. |
+| Published v0.45.0 | The exact candidate and merge passed the complete desktop and mobile browser suites, including the 1FJS insertion-code and 2REG repeated-numbering controls. The shared qualification evidence was verified on the published release. | [Issue reply](https://github.com/ManuelSe/Neistra/issues/191#issuecomment-7694744105) verified. |
