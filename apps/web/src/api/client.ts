@@ -32,6 +32,7 @@ import type {
   SelectionRepresentationStyle,
   SelectionRepresentationChannel,
   SelectionAppearanceChange,
+  SelectionChannelAppearanceChange,
   StructureProjection,
   SuperpositionRequest,
   SuperpositionResult,
@@ -358,6 +359,11 @@ export const projectApi = {
     }),
   updateSelectionAppearance: (project: Project, selection: Selection, change: SelectionAppearanceChange) =>
     request<Project>(`/api/v1/projects/${project.id}/selection-appearance`, {
+      method: "POST",
+      body: JSON.stringify({ expected_revision: project.revision, selection, ...change }),
+    }),
+  updateSelectionChannelAppearance: (project: Project, selection: Selection, change: SelectionChannelAppearanceChange) =>
+    request<Project>(`/api/v1/projects/${project.id}/selection-channel-appearance`, {
       method: "POST",
       body: JSON.stringify({ expected_revision: project.revision, selection, ...change }),
     }),

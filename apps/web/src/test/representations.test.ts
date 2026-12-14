@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ViewerSettings } from "../api/types";
 import type { ViewerStructure } from "../viewer/MolecularViewer";
 import { representationLayers } from "../viewer/representationProjection";
+import { nativeTransparency } from "../viewer/channelAppearance";
 import {
   addRepresentation,
   colorSchemes,
@@ -362,4 +363,62 @@ it("hides atomic layers after assignment while preserving polymer and surface co
   expect(representationLayers(source)).toEqual([]);
   source.settings.components.protein = true;
   expect(representationLayers(source, new Set([3])).every((layer) => layer.atomIds.every((id) => id === 3))).toBe(true);
+});
+
+it("keeps one continuous polymer layer when local color and positive opacity differ across adjacent residues", () => {
+  const normalized = proteinStructure();
+  const base: ViewerStructure & { settings: Extract<ViewerSettings, { schema_version: 3 }> } = {
+    entryId: "protein", label: "Protein", normalized,
+    hierarchy: componentHierarchy(normalized), atomIds: [1, 2, 3], projection: { format: "mmcif", data: "" },
+    settings: {
+      ...settings, schema_version: 3, selection_hidden_polymer_residues: [],
+      representations: [
+        { ...settings.representations[0], opacity: 0.7 },
+        { ...settings.representations[0], id: "atomic", style: "line" },
+      ],
+      surface_objects: [surfaceObject("surface", { kind: "entry" })],
+      selection_channel_colors: [
+        { channel: "polymer", target_ids: [1], color_by: "custom", custom_color: "#ff0000" },
+        { channel: "atomic", target_ids: [2], color_by: "chain" },
+      ],
+      selection_channel_opacities: [{ channel: "polymer", target_ids: [1], opacity: 0.49 }],
+    },
+  };
+  const [polymer, atomic, surface] = representationLayers(base);
+  expect(polymer).toMatchObject({ atomIds: [1, 2, 3], opacity: 1, exactTarget: false,
+    localColors: [{ colorBy: "custom", customColor: "#ff0000", atomIds: [1, 2] }],
+    opacityGroups: [{ opacity: 0.49, atomIds: [1, 2] }, { opacity: 0.7, atomIds: [3] }],
+  });
+  expect(atomic).toMatchObject({ atomIds: [1, 2, 3], opacity: 1,
+    localColors: [{ colorBy: "chain", atomIds: [2] }],
+  });
+  expect(atomic.opacityGroups).toBeUndefined();
+  expect(surface.localColors).toBeUndefined();
+  expect(surface.opacityGroups).toBeUndefined();
+
+  const hidden = { ...base, settings: { ...base.settings, selection_hidden_polymer_residues: [1] } };
+  expect(representationLayers(hidden)).toEqual([
+    expect.objectContaining({ atomIds: [3], opacity: 0.7 }),
+    atomic, surface,
+  ]);
+  const zero: typeof base = { ...base, settings: { ...base.settings, selection_channel_opacities: [
+    { channel: "polymer", target_ids: [1], opacity: 0 },
+    { channel: "atomic", target_ids: [2], opacity: 0 },
+  ] } };
+  expect(representationLayers(zero)).toEqual([
+    expect.objectContaining({ atomIds: [3], opacity: 0.7 }),
+    expect.objectContaining({ atomIds: [1, 3], exactTarget: true }),
+    surface,
+  ]);
+  expect(representationLayers(base, new Set([2, 3]))[0].atomIds).toEqual([2, 3]);
+});
+
+it("preserves strictly positive opacity and the inclusive native pick cutoff after texture quantization", () => {
+  for (const opacity of [0.0001, 0.01, 0.49, 0.499999, 0.5, 0.51, 0.96, 0.99999, 1]) {
+    const nativeOpacity = 1 - Math.floor(nativeTransparency(opacity) * 255) / 255;
+    expect(nativeOpacity).toBeGreaterThan(0);
+    expect(nativeOpacity === 1).toBe(opacity === 1);
+    expect(nativeOpacity >= 0.5).toBe(opacity >= 0.5);
+    expect(Math.abs(nativeOpacity - opacity)).toBeLessThan(1 / 255);
+  }
 });

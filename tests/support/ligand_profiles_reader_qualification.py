@@ -1,4 +1,4 @@
-"""Actual-source same-schema profile readers and private derived-state qualification.
+"""Actual-source profile readers and private derived-state qualification.
 
 The coordinator uses only the standard library. Application imports occur inside
 actors whose cwd and module search path identify the selected implementation.
@@ -27,6 +27,15 @@ from pathlib import Path
 from typing import Any, cast
 
 PROTOCOL = "private-derived-same-schema-v2"
+VIEWER_PROTOCOL = "private-derived-viewer-schema-v1"
+PREVIOUS_HEAD = "0017"
+VIEWER_HEAD = "0018"
+VIEWER_MIGRATION = "0018_local_channel_appearance.py"
+SCHEMA_HEADS = {
+    PROTOCOL: {"current": PREVIOUS_HEAD, "previous": PREVIOUS_HEAD},
+    VIEWER_PROTOCOL: {"current": VIEWER_HEAD, "previous": PREVIOUS_HEAD},
+}
+PROJECT_TABLES = {PREVIOUS_HEAD: "project_documents_v3", VIEWER_HEAD: "project_documents_v4"}
 PHASES = ("produce-current", "old-write", "reopen-current")
 CASES = (
     "pending",
@@ -231,7 +240,9 @@ def slot_authority(root: Path, version: str, receipt: Path | None) -> dict[str, 
     }
 
 
-def verify_migration_sources(current: Path, previous: Path) -> dict[str, str]:
+def verify_migration_sources(
+    current: Path, previous: Path, protocol: str = PROTOCOL,
+) -> dict[str, str]:
     def migration_map(root: Path) -> dict[str, str]:
         return {
             p.name: digest(p.read_bytes())
@@ -239,8 +250,11 @@ def verify_migration_sources(current: Path, previous: Path) -> dict[str, str]:
         }
 
     current_map, previous_map = migration_map(current), migration_map(previous)
-    assert len(current_map) == 17 and current_map == previous_map, (
-        "All17 historical migrations must remain unchanged"
+    assert protocol in SCHEMA_HEADS
+    expected_new = {VIEWER_MIGRATION} if protocol == VIEWER_PROTOCOL else set()
+    assert len(previous_map) == 17 and current_map.keys() - previous_map.keys() == expected_new
+    assert all(current_map.get(name) == sha for name, sha in previous_map.items()), (
+        "All 17 historical migrations must remain unchanged"
     )
     return current_map
 
@@ -253,7 +267,7 @@ def validate_module_proof(paths: dict[str, Any], root: Path) -> None:
 
 
 def validate_worker_proof(proof: dict[str, Any], authority: dict[str, Any], slot: str) -> None:
-    assert authority["protocol"] == proof["protocol"] == PROTOCOL
+    assert authority["protocol"] == proof["protocol"] and authority["protocol"] in SCHEMA_HEADS
     assert slot in ORIGINS and proof["worker_slot"] == slot
     selected = authority["worker_slots"][slot]
     assert proof["root"] == selected["root"]
@@ -298,7 +312,7 @@ def worker_provenance(
     }
     assert native.rdkitVersion == registry.LIBRARY_VERSION
     proof = {
-        "protocol": PROTOCOL,
+        "protocol": authority["protocol"],
         "worker_slot": slot,
         "root": str(root),
         "version": version,
@@ -425,6 +439,10 @@ def closed_copy(source: Path, target: Path) -> None:
     shutil.copytree(source, target)
 
 
+def actor_schema_head(args: argparse.Namespace) -> str:
+    return SCHEMA_HEADS[args.compatibility_protocol][args.worker_slot]
+
+
 def environment(root: Path, data: Path) -> dict[str, str]:
     result = {
         key: value
@@ -510,6 +528,143 @@ def editing_tools() -> dict[str, Any]:
 def snapshot(data: Path) -> dict[str, Any]:
     helper = runpy.run_path(str(HERE.with_name("schema_boundary_refusal.py")))
     return cast(dict[str, Any], helper["snapshot"](data))
+
+
+def validate_viewer_transition(
+    before: dict[str, Any],
+    after: dict[str, Any],
+    schema_before: list[list[Any]],
+    schema_after: list[list[Any]],
+    from_head: str,
+    to_head: str,
+) -> None:
+    assert {from_head, to_head} == {PREVIOUS_HEAD, VIEWER_HEAD}
+
+    def normalize_identifier(name: str, root_table: str) -> str:
+        if name == root_table:
+            return "project_documents_qualification"
+        return re.sub(
+            rf"^sqlite_autoindex_{root_table}_(\d+)$",
+            r"sqlite_autoindex_project_documents_qualification_\1",
+            name,
+        )
+
+    def normalize_sql(sql: str | None, root_table: str) -> str | None:
+        return None if sql is None else re.sub(
+            rf'(?<!\w)(?:"{root_table}"|{root_table})(?!\w)',
+            "project_documents_qualification",
+            sql,
+        )
+
+    def normalize_tables(record: dict[str, Any], head: str) -> dict[str, Any]:
+        tables = record["tables"]
+        root_table = PROJECT_TABLES[head]
+        assert set(PROJECT_TABLES.values()) & tables.keys() == {root_table}
+        assert tables["alembic_version"]["rows"] == 1
+        normalized = {
+            normalize_identifier(name, root_table): {
+                **table, "sql": normalize_sql(table["sql"], root_table),
+            }
+            for name, table in tables.items()
+        }
+        del normalized["alembic_version"]["rows_sha256"]
+        return normalized
+
+    def normalize_schema(schema: list[list[Any]], head: str) -> list[tuple[Any, ...]]:
+        root_table = PROJECT_TABLES[head]
+        return sorted(
+            (
+                kind, normalize_identifier(name, root_table),
+                normalize_identifier(table, root_table), normalize_sql(sql, root_table),
+            )
+            for kind, name, table, sql in schema
+        )
+
+    assert before["database"] == after["database"]
+    assert before["files"] == after["files"], "Viewer migration changed retained file bytes"
+    assert normalize_tables(before, from_head) == normalize_tables(after, to_head), (
+        "Viewer migration changed retained rows or table definitions"
+    )
+    assert normalize_schema(schema_before, from_head) == normalize_schema(schema_after, to_head), (
+        "Viewer migration changed schema objects outside the expected project-root rename"
+    )
+
+
+def bridge_viewer_store(
+    root: Path, work: Path, source: Path, target: Path, from_head: str, to_head: str,
+) -> dict[str, Any]:
+    assert source.resolve().is_relative_to(work) and target.resolve().is_relative_to(work)
+    assert Path.cwd().resolve() == root and Path(sys.executable) == root / ".venv/bin/python"
+    assert_no_live_captures(source)
+    before = snapshot(source)
+    schema_before = schema_definitions(source)
+    assert heads(source) == [from_head]
+    if source != target:
+        closed_copy(source, target)
+        assert snapshot(target) == before and schema_definitions(target) == schema_before
+    operation = "downgrade" if from_head == VIEWER_HEAD else "upgrade"
+    command = [sys.executable, "-B", "-m", "alembic", operation, to_head]
+    process = subprocess.run(
+        command, cwd=root, capture_output=True, text=True,
+        env={**environment(root, target), "NEISTRA_DATABASE_URL": f"sqlite:///{database(target)}"},
+    )
+    assert process.returncode == 0, process.stdout + process.stderr
+    after = snapshot(target)
+    schema_after = schema_definitions(target)
+    assert heads(target) == [to_head]
+    validate_viewer_transition(before, after, schema_before, schema_after, from_head, to_head)
+    if source != target:
+        assert snapshot(source) == before and schema_definitions(source) == schema_before
+    return {
+        "source": str(source), "store": str(target), "cwd": str(root), "argv": command,
+        "exit": process.returncode, "stdout": process.stdout, "stderr": process.stderr,
+        "from_head": from_head, "to_head": to_head, "before": before, "after": after,
+        "schema_before": schema_before, "schema_after": schema_after,
+    }
+
+
+def prepare_viewer_reader_phase(
+    root: Path, work: Path, phase: str, suite: str,
+) -> list[dict[str, Any]]:
+    stores: list[tuple[Path, Path, str, str]] = []
+    if phase == "produce-current":
+        return []
+    if suite == "editing":
+        if phase == "old-write":
+            stores.append((work / "current-produced", work / "previous-retained",
+                           VIEWER_HEAD, PREVIOUS_HEAD))
+        else:
+            stores.extend((work / source, work / target, PREVIOUS_HEAD, VIEWER_HEAD)
+                          for source, target in (
+                              ("previous-produced", "current-read-previous"),
+                              ("previous-retained", "current-read-old-reexports"),
+                          ))
+    else:
+        for origin in (("current",) if phase == "old-write" else ORIGINS):
+            directory = work / "origins" / origin
+            for label in CASES:
+                target = directory / "reader-cases" / label
+                source = target if origin == "current" and phase == "reopen-current" else (
+                    directory / "cases" / label
+                )
+                from_head, to_head = (VIEWER_HEAD, PREVIOUS_HEAD) if phase == "old-write" else (
+                    PREVIOUS_HEAD, VIEWER_HEAD,
+                )
+                stores.append((source, target, from_head, to_head))
+            (directory / "reader-cases").mkdir(exist_ok=True)
+    return [
+        {**bridge_viewer_store(root, work, *store), "actor_phase": phase}
+        for store in stores
+    ]
+
+
+def property_reader_store(args: argparse.Namespace, label: str, case: dict[str, Any]) -> Path:
+    produced = Path(case["data"])
+    if args.compatibility_protocol != VIEWER_PROTOCOL:
+        return produced
+    work = Path(args.workspace)
+    assert label in CASES and produced == work / "cases" / label
+    return work / "reader-cases" / label
 
 
 def migrate(root: Path, data: Path) -> None:
@@ -820,6 +975,7 @@ def actual_started(
     This is an interrupted-worker fixture, not a claim that a later database row
     still represents a living child. No live capture identity is ever copied.
     """
+    authority = load(authorization)
     log = data / "interrupted-worker.log"
     command = [
         str(root / ".venv/bin/python"),
@@ -828,7 +984,7 @@ def actual_started(
         "actor",
         "worker-once",
         "--compatibility-protocol",
-        PROTOCOL,
+        authority["protocol"],
         "--worker-slot",
         worker_slot,
         "--root",
@@ -846,7 +1002,6 @@ def actual_started(
         "--authorization",
         str(authorization),
     ]
-    authority = load(authorization)
     command += [
         "--previous-version",
         authority["previous_version"],
@@ -953,7 +1108,7 @@ def produce_properties(args: argparse.Namespace) -> dict[str, Any]:
         data = args.workspace / "cases" / label
         data.mkdir(parents=True)
         migrate(args.root, data)
-        assert heads(data) == ["0017"]
+        assert heads(data) == [actor_schema_head(args)]
         client = client_for(args.root, data, args.expected_version)
         try:
             project = import_ethanol(client, f"Derived reader {label}")
@@ -1119,12 +1274,12 @@ def old_properties(args: argparse.Namespace) -> dict[str, Any]:
     produced = load(args.workspace / "property-cases.json")
     outcomes = {}
     for label, case in produced.items():
-        data = Path(case["data"])
+        data = property_reader_store(args, label, case)
         assert_no_live_captures(data)
         before = snapshot(data)
         schema_before = schema_definitions(data)
         heads_before = heads(data)
-        assert heads_before == ["0017"]
+        assert heads_before == [actor_schema_head(args)]
         migration = subprocess.run(
             [sys.executable, "-B", "-m", "alembic", "upgrade", "head"],
             cwd=args.root,
@@ -1490,9 +1645,9 @@ def reopen_properties(args: argparse.Namespace) -> dict[str, Any]:
     old = load(args.workspace / "old-property-outcomes.json")
     results = {}
     for label, case in produced.items():
-        data = Path(case["data"])
+        data = property_reader_store(args, label, case)
         assert_no_live_captures(data)
-        assert heads(data) == ["0017"]
+        assert heads(data) == [actor_schema_head(args)]
         client = client_for(args.root, data, args.expected_version)
         try:
             deleted_archives = verify_post_delete_archives(
@@ -1613,10 +1768,13 @@ def reopen_properties(args: argparse.Namespace) -> dict[str, Any]:
 def editing_actor(args: argparse.Namespace) -> dict[str, Any]:
     tools = editing_tools()
     work, phase = args.workspace, args.phase
+    bridge = args.compatibility_protocol == VIEWER_PROTOCOL
+    expected_head = actor_schema_head(args)
     if phase == "produce-current":
         data = work / "current-produced"
         data.mkdir()
         migrate(args.root, data)
+        assert heads(data) == [expected_head]
         client = client_for(args.root, data, args.expected_version)
         try:
             editing = tools["produce"](
@@ -1630,7 +1788,9 @@ def editing_actor(args: argparse.Namespace) -> dict[str, Any]:
             client.app.state.engine.dispose()
     if phase == "old-write":
         retained = work / "previous-retained"
-        closed_copy(work / "current-produced", retained)
+        if not bridge:
+            closed_copy(work / "current-produced", retained)
+        assert heads(retained) == [expected_head]
         client = client_for(args.root, retained, args.expected_version)
         try:
             controls = tools["consume"](
@@ -1648,6 +1808,7 @@ def editing_actor(args: argparse.Namespace) -> dict[str, Any]:
         previous = work / "previous-produced"
         previous.mkdir()
         migrate(args.root, previous)
+        assert heads(previous) == [expected_head]
         client = client_for(args.root, previous, args.expected_version)
         try:
             produced = tools["produce"](
@@ -1667,8 +1828,10 @@ def editing_actor(args: argparse.Namespace) -> dict[str, Any]:
         finally:
             client.app.state.engine.dispose()
     reverse = work / "current-read-previous"
-    closed_copy(work / "previous-produced", reverse)
-    migrate(args.root, reverse)
+    if not bridge:
+        closed_copy(work / "previous-produced", reverse)
+        migrate(args.root, reverse)
+    assert heads(reverse) == [expected_head]
     client = client_for(args.root, reverse, args.expected_version)
     try:
         controls = tools["consume"](
@@ -1683,7 +1846,9 @@ def editing_actor(args: argparse.Namespace) -> dict[str, Any]:
     finally:
         client.app.state.engine.dispose()
     copied = work / "current-read-old-reexports"
-    closed_copy(work / "previous-retained", copied)
+    if not bridge:
+        closed_copy(work / "previous-retained", copied)
+    assert heads(copied) == [expected_head]
     client = client_for(args.root, copied, args.expected_version)
     try:
         reexports = tools["read_reexports"](
@@ -1706,7 +1871,7 @@ def editing_actor(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
-def validate_spawn_observation(fixture: dict[str, Any]) -> None:
+def validate_spawn_observation(fixture: dict[str, Any], protocol: str = PROTOCOL) -> None:
     """Check retained facts and their source relation, without recreating OS proof."""
     facts = fixture["process_facts"]
     assert facts["observed_stage"] == "owned_spawned_descriptor_child"
@@ -1734,7 +1899,7 @@ def validate_spawn_observation(fixture: dict[str, Any]) -> None:
     assert len(options) == len(pairs), "Repeated worker command option"
     data = Path(fixture["data"])
     expected = {
-        "--compatibility-protocol": PROTOCOL,
+        "--compatibility-protocol": protocol,
         "--worker-slot": proof["worker_slot"],
         "--root": proof["root"],
         "--workspace": str(data.parent),
@@ -1760,10 +1925,15 @@ def validate_spawn_observation(fixture: dict[str, Any]) -> None:
         assert options["--previous-version"] == proof["version"]
 
 
-def validate_origin_reports(reports: dict[str, dict[str, Any]], suite: str) -> None:
+def validate_origin_reports(
+    reports: dict[str, dict[str, Any]],
+    suite: str,
+    protocol: str = PROTOCOL,
+    consumer_head: str = PREVIOUS_HEAD,
+) -> None:
     assert set(reports) == set(PHASES)
     for phase, report in reports.items():
-        assert report["protocol"] == PROTOCOL and report["phase"] == phase
+        assert report["protocol"] == protocol and report["phase"] == phase
         assert report["suite"] == suite and report["source_unchanged"] is True
         assert report["identity"]["module_paths"] and report["identity"]["source_files"]
     produced, old, reopened = (reports[phase]["results"] for phase in PHASES)
@@ -1772,7 +1942,7 @@ def validate_origin_reports(reports: dict[str, dict[str, Any]], suite: str) -> N
             assert report["case_labels"] == list(CASES) and set(report["cases"]) == set(CASES)
         assert produced["case_stores_isolated"] is True
         assert produced["all_live_children_reaped_before_actor_exit"] is True
-        validate_spawn_observation(produced["cases"]["started"])
+        validate_spawn_observation(produced["cases"]["started"], protocol)
         assert old["same_original_stores"] and reopened["derived_reconstruction_exact"]
         guard = reopened["cases"]["started"]["failed_recovery_guard"]
         assert (
@@ -1830,7 +2000,7 @@ def validate_origin_reports(reports: dict[str, dict[str, Any]], suite: str) -> N
                 migration["schema_before"],
                 migration["schema_after"],
             )
-            assert migration["heads_before"] == migration["heads_after"] == ["0017"]
+            assert migration["heads_before"] == migration["heads_after"] == [consumer_head]
             assert earlier["ordinary_job_purpose_aware_api"] is True
             for projection in (fixture["private_projection"], earlier["private_projection"]):
                 assert (
@@ -1884,8 +2054,12 @@ def validate_origin_reports(reports: dict[str, dict[str, Any]], suite: str) -> N
                 "cases": 5,
                 "case_labels": contracts["DESIGNATION_CASES"],
             }
-        assert produced["database_heads"] == reopened["database_heads"] == ["0017"]
-        assert old["database_heads"] == ["0017"] and old["retained_database_heads"] == ["0017"]
+        current = [SCHEMA_HEADS[protocol]["current"]]
+        previous = [SCHEMA_HEADS[protocol]["previous"]]
+        assert produced["database_heads"] == reopened["database_heads"] == current
+        assert old["database_heads"] == old["retained_database_heads"] == previous
+        if protocol == VIEWER_PROTOCOL:
+            assert reopened["retained_database_heads"] == current
         contracts["editing_controls"](old["current_retention"], retained_history=True)
         contracts["editing_controls"](reopened["previous_retention"], retained_history=True)
         for report in (
@@ -1902,20 +2076,22 @@ def validate_origin_reports(reports: dict[str, dict[str, Any]], suite: str) -> N
         assert reopened["previous_reexports"]["current_reexport_reimports"] == 60
 
 
-def validate_reports(reports: dict[str, dict[str, Any]], suite: str) -> None:
+def validate_reports(
+    reports: dict[str, dict[str, Any]], suite: str, protocol: str = PROTOCOL,
+) -> None:
     """Require both genuine source origins, not duplicated directional labels."""
     assert set(reports) == set(PHASES)
     for phase, report in reports.items():
-        assert report["protocol"] == PROTOCOL and report["phase"] == phase
+        assert report["protocol"] == protocol and report["phase"] == phase
         assert report["suite"] == suite and report["source_unchanged"] is True
         proof = report["worker_provenance"]
-        assert proof["protocol"] == PROTOCOL
+        assert proof["protocol"] == protocol
         assert proof["worker_slot"] == ("previous" if phase == "old-write" else "current")
         assert proof["method"] == METHOD and proof["before_worker_run_once"] is True
         validate_proof_source(proof, report["identity"])
 
     if suite == "editing":
-        validate_origin_reports(reports, suite)
+        validate_origin_reports(reports, suite, protocol)
         return
     current, old, reopened = (reports[phase]["results"]["origins"] for phase in PHASES)
     assert set(current) == {"current"} and set(old) == set(reopened) == set(ORIGINS)
@@ -1982,6 +2158,7 @@ def validate_reports(reports: dict[str, dict[str, Any]], suite: str) -> None:
                 facts = fixture["process_facts"]
                 assert facts["observed_stage"] == "owned_spawned_descriptor_child"
                 assert facts["calculation_entry_observed"] is False
+                assert facts["worker_provenance"]["protocol"] == protocol
                 assert facts["worker_provenance"]["worker_slot"] == origin
                 assert facts["worker_provenance"]["method"] == METHOD
                 assert facts["worker_provenance"]["root"] == fixture["producer_root"]
@@ -1991,7 +2168,9 @@ def validate_reports(reports: dict[str, dict[str, Any]], suite: str) -> None:
         directional = {}
         for phase, result in zip(PHASES, (produced, consumed, final), strict=True):
             directional[phase] = {**reports[phase], "results": result}
-        validate_origin_reports(directional, suite)
+        validate_origin_reports(
+            directional, suite, protocol, SCHEMA_HEADS[protocol][consumer_proof["worker_slot"]],
+        )
 
 
 def origin_args(args: argparse.Namespace, origin: str) -> argparse.Namespace:
@@ -2024,7 +2203,8 @@ def property_actor(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def validate_authorized_actor(args: argparse.Namespace, authority: dict[str, Any]) -> str:
-    assert args.compatibility_protocol == authority["protocol"] == PROTOCOL
+    assert args.compatibility_protocol == authority["protocol"]
+    assert authority["protocol"] in SCHEMA_HEADS
     assert args.worker_slot in ORIGINS
     slot = cast(str, args.worker_slot)
     assert (
@@ -2086,7 +2266,7 @@ def actor(args: argparse.Namespace) -> None:
             dump(
                 args.evidence,
                 {
-                    "protocol": PROTOCOL,
+                    "protocol": args.compatibility_protocol,
                     "worker_run_once": True,
                     "worker_provenance": proof,
                     "identity": identity,
@@ -2100,7 +2280,7 @@ def actor(args: argparse.Namespace) -> None:
     dump(
         args.evidence,
         {
-            "protocol": PROTOCOL,
+            "protocol": args.compatibility_protocol,
             "phase": args.phase,
             "suite": args.suite,
             "identity": identity,
@@ -2113,14 +2293,15 @@ def actor(args: argparse.Namespace) -> None:
 
 
 def run(args: argparse.Namespace) -> None:
-    assert args.compatibility_protocol == PROTOCOL
+    protocol = args.compatibility_protocol
+    assert protocol in SCHEMA_HEADS
     root, previous = args.current_root.resolve(), args.previous_root.resolve()
     assert args.python.absolute() == root / ".venv/bin/python"
     assert Path.cwd().resolve() == root and sys.flags.optimize == 0
     assert tuple(map(int, args.current_version.split("."))) > tuple(
         map(int, args.previous_version.split("."))
     )
-    migrations = verify_migration_sources(root, previous)
+    migrations = verify_migration_sources(root, previous, protocol)
     binding = verify_predecessor(
         root,
         previous,
@@ -2136,7 +2317,7 @@ def run(args: argparse.Namespace) -> None:
     dump(
         authorization,
         {
-            "protocol": PROTOCOL,
+            "protocol": protocol,
             "workspace": str(work),
             "migration_sources": migrations,
             "worker_slots": {
@@ -2165,13 +2346,15 @@ def run(args: argparse.Namespace) -> None:
             "current-reexports",
         ):
             (work / name).mkdir()
-    phases, reports = [], {}
+    phases, reports, schema_transitions = [], {}, []
     for phase, implementation, version in zip(
         PHASES,
         (root, previous, root),
         (args.current_version, args.previous_version, args.current_version),
         strict=True,
     ):
+        if protocol == VIEWER_PROTOCOL:
+            schema_transitions.extend(prepare_viewer_reader_phase(root, work, phase, suite))
         report, log = work / f"{phase}.json", work / f"{phase}.log"
         command = [
             # Resolving the executable symlink would bypass its virtual environment.
@@ -2181,7 +2364,7 @@ def run(args: argparse.Namespace) -> None:
             "actor",
             phase,
             "--compatibility-protocol",
-            PROTOCOL,
+            protocol,
             "--worker-slot",
             "previous" if phase == "old-write" else "current",
             "--suite",
@@ -2232,14 +2415,16 @@ def run(args: argparse.Namespace) -> None:
         dump(work / "phases.json", phases)
         assert process.returncode == 0, log.read_text()[-12000:]
         reports[phase] = load(report)
-    validate_reports(reports, suite)
+    validate_reports(reports, suite, protocol)
     dump(
         work / "summary.json",
         {
-            "protocol": PROTOCOL,
+            "protocol": protocol,
             "suite": suite,
             "release_qualification": True,
-            "schema_head": "0017",
+            "schema_head": SCHEMA_HEADS[protocol]["current"],
+            **({"previous_schema_head": PREVIOUS_HEAD, "schema_transitions": schema_transitions}
+               if protocol == VIEWER_PROTOCOL else {}),
             "migration_sources": migrations,
             "origin_labels": list(ORIGINS) if suite == "properties" else [],
             "state_families": list(CASES) if suite == "properties" else [],
@@ -2271,14 +2456,14 @@ def parser() -> argparse.ArgumentParser:
     sub = result.add_subparsers(dest="command", required=True)
     for mode in ("run", "editing-run"):
         selected = sub.add_parser(mode)
-        selected.add_argument("--compatibility-protocol", choices=(PROTOCOL,), required=True)
+        selected.add_argument("--compatibility-protocol", choices=SCHEMA_HEADS, required=True)
         for name in ("current-root", "previous-root", "previous-receipt", "python", "workspace"):
             selected.add_argument(f"--{name}", type=Path, required=True)
         for name in ("current-version", "previous-version", "previous-tag", "previous-commit"):
             selected.add_argument(f"--{name}", required=True)
     selected = sub.add_parser("actor")
     selected.add_argument("phase", choices=(*PHASES, "worker-once"))
-    selected.add_argument("--compatibility-protocol", choices=(PROTOCOL,), required=True)
+    selected.add_argument("--compatibility-protocol", choices=SCHEMA_HEADS, required=True)
     selected.add_argument("--worker-slot", choices=ORIGINS, required=True)
     selected.add_argument("--suite", choices=("properties", "editing"), required=True)
     for name in ("root", "workspace", "evidence"):

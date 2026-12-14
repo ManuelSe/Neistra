@@ -18,6 +18,7 @@ from neistra_api.project_service import (
 from neistra_api.schemas import (
     ProjectRead,
     SelectionAppearanceUpdate,
+    SelectionChannelAppearanceUpdate,
     SelectionRepresentationUpdate,
 )
 from neistra_api.settings import Settings
@@ -71,13 +72,30 @@ class SelectionStyleService:
             project_id, payload, targets
         )
 
-    def _validate_polymer_target(self, entry: StructureEntry, selected: set[int]) -> None:
+    def update_channel_appearance(
+        self, project_id: str, payload: SelectionChannelAppearanceUpdate,
+    ) -> ProjectRead:
+        targets = None
+        if payload.channel == "polymer":
+            project = self._project(project_id, payload.expected_revision)
+            selected: dict[str, set[int]] = defaultdict(set)
+            for reference in payload.selection.atoms:
+                selected[reference.structure_id].add(reference.atom_id)
+            targets = {
+                entry_id: self._validate_polymer_target(self._entry(project, entry_id), atom_ids)
+                for entry_id, atom_ids in selected.items()
+            }
+        return ProjectService(self.session).update_selection_channel_appearance(
+            project_id, payload, targets,
+        )
+
+    def _validate_polymer_target(self, entry: StructureEntry, selected: set[int]) -> set[int]:
         if entry.current_artifact_id is None:
             raise StructureUnavailableError(entry.id)
         _, data = self.artifacts.read(entry.current_artifact_id)
         structure = NormalizedStructureV1.from_bytes(data)
         try:
-            validate_polymer_selection(structure, selected)
+            return validate_polymer_selection(structure, selected)
         except ValueError as error:
             raise InvalidProjectOperationError(str(error)) from error
 

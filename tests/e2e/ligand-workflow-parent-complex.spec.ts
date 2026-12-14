@@ -200,7 +200,7 @@ test("keeps a repeated raw-complex ligand fixed through other-target native insp
       const pixel = await atomPixel(page, geometrySource, 4), canvas = page.locator(".molstar-host canvas").first();
       await canvas.hover({ position: pixel });
       await expect.poll(() => page.evaluate(() => {
-        const event = window.interactionEngines.at(-1)!.getAtomHover();
+        const event = window.interactionEngines.at(-1)!.getHover();
         return event ? { reference: event.reference, artifactId: event.source.artifactId } : null;
       })).toEqual({ reference: { structure_id: geometry.id, atom_id: 4 }, artifactId: geometry.current_artifact_id });
       await expect(page.getByTestId("viewer-atom-information")).toContainText("F");

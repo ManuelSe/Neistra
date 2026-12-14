@@ -2,11 +2,14 @@
 
 ## Current milestone
 
-The next milestone integrates local channel appearance and native cartoon
-residue feedback. It qualifies ordinary archives and archives using the new
-settings against v0.44.0.
-[#141](https://github.com/ManuelSe/Neistra/issues/141) ·
-[#191](https://github.com/ManuelSe/Neistra/issues/191)
+The viewer work for #141 and #191 integrates local channel appearance and
+native cartoon residue feedback on the released v0.44.0 base. Focused checks
+cover independently styled Atom detail and Polymer, archive recovery, native
+hover and selection outlines, and a keyboard-canceled appearance draft.
+Complete qualification for v0.45.0 exercises ordinary archives and lossless
+archives using the new settings against the actual v0.44.0 reader.
+[Joint viewer plan](plans/issue-141-local-viewer-appearance.md) ·
+[Residue feedback plan](plans/issue-191-cartoon-residue-feedback.md)
 
 ## Released qualified ligand chemistry
 

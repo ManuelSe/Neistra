@@ -7,6 +7,7 @@ import type {
 import { measurementCoordinates, measurePoints } from "../measurements/geometry";
 import { structureInspectionIndex as inspectionIndex } from "../structures/inspectionIndex";
 import { residuePosition } from "./gestures";
+import type { ViewerResidueReference } from "../viewer/MolecularViewer";
 
 export interface AtomInspection {
   reference: AtomReference;
@@ -116,6 +117,22 @@ export function atomInspection(
     coordinates: coordinates ? [...coordinates] : null, formalCharge: atom.formal_charge, sourceIndex: atom.source_index,
     alternateLocation: atom.alternate_location, inferredFields: atom.inferred_fields, label,
   };
+}
+
+export function residueInspectionLabel(
+  reference: ViewerResidueReference,
+  structures: ReadonlyMap<string, NormalizedStructure>,
+  entryNames: ReadonlyMap<string, string>,
+): string | null {
+  const structure = structures.get(reference.structure_id);
+  if (!structure) return null;
+  const index = inspectionIndex(structure);
+  const residue = index.residues.get(reference.residue_id);
+  if (!residue) return null;
+  const chain = index.chains.get(residue.chain_id);
+  return [`${residue.name} ${residuePosition(residue)}`.trim(),
+    chain?.name ? `chain ${chain.name}` : null,
+    entryNames.get(reference.structure_id) ?? reference.structure_id].filter(Boolean).join(" · ");
 }
 
 export function inspectSelectionGeometry(

@@ -20,7 +20,7 @@ import { useMinimizationStore } from "../minimization/store";
 import { MinimizationPanel } from "./MinimizationPanel";
 import { placementContext } from "../editing/placement";
 import type { SurfaceStatus } from "../viewer/surface/runtime";
-import type { SurfaceActions, ChangeSelectionAppearance, ChangeHydrogenAppearance } from "../api/types";
+import type { SurfaceActions, ChangeSelectionAppearance, ChangeSelectionChannelAppearance, ChangeHydrogenAppearance } from "../api/types";
 import { MolecularEditPanel, type AdvancedEditingPresentation } from "./MolecularEditPanel";
 import type { WorkspacePresentationController } from "../workspacePresentation/controller";
 import type { InitialFitTicket } from "../workspacePresentation/types";
@@ -116,6 +116,7 @@ interface StructureViewerProps extends MolecularEditingPorts {
   cameraPresentation?: WorkspacePresentationController;
   onLoadPocketStructures?: () => Promise<Map<string, StructureProjection>>;
   onAppearance?: ChangeSelectionAppearance;
+  onChannelAppearance?: ChangeSelectionChannelAppearance;
   onHydrogenAppearance?: ChangeHydrogenAppearance;
   selectionColorMode: SelectionColorMode;
   onSelectionColorModeChange: (mode: SelectionColorMode) => void;
@@ -158,6 +159,7 @@ export function StructureViewer({
   cameraPresentation,
   onLoadPocketStructures,
   onAppearance,
+  onChannelAppearance,
   onHydrogenAppearance,
   selectionColorMode,
   onSelectionColorModeChange,
@@ -969,6 +971,15 @@ export function StructureViewer({
           onExpandDistance={onExpandDistance}
           onExpandResidues={expanded => onViewerSelection(expanded, "replace")}
           onAppearance={onAppearance}
+          projectRevision={project.revision}
+          isolation={isolation}
+          onChannelAppearance={onChannelAppearance ? (change) => {
+            if (change.channel === "polymer" && onLoadSelectionStructures
+              && (styleEligibilityBusy || styleLoadedContext !== styleContext || styleEligibilityError)) {
+              return Promise.reject(new Error("Selection structures are not current. Reopen styling to retry."));
+            }
+            return onChannelAppearance(change);
+          } : undefined}
           onHydrogenAppearance={onHydrogenAppearance ? (change, target) => {
             if (onLoadSelectionStructures && (styleEligibilityBusy || styleLoadedContext !== styleContext || styleEligibilityError)) {
               return Promise.reject(new Error("Selection structures are not current. Reopen styling to retry."));

@@ -6,7 +6,7 @@ import type { MolstarEngine } from "../viewer/MolstarEngine";
 import type { AtomReference } from "../api/types";
 import { canonicalSelection } from "../selection/selection";
 import type { PickingTarget } from "../viewer/pickingTargets";
-import type { ViewerAtomHover } from "../viewer/MolecularViewer";
+import type { ViewerHover } from "../viewer/MolecularViewer";
 
 export function observeHover(engine: MolstarEngine) {
   const native = engine as unknown as { plugin: PluginUIContext; syncQueue: Promise<void>;
@@ -18,7 +18,7 @@ export function observeHover(engine: MolstarEngine) {
   let hoverSamples = 0, markerActions = 0, cameraEvents = 0;
   const stopCamera = engine.subscribeCamera(() => { cameraEvents++; });
   let atomHoverPublications = 0;
-  let atomHover: ViewerAtomHover | null = null;
+  let atomHover: ViewerHover | null = null;
   let publishedAt = 0, pointerAt: number | null = null;
   const informationTimings: { reference: AtomReference; artifactId: string | null; sceneGeneration: number;
     nativeEventToTextMs: number; pointerToTextMs: number | null; text: string }[] = [];
@@ -27,14 +27,14 @@ export function observeHover(engine: MolstarEngine) {
     else pointerAt = null;
   };
   document.addEventListener("pointermove", pointer, true);
-  const stopAtomHover = engine.subscribeAtomHover(event => {
+  const stopAtomHover = engine.subscribeHover(event => {
     atomHoverPublications++;
     atomHover = event;
     publishedAt = performance.now();
   });
   const information = document.querySelector('[data-testid="viewer-atom-information"]');
   const informationObserver = new MutationObserver(() => {
-    if (!atomHover || !information) return;
+    if (!atomHover || !information || !("atom_id" in atomHover.reference)) return;
     const now = performance.now();
     informationTimings.push({ reference: { ...atomHover.reference }, artifactId: atomHover.source.artifactId ?? null,
       sceneGeneration: atomHover.sceneGeneration, nativeEventToTextMs: now - publishedAt,

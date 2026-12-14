@@ -217,7 +217,7 @@ describe("export dialog", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("generates a portable project archive from the archive tab", async () => {
+  it.each([3, 4] as const)("generates a portable schema %i project archive from the archive tab", async (schemaVersion) => {
     const user = userEvent.setup();
     const result: ArchiveExportResult = {
       artifact: {
@@ -226,7 +226,7 @@ describe("export dialog", () => {
         download_url:
           "/api/v1/artifacts/artifact-1?filename=selection-project.neistra.zip",
       },
-      manifest_schema_version: 3,
+      manifest_schema_version: schemaVersion,
       source_revision: 2,
     };
     const archiveSpy = vi.spyOn(molecularApi, "exportArchive").mockReturnValue({

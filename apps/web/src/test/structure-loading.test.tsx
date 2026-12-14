@@ -25,7 +25,7 @@ import { StructureViewer as ProductionStructureViewer } from "../components/Stru
 import type {
   MolecularViewer,
   ViewerStructure,
-  ViewerAtomHover,
+  ViewerHover,
   ViewerMeasurement,
 } from "../viewer/MolecularViewer";
 import { componentHierarchy, viewerSettings } from "./molecular-fixtures";
@@ -180,8 +180,8 @@ function projection(entryId: string, artifactId = `current-${entryId}`): Structu
 }
 
 class FakeViewer implements MolecularViewer {
-  atomHoverListener: ((event: ViewerAtomHover | null) => void) | undefined;
-  subscribeAtomHover(listener: (event: ViewerAtomHover | null) => void) {
+  atomHoverListener: ((event: ViewerHover | null) => void) | undefined;
+  subscribeHover(listener: (event: ViewerHover | null) => void) {
     this.atomHoverListener = listener;
     return () => { this.atomHoverListener = undefined; };
   }

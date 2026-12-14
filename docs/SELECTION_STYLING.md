@@ -16,11 +16,16 @@ panels, or move the camera. Its count always describes the current selection.
   complete residues and accept it before applying a polymer style. Expansion
   uses the central selection and includes hidden atoms; it never edits chemistry.
 - Use **Hide** in Atom detail to hide the selected atoms and incident bonds.
-  Polymer Backbone/Cartoon and surfaces stay visible. If every selected atom is
-  hidden, the same tile offers **Show**, restoring its previous styles. A dash
-  and dashed border mean mixed visibility; **Hide** then hides the whole target.
-  Applying an atomic style also shows its target. Entry/component/isolation and
-  hydrogen visibility still bound what can appear; hidden atoms remain selectable.
+  Use **Hide** in Polymer to hide Backbone or Cartoon for the selected complete
+  residues. **Show** removes the local hide mask and restores the saved style
+  in that channel. A dashed tile indicates mixed visibility. The other channel
+  and surfaces have their own visibility. Entry, component, isolation and
+  hydrogen settings still govern display, and hidden atoms remain selectable.
+- Open **Appearance** under Atom detail or Polymer to see its effective color
+  theme and opacity. Choose a theme, enter opacity from 0% to 100%, or choose
+  **Inherit** for either property. **Apply** saves both changed properties in
+  one action. **Cancel** or Escape discards the draft. Changing the target
+  closes a draft that belongs to the earlier selection.
 - **Carbon only** is selected when the application starts. Choose **All atoms**
   or **Carbon only**, then click a color swatch. Mode changes alone do not alter
   atoms. Carbon-only uses the chosen color on selected carbon and element colors
@@ -29,13 +34,14 @@ panels, or move the camera. Its count always describes the current selection.
   mode is remembered across palette and project changes for the current application
   run, then resets to Carbon only after reload. The custom color is remembered only
   while the palette is open and resets when you reopen it.
-- Use the representation or color **Reset** independently. Representation reset
-  restores both representation channels to entry defaults and shows the target. Color reset restores
-  the underlying entry theme, including removal of explicit element overrides.
-- Channel-specific representation resets affect only Atom detail or Polymer.
-  Atomic reset also shows the target's atom detail; Polymer reset preserves
-  atomic styles and hiding. Reapplying an already-visible assigned style or
-  resetting an already-default target preserves revision, dirty state and Redo.
+- Use **Reset representation** to return the two representation choices to
+  their entry defaults and show atom detail. The channel resets handle local
+  polymer hiding, theme and opacity. The quick color reset restores its underlying
+  theme, including removal of explicit element overrides.
+- Channel resets return the target to its entry representation, remove that
+  channel’s hide mask and clear its local theme and opacity. Reapplying an
+  already-visible assigned style or resetting an already-default target
+  preserves revision, dirty state and Redo.
 - The prominent **H** icon, below Atom detail and before Polymer, switches between
   **All** and **Polar** hydrogen preferences. A check means All; a dash means
   mixed effective preferences, and clicking mixed chooses All. Its tooltip gives
@@ -52,7 +58,7 @@ panels, or move the camera. Its count always describes the current selection.
   with a positive cutoff (default 4 Å). Choose matching atoms or complete residues.
   The search preserves seeds, assumes a common Cartesian frame, and can be cancelled.
 
-Representation, atom-detail visibility, color and hydrogen edits use undo/redo.
+Representation, visibility, color, opacity and hydrogen edits use undo/redo.
 While an action is pending, its target remains the selection captured at activation.
 You may change the selection, but further palette mutations wait until it finishes.
 Errors for an older target are labeled **Previous selection**. Empty selection
@@ -102,21 +108,21 @@ compatibility and rollback. Historical singleton Add/Remove controls are retired
 
 ## Hiding, saving and exporting
 
-Hide suppresses atomic representations and atom labels, including bonds incident
-to hidden atoms. It preserves residue/chain labels, measurements and their atom
-references, molecular coordinates, topology, supplied conformers and warnings.
-It does not remove a ribbon/cartoon trace when its CA or other atoms are hidden.
-Surface memberships and geometry remain independent.
+Atom detail hiding suppresses atomic representations and atom labels, including
+bonds incident to hidden atoms. Polymer hiding suppresses the selected traces.
+Residue and chain labels, measurements, atom references, supplied conformers,
+coordinates and bonds remain available. Surfaces keep their own display settings.
 
 Hidden IDs survive undo/redo, saved scenes, checkpoints/restart, duplication and
 project archives. Deleting atoms prunes the mask with undo support; adding atoms
 does not hide them automatically. Hierarchy, sequence, queries and saved selections
 remain ways to select hidden atoms; visible polymer/surface picks can select them.
 
-**Visible** molecular export still exports visible entries. Atom-detail hiding
-does not create an atom-subset export or remove atoms from original files. New
-archives with visibility state require a compatible reader; migration/backup
-instructions are in DEVELOPMENT. The feature plan records actual verification.
+**Visible** molecular export still exports complete visible entries. Project
+archive schema 4 preserves the new local appearance in entries and named scenes.
+Older readers may refuse these archives. Projects representable with the previous
+archive schema continue to export in that format. Both archive suffixes use the
+same rules.
 
 ## Saved protein pocket views
 

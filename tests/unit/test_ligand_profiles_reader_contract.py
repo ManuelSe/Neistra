@@ -723,6 +723,97 @@ def test_source_migration_contract_rejects_new_or_changed_migration(tmp_path: Pa
         reader.verify_migration_sources(*roots)
 
 
+def test_viewer_migration_source_requires_exactly_one_new_revision(tmp_path: Path) -> None:
+    current, previous = tmp_path / "current", tmp_path / "previous"
+    for root in (current, previous):
+        directory = root / "apps/api/migrations/versions"
+        directory.mkdir(parents=True)
+        for number in range(1, 18):
+            (directory / f"{number:04}.py").write_text(f"revision = '{number:04}'")
+    directory = current / "apps/api/migrations/versions"
+    (directory / reader.VIEWER_MIGRATION).write_text("revision = '0018'")
+    result = reader.verify_migration_sources(current, previous, reader.VIEWER_PROTOCOL)
+    assert len(result) == 18 and reader.VIEWER_MIGRATION in result
+    with pytest.raises(AssertionError):
+        reader.verify_migration_sources(current, previous)
+    (directory / "0019.py").write_text("revision = '0019'")
+    with pytest.raises(AssertionError):
+        reader.verify_migration_sources(current, previous, reader.VIEWER_PROTOCOL)
+
+
+@pytest.mark.parametrize("mutation", [None, "rows", "file", "foreign_key", "index"])
+def test_viewer_migration_allows_only_revision_and_root_table_changes(
+    tmp_path: Path, mutation: str | None,
+) -> None:
+    data = tmp_path / "data"
+    data.mkdir()
+    original = data / "original.bin"
+    original.write_bytes(b"deposited original\x00")
+    path = data / "neistra.db"
+    with sqlite3.connect(path) as connection:
+        connection.executescript("""
+            CREATE TABLE alembic_version(version_num TEXT PRIMARY KEY);
+            INSERT INTO alembic_version VALUES ('0017');
+            CREATE TABLE project_documents_v3(id TEXT PRIMARY KEY, document TEXT);
+            INSERT INTO project_documents_v3 VALUES ('project', 'retained');
+            CREATE TABLE member(project_id TEXT REFERENCES project_documents_v3(id), note TEXT);
+            INSERT INTO member VALUES ('project', 'member');
+        """)
+    before, schema_before = reader.snapshot(data), reader.schema_definitions(data)
+    with sqlite3.connect(path) as connection:
+        connection.execute("ALTER TABLE project_documents_v3 RENAME TO project_documents_v4")
+        connection.execute("UPDATE alembic_version SET version_num = '0018'")
+        if mutation == "rows":
+            connection.execute("UPDATE member SET note = 'replaced'")
+        elif mutation == "foreign_key":
+            connection.executescript("""
+                DROP TABLE member;
+                CREATE TABLE member(project_id TEXT, note TEXT);
+                INSERT INTO member VALUES ('project', 'member');
+            """)
+        elif mutation == "index":
+            connection.execute("CREATE INDEX extra ON member(note)")
+    if mutation == "file":
+        original.write_bytes(b"modified original\x00")
+    after, schema_after = reader.snapshot(data), reader.schema_definitions(data)
+    if mutation is None:
+        reader.validate_viewer_transition(
+            before, after, schema_before, schema_after, "0017", "0018",
+        )
+        reader.validate_viewer_transition(
+            after, before, schema_after, schema_before, "0018", "0017",
+        )
+    else:
+        with pytest.raises(AssertionError):
+            reader.validate_viewer_transition(
+                before, after, schema_before, schema_after, "0017", "0018",
+            )
+
+
+def test_viewer_protocol_checks_the_actual_head_for_each_property_consumer() -> None:
+    data = reports()
+    for phase in reader.PHASES:
+        data[phase]["protocol"] = reader.VIEWER_PROTOCOL
+        data[phase]["worker_provenance"]["protocol"] = reader.VIEWER_PROTOCOL
+    produced = (
+        data["produce-current"]["results"]["origins"]["current"],
+        data["old-write"]["results"]["origins"]["previous"],
+    )
+    for origin in produced:
+        process = origin["cases"]["started"]["process_facts"]
+        process["worker_provenance"]["protocol"] = reader.VIEWER_PROTOCOL
+        option = process["argv"].index("--compatibility-protocol")
+        process["argv"][option + 1] = reader.VIEWER_PROTOCOL
+    reverse = data["reopen-current"]["results"]["origins"]["previous"]["consumed"]
+    for case in reverse["cases"].values():
+        migration = case["same_schema_migration"]
+        migration["heads_before"] = migration["heads_after"] = ["0018"]
+    reader.validate_reports(data, "properties", reader.VIEWER_PROTOCOL)
+    reverse["cases"]["completed"]["same_schema_migration"]["heads_after"] = ["0017"]
+    with pytest.raises(AssertionError):
+        reader.validate_reports(data, "properties", reader.VIEWER_PROTOCOL)
+
+
 @pytest.mark.parametrize("phase", ["produce-current", "old-write", "reopen-current"])
 def test_persisted_worker_hash_must_match_phase_qualified_source(phase: str) -> None:
     data = reports()
@@ -1010,6 +1101,7 @@ def test_observation_loop_skips_dead_or_invalid_states_without_launching_process
         reader,
         "load",
         lambda unused: {
+            "protocol": reader.PROTOCOL,
             "previous_version": "0.37.0",
             "tag": "v0.37.0",
             "commit": "a" * 40,

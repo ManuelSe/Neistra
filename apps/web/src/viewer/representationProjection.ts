@@ -1,5 +1,4 @@
-import type { ColorScheme, RepresentationStyle, SurfaceObject } from "../api/types";
-import type { ViewerStructure } from "./MolecularViewer";
+import type { ColorScheme, RepresentationStyle, SelectionDisplayChannel, SurfaceObject } from "../api/types";
 import { visibleComponentAtomIds, type ViewerVisibilitySource } from "./componentVisibility";
 import {
   atomicRepresentationStyles,
@@ -8,6 +7,17 @@ import {
 } from "./settings";
 
 export type RepresentationChannel = "atomic" | "polymer" | "independent";
+
+interface LayerColor {
+  colorBy: ColorScheme;
+  customColor?: string;
+  atomIds: number[];
+}
+
+interface LayerOpacity {
+  opacity: number;
+  atomIds: number[];
+}
 
 export interface RepresentationLayer {
   surface?: SurfaceObject;
@@ -18,6 +28,8 @@ export interface RepresentationLayer {
   customColor: string;
   opacity: number;
   exactTarget: boolean;
+  localColors?: LayerColor[];
+  opacityGroups?: LayerOpacity[];
 }
 
 export function representationChannel(
@@ -30,7 +42,7 @@ export function representationChannel(
 }
 
 export function representationLayers(
-  structure: ViewerStructure,
+  structure: ViewerVisibilitySource,
   isolatedAtomIds: ReadonlySet<number> | null = null,
   nonpolarHydrogenIds?: ReadonlySet<number>,
 ): RepresentationLayer[] {
@@ -96,14 +108,63 @@ export function representationLayers(
         opacity: surface.appearance.opacity, exactTarget: false }]
       : []);
   const layers = [...inherited, ...entrySurfaces, ...selectionSpecific];
-  const hidden = new Set(structure.settings.selection_hidden_atoms);
-  if (!hidden.size) return layers;
-  // Apply only after channel assignment. Shared visibility, polymers and surfaces
-  // retain the full atom context; exact targets suppress native parent-bond leaks.
+  const state = structure.settings.schema_version === 3 ? structure.settings : undefined;
+  const hidden = {
+    atomic: new Set(structure.settings.selection_hidden_atoms),
+    polymer: new Set(state?.selection_hidden_polymer_residues),
+  };
+  if (!hidden.atomic.size && !hidden.polymer.size &&
+    !state?.selection_channel_colors.length && !state?.selection_channel_opacities.length) return layers;
+  const colors: Record<SelectionDisplayChannel, Map<number, LayerColor>> = { atomic: new Map(), polymer: new Map() };
+  for (const item of state?.selection_channel_colors ?? []) {
+    const color: LayerColor = { colorBy: item.color_by, customColor: item.custom_color ?? undefined, atomIds: [] };
+    for (const id of item.target_ids) colors[item.channel].set(id, color);
+  }
+  const opacities = { atomic: new Map<number, number>(), polymer: new Map<number, number>() };
+  for (const item of state?.selection_channel_opacities ?? []) {
+    for (const id of item.target_ids) opacities[item.channel].set(id, item.opacity);
+  }
+  const residues = hidden.polymer.size || colors.polymer.size || opacities.polymer.size
+    ? new Map(structure.normalized.atoms.map(atom => [atom.id, atom.residue_id]))
+    : undefined;
   return layers.flatMap((layer) => {
-    if (representationChannel(layer.style) !== "atomic") return [layer];
-    const atomIds = layer.atomIds.filter((id) => !hidden.has(id));
-    return atomIds.length ? [{ ...layer, atomIds, exactTarget: true }] : [];
+    const channel = representationChannel(layer.style);
+    if (channel === "independent" || (!hidden[channel].size && !colors[channel].size && !opacities[channel].size)) {
+      return [layer];
+    }
+    // Resolve overrides within their existing layer. Splitting a polymer trace
+    // or a bonded atomic layer by paint would change its geometry.
+    const atomIds: number[] = [];
+    const layerColors = new Map<LayerColor, LayerColor>();
+    const layerOpacities = opacities[channel].size ? new Map<number, LayerOpacity>() : undefined;
+    for (const atomId of layer.atomIds) {
+      const targetId = channel === "atomic" ? atomId : (residues?.get(atomId) ?? undefined);
+      if (targetId !== undefined && hidden[channel].has(targetId)) continue;
+      const opacity = (targetId === undefined ? undefined : opacities[channel].get(targetId)) ?? layer.opacity;
+      if (opacity === 0 && layerOpacities) continue;
+      atomIds.push(atomId);
+      const color = targetId === undefined ? undefined : colors[channel].get(targetId);
+      if (color) {
+        const group = layerColors.get(color) ?? { ...color, atomIds: [] };
+        layerColors.set(color, group);
+        group.atomIds.push(atomId);
+      }
+      if (layerOpacities) {
+        const group = layerOpacities.get(opacity) ?? { opacity, atomIds: [] };
+        layerOpacities.set(opacity, group);
+        group.atomIds.push(atomId);
+      }
+    }
+    if (!atomIds.length) return [];
+    const opacityGroups = layerOpacities ? [...layerOpacities.values()] : [];
+    return [{
+      ...layer,
+      atomIds,
+      exactTarget: layer.exactTarget || (channel === "atomic" && (hidden.atomic.size > 0 || atomIds.length < layer.atomIds.length)),
+      opacity: opacityGroups.length > 1 ? 1 : (opacityGroups[0]?.opacity ?? layer.opacity),
+      ...(layerColors.size ? { localColors: [...layerColors.values()] } : {}),
+      ...(opacityGroups.length > 1 ? { opacityGroups } : {}),
+    }];
   });
 }
 

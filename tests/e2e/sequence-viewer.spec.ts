@@ -156,6 +156,12 @@ test("bounds virtual DOM and complete selection for a displayed 10000-residue pr
   await expect.poll(async () => (await selected(page)).length).toBe(30000);
   const elapsed = Date.now() - start;
   performanceBudget(elapsed, 5000, "elapsed");
+  await expect.poll(() => page.evaluate(async () => {
+    const path = "/src/test/residueOutlineHarness.ts";
+    const { selectedOutlineInstances } = await import(/* @vite-ignore */ path);
+    return selectedOutlineInstances(window.interactionEngines.at(-1)!);
+  })).toBe(30000);
+  const outlineElapsed = Date.now() - start;
   const metrics = await page.evaluate(() => {
     const scroller = document.querySelector<HTMLElement>(".sequence-residue-scroll")!;
     return { mounted: document.querySelectorAll(".sequence-residue").length,
@@ -166,7 +172,7 @@ test("bounds virtual DOM and complete selection for a displayed 10000-residue pr
   performanceBudget(metrics.longest, 750, "metrics.longest"); expect(reads).toEqual([]);
   const current: Project = await (await request.get(`/api/v1/projects/${project.id}`)).json();
   expect(current.revision).toBe(project.revision);
-  await info.attach("sequence-performance", { body: JSON.stringify({ ...metrics, elapsed, repeatedReads: reads.length, atoms: 30000, residues: 10000, entryVisible: true, propertyTable: "unmounted" }), contentType: "application/json" });
+  await info.attach("sequence-performance", { body: JSON.stringify({ ...metrics, elapsed, outlineElapsed, repeatedReads: reads.length, atoms: 30000, residues: 10000, entryVisible: true, propertyTable: "unmounted" }), contentType: "application/json" });
 });
 
 test("scrolls a bounded stack of many displayed protein chains", async ({ page, request }) => {

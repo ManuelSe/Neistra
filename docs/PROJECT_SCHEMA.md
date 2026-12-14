@@ -247,6 +247,20 @@ deletion prunes live and scene assignments atomically, while undo restores the
 prior records. Named scenes store the same typed viewer settings, so applying a
 scene restores styles with its camera and transient selection.
 
+Viewer settings version 3 stores hidden polymer residue IDs and optional
+channel color and opacity assignments. Atomic assignments use canonical atom IDs.
+Polymer assignments use canonical residue IDs and require complete supported
+residues at edit time. Channel state follows live entries, named scenes,
+checkpoints and retained undo/redo. It is independent of molecular coordinates
+and the renderer’s internal selections.
+
+Archive schema 4 carries version 3 settings in entries and scenes. Export uses
+schema 3 when the project is fully representable in that schema. Both archive
+suffixes preserve the same data. Earlier readers can refuse schema 4.
+Migration `0018` prevents earlier runtimes from writing the upgraded project
+store. Downgrade is guarded when any live, checkpoint, scene or retained history
+record uses the new settings.
+
 `components.hydrogens` is the master display switch. When it is `true`,
 `components.nonpolar_hydrogens=false` selects the polar-only presentation;
 when the master switch is `false`, no hydrogen is displayed and the dependent

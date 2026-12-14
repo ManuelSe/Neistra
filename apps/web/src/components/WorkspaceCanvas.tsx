@@ -3,7 +3,7 @@ import type { MeasurementSession } from "../measurements/session";
 import type { WorkspacePresentationController } from "../workspacePresentation/controller";
 import type { ResidueSelectionRequest, ViewerPick } from "../selection/gestures";
 import type { MinimizationWorkflow } from "../minimization/useMinimization";
-import type { SurfaceActions, ChangeSelectionAppearance, ChangeHydrogenAppearance } from "../api/types";
+import type { SurfaceActions, ChangeSelectionAppearance, ChangeSelectionChannelAppearance, ChangeHydrogenAppearance } from "../api/types";
 import type { ExpandSelection } from "../selection/expansion";
 import { FolderPlus, Upload } from "lucide-react";
 import type { RefObject } from "react";
@@ -70,6 +70,7 @@ interface WorkspaceCanvasProps extends MolecularEditingPorts {
   cameraPresentation?: WorkspacePresentationController;
   onLoadPocketStructures?: () => Promise<Map<string, StructureProjection>>;
   onAppearance?: ChangeSelectionAppearance;
+  onChannelAppearance?: ChangeSelectionChannelAppearance;
   onHydrogenAppearance?: ChangeHydrogenAppearance;
   selectionColorMode: SelectionColorMode;
   onSelectionColorModeChange: (mode: SelectionColorMode) => void;
@@ -116,6 +117,7 @@ export function WorkspaceCanvas({
   cameraPresentation,
   onLoadPocketStructures,
   onAppearance,
+  onChannelAppearance,
   onHydrogenAppearance,
   selectionColorMode,
   onSelectionColorModeChange,
@@ -201,6 +203,7 @@ export function WorkspaceCanvas({
           onSelectionStyle={onSelectionStyle}
           onExpandDistance={onExpandDistance}
           onAppearance={onAppearance}
+          onChannelAppearance={onChannelAppearance}
           onHydrogenAppearance={onHydrogenAppearance}
           selectionColorMode={selectionColorMode}
           onSelectionColorModeChange={onSelectionColorModeChange}

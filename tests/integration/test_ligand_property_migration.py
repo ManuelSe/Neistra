@@ -36,7 +36,7 @@ def migrate(root: Path, command: str, target: str) -> subprocess.CompletedProces
 
 
 def test_0017_round_trip_and_older_insert_server_default(tmp_path: Path) -> None:
-    upgraded = migrate(tmp_path, "upgrade", "head")
+    upgraded = migrate(tmp_path, "upgrade", "0017")
     assert upgraded.returncode == 0, upgraded.stderr
     with sqlite3.connect(tmp_path / "store.db") as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == ("0017",)
@@ -53,7 +53,7 @@ def test_0017_round_trip_and_older_insert_server_default(tmp_path: Path) -> None
         assert not connection.execute(
             "SELECT name FROM sqlite_master WHERE name LIKE 'ligand_property_%'"
         ).fetchall()
-    repeated = migrate(tmp_path, "upgrade", "head")
+    repeated = migrate(tmp_path, "upgrade", "0017")
     assert repeated.returncode == 0, repeated.stderr
     with sqlite3.connect(tmp_path / "store.db") as connection:
         columns = {
@@ -65,7 +65,7 @@ def test_0017_round_trip_and_older_insert_server_default(tmp_path: Path) -> None
 
 
 def test_nondefault_preferences_refuse_downgrade_without_mutation(tmp_path: Path) -> None:
-    assert migrate(tmp_path, "upgrade", "head").returncode == 0
+    assert migrate(tmp_path, "upgrade", "0017").returncode == 0
     with sqlite3.connect(tmp_path / "store.db") as connection:
         connection.execute(
             "INSERT INTO ligand_property_preferences VALUES (1, 1, '[\"polarity\"]', '2026-11-17')"

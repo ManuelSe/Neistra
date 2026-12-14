@@ -1,4 +1,4 @@
-import { DoubleClickSequence, doubleClickExpansion } from "../selection/gestures";
+import { DoubleClickSequence, doubleClickExpansion, gestureIndex, proteinResidueTarget } from "../selection/gestures";
 import { resolvePickingTarget, type PickingTarget } from "./pickingTargets";
 import { applicationHoverBehaviors, markMolecularHover } from "./hover";
 import { PluginStateObject } from "molstar/lib/mol-plugin-state/objects";
@@ -6,6 +6,7 @@ import { ButtonsType } from "molstar/lib/mol-util/input/input-observer";
 import { PluginBehaviors } from "molstar/lib/mol-plugin/behavior";
 import { DefaultSelectLociBindings } from "molstar/lib/mol-plugin/behavior/dynamic/representation";
 import type { PluginSpec } from "molstar/lib/mol-plugin/spec";
+import type { Representation } from "molstar/lib/mol-repr/representation";
 import type { InteractivityManager } from "molstar/lib/mol-plugin-state/manager/interactivity";
 import { preparePreviewGpu } from "./previewGpu";
 import { createModelPreviewRepresentation, modelPreviewColor } from "./modelPreviewGeometry";
@@ -39,6 +40,7 @@ import {
   type Frame,
 } from "molstar/lib/mol-model/structure/coordinates/coordinates";
 import { Color } from "molstar/lib/mol-util/color";
+import { Task } from "molstar/lib/mol-task";
 import type { UnitIndex } from "molstar/lib/mol-model/structure/structure/element/util";
 import type { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
 import { NeistraViewport } from "./viewport";
@@ -46,7 +48,7 @@ import { mountViewerPlugin } from "./mountPlugin";
 import { DefaultPluginUISpec } from "molstar/lib/mol-plugin-ui/spec";
 import { StateTransforms } from "molstar/lib/mol-plugin-state/transforms";
 import { createStructureRepresentationParams } from "molstar/lib/mol-plugin-state/helpers/structure-representation-params";
-import { captureSurfaceSync, surfaceDefinitionKey, surfaceIdentityKey, surfaceSyncChanges, SurfaceUpdateQueue, type SurfaceSyncSnapshot } from "./surfaceReconciliation";
+import { captureSurfaceSync, localChannelSyncChanges, surfaceDefinitionKey, surfaceIdentityKey, surfaceSyncChanges, SurfaceUpdateQueue, type SurfaceSyncSnapshot } from "./surfaceReconciliation";
 import type {
   AtomReference,
   CameraState,
@@ -61,7 +63,7 @@ import type {
   MolecularViewer,
   MovementInteraction,
   ViewerSelectionEvent,
-  ViewerAtomHover,
+  ViewerHover,
   ViewerAtomPick,
   AtomPickLeaseRequest,
   ViewerMeasurementTarget,
@@ -76,7 +78,9 @@ import {
   withCameraNeutralPrimarySelection,
 } from "./interaction";
 import { selectionColorLayers } from "./selectionColors";
-import { representationLayers, visibleRepresentationAtomIds } from "./representationProjection";
+import { nativeChannelAppearance, nativeColorTheme } from "./channelAppearance";
+import { representationChannel, representationLayers, visibleRepresentationAtomIds } from "./representationProjection";
+import { cartoonOnlyResidues, ResidueOutline, selectedCartoonOnlyResidues, type CartoonOnlyResidue } from "./residueOutlines";
 import { THEME_TOKENS } from "../theme";
 import type { SessionCamera } from "../workspacePresentation/types";
 import { parseSessionCamera, sameSessionCamera } from "../workspacePresentation/validation";
@@ -84,7 +88,7 @@ import { drawableRenderObject, nativeCameraState, portableCamera, renderedSceneB
 import { DefaultCameraFocusOptions } from "molstar/lib/mol-plugin-state/manager/camera";
 import type { MovementView } from "../coordinates/interactiveTransform";
 import { Binding } from "molstar/lib/mol-util/binding";
-import type { Canvas3DAttribs, Canvas3DProps } from "molstar/lib/mol-canvas3d/canvas3d";
+import type { Canvas3D, Canvas3DAttribs, Canvas3DProps } from "molstar/lib/mol-canvas3d/canvas3d";
 import { authoredBondInput, AuthoredModelBonds, CanonicalStructureBonds } from "./authoredBonds";
 import {
   hydrogenDisplayMode,
@@ -105,6 +109,12 @@ interface LoadedStructure {
 }
 
 interface MeasurementSourceOwner { generation: number; operation: number }
+
+interface CartoonDisplay {
+  representations: Set<Representation.Any>;
+  traces: Set<number>;
+  outlines: ReadonlyMap<number, CartoonOnlyResidue>;
+}
 
 interface SurfaceBinding {
   controller: AbortController;
@@ -215,9 +225,15 @@ export class MolstarEngine implements MolecularViewer {
   private hoverSubscription: { unsubscribe(): void } | undefined;
   private stopHoverMarking: (() => void) | undefined;
   private hoverTarget: PickingTarget | null = null;
-  private atomHover: ViewerAtomHover | null = null;
-  private atomHoverListeners = new Set<(event: ViewerAtomHover | null) => void>();
+  private hover: ViewerHover | null = null;
+  private hoverListeners = new Set<(event: ViewerHover | null) => void>();
   private hoverSources: { sources: ViewerStructure[]; byEntry: Map<string, ViewerStructure> } | undefined;
+  private molecularRepresentationRefs = new WeakMap<Representation.Any, string>();
+  private cartoonEntries = new WeakMap<Representation.Any, string>();
+  private cartoonDisplay = new Map<string, CartoonDisplay>();
+  private selectedCartoonResidues = new Map<string, Set<number>>();
+  private selectedOutline = new ResidueOutline("Selected residue atoms");
+  private hoveredOutline = new ResidueOutline("Hovered residue atoms");
   private hoverNativeLoci: Loci | null = null;
   private hoverCamera: CameraState | null = null;
   private cameraSubscription: { unsubscribe(): void } | undefined;
@@ -228,7 +244,8 @@ export class MolstarEngine implements MolecularViewer {
   private savedMeasurementBatch: SavedMeasurementBatch | undefined;
   private stagedMeasurementBatches = new Set<SavedMeasurementBatch>();
   private measurementEpoch = 0;
-  private labelRefs: string[] = [];
+  private labelRefs = new Map<string, string[]>();
+  private representationComponentRefs = new Map<string, string[]>();
   private structures: ViewerStructure[] = [];
   private pocketPreviewEntries = new Set<string>();
   private coordinatePreviews = new Map<string, Map<number, Point3D>>();
@@ -421,9 +438,18 @@ export class MolstarEngine implements MolecularViewer {
         || this.surfaceVisuals.isManaged(current.repr) || Loci.isEmpty(current.loci)) {
         this.clearHover(); return;
       }
+      // Modifier changes can replay a cached hit after its representation was
+      // replaced while the canonical model remained bound.
+      const ref = current.repr && this.molecularRepresentationRefs.get(current.repr);
+      if (ref !== undefined) {
+        const owner = plugin.state.data.cells.get(ref)?.obj;
+        if (!PluginStateObject.Molecule.Structure.Representation3D.is(owner) || owner.data.repr !== current.repr) {
+          this.clearHover(); return;
+        }
+      }
       // Raw atom feedback is independent of the expanded highlighting target.
       // It must update within a chain without rematerializing chain membership.
-      this.updateAtomHover(current.loci);
+      this.updateHover(current.loci, current.repr);
       const granularity = this.effectivePickingGranularity;
       const nativeLoci = granularity === "residue" ? null : Loci.normalize(current.loci,
         granularity === "atom" ? "element" : granularity, true);
@@ -693,15 +719,19 @@ export class MolstarEngine implements MolecularViewer {
       renderer: { backgroundColor: Color.fromHexStyle(cssColor) },
       transparentBackground: false,
     });
+    this.refreshSelectedOutline();
   }
 
   syncStructures(structures: ViewerStructure[]): Promise<void> {
     const snapshot = captureSurfaceSync(structures, this.isolation);
-    const changes = this.plugin && !this.rebuilding && this.boundGeneration === this.generation
+    const currentScene = this.plugin && !this.rebuilding && this.boundGeneration === this.generation
       && this.interactionSourceGeneration === this.generation && !this.interactionSourceError
-      && this.interactionSourceCompleted === this.interactionSourceOperation
-      ? surfaceSyncChanges(this.surfaceSyncSnapshot, snapshot) : undefined;
+      && this.interactionSourceCompleted === this.interactionSourceOperation;
+    const changes = currentScene ? surfaceSyncChanges(this.surfaceSyncSnapshot, snapshot) : undefined;
     const artifactChanged = structures.some((source, index) => source.artifactId !== this.structures[index]?.artifactId);
+    const localChanges = changes === undefined && currentScene && !artifactChanged && !this.modelPreview
+      && !this.coordinatePreviews.size && !this.interactionPreviewEntries.size && !this.pocketPreviewEntries.size
+      ? localChannelSyncChanges(this.surfaceSyncSnapshot, snapshot) : undefined;
     if (changes === undefined || changes.length || artifactChanged) {
       this.retireMeasurementAcquisition("source");
     }
@@ -730,14 +760,16 @@ export class MolstarEngine implements MolecularViewer {
     this.doubleClicks.clear();
     // The generation invalidates retired visual hits immediately, even if the
     // serialized rebuild waits. Camera navigation retains its existing owner.
-    this.surfaces.retain(new Set(structures.flatMap(item => item.settings.surface_objects
-      .map(surface => surfaceKey(item.entryId, surface.source.kind, surface.id)))));
-    for (const binding of this.surfaceBindings.values()) { binding.controller.abort(); binding.unregister?.(); }
-    this.surfaceBindings.clear();
-    this.surfaceVisuals.clearVisuals();
-    this.movementCueRefs.clear();
-    this.renderedAtomReferences.clear();
-    this.surfaceRenderedAtoms.clear();
+    if (!localChanges) {
+      this.surfaces.retain(new Set(structures.flatMap(item => item.settings.surface_objects
+        .map(surface => surfaceKey(item.entryId, surface.source.kind, surface.id)))));
+      for (const binding of this.surfaceBindings.values()) { binding.controller.abort(); binding.unregister?.(); }
+      this.surfaceBindings.clear();
+      this.surfaceVisuals.clearVisuals();
+      this.movementCueRefs.clear();
+      this.renderedAtomReferences.clear();
+      this.surfaceRenderedAtoms.clear();
+    }
     const generation = ++this.generation;
     const sourceOperation = this.beginInteractionSourceUpdate("pending");
     this.syncQueue = this.syncQueue.catch(() => undefined).then(async () => {
@@ -748,18 +780,39 @@ export class MolstarEngine implements MolecularViewer {
       let publishMeasurements: void | (() => void) = undefined;
       this.rebuilding = true;
       try {
-        await plugin.clear();
-        if (!current()) return;
-        this.surfaceRefs.clear();
-        this.measurementRefs = [];
-        this.labelRefs = [];
-        this.loaded.clear();
-        this.nonpolarHydrogenIds.clear();
-        this.models.clear();
+        if (localChanges) {
+          const refs = [...localChanges].flatMap(id => [
+            ...(this.representationComponentRefs.get(id) ?? []), ...(this.labelRefs.get(id) ?? []),
+          ]).filter(ref => plugin.state.data.cells.has(ref));
+          if (refs.length) {
+            const update = plugin.state.data.build();
+            for (const ref of refs) update.delete(ref);
+            await update.commit({ revertOnError: true });
+          }
+          if (!current()) return;
+        } else {
+          await plugin.clear();
+          if (!current()) return;
+          this.surfaceRefs.clear();
+          this.measurementRefs = [];
+          this.labelRefs.clear();
+          this.representationComponentRefs.clear();
+          this.loaded.clear();
+          this.nonpolarHydrogenIds.clear();
+          this.models.clear();
+          this.cartoonDisplay.clear();
+        }
         for (const structure of structures) {
           if (!current()) return;
           if (structure.normalized.atoms.length === 0) continue;
-          await this.loadStructure(structure);
+          if (localChanges) {
+            if (!localChanges.has(structure.entryId)) continue;
+            const loaded = this.loaded.get(structure.entryId);
+            if (!loaded) throw new Error(`Missing display source for ${structure.label}.`);
+            await this.addRepresentations(structure, loaded.structureRef, loaded.structure);
+          } else {
+            await this.loadStructure(structure);
+          }
           if (!current()) return;
           await this.addStructureLabels(structure);
           if (!current()) return;
@@ -1026,6 +1079,7 @@ export class MolstarEngine implements MolecularViewer {
       this.retireSavedMeasurements();
     }
     this.modelPreview = preview;
+    if (changed) this.refreshSelectedOutline();
     if (!preview) this.plugin?.canvas3d?.remove(this.modelPreviewRepresentation);
     this.syncQueue = this.syncQueue.catch(() => undefined).then(async () => {
       await this.applyModelPreview();
@@ -1083,12 +1137,15 @@ export class MolstarEngine implements MolecularViewer {
     this.retireMeasurementAcquisition(status === "paused" ? "preview" : "source");
     this.retireSavedMeasurements();
     const operation = ++this.interactionSourceOperation;
+    this.selectedOutline.clear();
+    this.hoveredOutline.clear();
     this.invalidateInteractionDisplay(status);
     return operation;
   }
 
   private completeInteractionSourceUpdate(operation: number): void {
     this.interactionSourceCompleted = Math.max(this.interactionSourceCompleted, operation);
+    this.refreshSelectedOutline();
   }
 
   private failInteractionSourceUpdate(operation: number, generation: number, plugin: PluginUIContext, error: unknown): void {
@@ -1216,7 +1273,8 @@ export class MolstarEngine implements MolecularViewer {
     if (this.disposed) return;
     this.captureSessionCamera();
     const canvas = this.plugin?.canvas3d;
-    const drawable = Boolean(canvas && canvas.getRenderObjects().some(drawableRenderObject)
+    const drawable = Boolean(canvas && canvas.getRenderObjects().some(object =>
+      !this.selectedOutline.owns(object) && !this.hoveredOutline.owns(object) && drawableRenderObject(object))
       && canvas.camera.viewport.width > 0 && canvas.camera.viewport.height > 0);
     if (drawable !== this.drawable) {
       this.drawable = drawable;
@@ -1224,11 +1282,16 @@ export class MolstarEngine implements MolecularViewer {
     }
   }
 
+  private cameraRenderObjects(canvas: Canvas3D) {
+    return canvas.getRenderObjects().filter(object =>
+      !this.selectedOutline.owns(object) && !this.hoveredOutline.owns(object));
+  }
+
   setSessionCamera(value: SessionCamera): void {
     const camera = parseSessionCamera(value);
     if (!camera) throw new Error("The saved camera pose is invalid.");
     const canvas = this.plugin?.canvas3d;
-    const state = canvas ? nativeCameraState(camera, renderedSceneBounds(canvas.getRenderObjects()), canvas.camera.viewport, canvas.camera.scale) : undefined;
+    const state = canvas ? nativeCameraState(camera, renderedSceneBounds(this.cameraRenderObjects(canvas)), canvas.camera.viewport, canvas.camera.scale) : undefined;
     this.retainedSessionCamera = structuredClone(camera);
     if (state && canvas) {
       this.nativeRadius = state.radius;
@@ -1243,7 +1306,7 @@ export class MolstarEngine implements MolecularViewer {
     this.captureSessionCamera();
     const canvas = this.plugin?.canvas3d, camera = this.getSessionCamera();
     if (!canvas || !camera) return;
-    const state = nativeCameraState(camera, renderedSceneBounds(canvas.getRenderObjects()), canvas.camera.viewport, canvas.camera.scale);
+    const state = nativeCameraState(camera, renderedSceneBounds(this.cameraRenderObjects(canvas)), canvas.camera.viewport, canvas.camera.scale);
     this.nativeRadius = state.radius;
     // Preserve the latest native position/orientation even during asynchronous
     // installation. Only disposable clipping fields depend on scene contents.
@@ -1378,7 +1441,7 @@ export class MolstarEngine implements MolecularViewer {
     const canvas = this.plugin?.canvas3d;
     if (!canvas) return;
     this.commitScene();
-    const sphere = renderedSceneBounds(canvas.getRenderObjects(), true);
+    const sphere = renderedSceneBounds(this.cameraRenderObjects(canvas), true);
     if (sphere.radius <= 0) return;
     const focused = sessionCamera({ ...canvas.camera.getSnapshot(), ...canvas.camera.getFocus(sphere.center, sphere.radius) });
     if (focused) this.acceptCamera(focused);
@@ -1391,13 +1454,13 @@ export class MolstarEngine implements MolecularViewer {
     return () => this.cameraListeners.delete(listener);
   }
 
-  getAtomHover(): ViewerAtomHover | null { return this.disposed ? null : this.atomHover; }
+  getHover(): ViewerHover | null { return this.disposed ? null : this.hover; }
 
-  subscribeAtomHover(listener: (event: ViewerAtomHover | null) => void): () => void {
+  subscribeHover(listener: (event: ViewerHover | null) => void): () => void {
     if (this.disposed) { listener(null); return () => {}; }
-    this.atomHoverListeners.add(listener);
-    listener(this.atomHover);
-    return () => { this.atomHoverListeners.delete(listener); };
+    this.hoverListeners.add(listener);
+    listener(this.hover);
+    return () => { this.hoverListeners.delete(listener); };
   }
 
   subscribeSelection(listener: (event: ViewerSelectionEvent) => void): () => void {
@@ -1672,7 +1735,11 @@ export class MolstarEngine implements MolecularViewer {
     this.interactionDisplayListeners.clear();
     this.interactionPreviewEntries.clear();
     this.clearHover();
-    this.atomHoverListeners.clear(); this.hoverSources = undefined;
+    this.hoverListeners.clear(); this.hoverSources = undefined;
+    this.selectedOutline.dispose();
+    this.hoveredOutline.dispose();
+    this.cartoonDisplay.clear();
+    this.selectedCartoonResidues.clear();
     this.hoverSubscription?.unsubscribe();
     this.hoverSubscription = undefined;
     this.stopHoverMarking?.();
@@ -1692,6 +1759,8 @@ export class MolstarEngine implements MolecularViewer {
     for (const binding of this.surfaceBindings.values()) { binding.controller.abort(); binding.unregister?.(); }
     this.surfaceBindings.clear();
     this.surfaceRefs.clear();
+    this.labelRefs.clear();
+    this.representationComponentRefs.clear();
     this.movementCueRefs.clear();
     this.renderedAtomReferences.clear();
     this.surfaceRenderedAtoms.clear();
@@ -1741,45 +1810,121 @@ export class MolstarEngine implements MolecularViewer {
     });
   }
 
-  private updateAtomHover(loci: Loci): void {
+  private updateHover(loci: Loci, representation?: Representation.Any): void {
     if (this.modelPreview || this.coordinatePreviews.size || this.interactionPreviewEntries.size
       || this.interactionSourceError || this.interactionSourceCompleted !== this.interactionSourceOperation
-      || !StructureElement.Loci.is(loci)) { this.publishAtomHover(null); return; }
+      || !StructureElement.Loci.is(loci)) { this.publishHover(null); return; }
+    if (this.hoverSources?.sources !== this.structures) this.hoverSources = {
+      sources: this.structures, byEntry: new Map(this.structures.map(source => [source.entryId, source])),
+    };
+    const cartoonEntry = representation && this.cartoonEntries.get(representation);
+    if (cartoonEntry && representation) {
+      const display = this.cartoonDisplay.get(cartoonEntry);
+      const source = this.hoverSources.byEntry.get(cartoonEntry);
+      const target = display?.representations.has(representation) && source
+        ? proteinResidueTarget(this.referencesFromLoci(loci), source) : null;
+      this.publishHover(source && target && display?.traces.has(target.residueId) ? {
+        reference: { structure_id: cartoonEntry, residue_id: target.residueId },
+        source, sceneGeneration: this.generation,
+      } : null);
+      return;
+    }
     // A residue/bond/group locus has no unique raw atom. Never invent a first atom.
     if (loci.elements.length !== 1 || !Unit.isAtomic(loci.elements[0].unit)
-      || OrderedSet.size(loci.elements[0].indices) !== 1) { this.publishAtomHover(null); return; }
+      || OrderedSet.size(loci.elements[0].indices) !== 1) { this.publishHover(null); return; }
     const element = loci.elements[0];
     const mapping = this.models.get(element.unit.model);
     const unitIndex = OrderedSet.getAt(element.indices, 0);
     const sourceIndex = element.unit.model.atomicHierarchy.atomSourceIndex.value(element.unit.elements[unitIndex]);
     const atomId = mapping?.atomIds[sourceIndex];
-    if (!mapping || atomId === undefined) { this.publishAtomHover(null); return; }
-    if (this.hoverSources?.sources !== this.structures) this.hoverSources = {
-      sources: this.structures, byEntry: new Map(this.structures.map(source => [source.entryId, source])),
-    };
+    if (!mapping || atomId === undefined) { this.publishHover(null); return; }
     const source = this.hoverSources.byEntry.get(mapping.entryId);
-    if (!source) { this.publishAtomHover(null); return; }
-    this.publishAtomHover({ reference: { structure_id: mapping.entryId, atom_id: atomId },
+    if (!source) { this.publishHover(null); return; }
+    this.publishHover({ reference: { structure_id: mapping.entryId, atom_id: atomId },
       source, sceneGeneration: this.generation });
   }
 
-  private publishAtomHover(event: ViewerAtomHover | null): void {
-    const previous = this.atomHover;
-    if (previous === event || previous && event && previous.reference.structure_id === event.reference.structure_id
-      && previous.reference.atom_id === event.reference.atom_id && previous.source.normalized === event.source.normalized
-      && previous.source.artifactId === event.source.artifactId && previous.source.settings === event.source.settings
-      && previous.sceneGeneration === event.sceneGeneration) return;
-    this.atomHover = event;
-    for (const listener of this.atomHoverListeners) listener(event);
+  private publishHover(event: ViewerHover | null): void {
+    const previous = this.hover;
+    if (previous === event) return;
+    if (previous && event && previous.reference.structure_id === event.reference.structure_id
+      && previous.source.normalized === event.source.normalized && previous.source.artifactId === event.source.artifactId
+      && previous.source.settings === event.source.settings && previous.sceneGeneration === event.sceneGeneration) {
+      const a = previous.reference, b = event.reference;
+      if ("atom_id" in a ? "atom_id" in b && a.atom_id === b.atom_id
+        : "residue_id" in b && a.residue_id === b.residue_id) return;
+    }
+    this.hover = event;
+    this.refreshHoveredOutline();
+    for (const listener of this.hoverListeners) listener(event);
   }
 
   private clearHover(): void {
-    this.publishAtomHover(null);
+    this.publishHover(null);
     this.hoverSources = undefined;
     this.hoverTarget = null;
     this.hoverNativeLoci = null;
     this.hoverCamera = null;
     this.plugin?.managers.interactivity.lociHighlights.clearHighlights();
+  }
+
+  private outlinePoints(entryId: string, residue: CartoonOnlyResidue): Point3D[] {
+    const coordinates = this.loaded.get(entryId)?.baseCoordinates;
+    if (!coordinates) return [];
+    return residue.visibleAtomIds.flatMap(id => {
+      const point = coordinates.get(id);
+      return point?.every(Number.isFinite) ? [point] : [];
+    });
+  }
+
+  private refreshHoveredOutline(): void {
+    const reference = this.hover?.reference;
+    const canvas = this.plugin?.canvas3d;
+    if (canvas && reference && "residue_id" in reference && this.effectivePickingGranularity === "residue"
+      && !this.selectedCartoonResidues.get(reference.structure_id)?.has(reference.residue_id)) {
+      const residue = this.cartoonDisplay.get(reference.structure_id)?.outlines.get(reference.residue_id);
+      if (residue) {
+        this.hoveredOutline.show(canvas, this.outlinePoints(reference.structure_id, residue), this.backgroundColor, true);
+        return;
+      }
+    }
+    this.hoveredOutline.clear();
+  }
+
+  private refreshSelectedOutline(byEntry?: ReadonlyMap<string, ReadonlySet<number>>): void {
+    const canvas = this.plugin?.canvas3d;
+    this.selectedCartoonResidues.clear();
+    if (!canvas || this.boundGeneration !== this.generation || this.modelPreview
+      || this.coordinatePreviews.size || this.interactionPreviewEntries.size
+      || this.interactionSourceError || this.interactionSourceCompleted !== this.interactionSourceOperation) {
+      this.selectedOutline.clear();
+      this.hoveredOutline.clear();
+      return;
+    }
+    if (!byEntry) {
+      const selected = new Map<string, Set<number>>();
+      for (const atom of this.pendingSelection) {
+        const ids = selected.get(atom.structure_id) ?? new Set<number>();
+        ids.add(atom.atom_id);
+        selected.set(atom.structure_id, ids);
+      }
+      byEntry = selected;
+    }
+    const points: Point3D[] = [];
+    for (const source of this.structures) {
+      const ids = byEntry.get(source.entryId);
+      const outlines = this.cartoonDisplay.get(source.entryId)?.outlines;
+      if (!ids?.size || !outlines?.size) continue;
+      const complete = selectedCartoonOnlyResidues(outlines, ids, gestureIndex(source).residueByAtom);
+      const selectedResidues = new Set<number>();
+      for (const [id, residue] of complete) {
+        selectedResidues.add(id);
+        for (const point of this.outlinePoints(source.entryId, residue)) points.push(point);
+      }
+      this.selectedCartoonResidues.set(source.entryId, selectedResidues);
+    }
+    this.selectedOutline.show(canvas, points, this.backgroundColor, false);
+    this.refreshHoveredOutline();
   }
 
   private emit(event: ViewerSelectionEvent): void {
@@ -1895,10 +2040,11 @@ export class MolstarEngine implements MolecularViewer {
     if (!plugin) return;
     const isolatedIds = this.isolation === null ? null : new Set(this.isolation.filter(atom => atom.structure_id === structure.entryId).map(atom => atom.atom_id));
     const localHydrogens = structure.settings.selection_nonpolar_hydrogens.length > 0;
-    const nonpolarHydrogens = new Set<number>();
+    const cachedNonpolar = this.nonpolarHydrogenIds.get(structure.entryId);
+    const nonpolarHydrogens = cachedNonpolar ?? new Set<number>();
     // Classify before filtering: a selected O-H must not lose its polar neighbour.
     // Only the disposable Mol* projection owns connectivity-based display polarity.
-    if (nonpolarHydrogens) {
+    if (!cachedNonpolar) {
       for (const unit of molstarStructure.units) {
         if (!Unit.isAtomic(unit)) continue;
         for (let index = 0; index < unit.elements.length; index++) {
@@ -1912,10 +2058,17 @@ export class MolstarEngine implements MolecularViewer {
       }
     }
     this.nonpolarHydrogenIds.set(structure.entryId, nonpolarHydrogens);
+    const componentRefs: string[] = [];
+    this.representationComponentRefs.set(structure.entryId, componentRefs);
     const colorLayers = selectionColorLayers(structure.settings.selection_colors, structure.normalized.atoms);
+    const legacyColors = new Map(colorLayers.flatMap(({ color, atomIds }) => atomIds.map(id => [id, color] as const)));
     const layers = representationLayers(structure, isolatedIds, nonpolarHydrogens);
+    const cartoonRepresentations = new Set<Representation.Any>();
+    const traceResidues = new Set<number>();
+    const cartoonAtoms = new Set<number>();
+    const atomDetail = new Set<number>();
     const hidden = new Set(structure.settings.selection_hidden_atoms);
-    const visibleAtoms = [...new Set(layers.filter(layer => !layer.surface && layer.opacity > 0).flatMap(layer => layer.atomIds))].filter(id => !hidden.has(id));
+    const visibleAtoms = [...new Set(layers.filter(layer => !layer.surface && layer.opacity > 0).flatMap(layer => layer.atomIds))];
     this.renderedAtomReferences.set(structure.entryId, visibleAtoms.map(atom_id => ({ structure_id: structure.entryId, atom_id })));
     if (this.coordinatePreviews.has(structure.entryId)) {
       const visible = new Set(this.previewRenderedAtoms.get(structure.entryId)?.map(atom => atom.atom_id) ?? []);
@@ -1933,6 +2086,7 @@ export class MolstarEngine implements MolecularViewer {
       }, `${layer.id}-${structure.entryId}`);
       if (!component) continue;
       if (layer.id === "movement-preview") this.movementCueRefs.set(structure.entryId, component.ref);
+      else componentRefs.push(component.ref);
       const profile = molstarRepresentationProfile(layer.style, {
         opacity: layer.opacity, hydrogenMode: localHydrogens ? "all" : hydrogenDisplayMode(structure.settings.components),
         exactTarget: layer.exactTarget || localHydrogens,
@@ -1941,19 +2095,70 @@ export class MolstarEngine implements MolecularViewer {
         type: profile.type,
         typeParams: layer.id === "movement-preview" ? { ...profile.typeParams, ...movementCueParams } : profile.typeParams,
         size: profile.size, sizeParams: profile.sizeParams,
-        color: this.colorTheme(layer.colorBy),
+        color: nativeColorTheme(layer.colorBy),
         colorParams: layer.colorBy === "custom" ? { value: Color.fromHexStyle(layer.customColor) } : undefined,
       }, { tag: `neistra-representation-${layer.id}` });
-      if (!representation) continue;
-      representation.obj?.data.repr.setState({ pickable: layer.opacity >= 0.5 });
-      const visible = new Set(layer.atomIds);
-      const colors = colorLayers.flatMap(assignment => {
-        const colorLoci = this.lociFor(assignment.atomIds.filter(id => visible.has(id)).map(atom_id => ({ structure_id: structure.entryId, atom_id })));
-        return colorLoci ? [{ bundle: StructureElement.Bundle.fromLoci(colorLoci), color: assignment.color, clear: false }] : [];
+      const native = representation?.obj?.data;
+      if (!representation || !native) continue;
+      this.molecularRepresentationRefs.set(native.repr, representation.ref);
+      native.repr.setState({
+        pickable: layer.opacityGroups?.some(group => group.opacity >= 0.5) ?? layer.opacity >= 0.5,
+        // The pinned shader opts in to absolute group opacity with negative strength.
+        ...(layer.opacityGroups ? { themeStrength: { ...native.repr.state.themeStrength, transparency: -1 } } : {}),
       });
-      if (colors.length) await plugin.state.data.build().to(representation)
-        .apply(StateTransforms.Representation.OverpaintStructureRepresentation3DFromBundle, { layers: colors }).commit();
+      if (layer.opacity > 0 && native.repr.renderObjects.some(object => object.values.drawCount.ref.value > 0)) {
+        if (layer.style === "cartoon") {
+          const { residueByAtom } = gestureIndex(structure);
+          this.cartoonEntries.set(native.repr, structure.entryId);
+          cartoonRepresentations.add(native.repr);
+          for (const id of layer.atomIds) cartoonAtoms.add(id);
+          for (const unit of native.sourceData.units) if (Unit.isAtomic(unit)) {
+            for (let i = 0; i < unit.polymerElements.length; i++) {
+              const element = unit.polymerElements[i];
+              const index = unit.model.atomicHierarchy.atomSourceIndex.value(element);
+              const residue = residueByAtom.get(structure.atomIds[index]);
+              if (residue !== undefined) traceResidues.add(residue);
+            }
+          }
+        } else if (layer.id !== "movement-preview"
+          && (layer.style === "backbone" || representationChannel(layer.style) === "atomic")) {
+          for (const id of layer.atomIds) atomDetail.add(id);
+        }
+      }
+      if (!legacyColors.size && !layer.localColors?.length && !layer.opacityGroups?.length) continue;
+      const registry = plugin.representation.structure.themes.colorThemeRegistry;
+      const colorContext = { structure: native.sourceData };
+      const secondary = layer.localColors?.some(group => group.colorBy === "secondary-structure")
+        ? registry.get("secondary-structure").ensureCustomProperties
+        : undefined;
+      if (secondary) await plugin.runTask(Task.create("Local secondary structure color", runtime =>
+        secondary.attach({ runtime, assetManager: plugin.managers.asset, errorContext: plugin.errorContext }, colorContext)));
+      let appearance;
+      try {
+        appearance = nativeChannelAppearance(loci, structure.atomIds, layer, legacyColors, (scheme, color) => {
+          const theme = registry.create(nativeColorTheme(scheme), colorContext, scheme === "custom" && color
+            ? { value: Color.fromHexStyle(color) } : undefined);
+          if (!("color" in theme)) throw new Error(`Unsupported local color theme: ${scheme}.`);
+          return location => theme.color(location, false);
+        });
+      } finally {
+        secondary?.detach(colorContext);
+      }
+      const update = plugin.state.data.build();
+      if (appearance.colors.length) update.to(representation)
+        .apply(StateTransforms.Representation.OverpaintStructureRepresentation3DFromBundle, { layers: appearance.colors });
+      if (appearance.transparency.length) {
+        update.to(representation)
+          .apply(StateTransforms.Representation.TransparencyStructureRepresentation3DFromBundle, { layers: appearance.transparency });
+      }
+      if (appearance.colors.length || appearance.transparency.length) await update.commit({ revertOnError: true });
     }
+    if (traceResidues.size) {
+      this.cartoonDisplay.set(structure.entryId, {
+        representations: cartoonRepresentations, traces: traceResidues,
+        outlines: cartoonOnlyResidues(structure, traceResidues, cartoonAtoms, atomDetail),
+      });
+    } else this.cartoonDisplay.delete(structure.entryId);
   }
 
   private async addMovementCue(source: ViewerStructure, loaded: LoadedStructure) {
@@ -2163,6 +2368,7 @@ export class MolstarEngine implements MolecularViewer {
         );
       }
     }
+    this.refreshSelectedOutline(byEntry);
   }
 
   private lociFor(atoms: AtomReference[]): StructureElement.Loci | null {
@@ -2254,13 +2460,15 @@ export class MolstarEngine implements MolecularViewer {
 
   private async addStructureLabels(structure: ViewerStructure): Promise<void> {
     const labels = structure.settings.labels;
+    const refs: string[] = [];
+    this.labelRefs.set(structure.entryId, refs);
     const add = async (atoms: AtomReference[], text: string) => {
       const loci = this.lociFor(atoms);
       if (!loci) return;
       const result = await this.plugin?.managers.structure.measurement.addLabel(loci, {
         visualParams: { customText: text },
       });
-      if (result) this.labelRefs.push(result.selection.ref);
+      if (result) refs.push(result.selection.ref);
     };
     if (labels.structure) {
       await add(
@@ -2273,6 +2481,11 @@ export class MolstarEngine implements MolecularViewer {
     }
     if (labels.atoms && structure.normalized.atoms.length <= 500) {
       const hidden = new Set(structure.settings.selection_hidden_atoms);
+      for (const assignment of structure.settings.selection_channel_opacities ?? []) {
+        if (assignment.channel === "atomic" && assignment.opacity === 0) {
+          for (const atomId of assignment.target_ids) hidden.add(atomId);
+        }
+      }
       for (const atom of structure.normalized.atoms) {
         if (hidden.has(atom.id)) continue;
         await add(
@@ -2309,19 +2522,6 @@ export class MolstarEngine implements MolecularViewer {
   }
 
   private colorTheme(color: ColorScheme) {
-    return {
-      element: "element-symbol",
-      chain: "chain-id",
-      residue: "residue-name",
-      "secondary-structure": "secondary-structure",
-      structure: "model-index",
-      custom: "uniform",
-    }[color] as
-      | "element-symbol"
-      | "chain-id"
-      | "residue-name"
-      | "secondary-structure"
-      | "model-index"
-      | "uniform";
+    return nativeColorTheme(color);
   }
 }
