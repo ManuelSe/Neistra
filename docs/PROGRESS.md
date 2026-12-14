@@ -2,14 +2,29 @@
 
 ## Current milestone
 
-The viewer work for #141 and #191 integrates local channel appearance and
-native cartoon residue feedback on the released v0.44.0 base. Focused checks
-cover independently styled Atom detail and Polymer, archive recovery, native
-hover and selection outlines, and a keyboard-canceled appearance draft.
-Complete qualification for v0.45.0 exercises ordinary archives and lossless
-archives using the new settings against the actual v0.44.0 reader.
+Issues #141 and #191 shipped in v0.45.0 from qualified merge `01d7384c`.
+Style selection controls Atom detail and Polymer independently, with local
+visibility, color, opacity and Undo. Cartoon residue hover and selection
+can outline committed visible atoms, and the viewer strip shows exact
+residue and chain identity. Outlines require available coordinates and
+respect effective visibility.
+[PR #200](https://github.com/ManuelSe/Neistra/pull/200) · [v0.45.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.45.0) ·
 [Joint viewer plan](plans/issue-141-local-viewer-appearance.md) ·
 [Residue feedback plan](plans/issue-191-cartoon-residue-feedback.md)
+
+All seven specialist roles passed the exact candidate. The candidate and
+exact merge passed all 43 release checks, including 5,834 backend tests,
+3,906 web unit tests, and 749 desktop and mobile browser cases with 75
+registered exclusions. The published v0.44.0 reader exchanged ordinary
+archives under both suffixes and safely refused schema 4 archives with
+new appearance settings. The v0.45.0 reader preserved those settings
+through reopen. The release gate checked the version fence and
+compatible downgrade. Anonymous readback verified three assets and all
+198 archive members.
+[Qualification manifest](https://github.com/ManuelSe/Neistra/releases/download/v0.45.0/neistra-v0.45.0-qualification-packages.json) · [#141 closeout](https://github.com/ManuelSe/Neistra/issues/141#issuecomment-7694742984) ·
+[#191 closeout](https://github.com/ManuelSe/Neistra/issues/191#issuecomment-7694744105)
+
+Mapped scientific-property coloring remains with [#64](https://github.com/ManuelSe/Neistra/issues/64).
 
 ## Released qualified ligand chemistry
 
