@@ -138,7 +138,10 @@ test("trace, residue and all-atom hiding preserve native polymers, surfaces and 
     }
     if (stage.name === "all") expect(stage.details.representations.filter(r => r.tags.includes("neistra-representation-inherited-ball-and-stick"))).toHaveLength(0);
   }
-  expect(result.restored.representations).toEqual(result.before.representations);
+  // The retained surface can precede newly installed representations in the state tree.
+  const byTags = (state: typeof result.before) => [...state.representations]
+    .sort((a, b) => a.tags.join(" ").localeCompare(b.tags.join(" ")));
+  expect(byTags(result.restored)).toEqual(byTags(result.before));
   expect(result.restored.labels).toBe(result.before.labels);
   // Native polymer groups map to complete residue loci even in atom mode.
   // Fix the independent GLY2 oracle before locating its narrow rendered geometry.
