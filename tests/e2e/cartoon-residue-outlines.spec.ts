@@ -312,6 +312,11 @@ test("picks fresh Lines residues and single ions with exact internal bonds and n
   expect(projection.structure.atoms).toHaveLength(7);
   await frameFixture(page);
   await pickingMode(page, "residue");
+  // The expanded touch controls cover part of this fitted residue.
+  if (isMobile) {
+    await page.getByRole("button", { name: "Collapse viewer tools" }).tap();
+    await expect(page.getByRole("button", { name: "Restore viewer tools" })).toBeVisible();
+  }
   const canvas = page.locator(".molstar-host canvas").first();
   for (const [name, count] of [["ALA", 5], ["ZN", 1], ["HOH", 1]] as const) {
     const residue = projection.structure.residues.find(item => item.name === name)!;

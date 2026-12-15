@@ -58,7 +58,7 @@ it.each([4, 501])("draws Lines atoms, both kinds of bonds and a pickable lone io
       const values = object.values as LinesValues;
       const width = values.uSizeFactor.ref.value * values.uSize.ref.value;
       expect(values.dSizeType.ref.value).toBe("uniform");
-      expect(width).toBe(object.type === "points" || values.drawCount.ref.value === 18 ? 6 : 2);
+      expect(width).toBe(object.type === "points" || values.drawCount.ref.value === 18 ? 8 : 2);
     }
     const cross = lines.find(object => object.values.drawCount.ref.value === 18)!;
     expect(cross.state.pickable).toBe(true);
@@ -78,6 +78,6 @@ it("keeps the root point scale on sparse Lines overlays for both small and large
     expect(root.elementCount).toBe(5 + waters);
     const subset = Structure.create([root.units[0]], { parent: root });
     const location = StructureElement.Location.create(subset, subset.units[0], subset.units[0].elements[0]);
-    expect(LineSize.factory({ structure: subset }, {}).size(location)).toBe(waters ? 1 : 3);
+    expect(LineSize.factory({ structure: subset }, {}).size(location)).toBe(waters ? 1 : 4);
   }
 });

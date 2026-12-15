@@ -171,6 +171,11 @@ test("adds inclusive forward/reverse residue ranges from a fixed anchor while re
   test.setTimeout(90000);
   const { project, entry, projection } = await setup(page, request);
   await pickMode(page, "residue", info.project.name === "mobile-chromium");
+  // The expanded touch controls cover part of this fitted residue.
+  if (info.project.name === "mobile-chromium") {
+    await page.getByRole("button", { name: "Collapse viewer tools" }).tap();
+    await expect(page.getByRole("button", { name: "Restore viewer tools" })).toBeVisible();
+  }
   const canvas = page.locator(".molstar-host canvas").first();
   const click = async (id: number, modifiers: ("Control" | "Shift")[] = []) => canvas.click({
     position: await point(page, projection, id), modifiers,

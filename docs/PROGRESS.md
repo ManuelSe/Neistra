@@ -22,8 +22,10 @@ The private overlap check passed both input orders with zero excluded reads.
 All 24 collapse and restore cycles preserved camera, selection and geometry
 without network demand. D-280 and D-281 record layout and recovery choices.
 Unit A targets v0.46.0. All 3,933 web tests, lint, type checks and production
-build passed after the integrated corrections. The complete release gate
-and seven specialist assessments on the same candidate are next.
+build passed after the integrated corrections. The first release gate stopped at a
+small-structure Lines pick after 15 steps passed. The hydrogen and
+mobile picking regressions passed after correction. Repeat the full
+gate and obtain all seven assessments on the corrected candidate.
 
 ## Released local appearance and feedback
 

@@ -14,7 +14,7 @@ export const LineSize: SizeTheme.Provider<Record<string, never>> = {
   factory: ({ structure }, props) => {
     // Use the same automatic quality tier as the native renderer, always
     // on the root so selection, isolation and visibility cannot change scale.
-    const atomSize = structure && getStructureQuality(structure.root) === "higher" ? 3 : 1;
+    const atomSize = structure && getStructureQuality(structure.root) === "higher" ? 4 : 1;
     return {
       factory: LineSize.factory,
       granularity: "uniform",

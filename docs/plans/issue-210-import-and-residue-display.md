@@ -83,3 +83,13 @@ The interim review also caught a fully transparent atomic override that
 Cartoon coverage could reveal. Lines and Cartoon outline tests failed
 before correction and passed after sharing the explicit zero-opacity
 mask with atom labels. A nonzero opacity still permits the same edges.
+
+Candidate `9b215942` passed the first 15 release steps including 5,852
+backend and 3,933 web tests. Browser qualification stopped on an empty
+pick of a restored hydrogen. At the highest detail tier, increase atom
+points and isolated crosses from 6 to 8 pixels, retaining 2-pixel bonds.
+Both profiles passed the same hydrogen test. Of 88 additional browser
+cases, 81 passed and five were profile exclusions. Two mobile tests hit
+expanded controls over the target pixels. Both now collapse tools before
+picking. The same residue, bond and range assertions passed on both
+profiles. All 14 geometry and outline tests and focused lint passed.
