@@ -62,3 +62,10 @@ desktop synchronized workflow passed after an explicit atom selection
 replaced a management row click. Desktop and mobile movement passed four
 cases. Desktop scene recall verified the saved selection after reload.
 The broader browser check passed 41 with seven existing profile exclusions.
+
+The A1 implementation is `d2ee6331`. The additional export regression
+compares two-record SDF bytes before and after exclusion, checks no
+structure reads and verifies zero selected atoms. Running it separately
+keeps the original export deadline. Both profiles passed, as did the
+original desktop export case. The updated measurement, sequence, editing
+and hierarchy checks passed all ten applicable profile cases.

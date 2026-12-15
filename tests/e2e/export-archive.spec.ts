@@ -215,6 +215,48 @@ test("exports all, selected, and visible structures with deterministic filters a
   expect(all.bytes.length).toBeGreaterThan(100);
 });
 
+test("exports excluded rows through explicit project selection without selecting atoms", async ({ page, request }, testInfo) => {
+  const project = await createProject(request, uniqueName("Excluded row export", testInfo));
+  await page.goto("/");
+  await openProject(page, project.name);
+  await importFiles(page, ["ethanol.mol", "tripos_benzene.mol2"]);
+  await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded");
+  const { entries } = await projectState(request, project.id);
+  expect(entries).toHaveLength(2);
+
+  const downloadSdf = async (scope: "All" | "Selected") => {
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Export" });
+    await expect(dialog.getByRole("button", { name: `${scope} 2` })).toHaveAttribute("aria-pressed", "true");
+    await dialog.getByLabel("Format").selectOption("sdf");
+    await dialog.getByLabel("Output").selectOption("multi_record");
+    await generateWithLossConsent(dialog);
+    const { bytes } = await downloadArtifact(page, dialog);
+    expect(bytes.toString("utf8").match(/\$\$\$\$/g)).toHaveLength(2);
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    return bytes;
+  };
+  const original = await downloadSdf("All");
+  const compact = testInfo.project.name === "mobile-chromium";
+  if (compact) await page.getByRole("button", { name: "Project browser", exact: true }).click();
+  const reads: string[] = [];
+  page.on("request", req => { if (new URL(req.url()).pathname.endsWith("/structure")) reads.push(req.url()); });
+  for (const [index, entry] of entries.entries()) {
+    const row = page.locator(`.entry-row[data-entry-id="${entry.id}"]`);
+    await row.getByRole("button", { name: `Hide ${entry.name}`, exact: true }).click();
+    await expect(row.getByRole("button", { name: `Select atoms in ${entry.name}`, exact: true })).toBeDisabled();
+    await row.locator(".entry-name").click({ modifiers: index ? ["Control"] : [] });
+    await expect(row.locator(".entry-name")).toHaveAttribute("aria-pressed", "true");
+  }
+  if (compact) {
+    await page.locator("aside.mobile-panel[role=dialog]").focus();
+    await page.keyboard.press("Escape");
+  }
+  await expect(page.locator(".viewer-status")).toContainText("0 visible / 0 selected");
+  expect(await downloadSdf("Selected")).toEqual(original);
+  expect(reads).toEqual([]);
+});
+
 test("round-trips a deterministic archive and rejects an unsafe archive without switching", async ({
   page,
   request,
