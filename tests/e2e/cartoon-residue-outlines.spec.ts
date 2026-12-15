@@ -82,6 +82,9 @@ test("shows passive cartoon residue outlines and exact 1FJS insertion-code feedb
     await expect.poll(async () => signature((await picture(page)).selected.flatMap(layer => layer.points)))
       .toEqual(coordinates(atoms));
     expect((await picture(page)).selected.every(layer => !layer.pickable)).toBe(true);
+    const bonds = internalBonds(projection, atoms);
+    if (atoms.length) expect(bonds.length).toBeGreaterThan(0);
+    expect(bondSignature((await picture(page)).selectedBonds)).toEqual(bonds);
   };
   await pickingMode(page, "residue");
   if (!mobile) {
@@ -92,6 +95,7 @@ test("shows passive cartoon residue outlines and exact 1FJS insertion-code feedb
       await expect.poll(async () => signature((await picture(page)).hovered.flatMap(layer => layer.points)))
         .toEqual(coordinates(atoms));
       expect((await picture(page)).hovered.every(layer => !layer.pickable)).toBe(true);
+      expect(bondSignature((await picture(page)).hoveredBonds)).toEqual(internalBonds(projection, atoms));
     }
     const bounds = (await canvas.boundingBox())!;
     await page.mouse.move(bounds.x + 12, bounds.y + 12);
@@ -275,4 +279,61 @@ test("keeps same-numbered 2REG residues distinct through selection and polymer v
   await expect.poll(async () => (await picture(page)).hover).toBeNull();
   await protein.click();
   await expect.poll(selectedPoints).toEqual(coordinates(members[1]));
+});
+
+const bondSignature = (bonds: readonly (readonly number[][])[]) =>
+  bonds.map(points => signature(points).join(" / ")).sort();
+
+function internalBonds(projection: StructureProjection, atoms: MolecularAtom[]) {
+  const positions = new Map(atoms.filter(atom => atom.element !== "H").map(atom => [atom.id, atom]));
+  return bondSignature(projection.structure.bonds.flatMap(bond => {
+    const a = positions.get(bond.atom_1_id), b = positions.get(bond.atom_2_id);
+    return a && b && a.residue_id === b.residue_id ? [[a.coordinates, b.coordinates]] : [];
+  }));
+}
+
+test("picks fresh Lines residues and single ions with exact internal bonds and no persistent styling", async ({ page, request, isMobile }) => {
+  test.setTimeout(120_000);
+  const sample = [
+    "ATOM      1  N   ALA A  13      22.637   5.768  11.762  1.00 44.60           N",
+    "ATOM      2  CA  ALA A  13      23.655   4.852  11.146  1.00 44.15           C",
+    "ATOM      3  C   ALA A  13      24.276   5.552   9.942  1.00 43.61           C",
+    "ATOM      4  O   ALA A  13      23.942   5.192   8.794  1.00 43.25           O",
+    "ATOM      5  CB  ALA A  13      22.855   3.616  10.672  1.00 44.78           C",
+    "HETATM    6 ZN    ZN A 201      27.000   3.616  10.672  1.00 10.00          ZN",
+    "HETATM    7  O   HOH A 301      27.000   8.616  10.672  1.00 10.00           O",
+    "CONECT    1    2", "CONECT    2    3    5", "CONECT    3    4", "END", "",
+  ].join("\n");
+  const project = await prepare(page, request, [{ name: "atoms.pdb", mimeType: "chemical/x-pdb", buffer: Buffer.from(sample) }], "Lines and ions");
+  const [entry] = project.entries;
+  expect(entry.viewer_settings.representations.map(rep => rep.style)).toEqual(["line"]);
+  const path = `/api/v1/projects/${project.id}`;
+  const projection = await (await request.get(`${path}/entries/${entry.id}/structure`)).json() as StructureProjection;
+  expect(projection.structure.atoms).toHaveLength(7);
+  await frameFixture(page);
+  await pickingMode(page, "residue");
+  const canvas = page.locator(".molstar-host canvas").first();
+  for (const [name, count] of [["ALA", 5], ["ZN", 1], ["HOH", 1]] as const) {
+    const residue = projection.structure.residues.find(item => item.name === name)!;
+    const atoms = projection.structure.atoms.filter(atom => atom.residue_id === residue.id);
+    expect(atoms).toHaveLength(count);
+    const bonds = internalBonds(projection, atoms);
+    expect(bonds).toHaveLength(count - 1);
+    const position = await page.evaluate(async ({ entryId, point, ids }) => {
+      const path = "/src/test/residueOutlineHarness.ts";
+      const { residuePickPixel } = await import(/* @vite-ignore */ path) as typeof OutlineHarness;
+      return residuePickPixel(window.interactionEngines.at(-1)!, point, entryId, ids);
+    }, { entryId: entry.id, point: atoms[0].coordinates, ids: atoms.map(atom => atom.id) });
+    if (!isMobile) {
+      await canvas.hover({ position });
+      await expect.poll(async () => signature((await picture(page)).hovered.flatMap(layer => layer.points))).toEqual(coordinates(atoms));
+      expect(bondSignature((await picture(page)).hoveredBonds)).toEqual(bonds);
+      await canvas.click({ position });
+    } else await canvas.tap({ position });
+    await page.mouse.move(1, 1);
+    await expect.poll(async () => signature((await picture(page)).selected.flatMap(layer => layer.points))).toEqual(coordinates(atoms));
+    expect(bondSignature((await picture(page)).selectedBonds)).toEqual(bonds);
+    await expect.poll(async () => (await picture(page)).hoveredBonds).toEqual([]);
+  }
+  expect((await (await request.get(path)).json() as Project).entries[0].viewer_settings).toEqual(entry.viewer_settings);
 });

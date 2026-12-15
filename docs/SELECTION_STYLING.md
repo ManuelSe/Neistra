@@ -1,5 +1,9 @@
 # Selection styling
 
+New structure imports open in Lines with all components enabled. Isolated
+atoms have a cross. Change the representation in viewer controls. Reopening
+a project or recalling a scene uses its saved display.
+
 Select atoms, residues or entries, then activate **Style selection** in the viewer
 toolbar. The palette stays open while you pick atoms, change selection in other
 panels, or move the camera. Its count always describes the current selection.
@@ -55,7 +59,8 @@ panels, or move the camera. Its count always describes the current selection.
   unavailable structure data and a valid target without existing H are distinct
   disabled states; hydrogen help explains the scope.
 - Open **Expand by distance** to search included workspace entries,
-  with a positive cutoff (default 4 Å). Choose matching atoms or complete residues.
+  with a positive cutoff. The default includes complete residues within 5 Å.
+  Choose matching atoms to limit newly added atoms to the cutoff.
   The search preserves seeds, assumes a common Cartesian frame, and can be cancelled.
 
 Representation, visibility, color, opacity and hydrogen edits use undo/redo.

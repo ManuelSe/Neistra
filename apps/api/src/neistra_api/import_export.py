@@ -46,7 +46,7 @@ from neistra_api.schemas import (
     ViewerProjection,
 )
 from neistra_api.settings import Settings
-from neistra_api.viewer_state import default_viewer_settings
+from neistra_api.viewer_state import imported_viewer_settings
 
 NORMALIZED_MEDIA_TYPE = "application/vnd.molweave.normalized-structure+json"
 
@@ -389,7 +389,7 @@ class ImportExportService:
                             (bond.id for bond in structure.bonds), default=0
                         )
                         + 1,
-                        "viewer_settings": default_viewer_settings(structure.structure_type),
+                        "viewer_settings": imported_viewer_settings(),
                         "visible": True,
                         "locked": False,
                         "user_metadata": {},

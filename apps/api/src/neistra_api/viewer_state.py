@@ -359,7 +359,17 @@ def prune_local_channels(
 
 
 def default_viewer_settings(structure_type: str) -> dict[str, Any]:
+    """Preserve the historical fallback used by migration 0005 and old replay data."""
     style = "cartoon" if structure_type in {"protein", "complex"} else "ball-and-stick"
+    return _initial_settings(style)
+
+
+def imported_viewer_settings() -> dict[str, Any]:
+    """All fresh imports start with atomic detail, regardless of structure class."""
+    return _initial_settings("line")
+
+
+def _initial_settings(style: str) -> dict[str, Any]:
     return {
         "schema_version": 2,
         "representations": [

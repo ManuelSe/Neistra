@@ -36,7 +36,7 @@ from neistra_api.project_service import (
     require_included,
 )
 from neistra_api.settings import Settings
-from neistra_api.viewer_state import default_viewer_settings
+from neistra_api.viewer_state import imported_viewer_settings
 
 if TYPE_CHECKING:
     from neistra_api.ligand_property_process import PropertyAttempt
@@ -589,7 +589,7 @@ class JobService:
             "warnings": [item.model_dump(mode="json") for item in structure.warnings],
             "next_atom_id": max((atom.id for atom in structure.atoms), default=0) + 1,
             "next_bond_id": max((bond.id for bond in structure.bonds), default=0) + 1,
-            "viewer_settings": default_viewer_settings(structure.structure_type),
+            "viewer_settings": imported_viewer_settings(),
             "visible": True,
             "locked": False,
             "user_metadata": {

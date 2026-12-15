@@ -13250,3 +13250,19 @@ explicitly retained project-wide All and Selected exports and D-200
 descriptor filtering. Visible export uses included entries. Filter results
 cannot authorize inspection, viewer loads or workspace actions. Suspend
 dependent displays on exclusion and preserve recoverable settings.
+
+## D-279 — Separate fresh import display from historical replay
+
+For [#210](plans/issue-210-import-and-residue-display.md), standard structure
+and job-result imports use one Lines layer and enable all component classes.
+Leave saved viewer settings, scenes, historical defaults used by migration
+0005 and replay of older records unchanged. New structures made in the
+editor retain the editor display. No project or archive migration is needed.
+
+Extend D-276 to Lines. Build disposable residue geometry from eligible
+committed atoms and canonical bonds within each residue. The renderer
+cannot add links from proximity or bridge residues. Keep direct atom hits
+specific and require complete canonical membership for selected outlines.
+Overlays are passive, excluded from camera bounds and cleared independently
+of durable styling. Distance expansion uses an inclusive 5 Å default and
+completes residues after testing distances against the original seeds.

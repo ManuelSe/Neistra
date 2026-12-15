@@ -132,6 +132,13 @@ test("excludes an overlapping entry from expansion and styling", async ({ page, 
   await page.getByRole("button", { name: "Fit all visible", exact: true }).click();
   project = await (await request.get(`/api/v1/projects/${project.id}`)).json();
   const original = project.entries[0];
+  // The color coverage oracle below measures the original ball-and-stick footprint.
+  await page.getByRole("button", { name: "Open viewer controls" }).click();
+  const representation = page.getByLabel(`Representation style for ${original.name}`);
+  await expect(representation).toHaveValue("line");
+  await representation.selectOption("ball-and-stick");
+  await expect(representation).toHaveValue("ball-and-stick");
+  await page.getByRole("button", { name: "Close viewer controls" }).click();
   const row = page.locator(`.entry-row[data-entry-id="${original.id}"]`);
   await row.getByRole("button", { name: /actions/i }).click();
   await page.getByRole("menuitem", { name: /duplicate/i }).click();
@@ -153,11 +160,12 @@ test("excludes an overlapping entry from expansion and styling", async ({ page, 
   await expect(dialog).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("selection-palette-desktop.png") });
   await dialog.getByText("Expand by distance", { exact: true }).click();
-  await expect(dialog.getByLabel("Distance (Å)")).toHaveValue("4");
+  await expect(dialog.getByLabel("Distance (Å)")).toHaveValue("5");
+  await expect(dialog.getByLabel("Expand to")).toHaveValue("residue");
   await dialog.getByRole("button", { name: "Expand selection", exact: true }).click();
   await expect(dialog.locator(".selection-style-summary")).toContainText(String(original.atom_count));
   await expect(page.locator(".viewer-status")).toContainText(`/ ${original.atom_count} selected`);
-  await dialog.getByLabel("Expand to").selectOption("residue");
+  await dialog.getByLabel("Expand to").selectOption("atom");
   await dialog.getByLabel("Distance (Å)").fill("0.1");
   await dialog.getByRole("button", { name: "Expand selection", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "Expand selection", exact: true })).toBeEnabled();

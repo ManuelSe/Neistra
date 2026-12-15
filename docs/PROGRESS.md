@@ -13,8 +13,11 @@ A1 implements #203 across API, jobs and browser state. Explicit row actions
 remain available for excluded entries. The workspace requires inclusion.
 The [A1 log](plans/issue-203-workspace-scope.md) records 191 focused API
 tests, 3,918 web tests, native checks and the interim review corrections.
-Next integrate #210 fresh Lines imports, complete-residue expansion and
-bond feedback. Unit A still requires #211 and integrated qualification.
+A2 implements #210 fresh Lines imports, complete-residue expansion and
+bond feedback. All four inspection inputs passed native geometry, picking
+and cleanup checks. Dense selections can pause for seconds on software
+rendering. See the [measurement log](plans/issue-210-import-and-residue-display.md).
+Next integrate #211 and qualify the combined changes.
 
 ## Released local appearance and feedback
 

@@ -7,8 +7,8 @@ export function SelectionExpansion({ expand, contextKey, disabled, onMessage }: 
   disabled: boolean;
   onMessage?: (text: string | null, failed: boolean) => void;
 }) {
-  const [distance, setDistance] = useState("4");
-  const [granularity, setGranularity] = useState<"atom" | "residue">("atom");
+  const [distance, setDistance] = useState("5");
+  const [granularity, setGranularity] = useState<"atom" | "residue">("residue");
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -54,7 +54,7 @@ export function SelectionExpansion({ expand, contextKey, disabled, onMessage }: 
       <legend>Expand selection by distance</legend>
       <p className="selection-style-help">
         Search included workspace entries in their current shared
-        coordinate frame. Keep selected atoms; complete residues may extend beyond the cutoff.
+        coordinate frame. Keep selected atoms. A match at or inside the cutoff includes the entire residue in Complete residues mode.
       </p>
       <form className="selection-expansion-form" onSubmit={(event) => {
         event.preventDefault();

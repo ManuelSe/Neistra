@@ -44,9 +44,12 @@ Viewer, Components and Sequence share the same selection and residue-range start
 Full and partial selections update together; partial coverage uses a dashed
 border as well as the pressed/mixed accessible state.
 
-Completely selected cartoon-only residues show a passive outline at their
-displayed atom positions, including selections made in Atom mode. In Residue
-mode, a ribbon hover outlines the unselected residue under the pointer. The
+Completely selected residues in Lines or Cartoon can show a passive outline
+even when selected in Atom mode. In Residue mode, hover over a residue to
+preview eligible atoms and their internal bonds, including side chains on
+a ribbon. A single ion has no internal bond. Hidden atoms and atoms outside
+isolation stay out of the preview. Residues already showing other atom
+detail keep that representation. The
 viewer information strip gives the residue name, author number with any
 insertion code, and chain for a ribbon hit in either mode. Direct atom hits
 give atom details. Selection and measurement readouts stay alongside them.

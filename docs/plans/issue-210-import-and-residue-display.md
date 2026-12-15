@@ -31,3 +31,50 @@ Expected commit — `feat(viewer): show all imported atoms and preview residue b
 ## Progress
 
 C0 planned against `1f177d06`. Implementation and verification pending.
+
+The A2 implementation keeps historical replay and migration defaults intact
+under D-279 and applies Lines to fresh imports including job results.
+A real pointer test exposed hard-to-pick ethanol atom points at bond width.
+The highest automatic detail tier uses wider atom points on the same native
+layers. The full structure determines the tier so local styling and isolation
+cannot change it. Singleton crosses remain enabled. Both native rendering
+paths include inter-unit bonds. The selection and hover overlays have one
+atom batch and at most one internal-bond batch each.
+
+Focused validation included 69 API, migration, job and display tests, 49
+expansion and selection workflow tests and 39 viewer tests. The synthetic
+30,000-atom case emitted 20,000 eligible bonds. It measures construction
+and cleanup separately from browser latency. Desktop and mobile checks
+cover 1FJS insertion codes, 2REG chains, isolated zinc, water, bonded residues,
+component visibility, reload and removal of transient geometry. The styling
+tests explicitly select their original Cartoon and ball-and-stick displays
+after checking Lines. Existing pixel thresholds remain in force.
+
+A serial Chromium run using software rendering checked the complete
+development viewer on 1STP, private A and B and 1AON. Each input had
+six trusted pointer picks per style, one cold and five warm. All 48
+preserved native molecular objects, matched internal bond and atom
+geometry and issued no network requests during picking. Reopen retained
+settings and exclusion removed geometry. With the sampled residues, A expanded
+154 nearby atoms to 312 and B expanded 125 to 213. Both matched an
+independent complete-residue calculation at 5 Å.
+
+| Input | Drawn atoms | Drawn bonds | Warm Lines click (ms) | Warm Cartoon click (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 1STP | 1,001 | 940 | 325 | 404 |
+| A | 9,815 | 9,893 | 682 | 1,068 |
+| B | 9,830 | 9,925 | 585 | 1,068 |
+| 1AON | 58,870 | 59,114 | 1,245 | 2,927 |
+
+Times are medians from mouse release to the first animation frame after
+drawing the exact selection. On 1AON initial display took 11.75 seconds.
+Warm hover reached a frame in 84 ms for Lines and 83 ms for Cartoon.
+Clicks can stall the interface on this host. These are portable
+observations under D-148. No reference timing claim is made.
+
+A separate diagnostic instrumented the served native picker on 1AON.
+Four synchronous WebGL pixel reads per click accounted for 936 of 937 ms
+to canonical selection in Lines and 2,963 of 2,964 ms in Cartoon (warm
+medians). Application click handlers took less than 1 ms. Keep fresh
+hit testing for correctness. These observations do not isolate a change
+from the prior release or predict accelerated GPU performance.

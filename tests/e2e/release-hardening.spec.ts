@@ -1,3 +1,5 @@
+import { observeEngine } from "./support/interactions";
+import type { NativeProbe } from "../../apps/web/src/test/residueOutlineHarness";
 import { openSelectionTools } from "./support/navigation";
 import { performanceBudget } from "./support/performance";
 import AxeBuilder from "@axe-core/playwright";
@@ -176,6 +178,25 @@ test("supports keyboard focus and bounded responsive controls", async ({
   expect(clippedControls).toEqual([]);
 });
 
+async function expectInstalledStyle(page: Page, style: "line" | "cartoon") {
+  await expect.poll(() => page.evaluate(style => {
+    const engine = window.interactionEngines?.at(-1) as unknown as NativeProbe | undefined;
+    const plugin = engine?.plugin;
+    if (!plugin?.canvas3d || !engine) return false;
+    const entries = style === "line" ? engine.lineEntries : engine.cartoonEntries;
+    const installed = new Set(plugin.canvas3d.getRenderObjects());
+    for (const cell of plugin.state.data.cells.values()) {
+      const repr = cell.obj?.data?.repr;
+      if (!repr || !entries.has(repr)) continue;
+      for (const object of repr.renderObjects) {
+        if (installed.has(object) && object.state.visible && object.state.pickable
+          && object.values.drawCount.ref.value > 0) return true;
+      }
+    }
+    return false;
+  }, style)).toBe(true);
+}
+
 test("keeps representative-project interactions responsive and projection-scoped", async ({
   page,
   request,
@@ -192,6 +213,7 @@ test("keeps representative-project interactions responsive and projection-scoped
       durations.push(...entries.getEntries().map((entry) => entry.duration));
     }).observe({ type: "longtask", buffered: true });
   });
+  await observeEngine(page);
   await createAndOpenProject(page, request, testInfo);
 
   const importStarted = Date.now();
@@ -205,12 +227,10 @@ test("keeps representative-project interactions responsive and projection-scoped
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", {
     timeout: 45_000,
   });
+  await expectInstalledStyle(page, "line");
   const importAndViewerMs = Date.now() - importStarted;
   performanceBudget(importAndViewerMs, 30_000, "importAndViewerMs");
 
-  await page.evaluate(() => {
-    (window as unknown as Window & { __molweaveLongTasks: number[] }).__molweaveLongTasks.length = 0;
-  });
   const structureRequests: string[] = [];
   page.on("request", (outgoing) => {
     if (/\/entries\/[^/]+\/structure$/.test(new URL(outgoing.url()).pathname)) {
@@ -218,6 +238,14 @@ test("keeps representative-project interactions responsive and projection-scoped
     }
   });
 
+  // Preserve the timed Cartoon → Lines transition after the import default changed.
+  await page.getByRole("button", { name: "Open viewer controls" }).click();
+  await page.getByLabel(/Representation style for/).selectOption("cartoon");
+  await expectInstalledStyle(page, "cartoon");
+  await page.getByRole("button", { name: "Close viewer controls" }).click();
+  await page.evaluate(() => {
+    (window as unknown as Window & { __molweaveLongTasks: number[] }).__molweaveLongTasks.length = 0;
+  });
   const interactionStarted = Date.now();
   await page.locator(".entry-select").click();
   await page.getByRole("button", { name: "Open viewer controls" }).click();
@@ -228,6 +256,7 @@ test("keeps representative-project interactions responsive and projection-scoped
   await page.getByRole("button", { name: "Fit all visible" }).click();
   await page.getByRole("button", { name: "Open viewer controls" }).click();
   await page.getByLabel(/Representation style for/).selectOption("line");
+  await expectInstalledStyle(page, "line");
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded");
   await page.waitForTimeout(750);
   const interactionMs = Date.now() - interactionStarted;
