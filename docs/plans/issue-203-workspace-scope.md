@@ -74,3 +74,15 @@ A wider integration run found one disposable worker control that submitted
 its bulk filter request without the new scope. Its 1,000-row staging case
 passed after declaring project-filter demand. The worker still runs through
 the API, actual scheduler and original order and cleanup witnesses.
+
+The retained-store readers now create measurements with included anchors,
+then suspend them by exclusion. Checks cover exact persisted order, history,
+recovered coordinates and remapped imports. Rich-project operations explicitly
+include the receptor after verifying saved scenes. All ten reader diagnostics
+passed across the v0.45.0 and development runtimes, including both archive
+suffixes. The measurement regression, focused lint and gate type checks passed.
+
+An exploratory suite with a forced data directory stopped before completion.
+The migration tests require their own stores. All 133 passed when rerun with
+their fixture-managed paths. Six worker failure tests passed in isolation
+after concurrent browser contention. Integrated release checks remain pending.

@@ -587,8 +587,8 @@ Resource failures publish no complete result. Existing component hierarchy remai
 distinct from covalent/source-based molecular scope. D-085–088 document ownership.
 
 A nonpersisted project-session store owns choices and the latest immutable result.
-The workspace project pointer resets it even for empty projects. Matching artifact
-supersets support visibility subsets; new or changed inputs cancel/debounce analysis.
+The workspace project pointer resets it even for empty projects. Reuse requires the exact included
+input set and current artifact identities. Exclusion retires affected work.
 The typed viewer adapter renders one batched, nonpickable patterned shape separate
 from measurements. Native hydrogen/representation visibility is a final projection
 filter. Previews pause/clear it; Cancel restores committed cached coordinates, and

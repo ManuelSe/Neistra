@@ -20,8 +20,8 @@ selected atoms in one participant group and an environment group outside the
 selection. Complete donor/H, ring, and charge groups are retained.
 
 **Binding site** uses the exact **Ligand of interest** on the inspected entry.
-When no entry is inspected, a sole current visible designation can supply the
-target. If several entries have designations, inspect the one you want to use.
+If inspection is empty or points to an excluded entry, a sole current
+designation in the workspace can supply the target. If several entries have designations, inspect the one you want to use.
 The adjustable radius defaults to **5 Å**. The ligand must supply one complete
 participant group. At least one atom of the environment group must fall within
 the radius of any observed ligand heavy atom. The radius includes its boundary
@@ -51,8 +51,7 @@ color/width/reset controls are under **Advanced appearance**, for this session o
 ## Counts and readiness
 
 Detected counts describe qualified records for current visible-entry analysis
-inputs, the captured target and scopes; a reusable cached superset does not add
-excluded entries back into this count. Component/H/isolation display gates within
+inputs, the captured target and scopes. Component/H/isolation display gates within
 those entries can suppress shown markers without removing detected records. Counts
 do not mean unique residue partners or complete chemical assessment. Shown
 counts acknowledge eligible native installation for the current display generation,
@@ -165,10 +164,9 @@ Missing heavy atoms, gaps or ambiguous cross-residue links suppress affected
 scope-dependent results or unsafe within-molecule exclusions. Chemically defined
 ligands use supplied graph evidence; CCD assignment remains separate.
 
-An immutable cached superset can serve hidden/deleted-entry subsets without a new
-request; revealing a new or changed artifact requires analysis. Warnings
-follow the current visible inputs, and coverage identifies when it includes
-hidden analyzed entries. Busy, limit and timeout errors withhold the result.
+Reuse requires the same included inputs and artifact identities. Exclusion
+retires affected results and selection targets. Use **Update from selection**
+to capture included atoms again. Warnings and coverage follow current inputs. Busy, limit and timeout errors withhold the result.
 Use Retry after resolving the cause. Binding-site filtering has its own bounded
 work check and can recover by narrowing the visible environment or using
 Selection. CCD ligand

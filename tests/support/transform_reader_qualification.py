@@ -32,14 +32,31 @@ def original_hash(client: ApiClient, project_id: str, entry_id: str) -> str:
     return hashlib.sha256(response.content).hexdigest()
 
 
+def included_rich_project(client: ApiClient) -> dict[str, Any]:
+    from tests.integration.test_archive_roundtrip import build_rich_project
+
+    project = build_rich_project(client)
+    receptor = next(e for e in project["entries"] if e["source_format"] == "pdb")
+    assert not receptor["visible"]
+    response = client.post(
+        f"/api/v1/projects/{project['id']}/entries/{receptor['id']}/visibility",
+        json={"expected_revision": project["revision"], "value": True},
+    )
+    assert response.status_code == 200, response.text
+    included = response.json()
+    assert all(e["visible"] for e in included["entries"])
+    assert included["scenes"] == project["scenes"]
+    return dict(included)
+
+
 def produce(
     client: ApiClient, data_dir: Path, project: dict[str, Any] | None = None
 ) -> dict[str, Any]:
-    from tests.integration.test_archive_roundtrip import build_rich_project, export_archive
+    from tests.integration.test_archive_roundtrip import export_archive
     from tests.integration.test_coordinate_commands import _selection_payload
     from tests.integration.test_job_lifecycle import _submit, _worker
 
-    project = build_rich_project(client) if project is None else project
+    project = included_rich_project(client) if project is None else project
     project_id = project["id"]
     ligand = next(entry for entry in project["entries"] if entry["source_format"] == "mol")
     unlocked = client.post(

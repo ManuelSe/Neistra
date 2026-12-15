@@ -1142,8 +1142,9 @@ Generic `/jobs` submission of `coordinates.minimize` refuses; use this endpoint.
 Explicit `mode: "automatic"` omits manual `context` and `conformers`; conflicting
 nonempty values return422. The backend captures current active conformers, complete
 mandatory components/chains and complete additional components within12Å of mandatory
-components. Discovery is nonrecursive and includes hidden/unsupported nearby material;
-scientific preflight refuses incompatible inputs instead of dropping them. Automatic
+components in included entries. Discovery is nonrecursive and includes
+display-hidden and unsupported nearby material.
+Scientific preflight refuses incompatible inputs instead of dropping them. Automatic
 captures use calculation-parameter schema2 with `context_policy: "automatic"` and
 resolved `mode: "isolated" | "environment"`. Explicit legacy requests retain schema1
 and exact serialization. Project/viewer/archive/normalized schemas do not change.
@@ -1236,8 +1237,8 @@ in job parameters/reports, while compact molecular application annotations omit 
 Measurement creation takes `expected_revision`, a nonblank name (up to120characters),
 `kind` (`distance`, `angle`, `dihedral`) and ordered `atom_references`. Each reference
 contains an entry `structure_id` and canonical positive `atom_id`. References may
-cross entries, including hidden/locked entries. Exact2/3/4target order is retained;
-target2 is the angle vertex. Creation, rename/visibility and deletion use existing
+cross included entries, including locked ones. The exact order of 2, 3 or 4
+targets is retained. Target 2 is the angle vertex. Creation, rename/visibility and deletion use existing
 reversible project commands and revision conflict handling. Drafts and acquisition
 leases are transient application state. No durable measurement schema changed.
 

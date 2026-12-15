@@ -37,6 +37,21 @@ def styled_project(client: ApiClient) -> JsonObject:
     project = gesture_project(client)
     path = f"/api/v1/projects/{project['id']}"
     protein = next(e for e in project["entries"] if e["source_format"] == "pdb")
+    # The previous runtime's own gesture fixture still leaves its receptor
+    # excluded. Include it explicitly before preparing the shared transform.
+    if not protein["visible"]:
+        response = client.post(
+            f"{path}/entries/{protein['id']}/visibility",
+            json={"expected_revision": project["revision"], "value": True},
+        )
+        assert response.status_code == 200, response.text
+        project = response.json()
+        protein = next(e for e in project["entries"] if e["source_format"] == "pdb")
+    assert protein["visible"]
+    assert any(
+        state["entry_id"] == protein["id"] and not state["visible"]
+        for state in project["scenes"][0]["entry_states"]
+    )
     ligand = next(e for e in project["entries"] if e["source_format"] == "mol")
     chosen = next(s for s in project["saved_selections"] if s["name"] == "Gesture range")
     mixed = {

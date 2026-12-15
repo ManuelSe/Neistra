@@ -54,16 +54,12 @@ def ordered_project(client: ApiClient) -> tuple[JsonObject, list[JsonObject]]:
     assert response.status_code == 201, response.text
     project = response.json()["project"]
     a, b = project["entries"]
-    for entry, action in [(a, "visibility"), (b, "lock")]:
-        response = client.post(
-            f"{path}/entries/{entry['id']}/{action}",
-            json={
-                "expected_revision": project["revision"],
-                "value": action == "lock",
-            },
-        )
-        assert response.status_code == 200, response.text
-        project = response.json()
+    response = client.post(
+        f"{path}/entries/{b['id']}/lock",
+        json={"expected_revision": project["revision"], "value": True},
+    )
+    assert response.status_code == 200, response.text
+    project = response.json()
 
     def ref(entry: JsonObject, atom: int) -> JsonObject:
         return {"structure_id": entry["id"], "atom_id": atom}
@@ -133,8 +129,29 @@ def negative_controls(actual: JsonObject, expected: JsonObject) -> list[str]:
     return rejected
 
 
+def set_anchor_inclusion(client: ApiClient, project: JsonObject, included: bool) -> JsonObject:
+    anchor = next(e for e in project["entries"] if e["original_filename"] == "ordered-a.xyz")
+    assert anchor["visible"] is not included
+    path = f"/api/v1/projects/{project['id']}"
+    before = client.get(path).json()["measurements"]
+    response = client.post(
+        f"/api/v1/projects/{project['id']}/entries/{anchor['id']}/visibility",
+        json={"expected_revision": project["revision"], "value": included},
+    )
+    assert response.status_code == 200, response.text
+    changed: JsonObject = response.json()
+    assert next(e for e in changed["entries"] if e["id"] == anchor["id"])["visible"] is included
+    assert client.get(path).json()["measurements"] == before
+    return changed
+
+
 def produce_ordered(client: ApiClient, data: Path) -> JsonObject:
     project, before_update = ordered_project(client)
+    # Capture while both entries are eligible, then persist the suspended measurement.
+    structures = {
+        e["id"]: structure(client, project["id"], e["id"]) for e in project["entries"]
+    }
+    project = set_anchor_inclusion(client, project, False)
     path = f"/api/v1/projects/{project['id']}"
     response = client.post(f"{path}/save", json={"expected_revision": project["revision"]})
     assert response.status_code == 200, response.text
@@ -145,7 +162,7 @@ def produce_ordered(client: ApiClient, data: Path) -> JsonObject:
         "producer": APPLICATION_VERSION,
         "project": project,
         "before_update": before_update,
-        "structures": {e["id"]: structure(client, project["id"], e["id"]) for e in entries},
+        "structures": structures,
         "originals": {e["id"]: original_hash(client, project["id"], e["id"]) for e in entries},
     }
     exported = export_archive(client, project["id"], "ordered-producer")
@@ -179,6 +196,14 @@ def read_ordered(client: ApiClient, data: Path) -> JsonObject:
     path = f"/api/v1/projects/{original['id']}"
     project = client.get(path).json()
     assert project == original
+    assert [e["visible"] for e in project["entries"]] == [False, True]
+    # Undo exclusion before inspecting coordinates. Keep the original ordered
+    # measurement update as the next genuine history operation.
+    response = client.post(f"{path}/history/undo", json={"expected_revision": project["revision"]})
+    assert response.status_code == 200, response.text
+    project = response.json()
+    assert all(e["visible"] for e in project["entries"])
+    assert_history_records(project["measurements"], original["measurements"])
     for entry in project["entries"]:
         entry_id = entry["id"]
         assert structure(client, project["id"], entry_id) == expected["structures"][entry_id]
@@ -191,6 +216,13 @@ def read_ordered(client: ApiClient, data: Path) -> JsonObject:
     assert response.status_code == 200, response.text
     project = response.json()
     assert_history_records(project["measurements"], original["measurements"])
+    response = client.post(f"{path}/history/redo", json={"expected_revision": project["revision"]})
+    assert response.status_code == 200, response.text
+    project = response.json()
+    assert [e["visible"] for e in project["entries"]] == [False, True]
+    assert_history_records(
+        client.get(path).json()["measurements"], original["measurements"]
+    )
     for actual, baseline in zip(project["entries"], original["entries"], strict=True):
         assert actual.get("ligand_designation") == baseline.get("ligand_designation")
     response = client.post(f"{path}/save", json={"expected_revision": project["revision"]})
@@ -217,8 +249,9 @@ def read_ordered(client: ApiClient, data: Path) -> JsonObject:
             mapping = assert_ordered_state(restored, source_project)
             assert restored["history"]["retained_commands"] == 0
             assert restored["has_uncheckpointed_changes"] is False
+            included = set_anchor_inclusion(client, restored, True)
             for old, new in mapping.items():
-                assert structure(client, restored["id"], new) == expected["structures"][old]
+                assert structure(client, included["id"], new) == expected["structures"][old]
                 assert original_hash(client, restored["id"], new) == expected["originals"][old]
             checks.append(
                 {
