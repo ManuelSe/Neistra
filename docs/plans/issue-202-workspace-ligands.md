@@ -1,0 +1,164 @@
+# Issue 202 — Included workspace and ligand inspection
+
+Authorized within agreed scope; not individually reviewed
+
+The owner requested planning and full delivery of [ManuelSe/Neistra #202](https://github.com/ManuelSe/Neistra/issues/202)
+and all nine required children on 2026-12-15. The owner explicitly retained
+All and Selected project exports and project-wide descriptor filtering.
+Visible export and workspace actions require inclusion. Engineering details,
+ordering and grouping are delegated. Changes to these boundaries, loss of
+compatibility or reducing multiple assignments require a new decision.
+
+## Scope and delivery ledger
+
+The parent list and native hierarchy agree. All ten issues were open with
+no comments or native dependency edges at intake. The following acyclic
+order reflects product dependencies. Each row links its checkpoint contract.
+
+| Step | Issue | Plan | Prerequisites | Stage |
+| --- | --- | --- | --- | --- |
+| A1 | [#203](https://github.com/ManuelSe/Neistra/issues/203) | [Inclusion across workspace operations](issue-203-workspace-scope.md) | C0 | Planned |
+| A2 | [#210](https://github.com/ManuelSe/Neistra/issues/210) | [Lines and complete residue inspection](issue-210-import-and-residue-display.md) | #203 | Planned |
+| A3 | [#211](https://github.com/ManuelSe/Neistra/issues/211) | [Collapsible viewer tools](issue-211-viewer-controls.md) | Independent design, integrate after #210 | Planned |
+| B1 | [#206](https://github.com/ManuelSe/Neistra/issues/206) | [Persistent assignments and active ligand](issue-206-ligand-assignments.md) | #203 and shared #204 identity design | Planned |
+| B2 | [#204](https://github.com/ManuelSe/Neistra/issues/204) | [Continuity through separate edit commands](issue-204-ligand-edit-identity.md) | #206 storage and shared identity design | Planned |
+| B3 | [#209](https://github.com/ManuelSe/Neistra/issues/209) | [Inspect ligand-facing receptor walls](issue-209-pocket-walls.md) | #203, #206, #204 | Planned |
+| C1 | [#205](https://github.com/ManuelSe/Neistra/issues/205) | [Evidence-preserving chemical interpretation](issue-205-prepared-chemistry.md) | #204, #206 membership contract | Planned |
+| C2 | [#207](https://github.com/ManuelSe/Neistra/issues/207) | [Current properties and drawings](issue-207-live-ligand-information.md) | #204, #205, #206 | Planned |
+| C3 | [#208](https://github.com/ManuelSe/Neistra/issues/208) | [Supported protein–cofactor contacts](issue-208-cofactor-interactions.md) | #203, #205, #206, #210 | Planned |
+
+Each unit owns an isolated matching worktree and branch. Every child shares
+its unit's base, candidate, PR, release and gate evidence. Keep issues open
+through verified publication. At C0 no implementation candidate, review,
+merge, release, reply or cleanup exists for any unit. No external blocker
+identified. Start A1 after verifying the plan push.
+
+| Unit | Branch and proposed PR | Base | Provisional release |
+| --- | --- | --- | --- |
+| A | `feat/issue-202-workspace-ligands` · Enforce workspace inclusion and simplify viewer controls | master `1f177d064f3b9680c0a766425787ac6883de445f` | v0.46.0 |
+| B | `feat/issue-206-ligand-assignments` · Preserve ligand assignments and inspect pocket walls | verified master after A closeout | v0.47.0 |
+| C | `feat/issue-205-prepared-chemistry` · Qualify prepared ligand properties and interactions | verified master after B closeout | v0.48.0 |
+
+A establishes target safety before changing import defaults and tests the
+final controls together. B puts the only planned migration and all editing
+intent in one transaction model before consuming the active choice in
+surfaces. C can investigate chemistry early. Runtime integration uses B's
+stable identities. Properties and contacts consume one qualified model.
+Verify all nine together before closing the parent. No empty umbrella PR.
+
+All child outcomes are essential. Supporting work includes compatibility,
+bounded execution, diagnostic fixtures and accessible warnings. Exclude
+general component renaming (#20), an interaction diagram (#153), general
+marker redesign (#171), standalone cartoon investigation, volume analysis,
+automatic site discovery, general repair and broader authoring. Maintain
+ordinary cartoon regression coverage. No new follow-up identified.
+
+## Shared state and compatibility
+
+Apply D-278. The application owns canonical atoms, current artifacts,
+selection, assignments and settings. Keep viewer geometry disposable.
+Retire affected work before publishing workspace transitions. Check visit,
+generation, current revision and every dependency on acquisition and use.
+Keep four-way selection loading bounded. No stale work after A–B–A.
+
+B introduces a versioned ordered collection with active UUID, exact atom IDs,
+trusted pending creation intent, origin and unresolved reasons. Derive the
+single API view from active state. Preserve cleared and legacy choices.
+Reconcile all assignments on each command and its inverse. Remap all IDs on
+copy and archive import. Follow migration 0018 with a transactional older
+writer fence. Validate upgrade, downgrade, re-upgrade and safe downgrade
+refusal for live, checkpoint and both history directions. Export schema 3
+or 4 when lossless and use schema 5 for unrepresentable state. Require safe
+old-reader refusal and current-reader preservation. Roll back by reviewed
+revert with compatible data or restore preserved pre-upgrade copies.
+
+## Independent acceptance
+
+Keep the two local prepared 5FA6 inputs private. SHA-256 identifies them.
+Redistribution rights are unverified. Use neutral aliases and never publish
+their bytes, local paths or identifying filenames.
+
+- A, 9,815 atoms — `53d0cf6452e5dd7c0aa846e8a702e2955b003a96fc95814875e94c27799f91d8`
+- B, 9,830 atoms — `9ba3ee70b38ccdf6c39a3c9deb375d3b3b8a8fe54368cca9c7ac9fc3b0df7bc6`
+
+Planning inventory in both files gives 50 atoms and 52 edges for FMN A701,
+84 and 89 for FAD A702, 42 and 44 for NAP A703. Check explicit terminal
+anions O2P/O3P, O2A/O2P and O2A/O2N/O5D/O2X/O3X respectively. Validate
+all retained edges and H parents. NAP lacks 17 reference heavy atoms.
+Require evidence for the terminal O5D cut and report fragment attribution.
+Check genuine stereocenters and avoid transferring labels to equivalent
+phosphate terminals. No reconstruction of absent atoms.
+
+Independent planning values below apply only to qualified interpreted graphs
+after ordinary H removal. Verify exact counts and fractions and compare
+continuous values within 0.001 using pinned descriptor definitions. Document
+any refusal per row. Use both inputs independently.
+
+| Model | MW | Heavy | Hetero | C | Charge | HBD | HBA | TPSA | logP | MR | Strict rotors | Rings | Aromatic | Fraction sp3 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| FMN | 454.332 | 31 | 14 | 17 | −2 | 4 | 11 | 213.75 | −2.87056 | 102.0936 | 7 | 3 | 1 | 7/17 |
+| FAD | 783.541 | 53 | 26 | 27 | −2 | 7 | 21 | 368.59 | −3.68796 | 172.3961 | 13 | 6 | 3 | 12/27 |
+| NAP fragment | 502.142 | 31 | 21 | 10 | −5 | 2 | 17 | 293.28 | −4.789 | 84.3817 | 8 | 3 | 2 | 0.5 |
+
+Check Ser89 OG–HG to FMN O3P with H–O 1.512675 Å, OG–O 2.517852 Å,
+donor angle 177.07848° and acceptor base angle 127.67886° within 0.001 Å
+and 0.01°. Cross-check Tyr143 to FMN O2P, Ala493 to FAD O2P and Tyr607
+to fragment O2X. For recessed surfaces test first ray hits, facing and
+depth against known broad walls within a grid cell and reject exterior
+patches behind them.
+
+In a browser include both entries, assign and switch FMN and FAD from
+both surfaces, exclude one during pending work, change active ligand,
+inspect pocket and contacts, edit eligible ethanol, undo, redo, save,
+reopen and reinclude. Repeat with reversed entries. Assert exact targets,
+values, settings, warnings, original hashes and zero excluded workspace
+reads or results throughout. Count filter demand separately.
+
+## Verification and delivery contract
+
+C0 changes contracts, progress and decisions only. Validate scoped paths,
+links and staged whitespace, commit `docs(plan): add approved plan for issue 202`,
+push and verify the remote SHA. Each child specifies focused commands. Split
+large checkpoints into tested commits where needed. Use isolated stores,
+ports, locked dependencies, Chromium, locked native tools and one native
+thread. At each unit milestone run the complete [development validation](../DEVELOPMENT.md)
+including frozen installs, migration, Ruff, mypy, pytest, web lint, types,
+Vitest, supervisor tests, build and full Playwright inventory. Retain
+[D-148 performance policy](../PERFORMANCE.md), all real workflows, bounds,
+deadlines and registered exclusions. Record portable versus strict timing
+separately. Check 1STP, both inputs and 1AON for initial rendering,
+interaction latency, request counts, retained geometry and cleanup. Cycle
+collapse six times without duplicate reads or recalculation.
+
+Start from the [v0.45.0 qualification manifest](https://github.com/ManuelSe/Neistra/releases/download/v0.45.0/neistra-v0.45.0-qualification-packages.json).
+Retain complete current release checks including frozen fixtures, versions,
+production assets, licensing and native inventories. Run actual preceding
+tag readers both directions with both archive suffixes, separate stores,
+lossless remap and refusal controls. Require the full gate on the clean
+final-version candidate before PR and again on the exact merged master
+before tagging. Requalify changed inputs before merge.
+
+Each unit is a provisional minor for new functionality retaining existing
+projects and supported APIs. Recheck base, compatibility, tags and releases.
+Update pyproject.toml, uv.lock, apps/web/package.json and the API main.py
+and archive_service.py versions in a release preparation commit.
+Review the complete diff locally. Require all seven specialist agents to
+assess the same candidate before implementation push and repeat on changes.
+Include rendered UI and primary task checks. Open a normal merge-commit PR
+to master with scope dispositions, compatibility, evidence and references
+without closing keywords. Request integrated review where available. Resolve
+findings, required checks, approvals and conversations before merge.
+
+Verify remote merge ancestry and exact gates. Publish an annotated tag and
+release with workflow changes, limitations, upgrade instructions, evidence,
+qualification ZIP, checksum and manifest. Verify anonymous downloads and
+members. Reply to and close only verified children. After C verify combined
+acceptance and all released outcomes before parent reply and closure.
+Integrate receipts through reviewed docs changes. Retain evidence and remove
+only verified owned branches and worktrees after their final consumer.
+
+## Progress
+
+Read-only baseline on `1f177d06` verified both hashes and Alembic head 0018.
+The A1 integration command plus test_viewer_state.py passed 179 tests in
+128.67 seconds before changes. This measures existing behavior only.

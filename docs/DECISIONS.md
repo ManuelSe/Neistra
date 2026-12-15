@@ -13234,3 +13234,19 @@ original inputs, scientific calculation sources and library identities
 unchanged. The 44 frozen originals still require qualified current-model
 values, compatible local editing and hydrogen reconciliation, and restoration
 of original molecular bytes through the real project undo history.
+
+## D-278 — Separate workspace eligibility from project management
+
+For [#202](plans/issue-202-workspace-ligands.md), the persisted entry
+`visible` flag determines workspace inclusion. Representation masks and
+hydrogen display are separate. Row highlight alone never selects atoms.
+Require inclusion for every direct and indirect molecular input, including
+whole-entry selection, queries, fixed context and captured seeds. This
+supersedes excluded-entry operands in earlier selection workflows while
+retaining D-233 cancellation and D-241 canonical membership checks.
+
+Keep project management, original files and archives complete. The owner
+explicitly retained project-wide All and Selected exports and D-200
+descriptor filtering. Visible export uses included entries. Filter results
+cannot authorize inspection, viewer loads or workspace actions. Suspend
+dependent displays on exclusion and preserve recoverable settings.

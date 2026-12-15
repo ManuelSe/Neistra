@@ -2,6 +2,16 @@
 
 ## Current milestone
 
+[Issue #202](plans/issue-202-workspace-ligands.md) coordinates nine required
+children across workspace, ligand identity and chemistry releases.
+C0 records scope and the owner's two project exceptions in D-278.
+Both local input hashes match. The unmodified base passed 179 focused
+integration tests. No implementation is qualified yet. Input redistribution
+rights remain unverified. Use private copies. No known delivery blocker.
+Next implement #203 admission, retirement and publication checks.
+
+## Released local appearance and feedback
+
 Issues #141 and #191 shipped in v0.45.0 from qualified merge `01d7384c`.
 Style selection controls Atom detail and Polymer independently, with local
 visibility, color, opacity and Undo. Cartoon residue hover and selection
