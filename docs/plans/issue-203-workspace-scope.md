@@ -69,3 +69,8 @@ structure reads and verifies zero selected atoms. Running it separately
 keeps the original export deadline. Both profiles passed, as did the
 original desktop export case. The updated measurement, sequence, editing
 and hierarchy checks passed all ten applicable profile cases.
+
+A wider integration run found one disposable worker control that submitted
+its bulk filter request without the new scope. Its 1,000-row staging case
+passed after declaring project-filter demand. The worker still runs through
+the API, actual scheduler and original order and cleanup witnesses.
