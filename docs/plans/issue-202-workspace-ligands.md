@@ -172,3 +172,9 @@ records functional checks and software rendering latency on all four inputs.
 
 A3 integrates #211 with the other two changes. The three checkpoint
 logs record corrective reviews and the private overlap and collapse checks.
+
+Unit A release preparation follows `247f309b`. The minor version adds
+viewer controls and changes fresh import and workspace behavior. Current
+projects and supported archive schemas are retained. Filter clients and
+API and worker processes should upgrade together. The remote base remained
+`1f177d06` and v0.46.0 was available at preparation. No publication yet.

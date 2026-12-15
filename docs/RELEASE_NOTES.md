@@ -1,5 +1,42 @@
 # Neistra Release Notes
 
+## 0.46.0 — Workspace inclusion and viewer tools
+
+Click an entry name for project tasks such as organization and export.
+Use the pointer icon beside an included entry to select its atoms. Filters,
+**All** and **Selected** exports work across the project. **Visible** and
+molecular tools use included entries. Hiding hydrogens changes their display
+without removing them from the molecule.
+
+Excluding an input can cancel a calculation or close its setup. Include the
+entry again and start new work. Saved pockets and measurements can recover
+when their inputs return. Excluding or reincluding entries leaves their
+ligand choices, original files and saved display settings intact.
+
+Structure imports open in Lines. Distance expansion starts at 5 Å and
+includes complete residues. Choose matching atoms to add only hits inside
+the cutoff. In Residue mode, hover on Lines or Cartoon to see available
+atoms and internal bonds. The preview uses current connectivity and cannot
+supply missing atoms or bonds.
+
+Viewer tools are grouped under View, Selection and Modeling. Collapse
+or restore the groups from the viewer edge or press **Alt+Shift+V**.
+This preference is stored locally.
+
+Existing projects and archive formats remain supported. Stop the previous
+API and worker before upgrading them together. Clients running project-wide
+descriptor filters must supply the project filter scope. Before rolling back,
+stop new clients and allow outstanding filter leases to expire.
+
+For an uncertain edit on an excluded entry, review the current project
+and history before continuing. The review identifies the exclusion and
+does not load the molecule. Review again if the project changes.
+
+Dense structures can take several seconds to pick on software-rendered
+systems. In a 58,870-atom test, the median warm click reached a visible
+frame after 1.25 seconds in Lines and 2.93 seconds in Cartoon. Hover
+feedback took about 84 ms. Hardware and drivers can affect these times.
+
 ## 0.44.0 — Qualified ligand chemistry, properties, and profiles
 
 Supported ligands in macromolecular structures can use a pinned offline

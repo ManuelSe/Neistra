@@ -21,7 +21,9 @@ A3 integrates [#211 viewer controls](plans/issue-211-viewer-controls.md).
 The private overlap check passed both input orders with zero excluded reads.
 All 24 collapse and restore cycles preserved camera, selection and geometry
 without network demand. D-280 and D-281 record layout and recovery choices.
-Next qualify Unit A and collect all seven assessments on one candidate.
+Unit A targets v0.46.0. All 3,933 web tests, lint, type checks and production
+build passed after the integrated corrections. The complete release gate
+and seven specialist assessments on the same candidate are next.
 
 ## Released local appearance and feedback
 
