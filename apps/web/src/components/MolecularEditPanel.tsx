@@ -1,3 +1,4 @@
+import { viewerReturnTarget } from "./workspaceToolFocus";
 import { workspaceEntries } from "../structures/workspace";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { placementContext, placementHydrogenPolicy, type PlacementAction } from "../editing/placement";
@@ -213,9 +214,12 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
     setOpen(false);
     if (useEditingStore.getState().open || useEditingStore.getState().projectId !== project.id) return;
     advancedEditing?.onEditorClose();
-    if (owned && focusWasOwned && !useEditingStore.getState().open
-      && useEditingStore.getState().projectId === project.id && launcher.current?.isConnected
-      && (document.activeElement === document.body || panel.current?.contains(document.activeElement))) launcher.current.focus();
+    const active = document.activeElement;
+    const returnFromPanel = owned && focusWasOwned && (active === document.body || panel.current?.contains(active));
+    if ((returnFromPanel || active === launcher.current) && !useEditingStore.getState().open
+      && useEditingStore.getState().projectId === project.id && launcher.current?.isConnected) {
+      viewerReturnTarget(launcher.current)?.focus();
+    }
   };
   const execute = async (action: SelectionEditAction) => {
     if ((action.operation === "bond.rotate" ? rotationReason : reason) || !entry || !artifact || useEditingStore.getState().pending) return;

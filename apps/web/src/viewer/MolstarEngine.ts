@@ -80,7 +80,7 @@ import {
 import { selectionColorLayers } from "./selectionColors";
 import { nativeChannelAppearance, nativeColorTheme } from "./channelAppearance";
 import { representationChannel, representationLayers, visibleRepresentationAtomIds } from "./representationProjection";
-import { appendOutline, type OutlineBond, outlineResidues, ResidueOutline, selectedOutlineResidues, type OutlineResidue } from "./residueOutlines";
+import { appendOutline, hiddenDetailAtoms, type OutlineBond, outlineResidues, ResidueOutline, selectedOutlineResidues, type OutlineResidue } from "./residueOutlines";
 import { LineRepresentationProvider } from "molstar/lib/mol-repr/structure/representation/line";
 import { LineSize } from "./lineSize";
 import { THEME_TOKENS } from "../theme";
@@ -2509,12 +2509,7 @@ export class MolstarEngine implements MolecularViewer {
       );
     }
     if (labels.atoms && structure.normalized.atoms.length <= 500) {
-      const hidden = new Set(structure.settings.selection_hidden_atoms);
-      for (const assignment of structure.settings.selection_channel_opacities ?? []) {
-        if (assignment.channel === "atomic" && assignment.opacity === 0) {
-          for (const atomId of assignment.target_ids) hidden.add(atomId);
-        }
-      }
+      const hidden = hiddenDetailAtoms(structure);
       for (const atom of structure.normalized.atoms) {
         if (hidden.has(atom.id)) continue;
         await add(

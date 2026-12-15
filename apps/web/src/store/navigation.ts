@@ -9,7 +9,7 @@ export interface EntryBrowsingState {
 
 interface NavigationState {
   selectedRows: Set<string> | null;
-  selectRow: (projectId: string, id: string, mode: SelectionMode) => void;
+  selectRow: (projectId: string, id: string, mode: SelectionMode, displayedSelection: readonly string[]) => void;
   projectId: string | null;
   inspectedEntryId: string | null;
   entries: Record<string, EntryBrowsingState>;
@@ -29,9 +29,9 @@ export const useNavigationStore = create<NavigationState>((set) => ({
   setProject: projectId => set(state => state.projectId === projectId ? state : {
     projectId, selectedRows: null, inspectedEntryId: null, entries: {}, tab: "entries",
   }),
-  selectRow: (projectId, id, mode) => set(state => {
+  selectRow: (projectId, id, mode, displayedSelection) => set(state => {
     if (state.projectId !== projectId) return state;
-    const selectedRows = new Set(mode === "replace" ? [] : state.selectedRows);
+    const selectedRows = new Set(mode === "replace" ? [] : state.selectedRows ?? displayedSelection);
     if (mode === "subtract" || (mode === "toggle" && selectedRows.has(id))) selectedRows.delete(id);
     else selectedRows.add(id);
     return { selectedRows };

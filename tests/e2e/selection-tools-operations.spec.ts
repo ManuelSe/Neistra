@@ -444,6 +444,29 @@ test("switches between both compact tools by pointer and gives Escape to the foc
   await canvas.focus();
   await page.keyboard.press("Escape");
   await expect(canvas).toBeHidden();
+
+  const restore = page.getByRole("button", { name: "Restore viewer tools" });
+  const hide = page.getByRole("button", { name: "Collapse viewer tools" });
+  for (const [launcher, companion, peer] of [
+    [measurementLauncher, showSelection, selectionTool],
+    [selectionLauncher, showMeasurements, measurementTool],
+  ]) {
+    await launcher.click();
+    await pointer(companion);
+    await page.keyboard.press("Alt+Shift+v");
+    await expect(restore).toBeFocused();
+    const stop = peer.getByRole("button", { name: "Stop picking", exact: true });
+    if (await stop.isVisible()) await stop.click();
+    await peer.getByRole("heading").first().focus();
+    await page.keyboard.press("Escape");
+    await expect(peer).toBeHidden();
+    await expect(companion).toBeFocused();
+    await pointer(restore, 1);
+    await expect(hide).toBeVisible();
+    const owner = launcher === measurementLauncher ? measurementTool : selectionTool;
+    await pointer(owner.getByRole("button", { name: /^Close (measurements|selection tools)$/ }));
+    await expect(owner).toBeHidden();
+  }
   expect(ordered((await selection(page)).atoms)).toEqual(entry.atom_ids.map(atom_id => ({ structure_id: entry.id, atom_id })));
   expect(await readProject(request, project.id)).toEqual(project);
 });

@@ -6,6 +6,16 @@ Neistra targets WCAG 2.2 Level AA for the local application shell. The
 qualification combines deterministic browser automation with keyboard and
 visual checks; an axe pass alone is not treated as complete coverage.
 
+## Viewer tool groups (issue #211)
+
+**View**, **Selection** and **Modeling** have accessible group names.
+The collapse control exposes its expanded state and **Alt+Shift+V**.
+The shortcut leaves text entry, selectors, sliders and modal dialogs alone.
+Collapse moves keyboard focus to Restore. Restoring by keyboard returns
+focus to the previous tool when available. The edge button remains a fallback.
+Camera movement, cancel actions, warning details and recovery remain available.
+Saved group visibility is local to the browser.
+
 ## Detached presentation (issue #97)
 
 The icon launcher has an accessible name and ordinary keyboard access. The
@@ -438,8 +448,8 @@ access to individual molecular atoms.
 
 ## Issue #55 interaction correction
 
-Interactions is the final quick-action toolbar button, after Style selection in
-DOM and keyboard order. C3 verifies light/dark scoped axe, keyboard/focus, true
+Issue #55 originally placed Interactions after Style selection. Issue #211
+groups it with the other Modeling actions. C3 verifies light/dark scoped axe, keyboard/focus, true
 touch,320px and actual100%/200%browser zoom alongside all six patterned markers.
 Native pixel evidence and existing movement/measurement/surface workflows pass;
 qualification remains pinned Chromium/SwiftShader and Pixel7 emulation.

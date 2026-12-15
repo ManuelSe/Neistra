@@ -284,9 +284,17 @@ test("excludes an overlapping entry from expansion and styling", async ({ page, 
     return current.scenes.find((scene) => scene.name === name)!.camera;
   };
   const beforeOrbit = await saveCamera("Before palette orbit");
-  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.6);
+  // Exercise the same orbit distance on a clear strip beside the floating palette.
+  const orbitStart = await canvas.evaluate(node => {
+    const r = node.getBoundingClientRect();
+    return [0.8, 0.2].find(x => Array.from({ length: 9 }, (_, step) =>
+      document.elementFromPoint(r.left + r.width * (x + 0.05 * step / 8),
+        r.top + r.height * (0.6 + 0.1 * step / 8)) === node).every(Boolean));
+  });
+  expect(orbitStart).toBeDefined();
+  await page.mouse.move(box.x + box.width * orbitStart!, box.y + box.height * 0.6);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.7, { steps: 8 });
+  await page.mouse.move(box.x + box.width * (orbitStart! + 0.05), box.y + box.height * 0.7, { steps: 8 });
   await page.mouse.up();
   const afterOrbit = await saveCamera("After palette orbit");
   expect(afterOrbit.position).not.toEqual(beforeOrbit.position);

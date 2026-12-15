@@ -56,7 +56,7 @@ import { SelectionOperationSession } from "./selection/operationSession";
 import { createSelectionOperationCompute } from "./selection/computeOperation";
 import { canonicalEntrySelection } from "./selection/entryOperand";
 import { SelectionToolsTask } from "./components/SelectionToolsTask";
-import { canUseWorkspaceToolCompanion, focusWorkspaceTool } from "./components/workspaceToolFocus";
+import { canUseWorkspaceToolCompanion, focusWorkspaceTool, viewerReturnTarget } from "./components/workspaceToolFocus";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { replaceEqualDeep, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MutateOptions } from "@tanstack/react-query";
@@ -1229,7 +1229,7 @@ export default function App() {
   };
 
   const editReviewKey = (value: Project) => JSON.stringify([value.id, value.revision,
-    value.entries.map(entry => [entry.id, entry.current_artifact_id, entry.locked])]);
+    value.entries.map(entry => [entry.id, entry.current_artifact_id, entry.locked, entry.visible])]);
   const editReviewIsCurrent = () => {
     const proof = editReviewContext.current, context = selectionTargetContext();
     return Boolean(proof && editingTaskOwner.isCurrent(proof.ticket) && editAttempts.recoveryOwner(context.activeProjectId ?? "") === proof.id
@@ -1239,7 +1239,12 @@ export default function App() {
   const checkEdit = async (owner: string, reviewed?: (value: Project) => void) => editAttempts.check(owner,
     identity => projectApi.editAttempt(owner, identity.id), async () => {
       const latest = await projectApi.get(owner); updateProjectCache(latest);
-      await queryClient.invalidateQueries({ queryKey: ["structure", owner] });
+      // Observers may still be mounted for entries excluded by the refresh.
+      const current = queryClient.getQueryData<Project>(["project", owner]);
+      if (!current || editReviewKey(current) !== editReviewKey(latest)) throw new Error("Project changed — review again.");
+      const included = new Map(latest.entries.filter(entry => entry.visible).map(entry => [entry.id, entry.current_artifact_id]));
+      await queryClient.invalidateQueries({ queryKey: ["structure", owner], predicate: ({ queryKey }) =>
+        typeof queryKey[2] === "string" && typeof queryKey[3] === "string" && included.get(queryKey[2]) === queryKey[3] });
       reviewed?.(latest);
     });
   const reviewEdit = async (acknowledge: boolean, ticket: EditingTaskTicket | null, recoveryOwner: string, priorReview: EditReview | undefined) => {
@@ -1249,27 +1254,36 @@ export default function App() {
     const before = editAttempts.snapshot(owner), identity = before.identity;
     if (before.review !== priorReview) return;
     if (!before.canReview) return;
-    if (acknowledge && (!priorReview || !editReviewIsCurrent())) {
-      editAttempts.reviewFailed(owner, recoveryOwner, "Project changed — review again."); return;
-    }
+    const changed = () => {
+      if (editingTaskOwner.isCurrent(ticket)) editAttempts.reviewFailed(owner, recoveryOwner, "Project changed — review again.");
+    };
+    if (acknowledge && (!priorReview || !editReviewIsCurrent())) return changed();
     try {
       let reviewed: Project | undefined;
       await checkEdit(owner, value => { reviewed = value; });
       const status = editAttempts.snapshot(owner);
       if (!editingTaskOwner.isCurrent(ticket) || editAttempts.recoveryOwner(owner) !== recoveryOwner || !status.canReview) return;
       const latest = reviewed;
-      if (!latest) throw new Error("The current project could not be reviewed. Editing remains paused.");
+      if (!latest) return editAttempts.reviewFailed(owner, recoveryOwner, "The current project could not be reviewed. Editing remains paused.");
       const target = latest.entries.find(entry => entry.id === identity?.entryId);
-      if (target?.current_artifact_id) await queryClient.fetchQuery(structureQueryOptions(owner, target.id, target.current_artifact_id));
+      const key = editReviewKey(latest);
+      const current = selectionTargetContext().project;
+      if (!current || editReviewKey(current) !== key || (acknowledge && priorReview?.contextKey !== key)) {
+        return changed();
+      }
+      if (target?.visible && target.current_artifact_id) {
+        await queryClient.fetchQuery(structureQueryOptions(owner, target.id, target.current_artifact_id));
+      }
       const now = selectionTargetContext();
       if (!editingTaskOwner.isCurrent(ticket) || now.activeProjectId !== owner || now.selectionProjectId !== owner || now.selection !== context.selection
-        || now.projectEpoch !== context.projectEpoch || !now.project || editReviewKey(now.project) !== editReviewKey(latest)) {
-        throw new Error("Project changed — review again.");
+        || now.projectEpoch !== context.projectEpoch || !now.project || editReviewKey(now.project) !== key) {
+        return changed();
       }
       const review: EditReview = { revision: latest.revision, artifactId: target?.current_artifact_id ?? null,
-        undo: latest.history.undo_description, redo: latest.history.redo_description, contextKey: editReviewKey(latest),
+        undo: latest.history.undo_description, redo: latest.history.redo_description, contextKey: key,
+        ...(target && !target.visible ? { targetExcluded: true } : {}),
         ...(status.journalRecovery && !status.journalRecovery.acknowledged ? { identityUnavailable: true } : {}) };
-      if (acknowledge && JSON.stringify(review) !== JSON.stringify(priorReview)) throw new Error("Project changed — review again.");
+      if (acknowledge && JSON.stringify(review) !== JSON.stringify(priorReview)) return changed();
       if (!editingTaskOwner.isCurrent(ticket)) return;
       editReviewContext.current = { id: recoveryOwner, selection: now.selection, epoch: now.projectEpoch, key: review.contextKey, ticket };
       editAttempts.setReview(owner, recoveryOwner, review);
@@ -1344,7 +1358,9 @@ export default function App() {
     const current = selectionPresentationRef.current, workspace = useWorkspaceStore.getState();
     if (current.open !== open || current.visit !== visit || current.visit.projectId !== workspace.activeProjectId
       || current.visit.workspaceVisit !== workspace.projectVisit) return;
-    const target = [selectionLauncher.current,
+    const target = [
+      viewerReturnTarget(selectionLauncher.current),
+      document.querySelector<HTMLButtonElement>('.viewer-header[data-tools-collapsed="true"] .viewer-tools-toggle'),
       document.querySelector<HTMLButtonElement>('button[aria-label="Selection tools"]'),
       document.querySelector<HTMLButtonElement>('button[aria-label="Projects"]')]
       .find(candidate => candidate?.isConnected && !candidate.matches(":disabled")

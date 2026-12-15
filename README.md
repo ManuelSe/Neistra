@@ -113,7 +113,26 @@ missing residues or including nonprotein polymers. Released in
 [v0.26.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.26.0); the approved
 feature plan records qualification and scope.
 
-The compact molecular toolbar contains **Transform**, **Edit**, and **Minimize**.
+### Workspace and viewer controls
+
+Select a row by name for project management. Use the selection icon on an
+included row to select its atoms. **All** and **Selected** structure exports
+can include excluded rows. Descriptor filters also cover the project.
+**Visible** export and molecular actions require inclusion. An excluded
+entry keeps its saved settings. Include it again to resume inspection.
+
+Imports open in **Lines**. Use **View** to focus the camera or open
+**Display** to change representations. Under **Selection**, choose **Residue**
+to preview atoms and internal bonds on Lines or Cartoon. Distance expansion
+starts at 5 Å and adds complete residues. Both settings are adjustable.
+
+Use **Collapse viewer tools** at the top edge to free canvas space. Press
+the same button to restore the groups. **Alt+Shift+V** also toggles them
+outside text fields, selectors and modal dialogs. The browser remembers
+the preference. Warnings and active operations remain accessible.
+
+**Modeling** groups **Transform**, **Edit**, **Minimize**, measurements,
+interactions and surfaces.
 Click **Minimize** to open setup without calculating. Select atoms and press
 **Ctrl+M** for immediate quick local relaxation without opening the panel. Selected atoms and attached terminal H move inside fixed visible
 surroundings. Usable coordinates apply as one reversible edit. Opening Minimize
@@ -130,14 +149,13 @@ deleted bonds. New protein imports can record supported missing connectivity;
 existing sparse projects remain unchanged. Unconfirmed coordinate publication has
 explicit recovery across reload, with read-only inspection available throughout.
 
-Interactive transforms offer the **Transform selection** icon in the shared
-molecular toolbar below the selection controls.
+Interactive transforms offer the **Transform selection** icon under **Modeling**.
 Left mouse drag rotates; right or Ctrl-drag translates in the current view plane.
 Hold **Space** on the movement canvas to adjust the camera, then release to resume.
 Touch and keyboard users have **Adjust view / Resume transform**, with sensitivity,
 Rotate/Translate/Depth and steps under the **More** icon. The warning/Help icon
 opens gesture guidance and scientific limits. The inspector remains an entry point.
-The captured selection includes hidden targets; Apply creates one reversible
+The captured selection includes display-hidden atoms of included entries. Apply creates one reversible
 command and Cancel restores exact coordinates. Partial selections can distort
 crossing bonds or create clashes. See [Interactive transforms](docs/TRANSFORMS.md).
 No new migration is needed. Patch0.13.1 keeps the API, molecular state, history,
@@ -145,7 +163,7 @@ jobs and archives compatible; final producer data is qualified against the actua
 tagged v0.13.0 reader before delivery. See
 [compatibility guidance](docs/DEVELOPMENT.md#interaction-correction-compatibility-0131).
 
-Open **Interactions** at the right end of the viewer quick-action toolbar to toggle hydrogen bonds, hydrophobic
+Open **Interactions** under **Modeling** to toggle hydrogen bonds, hydrophobic
 contacts, π–π, cation–π, salt bridges and clashes, with independent Inter/Intra
 scopes. Hydrogen-bond markers use explicit H and angular criteria. Results are
 geometric screening with visible uncertainty; they pause during previews and

@@ -116,7 +116,9 @@ export function SurfaceManager(props: Props) {
       onCloseAutoFocus={event => {
         event.preventDefault();
         if (restoreFocus.current || closingWithFocus.current) {
-          if (returnFocus.current?.isConnected && returnFocus.current !== document.body && !returnFocus.current.matches(":disabled")) returnFocus.current.focus();
+          const trigger = returnFocus.current;
+          if (trigger?.isConnected && trigger !== document.body && !trigger.matches(":disabled")
+            && !trigger.closest('.viewer-header[data-tools-collapsed="true"]')) trigger.focus();
           else props.onReturnFocus?.();
         }
       }}

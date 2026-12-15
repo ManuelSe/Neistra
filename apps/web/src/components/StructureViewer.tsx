@@ -1,3 +1,4 @@
+import { ViewerToolsToggle } from "./ViewerToolsToggle";
 import { ViewerInspection } from "./ViewerInspection";
 import { ViewerMeasurements } from "./ViewerMeasurements";
 import { measurementPreviewPaused } from "../measurements/preview";
@@ -75,7 +76,7 @@ import { CoordinatePreviewQueue } from "../viewer/CoordinatePreviewQueue";
 import { InteractionPanel } from "./InteractionPanel";
 import { useInteractionInspection, type InteractionNativeState, type InteractionRenderFailure } from "../interactions/useInteractionInspection";
 import { ViewerWarningDetails } from "./ViewerWarningDetails";
-import { canUseWorkspaceToolCompanion, focusWorkspaceTool } from "./workspaceToolFocus";
+import { canUseWorkspaceToolCompanion, focusWorkspaceTool, viewerReturnTarget } from "./workspaceToolFocus";
 import { editAttemptBlocksWrites } from "../editing/attempt";
 import type { MolecularEditingPorts } from "../editing/ports";
 
@@ -190,6 +191,7 @@ export function StructureViewer({
     return atoms.length === requestedSelection.atoms.length ? requestedSelection : { ...requestedSelection, atoms };
   }, [included, requestedSelection]);
   const coordinatePreview = requestedPreview && included.has(requestedPreview.entry_id) ? requestedPreview : null;
+  const toolsCollapsed = useWorkspaceStore(state => state.viewerToolsCollapsed);
   const sequenceDisplay = useWorkspaceStore(state => state.sequenceDisplay);
   const sequenceWorkspace = useRef<HTMLDivElement>(null);
   const returnSequenceFocus = useRef(false);
@@ -794,6 +796,61 @@ export function StructureViewer({
     onOrder: targets => { useSelectionStore.getState().setInspectionOrder(targets); },
   };
 
+  const displayControls = !movementActive ? <ViewerControls
+    collapsed={toolsCollapsed}
+    entries={visibleEntries}
+    activeEntryId={activeEntryId}
+    camera={camera}
+    scenes={project.scenes}
+    selectedCount={selection.atoms.length}
+    busy={busy}
+    isolated={isolation !== null}
+    onActiveEntry={setActiveEntryId}
+    onManageSurfaces={openSurfaces}
+    onCreateSurface={onSurfaces ? entryId => openSurfaceCreation("entry", entryId) : undefined}
+    onSettings={(entryId, settings) => {
+      void onUpdateSettings?.(entryId, settings);
+    }}
+    onCameraMode={(mode) => {
+      viewerRef.current?.setCameraMode(mode);
+      setCamera((current) => (current ? { ...current, mode } : current));
+    }}
+    onZoom={(factor) => viewerRef.current?.zoom(factor)}
+    onIsolation={(next) => {
+      const target = next ? selection.atoms : null;
+      setIsolation(target);
+      void viewerRef.current?.setIsolation(target);
+    }}
+    onCreateScene={(name) => {
+      const snapshot = viewerRef.current?.getCamera();
+      if (snapshot) void onCreateScene?.(name, snapshot);
+    }}
+    onApplyScene={(scene) => {
+      const viewer = viewerRef.current;
+      if (!viewer) return;
+      const generation = cameraPresentation?.beginCameraIntent();
+      void (async () => {
+        const restoreSelection = await onApplyScene?.(scene);
+        if (viewerRef.current !== viewer || useWorkspaceStore.getState().activeProjectId !== project.id
+          || generation !== undefined && cameraPresentation?.getSnapshot().navigationGeneration !== generation) return;
+        if (restoreSelection) {
+          if (!restoreSelection()) return;
+        } else onViewerSelection(scene.selection, "replace");
+        setActiveSurface(null);
+        setIsolation(null);
+        viewer.setCamera(scene.camera);
+      })().catch((error: unknown) => {
+        if (viewerRef.current === viewer) {
+          if (generation !== undefined) cameraPresentation?.cancelCameraIntent(generation);
+          setViewerError(error instanceof Error ? error.message : "The scene could not be applied.");
+        }
+      });
+    }}
+    onDeleteScene={(scene) => {
+      void onDeleteScene?.(scene);
+    }}
+  /> : null;
+
   return (
     <div className="sequence-workspace" ref={sequenceWorkspace}>
     <div className="structure-viewer" data-testid="structure-viewer"
@@ -834,22 +891,25 @@ export function StructureViewer({
           <span>{presentationError}</span>
           <button type="button" onClick={() => setPresentationError(null)} aria-label="Dismiss presentation message">×</button>
         </div> : null}
-        <div className="viewer-header">
-          <div className="viewer-status" role="status">
-            <span>
-              {visibleEntries.length} visible
-              {viewerStructures.length > 0 ? ` / ${viewerStructures.length} loaded` : ""}
-              {` / ${selection.atoms.length} selected`}
-            </span>
-            <ViewerWarningDetails key={project.id} entries={visibleEntries}
-              returnFocus={() => targetRef.current?.closest(".structure-viewer")?.querySelector<HTMLElement>(
-                '[data-movement-canvas], .viewer-toolbar button:not(:disabled)',
-              ) ?? null} />
-            {largeEntries.length > 0 ? (
-              <span className="viewer-warning" title="Surface and dense labels use reduced detail">
-                <AlertTriangle size={13} /> reduced detail
+        <div className="viewer-header" data-tools-collapsed={toolsCollapsed}>
+          <div className="viewer-status-row">
+            <ViewerToolsToggle />
+            <div className="viewer-status" role="status">
+              <span className="viewer-counts">
+                {visibleEntries.length} visible
+                {viewerStructures.length > 0 ? ` / ${viewerStructures.length} loaded` : ""}
+                {` / ${selection.atoms.length} selected`}
               </span>
-            ) : null}
+              <ViewerWarningDetails key={project.id} entries={visibleEntries}
+                returnFocus={() => targetRef.current?.closest(".structure-viewer")?.querySelector<HTMLElement>(
+                  '[data-movement-canvas], .viewer-tools-toggle',
+                ) ?? null} />
+              {largeEntries.length > 0 ? (
+                <span className="viewer-warning" title="Surface and dense labels use reduced detail">
+                  <AlertTriangle size={13} /> reduced detail
+                </span>
+              ) : null}
+            </div>
           </div>
           {failedQueries.length > 0 || viewerError ? (
             <div className="viewer-error" role="alert">
@@ -867,6 +927,12 @@ export function StructureViewer({
             </div>
           ) : null}
           <ViewerToolbar
+            display={displayControls}
+            onSurfaces={onSurfaces ? () => {
+              if (surfaceProjectId === project.id) setSurfaceProjectId(null);
+              else openSurfaces();
+            } : undefined}
+            surfacesOpen={surfaceProjectId === project.id}
             onSelectionTools={onSelectionTools} selectionToolsOpen={selectionToolsOpen}
             onPresentation={presentation ? () => {
               measurementSession?.cancelAcquisition("Atom picking stopped for presentation.");
@@ -898,36 +964,39 @@ export function StructureViewer({
             onFocusSelection={() => viewerRef.current?.focusAtoms(selection.atoms)}
             onFocusLigands={() => viewerRef.current?.focusAtoms(ligandAtoms)}
             onSelectionStyle={openStyleDialog}
-          />
-          <div className="viewer-edit-transform-actions" role="group" aria-label="Molecular tools" data-transform-active={movementActive}>
-          {movement ? <MovementControls movement={movement}
-            view={() => viewerRef.current?.getMovementView() ?? null}
-            zoom={factor => viewerRef.current?.zoom(factor)}
-            unavailableReason={movement.state.phase !== "idle" ? "Selection capture is in progress"
-              : busy ? "Finish the current project change before moving selection"
-              : minimization?.startReason() ?? viewerLoadingReason ?? movementUnavailableReason(
-                project,
-                selection,
-                () => viewerStructures.length ? viewerRef.current?.getRenderedAtomReferences() ?? [] : [],
-              )} /> : null}
-          {onEdit && !movementActive ? <MolecularEditPanel project={project} selection={selection} busy={busy}
-            onOpen={() => {
-              measurementSession?.cancelAcquisition("Atom picking stopped for editing.");
-              const reason = minimization?.startReason();
-              if (reason && !(editAttempt && editAttemptBlocksWrites(editAttempt)) && !advancedEditing?.blocked) { setViewerError(reason); return false; }
-              if (!reason) useMinimizationStore.getState().dismiss();
-              setStyleProjectId(null); setSurfaceProjectId(null); setInteractionProjectId(null); return true;
-            }}
-            unavailable={coordinatePreview ? "Finish coordinate preview before editing chemistry." : null}
-            attempt={editAttempt} onCheckEdit={onCheckEdit} onReviewEdit={onReviewEdit} onContinueEdit={onContinueEdit} editReviewCurrent={editReviewCurrent} onRecoverResidue={onRecoverResidue} advancedEditing={advancedEditing}
-            onGeometry={onGeometry} geometryUnavailable={coordinatePreview ? "Finish coordinate preview before opening geometry." : movement?.state.phase !== "idle" && movement ? "Finish movement before opening geometry." : null}
-            onEdit={onEdit} onHydrogenAppearance={onHydrogenAppearance ? (change, target) => {
-              const capture = captureHydrogenTarget(project, useSelectionStore.getState().projectEpoch, selection, target);
-              return onHydrogenAppearance(change, capture);
-            } : undefined} /> : null}
-          {minimization ? <MinimizationPanel workflow={{ ...minimization, ...minimizationPreview, error: minimizationPreview.error ?? minimizationPreview.previewError }}
-            unavailable={minimizationUnavailable} onOpen={openMinimization} /> : null}
-          </div>
+          >
+            <div className="viewer-edit-transform-actions" role="group" aria-label="Molecular tools" data-transform-active={movementActive}
+              data-minimization-active={Boolean(minimizationPreview.open || minimizationPreview.publicationPending || minimizationPreview.state.live || minimizationPreview.state.loading || minimizationPreview.state.applying)}
+              data-edit-active={Boolean(editOpen || (editAttempt && editAttemptBlocksWrites(editAttempt)) || advancedEditing?.blocked)}>
+              {movement ? <MovementControls movement={movement}
+                view={() => viewerRef.current?.getMovementView() ?? null}
+                zoom={factor => viewerRef.current?.zoom(factor)}
+                unavailableReason={movement.state.phase !== "idle" ? "Selection capture is in progress"
+                  : busy ? "Finish the current project change before moving selection"
+                  : minimization?.startReason() ?? viewerLoadingReason ?? movementUnavailableReason(
+                    project,
+                    selection,
+                    () => viewerStructures.length ? viewerRef.current?.getRenderedAtomReferences() ?? [] : [],
+                  )} /> : null}
+              {onEdit && !movementActive ? <MolecularEditPanel project={project} selection={selection} busy={busy}
+                onOpen={() => {
+                  measurementSession?.cancelAcquisition("Atom picking stopped for editing.");
+                  const reason = minimization?.startReason();
+                  if (reason && !(editAttempt && editAttemptBlocksWrites(editAttempt)) && !advancedEditing?.blocked) { setViewerError(reason); return false; }
+                  if (!reason) useMinimizationStore.getState().dismiss();
+                  setStyleProjectId(null); setSurfaceProjectId(null); setInteractionProjectId(null); return true;
+                }}
+                unavailable={coordinatePreview ? "Finish coordinate preview before editing chemistry." : null}
+                attempt={editAttempt} onCheckEdit={onCheckEdit} onReviewEdit={onReviewEdit} onContinueEdit={onContinueEdit} editReviewCurrent={editReviewCurrent} onRecoverResidue={onRecoverResidue} advancedEditing={advancedEditing}
+                onGeometry={onGeometry} geometryUnavailable={coordinatePreview ? "Finish coordinate preview before opening geometry." : movement?.state.phase !== "idle" && movement ? "Finish movement before opening geometry." : null}
+                onEdit={onEdit} onHydrogenAppearance={onHydrogenAppearance ? (change, target) => {
+                  const capture = captureHydrogenTarget(project, useSelectionStore.getState().projectEpoch, selection, target);
+                  return onHydrogenAppearance(change, capture);
+                } : undefined} /> : null}
+              {minimization ? <MinimizationPanel workflow={{ ...minimization, ...minimizationPreview, error: minimizationPreview.error ?? minimizationPreview.previewError }}
+                unavailable={minimizationUnavailable} onOpen={openMinimization} /> : null}
+            </div>
+          </ViewerToolbar>
         </div>
         <InteractionPanel {...interactions.panel} restoreFocus={!minimizationPreview.open && !minimizationPreview.state.autoApply}
           open={interactionProjectId === project.id} onOpenChange={open => setInteractionProjectId(open ? project.id : null)} />
@@ -971,59 +1040,6 @@ export function StructureViewer({
             await onSelectionStyle(action, style, channel);
           }}
         />
-        {!movementActive ? <ViewerControls
-        entries={visibleEntries}
-        activeEntryId={activeEntryId}
-        camera={camera}
-        scenes={project.scenes}
-        selectedCount={selection.atoms.length}
-        busy={busy}
-        isolated={isolation !== null}
-        onActiveEntry={setActiveEntryId}
-        onManageSurfaces={openSurfaces}
-        onCreateSurface={onSurfaces ? entryId => openSurfaceCreation("entry", entryId) : undefined}
-        onSettings={(entryId, settings) => {
-          void onUpdateSettings?.(entryId, settings);
-        }}
-        onCameraMode={(mode) => {
-          viewerRef.current?.setCameraMode(mode);
-          setCamera((current) => (current ? { ...current, mode } : current));
-        }}
-        onZoom={(factor) => viewerRef.current?.zoom(factor)}
-        onIsolation={(next) => {
-          const target = next ? selection.atoms : null;
-          setIsolation(target);
-          void viewerRef.current?.setIsolation(target);
-        }}
-        onCreateScene={(name) => {
-          const snapshot = viewerRef.current?.getCamera();
-          if (snapshot) void onCreateScene?.(name, snapshot);
-        }}
-        onApplyScene={(scene) => {
-          const viewer = viewerRef.current;
-          if (!viewer) return;
-          const generation = cameraPresentation?.beginCameraIntent();
-          void (async () => {
-            const restoreSelection = await onApplyScene?.(scene);
-            if (viewerRef.current !== viewer || useWorkspaceStore.getState().activeProjectId !== project.id
-              || generation !== undefined && cameraPresentation?.getSnapshot().navigationGeneration !== generation) return;
-            if (restoreSelection) {
-              if (!restoreSelection()) return;
-            } else onViewerSelection(scene.selection, "replace");
-            setActiveSurface(null);
-            setIsolation(null);
-            viewer.setCamera(scene.camera);
-          })().catch((error: unknown) => {
-            if (viewerRef.current === viewer) {
-              if (generation !== undefined) cameraPresentation?.cancelCameraIntent(generation);
-              setViewerError(error instanceof Error ? error.message : "The scene could not be applied.");
-            }
-          });
-        }}
-        onDeleteScene={(scene) => {
-          void onDeleteScene?.(scene);
-        }}
-        /> : null}
       </Tooltip.Provider>
       {onSurfaces ? <SurfaceManager key={project.id} open={surfaceProjectId === project.id}
         projectId={project.id} session={managerSession} creationRequest={surfaceCreation}
@@ -1039,7 +1055,7 @@ export function StructureViewer({
           return queryClient.fetchQuery(structureQueryOptions(project.id, entry.id, entry.current_artifact_id));
         }}
         autoFocus={true}
-        onReturnFocus={() => targetRef.current?.closest(".structure-viewer")?.querySelector<HTMLButtonElement>('[aria-label="Style selection"]')?.focus()}
+        onReturnFocus={() => targetRef.current?.closest(".structure-viewer")?.querySelector<HTMLButtonElement>(toolsCollapsed ? ".viewer-tools-toggle" : '[aria-label="Style selection"]')?.focus()}
         onCancel={(entryId, surface) => viewerRef.current?.cancelSurface(entryId, surface.source.kind, surface.id)}
         onRetry={(entryId, surface) => viewerRef.current?.retrySurface(entryId, surface.source.kind, surface.id)} /> : null}
       {surfaceStatuses.some(status => ["queued", "rendering", "fallback", "cancelled"].includes(status.state)) ? <div className="surface-runtime-status">
@@ -1067,7 +1083,8 @@ export function StructureViewer({
       onReturnFocus={() => {
         const launcher = measurementLauncher.current;
         measurementLauncher.current = null;
-        const target = launcher?.isConnected && getComputedStyle(launcher).display !== "none" ? launcher
+        const target = launcher?.isConnected && getComputedStyle(launcher).display !== "none" ? viewerReturnTarget(launcher)
+          : toolsCollapsed ? targetRef.current?.closest(".structure-viewer")?.querySelector<HTMLButtonElement>(".viewer-tools-toggle")
           : targetRef.current?.closest(".structure-viewer")?.querySelector<HTMLButtonElement>('[aria-label="Measurements"]');
         target?.focus({ preventScroll: true });
       }} />

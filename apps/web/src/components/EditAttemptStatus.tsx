@@ -22,10 +22,12 @@ export function EditAttemptStatus({ attempt, onCheck, onReview, onContinue, revi
     {onCheck && (["submitting", "unknown", "reconciling"].includes(attempt.phase) || attempt.error || missingIdentity) ? <button type="button"
       disabled={attempt.phase === "reconciling"} onClick={() => void onCheck()}>Check edit status</button> : null}
     {canReview ? <>
-      <p>Review the latest structure and history before continuing. Continuing does not retry or undo that edit.</p>
+      <p>Review the current target and history before continuing. Continuing does not retry or undo that edit.</p>
       {onReview ? <button type="button" onClick={() => void onReview()}>Review current state</button> : null}
       {attempt.review ? <>
-        <p>Reviewed revision {attempt.review.revision}. {attempt.review.identityUnavailable ? "Current project and history refreshed; earlier edit identity is unavailable." : attempt.review.artifactId ? "Current structure verified." : "Earlier target is absent."}</p>
+        <p>Reviewed revision {attempt.review.revision}. {attempt.review.identityUnavailable ? "Current project and history refreshed; earlier edit identity is unavailable."
+          : attempt.review.targetExcluded ? "Earlier target is excluded. Only project metadata and history were checked."
+          : attempt.review.artifactId ? "Current structure verified." : "Earlier target is absent."}</p>
         <p>Next undo: {attempt.review.undo ?? "None"}. Next redo: {attempt.review.redo ?? "None"}.</p>
         {!reviewCurrent ? <p role="status">Project changed — review again.</p> : null}
         {onContinue ? <button type="button" disabled={!reviewCurrent} onClick={() => void onContinue()}>Continue editing current state</button> : null}

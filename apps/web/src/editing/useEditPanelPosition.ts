@@ -45,7 +45,9 @@ export function useEditPanelPosition(
         Object.assign(panel.style, { left: `${left}px`, top: `${Math.max(viewportTop + 8, bottom - height)}px`, width: `${width}px`, maxHeight: `${Math.max(44, bottom - Math.max(viewportTop, workspace?.top ?? viewportTop) - 8)}px` });
         return;
       }
-      let top = (anchor?.bottom ?? 60) + 6;
+      // On a zoomed viewport leave room for the sticky heading and a full
+      // touch target even when the launcher sits below several toolbar rows.
+      let top = Math.min((anchor?.bottom ?? 60) + 6, viewportBottom - 220);
       const notice = document.querySelector(".notice");
       if (notice !== observedNotice) {
         if (observedNotice) resize?.unobserve(observedNotice);

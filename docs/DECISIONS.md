@@ -13266,3 +13266,24 @@ specific and require complete canonical membership for selected outlines.
 Overlays are passive, excluded from camera bounds and cleared independently
 of durable styling. Distance expansion uses an inclusive 5 Å default and
 completes residues after testing distances against the original seeds.
+
+## D-280 — Keep viewer tool visibility in the browser
+
+For [#211](plans/issue-211-viewer-controls.md), one local workspace preference
+governs ordinary View, Selection and Modeling controls. Default to expanded
+on missing or invalid preferences. Keep the viewer mounted and retain tool
+state across collapse so the camera, selection, display drafts and project
+revision survive. Active operations, warnings and recovery remain reachable.
+Use a single restore button and return keyboard focus to an available tool.
+This layout choice creates no project command or archive field.
+
+## D-281 — Recover uncertain edits when the target is excluded
+
+D-278 applies during edit recovery. A different client may exclude a
+target while its earlier result is uncertain. In that case review current
+project metadata and history, show that the structure was excluded and
+skip molecular inspection. Keep the explicit acknowledgement and recheck
+revision, target identity, inclusion, locks and review ownership before
+continuing. Acknowledgement resolves the local write block without
+claiming that the previous edit succeeded or failed. Retain the existing
+journal format.

@@ -48,3 +48,16 @@ export function raiseWorkspaceTool(panel: HTMLElement, target: EventTarget) {
   }
   panel.setAttribute("data-workspace-tool-front", "");
 }
+
+/** A transient launcher can disappear when its operation ends in a collapsed header. */
+export function viewerReturnTarget(launcher: HTMLElement | null | undefined) {
+  return launcher?.closest('.viewer-header[data-tools-collapsed="true"]')
+    ?.querySelector<HTMLButtonElement>(".viewer-tools-toggle") ?? launcher;
+}
+
+/** Keep the viewer edge button reachable while either nonmodal tool is open. */
+export function workspaceToolTop(panel: HTMLElement, left: number, width: number, top: number, height: number) {
+  const toggle = panel.ownerDocument.querySelector(".viewer-tools-toggle")?.getBoundingClientRect();
+  const clearance = toggle && toggle.right > left && toggle.left < left + width ? toggle.bottom - top + 6 : 0;
+  return Math.min(Math.max(72, clearance), Math.max(8, height - 180));
+}

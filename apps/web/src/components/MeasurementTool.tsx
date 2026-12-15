@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import type { AtomReference, Entry, Measurement, MeasurementKind, NormalizedStructure, Selection } from "../api/types";
 import { formatMeasurement } from "../measurements/geometry";
 import { atomInspection, inspectionOrderMatches, type SelectionGeometry } from "../selection/inspection";
-import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape, raiseWorkspaceTool, setWorkspaceToolViewport } from "./workspaceToolFocus";
+import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape, raiseWorkspaceTool, setWorkspaceToolViewport, workspaceToolTop } from "./workspaceToolFocus";
 import "./measurement-tool.css";
 
 export interface MeasurementToolDraft {
@@ -134,9 +134,11 @@ function ToolContent(props: MeasurementToolProps) {
     const width = viewport?.width ?? window.innerWidth, height = viewport?.height ?? window.innerHeight;
     setWorkspaceToolViewport(panel, width);
     const dockAtBottom = minimized && (width <= 840 || height <= 600);
-    const normalTop = Math.min(72, Math.max(8, height - 180));
-    panel.style.setProperty("--measurement-left", `${left + Math.max(8, width - Math.min(380, width - 16) - 12)}px`);
-    panel.style.setProperty("--measurement-width", `${Math.max(1, Math.min(380, width - 16))}px`);
+    const panelWidth = Math.max(1, Math.min(380, width - 16));
+    const panelLeft = left + Math.max(8, width - panelWidth - 12);
+    const normalTop = workspaceToolTop(panel, panelLeft, panelWidth, top, height);
+    panel.style.setProperty("--measurement-left", `${panelLeft}px`);
+    panel.style.setProperty("--measurement-width", `${panelWidth}px`);
     panel.style.setProperty("--measurement-height", `${Math.max(1, minimized ? height - 16 : height - normalTop - 8)}px`);
     panel.style.setProperty("--measurement-top", `${top + (dockAtBottom ? Math.max(8, height - panel.offsetHeight - 8) : normalTop)}px`);
   }, [minimized]);

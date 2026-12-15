@@ -17,7 +17,11 @@ A2 implements #210 fresh Lines imports, complete-residue expansion and
 bond feedback. All four inspection inputs passed native geometry, picking
 and cleanup checks. Dense selections can pause for seconds on software
 rendering. See the [measurement log](plans/issue-210-import-and-residue-display.md).
-Next integrate #211 and qualify the combined changes.
+A3 integrates [#211 viewer controls](plans/issue-211-viewer-controls.md).
+The private overlap check passed both input orders with zero excluded reads.
+All 24 collapse and restore cycles preserved camera, selection and geometry
+without network demand. D-280 and D-281 record layout and recovery choices.
+Next qualify Unit A and collect all seven assessments on one candidate.
 
 ## Released local appearance and feedback
 

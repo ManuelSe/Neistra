@@ -29,7 +29,8 @@ export function InteractionPanel(props: InteractionPanelProps) {
     const panel = content.current;
     if (!panel) return;
     const workspace = returnFocus.current?.closest(".structure-viewer");
-    const launcher = workspace?.querySelector('[aria-label="Interactions"]') ?? workspace?.querySelector(".viewer-toolbar");
+    const launcher = workspace?.querySelector('.viewer-header[data-tools-collapsed="true"]')
+      ?? workspace?.querySelector('[aria-label="Interactions"]') ?? workspace?.querySelector(".viewer-toolbar");
     const box = launcher?.getBoundingClientRect();
     panel.style.setProperty("--interaction-left", `${Math.max(8, Math.min(box?.left ?? 8, innerWidth - panel.offsetWidth - 8))}px`);
     panel.style.setProperty("--interaction-top", `${Math.max(8, Math.min((box?.bottom ?? 50) + 8, innerHeight - panel.offsetHeight - 8))}px`);
@@ -38,6 +39,8 @@ export function InteractionPanel(props: InteractionPanelProps) {
     if (!open || !panelNode) return;
     const observer = new ResizeObserver(position);
     observer.observe(panelNode);
+    const header = returnFocus.current?.closest(".viewer-header");
+    if (header) observer.observe(header);
     window.addEventListener("resize", position);
     position();
     return () => { observer.disconnect(); window.removeEventListener("resize", position); };
@@ -56,7 +59,13 @@ export function InteractionPanel(props: InteractionPanelProps) {
         event.preventDefault(); event.stopPropagation(); props.onOpenChange(false);
       }}
       onOpenAutoFocus={() => { returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; position(); }}
-      onCloseAutoFocus={event => { event.preventDefault(); if (props.restoreFocus !== false && returnFocus.current?.isConnected) returnFocus.current.focus(); }}>
+      onCloseAutoFocus={event => {
+        event.preventDefault();
+        if (props.restoreFocus !== false && returnFocus.current?.isConnected) {
+          const restore = returnFocus.current.closest('.viewer-header[data-tools-collapsed="true"]')?.querySelector<HTMLButtonElement>(".viewer-tools-toggle");
+          (restore ?? returnFocus.current).focus();
+        }
+      }}>
       <div className="interaction-header">
         <Dialog.Title>Interactions</Dialog.Title>
         <div className="interaction-header-actions">

@@ -167,7 +167,9 @@ const EntryRow = memo(function EntryRow({
         type="button"
         className="entry-name"
         aria-pressed={selected}
-        onClick={event => useNavigationStore.getState().selectRow(scopeBasis.projectId, entry.id, selectionMode(event.nativeEvent))}
+        onClick={event => useNavigationStore.getState().selectRow(
+          scopeBasis.projectId, entry.id, selectionMode(event.nativeEvent), scopeBasis.selectedEntryIds,
+        )}
       >
         <span className="entry-copy">
           <span>{entry.name}</span>

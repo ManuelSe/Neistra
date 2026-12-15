@@ -1,3 +1,4 @@
+import { viewerReturnTarget } from "./workspaceToolFocus";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { IconButton } from "./IconButton";
 import type { QuickMinimizationReport } from "../api/types";
@@ -73,8 +74,7 @@ export function MinimizationPanel({ workflow: w, unavailable, onOpen }: {
           const active = document.activeElement;
           if (active?.isConnected && active !== document.body && active !== launcher.current && !panel.current?.contains(active)) return;
           const target = returnFocus.current;
-          if (target?.isConnected && target !== document.body) target.focus();
-          else launcher.current?.focus();
+          viewerReturnTarget(target?.isConnected && target !== document.body ? target : launcher.current)?.focus();
         }}>
         <div className="minimization-heading"><Dialog.Title>Minimize selection</Dialog.Title><button type="button" aria-label="Close minimization" disabled={!canClose} onClick={close}><X size={17} /></button></div>
         <Dialog.Description>{recovery ? "Check the recorded coordinate application. Closing this panel keeps recovery available." : w.isQuick ? !expandHydrogens ? "Only captured selected atoms move. Unselected atoms stay fixed." : "Selected atoms and attached terminal hydrogens move. Unselected binding-site atoms stay fixed." : "Only captured selected atoms move. Every included unselected atom, including H, stays fixed."}</Dialog.Description>

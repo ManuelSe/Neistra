@@ -78,3 +78,8 @@ to canonical selection in Lines and 2,963 of 2,964 ms in Cartoon (warm
 medians). Application click handlers took less than 1 ms. Keep fresh
 hit testing for correctness. These observations do not isolate a change
 from the prior release or predict accelerated GPU performance.
+
+The interim review also caught a fully transparent atomic override that
+Cartoon coverage could reveal. Lines and Cartoon outline tests failed
+before correction and passed after sharing the explicit zero-opacity
+mask with atom labels. A nonzero opacity still permits the same edges.

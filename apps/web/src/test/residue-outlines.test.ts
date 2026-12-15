@@ -95,6 +95,10 @@ it.each(["line", "cartoon"])("includes only internal %s edges with both endpoint
   structure.settings.selection_hidden_atoms.push(2);
   expect(layers().get(1)).toEqual({ atomIds: [1, 2], visibleAtomIds: [1], bonds: [] });
   structure.settings.selection_hidden_atoms = [];
+  structure.settings.selection_channel_opacities = [{ channel: "atomic", target_ids: [2], opacity: 0 }];
+  expect(layers().get(1)).toEqual({ atomIds: [1, 2], visibleAtomIds: [1], bonds: [] });
+  structure.settings.selection_channel_opacities[0].opacity = 0.5;
+  expect(layers().get(1)?.bonds).toEqual([[1, 2]]);
   visible.delete(1);
   expect(layers().get(1)).toEqual({ atomIds: [1, 2], visibleAtomIds: [2], bonds: [] });
 });

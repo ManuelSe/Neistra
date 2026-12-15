@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, CircleStop, LoaderCircle, MousePointer2, Ruler,
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import type { SelectionGranularity, SelectionMode } from "../api/types";
 import type { PredicateField } from "../selection/selection";
-import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape, raiseWorkspaceTool, setWorkspaceToolViewport } from "./workspaceToolFocus";
+import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape, raiseWorkspaceTool, setWorkspaceToolViewport, workspaceToolTop } from "./workspaceToolFocus";
 import "./selection-tools.css";
 
 export interface SelectionToolsDraft {
@@ -135,7 +135,7 @@ function SelectionToolsContent(props: SelectionToolsProps) {
     const top = viewport?.offsetTop ?? 0;
     const panelLeft = left + 8, panelWidth = Math.max(1, Math.min(360, width - 16));
     setWorkspaceToolViewport(panel, width);
-    const baseline = top + Math.min(72, Math.max(8, height - 180));
+    const baseline = top + workspaceToolTop(panel, panelLeft, panelWidth, top, height);
     const viewportKey = JSON.stringify([left, top, width, height]), visit = latest.current.visit;
     const previous = clearance.current;
     let panelTop = previous?.visit === visit && previous.viewport === viewportKey ? Math.max(baseline, previous.top) : baseline;

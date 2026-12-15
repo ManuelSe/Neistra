@@ -86,3 +86,22 @@ An exploratory suite with a forced data directory stopped before completion.
 The migration tests require their own stores. All 133 passed when rerun with
 their fixture-managed paths. Six worker failure tests passed in isolation
 after concurrent browser contention. Integrated release checks remain pending.
+
+A second integration review found three edge cases. A first modified
+row action now extends the highlighted rows without changing molecular
+selection. The Properties table releases trailing structure subscriptions,
+including on transition to an empty workspace. D-281 keeps uncertain edit
+recovery available after exclusion. Regression tests reproduced dropped
+rows and two retained observers before correction. The targeted navigation,
+table and outline run passed 37 tests. All 23 edit-owner tests passed
+including cached exclusion and reinclusion between review and Continue.
+Both interim reviewers rechecked their findings.
+
+In a private browser exercise, A plus a distant control served as baseline.
+Both orders with overlapping B produced 55 B neighbors of a 12-atom seed
+before exclusion. Excluding active B pruned selection. The 5 Å results
+matched baseline by identity, with 50 nearby A atoms and 140 after residue
+completion. The distant control contributed none. Both the warm-cache and
+reopen checks observed zero excluded projection subscriptions, cache reads,
+imperative reads or network requests. The excluded inspector allowed the
+included target. Reinclusion recovered B. Original byte hashes matched.

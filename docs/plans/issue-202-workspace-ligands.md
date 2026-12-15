@@ -19,7 +19,7 @@ order reflects product dependencies. Each row links its checkpoint contract.
 | --- | --- | --- | --- | --- |
 | A1 | [#203](https://github.com/ManuelSe/Neistra/issues/203) | [Inclusion across workspace operations](issue-203-workspace-scope.md) | C0 | Implemented locally, integrated gate pending |
 | A2 | [#210](https://github.com/ManuelSe/Neistra/issues/210) | [Lines and complete residue inspection](issue-210-import-and-residue-display.md) | #203 | Implemented locally, integrated gate pending |
-| A3 | [#211](https://github.com/ManuelSe/Neistra/issues/211) | [Collapsible viewer tools](issue-211-viewer-controls.md) | Independent design, integrate after #210 | Planned |
+| A3 | [#211](https://github.com/ManuelSe/Neistra/issues/211) | [Collapsible viewer tools](issue-211-viewer-controls.md) | Independent design, integrate after #210 | Implemented locally, integrated gate pending |
 | B1 | [#206](https://github.com/ManuelSe/Neistra/issues/206) | [Persistent assignments and active ligand](issue-206-ligand-assignments.md) | #203 and shared #204 identity design | Planned |
 | B2 | [#204](https://github.com/ManuelSe/Neistra/issues/204) | [Continuity through separate edit commands](issue-204-ligand-edit-identity.md) | #206 storage and shared identity design | Planned |
 | B3 | [#209](https://github.com/ManuelSe/Neistra/issues/209) | [Inspect ligand-facing receptor walls](issue-209-pocket-walls.md) | #203, #206, #204 | Planned |
@@ -169,3 +169,6 @@ the integrated gates. The comparison base and ownership are unchanged.
 
 A2 implements #210 locally. The [viewer evidence](issue-210-import-and-residue-display.md)
 records functional checks and software rendering latency on all four inputs.
+
+A3 integrates #211 with the other two changes. The three checkpoint
+logs record corrective reviews and the private overlap and collapse checks.

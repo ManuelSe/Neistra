@@ -1,3 +1,4 @@
+import { viewerReturnTarget } from "../components/workspaceToolFocus";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MovementSession, type MovementSessionPorts, type MovementSessionState } from "./MovementSession";
 import type { MovementMode, MovementPose } from "./interactiveTransform";
@@ -57,8 +58,9 @@ export function useMovementSession(ports: MovementSessionPorts & { beforeStart?:
     // Context-changing actions keep their focus. Only recover focus lost with
     // the movement surface/banner; never focus a different project's launcher.
     if (active !== document.body && !active?.closest(".movement-banner, .movement-pointer-surface")) return;
-    if (target.element?.isConnected) target.element.focus();
-    else document.querySelector<HTMLElement>('.structure-viewer button[aria-label="Transform selection"]:not([aria-disabled="true"])')?.focus();
+    const launcher = target.element?.isConnected ? target.element
+      : document.querySelector<HTMLElement>('.structure-viewer button[aria-label="Transform selection"]:not([aria-disabled="true"])');
+    viewerReturnTarget(launcher)?.focus();
   }, [state.phase]);
   useEffect(() => () => session.cancel(undefined, true), [session]);
   const workflow: MovementWorkflow = {

@@ -1,3 +1,4 @@
+import { viewerReturnTarget } from "./workspaceToolFocus";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -19,12 +20,15 @@ export function SelectionPalette({ open, onOpenChange, children, count, restoreF
     const panel = content.current;
     if (!panel) return;
     const box = anchor.current?.getBoundingClientRect();
-    const left = Math.max(8, Math.min(box?.left ?? 10, window.innerWidth - 352));
+    const modeling = anchor.current?.querySelector(".viewer-modeling")?.getBoundingClientRect();
+    const toolbar = anchor.current?.querySelector(".viewer-toolbar")?.getBoundingClientRect();
+    const beside = box && modeling && toolbar?.height && modeling.width
+      && box.right - modeling.right >= panel.offsetWidth + 8;
+    const left = beside ? box.right - panel.offsetWidth : Math.max(8, Math.min(box?.left ?? 10, window.innerWidth - 352));
+    // Leave the lower row usable while preserving vertical space on short screens.
+    const bottom = beside ? toolbar.bottom : box?.bottom ?? 50;
     const naturalHeight = panel.scrollHeight + 2 * panel.clientTop;
-    const controls = anchor.current?.closest(".structure-viewer")?.querySelector(".viewer-controls > .icon-button")?.getBoundingClientRect();
-    // Leave both viewer control groups reachable when the palette needs to scroll.
-    const minimumTop = Math.max(8, (box?.bottom ?? 0) + 2, (controls?.bottom ?? 0) + 2);
-    const top = Math.max(minimumTop, Math.min((box?.bottom ?? 50) + 8, window.innerHeight - naturalHeight - 12));
+    const top = Math.max(8, bottom + 2, Math.min(bottom + 8, window.innerHeight - naturalHeight - 12));
     panel.style.setProperty("--palette-left", `${left}px`);
     panel.style.setProperty("--palette-top", `${top}px`);
   }, []);
@@ -34,6 +38,8 @@ export function SelectionPalette({ open, onOpenChange, children, count, restoreF
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(position);
     if (anchorNode) {
       observer?.observe(anchorNode);
+      const modeling = anchorNode.querySelector(".viewer-modeling");
+      if (modeling) observer?.observe(modeling);
       if (anchorNode.parentElement) observer?.observe(anchorNode.parentElement);
     }
     // Observe content changes without observing our own constrained panel height.
@@ -49,7 +55,7 @@ export function SelectionPalette({ open, onOpenChange, children, count, restoreF
       }}
       onOpenAutoFocus={(event) => {
         returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        anchor.current = returnFocus.current?.closest(".structure-viewer")?.querySelector(".viewer-toolbar") ?? null;
+        anchor.current = returnFocus.current?.closest(".structure-viewer")?.querySelector(".viewer-header") ?? null;
         setAnchorNode(anchor.current);
         position();
         event.preventDefault();
@@ -60,7 +66,9 @@ export function SelectionPalette({ open, onOpenChange, children, count, restoreF
       }}
       onCloseAutoFocus={(event) => {
         event.preventDefault();
-        if (restoreFocus && returnFocus.current?.isConnected) returnFocus.current.focus();
+        if (restoreFocus && returnFocus.current?.isConnected) {
+          viewerReturnTarget(returnFocus.current)?.focus();
+        }
       }}>
       <div className="dialog-heading">
         <div><Dialog.Title>Style selection</Dialog.Title>

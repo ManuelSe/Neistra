@@ -1,5 +1,5 @@
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { AlertTriangle, Check, CircleAlert, Eye, EyeOff, Focus, Frame, LoaderCircle, Palette, Pause, Pill, Network, Rows3, MonitorUp, Ruler, MousePointer2 } from "lucide-react";
+import { AlertTriangle, Check, CircleAlert, Eye, EyeOff, Focus, Frame, LoaderCircle, Palette, Pause, Pill, Network, Rows3, MonitorUp, Ruler, MousePointer2, BoxSelect } from "lucide-react";
 import type { ReactNode } from "react";
 import type { SelectionGranularity } from "../api/types";
 import type { InteractionStatusView } from "../interactions/panelModel";
@@ -20,6 +20,10 @@ const PICKING_MODES: {
 ];
 
 interface ViewerToolbarProps {
+  display?: ReactNode;
+  children?: ReactNode;
+  onSurfaces?: () => void;
+  surfacesOpen?: boolean;
   onSelectionTools?: () => void;
   selectionToolsOpen?: boolean;
   onMeasurements?: () => void;
@@ -103,6 +107,7 @@ function ViewerActionButton({
 }
 
 export function ViewerToolbar({
+  children, display, onSurfaces, surfacesOpen,
   onSelectionTools, selectionToolsOpen = false,
   onMeasurements,
   measurementsOpen = false,
@@ -135,111 +140,126 @@ export function ViewerToolbar({
   const InteractionStatusIcon = interactionState === "error" ? CircleAlert : interactionState === "paused" ? Pause
     : interactionState === "partial" ? AlertTriangle : interactionState === "pending" ? LoaderCircle : Check;
   return (
-    <div className="viewer-toolbar" role="toolbar" aria-label="Viewer quick actions">
-      {onPresentation ? <ViewerActionButton label="Detach viewer" tooltip="Open a read-only presentation window"
-        unavailableReason={null} onClick={onPresentation}><MonitorUp size={17} /></ViewerActionButton> : null}
-      <span className="viewer-toolbar-label" aria-hidden="true">
-        Pick
-      </span>
-      <div className="viewer-picking-buttons" role="group" aria-label="Viewer picking mode">
-        {PICKING_MODES.map((mode) => (
-          <Tooltip.Root key={mode.value}>
-            <Tooltip.Trigger asChild>
-              <button
-                type="button"
-                className={pickingGranularity === mode.value ? "active" : ""}
-                aria-label={`Pick ${mode.label.toLowerCase()}s`}
-                aria-pressed={pickingGranularity === mode.value}
-                aria-disabled={pickingUnavailableReason !== null}
-                onClick={() => { if (!pickingUnavailableReason) onPickingGranularity(mode.value); }}
-              >
-                {mode.label}
-              </button>
-            </Tooltip.Trigger>
-            <Tooltip.Portal>
-              <Tooltip.Content className="tooltip viewer-toolbar-tooltip" sideOffset={7}>
-                {pickingUnavailableReason ?? mode.tooltip}
-                <Tooltip.Arrow className="tooltip-arrow" />
-              </Tooltip.Content>
-            </Tooltip.Portal>
-          </Tooltip.Root>
-        ))}
-      </div>
-      <label className="viewer-picking-select">
-        <span className="sr-only">Viewer picking mode</span>
-        <select
-          aria-label="Viewer picking mode"
-          disabled={pickingUnavailableReason !== null}
-          title={pickingUnavailableReason ?? undefined}
-          value={pickingGranularity}
-          onChange={(event) =>
-            onPickingGranularity(event.target.value as SelectionGranularity)
-          }
-        >
-          {PICKING_MODES.map((mode) => (
-            <option key={mode.value} value={mode.value}>
-              {mode.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {onSelectionTools ? <ViewerActionButton label="Selection tools" tooltip="Select by properties or distance"
-        unavailableReason={pickingUnavailableReason} onClick={onSelectionTools} hasPopup="dialog" expanded={selectionToolsOpen}>
-        <MousePointer2 size={16} aria-hidden="true" />
-      </ViewerActionButton> : null}
-      <div className="viewer-focus-actions" role="group" aria-label="Viewer focus actions">
-        {onMeasurements ? <ViewerActionButton className="viewer-measurements-action" label="Measurements" tooltip="Measure distance, angle or torsion"
-          unavailableReason={null} onClick={onMeasurements} hasPopup="dialog" expanded={measurementsOpen}><Ruler size={16} /></ViewerActionButton> : null}
-        <ViewerActionButton
-          label="Fit all visible"
-          tooltip="Frame all visible molecular objects"
-          unavailableReason={fitAllUnavailableReason}
-          onClick={onFitAll}
-        >
-          <Frame size={15} />
-        </ViewerActionButton>
-        <ViewerActionButton
-          label="Focus selection"
-          tooltip="Frame the current selection"
-          unavailableReason={focusSelectionUnavailableReason}
-          onClick={onFocusSelection}
-        >
-          <Focus size={15} />
-        </ViewerActionButton>
-        <ViewerActionButton
-          label="Focus visible ligands"
-          tooltip="Frame all visible classified ligands"
-          unavailableReason={focusLigandsUnavailableReason}
-          onClick={onFocusLigands}
-        >
-          <Pill size={15} />
-        </ViewerActionButton>
-        <ViewerActionButton
-          label="Style selection"
-          tooltip="Choose a representation for the current selection"
-          unavailableReason={selectionStyleUnavailableReason}
-          onClick={onSelectionStyle}
-          hasPopup="dialog"
-          expanded={selectionStyleOpen}
-        >
-          <Palette size={15} />
-        </ViewerActionButton>
-        {onShowSequences ? <ViewerActionButton label="Show sequences" tooltip="Show protein sequences" unavailableReason={null} onClick={onShowSequences}><Rows3 size={15} /></ViewerActionButton> : null}
-        {onInteractions ? <span className="viewer-interaction-actions">
-          {interactionsConfigured && onInteractionVisibilityChange ? <ViewerActionButton label="Toggle interaction visibility"
-            tooltip={interactionsVisible ? "Hide interactions; retain choices" : "Show interactions with retained choices"}
-            description={interactionsDescription} pressed={interactionsVisible} unavailableReason={null}
-            onClick={() => onInteractionVisibilityChange(!interactionsVisible)}>
-            {interactionsVisible ? <Eye size={15} /> : <EyeOff size={15} />}
-          </ViewerActionButton> : null}
-          <ViewerActionButton label="Interactions" tooltip={interactionsDescription} description={interactionsDescription}
-            unavailableReason={null} onClick={onInteractions} hasPopup="dialog" expanded={interactionsOpen}>
-            <span className="interaction-launcher-icon"><Network size={15} />
-              {interactionsConfigured && interactionsVisible ? <InteractionStatusIcon size={10} className="interaction-launcher-state" data-interaction-status={interactionState} aria-hidden="true" /> : null}
-            </span>
+    <>
+      <div className="viewer-toolbar" role="toolbar" aria-label="Viewer quick actions">
+        <div className="viewer-task" role="group" aria-label="View">
+          <span className="viewer-toolbar-label" aria-hidden="true">View</span>
+          <ViewerActionButton
+            label="Fit all visible"
+            tooltip="Frame all visible molecular objects"
+            unavailableReason={fitAllUnavailableReason}
+            onClick={onFitAll}
+          >
+            <Frame size={15} />
           </ViewerActionButton>
-        </span> : null}
+          <ViewerActionButton
+            label="Focus selection"
+            tooltip="Frame the current selection"
+            unavailableReason={focusSelectionUnavailableReason}
+            onClick={onFocusSelection}
+          >
+            <Focus size={15} />
+          </ViewerActionButton>
+          <ViewerActionButton
+            label="Focus visible ligands"
+            tooltip="Frame all visible classified ligands"
+            unavailableReason={focusLigandsUnavailableReason}
+            onClick={onFocusLigands}
+          >
+            <Pill size={15} />
+          </ViewerActionButton>
+          {display}
+          {onPresentation ? <ViewerActionButton label="Detach viewer" tooltip="Open a read-only presentation window"
+            unavailableReason={null} onClick={onPresentation}><MonitorUp size={17} /></ViewerActionButton> : null}
+          {onShowSequences ? <ViewerActionButton label="Show sequences" tooltip="Show protein sequences" unavailableReason={null} onClick={onShowSequences}><Rows3 size={15} /></ViewerActionButton> : null}
+        </div>
+        <div className="viewer-task" role="group" aria-label="Selection">
+          <span className="viewer-toolbar-label" aria-hidden="true">Selection</span>
+          <div className="viewer-picking-buttons" role="group" aria-label="Viewer picking mode">
+            {PICKING_MODES.map((mode) => (
+              <Tooltip.Root key={mode.value}>
+                <Tooltip.Trigger asChild>
+                  <button
+                    type="button"
+                    className={pickingGranularity === mode.value ? "active" : ""}
+                    aria-label={`Pick ${mode.label.toLowerCase()}s`}
+                    aria-pressed={pickingGranularity === mode.value}
+                    aria-disabled={pickingUnavailableReason !== null}
+                    onClick={() => { if (!pickingUnavailableReason) onPickingGranularity(mode.value); }}
+                  >
+                    {mode.label}
+                  </button>
+                </Tooltip.Trigger>
+                <Tooltip.Portal>
+                  <Tooltip.Content className="tooltip viewer-toolbar-tooltip" sideOffset={7}>
+                    {pickingUnavailableReason ?? mode.tooltip}
+                    <Tooltip.Arrow className="tooltip-arrow" />
+                  </Tooltip.Content>
+                </Tooltip.Portal>
+              </Tooltip.Root>
+            ))}
+          </div>
+          <label className="viewer-picking-select">
+            <span className="sr-only">Viewer picking mode</span>
+            <select
+              aria-label="Viewer picking mode"
+              disabled={pickingUnavailableReason !== null}
+              title={pickingUnavailableReason ?? undefined}
+              value={pickingGranularity}
+              onChange={(event) =>
+                onPickingGranularity(event.target.value as SelectionGranularity)
+              }
+            >
+              {PICKING_MODES.map((mode) => (
+                <option key={mode.value} value={mode.value}>
+                  {mode.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {onSelectionTools ? <ViewerActionButton label="Selection tools" tooltip="Select by properties or distance"
+            unavailableReason={pickingUnavailableReason} onClick={onSelectionTools} hasPopup="dialog" expanded={selectionToolsOpen}>
+            <MousePointer2 size={16} aria-hidden="true" />
+          </ViewerActionButton> : null}
+          <ViewerActionButton
+            label="Style selection"
+            tooltip="Choose a representation for the current selection"
+            unavailableReason={selectionStyleUnavailableReason}
+            onClick={onSelectionStyle}
+            hasPopup="dialog"
+            expanded={selectionStyleOpen}
+          >
+            <Palette size={15} />
+          </ViewerActionButton>
+        </div>
       </div>
-    </div>
+      <div className="viewer-modeling" role="group" aria-label="Modeling">
+        <span className="viewer-toolbar-label" aria-hidden="true">Modeling</span>
+        {children}
+        <div className="viewer-analysis-actions" data-interaction-warning={Boolean(interactionsConfigured && interactionsVisible
+          && (interactionState === "error" || interactionState === "partial"))}>
+          {onMeasurements ? <ViewerActionButton className="viewer-measurements-action" label="Measurements" tooltip="Measure distance, angle or torsion"
+            unavailableReason={null} onClick={onMeasurements} hasPopup="dialog" expanded={measurementsOpen}><Ruler size={16} /></ViewerActionButton> : null}
+          {onInteractions ? <span className="viewer-interaction-actions">
+            {interactionsConfigured && onInteractionVisibilityChange ? <ViewerActionButton label="Toggle interaction visibility"
+              tooltip={interactionsVisible ? "Hide interactions; retain choices" : "Show interactions with retained choices"}
+              description={interactionsDescription} pressed={interactionsVisible} unavailableReason={null}
+              onClick={() => onInteractionVisibilityChange(!interactionsVisible)}>
+              {interactionsVisible ? <Eye size={15} /> : <EyeOff size={15} />}
+            </ViewerActionButton> : null}
+            <ViewerActionButton label="Interactions" tooltip={interactionsDescription} description={interactionsDescription}
+              unavailableReason={null} onClick={onInteractions} hasPopup="dialog" expanded={interactionsOpen}>
+              <span className="interaction-launcher-icon"><Network size={15} />
+                {interactionsConfigured && interactionsVisible ? <InteractionStatusIcon size={10} className="interaction-launcher-state" data-interaction-status={interactionState} aria-hidden="true" /> : null}
+              </span>
+            </ViewerActionButton>
+          </span> : null}
+          {onSurfaces ? <ViewerActionButton label="Surfaces" tooltip="Inspect and create molecular surfaces"
+            unavailableReason={pickingUnavailableReason} hasPopup="dialog" expanded={surfacesOpen} onClick={onSurfaces}>
+            <BoxSelect size={16} aria-hidden="true" />
+          </ViewerActionButton> : null}
+        </div>
+      </div>
+    </>
   );
 }

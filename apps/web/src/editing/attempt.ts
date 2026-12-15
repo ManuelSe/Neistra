@@ -16,7 +16,8 @@ export interface EditAttemptFeedback {
 }
 export interface EditReview {
   revision: number; artifactId: string | null; undo: string | null; redo: string | null;
-  /** Exact artifact/lock context remains in memory; never persist this potentially large key. */
+  targetExcluded?: boolean;
+  /** Exact artifact, lock and inclusion context remains in memory. */
   contextKey: string; identityUnavailable?: boolean;
 }
 export interface PersistedEditReview { revision: number; artifactId: string | null; identityUnavailable?: boolean }

@@ -144,6 +144,45 @@ function legacyStatus(): LegacyEditStatusProps {
 }
 
 describe("App-owned advanced editing vertical workflow", () => {
+  it.each([false, true])("reviews an excluded unknown edit without reading its structure and rechecks inclusion on Continue (reinclude=%s)", async reinclude => {
+    const key = "neistra.edit-attempts.v1";
+    const identity = { id: "earlier-edit", projectId: "project-1", entryId: "ligand-b", expectedRevision: 1,
+      artifactId: "current-ligand-b", kind: "selection", operation: "atom.charge.set", targetLabel: "Earlier ligand" };
+    sessionStorage.setItem(key, JSON.stringify({ schemaVersion: 2, rows: [{ identity }] }));
+    const f = await setup([]);
+    const excluded = { ...f.project, revision: 3, entries: f.project.entries.map(entry => ({ ...entry, visible: entry.id !== identity.entryId })) };
+    act(() => {
+      f.register(excluded);
+      f.query.setQueryData(["project", excluded.id], excluded);
+    });
+    await waitFor(() => expect(observed.canvas!.project!.revision).toBe(3));
+    const send = vi.spyOn(projectApi, "selectionEdit");
+    const receipt = vi.spyOn(projectApi, "editAttempt").mockRejectedValue(new Error("Receipt unavailable"));
+    const fetchQuery = vi.spyOn(f.query, "fetchQuery");
+    await f.user.click(screen.getByRole("button", { name: "Edit molecule" }));
+    await f.user.click(screen.getByRole("button", { name: "Review current state" }));
+    expect(await screen.findByText(/Earlier target is excluded/)).toBeVisible();
+    expect(screen.queryByText(/Current structure verified|Earlier target is absent/)).not.toBeInTheDocument();
+    const resume = screen.getByRole("button", { name: "Continue editing current state" });
+    expect(resume).toBeEnabled();
+    if (reinclude) f.register({ ...f.project, revision: 4 });
+    await f.user.click(resume);
+    await waitFor(() => expect(receipt).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(observed.canvas!.editAttempt!.phase).toBe("unknown"));
+    const journal = () => (JSON.parse(sessionStorage.getItem(key)!) as EditAttemptJournalEnvelope).rows[0];
+    if (reinclude) {
+      expect(await screen.findByText(/Project changed — review again/)).toBeVisible();
+      expect(journal().acknowledged).toBeUndefined();
+    } else {
+      await waitFor(() => expect(journal().acknowledged).toEqual({ revision: 3, artifactId: identity.artifactId }));
+      expect(observed.canvas!.editAttempt!.canReview).toBe(false);
+      expect(f.structure.mock.calls.some(([, entry]) => entry === identity.entryId)).toBe(false);
+    }
+    expect(fetchQuery.mock.calls.some(([options]) => options.queryKey[0] === "structure" && options.queryKey[2] === identity.entryId)).toBe(false);
+    expect(journal().identity).toEqual(identity);
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("refuses a retained More DOM handler before clearing a newer placement or rotation draft", async () => {
     const f = await setup([3]);
     await f.user.click(screen.getByRole("button", { name: "Edit molecule" }));

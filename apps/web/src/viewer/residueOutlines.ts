@@ -18,6 +18,17 @@ export interface OutlineResidue {
   bonds: [number, number][];
 }
 
+/** Cartoon coverage cannot restore explicitly hidden atom detail. */
+export function hiddenDetailAtoms(source: ViewerStructure): Set<number> {
+  const hidden = new Set(source.settings.selection_hidden_atoms);
+  for (const assignment of source.settings.selection_channel_opacities ?? []) {
+    if (assignment.channel === "atomic" && assignment.opacity === 0) {
+      for (const id of assignment.target_ids) hidden.add(id);
+    }
+  }
+  return hidden;
+}
+
 /** Index only committed molecular layers. The renderer never infers proximity bonds. */
 export function outlineResidues(
   source: ViewerStructure,
@@ -29,7 +40,7 @@ export function outlineResidues(
   const result = new Map<number, OutlineResidue>();
   if ((!traceResidues.size && !lineAtoms.size) || structureHasMissingCoordinates(source.normalized)) return result;
   const { residueAtoms, residueByAtom, proteinResidues, residues } = gestureIndex(source);
-  const hidden = new Set(source.settings.selection_hidden_atoms);
+  const hidden = hiddenDetailAtoms(source);
   const eligible = (id: number, residueId: number) => !hidden.has(id)
     && (lineAtoms.has(id) || (traceResidues.has(residueId) && proteinResidues.has(residueId) && cartoonAtoms.has(id)));
   for (const [residueId, atomIds] of residueAtoms) {
