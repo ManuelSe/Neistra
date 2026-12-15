@@ -466,7 +466,9 @@ export const projectApi = {
 };
 
 export const minimizationApi = {
-  source: (artifactId: string) => request<NormalizedStructure>(`/api/v1/artifacts/${artifactId}`),
+  source: (artifactId: string, projectId: string, entryId: string) => request<NormalizedStructure>(
+    `/api/v1/artifacts/${artifactId}?${new URLSearchParams({ project_id: projectId, entry_id: entryId })}`,
+  ),
   capabilities: () => request<MinimizationCapabilities>("/api/v1/minimization-capabilities"),
   submit: (projectId: string, payload: MinimizationRequest) =>
     request<Job>(`/api/v1/projects/${projectId}/minimizations`, {

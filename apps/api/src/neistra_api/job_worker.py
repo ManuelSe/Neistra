@@ -381,6 +381,9 @@ class JobWorker:
                 else:
                     service.fail(job.id, code, message)
                 return True
+            if attempt is None and (job.cancellation_requested or not service.inputs_included(job)):
+                service.cancelled(job.id, "An input is no longer included in the workspace")
+                return True
             try:
                 child_inputs = self._load_inputs(session, service, job)
             except Exception as error:

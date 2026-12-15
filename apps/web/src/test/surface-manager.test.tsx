@@ -100,11 +100,13 @@ it("keeps errors named to the affected object and prevents overlapping operation
   await waitFor(() => expect(screen.getByRole("button", { name: "Remove surface pocket surface" })).toHaveAttribute("aria-disabled", "false"));
 });
 
-it("preserves requested visibility under a hidden parent and exposes per-object worker cancellation", async () => {
+it("suspends excluded parent controls and preserves requested visibility across reinclusion", async () => {
   const { props, entry } = fixture(); entry.visible = false;
   props.statuses = [{ entryId: "protein", surfaceId: "second", channel: "pocket", label: "Pocket", state: "rendering", message: "Calculating" }];
-  render(panel(props)); const user = userEvent.setup();
-  expect(screen.getAllByText("Parent hidden").length).toBe(2);
+  const view = render(panel(props)); const user = userEvent.setup();
+  expect(screen.queryByRole("button", { name: "Hide surface pocket surface" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Cancel calculation" })).toBeNull();
+  view.rerender(panel({ ...props, entries: [{ ...entry, visible: true }] }));
   expect(screen.getByRole("button", { name: "Hide surface pocket surface" })).toBeEnabled();
   await user.click(screen.getByRole("button", { name: "Cancel calculation" }));
   expect(props.onCancel).toHaveBeenCalledWith("protein", entry.viewer_settings.surface_objects[1]);

@@ -437,6 +437,7 @@ function SavedMeasurementActions(props: MeasurementToolProps & { measurement: Me
   const [draft, setDraft] = useState({ baseline: measurement.name, name: measurement.name });
   const name = draft.baseline === measurement.name ? draft.name : measurement.name;
   const inspection = props.expandedInspection;
+  const included = measurement.atom_references.every(ref => props.entries.some(entry => entry.visible && entry.id === ref.structure_id));
   const unavailableReason = props.paused ? "Geometry unavailable during preview."
     : inspection && inspection.status !== "ready" ? inspection.reason : undefined;
   return <div className="measurement-saved-actions" role="group" aria-label={`Actions for ${label}`}>
@@ -446,7 +447,7 @@ function SavedMeasurementActions(props: MeasurementToolProps & { measurement: Me
     <button type="button" disabled={props.busy || props.draft.saving || props.paused || !name.trim() || name.trim() === measurement.name}
       onClick={() => props.onUpdate(measurement, name.trim(), measurement.visible)}><Save size={15} aria-hidden="true" />Save name</button>
     <div className="measurement-saved-secondary-actions">
-      <button type="button" disabled={props.busy || props.draft.saving || props.paused} onClick={() => props.onSelectParticipants(measurement)}><MousePointer2 size={15} aria-hidden="true" />Select participants</button>
+      <button type="button" disabled={props.busy || props.draft.saving || props.paused || !included} onClick={() => props.onSelectParticipants(measurement)}><MousePointer2 size={15} aria-hidden="true" />Select participants</button>
       <button type="button" disabled={props.paused || !props.canFocus(measurement)} onClick={() => props.onFocusParticipants(measurement)}><Focus size={15} aria-hidden="true" />Focus</button>
       <button type="button" className="measurement-icon" aria-label={`Delete measurement ${label}`} title={`Delete measurement ${label}`} disabled={props.busy || props.draft.saving || props.paused} onClick={() => props.onDelete(measurement)}><Trash2 size={17} aria-hidden="true" /></button>
     </div>

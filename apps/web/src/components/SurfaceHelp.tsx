@@ -4,7 +4,7 @@ export function SurfaceHelp() {
     <p>Around selection crops the complete protein molecular surface near captured seed atoms. Radius measures
       triangle-centroid distance to seed centers. Cut edges stay open; disconnected or empty patches are possible.</p>
     <p>Protein context includes supplied protein hydrogens even when atom detail is hidden.
-      Other ligands, waters, ions and cofactors are excluded. Hidden seeds still supply coordinates.
+      Other ligands, waters, ions and cofactors are excluded. Seeds in excluded entries pause the pocket until you include them again.
       No alignment, preparation, cavity detection, scoring or binding significance is inferred.</p>
     <p>Each surface belongs to its named entry. Hide keeps its definition; Remove is undoable.
       Object selection leaves molecular atom selection and the camera unchanged.</p>

@@ -60,7 +60,7 @@ interface WorkspaceCanvasProps extends MolecularEditingPorts {
   onRenderedMovementAtoms?: (read: () => AtomReference[]) => void;
   onUpdateSettings?: (entryId: string, settings: ViewerSettings) => Promise<void>;
   onCreateScene?: (name: string, camera: CameraState) => Promise<void>;
-  onApplyScene?: (scene: Scene) => Promise<void>;
+  onApplyScene?: (scene: Scene) => Promise<void | (() => boolean)>;
   onDeleteScene?: (scene: Scene) => Promise<void>;
   onLoadSelectionStructures?: () => Promise<Map<string, StructureProjection>>;
   onExpandDistance?: ExpandSelection;

@@ -75,7 +75,7 @@ function selectionTask(project: Project, client: QueryClient) {
     onPicking={value => useSelectionStore.getState().setPickingGranularity(value)} /></Tooltip.Provider></QueryClientProvider>;
 }
 
-it("keeps inspector projection work linear across 100 and 1000 hidden eligible entries", async () => {
+it("keeps inspector projection work linear across 100 and 1000 included eligible entries", async () => {
   const originalDescriptor = Object.getOwnPropertyDescriptor(QueryObserver.prototype, "trackProp");
   if (!originalDescriptor || typeof originalDescriptor.value !== "function") throw new Error("Query property tracking is unavailable");
   const originalTrackProp = originalDescriptor.value as QueryObserver["trackProp"];
@@ -89,7 +89,7 @@ it("keeps inspector projection work linear across 100 and 1000 hidden eligible e
       const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
       clients.push(client);
       const entries = Array.from({ length: count }, (_, index) => ({
-        ...molecularEntry(`protein-${index}`, `Protein ${index}`, "protein"), visible: false,
+        ...molecularEntry(`protein-${index}`, `Protein ${index}`, "protein"), visible: true,
       }));
       const project = molecularProject(entries);
       for (const entry of entries) {
@@ -128,7 +128,7 @@ it("keeps inspector projection work linear across 100 and 1000 hidden eligible e
 }, 20_000);
 
 function measuredProject(id: string, artifact = "current-hidden") {
-  const entry = { ...molecularEntry("hidden", "Hidden protein", "protein"), visible: false, current_artifact_id: artifact };
+  const entry = { ...molecularEntry("hidden", "Hidden protein", "protein"), visible: true, current_artifact_id: artifact };
   const project = { ...molecularProject([entry]), id };
   project.measurements = [{ id: "saved", name: "Saved distance", kind: "distance", visible: true,
     atom_references: [1, 2].map(atom_id => ({ structure_id: entry.id, atom_id })), warnings: [],
@@ -151,7 +151,7 @@ function queryClient() {
 
 
 
-it("keeps hidden-source seed, completion, retained-data failure and recovery notifications", async () => {
+it("keeps included-source seed, completion, retained-data failure and recovery notifications", async () => {
   const client = queryClient(), project = measuredProject("project-a", "old");
   client.setQueryData(structureQueryKey(project.id, "hidden", "old"), projection("old", 3));
   const fetch = vi.spyOn(globalThis, "fetch");

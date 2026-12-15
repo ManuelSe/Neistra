@@ -22,7 +22,7 @@ def submit(client, project, entry, **extra):
     )
 
 
-def test_server_captures_hidden_complete_context_and_excludes_distant_entries(minclient):
+def test_server_captures_only_included_complete_context_and_excludes_distant_entries(minclient):
     project = seeded_project(
         minclient,
         peptide(),
@@ -38,6 +38,17 @@ def test_server_captures_hidden_complete_context_and_excludes_distant_entries(mi
     project = minclient.post(
         f"/api/v1/projects/{project['id']}/entries/{protein['id']}/visibility",
         json={"expected_revision": project["revision"], "value": False},
+    ).json()
+    refused = submit(minclient, project, protein)
+    assert refused.status_code == 422 and "Include" in refused.text
+    isolated = submit(minclient, project, ligand)
+    assert isolated.status_code == 201, isolated.text
+    params = isolated.json()["parameters"]
+    assert params["mode"] == "isolated"
+    assert [c["entry_id"] for c in params["captured_inputs"]] == [ligand["id"]]
+    project = minclient.post(
+        f"/api/v1/projects/{project['id']}/entries/{protein['id']}/visibility",
+        json={"expected_revision": project["revision"], "value": True},
     ).json()
     response = submit(minclient, project, ligand)
     assert response.status_code == 201, response.text

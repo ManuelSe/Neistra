@@ -227,7 +227,7 @@ function SelectionToolsContent(props: SelectionToolsProps) {
         onClick={event => onShowMeasurements(event.currentTarget)}><Ruler size={18} aria-hidden="true" /></button> : null}
     </div>
     <div ref={body} className="selection-tools-body" id={controlsId} hidden={collapsed}>
-      <Dialog.Description className="selection-tools-scope">All project entries, including hidden, filtered and locked entries.</Dialog.Description>
+      <Dialog.Description className="selection-tools-scope">Included workspace entries, including filtered and locked entries.</Dialog.Description>
       <dl className="selection-tools-counts" aria-label="Current selection summary">
         {([['Atoms', counts.atoms], ['Residues', counts.residues], ['Chains', counts.chains], ['Structures', counts.structures]] as const).map(([label, count]) =>
           <div key={label}><dt>{label}</dt><dd>{count === null ? <span aria-label="Unavailable">—</span> : count}</dd></div>)}

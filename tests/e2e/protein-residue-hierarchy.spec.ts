@@ -144,8 +144,7 @@ test("virtualizes 10000 observed residues and selects complete off-screen ranges
     expected_revision: String(project.revision), files: { name: "synthetic-residues.pdb", mimeType: "chemical/x-pdb", buffer: proteinFixture(10000, true) },
   } }); expect(imported.ok()).toBe(true); project = (await imported.json()).project;
   const entry = project.entries[0]; expect(entry.atom_count).toBe(30000);
-  const hidden = await request.post(`/api/v1/projects/${project.id}/entries/${entry.id}/visibility`, { data: { expected_revision: project.revision, value: false } });
-  expect(hidden.ok()).toBe(true); project = await hidden.json();
+  expect(entry.visible).toBe(true);
   const baseline = await (await request.get(`/api/v1/projects/${project.id}`)).json();
   const projection: StructureProjection = await (await request.get(`/api/v1/projects/${project.id}/entries/${entry.id}/structure`)).json();
   const component = projection.hierarchy.components.find(c => c.category === "protein")!;
@@ -161,6 +160,7 @@ test("virtualizes 10000 observed residues and selects complete off-screen ranges
   await page.getByRole("button", { name: `Expand Protein in ${entry.name}`, exact: true }).click();
   await page.getByRole("button", { name: `Expand ${component.display_label} in ${entry.name}`, exact: true }).waitFor();
   const initialReads = reads.length;
+  expect(initialReads).toBe(1);
   await page.evaluate(() => {
     const tasks: number[] = []; Object.assign(window, { residueTasks: tasks });
     new PerformanceObserver(list => { for (const item of list.getEntries()) tasks.push(item.duration); }).observe({ type: "longtask" });

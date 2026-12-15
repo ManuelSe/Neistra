@@ -25,14 +25,14 @@ export function MeasurementContacts({ project, session, preferredEntryId, paused
   openSignal?: AbortSignal;
 }) {
   const query = useQueryClient();
-  const [entryId, setEntryId] = useState(() => project.entries.some(entry => entry.id === preferredEntryId && entry.current_artifact_id) ? preferredEntryId! : "");
+  const [entryId, setEntryId] = useState(() => project.entries.some(entry => entry.visible && entry.id === preferredEntryId && entry.current_artifact_id) ? preferredEntryId! : "");
   const [cutoff, setCutoff] = useState("2");
   const [result, setResult] = useState<{ owner: ContactOwner; rows: Contact[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false), [page, setPage] = useState(0);
   const active = useRef<ContactOwner | null>(null);
   const mounted = useRef(true);
-  const selected = project.entries.find(entry => entry.id === entryId && entry.current_artifact_id);
+  const selected = project.entries.find(entry => entry.visible && entry.id === entryId && entry.current_artifact_id);
   const retirementKey = JSON.stringify([project.id, session.snapshot().session, entryId, selected?.current_artifact_id, cutoff, paused]);
   const retire = useCallback(() => {
     active.current?.controller.abort(); active.current = null;
@@ -52,7 +52,7 @@ export function MeasurementContacts({ project, session, preferredEntryId, paused
       || useWorkspaceStore.getState().activeProjectId !== project.id
       || useSelectionStore.getState().projectEpoch !== owner.epoch) return false;
     const current = query.getQueryData<Project>(["project", project.id]);
-    return current?.entries.some(entry => entry.id === owner.entryId && entry.current_artifact_id === owner.artifactId) ?? false;
+    return current?.entries.some(entry => entry.visible && entry.id === owner.entryId && entry.current_artifact_id === owner.artifactId) ?? false;
   }, [project.id, query, session, openSignal]);
   useLayoutEffect(() => {
     const check = () => { if (active.current && !owns(active.current)) retire(); };
@@ -86,7 +86,7 @@ export function MeasurementContacts({ project, session, preferredEntryId, paused
     <div className="form-row"><label>Structure<select value={selected?.id ?? ""} disabled={paused}
       onChange={event => { retire(); setEntryId(event.target.value); }}>
       <option value="">Choose a structure</option>
-      {project.entries.filter(entry => entry.current_artifact_id).map(entry => <option key={entry.id} value={entry.id}>
+      {project.entries.filter(entry => entry.visible && entry.current_artifact_id).map(entry => <option key={entry.id} value={entry.id}>
         {entry.name}{project.entries.some(other => other.id !== entry.id && other.name === entry.name) ? ` (${entry.id})` : ""}
       </option>)}
     </select></label>
@@ -102,7 +102,7 @@ export function MeasurementContacts({ project, session, preferredEntryId, paused
       onClick={() => {
         if (!currentResult || !owns(currentResult.owner)) return;
         const current = query.getQueryData<Project>(["project", project.id]);
-        const entry = current?.entries.find(entry => entry.id === currentResult.owner.entryId);
+        const entry = current?.entries.find(entry => entry.visible && entry.id === currentResult.owner.entryId);
         if (!entry || !entry.atom_ids.includes(contact.atom_1.atom_id) || !entry.atom_ids.includes(contact.atom_2.atom_id)) return;
         onSelect([{ ...contact.atom_1 }, { ...contact.atom_2 }]);
       }}>Atoms {contact.atom_1.atom_id}–{contact.atom_2.atom_id}<span>{contact.distance.toFixed(2)} Å</span></button>)}</div>

@@ -47,7 +47,7 @@ colors remain independent. Appearance updates reuse scientific geometry.
 Open **Source** to inspect or edit membership. **Select source atoms** selects
 current entry content or captured fragment atoms. Pockets instead offer **Select
 seeds** and **Select protein context**; the seeds locate the crop and are not
-surface membership. Hidden source atoms remain valid. Selection actions change
+surface membership. Display-hidden atoms remain valid. Excluding a seed entry suspends the pocket until reinclusion. Selection actions change
 neither the definition nor the camera.
 
 **Capture fragment from selection** and **Capture seeds from selection** stage a

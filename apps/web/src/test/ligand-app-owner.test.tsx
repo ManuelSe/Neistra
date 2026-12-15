@@ -751,7 +751,8 @@ it("recomputes filter feedback for rename/Undo and clears deleted inspection wit
   expect(vi.mocked(ligandPropertyApi.read).mock.calls.length).toBe(reads);
   act(() => { f.query.setQueryData(["project", f.project.id], { ...f.project, revision: renamed.revision + 2,
     entries: f.project.entries.map(entry => entry.id === f.entry.id ? { ...entry, visible: false } : entry) }); });
-  await screen.findByRole("option", { name: "Ethanol · hidden" });
+  await waitFor(() => expect(screen.queryByRole("option", { name: /Ethanol/ })).toBeNull());
+  expect(screen.getByRole("combobox", { name: "Entry" })).toHaveValue("");
   expect(screen.queryByText("Outside current filters", { exact: true })).toBeNull();
   expect(vi.mocked(ligandPropertyApi.read).mock.calls.length).toBe(reads);
   act(() => { f.query.setQueryData(["project", f.project.id], { ...f.project, revision: renamed.revision + 3,

@@ -199,7 +199,10 @@ test("keeps browser, sequence, inspector, viewer, and saved selection synchroniz
   await page.waitForTimeout(400);
   await expect(page.locator(".viewer-status")).toHaveText(stableViewerStatus ?? "");
 
-  await proteinRow.click();
+  const beforeRow = await currentSelection(page, project.id);
+  await proteinRow.locator(".entry-name").click();
+  expect(await currentSelection(page, project.id)).toEqual(beforeRow);
+  await proteinRow.locator(".entry-select").click();
   const savedProject = await saveCurrentSelection(page, request, project.id, "Glycine site");
   expect((await readSavedSelection(request, project.id, "Glycine site")).atom_references).toHaveLength(protein!.atom_count);
   const duplicate = await request.post(`/api/v1/projects/${project.id}/selections`, { data: {

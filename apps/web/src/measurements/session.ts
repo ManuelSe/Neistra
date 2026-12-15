@@ -88,7 +88,7 @@ export class MeasurementSession {
     const context = this.ports.context();
     return JSON.stringify(this.state.slots.map(ref => {
       if (!ref) return null;
-      const entry = context.project?.entries.find(entry => entry.id === ref.structure_id);
+      const entry = context.project?.entries.find(entry => entry.visible && entry.id === ref.structure_id);
       return [ref.structure_id, entry?.current_artifact_id ?? null, entry ? hasAtom(entry, ref.atom_id) : false];
     }));
   }
@@ -103,11 +103,11 @@ export class MeasurementSession {
     return this.current(context) && !context.paused && !context.busy && !this.state.saving;
   }
   private validTarget(reference: AtomReference, artifact: string | null, context = this.ports.context()): boolean {
-    const entry = context.project?.entries.find(entry => entry.id === reference.structure_id);
+    const entry = context.project?.entries.find(entry => entry.visible && entry.id === reference.structure_id);
     return Boolean(entry && artifact && entry.current_artifact_id === artifact && hasAtom(entry, reference.atom_id));
   }
   private artifact(reference: AtomReference): string | null {
-    return this.ports.context().project?.entries.find(entry => entry.id === reference.structure_id)?.current_artifact_id ?? null;
+    return this.ports.context().project?.entries.find(entry => entry.visible && entry.id === reference.structure_id)?.current_artifact_id ?? null;
   }
 
   open(): boolean {

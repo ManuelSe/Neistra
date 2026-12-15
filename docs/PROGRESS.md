@@ -8,7 +8,13 @@ C0 records scope and the owner's two project exceptions in D-278.
 Both local input hashes match. The unmodified base passed 179 focused
 integration tests. No implementation is qualified yet. Input redistribution
 rights remain unverified. Use private copies. No known delivery blocker.
-Next implement #203 admission, retirement and publication checks.
+
+A1 implements #203 across API, jobs and browser state. Explicit row actions
+remain available for excluded entries. The workspace requires inclusion.
+The [A1 log](plans/issue-203-workspace-scope.md) records 191 focused API
+tests, 3,918 web tests, native checks and the interim review corrections.
+Next integrate #210 fresh Lines imports, complete-residue expansion and
+bond feedback. Unit A still requires #211 and integrated qualification.
 
 ## Released local appearance and feedback
 

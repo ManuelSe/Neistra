@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { AtomReference, Entry, StructureProjection, SurfaceCreateItem, SurfaceSource } from "../api/types";
 import type { SurfaceCreationRequest } from "../surfaces/surfaceManagerSession";
 
@@ -17,6 +17,8 @@ export function SurfaceCreateForm({ request, entries, selection, busy, loadPocke
   const [entryId, setEntryId] = useState(request.entryId ?? (entries.length === 1 ? entries[0].id : ""));
   const [captured, setCaptured] = useState(() => [...request.selection]);
   const [radius, setRadius] = useState("5");
+  const [lostCapture, setLostCapture] = useState(false);
+  const lostOwner = useRef(false);
   const [projections, setProjections] = useState<Map<string, StructureProjection> | null>(null);
   const [error, setError] = useState<string | null>(null), [retry, setRetry] = useState(0);
   const [publicationError, setPublicationError] = useState<string | null>(null);
@@ -26,6 +28,11 @@ export function SurfaceCreateForm({ request, entries, selection, busy, loadPocke
   const latest = useRef(entries); latest.current = entries;
   const alive = useRef(true), pending = useRef(false);
   const context = JSON.stringify(entries.map(entry => [entry.id, entry.current_artifact_id]));
+  useLayoutEffect(() => {
+    const included = new Set(entries.map(entry => entry.id));
+    if (captured.some(atom => !included.has(atom.structure_id))) { setCaptured([]); setLostCapture(true); }
+    if (entryId && !included.has(entryId)) { lostOwner.current = true; setEntryId(""); }
+  }, [entries, entryId, captured]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { form.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus(); }, []);
   useEffect(() => {
@@ -36,7 +43,7 @@ export function SurfaceCreateForm({ request, entries, selection, busy, loadPocke
       if (!current) return;
       setProjections(value);
       const eligible = latest.current.filter(entry => value.get(entry.id)?.hierarchy.components.some(component => component.category === "protein"));
-      setEntryId(previous => eligible.some(entry => entry.id === previous) ? previous : eligible.length === 1 ? eligible[0].id : "");
+      setEntryId(previous => eligible.some(entry => entry.id === previous) ? previous : !lostOwner.current && eligible.length === 1 ? eligible[0].id : "");
     }).catch(failure => { if (current) setError(failure instanceof Error ? failure.message : "Protein context could not load."); });
     return () => { current = false; };
   }, [kind, context, retry]);
@@ -50,11 +57,13 @@ export function SurfaceCreateForm({ request, entries, selection, busy, loadPocke
     const ids = grouped.get(atom.structure_id) ?? []; ids.push(atom.atom_id); grouped.set(atom.structure_id, ids);
   }
   let reason: string | null = null;
-  if (!entries.length) reason = "Import a structure before creating a surface.";
+  if (!entries.length) reason = "Include a structure before creating a surface.";
   else if (kind === "pocket" && !projections) reason = error ?? "Loading protein context…";
   else if (kind === "pocket" && !eligible.length) reason = "No entry contains protein context.";
   else if (kind !== "fragment" && !owner) reason = kind === "pocket" ? "Choose a receptor." : "Choose an entry.";
-  else if (kind !== "entry" && !validCapture) reason = "Capture a valid, nonempty selection.";
+  else if (kind !== "entry" && !validCapture) reason = lostCapture
+    ? "A captured entry left the workspace. Use a new selection."
+    : "Capture a valid, nonempty selection.";
   else if (kind === "pocket" && !validRadius) reason = "Use a radius from 2 to 12 Å in 0.5 Å steps.";
   else if ((kind === "fragment" ? [...grouped.keys()] : [entryId]).some(id => (entries.find(entry => entry.id === id)?.viewer_settings.surface_objects.length ?? 0) >= 16)) reason = "An entry already has 16 surfaces. Remove one before creating another.";
   const submit = async () => {
@@ -76,12 +85,12 @@ export function SurfaceCreateForm({ request, entries, selection, busy, loadPocke
     </div>
     <p className="surface-source-summary">{kind === "fragment" ? "A separate captured fragment for each selected entry." : kind === "pocket" ? "A complete protein-context patch around captured seeds." : "All current atoms in the chosen entry, subject to display filters."}</p>
     {kind !== "fragment" ? <label>{kind === "pocket" ? "Receptor" : "Entry"}<select aria-label={kind === "pocket" ? "Surface receptor" : "Surface entry"} value={entryId} aria-disabled={busy}
-      onChange={event => { if (!busy) { setEntryId(event.target.value); setError(null); } }}>
+      onChange={event => { if (!busy) { lostOwner.current = false; setEntryId(event.target.value); setError(null); } }}>
       <option value="">{kind === "pocket" ? "Choose receptor" : "Choose entry"}</option>
       {eligible.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
     </select></label> : null}
     {kind !== "entry" ? <div className="surface-captured-selection"><span>{captured.length.toLocaleString()} captured {kind === "pocket" ? "seed" : "atom"}{captured.length === 1 ? "" : "s"}{kind === "fragment" ? ` · ${grouped.size} ${grouped.size === 1 ? "entry" : "entries"}` : ""}</span>
-      <button type="button" disabled={!selection.length} aria-disabled={busy} onClick={() => { if (!busy) { setCaptured([...selection]); setError(null); } }}>Use current selection</button>
+      <button type="button" disabled={!selection.length} aria-disabled={busy} onClick={() => { if (!busy) { setCaptured([...selection]); setLostCapture(false); setError(null); } }}>Use current selection</button>
     </div> : null}
     {kind === "pocket" ? <label>Radius (Å)<input aria-label="Surface creation radius" type="number" min={2} max={12} step={0.5} value={radius} readOnly={busy}
       onChange={event => setRadius(event.target.value)} /></label> : null}

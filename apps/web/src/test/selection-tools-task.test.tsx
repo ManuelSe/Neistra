@@ -33,7 +33,7 @@ function projection(entryId = "a"): StructureProjection {
   return { entry_id: entryId, artifact_id: `current-${entryId}`, structure, hierarchy: componentHierarchy(structure), viewer: { format: "sdf", data: "synthetic" } };
 }
 function setup(seed: Selection = selected(1), supplied?: SelectionOperationCompute, initialize?: (session: SelectionOperationSession) => void) {
-  const entries = ["a", "b"].map(id => ({ ...molecularEntry(id, id, "protein"), visible: false, locked: true, atom_ids: [1, 2], atom_count: 2 }));
+  const entries = ["a", "b"].map(id => ({ ...molecularEntry(id, id, "protein"), visible: true, locked: true, atom_ids: [1, 2], atom_count: 2 }));
   const project = molecularProject(entries), client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   client.setQueryData(["project", project.id], project);
   useSelectionStore.setState({ projectId: project.id, projectEpoch: 4, selection: seed, pickingGranularity: "atom", rangeAnchor: null, inspectionOrder: null });

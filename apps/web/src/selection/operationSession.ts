@@ -1,3 +1,4 @@
+import { workspaceEntries } from "../structures/workspace";
 import type { Project, Selection, SelectionGranularity, SelectionMode } from "../api/types";
 import { useSelectionStore, type OwnedSelectionPublication } from "../store/selection";
 import type { PredicateField } from "./selection";
@@ -366,7 +367,8 @@ export class SelectionOperationSession {
     }
     const scope = request.kind === "expand" ? "selected" : "project";
     const selectedIds = new Set(context.selection.atoms.map(reference => reference.structure_id));
-    const required = scope === "project" ? context.project.entries : context.project.entries.filter(entry => selectedIds.has(entry.id));
+    const included = workspaceEntries(context.project.entries);
+    const required = scope === "project" ? included : included.filter(entry => selectedIds.has(entry.id));
     const entries = new Map(context.project.entries.map(entry => [entry.id, entry]));
     if (entries.size !== context.project.entries.length) throw new Error("The project contains duplicate entry identities.");
     const sources = required.map(entry => {
@@ -401,12 +403,13 @@ export class SelectionOperationSession {
       || context.selection.source !== capture.selection.source || context.selection.atoms.length !== capture.selection.atoms.length
       || context.selection.atoms.some((reference, i) => reference.structure_id !== capture.selection.atoms[i].structure_id
         || reference.atom_id !== capture.selection.atoms[i].atom_id))) return false;
-    if (capture.scope === "project" && context.project.entries.length !== capture.sources.length) return false;
-    const entries = new Map(context.project.entries.map(entry => [entry.id, entry]));
+    const included = workspaceEntries(context.project.entries);
+    if (capture.scope === "project" && included.length !== capture.sources.length) return false;
+    const entries = new Map(included.map(entry => [entry.id, entry]));
     return capture.sources.every((source, index) => {
       const entry = entries.get(source.entryId);
       return Boolean(entry && entry.current_artifact_id === source.artifactId
-        && (capture.scope !== "project" || context.project!.entries[index].id === source.entryId)
+        && (capture.scope !== "project" || included[index].id === source.entryId)
         && entry.atom_ids.length === source.atomIds.length
         && entry.atom_ids.every((id, i) => id === source.atomIds[i]));
     });

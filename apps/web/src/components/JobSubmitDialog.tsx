@@ -1,5 +1,5 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { ApiError, jobApi } from "../api/client";
 import type { Job, JobDefinition, Project } from "../api/types";
 import { Modal } from "./Modal";
@@ -46,6 +46,8 @@ export function JobSubmitDialog({
   const [jobType, setJobType] = useState("");
   const [parameters, setParameters] = useState<Record<string, unknown>>({});
   const [selected, setSelected] = useState<Record<string, string[]>>({});
+  const query = useQueryClient();
+  const [removed, setRemoved] = useState(false);
   const definitions = (definitionsQuery.data ?? []).filter(item => !["coordinates.minimize", "coordinates.quick_minimize"].includes(item.job_type));
   const definition =
     definitions.find((item) => item.job_type === jobType) ?? definitions[0];
@@ -53,6 +55,7 @@ export function JobSubmitDialog({
   useEffect(() => {
     if (!open || !definition) return;
     if (jobType !== definition.job_type) setJobType(definition.job_type);
+    setRemoved(false);
     setParameters(initialParameters(definition));
     setSelected(Object.fromEntries(definition.input_roles.map((role) => [role.role, []])));
   }, [definition, jobType, open]);
@@ -67,11 +70,29 @@ export function JobSubmitDialog({
       ) ?? [],
     [definition, selected],
   );
-  const rolesValid =
+  useLayoutEffect(() => {
+    if (!open || !project || !inputs.length) return;
+    const prune = (current: Project) => {
+      const eligible = new Set(current.entries.filter(entry => entry.visible && entry.current_artifact_id).map(entry => entry.id));
+      if (inputs.every(input => eligible.has(input.entry_id))) return;
+      setSelected(values => Object.fromEntries(Object.entries(values).map(([role, ids]) =>
+        [role, ids.filter(id => eligible.has(id))])));
+      setRemoved(true);
+    };
+    prune(project);
+    return query.getQueryCache().subscribe(event => {
+      if (event.type !== "updated" || event.action.type !== "success") return;
+      const key = event.query.queryKey as readonly unknown[];
+      if (key[0] !== "project" || key[1] !== project.id) return;
+      const current = query.getQueryData<Project>(["project", project.id]);
+      if (current) prune(current);
+    });
+  }, [inputs, open, project, query]);
+  const rolesValid = inputs.every(input => project?.entries.some(entry => entry.id === input.entry_id && entry.visible)) && (
     definition?.input_roles.every((role) => {
       const count = selected[role.role]?.length ?? 0;
       return count >= role.minimum && count <= role.maximum;
-    }) ?? false;
+    }) ?? false);
   const submit = useMutation({
     mutationFn: () =>
       jobApi.submit(project?.id ?? "", definition?.job_type ?? "", parameters, inputs),
@@ -114,11 +135,12 @@ export function JobSubmitDialog({
             </select>
           </label>
           <p className="job-definition-description">{definition?.description}</p>
+          {removed && <p role="status">Unavailable inputs were removed. Check the remaining selections.</p>}
           {definition?.input_roles.map((role) => {
             const eligible =
               project?.entries.filter(
                 (entry) =>
-                  entry.current_artifact_id &&
+                  entry.visible && entry.current_artifact_id &&
                   (role.structure_types.length === 0 || role.structure_types.includes(entry.structure_type)),
               ) ?? [];
             const chosen = selected[role.role] ?? [];

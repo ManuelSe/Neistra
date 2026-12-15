@@ -1758,6 +1758,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return _call(
                 lambda: service.publish_batch_export(
                     prepared,
+                    project_id=project_id,
                     scope=payload.scope,
                     source_revision=sources.source_revision,
                     acknowledge_losses=payload.acknowledge_losses,
@@ -1889,10 +1890,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def get_artifact(
         artifact_id: str,
         filename: str | None = None,
+        project_id: str | None = None,
+        entry_id: str | None = None,
         session: Session = Depends(session_dependency),
     ) -> Response:
         service = ImportExportService(session, app_settings)
-        artifact, data = _call(lambda: service.artifact(artifact_id))
+        artifact, data = _call(
+            lambda: service.artifact(artifact_id, project_id=project_id, entry_id=entry_id)
+        )
         return _download_response(
             service.artifacts.response(artifact, filename=filename),
             data,

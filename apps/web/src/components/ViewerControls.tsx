@@ -64,8 +64,7 @@ export function ViewerControls(props: ViewerControlsProps) {
   useEffect(() => {
     if (!active && props.entries[0]) props.onActiveEntry(props.entries[0].id);
   }, [active, props]);
-  if (!active) return null;
-  const settings = active.viewer_settings;
+  const settings = active?.viewer_settings;
 
   return (
     <div className={`viewer-controls ${open ? "open" : ""}`}>
@@ -77,6 +76,7 @@ export function ViewerControls(props: ViewerControlsProps) {
       </IconButton>
       {open ? (
         <div className="viewer-controls-panel">
+          {active && settings ? <>
           <div className="viewer-control-heading">
             <strong>Display</strong>
             <select
@@ -285,6 +285,7 @@ export function ViewerControls(props: ViewerControlsProps) {
             ))}
           </fieldset>
 
+          </> : <p>Include a structure to adjust its display.</p>}
           <div className="camera-controls" aria-label="Viewer navigation">
             <div className="segmented-control">
               {(["perspective", "orthographic"] as const).map((mode) => (

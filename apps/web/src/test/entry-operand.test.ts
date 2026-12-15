@@ -9,7 +9,7 @@ function setup() {
   const a = { ...proteinStructure(), atoms: [500, 0, 7].map(id => ({ ...atom, id, element: id === 7 ? "H" : "C" })) };
   const b = { ...proteinStructure(), atoms: [9, 0].map(id => ({ ...atom, id })) };
   const entry = (id: string, atomIds: number[]): Entry => ({ ...molecularEntry(id, "Duplicate display name", "protein"),
-    atom_ids: [...atomIds], atom_count: atomIds.length, visible: false, locked: true });
+    atom_ids: [...atomIds], atom_count: atomIds.length, visible: true, locked: true });
   const project = molecularProject([entry("B", b.atoms.map(value => value.id)), entry("empty", []), entry("A", a.atoms.map(value => value.id))]);
   const request = (...ids: string[]) => ids.map(id => {
     const current = project.entries.find(value => value.id === id)!;
@@ -21,6 +21,14 @@ const atomsA = [{ structure_id: "A", atom_id: 0 }, { structure_id: "A", atom_id:
 const b9 = { structure_id: "B", atom_id: 9 };
 
 describe("canonical complete entry selection operands", () => {
+  it("refuses the entire explicit operand if canonical membership now excludes one entry", () => {
+    const f = setup();
+    const requested = f.request("A", "B");
+    f.project.entries[0].visible = false;
+    expect(() => canonicalEntrySelection(f.project, requested)).toThrow("unavailable");
+    expect(canonicalEntrySelection(f.project, f.request("A")).atoms).toEqual(atomsA);
+  });
+
   it("matches literal whole-structure membership for gapped, zero, shared-local and H atom IDs independent of request order", () => {
     const f = setup();
     const expected = { schema_version: 1, atoms: [...atomsA, { structure_id: "B", atom_id: 0 }, b9], granularity: "structure", source: "project" };

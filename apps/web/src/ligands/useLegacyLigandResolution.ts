@@ -42,8 +42,12 @@ export function useLegacyLigandResolution(ports: LegacyResolutionPorts): void {
       }).map(entry => entry.id);
     }
     if (input.blocked || state.running || !state.queue.length) return;
-    const priority = state.queue.indexOf(input.priorityEntryId ?? "");
-    const batch = priority >= 0 ? state.queue.splice(priority, 1) : state.queue.splice(0, 12);
+    const included = new Set(project.entries.filter(entry => entry.visible).map(entry => entry.id));
+    const eligible = state.queue.filter(id => included.has(id));
+    if (!eligible.length) return;
+    const priority = eligible.indexOf(input.priorityEntryId ?? "");
+    const batch = priority >= 0 ? [eligible[priority]] : eligible.slice(0, 12);
+    state.queue = state.queue.filter(id => !batch.includes(id));
     // Remove attempts before dispatch. Ordinary revisions, Undo and failures do
     // not reseed this epoch or repeatedly invoke an expensive unsupported input.
     const owner = project.id;

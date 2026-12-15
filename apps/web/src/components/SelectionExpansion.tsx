@@ -53,7 +53,7 @@ export function SelectionExpansion({ expand, contextKey, disabled, onMessage }: 
     <fieldset className="selection-style-group">
       <legend>Expand selection by distance</legend>
       <p className="selection-style-help">
-        Search all project entries, including hidden entries, in their current shared
+        Search included workspace entries in their current shared
         coordinate frame. Keep selected atoms; complete residues may extend beyond the cutoff.
       </p>
       <form className="selection-expansion-form" onSubmit={(event) => {

@@ -19,7 +19,7 @@ function sources(project: Project | undefined): string {
   if (!project) return "";
   let key = sourceKeys.get(project);
   if (key === undefined) {
-    key = JSON.stringify(project.entries.map(entry => [entry.id, entry.current_artifact_id,
+    key = JSON.stringify(project.entries.map(entry => [entry.id, entry.visible, entry.current_artifact_id,
       entry.original_artifact_id]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
     sourceKeys.set(project, key);
   }
@@ -86,8 +86,8 @@ export class LigandIntentOwner {
         const current = this.read().project;
         if (!ownsFeedback() || this.read().blocked || !current || current.id !== project.id || current.revision !== project.revision
           || entryIds.some(id => {
-            const before = project.entries.find(entry => entry.id === id);
-            const after = current.entries.find(entry => entry.id === id);
+            const before = project.entries.find(entry => entry.visible && entry.id === id);
+            const after = current.entries.find(entry => entry.visible && entry.id === id);
             return !before || !after || before.current_artifact_id !== after.current_artifact_id
               || before.original_artifact_id !== after.original_artifact_id;
           })) {

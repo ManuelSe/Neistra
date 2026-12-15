@@ -44,8 +44,8 @@ describe("exact binding-site designation", () => {
     expect(resolveBindingSiteTarget([a.entry, b.entry], projections, "b").target?.atoms).toEqual([ref(1, "b"), ref(2, "b")]);
     b.entry.visible = false;
     expect(resolveBindingSiteTarget([a.entry, b.entry], projections, null).target?.entryId).toBe("a");
-    expect(resolveBindingSiteTarget([a.entry, b.entry], projections, "b")).toMatchObject({ target: null });
-    expect(resolveBindingSiteTarget([a.entry, b.entry], projections, "b").message).toMatch(/Show the inspected entry/);
+    expect(resolveBindingSiteTarget([a.entry, b.entry], projections, "b").target?.entryId).toBe("a");
+    expect(resolveBindingSiteTarget([b.entry], projections, "b").message).toMatch(/Include an entry/);
     expect(resolveBindingSiteTarget([a.entry], projections, "b")).toMatchObject({ target: null });
     expect(resolveBindingSiteTarget([a.entry], projections, "b").message).toMatch(/inspected entry is unavailable/);
     b.entry.visible = true;
@@ -76,17 +76,19 @@ describe("exact binding-site designation", () => {
 });
 
 describe("whole-group target filtering", () => {
-  it("keeps captured IDs across source and selection changes and retains hidden target feedback", () => {
+  it("keeps captured IDs across source and selection changes but rejects excluded entries", () => {
     const { entry } = fixture();
     const atoms = [ref(3), ref(1), ref(1)];
     const target = captureSelectionTarget(atoms);
     atoms[1].atom_id = 99;
     expect(target).toEqual({ kind: "selection", atoms: [ref(1), ref(3)] });
-    entry.visible = false;
     entry.atom_ids.push(99);
     entry.current_artifact_id = "changed";
     expect(validateSelectionTarget(target, [entry])).toMatchObject({ ready: true });
-    expect(validateSelectionTarget(target, [entry]).message).toMatch(/hidden structures/);
+    entry.visible = false;
+    expect(validateSelectionTarget(target, [entry]).ready).toBe(false);
+    expect(validateSelectionTarget(target, [entry]).message).toMatch(/excluded/);
+    entry.visible = true;
     entry.atom_ids = [1, 2];
     expect(validateSelectionTarget(target, [entry])).toMatchObject({ ready: false });
     expect(validateSelectionTarget(target, [entry]).message).toMatch(/Captured atoms are no longer available/);

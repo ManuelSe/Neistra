@@ -234,6 +234,7 @@ def test_sparse_ids_active_conformer_and_metadata_survive_apply(minclient: ApiCl
         "context_transform",
         "moving_transform",
         "delete_context",
+        "exclude_context",
         "revision",
         "digest",
     ],
@@ -264,6 +265,17 @@ def test_changed_dependencies_and_invalid_requests_reject_atomically(
         )
         assert response.status_code == 200, response.text
         project = response.json()
+    elif change == "exclude_context":
+        project = minclient.post(
+            f"/api/v1/projects/{project['id']}/entries/{fixed['id']}/visibility",
+            json={"expected_revision": project["revision"], "value": False},
+        ).json()
+        suspended = minclient.get(
+            f"/api/v1/projects/{project['id']}/minimizations/{job_id}/proposal"
+        ).json()
+        assert not suspended["applicable"] and not suspended["entries"]
+        assert "Include" in suspended["unavailable_reason"]
+        assert suspended["report"] == proposal["report"]
     elif change == "delete_context":
         response = minclient.delete(
             f"/api/v1/projects/{project['id']}/entries/{fixed['id']}",
@@ -277,14 +289,16 @@ def test_changed_dependencies_and_invalid_requests_reject_atomically(
         proposal["proposal_sha256"] = "0" * 64
     before_project = minclient.get(f"/api/v1/projects/{project['id']}").json()
     before = {
-        e["id"]: _structure(minclient, project["id"], e["id"]) for e in before_project["entries"]
+        e["id"]: _structure(minclient, project["id"], e["id"])
+        for e in before_project["entries"] if e["visible"]
     }
     response = apply(minclient, project, job_id, proposal)
     assert response.status_code in {404, 409, 422}, response.text
     current = minclient.get(f"/api/v1/projects/{project['id']}").json()
     assert current == before_project
     assert {
-        e["id"]: _structure(minclient, project["id"], e["id"]) for e in current["entries"]
+        e["id"]: _structure(minclient, project["id"], e["id"])
+        for e in current["entries"] if e["visible"]
     } == before
 
 

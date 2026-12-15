@@ -84,13 +84,13 @@ export function useMinimizationPreview(project: Project, workflow?: Minimization
   const captured = captures.filter(c => previewSelection?.atoms.some(a => a.structure_id === c.entry_id));
   const sourceKey = captured.map(c => `${c.entry_id}/${c.artifact_id}`).join(";");
   const previewUnavailable = job?.provenance?.archive_source_job_id ? "Archived results are historical; preview is unavailable."
-    : captures.some(c => project?.entries.find(e => e.id === c.entry_id)?.current_artifact_id !== c.artifact_id)
+    : captures.some(c => project?.entries.find(e => e.visible && e.id === c.entry_id)?.current_artifact_id !== c.artifact_id)
       ? "Source changed; run a new calculation before previewing."
     : running ? (liveQuery.isError ? "Live preview unavailable; inspect the final report." : null) ?? live?.unavailable_reason ?? (!liveOwned ? "Live preview ended for this session." : null)
     : !proposal?.entries.length ? "No coordinate proposal is available." : null;
   const previewSources = useQuery({ queryKey: ["minimization-preview-inputs", job?.id, sourceKey],
     queryFn: async () => new Map(await Promise.all(captured.map(async c => {
-      const structure = await query.fetchQuery({ queryKey: ["normalized-artifact", c.artifact_id], queryFn: () => minimizationApi.source(c.artifact_id), staleTime: Infinity });
+      const structure = await query.fetchQuery({ queryKey: ["normalized-artifact", c.artifact_id], queryFn: () => minimizationApi.source(c.artifact_id, project.id, c.entry_id), staleTime: Infinity });
       return [c.entry_id, { artifactId: c.artifact_id, structure }] as const;
     }))), enabled: owned && state.preview && !!captured.length && !previewUnavailable, retry: false, staleTime: Infinity });
   const previewResult = useMemo(() => {

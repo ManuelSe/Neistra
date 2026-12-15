@@ -14,6 +14,7 @@ from neistra_api.project_service import (
     ProjectNotFoundError,
     ProjectService,
     RevisionConflictError,
+    require_included,
 )
 from neistra_api.schemas import (
     ProjectRead,
@@ -111,5 +112,5 @@ class SelectionStyleService:
     def _entry(project: Project, entry_id: str) -> StructureEntry:
         for entry in project.entries:
             if entry.id == entry_id:
-                return entry
+                return require_included(entry)
         raise EntryNotFoundError(entry_id)

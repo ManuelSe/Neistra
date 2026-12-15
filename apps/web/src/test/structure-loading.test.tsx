@@ -329,52 +329,36 @@ describe("lazy structure loading", () => {
     vi.restoreAllMocks();
   });
 
-  it("releases hidden atom-detail reads on close and preserves another current consumer", async () => {
-    const user = userEvent.setup(), current = project(), fake = new FakeViewer();
-    let hiddenSignal: AbortSignal | null | undefined;
-    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
-      if (requestUrl(input).includes("/ligand/")) {
-        hiddenSignal = init?.signal;
-        return new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError"))));
-      }
-      return Promise.resolve(new Response(JSON.stringify(projection("protein")), { status: 200 }));
-    });
+  it("never loads, selects or picks an excluded inspection source, even when cached", async () => {
+    const current = project(), fake = new FakeViewer();
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(() =>
+      Promise.resolve(new Response(JSON.stringify(projection("protein")), { status: 200 })));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const selected: Selection = { ...emptySelection, atoms: [1, 2, 3, 4, 5].map(atom_id => ({ structure_id: "ligand", atom_id })) };
+    const ligandKey = structureQueryKey(current.id, "ligand", "current-ligand");
+    client.setQueryData(ligandKey, projection("ligand"));
+    const atoms = [1, 2, 3, 4, 5].map(atom_id => ({ structure_id: "ligand", atom_id }));
+    const selected = { ...emptySelection, atoms };
     const props = { project: current, theme: "light" as const, selection: selected,
       pickingGranularity: "atom" as const, onViewerSelection: vi.fn(), createViewer: () => fake };
     const view = render(<StructureViewer {...props} />, { wrapper: wrapper(client) });
     await waitFor(() => expect(fake.syncs.at(-1)).toHaveLength(1));
-    const visibleReads = fetch.mock.calls.length;
-    await user.click(screen.getByRole("button", { name: "Atom details" }));
-    await user.selectOptions(screen.getByLabelText("Selected atom", { exact: true }), JSON.stringify(["ligand", 1]));
-    await waitFor(() => expect(hiddenSignal).toBeDefined());
-    expect(client.getQueryCache().find({ queryKey: structureQueryKey(current.id, "ligand", "current-ligand") })?.getObserversCount()).toBe(1);
-    await user.click(screen.getByRole("button", { name: "Close viewer information" }));
-    await waitFor(() => expect(client.getQueryCache().find({ queryKey: structureQueryKey(current.id, "ligand", "current-ligand") })?.getObserversCount()).toBe(0));
-    expect(hiddenSignal?.aborted).toBe(true);
-    view.rerender(<StructureViewer {...props} project={{ ...current, entries: current.entries.map(entry => entry.id === "ligand" ? { ...entry, current_artifact_id: "next-ligand" } : entry) }} />);
+    expect(fake.selections.at(-1)).toEqual([]);
+    expect(screen.getByRole("button", { name: "Atom details" })).toBeDisabled();
+    expect(client.getQueryCache().find({ queryKey: ligandKey })?.getObserversCount()).toBe(0);
+    fake.listener?.({ atoms, granularity: "atom", mode: "replace" });
+    expect(props.onViewerSelection).not.toHaveBeenCalled();
+    const protein = { structure_id: "protein", atom_id: 1 };
+    view.rerender(<StructureViewer {...props} selection={{ ...selected, atoms: [atoms[0], protein] }} />);
+    await waitFor(() => expect(fake.selections.at(-1)).toEqual([protein]));
+    const changed = { ...current, entries: current.entries.map(entry => entry.id === "ligand"
+      ? { ...entry, current_artifact_id: "next-ligand" } : entry) };
+    view.rerender(<StructureViewer {...props} project={changed} />);
     await act(async () => { await Promise.resolve(); });
-    expect(fetch).toHaveBeenCalledTimes(visibleReads + 1);
-
-    view.rerender(<StructureViewer {...props} />);
-    const observer = new QueryObserver(client, structureQueryOptions(current.id, "ligand", "current-ligand"));
-    const release = observer.subscribe(() => {});
-    await waitFor(() => expect(hiddenSignal?.aborted).toBe(false));
-    const sharedSignal = hiddenSignal;
-    await user.click(screen.getByRole("button", { name: "Atom details" }));
-    await user.selectOptions(screen.getByLabelText("Selected atom", { exact: true }), JSON.stringify(["ligand", 1]));
-    await waitFor(() => expect(client.getQueryCache().find({ queryKey: structureQueryKey(current.id, "ligand", "current-ligand") })?.getObserversCount()).toBe(2));
-    view.rerender(<StructureViewer {...props} selection={emptySelection} />);
-    await waitFor(() => expect(client.getQueryCache().find({ queryKey: structureQueryKey(current.id, "ligand", "current-ligand") })?.getObserversCount()).toBe(1));
-    expect(sharedSignal?.aborted).toBe(false);
-    release();
-    await waitFor(() => expect(sharedSignal?.aborted).toBe(true));
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("releases all retired quick-geometry sources as four hidden entries narrow to one then none", async () => {
-    const current = project(false, false);
-    current.entries = ["a", "b", "c", "d"].map(id => entry(id, false));
+  it("releases pending viewer sources on exclusion while preserving separate active consumers", async () => {
+    const current = project(true, true);
     const signals = new Map<string, AbortSignal>();
     const fetch = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
       const id = requestUrl(input).match(/entries\/([^/]+)\/structure/)![1];
@@ -382,20 +366,20 @@ describe("lazy structure loading", () => {
       return new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError"))));
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const selected: Selection = { ...emptySelection, atoms: current.entries.map(entry => ({ structure_id: entry.id, atom_id: 1 })) };
-    const fake = new FakeViewer(), props = { project: current, theme: "light" as const, selection: selected,
+    const fake = new FakeViewer(), props = { project: current, theme: "light" as const, selection: emptySelection,
       pickingGranularity: "atom" as const, onViewerSelection: vi.fn(), createViewer: () => fake };
     const view = render(<StructureViewer {...props} />, { wrapper: wrapper(client) });
-    await waitFor(() => expect(signals.size).toBe(4));
-    view.rerender(<StructureViewer {...props} selection={{ ...selected, atoms: selected.atoms.slice(0, 1) }} />);
-    await waitFor(() => expect(["b", "c", "d"].every(id => signals.get(id)?.aborted)).toBe(true));
-    expect(signals.get("a")?.aborted).toBe(false);
-    view.rerender(<StructureViewer {...props} selection={emptySelection} />);
-    await waitFor(() => expect(signals.get("a")?.aborted).toBe(true));
-    view.rerender(<StructureViewer {...props} selection={emptySelection} project={{ ...current,
-      entries: current.entries.map(entry => ({ ...entry, current_artifact_id: `new-${entry.id}` })) }} />);
-    await act(async () => { await Promise.resolve(); });
-    expect(fetch).toHaveBeenCalledTimes(4);
+    await waitFor(() => expect(signals.size).toBe(2));
+    const observer = new QueryObserver(client, structureQueryOptions(current.id, "protein", "current-protein"));
+    const release = observer.subscribe(() => {});
+    view.rerender(<StructureViewer {...props} project={project(true, false)} />);
+    await waitFor(() => expect(signals.get("ligand")?.aborted).toBe(true));
+    expect(signals.get("protein")?.aborted).toBe(false);
+    view.rerender(<StructureViewer {...props} project={project(false, false)} />);
+    expect(signals.get("protein")?.aborted).toBe(false);
+    release();
+    await waitFor(() => expect(signals.get("protein")?.aborted).toBe(true));
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("keeps distinct atom hover updates outside full-scene derivation for a loaded 100000-atom source", async () => {
@@ -1148,7 +1132,10 @@ it("ignores stale styling eligibility and closes the palette across project swit
   const next = projection("protein");
   next.structure.atoms[0] = { ...next.structure.atoms[0], id: 2, element: "H" };
   const load = vi.fn().mockReturnValueOnce(first).mockResolvedValue(new Map([["protein", next]]));
-  const props: StructureViewerProps = { project: project(false, false), theme: "light",
+  for (const id of ["project-1", "other-project"]) {
+    queryClient.setQueryData(structureQueryKey(id, "protein", "current-protein"), projection("protein"));
+  }
+  const props: StructureViewerProps = { project: project(), theme: "light",
     selection: { ...emptySelection, atoms: [{ structure_id: "protein", atom_id: 1 }] },
     pickingGranularity: "atom", onViewerSelection: vi.fn(), createViewer: () => fake,
     onLoadSelectionStructures: load, onSelectionStyle: vi.fn().mockResolvedValue(undefined),
@@ -1173,7 +1160,7 @@ it("ignores stale styling eligibility and closes the palette across project swit
   queryClient.clear();
 });
 
-it("loads hidden pocket seeds by artifact, keeps them invisible, and reuses style-only inputs", async () => {
+it("suspends excluded pocket seeds without fetching them, then resolves current coordinates on reinclusion", async () => {
   const fake = new FakeViewer(), createViewer = () => fake;
   const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
     const id = requestUrl(input).includes("/protein/") ? "protein" : "ligand";
@@ -1190,24 +1177,30 @@ it("loads hidden pocket seeds by artifact, keeps them invisible, and reuses styl
   const props: StructureViewerProps = { project: current, theme: "light", selection: emptySelection,
     pickingGranularity: "atom", onViewerSelection: () => undefined, createViewer };
   const view = render(<StructureViewer {...props} />, { wrapper: wrapper(queryClient) });
-  await waitFor(() => expect(fake.syncs.at(-1)?.[0].pockets?.pocket?.seeds).toHaveLength(1));
+  await waitFor(() => expect(fake.syncs.at(-1)?.[0].pockets?.pocket).toMatchObject({ seeds: [], unavailable: "Include Ligand to restore this pocket." }));
   expect(fake.syncs.at(-1)?.map((s) => s.entryId)).toEqual(["protein"]);
-  expect(fetchSpy).toHaveBeenCalledTimes(2);
+  expect(fetchSpy).toHaveBeenCalledTimes(1);
   const key = fake.syncs.at(-1)![0].pockets!.pocket.dependencyKey;
   const styled = structuredClone(current);
   styled.entries[0].viewer_settings.selection_hidden_atoms = [1];
   view.rerender(<StructureViewer {...props} project={styled} selection={{ ...emptySelection, atoms: [{ structure_id: "protein", atom_id: 1 }] }} />);
   await waitFor(() => expect(fake.syncs.at(-1)?.[0].settings.selection_hidden_atoms).toEqual([1]));
   expect(fake.syncs.at(-1)![0].pockets!.pocket.dependencyKey).toBe(key);
-  expect(fetchSpy).toHaveBeenCalledTimes(2);
+  expect(fetchSpy).toHaveBeenCalledTimes(1);
   const moved = structuredClone(styled);
   moved.entries[1].current_artifact_id = "new-ligand-coordinates";
   moved.structure_patches = [{ entry_id: "ligand", artifact_id: "new-ligand-coordinates", atom_ids: [1], coordinates: [[1, 2, 3]] }];
   view.rerender(<StructureViewer {...props} project={moved} />);
-  await waitFor(() => expect(fake.coordinatePatches.some((item) => item.patch.entry_id === "ligand" && item.mode === "commit")).toBe(true));
-  await waitFor(() => expect(fake.syncs.at(-1)?.[0].pockets?.pocket?.unavailable).toBeUndefined());
-  expect(fetchSpy).toHaveBeenCalledTimes(3);
-  expect(fake.syncs.at(-1)?.map((s) => s.entryId)).toEqual(["protein"]);
+  await act(async () => { await Promise.resolve(); });
+  expect(fake.coordinatePatches).toEqual([]);
+  expect(fetchSpy).toHaveBeenCalledTimes(1);
+  const included = structuredClone(moved);
+  included.entries[1].visible = true;
+  view.rerender(<StructureViewer {...props} project={included} />);
+  await waitFor(() => expect(fake.syncs.at(-1)?.[0].pockets?.pocket?.seeds).toHaveLength(1));
+  expect(fake.syncs.at(-1)?.[0].pockets?.pocket?.unavailable).toBeUndefined();
+  expect(fetchSpy).toHaveBeenCalledTimes(2);
+  expect(fake.syncs.at(-1)?.map((s) => s.entryId)).toEqual(["protein", "ligand"]);
   expect(fake.syncs.at(-1)![0].pockets!.pocket.dependencyKey).not.toBe(key);
 });
 
@@ -1632,7 +1625,7 @@ describe("editor proposal geometry through the production viewer", () => {
 it.each(["current", "selection", "artifact", "project epoch"] as const)("uses compact projection readiness without opening styling and checks %s after preflight", async transition => {
   const user = userEvent.setup(), fake = new FakeViewer();
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  const current = project(false, false), molecule = projection("protein");
+  const current = project(), molecule = projection("protein");
   molecule.structure.atoms.push({ ...molecule.structure.atoms[0], id: 2, element: "H" });
   molecule.structure.bonds = [{ id: 1, atom_1_id: 1, atom_2_id: 2, order: null, aromatic: false, stereo: null, inferred: true }];
   current.entries[0].viewer_settings.selection_nonpolar_hydrogens = [{ atom_ids: [2], show: false }];

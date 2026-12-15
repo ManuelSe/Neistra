@@ -85,7 +85,7 @@ export function MinimizationPanel({ workflow: w, unavailable, onOpen }: {
             <label>Mode<select aria-label="Minimization mode" value={draft.mode} onChange={e => void w.mode(e.target.value as "isolated" | "environment" | "automatic")}>
               <option value="automatic">Automatic environment</option><option value="isolated">Isolated molecule</option><option value="environment">Explicit environment</option>
             </select></label>
-            <p>{draft.mode === "automatic" ? "The server includes complete nearby chains and molecules within 12 Å of the complete selected components, including hidden entries." : draft.mode === "isolated" ? "The complete selected molecule is included." : "Choose complete chains and molecules. Nearby means within 12 Å; chosen chains are included in full."}</p>
+            <p>{draft.mode === "automatic" ? "The server includes complete nearby chains and molecules within 12 Å of the complete selected components, from included entries." : draft.mode === "isolated" ? "The complete selected molecule is included." : "Choose complete chains and molecules. Nearby means within 12 Å; chosen chains are included in full."}</p>
             <div className="minimization-context" aria-label="Calculation components">
               {w.components.filter(c => c.mandatory || draft.included.has(c.key) || (draft.mode === "environment" && (showAll || c.nearby))).map(c =>
                 <label key={c.key} className="minimization-check"><input type="checkbox" checked={c.mandatory || draft.included.has(c.key)} disabled={c.mandatory || draft.mode !== "environment"}
@@ -203,9 +203,9 @@ function QuickSetup({ workflow: w, working }: { workflow: Workflow; working: boo
       <label>Mode<select aria-label="Minimization mode" value={draft.mode} onChange={e => void w.mode(e.target.value as typeof draft.mode)}>
         <option value="automatic">Visible surroundings</option><option value="isolated">Selected molecules only</option><option value="environment">Choose surroundings</option>
       </select></label>
-      <p>{draft.mode === "automatic" ? "Visible entries supply nearby fixed context, including atoms hidden by display settings. Selected entries always participate." : draft.mode === "isolated" ? "Retain bonded context; disconnected neighbors are excluded, even inside the same entry." : "Choose participating entries, including hidden entries. Only nearby context is modeled."}</p>
-      {draft.mode === "environment" ? <div className="minimization-context">{draft.project.entries.map(entry => <label key={entry.id} className="minimization-check">
-        <input type="checkbox" checked={selected.has(entry.id) || draft.included.has(entry.id)} disabled={selected.has(entry.id)} onChange={e => w.include(entry.id, e.target.checked)} />{entry.name}{!entry.visible ? " · hidden" : ""}
+      <p>{draft.mode === "automatic" ? "Visible entries supply nearby fixed context, including atoms hidden by display settings. Selected entries always participate." : draft.mode === "isolated" ? "Retain bonded context; disconnected neighbors are excluded, even inside the same entry." : "Choose participating workspace entries. Only nearby context is modeled."}</p>
+      {draft.mode === "environment" ? <div className="minimization-context">{draft.project.entries.filter(entry => entry.visible).map(entry => <label key={entry.id} className="minimization-check">
+        <input type="checkbox" checked={selected.has(entry.id) || draft.included.has(entry.id)} disabled={selected.has(entry.id)} onChange={e => w.include(entry.id, e.target.checked)} />{entry.name}
       </label>)}</div> : null}
       <label className="minimization-check"><input type="checkbox" checked={draft.expandHydrogens} onChange={e => w.expandHydrogens(e.target.checked)} />Move attached terminal hydrogens</label>
       <details><summary>More settings</summary>

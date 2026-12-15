@@ -276,7 +276,7 @@ it("offers structure recovery on a known projection failure and retires the rece
   expect(h.props.retryView).toHaveBeenCalledOnce();
 });
 
-it("separates hidden participants from a negative result and rejects stale hidden superset records", () => {
+it("separates hidden participants from exclusion and retires stale superset records", () => {
   const h = fixture();
   h.props.structures = h.props.structures.map(source => source.entryId === "b" ? {
     ...source, settings: { ...source.settings, components: { ...source.settings.components, ligands: false } },
@@ -286,12 +286,13 @@ it("separates hidden participants from a negative result and rejects stale hidde
   h.props.project = { ...h.props.project, entries: h.props.project.entries.map(entry => entry.id === "b" ? { ...entry, visible: false } : entry) };
   h.props.structures = h.props.structures.filter(source => source.entryId !== "b");
   h.rerender({ ...h.props }); h.acknowledge([]);
-  expect(h.result.current.panel.status.message).toContain("0 shown · 0 detected");
-  expect(h.result.current.panel.status.message).toContain("coverage includes hidden analyzed entries");
+  expect(h.result.current.panel.status.phase).toBe("loading");
+  expect(h.result.current.panel.categories.hydrogen_bond.detected).toBeNull();
+  expect(h.result.current.panel.warnings).toEqual([]);
   expect(h.result.current.panel.categories.hydrogen_bond.coverage).toBeNull();
   h.props.project = { ...h.props.project, entries: h.props.project.entries.map(entry => entry.id === "b" ? { ...entry, current_artifact_id: "changed-hidden" } : entry) };
   h.rerender({ ...h.props }); h.acknowledge([]);
-  expect(h.result.current.panel.status.message).toContain("0 shown · 0 detected");
+  expect(h.result.current.panel.status.phase).toBe("loading");
 });
 
 it("selects exact known warning IDs and refuses late actions against newer canonical state", () => {
@@ -329,7 +330,7 @@ it("resets all transient controls on project change while same-project remount r
   expect(useInteractionStore.getState().appearance.clash.width).toBe(2.5);
 });
 
-it("explains multiple, hidden and removed designations without silently retargeting an inspected entry", () => {
+it("ignores excluded inspection when a sole included designation remains", () => {
   const h = fixture();
   h.props.project = { ...h.props.project, entries: h.props.project.entries.map(entry => designate(entry, [1, 2])) };
   h.rerender({ ...h.props });
@@ -340,15 +341,35 @@ it("explains multiple, hidden and removed designations without silently retarget
   expect(h.result.current.panel.target.label).toContain("Entry a");
   h.props.project = { ...h.props.project, entries: h.props.project.entries.map(entry => entry.id === "a" ? { ...entry, visible: false } : entry) };
   h.rerender({ ...h.props });
-  expect(h.result.current.panel.status.message).toMatch(/Show the inspected entry/);
+  expect(h.result.current.panel.target.label).toContain("Entry b");
   expect(h.result.current.panel.contacts).toHaveLength(0);
   h.props.project = { ...h.props.project, entries: h.props.project.entries.filter(entry => entry.id !== "a") };
   h.props.inspectedEntryId = null;
   h.rerender({ ...h.props });
-  expect(h.result.current.panel.status.message).toMatch(/inspected entry is unavailable/);
+  expect(h.result.current.panel.target.label).toContain("Entry b");
   expect(h.result.current.panel.contacts).toHaveLength(0);
-  expect(useInteractionStore.getState().bindingInspectedEntryId).toBe("a");
+  expect(useInteractionStore.getState().bindingInspectedEntryId).toBeNull();
   h.props.inspectedEntryId = "b";
   h.rerender({ ...h.props });
   expect(h.result.current.panel.target.label).toContain("Entry b");
+});
+
+it("retires a whole captured target on exclusion and requires deliberate recapture", () => {
+  const h = fixture();
+  h.props.selection = canonicalSelection([ref("a", 1), ref("b", 2)]);
+  h.rerender({ ...h.props });
+  act(() => h.result.current.panel.onTargetModeChange("selection"));
+  expect(useInteractionStore.getState().selectionTarget?.atoms).toHaveLength(2);
+  const both = h.props.project;
+  h.props.project = { ...both, entries: both.entries.map(entry => entry.id === "b" ? { ...entry, visible: false } : entry) };
+  h.props.selection = canonicalSelection([ref("a", 1)]);
+  h.rerender({ ...h.props });
+  expect(h.result.current.panel.status.message).toMatch(/excluded/);
+  expect(useInteractionStore.getState().selectionTarget).toBeNull();
+  h.props.project = both;
+  h.rerender({ ...h.props });
+  expect(h.result.current.panel.target.needsUpdate).toBe(true);
+  act(() => h.result.current.panel.onCaptureSelection());
+  expect(useInteractionStore.getState().selectionTarget?.atoms).toEqual([ref("a", 1)]);
+  expect(h.result.current.panel.target.needsUpdate).toBe(false);
 });

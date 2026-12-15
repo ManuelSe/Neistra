@@ -48,6 +48,7 @@ class ContactSnapshot(BaseModel):
     operation_id: str = Field(min_length=1, max_length=128)
     project_id: str = Field(min_length=1, max_length=128)
     entry_id: str = Field(min_length=1, max_length=128)
+    project_revision: int = Field(ge=0)
     declared_atom_count: int = Field(ge=0)
     source: ImmutableEditInput
     data_root: str

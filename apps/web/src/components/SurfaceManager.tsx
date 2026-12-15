@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AtomReference, Entry, StructureProjection, SurfaceActions, SurfaceAppearance, SurfaceObject } from "../api/types";
 import type { SurfaceIdentity } from "../viewer/surface/objects";
 import type { SurfaceStatus } from "../viewer/surface/runtime";
+import { workspaceEntries } from "../structures/workspace";
 import { SurfaceEditor } from "./SurfaceEditor";
 import { SurfaceCreateForm } from "./SurfaceCreateForm";
 import { SurfaceHelp } from "./SurfaceHelp";
@@ -34,7 +35,9 @@ interface Props {
 }
 
 export function SurfaceManager(props: Props) {
-  const { entries, session, onPreviewAppearance } = props;
+  const { session, onPreviewAppearance } = props;
+  const entries = workspaceEntries(props.entries);
+  const included = new Set(entries.map(item => item.id));
   const content = useRef<HTMLDivElement>(null), list = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const restoreFocus = useRef(false), closingWithFocus = useRef(false);
@@ -48,7 +51,7 @@ export function SurfaceManager(props: Props) {
   const current = useRef(props); current.current = props;
   const creationRef = useRef(creation); creationRef.current = creation;
   const activeKey = props.active ? surfaceObjectKey(props.active) : null;
-  const entry = props.entries.find(item => item.id === props.active?.entryId);
+  const entry = entries.find(item => item.id === props.active?.entryId);
   const surface = entry?.viewer_settings.surface_objects.find(item => item.id === props.active?.surfaceId);
   const createdKeys = new Set(created.map(surfaceObjectKey));
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -126,15 +129,18 @@ export function SurfaceManager(props: Props) {
           <Dialog.Close asChild><IconButton label="Close surfaces"><X size={18} /></IconButton></Dialog.Close></div>
       </div>
       <div ref={list} className="surface-object-list" aria-label="Saved surface objects" aria-busy={busy}>
-        {props.entries.filter(item => item.viewer_settings.surface_objects.length).map(owner => <section key={owner.id} aria-label={`Surfaces for ${owner.name}`}>
-          <h3 className="surface-parent-name">{owner.name}{!owner.visible ? <span> · parent hidden</span> : null}</h3>
+        {entries.filter(item => item.viewer_settings.surface_objects.length).map(owner => <section key={owner.id} aria-label={`Surfaces for ${owner.name}`}>
+          <h3 className="surface-parent-name">{owner.name}</h3>
           {owner.viewer_settings.surface_objects.map(object => {
             const identity = { entryId: owner.id, surfaceId: object.id }, key = surfaceObjectKey(identity);
             const active = key === activeKey && !creation;
             const status = props.statuses.find(item => item.entryId === owner.id && item.surfaceId === object.id);
+            const suspended = object.source.kind === "pocket" && object.source.seed_atom_references.some(
+              ref => !included.has(ref.structure_id),
+            );
             const preview = snapshot.previews[key];
             const displayedAppearance = preview && previewDisposition(preview, owner, object) === "retain" ? preview.appearance : object.appearance;
-            const text = !owner.visible ? "Parent hidden" : !object.visible ? "Hidden" : displayedAppearance.opacity === 0 ? "Opacity is zero" : status?.message ?? "Waiting for current structure";
+            const text = !object.visible ? "Hidden" : displayedAppearance.opacity === 0 ? "Opacity is zero" : status?.message ?? "Waiting for current structure";
             return <div key={object.id} className="surface-object" data-active={active || undefined} data-created={createdKeys.has(key) || undefined} data-surface-key={key}>
               <div className="surface-object-row">
                 <button type="button" className="surface-object-label" aria-pressed={active} onClick={() => activate(identity)}>
@@ -149,17 +155,17 @@ export function SurfaceManager(props: Props) {
                   onClick={() => { if (!busy) void reportChange(() => props.actions.remove(owner.id, object.id), object.name); }}><Trash2 size={16} /></IconButton>
               </div>
               <p className="surface-object-status" data-state={status?.state} role="status">{text}</p>
-              {status && ["queued", "rendering"].includes(status.state) ? <button type="button" aria-disabled={busy}
+              {!suspended && status && ["queued", "rendering"].includes(status.state) ? <button type="button" aria-disabled={busy}
                 onClick={() => { if (!busy) props.onCancel(owner.id, object); }}>Cancel calculation</button> : null}
-              {status && ["cancelled", "fallback"].includes(status.state) ? <button type="button" aria-disabled={busy}
+              {!suspended && status && ["cancelled", "fallback"].includes(status.state) ? <button type="button" aria-disabled={busy}
                 onClick={() => { if (!busy) props.onRetry(owner.id, object); }}>Retry surface</button> : null}
             </div>;
           })}
         </section>)}
-        {!props.entries.some(item => item.viewer_settings.surface_objects.length) ? <p>No saved surfaces. Choose Create surface to add one.</p> : null}
+        {!entries.some(item => item.viewer_settings.surface_objects.length) ? <p>No saved surfaces. Choose Create surface to add one.</p> : null}
       </div>
       <div className="surface-manager-details" aria-label={creation ? "Create surface" : "Surface details"}>
-        {creation ? <SurfaceCreateForm key={creation.id} request={creation} entries={props.entries} selection={props.selection ?? []}
+        {creation ? <SurfaceCreateForm key={creation.id} request={creation} entries={entries} selection={props.selection ?? []}
           busy={busy} loadPocketStructures={props.loadPocketStructures} onCancel={() => setCreation(null)}
           onCreate={async items => {
             const origin = props.projectId, requestId = creation.id;
@@ -175,6 +181,9 @@ export function SurfaceManager(props: Props) {
               throw new Error(text);
             }
             if (!alive.current || current.current.projectId !== origin) return;
+            const includedNow = new Set(current.current.entries.filter(entry => entry.visible).map(entry => entry.id));
+            if (items.some(item => !includedNow.has(item.entry_id) || (item.source.kind === "pocket"
+              && item.source.seed_atom_references.some(ref => !includedNow.has(ref.structure_id))))) return;
             focusCreated.current = creationRef.current?.id === requestId && Boolean(content.current?.querySelector(".surface-create-form")?.contains(document.activeElement));
             setCreated(identities);
             if (identities[0] && creationRef.current?.id === requestId) props.onActivate(identities[0]);
@@ -182,7 +191,7 @@ export function SurfaceManager(props: Props) {
             props.session.setFeedback({ text: `${identities.length} ${identities.length === 1 ? "surface" : "surfaces"} created.`, failed: false });
           }} /> : entry && surface ? <div key={activeKey}>
           <SurfaceName surface={surface} busy={busy} onSave={name => reportChange(() => props.actions.update(entry.id, surface.id, { name }), surface.name)} />
-          <SurfaceEditor projectId={props.projectId} session={props.session} entries={props.entries} entry={entry} surface={surface}
+          <SurfaceEditor projectId={props.projectId} session={props.session} entries={entries} entry={entry} surface={surface}
             busy={busy} selection={props.selection ?? []} load={props.loadSource} onSelect={props.onSelectAtoms}
             onPreviewAppearance={props.onPreviewAppearance} refresh={props.actions.refresh}
             onSave={change => perform(() => props.actions.update(entry.id, surface.id, change))} />

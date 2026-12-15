@@ -106,7 +106,7 @@ test("remembers coloring mode across panels and projects until reload", async ({
   expect(appearanceRequests).toBe(0);
 });
 
-test("expands from styling across hidden entries without durable changes", async ({ page, request }, info) => {
+test("excludes an overlapping entry from expansion and styling", async ({ page, request }, info) => {
   test.setTimeout(90_000);
   test.skip(info.project.name !== "chromium", "Project-wide fixture setup uses desktop panels.");
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -155,8 +155,8 @@ test("expands from styling across hidden entries without durable changes", async
   await dialog.getByText("Expand by distance", { exact: true }).click();
   await expect(dialog.getByLabel("Distance (Å)")).toHaveValue("4");
   await dialog.getByRole("button", { name: "Expand selection", exact: true }).click();
-  await expect(dialog.locator(".selection-style-summary")).toContainText(String(original.atom_count * 2));
-  await expect(page.locator(".viewer-status")).toContainText(`/ ${original.atom_count * 2} selected`);
+  await expect(dialog.locator(".selection-style-summary")).toContainText(String(original.atom_count));
+  await expect(page.locator(".viewer-status")).toContainText(`/ ${original.atom_count} selected`);
   await dialog.getByLabel("Expand to").selectOption("residue");
   await dialog.getByLabel("Distance (Å)").fill("0.1");
   await dialog.getByRole("button", { name: "Expand selection", exact: true }).click();
@@ -169,7 +169,7 @@ test("expands from styling across hidden entries without durable changes", async
   await expect(dialog.getByRole("status").filter({ hasText: "Selection color applied" })).toBeVisible();
   const colored: Project = await (await request.get(`/api/v1/projects/${project.id}`)).json();
   for (const entry of colored.entries) {
-    expect(entry.viewer_settings.selection_colors).toEqual([{ color: "#ff00ff", atom_ids: entry.atom_ids }]);
+    expect(entry.viewer_settings.selection_colors).toEqual(entry.id === original.id ? [{ color: "#ff00ff", atom_ids: entry.atom_ids }] : []);
     expect(entry.viewer_settings.selection_representations).toEqual([]);
   }
   await dialog.press("Escape");
@@ -238,7 +238,7 @@ test("expands from styling across hidden entries without durable changes", async
   await closeSelectionTools(page);
   await expect.poll(magentaPixels).toBe(0);
   const reset: Project = await (await request.get(`/api/v1/projects/${project.id}`)).json();
-  expect(reset.entries.find((entry) => entry.id === duplicate.id)!.viewer_settings.selection_colors).toHaveLength(1);
+  expect(reset.entries.find((entry) => entry.id === duplicate.id)!.viewer_settings.selection_colors).toHaveLength(0);
 
   // Keep the palette open while real canvas picking changes its canonical target.
   await row.locator(".entry-select").click();

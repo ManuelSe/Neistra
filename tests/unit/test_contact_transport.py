@@ -38,6 +38,7 @@ def snapshot(root: Path, **policy_changes: object) -> ContactSnapshot:
         operation_id="11111111-1111-4111-8111-111111111111",
         project_id="22222222-2222-4222-8222-222222222222",
         entry_id=ENTRY_ID,
+        project_revision=1,
         declared_atom_count=3,
         source=ImmutableEditInput(
             artifact_id="44444444-4444-4444-8444-444444444444",

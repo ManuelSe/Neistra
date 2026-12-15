@@ -1123,12 +1123,13 @@ describe("entry-owned ligand designation controls", () => {
     expect(props.onDesignate).toHaveBeenCalledWith(owner, null, undefined, expect.any(Function));
   });
 
-  it("changes only inspection through the explicit chooser and includes hidden duplicate names", async () => {
+  it("changes only inspection through the explicit chooser and excludes hidden duplicate names", async () => {
     const user = userEvent.setup();
-    const first = entry(), second = { ...entry(), id: "entry-b", visible: false };
-    const { props } = setup(first, { project: molecularProject([first, second]) });
+    const first = entry(), second = { ...entry(), id: "entry-b" }, excluded = { ...entry(), id: "excluded", visible: false };
+    const { props } = setup(first, { project: molecularProject([first, second, excluded]) });
     const chooser = screen.getByRole("combobox", { name: "Entry" });
-    expect(within(chooser).getByRole("option", { name: "Complex (entry-b) · hidden" })).toBeInTheDocument();
+    expect(within(chooser).queryByRole("option", { name: /excluded/ })).toBeNull();
+    expect(within(chooser).getByRole("option", { name: "Complex (entry-b)" })).toBeInTheDocument();
     await user.selectOptions(chooser, second.id);
     expect(props.onInspectEntry).toHaveBeenCalledWith(second.id);
     expect(props.onDesignate).not.toHaveBeenCalled();

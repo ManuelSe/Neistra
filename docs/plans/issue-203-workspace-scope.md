@@ -32,4 +32,33 @@ Expected commit — `fix(workspace): restrict molecular operations to included e
 
 ## Progress
 
-C0 planned against `1f177d06`. Implementation and verification pending.
+C0 planned against `1f177d06`.
+
+A1 implements D-278. The name selects a project row. The separate pointer
+selects molecular atoms. Project filters declare their demand explicitly.
+The viewer subscribes to included projections and suspends dependent pockets
+and measurements. Exclusion retires transient operations, drafts, affected
+jobs and inspector leases. Publication checks use the committed revision,
+including on rapid exclusion and reinclusion. Undo and Redo refresh under
+the publication lock. Scene recall restores eligible selection only for the
+committed revision, project visit and current camera intent.
+
+Interim architecture review found stale history, scene selection and loaded
+minimization context defects. All three were corrected and reassessed.
+Both history regressions failed before the fix. Verification included 119
+history and compatibility tests with 44 frozen originals, 117 scope and
+filter checks, 95 minimization and structure-loading tests, and 12 job
+tests. Counts from different runs overlap. The full release and specialist
+gates remain outstanding for the integrated unit.
+
+The extended A1 pytest command passed 191 tests including viewer state
+and the new workspace and ligand scope suites. The complete web suite
+passed 3,918 tests in 201 files with six workers after updating the strict
+filter request witnesses. Concurrent runs with default worker counts
+also exposed timeout contention. Timeouts and assertions are retained.
+Lint, type checks, production build and whitespace checks passed.
+Playwright covered filters and selection tools on both profiles. The
+desktop synchronized workflow passed after an explicit atom selection
+replaced a management row click. Desktop and mobile movement passed four
+cases. Desktop scene recall verified the saved selection after reload.
+The broader browser check passed 41 with seven existing profile exclusions.

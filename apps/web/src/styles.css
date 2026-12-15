@@ -868,7 +868,7 @@ input[type="radio"] {
   margin-bottom: 3px;
 }
 
-.entry-select {
+.entry-name {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) 9px;
   align-items: center;
@@ -3586,7 +3586,7 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
 .browser-filter-details .browser-selects { margin-top: 4px; }
 .project-browser .entry-row { height: 32px; min-height: 32px; margin-bottom: 0; padding: 1px; }
 .project-browser .entry-node { margin-bottom: 0; }
-.project-browser .entry-select { display: flex; min-width: 0; min-height: 0; height: 28px; gap: 4px; }
+.project-browser .entry-name { display: flex; min-width: 0; min-height: 0; height: 28px; gap: 4px; }
 .project-browser .entry-row[data-inspected] { box-shadow: inset 2px 0 var(--accent); }
 .project-browser .entry-row .icon-button { width: 28px; height: 28px; min-width: 28px; flex-shrink: 0; }
 .project-browser .entry-copy { flex: 1; overflow: hidden; text-align: left; }
@@ -3605,7 +3605,7 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
 .browser-tab-panel > .component-pane { min-height: var(--browser-components-min-height, 0px); }
 @media (any-pointer: coarse), (max-width: 840px) {
   .project-browser .entry-row { height: 44px; min-height: 44px; }
-  .project-browser .entry-select { height: 44px; }
+  .project-browser .entry-name { height: 44px; }
   .project-browser .entry-row .icon-button, .component-pane-header .icon-button { width: 44px; height: 44px; min-width: 44px; }
   .browser-filter-details summary { min-height: 44px; display: flex; align-items: center; }
   .project-browser .group-heading, .project-browser .group-heading button { min-height: 44px; height: auto; }

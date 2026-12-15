@@ -17,7 +17,7 @@ order reflects product dependencies. Each row links its checkpoint contract.
 
 | Step | Issue | Plan | Prerequisites | Stage |
 | --- | --- | --- | --- | --- |
-| A1 | [#203](https://github.com/ManuelSe/Neistra/issues/203) | [Inclusion across workspace operations](issue-203-workspace-scope.md) | C0 | Planned |
+| A1 | [#203](https://github.com/ManuelSe/Neistra/issues/203) | [Inclusion across workspace operations](issue-203-workspace-scope.md) | C0 | Implemented locally, integrated gate pending |
 | A2 | [#210](https://github.com/ManuelSe/Neistra/issues/210) | [Lines and complete residue inspection](issue-210-import-and-residue-display.md) | #203 | Planned |
 | A3 | [#211](https://github.com/ManuelSe/Neistra/issues/211) | [Collapsible viewer tools](issue-211-viewer-controls.md) | Independent design, integrate after #210 | Planned |
 | B1 | [#206](https://github.com/ManuelSe/Neistra/issues/206) | [Persistent assignments and active ligand](issue-206-ligand-assignments.md) | #203 and shared #204 identity design | Planned |
@@ -162,3 +162,7 @@ only verified owned branches and worktrees after their final consumer.
 Read-only baseline on `1f177d06` verified both hashes and Alembic head 0018.
 The A1 integration command plus test_viewer_state.py passed 179 tests in
 128.67 seconds before changes. This measures existing behavior only.
+
+A1 implements #203 on the program branch. See the child progress log for
+focused checks and corrections. No release claim until A2 and A3 pass
+the integrated gates. The comparison base and ownership are unchanged.

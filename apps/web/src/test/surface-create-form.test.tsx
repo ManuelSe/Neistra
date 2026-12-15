@@ -42,7 +42,7 @@ it("creates a new source independently of existing pockets and validates the fix
   expect(entry.viewer_settings.surface_objects[0].source).toMatchObject({ radius: 6 });
 });
 
-it("requires an explicit choice among multiple eligible receptors and follows current imports", async () => {
+it("requires explicit choice when the selected receptor leaves the workspace", async () => {
   const { props, entry } = fixture(), other = { ...entry, id: "other", name: "Other" }, user = userEvent.setup();
   props.loadPocketStructures = vi.fn().mockResolvedValue(new Map([[entry.id, proteinProjection()], [other.id, proteinProjection()]]));
   const view = render(<SurfaceCreateForm {...props} entries={[entry, other]} />);
@@ -51,7 +51,10 @@ it("requires an explicit choice among multiple eligible receptors and follows cu
   await user.selectOptions(screen.getByLabelText("Surface receptor"), "other");
   expect(screen.getByRole("button", { name: "Create pocket" })).toBeEnabled();
   view.rerender(<SurfaceCreateForm {...props} entries={[entry]} />);
-  await screen.findByDisplayValue("Receptor");
+  await screen.findByText("Choose a receptor.");
+  expect(screen.getByRole("button", { name: "Create pocket" })).toBeDisabled();
+  await user.selectOptions(screen.getByLabelText("Surface receptor"), "protein");
+  expect(screen.getByRole("button", { name: "Create pocket" })).toBeEnabled();
 });
 
 it("keeps definitions manageable when protein eligibility disappears and rejects stale loading responses", async () => {
@@ -126,4 +129,22 @@ it("retains creation publication uncertainty across kind, owner and capture chan
   expect(screen.getByRole("button", { name: "Create pocket" })).toHaveAttribute("aria-disabled", "true");
   await user.click(screen.getByRole("button", { name: "Inspect saved surfaces" }));
   expect(props.onCancel).toHaveBeenCalledOnce();
+});
+
+it("retires excluded seed captures until an explicit update, even after reinclusion", async () => {
+  const { props, entry } = fixture(), user = userEvent.setup();
+  const seed = molecularEntry("seed", "Seed", "ligand");
+  props.request = { ...props.request, selection: [{ structure_id: seed.id, atom_id: 1 }] };
+  const view = render(<SurfaceCreateForm {...props} entries={[entry, seed]} />);
+  await screen.findByDisplayValue("Receptor");
+  view.rerender(<SurfaceCreateForm {...props} entries={[entry]} />);
+  await screen.findByText(/A captured entry left/);
+  view.rerender(<SurfaceCreateForm {...props} entries={[entry, seed]} />);
+  await screen.findByText(/A captured entry left/);
+  expect(screen.getByRole("button", { name: "Create pocket" })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Use current selection" }));
+  await user.click(screen.getByRole("button", { name: "Create pocket" }));
+  expect(props.onCreate).toHaveBeenCalledExactlyOnceWith([{ entry_id: "protein", source: {
+    kind: "pocket", profile: "pocket-v1", radius: 5, seed_atom_references: props.selection,
+  } }]);
 });

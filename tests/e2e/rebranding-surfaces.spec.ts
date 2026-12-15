@@ -79,7 +79,7 @@ test("reviews all Neistra workflow surfaces in both themes", async ({ page, requ
     })).toBe(true);
     await review(page, info, `${theme}-application-viewer`);
     await panel(page, "Project browser");
-    await page.locator(".entry-select").filter({ hasText: "Ethanol" }).click();
+    await page.locator(".entry-name").filter({ hasText: "Ethanol" }).click();
     await browseComponents(page, "Ethanol");
     const category = page.locator(".hierarchy-category").first();
     await expect(category).toBeVisible();

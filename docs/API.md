@@ -6,6 +6,23 @@ The local FastAPI application exposes a versioned API under `/api/v1` and
 generates OpenAPI at `/api/v1/openapi.json`. Swagger UI is available at
 `/api/docs`.
 
+## Workspace inclusion
+
+An entry with `visible: false` remains a project row. Workspace reads and
+commands require included entries for all molecular inputs, even fixed
+context and captured surface seeds. A direct excluded target receives 422.
+Refresh after a 409 before issuing another command. Hiding a representation
+or hydrogen within an included entry preserves molecular eligibility.
+
+File management, All and Selected exports and project-wide descriptor
+filtering remain available. Visible export uses included entries only.
+Ligand property read and demand bodies default to `scope: "workspace"`.
+Only project filters send `scope: "project_filter"`, with no active entry.
+Scope travels with transient demand and leaves descriptor identities intact.
+Stop clients and workers and let existing leases expire before rolling back
+to an older property worker. For workspace artifact reads supply both
+`project_id` and `entry_id` so the server checks current membership.
+
 ## Conventions
 
 - JSON request and response bodies use `snake_case`.

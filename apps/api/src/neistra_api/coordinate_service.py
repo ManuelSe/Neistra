@@ -33,6 +33,7 @@ from neistra_api.project_service import (
     ProjectNotFoundError,
     ProjectService,
     RevisionConflictError,
+    require_included,
 )
 from neistra_api.schemas import (
     CoordinatePatch,
@@ -113,6 +114,9 @@ class CoordinateService:
     ) -> ProjectRead:
         project = self._project(project_id, payload.expected_revision)
         entry = self._entry(project.id, payload.entry_id)
+        ProjectService._validate_atom_references(
+            project, self._selection_snapshot(payload.selection)
+        )
         structure = self._structure(entry)
         selected_ids = sorted(
             reference.atom_id
@@ -259,6 +263,7 @@ class CoordinateService:
         )
         if entry is None:
             raise EntryNotFoundError(entry_id)
+        require_included(entry)
         if entry.locked:
             raise InvalidProjectOperationError(
                 f"Unlock {entry.name} before changing coordinates"

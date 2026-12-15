@@ -18,7 +18,7 @@ function fixture() {
   other.structure.atoms[0].coordinates = [0, 4, 0];
   const project = molecularProject([
     { ...molecularEntry("protein", "Receptor", "protein"), atom_ids: [1, 2, 7] },
-    { ...molecularEntry("other", "Hidden", "protein"), visible: false, atom_ids: [1, 2, 7] },
+    { ...molecularEntry("other", "Hidden", "protein"), visible: true, atom_ids: [1, 2, 7] },
   ]);
   const selection = canonicalSelection([{ structure_id: "protein", atom_id: 1 }, { structure_id: "other", atom_id: 1 }, { structure_id: "protein", atom_id: 7 }]);
   const rendered = selection.atoms.filter(atom => atom.structure_id === "protein");

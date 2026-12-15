@@ -35,6 +35,7 @@ interface MinimizationState extends Presentation {
   setProject: (id: string | null) => void;
   begin: (project: Project, selection: Selection, profile?: MinimizationProfile, open?: boolean) => number;
   inspect: (projectId: string, jobId: string) => void;
+  retireExcluded: (project: Project) => boolean;
   dismiss: () => void;
   revealRecovery: (projectId: string) => void;
   recapture: (project: Project, selection: Selection) => void;
@@ -51,11 +52,20 @@ export const useMinimizationStore = create<MinimizationState>((set, get) => ({
     return generation;
   },
   inspect: (projectId, jobId) => set(state => ({ ...empty, projectId, jobId, open: true, generation: state.generation + 1 })),
+  retireExcluded: project => {
+    const { draft, projectId, dismiss } = get();
+    if (!draft || projectId !== project.id) return false;
+    // Even unloaded environment candidates belong to the captured workspace.
+    const included = new Set(project.entries.filter(entry => entry.visible).map(entry => entry.id));
+    if (!draft.project.entries.some(entry => entry.visible && !included.has(entry.id))) return false;
+    dismiss();
+    return true;
+  },
   dismiss: () => set(state => ({ ...empty, generation: state.generation + 1 })),
   revealRecovery: projectId => set(state => ({ ...empty, profile: "quick", projectId, open: true, recovery: true, generation: state.generation + 1 })),
   recapture: (project, selection) => set(state => {
     if (!state.draft || state.profile !== "quick" || state.projectId !== project.id) return state;
-    const available = new Set(project.entries.map(entry => entry.id));
+    const available = new Set(project.entries.filter(entry => entry.visible).map(entry => entry.id));
     return { ...empty, profile: "quick", projectId: project.id, open: state.open, generation: state.generation + 1,
       draft: { ...state.draft, project, selection: { ...selection, atoms: selection.atoms.map(atom => ({ ...atom })) },
         included: new Set([...state.draft.included].filter(id => available.has(id))), sources: new Map(), loadedAll: false } };

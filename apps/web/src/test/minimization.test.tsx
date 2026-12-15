@@ -16,7 +16,7 @@ import type { QuickPublicationAttempt, QuickPublicationController, QuickPublicat
 import { MinimizationPanel } from "../components/MinimizationPanel";
 
 const selection: Selection = { schema_version: 1, granularity: "atom", source: "inspector", atoms: [{ structure_id: "protein", atom_id: 1 }] };
-const project = () => molecularProject([molecularEntry("protein", "Protein", "protein"), { ...molecularEntry("ligand", "Hidden ligand", "ligand"), visible: false, locked: true }]);
+const project = () => molecularProject([molecularEntry("protein", "Protein", "protein"), { ...molecularEntry("ligand", "Hidden ligand", "ligand"), visible: true, locked: true }]);
 function sources() {
   const protein = proteinStructure();
   protein.active_conformer_id = 7;
@@ -27,6 +27,14 @@ function sources() {
   ligand.atoms[0].residue_id = null;
   return new Map([["protein", { artifactId: "current-protein", structure: protein }], ["ligand", { artifactId: "current-ligand", structure: ligand }]]);
 }
+it("drops excluded fixed context even with cached coordinates and refuses stale component choices", () => {
+  const p = project(), inputs = sources();
+  const captured = calculationComponents(p, inputs, selection);
+  p.entries[1].visible = false;
+  expect(calculationComponents(p, inputs, selection).map(component => component.entryId)).toEqual(["protein"]);
+  expect(() => minimizationRequest(p, selection, inputs, captured, new Set([captured[1].key]), "environment", 500)).toThrow("source changed");
+});
+
 function proposal(): MinimizationProposal {
   return { schema_version: 1, job_id: "job", proposal_sha256: "digest", applicable: true, unavailable_reason: null,
     entries: [{ entry_id: "protein", conformer_id: 7, atom_ids: [1], coordinates: [[0, 1, 0]] }],
@@ -34,11 +42,11 @@ function proposal(): MinimizationProposal {
       units: {}, initial_energy: 10, final_energy: 1, maximum_gradient: 1, gradient_tolerance: 10, iterations: 3, evaluations: 5, maximum_displacement: 1, rms_displacement: 1, residual_clashes: 0, movable_count: 1, fixed_count: 2, toolchain: {}, warnings: [], elapsed_seconds: 1 } };
 }
 afterEach(() => { cleanup(); vi.restoreAllMocks(); useMinimizationStore.getState().dismiss(); useMinimizationStore.getState().setProject(null); });
-it("includes full chains independent of display and discovers hidden fixed context without choosing it", () => {
+it("includes full chains independent of display and discovers included fixed context without choosing it", () => {
   const inputs = sources(); const p = project();
   const components = calculationComponents(p, inputs, selection);
   expect(components[0].atomIds).toEqual([1, 2, 3]);
-  expect(components[1]).toMatchObject({ hidden: true, nearby: true, mandatory: false });
+  expect(components[1]).toMatchObject({ hidden: false, nearby: true, mandatory: false });
   const isolated = minimizationRequest(p, selection, inputs, components, new Set(), "isolated", 500);
   expect(isolated.context).toEqual([]); expect(isolated.conformers).toEqual({ protein: 7 });
   const environment = minimizationRequest(p, selection, inputs, components, new Set([components[1].key]), "environment", 500);
@@ -265,7 +273,7 @@ it("inspecting a retained completed quick job never arms automatic publication",
   await waitFor(() => expect(w.result.current.proposal).toBeDefined());
   expect(w.result.current.isQuick).toBe(true); expect(apply).not.toHaveBeenCalled(); w.client.clear();
 });
-it("quick settings submit exact masks and chosen hidden context independently of AMBER", async () => {
+it("quick settings submit exact masks and chosen included context independently of AMBER", async () => {
   vi.spyOn(quickMinimizationApi, "capabilities").mockResolvedValue({ model: "quick-local-v1", available: true, unavailable_reason: null, prerequisites: [], scientific_limits: [], limits: {} });
   const submit = vi.spyOn(quickMinimizationApi, "submit").mockResolvedValue({ id: "settings", status: "cancelled" } as Job);
   const w = workflow();
@@ -712,4 +720,32 @@ it("rechecks the combined edit guard after held capabilities without dispatch or
   await waitFor(() => expect(quickMinimizationApi.capabilities).toHaveBeenCalledOnce()); writable = false;
   await act(async () => { release({ model: "quick-local-v1", available: true, unavailable_reason: null, prerequisites: [], scientific_limits: [], limits: {} }); await pending; });
   expect(submit).not.toHaveBeenCalled(); expect(useMinimizationStore.getState().error).toContain("An edit is now unresolved"); w.client.clear();
+});
+
+it.each(["pending", "loaded"])("retires %s AMBER environment on exclusion even after immediate reinclusion", async phase => {
+  const w = workflow();
+  const structure = sources().get("ligand")!.structure;
+  let resolve!: (value: typeof structure) => void;
+  const pending = new Promise<typeof structure>(done => { resolve = done; });
+  const source = vi.spyOn(minimizationApi, "source").mockResolvedValueOnce(proteinStructure()).mockReturnValueOnce(pending);
+  await act(async () => { await w.result.current.configure("amber"); });
+  let loading!: Promise<void>;
+  act(() => { loading = w.result.current.mode("environment"); });
+  expect(source).toHaveBeenCalledTimes(2);
+  if (phase === "loaded") {
+    await act(async () => { resolve(structure); await loading; });
+    expect(useMinimizationStore.getState().draft?.loadedAll).toBe(true);
+  }
+  const excluded = structuredClone(w.p);
+  excluded.entries[1].visible = false;
+  await act(async () => {
+    expect(useMinimizationStore.getState().retireExcluded(excluded)).toBe(true);
+    expect(useMinimizationStore.getState().retireExcluded(w.p)).toBe(false);
+    resolve(structure);
+    await loading;
+    await w.result.current.mode("environment");
+  });
+  expect(useMinimizationStore.getState()).toMatchObject({ draft: null, loading: false, open: false, preview: false });
+  expect(source).toHaveBeenCalledTimes(2);
+  w.client.clear();
 });

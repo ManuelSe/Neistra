@@ -26,11 +26,14 @@ from uuid6 import uuid7
 from neistra_api.artifact_errors import ArtifactIntegrityError as ArtifactIntegrityError
 from neistra_api.artifact_errors import ArtifactNotFoundError as ArtifactNotFoundError
 from neistra_api.models import Artifact, Project, StructureEntry
+from neistra_api.project_publication import lock_project_publication
 from neistra_api.project_service import (
     EntryNotFoundError,
+    InvalidProjectOperationError,
     ProjectNotFoundError,
     ProjectService,
     RevisionConflictError,
+    require_included,
 )
 from neistra_api.schemas import (
     ArtifactRead,
@@ -421,7 +424,7 @@ class ImportExportService:
         *,
         expected_artifact_id: str | None = None,
     ) -> StructureRead:
-        entry = self._entry(project_id, entry_id)
+        entry = require_included(self._entry(project_id, entry_id))
         artifact_id = entry.current_artifact_id
         if artifact_id is None:
             raise StructureUnavailableError(entry_id)
@@ -549,10 +552,18 @@ class ImportExportService:
         self,
         prepared: PreparedExport,
         *,
+        project_id: str,
         scope: str,
         source_revision: int,
         acknowledge_losses: bool,
     ) -> BatchExportRead:
+        if scope == "visible":
+            lock_project_publication(self.session, project_id)
+            revision = self.session.scalar(select(Project.revision).where(Project.id == project_id))
+            if revision is None:
+                raise ProjectNotFoundError(project_id)
+            if revision != source_revision:
+                raise RevisionConflictError(revision)
         reports = [
             ExportEntryReportRead(
                 entry_id=report.entry_id,
@@ -581,7 +592,19 @@ class ImportExportService:
             reports=reports,
         )
 
-    def artifact(self, artifact_id: str) -> tuple[Artifact, bytes]:
+    def artifact(
+        self, artifact_id: str, *, project_id: str | None = None, entry_id: str | None = None
+    ) -> tuple[Artifact, bytes]:
+        # Original files, immutable history and downloads have no workspace target.
+        # A live molecular preview must bind the same bytes to its exact current row.
+        if project_id is not None or entry_id is not None:
+            if project_id is None or entry_id is None:
+                raise InvalidProjectOperationError("Provide both project and entry identities.")
+            entry = require_included(self._entry(project_id, entry_id))
+            if entry.current_artifact_id != artifact_id:
+                raise StructureArtifactConflictError(
+                    f"Entry {entry_id} changed. Refresh its structure before continuing."
+                )
         return self.artifacts.read(artifact_id)
 
     def _entry(self, project_id: str, entry_id: str) -> StructureEntry:

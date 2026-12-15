@@ -125,10 +125,16 @@ export class SurfaceManagerSession {
     const previews = { ...this.snapshot.previews }; delete previews[key]; this.publish({ previews }); return true;
   }
   reconcile(entries: readonly Entry[]) {
-    const current = new Map(entries.flatMap(entry => entry.viewer_settings.surface_objects.map(surface => [surfaceObjectKey({ entryId: entry.id, surfaceId: surface.id }), { entry, surface }] as const)));
+    const included = new Set(entries.filter(entry => entry.visible).map(entry => entry.id));
+    const current = new Map(entries.filter(entry => entry.visible).flatMap(entry => entry.viewer_settings.surface_objects.map(surface => [surfaceObjectKey({ entryId: entry.id, surfaceId: surface.id }), { entry, surface }] as const)));
     let changed = false;
     const drafts = { ...this.snapshot.drafts };
-    for (const key of Object.keys(drafts)) if (!current.has(key)) { delete drafts[key]; changed = true; }
+    for (const [key, draft] of Object.entries(drafts)) {
+      if (!current.has(key) || (draft.source.kind === "pocket"
+        && draft.source.seed_atom_references.some(atom => !included.has(atom.structure_id)))) {
+        delete drafts[key]; changed = true;
+      }
+    }
     const previews = { ...this.snapshot.previews }, released: SurfaceAppearancePreview[] = [];
     for (const [key, preview] of Object.entries(previews)) {
       const owner = current.get(key);

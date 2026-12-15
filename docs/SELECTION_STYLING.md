@@ -54,7 +54,7 @@ panels, or move the camera. Its count always describes the current selection.
   apply. Preferences can be edited while the master switch is off. Loading,
   unavailable structure data and a valid target without existing H are distinct
   disabled states; hydrogen help explains the scope.
-- Open **Expand by distance** to search all entries, including hidden entries,
+- Open **Expand by distance** to search included workspace entries,
   with a positive cutoff (default 4 Å). Choose matching atoms or complete residues.
   The search preserves seeds, assumes a common Cartesian frame, and can be cancelled.
 

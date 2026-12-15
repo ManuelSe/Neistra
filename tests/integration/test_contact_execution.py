@@ -16,6 +16,7 @@ from neistra_api.contact_execution_data import ContactPolicy
 from neistra_api.contact_service import ContactReadCoordinator, ContactReadError
 from neistra_api.import_export import NORMALIZED_MEDIA_TYPE, ArtifactService
 from neistra_api.models import Artifact, StructureEntry
+from neistra_api.project_service import ProjectService
 from neistra_api.schemas import ContactQuery
 from neistra_core.artifacts import LocalArtifactStore
 from neistra_core.molecular import NormalizedStructureV1
@@ -137,7 +138,7 @@ def test_owned_capture_closes_session_health_and_busy_remain_available(
     assert client.get(f"/api/v1/projects/{project['id']}").json() == persisted_before
 
 
-@pytest.mark.parametrize("change", ["delete", "replace"])
+@pytest.mark.parametrize("change", ["delete", "replace", "exclude", "reinclude"])
 def test_current_input_rechecked_before_success(
     client: ApiClient, monkeypatch: pytest.MonkeyPatch, change: str
 ) -> None:
@@ -154,8 +155,15 @@ def test_current_input_rechecked_before_success(
                 assert entry is not None
                 if change == "delete":
                     session.delete(entry)
-                else:
+                elif change == "replace":
                     entry.current_artifact_id = entry.original_artifact_id
+                else:
+                    projects = ProjectService(session)
+                    changed = projects.set_entry_value(
+                        project["id"], entry.id, project["revision"], "visible", False
+                    )
+                    if change == "reinclude":
+                        projects.undo(project["id"], changed.revision)
                 session.commit()
             (service.settings.data_dir / "contact-worker-release").touch()
             with pytest.raises(ContactReadError) as caught:

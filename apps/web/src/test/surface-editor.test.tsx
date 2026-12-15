@@ -205,3 +205,17 @@ it("ignores stale context completion and keeps unavailable source definitions re
   expect(props.session.getSnapshot().drafts[surfaceObjectKey({ entryId: entry.id, surfaceId: props.surface.id })]).toBeUndefined();
   expect(() => capturedFragmentSource(entry, [{ structure_id: "other", atom_id: 1 }])).toThrow("only to this entry");
 });
+
+it("prevents selecting excluded seeds and lets the owner recapture included atoms", async () => {
+  const { props, surface } = fixture("pocket"), user = userEvent.setup();
+  if (surface.source.kind !== "pocket") throw new Error("Expected a pocket");
+  surface.source.seed_atom_references = [{ structure_id: "excluded", atom_id: 1 }];
+  props.onSelect = vi.fn(); props.load = vi.fn().mockResolvedValue(proteinProjection());
+  render(<SurfaceEditor {...props} selection={[{ structure_id: "e", atom_id: 2 }]} />);
+  await user.click(screen.getByText("Source", { exact: true }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Select protein context" })).toBeEnabled());
+  expect(screen.getByRole("button", { name: "Select seeds" })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Capture seeds from selection" }));
+  await user.click(screen.getByRole("button", { name: "Apply source" }));
+  expect(props.onSave).toHaveBeenCalledExactlyOnceWith({ source: { ...surface.source, seed_atom_references: [{ structure_id: "e", atom_id: 2 }] } });
+});

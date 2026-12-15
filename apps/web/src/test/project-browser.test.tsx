@@ -38,19 +38,19 @@ describe("project browser selection and discovery", () => {
     renderBrowser(<ProjectBrowser project={molecularProject()} {...actions} />);
     const listbox = screen.getByLabelText("Project structures");
 
-    expect([...listbox.querySelectorAll(".entry-select")].map((row) => row.textContent)).toEqual([
+    expect([...listbox.querySelectorAll(".entry-name")].map((row) => row.textContent)).toEqual([
       expect.stringContaining("Receptor"),
       expect.stringContaining("Ligand"),
     ]);
     await user.click(screen.getByRole("button", { name: /^Filters / }));
     await user.selectOptions(screen.getByLabelText("Sort"), "atoms");
-    expect(listbox.querySelectorAll(".entry-select")[0]).toHaveTextContent("Receptor");
+    expect(listbox.querySelectorAll(".entry-name")[0]).toHaveTextContent("Receptor");
     await user.type(screen.getByPlaceholderText("Search names…"), "lig");
-    expect(listbox.querySelectorAll(".entry-select")).toHaveLength(1);
-    expect(listbox.querySelector(".entry-select")).toHaveTextContent("Ligand");
+    expect(listbox.querySelectorAll(".entry-name")).toHaveLength(1);
+    expect(listbox.querySelector(".entry-name")).toHaveTextContent("Ligand");
     await user.clear(screen.getByPlaceholderText("Search names…"));
     await user.selectOptions(screen.getByLabelText("Type"), "protein");
-    expect(listbox.querySelectorAll(".entry-select")).toHaveLength(1);
+    expect(listbox.querySelectorAll(".entry-name")).toHaveLength(1);
     await user.selectOptions(screen.getByLabelText("Type"), "all");
     await user.click(screen.getByLabelText("Collapse Target"));
     expect(listbox.querySelector("[data-entry-id='protein'] .entry-select")).not.toBeInTheDocument();
@@ -63,6 +63,7 @@ describe("project browser selection and discovery", () => {
     renderBrowser(
       <ProjectBrowser
         project={molecularProject()}
+        selection={{ schema_version: 1, atoms: [{ structure_id: "protein", atom_id: 1 }], granularity: "atom", source: "project" }}
         selectedEntryIds={new Set(["protein"])}
         onSelectEntries={onSelectEntries}
         {...actions}
@@ -109,7 +110,7 @@ describe("project browser selection and discovery", () => {
     renderBrowser(<ProjectBrowser project={project} onSelectEntries={select} {...actions} />);
     await userEvent.type(screen.getByPlaceholderText("Search names…"), "missing, Ligand");
     expect(document.querySelectorAll(".entry-row")).toHaveLength(1);
-    await userEvent.click(screen.getByRole("button", { name: "Target: select all 2 entries (1 matching)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Target: select atoms in 2 included entries (1 matching)" }));
     expect(select).toHaveBeenCalledExactlyOnceWith(project.entries, "replace");
     expect(project).toEqual(before);
     await userEvent.click(screen.getByRole("button", { name: /^Filters / }));

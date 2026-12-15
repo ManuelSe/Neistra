@@ -12,7 +12,7 @@ for (const theme of ["light", "dark"] as const) {
     test.setTimeout(150_000);
     const f = await fixture(page, request, theme, "Filter conjunction");
     const root = filters(page), observed = traffic(page);
-    await browser(page).getByRole("button", { name: /^Filter fixtures: select all 2 entries/ }).click();
+    await browser(page).getByRole("button", { name: /^Filter fixtures: select atoms in 2 included entries/ }).click();
     await expect.poll(async () => [...new Set((await canonicalState(page)).selection.atoms.map(atom => atom.structure_id))].sort())
       .toEqual([f.ethanol.id, f.secondary.id].sort());
     await inspect(page, f.secondary.id); await expect(carbonValue(page)).toHaveText("3", { timeout: 30_000 });

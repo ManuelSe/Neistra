@@ -65,13 +65,14 @@ function unreadyBindingSite(message: string, label = "No binding site", status: 
 
 /** Use the persisted exact designation. Hierarchy and residue labels supply presentation only. */
 export function resolveBindingSiteTarget(entries: readonly Entry[], projections: ReadonlyMap<string, StructureProjection>, inspectedEntryId: string | null): BindingSiteResolution {
-  const candidates = inspectedEntryId === null ? entries.filter(entry => entry.visible && hasCurrentDesignation(entry)) : null;
+  const inspected = entries.find(item => item.id === inspectedEntryId);
+  if (inspectedEntryId !== null && !inspected) return unreadyBindingSite("The inspected entry is unavailable. Inspect an entry with a designated ligand.");
+  const candidates = !inspected?.visible ? entries.filter(entry => entry.visible && hasCurrentDesignation(entry)) : null;
   if (candidates && candidates.length > 1) return unreadyBindingSite("Inspect an entry to choose which designated ligand to use.");
-  const entry = inspectedEntryId === null ? candidates?.[0] : entries.find(item => item.id === inspectedEntryId);
-  if (!entry) return unreadyBindingSite(inspectedEntryId === null
-    ? "Designate a ligand in Ligand information to show its binding site."
-    : "The inspected entry is unavailable. Inspect an entry with a designated ligand.");
-  if (!entry.visible) return unreadyBindingSite("Show the inspected entry to display its binding site.", entry.name);
+  const entry = inspected?.visible ? inspected : candidates?.[0];
+  if (!entry) return unreadyBindingSite(inspected
+    ? "Include an entry with a designated ligand to display its binding site."
+    : "Designate a ligand in Ligand information to show its binding site.");
   if (entry.ligand_designation.status === "stale"
     || (entry.ligand_designation.status === "resolved" && !hasCurrentDesignation(entry))) {
     return unreadyBindingSite("Update the ligand designation for this entry in Ligand information.", entry.name);
@@ -113,12 +114,14 @@ export function validateSelectionTarget(target: InteractionSelectionTarget | nul
   if (!target?.atoms.length) return { ready: false, message: "Select atoms to set the interaction target." };
   const entriesById = new Map(entries.map(entry => [entry.id, entry]));
   const entryIds = new Set(target.atoms.map(atom => atom.structure_id));
+  if ([...entryIds].some(id => entriesById.get(id)?.visible === false)) {
+    return { ready: false, message: "A captured entry was excluded. Update from an included selection." };
+  }
   const idsByEntry = new Map([...entryIds].map(id => [id, new Set(entriesById.get(id)?.atom_ids)]));
   if (target.atoms.some(atom => !idsByEntry.get(atom.structure_id)?.has(atom.atom_id))) {
     return { ready: false, message: "Captured atoms are no longer available. Update from the current selection." };
   }
-  const hidden = [...entryIds].some(id => entriesById.get(id)?.visible === false);
-  return { ready: true, message: hidden ? "The captured target includes hidden structures." : null };
+  return { ready: true, message: null };
 }
 
 export function bindingSiteEnvironment(entries: readonly Entry[], projections: ReadonlyMap<string, StructureProjection>) {

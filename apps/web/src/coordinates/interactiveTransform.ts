@@ -1,3 +1,4 @@
+import { included } from "../structures/workspace";
 import type {
   AtomReference, CameraState, CoordinatePatch, Point3D, Project,
   RotationMatrix, Selection, SelectionTransform, StructureProjection,
@@ -43,7 +44,7 @@ export function initialMovementPose(): MovementPose {
 /** Explain cheap synchronous preflight; capture still validates loaded coordinates. */
 export function movementUnavailableReason(project: Project, selection: Selection, rendered: () => readonly AtomReference[]): string | null {
   if (!selection.atoms.length) return "Select one or more atoms to transform.";
-  const entries = new Map(project.entries.map(entry => [entry.id, entry]));
+  const entries = new Map(project.entries.filter(included).map(entry => [entry.id, entry]));
   const validIds = new Map<string, Set<number>>();
   for (const atom of selection.atoms) {
     const entry = entries.get(atom.structure_id);
@@ -77,7 +78,7 @@ export function captureMovement(
   let hiddenCount = 0;
   let centroid: Point3D = [0, 0, 0];
   for (const [entryId, ids] of groups) {
-    const entry = project.entries.find(item => item.id === entryId);
+    const entry = project.entries.find(item => item.visible && item.id === entryId);
     if (!entry?.current_artifact_id) throw new Error("A selected structure is no longer available.");
     if (entry.locked) throw new Error(`Unlock ${entry.name} before moving the selection.`);
     const projection = structures.get(entryId);
@@ -166,6 +167,6 @@ export function movementContextMatches(capture: MovementCapture, project: Projec
   return selection.atoms.every((atom, i) => atom.structure_id === capture.selection.atoms[i].structure_id && atom.atom_id === capture.selection.atoms[i].atom_id)
     && [...capture.artifacts].every(([id, artifact]) => {
       const entry = project.entries.find(item => item.id === id);
-      return entry && !entry.locked && entry.current_artifact_id === artifact;
+      return entry?.visible && !entry.locked && entry.current_artifact_id === artifact;
     });
 }

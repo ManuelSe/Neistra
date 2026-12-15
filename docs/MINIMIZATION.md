@@ -28,10 +28,11 @@ and temporary helpers. Captured source-entry totals are not local fixed-context
 counts. The helper-atom total includes cap atoms; boundary caps are counted
 separately as groups.
 
-Automatic surroundings use visible entries, including their display-hidden atoms.
-Selected entries always participate even if hidden. **Selected molecules only**
+Excluding a captured input closes the setup. Start again after changing workspace membership.
+Automatic surroundings use included entries, including their display-hidden atoms.
+All selected entries must be included. **Selected molecules only**
 retains bonded context and excludes disconnected neighbors even inside the same entry. **Choose surroundings** permits
-explicit hidden-entry context. A local6Å sphere plus2Å guard skin includes whole
+explicit included-entry context. A local 6 Å sphere plus a 2 Å guard skin includes whole
 encountered residues, small molecules and at least three covalent bonds around movers.
 Observed standard protein fragments use fixed temporary ACE/NME boundary caps;
 no whole-protein force field is built for ordinary ligand cleanup. Context extends

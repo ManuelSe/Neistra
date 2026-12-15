@@ -27,7 +27,7 @@ export function ProteinEditorPanel(props: ProteinEditorPanelProps) {
   const hydrogenHelpId = useId();
   const draft = props.draft ?? local;
   const change = (patch: Partial<ProteinEditorDraft>) => { const next = { ...draft, ...patch }; if (props.draft) props.onDraftChange?.(next); else setLocal(next); };
-  const entries = project.entries.filter(eligible), entry = entries.find(item => item.id === draft.entryId);
+  const entries = project.entries.filter(item => item.visible && eligible(item)), entry = entries.find(item => item.id === draft.entryId);
   const structure = entry?.current_artifact_id ? structures.get(entry.id) : undefined;
   const atoms = structure?.atoms ?? [], residues = structure?.residues ?? [], chains = structure?.chains ?? [];
   const polymer = residues.filter(residue => residue.component_type === "polymer");

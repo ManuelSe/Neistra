@@ -134,6 +134,12 @@ def test_revisioned_pockets_noops_hidden_seeds_and_independent_channels(client: 
         f"{path}/entries/{ligand['id']}/visibility",
         json={"expected_revision": project["revision"], "value": False},
     ).json()
+    excluded = project
+    refused = change(client, excluded, receptor["id"], definition((ligand["id"], 1)))
+    assert refused.status_code == 422
+    assert "Include" in refused.json()["detail"]["message"]
+    project = history(client, excluded, "undo")
+    # Local atom hiding is independent of exclusion from the workspace.
     project = client.post(
         f"{path}/selection-atom-visibility",
         json={
@@ -158,6 +164,14 @@ def test_revisioned_pockets_noops_hidden_seeds_and_independent_channels(client: 
     project = history(client, updated, "undo")
     assert pocket(settings(project, receptor["id"])) is None
     project = history(client, project, "redo")
+    assert pocket(settings(project, receptor["id"])) == value
+    excluded = client.post(
+        f"{path}/entries/{ligand['id']}/visibility",
+        json={"expected_revision": project["revision"], "value": False},
+    ).json()
+    assert pocket(settings(excluded, receptor["id"])) == value
+    assert change(client, excluded, receptor["id"], value).status_code == 422
+    project = history(client, excluded, "undo")
     assert pocket(settings(project, receptor["id"])) == value
     for action, style in [("apply", "line"), ("reset", None)]:
         project = client.post(

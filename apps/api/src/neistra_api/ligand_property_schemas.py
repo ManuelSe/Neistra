@@ -79,6 +79,7 @@ class LigandPropertySource(PropertyModel):
 
 
 class LigandPropertyReadRequest(PropertyModel):
+    scope: Literal["workspace", "project_filter"] = "workspace"
     entries: tuple[LigandPropertySource, ...] = Field(max_length=MAX_AGGREGATE_ENTRIES)
     descriptor_ids: tuple[str, ...] = Field(max_length=14)
 
@@ -104,6 +105,8 @@ class LigandPropertyConsumerUpdate(LigandPropertyReadRequest):
 
     @model_validator(mode="after")
     def active_is_requested(self) -> LigandPropertyConsumerUpdate:
+        if self.scope == "project_filter" and self.active_entry_id is not None:
+            raise ValueError("Project filters cannot activate a workspace ligand")
         if self.active_entry_id is not None and self.active_entry_id not in {
             source.entry_id for source in self.entries
         }:

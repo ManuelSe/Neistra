@@ -239,7 +239,7 @@ PLAYWRIGHT_BROWSERS_PATH=.playwright corepack pnpm exec playwright test \
 
 - Only visible entries request normalized projections; structure query data is
   cached by project, entry, and artifact ID.
-- Opening a hidden or visible entry hierarchy reuses that same artifact-keyed
+- Opening an included entry hierarchy reuses that same artifact-keyed
   query. Repeated category/component actions do not refetch or serialize the
   normalized document; the dedicated browser workflow requires one total
   structure request before reload.

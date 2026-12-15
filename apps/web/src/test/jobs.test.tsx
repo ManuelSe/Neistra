@@ -265,6 +265,27 @@ describe("jobs", () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
+  it("retires job inputs across a batched exclusion and reinclusion", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(jobApi, "definitions").mockResolvedValue([definition]);
+    const client = new QueryClient();
+    const project = molecularProject();
+    render(<QueryClientProvider client={client}><Tooltip.Provider>
+      <JobSubmitDialog open project={project} onOpenChange={vi.fn()} onSubmitted={vi.fn()} />
+    </Tooltip.Provider></QueryClientProvider>);
+    const ligand = await screen.findByLabelText(/^Ligand/);
+    await user.click(ligand);
+    expect(ligand).toBeChecked();
+    act(() => {
+      client.setQueryData(["project", project.id], { ...project, entries: project.entries.map(entry => ({ ...entry, visible: false })) });
+      client.setQueryData(["project", project.id], project);
+    });
+    expect(ligand).not.toBeChecked();
+    expect(screen.getByText(/Unavailable inputs were removed/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Queue job" })).toBeDisabled();
+    client.clear();
+  });
+
   it("submits validated generic parameters and immutable role inputs", async () => {
     const user = userEvent.setup();
     vi.spyOn(jobApi, "definitions").mockResolvedValue([definition]);

@@ -52,6 +52,9 @@ export function SurfaceEditor(props: Props) {
   const sourceProblem = draft ? sourceDraftProblem(draft, props.entries) : null;
   const parsedDraft = draft ? draftSource(draft) : null;
   const draftCount = draft?.source.kind === "fragment" ? draft.source.atom_ids.length : draft?.source.kind === "pocket" ? draft.source.seed_atom_references.length : 0;
+  const seedUnavailable = surface.source.kind === "pocket" && surface.source.seed_atom_references.some(
+    seed => !props.entries.some(owner => owner.visible && owner.id === seed.structure_id),
+  );
   const proteinAvailable = pocket && Boolean(sourceAtoms?.length);
   useEffect(() => {
     if (preview && (props.projectId !== session.projectId || previewDisposition(preview, entry, surface) !== "retain") && session.clearPreview(identity, preview.token)) {
@@ -248,7 +251,8 @@ export function SurfaceEditor(props: Props) {
         <button type="button" disabled={!props.onSelect || !sourceAtoms?.length} onClick={() => sourceAtoms && props.onSelect?.(sourceAtoms)}>{pocket ? "Select protein context" : "Select source atoms"}</button>
         {surface.source.kind === "pocket" ? <>
           <p>{surface.source.seed_atom_references.length} saved seed{surface.source.seed_atom_references.length === 1 ? "" : "s"} · receptor {entry.name}</p>
-          <button type="button" disabled={!props.onSelect} onClick={() => surface.source.kind === "pocket" && props.onSelect?.(surface.source.seed_atom_references)}>Select seeds</button>
+          {seedUnavailable ? <p role="status">Include the saved seed entries or capture new seeds.</p> : null}
+          <button type="button" disabled={!props.onSelect || seedUnavailable} onClick={() => surface.source.kind === "pocket" && props.onSelect?.(surface.source.seed_atom_references)}>Select seeds</button>
           <label>Radius (Å)<input aria-label="Surface pocket radius" type="number" min={2} max={12} step={0.5} value={radiusText} readOnly={blocked}
             onChange={event => { if (!blocked) session.stageSource(identity, surface.source, draft?.source ?? surface.source, event.target.value); }} /></label>
           {!proteinAvailable ? <p role="status">{!projection && !inputError && props.load ? "Loading protein context…" : "Protein context is unavailable. The saved definition can still be hidden or removed."}</p> : null}

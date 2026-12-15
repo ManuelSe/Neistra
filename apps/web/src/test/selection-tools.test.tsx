@@ -74,7 +74,7 @@ describe("controlled selection tools", () => {
     const panel = screen.getByRole("dialog", { name: "Selection tools" });
     expect(panel).toHaveAttribute("aria-modal", "false");
     await waitFor(() => expect(screen.getByRole("heading", { name: "Selection tools" })).toHaveFocus());
-    expect(screen.getByText("All project entries, including hidden, filtered and locked entries.")).toBeVisible();
+    expect(screen.getByText("Included workspace entries, including filtered and locked entries.")).toBeVisible();
     expect(screen.getAllByLabelText("Unavailable")).toHaveLength(2);
     expect(screen.queryByText("Saved selections")).not.toBeInTheDocument();
     expect(state.onPredicate).not.toHaveBeenCalled(); expect(state.onWithin).not.toHaveBeenCalled();

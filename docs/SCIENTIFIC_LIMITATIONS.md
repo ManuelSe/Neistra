@@ -398,8 +398,8 @@ preventing retrieval of the original bytes.
 
 ## Selection appearance and neighborhood expansion
 
-Style selection expands around active-conformer coordinates in all project
-entries, including hidden entries, without making them visible. It uses inclusive
+Style selection expands around active-conformer coordinates in included
+entries, retaining display-hidden atoms without revealing them. It uses inclusive
 Euclidean distance and assumes entries already share a meaningful Cartesian
 frame. It performs no alignment, periodic-image search, contact classification,
 or binding-site inference. Residue mode completes matching residues and retains

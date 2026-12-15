@@ -141,7 +141,8 @@ def interaction_router(settings: Settings, session_dependency: Callable[..., obj
                     "message": "Another interaction analysis is running. Try again shortly.",
                 },
             )
-        if session.get(Project, project_id) is None:
+        revision = session.scalar(select(Project.revision).where(Project.id == project_id))
+        if revision is None:
             raise HTTPException(404, detail="Project not found")
         entries: list[tuple[InteractionInputIdentity, str | None]] = []
         atoms = 0
@@ -149,6 +150,14 @@ def interaction_router(settings: Settings, session_dependency: Callable[..., obj
             entry = session.get(StructureEntry, identity.entry_id)
             if entry is None or entry.project_id != project_id:
                 raise HTTPException(404, detail="Interaction entry not found in project")
+            if not entry.visible:
+                raise HTTPException(
+                    422,
+                    detail={
+                        "code": "entry_excluded",
+                        "message": "Include each entry before analyzing interactions.",
+                    },
+                )
             if entry.current_artifact_id != identity.artifact_id:
                 raise HTTPException(
                     409,
@@ -223,6 +232,18 @@ def interaction_router(settings: Settings, session_dependency: Callable[..., obj
                             500, detail="Interaction analysis exited without a result"
                         ) from error
                     if kind == "result":
+                        # A rapid exclude/reinclude may leave every artifact ID unchanged.
+                        current_revision = session.scalar(
+                            select(Project.revision).where(Project.id == project_id)
+                        )
+                        if current_revision != revision:
+                            raise HTTPException(
+                                409,
+                                detail={
+                                    "code": "stale_interaction_input",
+                                    "message": "Workspace changed. Refresh interaction inputs.",
+                                },
+                            )
                         return InteractionResult.model_validate(value)
                     raise HTTPException(
                         413 if kind == "limit" else 422 if kind == "invalid" else 500,

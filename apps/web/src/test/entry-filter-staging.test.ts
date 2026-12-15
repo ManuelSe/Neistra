@@ -44,7 +44,7 @@ describe("controlled staging prospective protocol", () => {
   it("rejects a later replacement and permits an identical equal-sequence renewal", () => {
     const f = fixture(), renewal = { ...structuredClone(f.controls[1]), id: 3, requestAtNodeMs: 4.1, completedAtNodeMs: 4.2 };
     validateTrigger(f.trigger, f.entered, f.arm, f.manifest, f.prefix, [...f.controls, renewal]);
-    const replacement = { ...renewal, requestBody: controlBody(Buffer.from(JSON.stringify({ sequence: 10, active_entry_id: null, entries: [source(900)], descriptor_ids: descriptors }))) };
+    const replacement = { ...renewal, requestBody: controlBody(Buffer.from(JSON.stringify({ sequence: 10, active_entry_id: null, scope: "project_filter", entries: [source(900)], descriptor_ids: descriptors }))) };
     expect(() => validateTrigger(f.trigger, f.entered, f.arm, f.manifest, f.prefix, [...f.controls, replacement])).toThrow();
   });
   it.each(["duplicate", "nonfinite", "trailing", "utf8"])("refuses malformed %s JSON", kind => {
