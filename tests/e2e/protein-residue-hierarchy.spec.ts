@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import type { AtomReference, Project, StructureProjection } from "../../apps/web/src/api/types";
 import { prepare } from "./support/interactions";
-import { observe } from "./support/modeling";
+import { framePlanarResidues, observe } from "./support/modeling";
 import { browseComponents } from "./support/navigation";
 
 // Observed-residue navigation fixture only; no claim of complete protein chemistry.
@@ -58,6 +58,7 @@ for (const theme of ["light", "dark"] as const) test(`selects complete residues 
     const path = "/src/test/selectionGestureHarness.ts";
     await (await import(/* @vite-ignore */ path)).settleSelectionScene(window.interactionEngines.at(-1)!, { structure_id: entryId, atom_id: 2 });
   }, entry.id);
+  await framePlanarResidues(page);
   const mobile = info.project.name === "mobile-chromium";
   const canvas = page.locator(".molstar-host canvas").first();
   const nativePickObservations: { atomId: number; projected: { x: number; y: number }; pixel: { x: number; y: number } }[] = [];

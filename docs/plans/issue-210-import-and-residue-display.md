@@ -105,3 +105,12 @@ the same distance to separate projected interactions in the combined
 scene. Keep all six kinds, both themes, exact endpoints and pixel thresholds.
 Three applicable focused cases passed across profiles with one desktop skip.
 These diagnostic passes do not qualify the release.
+
+Candidate `95d39158` passed the first 15 steps and 263 desktop cases.
+The residue hierarchy fixture then failed to resolve atom 6 after
+inheriting an oblique camera. Fitting retains orientation. Initialize
+the two authored planar residue fixtures face-on through the session
+camera before capturing invariants. The combined oblique interaction,
+hierarchy and hover run passed all seven applicable cases with the
+existing mobile hover skip. The pick radius and identity checks remain
+unchanged.
