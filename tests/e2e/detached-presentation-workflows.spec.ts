@@ -146,14 +146,20 @@ test("mirrors placement, atomic edits, undo/redo, interactive movement and numer
   await expect(child.locator(".presentation-preview")).toBeHidden();
   await editor.getByRole("button", { name: "Preview atom", exact: true }).click();
   await editor.getByRole("button", { name: "Apply placement", exact: true }).click();
+  // API publication can precede the new scene. Capture only once the viewer
+  // represents the requested side of each edit, Undo and Redo transition.
+  const renderedCount = () => page.evaluate(() => window.interactionEngines.at(-1)!.getRenderedAtomReferences().length);
   await expect.poll(async () => (await current(request, initial.id)).entries[0].atom_count).toBe(8);
+  await expect.poll(renderedCount).toBe(8);
   await expectMirror(page, child);
   await editor.getByRole("button", { name: "Close molecular editor" }).click();
   await page.getByRole("button", { name: /^Undo:/ }).click();
   await expect.poll(async () => (await current(request, initial.id)).entries[0].atom_count).toBe(1);
+  await expect.poll(renderedCount).toBe(1);
   await expectMirror(page, child);
   await page.getByRole("button", { name: /^Redo:/ }).click();
   await expect.poll(async () => (await current(request, initial.id)).entries[0].atom_count).toBe(8);
+  await expect.poll(renderedCount).toBe(8);
   await expectMirror(page, child);
   const project = await current(request, initial.id);
   await page.getByRole("button", { name: "Open viewer controls" }).click();

@@ -99,3 +99,11 @@ ranged from 104 to 237 ms per transition across the four structures.
 After all corrective changes, all 3,933 web tests in 203 files passed.
 ESLint, TypeScript and the production build passed. The existing bundler
 chunk-size warning remains. Full release and specialist checks follow.
+
+The second release run on `b063051b` passed 15 steps. The desktop
+presentation check sampled a mismatch after Redo. The API atom count
+alone cannot show which scene is rendered. Before taking the source
+raster, also require the expected rendered atom counts after placement,
+Undo and Redo. Keep the same 95% threshold, pixel comparisons and timeout.
+The workflow passed three consecutive desktop runs. The existing mobile
+exclusion remained in force.
