@@ -858,7 +858,9 @@ for (const kind of ["repeated", "distinct"] as const) test(`prioritizes an actua
     expect(new Set(bulk.map(entry => entry.current_artifact_id)).size).toBe(1);
   } else expect(new Set(bulk.map(entry => entry.current_artifact_id)).size).toBe(1000);
   const observer = await startObserver(info, project.id, true);
-  const owners: { id: string; payload: { entries: Source[]; descriptor_ids: string[]; sequence: number; active_entry_id: null }; renewed: number }[] = [];
+  // Isolated bulk rows model project filters. Only the active edit uses workspace demand.
+  const bulkScope = "project_filter" as const;
+  const owners: { id: string; payload: { scope: typeof bulkScope; entries: Source[]; descriptor_ids: string[]; sequence: number; active_entry_id: null }; renewed: number }[] = [];
   const aggregateReads: { at: number; elapsedMs: number; owner: string; entries: number; ready: number; status: number }[] = [];
   const consumerUpdates: { at: number; elapsedMs: number; owner: string; entries: number; sequence: number; kind: string; status: number;
     responseAt?: number; responseBody?: string; expiresAt?: string }[] = [];
@@ -897,7 +899,7 @@ for (const kind of ["repeated", "distinct"] as const) test(`prioritizes an actua
       const id = (await allocation.json() as { consumer_id: string }).consumer_id;
       consumerUpdates.push({ at: allocationStarted, elapsedMs: performance.now() - allocationStarted,
         owner: id, entries: 0, sequence: 0, kind: "allocate", status: allocation.status() });
-      const payload = { entries: bulk.slice(offset, offset + 200).map(source), descriptor_ids: [], sequence: 1, active_entry_id: null };
+      const payload = { scope: bulkScope, entries: bulk.slice(offset, offset + 200).map(source), descriptor_ids: [], sequence: 1, active_entry_id: null };
       const submittedAt = performance.now();
       const submitted = await request.put(`${propertyPath(project)}/consumers/${id}`, { data: payload });
       heartbeats.check();
@@ -917,7 +919,7 @@ for (const kind of ["repeated", "distinct"] as const) test(`prioritizes an actua
     heartbeats.check();
     expect(ordinary.ok()).toBe(true);
     const ordinaryJob = await ordinary.json() as { id: string; created_at: string };
-    const dispatchRead = await request.post(`${propertyPath(project)}/read`, { data: { entries: owners.at(-1)!.payload.entries, descriptor_ids: [] } });
+    const dispatchRead = await request.post(`${propertyPath(project)}/read`, { data: { scope: bulkScope, entries: owners.at(-1)!.payload.entries, descriptor_ids: [] } });
     heartbeats.check();
     expect(dispatchRead.ok()).toBe(true);
     const pendingAtDispatch = (await dispatchRead.json() as { entries: Current[] }).entries.filter(row => row.status === "pending").length;
@@ -936,7 +938,7 @@ for (const kind of ["repeated", "distinct"] as const) test(`prioritizes an actua
       readyCount = 0; inputHashes = new Set<string>(); finalBindings = [];
       for (const owner of owners) {
         const started = performance.now();
-        const response = await request.post(`${propertyPath(project)}/read`, { data: { entries: owner.payload.entries, descriptor_ids: [] } });
+        const response = await request.post(`${propertyPath(project)}/read`, { data: { scope: bulkScope, entries: owner.payload.entries, descriptor_ids: [] } });
         heartbeats.check();
         expect(response.ok()).toBe(true);
         const rows = (await response.json() as { entries: Current[] }).entries;

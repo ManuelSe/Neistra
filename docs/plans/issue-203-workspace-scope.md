@@ -105,3 +105,12 @@ completion. The distant control contributed none. Both the warm-cache and
 reopen checks observed zero excluded projection subscriptions, cache reads,
 imperative reads or network requests. The excluded inspector allowed the
 included target. Reinclusion recovered B. Original byte hashes matched.
+
+Candidate `fa71526f` passed both earlier desktop failure points. The
+1,000-entry performance client then submitted excluded bulk sources
+without declaring its project-filter scope. Give only the five bulk
+consumers, renewals and aggregate reads that explicit scope. Keep the
+active edit and ordinary job on the included entry. The focused driver
+needs the repository Python import paths for its fixture subprocess.
+With those paths, all four repeated and distinct input cases passed on
+desktop and mobile with the dedicated worker trace enabled.
