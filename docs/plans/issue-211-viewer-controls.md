@@ -107,3 +107,9 @@ raster, also require the expected rendered atom counts after placement,
 Undo and Redo. Keep the same 95% threshold, pixel comparisons and timeout.
 The workflow passed three consecutive desktop runs. The existing mobile
 exclusion remained in force.
+
+Candidate `2f589b76` passed 15 release steps and 376 desktop cases.
+During the notice overlap check a responsive remount detached the toggle
+between the visibility check and the measurement. Wait for the new native
+viewer mount and both loaded entries on each resize. Four repetitions
+per profile passed with the original geometric bounds and click checks.

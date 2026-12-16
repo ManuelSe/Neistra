@@ -158,6 +158,14 @@ test("keeps viewer controls clickable beneath a persistent short import notice",
   await expect(notice(page)).toContainText("imported with");
   const summary = await notice(page).textContent();
   const baseline = await readProject(request, project.id);
+  // The old toggle can still be visible until the responsive viewer remounts.
+  const resize = async (width: number) => {
+    const mounts = () => page.evaluate(() => window.notificationEngines.length);
+    const before = await mounts();
+    await page.setViewportSize({ width, height: 720 });
+    await expect.poll(mounts).toBeGreaterThan(before);
+    await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded");
+  };
   for (const theme of ["light", "dark"] as const) {
     if (theme === "dark") await page.getByRole("button", { name: "Use dark theme" }).click();
     await page.getByRole("button", { name: "Open viewer controls", exact: true }).click();
@@ -166,7 +174,7 @@ test("keeps viewer controls clickable beneath a persistent short import notice",
     await expect(page.getByRole("button", { name: "Open viewer controls", exact: true })).toBeVisible();
     // The display toolbar now sits below the notice. Exercise actual overlap
     // with the top-row toggle on the narrow layout in both directions.
-    await page.setViewportSize({ width: 320, height: 720 });
+    await resize(320);
     const body = notice(page).locator(".notice-message");
     await expect(body).not.toHaveAttribute("role");
     for (const action of ["Collapse", "Restore"]) {
@@ -185,7 +193,7 @@ test("keeps viewer controls clickable beneath a persistent short import notice",
       await control.click();
       await expect(control).toBeHidden();
     }
-    await page.setViewportSize({ width: 1280, height: 720 });
+    await resize(1280);
     await expect(notice(page)).toBeVisible();
     expect(await notice(page).textContent()).toBe(summary);
     expect(await readProject(request, project.id)).toEqual(baseline);

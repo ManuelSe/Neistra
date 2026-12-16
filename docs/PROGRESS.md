@@ -29,7 +29,8 @@ early sampling after Redo, a missing explicit bulk filter scope and a
 selection test waiting on an excluded read. All three focused reruns
 passed. The A1 log records the additional browser and surface diagnostics
 and passing reruns of their eleven failures. The A2 log records the later
-hover, marker, contrast, camera and touch corrections and focused passes. Repeat the full
+hover, marker, contrast, camera and touch corrections and focused passes. The A3 notice overlap check passed
+eight times after waiting for responsive remounts. Repeat the full
 gate and obtain all seven assessments on the corrected candidate.
 
 ## Released local appearance and feedback
