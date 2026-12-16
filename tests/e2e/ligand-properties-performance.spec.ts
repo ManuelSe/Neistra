@@ -1045,13 +1045,19 @@ for (const outcome of ["released", "failed"] as const) test(`prepares an exact p
   const isolated = await request.post(`/api/v1/projects/${project.id}/entries/${active.id}/isolate`,
     { data: { expected_revision: project.revision } });
   expect(isolated.ok()).toBe(true); project = await isolated.json() as Project;
+  // Invalidate the included projection without refetching. Selection must
+  // settle a real read, while the two excluded rows remain ineligible.
+  await page.route("**/src/workspace.tsx*", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: `${await response.text()}\nwindow.__selectionOperationClient = queryClient;` });
+  });
   await open(page, project); await inspect(page, active.id);
   const initial = await canonicalEditSelection(page);
   expect(initial.projectId).toBe(project.id); expect(initial.atoms).toEqual([]);
   let release!: () => void;
   const barrier = new Promise<void>(resolve => { release = resolve; });
   let acquired = false;
-  const path = `/api/v1/projects/${project.id}/entries/${project.entries[0].id}/structure`;
+  const path = `/api/v1/projects/${project.id}/entries/${active.id}/structure`;
   await page.route(url => url.pathname === path, async route => {
     const response = await route.fetch();
     expect(response.ok()).toBe(true);
@@ -1061,6 +1067,9 @@ for (const outcome of ["released", "failed"] as const) test(`prepares an exact p
     else await route.fulfill({ status: 503, contentType: "application/json",
       body: JSON.stringify({ detail: { code: "controlled_projection_failure", message: "Required projection unavailable." } }) });
   });
+  await page.evaluate(queryKey => window.__selectionOperationClient.invalidateQueries({
+    queryKey, exact: true, refetchType: "none",
+  }), ["structure", project.id, active.id, active.current_artifact_id]);
   let settled = false;
   const preparation = editControls(page, active).then(button => {
     settled = true; return { button, error: null };

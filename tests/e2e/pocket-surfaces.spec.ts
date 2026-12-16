@@ -190,7 +190,17 @@ test("invalidates native pockets for hidden seed and receptor preview, cancel an
       pockets: { pocket: { radius: 5, dependencyKey: "hidden-seed", seeds: [{ reference: { structure_id: "hidden-seed", atom_id: 1 }, coordinates: point }] } } };
     source.settings.surface_objects.push(fixtureSurface({ kind: "pocket", profile: "pocket-v1", radius: 5, seed_atom_references: [{ structure_id: "hidden-seed", atom_id: 1 }] }));
     source.settings.surface_objects = [...source.settings.surface_objects.filter(s => s.source.kind !== "fragment"), fixtureSurface({ kind: "fragment", profile: "molecular-v1", atom_ids: [1, 2] })];
-    const h = await mountProductionSurfaceHarness(container, source);
+    // Keep the seed included as a separate copy with its representation hidden.
+    // Excluded seeds suspend the pocket, as covered by the reload workflow below.
+    const hiddenSeed = { ...structuredClone(source), entryId: "hidden-seed", pockets: {} };
+    hiddenSeed.settings.surface_objects = [];
+    hiddenSeed.settings.representations = [];
+    hiddenSeed.settings.selection_hidden_atoms = entry.atom_ids;
+    const h = await mountProductionSurfaceHarness(container, hiddenSeed);
+    await h.sync([source, hiddenSeed]);
+    if (h.engine.getRenderedAtomReferences().some((atom: AtomReference) => atom.structure_id === hiddenSeed.entryId)) {
+      throw new Error("Seed representation must remain hidden");
+    }
     const original = h.geometry(entry.id, "pocket")!, fragment = h.geometry(entry.id)!;
     const originalVertices = [...original.vertices], camera = h.engine.getCamera();
     h.engine.setSelection([{ structure_id: entry.id, atom_id: 1 }]);

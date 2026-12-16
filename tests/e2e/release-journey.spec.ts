@@ -267,7 +267,9 @@ test("completes the MolWeave v0.1 definition-of-done journey", async ({
     .getByRole("button", { name: "Structure", exact: true })
     .click();
   await closeSelectionTools(page);
+  await page.getByRole("button", { name: "Collapse viewer tools", exact: true }).click();
   await pickVisibleStructure(page, project!.id);
+  await page.getByRole("button", { name: "Restore viewer tools", exact: true }).click();
   expect((await currentSelection(page, project!.id)).source).toBe("viewer");
 
   await createMeasurement(page, request, project!.id, protein!.id, [1, 2], "distance");

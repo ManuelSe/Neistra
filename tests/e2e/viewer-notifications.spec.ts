@@ -162,20 +162,30 @@ test("keeps viewer controls clickable beneath a persistent short import notice",
     if (theme === "dark") await page.getByRole("button", { name: "Use dark theme" }).click();
     await page.getByRole("button", { name: "Open viewer controls", exact: true }).click();
     const close = page.getByRole("button", { name: "Close viewer controls", exact: true });
-    const body = notice(page).locator(".notice-message");
-    await expect(body).not.toHaveAttribute("role");
-    const messageBounds = (await body.boundingBox())!;
-    const closeBounds = (await close.boundingBox())!;
-    const x = closeBounds.x + closeBounds.width / 2, y = closeBounds.y + closeBounds.height / 2;
-    expect(x).toBeGreaterThan(messageBounds.x);
-    expect(x).toBeLessThan(messageBounds.x + messageBounds.width);
-    expect(y).toBeGreaterThan(messageBounds.y);
-    expect(y).toBeLessThan(messageBounds.y + messageBounds.height);
-    await info.attach(`${theme}-short-notice-control-overlap`, {
-      body: JSON.stringify({ messageBounds, closeBounds, x, y }), contentType: "application/json",
-    });
     await close.click();
     await expect(page.getByRole("button", { name: "Open viewer controls", exact: true })).toBeVisible();
+    // The display toolbar now sits below the notice. Exercise actual overlap
+    // with the top-row toggle on the narrow layout in both directions.
+    await page.setViewportSize({ width: 320, height: 720 });
+    const body = notice(page).locator(".notice-message");
+    await expect(body).not.toHaveAttribute("role");
+    for (const action of ["Collapse", "Restore"]) {
+      const control = page.getByRole("button", { name: `${action} viewer tools`, exact: true });
+      await expect(control).toBeVisible();
+      const messageBounds = (await body.boundingBox())!;
+      const controlBounds = (await control.boundingBox())!;
+      const x = controlBounds.x + controlBounds.width / 2, y = controlBounds.y + controlBounds.height / 2;
+      expect(x).toBeGreaterThan(messageBounds.x);
+      expect(x).toBeLessThan(messageBounds.x + messageBounds.width);
+      expect(y).toBeGreaterThan(messageBounds.y);
+      expect(y).toBeLessThan(messageBounds.y + messageBounds.height);
+      await info.attach(`${theme}-short-notice-control-overlap-${action}`, {
+        body: JSON.stringify({ messageBounds, controlBounds, x, y }), contentType: "application/json",
+      });
+      await control.click();
+      await expect(control).toBeHidden();
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
     await expect(notice(page)).toBeVisible();
     expect(await notice(page).textContent()).toBe(summary);
     expect(await readProject(request, project.id)).toEqual(baseline);

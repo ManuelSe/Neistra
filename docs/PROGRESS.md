@@ -24,7 +24,11 @@ without network demand. D-280 and D-281 record layout and recovery choices.
 Unit A targets v0.46.0. All 3,933 web tests, lint, type checks and production
 build passed after the integrated corrections. The first release gate stopped at a
 small-structure Lines pick after 15 steps passed. The hydrogen and
-mobile picking regressions passed after correction. Repeat the full
+mobile picking regressions passed after correction. Subsequent runs found
+early sampling after Redo, a missing explicit bulk filter scope and a
+selection test waiting on an excluded read. All three focused reruns
+passed. The A1 log records the additional browser and surface diagnostics
+and passing reruns of their eleven failures. Repeat the full
 gate and obtain all seven assessments on the corrected candidate.
 
 ## Released local appearance and feedback

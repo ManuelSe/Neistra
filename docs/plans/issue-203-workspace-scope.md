@@ -114,3 +114,23 @@ active edit and ordinary job on the included entry. The focused driver
 needs the repository Python import paths for its fixture subprocess.
 With those paths, all four repeated and distinct input cases passed on
 desktop and mobile with the dedicated worker trace enabled.
+
+Candidate `f80c3d9b` passed bulk performance but the selection prerequisite
+test waited on a read from an excluded row. Invalidate the included target
+in the real query cache without refetching. Both delayed success and
+failure now exercise that prerequisite on desktop and mobile (four passes).
+
+Additional browser diagnostics covered 202 cases. 174 passed initially,
+18 were profile skips and ten failed. All ten passed in focused reruns.
+Exercise revision recapture by locking the former target. Exclusion
+retires the draft. Select atoms explicitly before inspecting details,
+check Line and None channel defaults after reset, collapse controls for
+the canvas pick and verify actual notice overlap on the narrow toggle.
+Wait for the Projects dialog to return focus before closing Selection tools.
+
+Surface checks retain a hidden but included seed and test mixed-owner
+refusal, suspension and restoration. 34 passed initially with one profile
+skip and one mobile failure. The native bond hit near an endpoint became
+an atom during interaction. Require an unambiguous native hit on the
+projected atom before replaying the exact click. Both profiles passed.
+All test titles, deadlines and the profile inventory remain unchanged.

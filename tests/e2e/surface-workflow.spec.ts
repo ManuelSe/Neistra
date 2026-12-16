@@ -34,7 +34,8 @@ async function openProject(page: Page, project: Project) {
   if (!visibleEntry) throw new Error("The workflow fixture needs one visible entry");
   await expect.poll(() => page.evaluate(id => window.surfaceWorkflowEngine?.getRenderedAtomReferences()
     .some(atom => atom.structure_id === id) ?? false, visibleEntry.id)).toBe(true);
-  await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
+  const count = project.entries.filter(entry => entry.visible && entry.current_artifact_id).length;
+  await expect(page.locator(".viewer-status")).toContainText(`${count} visible / ${count} loaded`, { timeout: 30_000 });
 }
 async function selectAtoms(page: Page, atoms: AtomReference[]) {
   await page.evaluate(async atoms => {
@@ -88,15 +89,38 @@ test("creates exact multi-entry objects and retains captured source drafts throu
   test.setTimeout(150_000);
   let project = await createProject(request, 2);
   const other = await createProject(request, 1);
-  const [visible, hidden] = project.entries;
-  const hiddenResponse = await request.post(`/api/v1/projects/${project.id}/entries/${hidden.id}/visibility`, {
+  const [visible, second] = project.entries;
+  const hiddenResponse = await request.post(`/api/v1/projects/${project.id}/entries/${second.id}/visibility`, {
     data: { expected_revision: project.revision, value: false },
   });
   expect(hiddenResponse.status()).toBe(200); project = await hiddenResponse.json() as Project;
   await page.goto("/");
   await observeViewer(page);
   await openProject(page, project);
-  const captured = [visible, hidden].flatMap(entry => entry.atom_ids.slice(0, 2).map(atom_id => ({ structure_id: entry.id, atom_id })));
+  const refused = await request.post(`/api/v1/projects/${project.id}/surfaces`, { data: {
+    expected_revision: project.revision,
+    surfaces: [visible, second].map(entry => ({
+      entry_id: entry.id, source: { kind: "fragment", profile: "molecular-v1", atom_ids: entry.atom_ids.slice(0, 2) },
+    })),
+  } });
+  expect(refused.status()).toBe(422);
+  expect((await refused.json()).detail.message).toContain(`Include ${second.name}`);
+  const unchanged = await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project;
+  expect(unchanged.revision).toBe(project.revision);
+  expect(unchanged.entries.find(entry => entry.id === second.id)!.visible).toBe(false);
+  expect(unchanged.entries.flatMap(entry => entry.viewer_settings.surface_objects)).toEqual([]);
+
+  async function toggleSecond(action: "Show" | "Hide") {
+    const browser = page.getByRole("button", { name: "Project browser", exact: true });
+    const compact = await browser.isVisible();
+    if (compact) await browser.click();
+    await page.locator(`.entry-row[data-entry-id="${second.id}"]`)
+      .getByRole("button", { name: `${action} ${second.name}`, exact: true }).click();
+    if (compact) await page.keyboard.press("Escape");
+    await expect(page.locator(".viewer-status")).toContainText(action === "Show" ? "2 visible / 2 loaded" : "1 visible / 1 loaded");
+  }
+  await toggleSecond("Show");
+  const captured = [visible, second].flatMap(entry => entry.atom_ids.slice(0, 2).map(atom_id => ({ structure_id: entry.id, atom_id })));
   await selectAtoms(page, captured);
   const camera = await page.evaluate(() => window.surfaceWorkflowEngine.getCamera());
   const creates: SurfaceCreateItem[][] = [];
@@ -115,7 +139,7 @@ test("creates exact multi-entry objects and retains captured source drafts throu
   expect(creates).toHaveLength(1); expect(creates[0]).toHaveLength(2);
   const first = saved.entries.find(entry => entry.id === creates[0][0].entry_id)!;
   await expect(manager.locator(".surface-object[data-active=true]")).toHaveAttribute("data-surface-key", JSON.stringify([first.id, first.viewer_settings.surface_objects[0].id]));
-  expect(saved.entries.find(entry => entry.id === hidden.id)!.visible).toBe(false);
+  expect(saved.entries.find(entry => entry.id === second.id)!.visible).toBe(true);
   expect(await page.evaluate(() => window.surfaceWorkflowEngine.getCamera())).toEqual(camera);
   await expect(page.locator(".viewer-status")).toContainText("4 selected");
   const owner = saved.entries.find(entry => entry.id === visible.id)!, object = owner.viewer_settings.surface_objects[0];
@@ -160,7 +184,7 @@ test("creates exact multi-entry objects and retains captured source drafts throu
   await manager.getByRole("button", { name: "Close surfaces" }).click();
   // Changing layout replaces the disposable viewer, while App retains this session.
   await page.setViewportSize({ width: info.project.name === "chromium" ? 393 : 1366, height: 850 });
-  await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded");
+  await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded");
   await openManager(page); await activateRow(ownerRow);
   await expect(manager.getByText("1 captured atom in draft", { exact: true })).toBeVisible();
   await expect(manager.getByRole("button", { name: "Apply source", exact: true })).toBeEnabled();
@@ -171,19 +195,30 @@ test("creates exact multi-entry objects and retains captured source drafts throu
   await openManager(page); await activateRow(ownerRow);
   await expect(manager.getByText(/Unapplied changes/)).toHaveCount(0);
   await manager.getByRole("button", { name: "Close surfaces" }).click();
+  // Exclusion removes the saved mesh from the workspace while retaining its source.
+  const fragment = saved.entries.find(entry => entry.id === second.id)!.viewer_settings.surface_objects[0];
+  await expectAlpha(page, fragment.id, fragment.appearance.opacity);
+  await toggleSecond("Hide");
+  await expect.poll(() => nativeAlpha(page, fragment.id)).toEqual([]);
+  const suspended = await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project;
+  const suspendedOwner = suspended.entries.find(entry => entry.id === second.id)!;
+  expect(suspendedOwner.visible).toBe(false);
+  expect(suspendedOwner.viewer_settings.surface_objects).toEqual([fragment]);
+  await toggleSecond("Show");
+  await expectAlpha(page, fragment.id, fragment.appearance.opacity);
   const beforeDisplay = await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project;
   const displayCamera = await page.evaluate(() => window.surfaceWorkflowEngine.getCamera());
   await page.getByRole("button", { name: "Open viewer controls", exact: true }).click();
-  await page.getByRole("combobox", { name: "Controlled structure", exact: true }).selectOption(hidden.id);
+  await page.getByRole("combobox", { name: "Controlled structure", exact: true }).selectOption(second.id);
   await page.getByRole("combobox", { name: "Add representation", exact: true }).selectOption("surface");
   await expect(manager.getByRole("button", { name: "Whole entry", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(manager.getByRole("combobox", { name: "Surface entry", exact: true })).toHaveValue(hidden.id);
+  await expect(manager.getByRole("combobox", { name: "Surface entry", exact: true })).toHaveValue(second.id);
   expect((await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project).revision).toBe(beforeDisplay.revision);
   await manager.getByRole("button", { name: "Create entry surface", exact: true }).click();
   await expect(manager.getByText("1 surface created.", { exact: true })).toBeVisible();
   const afterDisplay = await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project;
-  const displayOwner = afterDisplay.entries.find(entry => entry.id === hidden.id)!;
-  expect(displayOwner.visible).toBe(false); expect(displayOwner.viewer_settings.surface_objects).toHaveLength(2);
+  const displayOwner = afterDisplay.entries.find(entry => entry.id === second.id)!;
+  expect(displayOwner.visible).toBe(true); expect(displayOwner.viewer_settings.surface_objects).toHaveLength(2);
   expect(displayOwner.viewer_settings.surface_objects[1].source).toEqual({ kind: "entry" });
   expect(afterDisplay.revision).toBe(beforeDisplay.revision + 1); expect(creates).toHaveLength(2);
   expect(await page.evaluate(() => window.surfaceWorkflowEngine.getCamera())).toEqual(displayCamera);
