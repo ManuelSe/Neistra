@@ -114,3 +114,12 @@ camera before capturing invariants. The combined oblique interaction,
 hierarchy and hover run passed all seven applicable cases with the
 existing mobile hover skip. The pick radius and identity checks remain
 unchanged.
+
+Candidate `c68e8d84` passed 408 desktop and 306 mobile cases before
+mobile compact selection missed the three-atom Lines fixture. The saved
+orthographic fit placed its atoms between fixed fractional grid samples.
+Use the current projection and exact native raster identity for the
+central carbon. Require one trusted touchscreen tap to select the whole
+structure, then verify empty clearing and durable project equality.
+Three isolated repetitions passed, as did all five mobile cases in
+sequence through gestures, surface remounts and compact selection.

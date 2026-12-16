@@ -1,3 +1,5 @@
+import { observeEngine } from "./support/interactions";
+import { observe } from "./support/modeling";
 import { resolve } from "node:path";
 import {
   expect,
@@ -374,6 +376,7 @@ test("uses the compact trigger path for selection and empty clearing", async ({
   test.skip(testInfo.project.name !== "mobile-chromium", "Touch activation uses Pixel 7.");
   test.setTimeout(120_000);
 
+  await observeEngine(page);
   const project = await createProject(request, testInfo);
   await openProject(page, project);
   await importStructure(page, resolve(FIXTURES, "ethanol.mol"));
@@ -388,19 +391,20 @@ test("uses the compact trigger path for selection and empty clearing", async ({
   await expect(canvas).toBeVisible();
   const box = await canvas.boundingBox();
   expect(box).not.toBeNull();
-  let selected = false;
-  for (const candidate of hitCandidates) {
-    if (!await uncovered(canvas, await canvasPoint(canvas, candidate))) continue;
-    await page.touchscreen.tap(
-      box!.x + box!.width * candidate[0],
-      box!.y + box!.height * candidate[1],
-    );
-    if ((await selectionCount(page)) === ligand.atom_count) {
-      selected = true;
-      break;
-    }
-  }
-  expect(selected).toBe(true);
+  // The second carbon of this three-atom MOL fixture is at the origin.
+  // Project it through the installed camera instead of guessing a grid hit.
+  await observe(page);
+  const target = await page.evaluate(async entryId => {
+    const path = "/src/test/selectionGestureHarness.ts";
+    const { atomPickPixel, settleSelectionScene } = await import(/* @vite-ignore */ path);
+    const engine = window.interactionEngines.at(-1)!;
+    const reference = { structure_id: entryId, atom_id: 2 };
+    await settleSelectionScene(engine, reference);
+    return atomPickPixel(engine, window.editingPicks.point([0, 0, 0]), reference);
+  }, ligand.id);
+  expect(await uncovered(canvas, target)).toBe(true);
+  await page.touchscreen.tap(box!.x + target.x, box!.y + target.y);
+  await expect.poll(() => selectionCount(page)).toBe(ligand.atom_count);
 
   const durableBefore = await readProject(request, project.id);
   let cleared = false;
