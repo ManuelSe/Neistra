@@ -28,7 +28,8 @@ mobile picking regressions passed after correction. Subsequent runs found
 early sampling after Redo, a missing explicit bulk filter scope and a
 selection test waiting on an excluded read. All three focused reruns
 passed. The A1 log records the additional browser and surface diagnostics
-and passing reruns of their eleven failures. Repeat the full
+and passing reruns of their eleven failures. The A2 log records the later
+hover, marker and contrast corrections and focused passes. Repeat the full
 gate and obtain all seven assessments on the corrected candidate.
 
 ## Released local appearance and feedback

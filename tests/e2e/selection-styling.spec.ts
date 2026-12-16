@@ -479,6 +479,8 @@ test("keeps the selection styling dialog bounded and keyboard-operable on Pixel 
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Style selection" });
   await expect(dialog).toBeVisible();
+  // Measure the readable state after the dialog-in opacity animation.
+  await expect(dialog).toHaveCSS("opacity", "1");
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBe(true);

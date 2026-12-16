@@ -93,3 +93,15 @@ cases, 81 passed and five were profile exclusions. Two mobile tests hit
 expanded controls over the target pixels. Both now collapse tools before
 picking. The same residue, bond and range assertions passed on both
 profiles. All 14 geometry and outline tests and focused lint passed.
+
+Candidate `356eb9a7` passed 15 release steps and 365 desktop cases before
+the hover test failed to resolve atom 9 within four CSS pixels. Frame
+the configured ball-and-stick scene after reload with hydrogen visibility
+applied. The original radius and atom identities passed in isolation and
+among 54 viewer passes with six profile skips. Additional mobile diagnostics
+passed 69 cases with 12 profile skips and two failures. Wait for full
+dialog opacity before scanning contrast. Use a more oblique test camera at
+the same distance to separate projected interactions in the combined
+scene. Keep all six kinds, both themes, exact endpoints and pixel thresholds.
+Three applicable focused cases passed across profiles with one desktop skip.
+These diagnostic passes do not qualify the release.
