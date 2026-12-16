@@ -218,6 +218,13 @@ async function revealColdPresentation(page: Page, expectedCarbon: string,
       presentationOpened: window.ligandPropertyPerformance.sample?.presentationOpened ?? null,
       visibleReadyAlreadyObserved: window.ligandPropertyPerformance.sample?.visibleReady ?? null };
   });
+  // Compact opening focuses the entry control on the next frame. Wait for
+  // that handoff before scrolling so it cannot move the measured row back
+  // out of view. All original presentation and network clocks keep running.
+  if (await page.evaluate(() => innerWidth <= 840)) {
+    const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
+    await expect.poll(() => drawer.evaluate(node => node.contains(document.activeElement))).toBe(true);
+  }
   const before = await geometry();
   // The primary header can place this row below the fold. Navigation occurs
   // after automatic READY; the original clocks keep running and retain its cost.

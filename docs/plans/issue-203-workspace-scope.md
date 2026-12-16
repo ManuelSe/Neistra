@@ -147,3 +147,11 @@ suggestion to fill the atom pointer independently of row highlighting.
 Eight job lifecycle and 46 web tests passed, along with lint on changed
 sources, web type checking and 13 browser passes with three profile skips.
 Requalify and repeat assessments on the new candidate.
+
+After an interrupted run, `ab918a2c` passed 408 desktop cases before
+mobile property timing failed during a compact edit. The trace showed the
+expected value in the document before scrolling but no visible row after
+scrolling. Opening the drawer focuses a control on the next frame. Wait
+for focus inside the drawer before the measured scroll, preserving the
+original clocks, thresholds and visibility checks. The focused mobile
+case passed all five cold contexts and twenty paired edits.

@@ -24,7 +24,8 @@ without network demand. D-280 and D-281 record layout and recovery choices.
 Unit A targets v0.46.0. Candidate `416fa971` passed all 43 release steps
 and repeat native inspection. The architecture assessment found a delayed
 job could capture a replacement molecule. D-282 records the correction.
-Eight job tests, 46 web tests and 13 browser cases passed. Requalify and
+Eight job tests, 46 web tests and 13 browser cases passed. The mobile edit timing
+case passed after synchronizing drawer focus. Requalify and
 obtain all seven assessments on the new commit before implementation push.
 
 ## Released local appearance and feedback
