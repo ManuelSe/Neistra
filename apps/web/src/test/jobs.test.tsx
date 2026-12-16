@@ -286,6 +286,26 @@ describe("jobs", () => {
     client.clear();
   });
 
+  it("refreshes the captured project without retrying a stale job", async () => {
+    const user = userEvent.setup();
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const project = molecularProject();
+    const submitted = vi.fn();
+    vi.spyOn(jobApi, "definitions").mockResolvedValue([definition]);
+    const submit = vi.spyOn(jobApi, "submit").mockRejectedValue(new ApiError(409, "revision_conflict", "Changed"));
+    render(<QueryClientProvider client={client}><Tooltip.Provider>
+      <JobSubmitDialog open project={project} onOpenChange={vi.fn()} onSubmitted={submitted} />
+    </Tooltip.Provider></QueryClientProvider>);
+    await user.click(await screen.findByLabelText(/^Ligand/));
+    await user.click(screen.getByRole("button", { name: "Queue job" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No job was queued");
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["project", project.id], exact: true });
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submitted).not.toHaveBeenCalled();
+    client.clear();
+  });
+
   it("submits validated generic parameters and immutable role inputs", async () => {
     const user = userEvent.setup();
     vi.spyOn(jobApi, "definitions").mockResolvedValue([definition]);
@@ -312,6 +332,7 @@ describe("jobs", () => {
       definition.job_type,
       expect.objectContaining({ step_count: 2, translation: [1.5, 0, 0] }),
       [{ role: "structure", entry_id: "ligand" }],
+      molecularProject().revision,
     ));
     expect(onSubmitted).toHaveBeenCalledWith(expect.objectContaining({ id: "job-1" }));
   });

@@ -134,3 +134,16 @@ skip and one mobile failure. The native bond hit near an endpoint became
 an atom during interaction. Require an unambiguous native hit on the
 projected atom before replaying the exact click. Both profiles passed.
 All test titles, deadlines and the profile inventory remain unchanged.
+
+Candidate `416fa971` passed all 43 release steps, including 5,852 backend
+and 3,933 web tests, 408 desktop and 349 mobile browser passes and 75
+profile exclusions. Repeat inspection of all four inputs passed. The
+architecture assessment found a delayed job admission gap. The regression
+reproduced HTTP 201 for stale work before D-282. With revision capture it
+receives 409 before and after an intervening structure edit. Neither
+attempt creates jobs or events. Fresh submission uses the new artifact.
+The browser refreshes the affected project without replay. Adopt the UI
+suggestion to fill the atom pointer independently of row highlighting.
+Eight job lifecycle and 46 web tests passed, along with lint on changed
+sources, web type checking and 13 browser passes with three profile skips.
+Requalify and repeat assessments on the new candidate.

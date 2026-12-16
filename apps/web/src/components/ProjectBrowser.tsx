@@ -161,7 +161,7 @@ const EntryRow = memo(function EntryRow({
       <IconButton className="entry-select" label={`Select atoms in ${entry.name}`}
         disabled={!entry.visible || !entry.current_artifact_id} aria-pressed={moleculeSelected}
         onClick={event => { onInspect(entry); onSelectEntries?.([entry], selectionMode(event.nativeEvent)); }}>
-        <MousePointer2 size={15} aria-hidden="true" />
+        <MousePointer2 size={15} fill={moleculeSelected ? "currentColor" : "none"} aria-hidden="true" />
       </IconButton>
       <button
         type="button"

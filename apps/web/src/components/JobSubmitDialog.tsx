@@ -27,6 +27,9 @@ function initialParameters(definition: JobDefinition | undefined) {
 }
 
 function errorMessage(error: unknown) {
+  if (error instanceof ApiError && error.code === "revision_conflict") {
+    return "Project changed. No job was queued. Review the current inputs before submitting again.";
+  }
   return error instanceof ApiError ? error.message : "The job could not be submitted.";
 }
 
@@ -94,8 +97,12 @@ export function JobSubmitDialog({
       return count >= role.minimum && count <= role.maximum;
     }) ?? false);
   const submit = useMutation({
-    mutationFn: () =>
-      jobApi.submit(project?.id ?? "", definition?.job_type ?? "", parameters, inputs),
+    mutationFn: (submission: Parameters<typeof jobApi.submit>) => jobApi.submit(...submission),
+    onError: (error, [projectId]) => {
+      if (error instanceof ApiError && error.code === "revision_conflict") {
+        void query.invalidateQueries({ queryKey: ["project", projectId], exact: true });
+      }
+    },
     onSuccess: (job) => {
       onSubmitted(job);
       onOpenChange(false);
@@ -123,7 +130,9 @@ export function JobSubmitDialog({
           className="dialog-form job-submit-form"
           onSubmit={(event) => {
             event.preventDefault();
-            if (rolesValid) submit.mutate();
+            if (rolesValid && project && definition && !submit.isPending) {
+              submit.mutate([project.id, definition.job_type, parameters, inputs, project.revision]);
+            }
           }}
         >
           <label>

@@ -73,6 +73,8 @@ describe("project browser selection and discovery", () => {
     const receptor = listbox.querySelector("[data-entry-id='protein'] .entry-select")!;
     const ligand = listbox.querySelector("[data-entry-id='ligand'] .entry-select")!;
     expect(receptor).toHaveAttribute("aria-pressed", "true");
+    expect(receptor.querySelector("svg")).toHaveAttribute("fill", "currentColor");
+    expect(ligand.querySelector("svg")).toHaveAttribute("fill", "none");
     fireEvent.click(receptor);
     fireEvent.click(ligand, { ctrlKey: true });
     fireEvent.click(ligand, { altKey: true });

@@ -13287,3 +13287,14 @@ revision, target identity, inclusion, locks and review ownership before
 continuing. Acknowledgement resolves the local write block without
 claiming that the previous edit succeeded or failed. Retain the existing
 journal format.
+
+## D-282 — Bind ordinary job submission to the reviewed revision
+
+Exclusion retires existing jobs under D-278. A delayed request can reach
+the server after both exclusion and reinclusion, before a job record exists.
+The browser therefore captures the project revision together with roles,
+entries and parameters when the user queues work. Under the publication
+lock, refuse a changed revision before allocating a job or event. Refresh
+the affected project on conflict and require a new submission. Preserve
+admission against current included inputs for existing API clients that
+omit the optional revision.

@@ -757,6 +757,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 payload.job_type,
                 payload.parameters,
                 [item.model_dump(mode="json") for item in payload.inputs],
+                expected_revision=payload.expected_revision,
             )
         )
         return _job_read(session, app_settings, job)

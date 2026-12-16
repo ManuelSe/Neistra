@@ -163,7 +163,7 @@ from the existing checkpoint comparison. No new migration or schema is needed.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/v1/jobs/definitions` | Read allowlisted definitions, role declarations, and parameter JSON schemas. |
-| `POST` | `/api/v1/projects/{project_id}/jobs` | Validate and enqueue a job with immutable input snapshots. |
+| `POST` | `/api/v1/projects/{project_id}/jobs` | Validate and enqueue immutable input snapshots. The browser sends `expected_revision`. A mismatch returns 409 before job creation. Older clients that omit this field capture current included inputs at admission. |
 | `GET` | `/api/v1/projects/{project_id}/jobs` | List durable project jobs, newest first. |
 | `GET` | `/api/v1/jobs/{job_id}` | Read state, provenance, inputs, errors, values, and results. |
 | `POST` | `/api/v1/jobs/{job_id}/cancel` | Cancel queued work or request running-child cancellation. |

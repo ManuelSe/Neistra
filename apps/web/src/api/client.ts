@@ -504,10 +504,11 @@ export const jobApi = {
     jobType: string,
     parameters: Record<string, unknown>,
     inputs: { role: string; entry_id: string }[],
+    expectedRevision: number,
   ) =>
     request<Job>(`/api/v1/projects/${projectId}/jobs`, {
       method: "POST",
-      body: JSON.stringify({ job_type: jobType, parameters, inputs }),
+      body: JSON.stringify({ job_type: jobType, parameters, inputs, expected_revision: expectedRevision }),
     }),
   cancel: (jobId: string) =>
     request<Job>(`/api/v1/jobs/${jobId}/cancel`, { method: "POST" }),

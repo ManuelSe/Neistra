@@ -61,6 +61,7 @@ class JobInputCreate(BaseModel):
 
 
 class JobCreate(BaseModel):
+    expected_revision: int | None = Field(default=None, ge=0)
     job_type: str = Field(min_length=1, max_length=120)
     parameters: dict[str, Any] = Field(default_factory=dict)
     inputs: list[JobInputCreate] = Field(min_length=1, max_length=100)

@@ -9,7 +9,9 @@ molecular tools use included entries. Hiding hydrogens changes their display
 without removing them from the molecule.
 
 Excluding an input can cancel a calculation or close its setup. Include the
-entry again and start new work. Saved pockets and measurements can recover
+entry again and start new work. If the project changes while a job request
+is in transit, review the refreshed inputs and submit it again. API clients
+can pass `expected_revision` to obtain the same check. Saved pockets and measurements can recover
 when their inputs return. Excluding or reincluding entries leaves their
 ligand choices, original files and saved display settings intact.
 

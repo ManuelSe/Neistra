@@ -7,6 +7,8 @@ from typing import Any
 
 from neistra_api.job_service import JobService
 from neistra_api.job_worker import JobWorker
+from neistra_api.models import Job, JobEvent
+from sqlalchemy import select
 
 from tests.support.api_client import ApiClient
 
@@ -347,3 +349,46 @@ def test_importing_a_job_result_requires_included_sources(client: ApiClient) -> 
     )
     assert response.status_code == 409 and "Include" in response.text
     assert client.get(f"/api/v1/jobs/{job['id']}").json()["status"] == "completed"
+
+
+def test_delayed_job_rejects_reincluded_input_before_and_after_edit(client: ApiClient) -> None:
+    project, entry = _project_with_structure(client)
+    base = f"/api/v1/projects/{project['id']}"
+    row = f"{base}/entries/{entry['id']}"
+    submission = {
+        "expected_revision": project["revision"],
+        "job_type": DEMO_JOB_TYPE,
+        "inputs": [{"role": "structure", "entry_id": entry["id"]}],
+    }
+    for visible in (False, True):
+        project = client.post(
+            f"{row}/visibility",
+            json={"expected_revision": project["revision"], "value": visible},
+        ).json()
+    assert project["entries"][0]["current_artifact_id"] == entry["current_artifact_id"]
+    assert client.post(f"{base}/jobs", json=submission).status_code == 409
+
+    edited = client.post(
+        f"{row}/transform",
+        json={
+            "expected_revision": project["revision"],
+            "entry_id": entry["id"],
+            "scope": "structure",
+            "selection": {"schema_version": 1, "atoms": []},
+            "translation": [1.0, 0.0, 0.0],
+            "rotation_degrees": [0.0, 0.0, 0.0],
+            "pivot_mode": "structure_centroid",
+        },
+    ).json()
+    artifact = edited["entries"][0]["current_artifact_id"]
+    assert artifact != entry["current_artifact_id"]
+    assert client.post(f"{base}/jobs", json=submission).status_code == 409
+    with client.app.state.session_factory() as session:
+        assert session.scalar(select(Job)) is None
+        assert session.scalar(select(JobEvent)) is None
+
+    fresh = client.post(
+        f"{base}/jobs", json={**submission, "expected_revision": edited["revision"]}
+    )
+    assert fresh.status_code == 201
+    assert fresh.json()["inputs"][0]["artifact_id"] == artifact
