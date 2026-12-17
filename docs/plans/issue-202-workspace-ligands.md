@@ -17,9 +17,9 @@ order reflects product dependencies. Each row links its checkpoint contract.
 
 | Step | Issue | Plan | Prerequisites | Stage |
 | --- | --- | --- | --- | --- |
-| A1 | [#203](https://github.com/ManuelSe/Neistra/issues/203) | [Inclusion across workspace operations](issue-203-workspace-scope.md) | C0 | Implemented locally, integrated gate pending |
-| A2 | [#210](https://github.com/ManuelSe/Neistra/issues/210) | [Lines and complete residue inspection](issue-210-import-and-residue-display.md) | #203 | Implemented locally, integrated gate pending |
-| A3 | [#211](https://github.com/ManuelSe/Neistra/issues/211) | [Collapsible viewer tools](issue-211-viewer-controls.md) | Independent design, integrate after #210 | Implemented locally, integrated gate pending |
+| A1 | [#203](https://github.com/ManuelSe/Neistra/issues/203) | [Inclusion across workspace operations](issue-203-workspace-scope.md) | C0 | Delivered in [v0.46.0](#unit-a-release-evidence) |
+| A2 | [#210](https://github.com/ManuelSe/Neistra/issues/210) | [Lines and complete residue inspection](issue-210-import-and-residue-display.md) | #203 | Delivered in [v0.46.0](#unit-a-release-evidence) |
+| A3 | [#211](https://github.com/ManuelSe/Neistra/issues/211) | [Collapsible viewer tools](issue-211-viewer-controls.md) | Independent design, integrate after #210 | Delivered in [v0.46.0](#unit-a-release-evidence) |
 | B1 | [#206](https://github.com/ManuelSe/Neistra/issues/206) | [Persistent assignments and active ligand](issue-206-ligand-assignments.md) | #203 and shared #204 identity design | Planned |
 | B2 | [#204](https://github.com/ManuelSe/Neistra/issues/204) | [Continuity through separate edit commands](issue-204-ligand-edit-identity.md) | #206 storage and shared identity design | Planned |
 | B3 | [#209](https://github.com/ManuelSe/Neistra/issues/209) | [Inspect ligand-facing receptor walls](issue-209-pocket-walls.md) | #203, #206, #204 | Planned |
@@ -234,3 +234,33 @@ no extra native scene redraws, visibility and source loss, reconnect,
 replacement, closure and large-scene resource budgets. Keep the full
 inventory. Repeat candidate and merge qualification and seven-role
 review before v0.46.0 publication.
+
+## Unit A release evidence
+
+[Neistra v0.46.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.46.0)
+shipped on 17 December 2026. The three reviewed candidates each passed
+all 43 checks and all seven specialist agent assessments before push.
+
+| Scope | Base | Candidate | Pull request | Exact merge and result |
+| --- | --- | --- | --- | --- |
+| Workspace and display | `1f177d06` | `cc63b561` | [#212](https://github.com/ManuelSe/Neistra/pull/212) | `d63b07f1` stopped at the mobile surface timeout |
+| Project listing | `d63b07f1` | `e5cd85cc` | [#213](https://github.com/ManuelSe/Neistra/pull/213) | `a4df10fb` stopped at the detached viewer comparison |
+| Stationary presentation | `a4df10fb` | `ca518b50` | [#214](https://github.com/ManuelSe/Neistra/pull/214) | `4412d9fd` passed all 43 checks and was tagged |
+
+The annotated tag points to `4412d9fde1445171477ba3d7bb144b65358c61ea`.
+The final candidate and merge passed 5,856 backend tests, 3,935 web tests,
+408 desktop and 349 mobile cases with 75 registered exclusions. The final
+merge passed the mobile surface case in 23.1 s and the desktop cancellation
+case in 21.2 s. D-283 and D-284 record the corrections. Both release readers
+exchanged ordinary and local appearance archives with both suffixes and
+rejected the synthetic future version. No migration was required.
+
+Anonymous downloads of the three assets matched the packaged files. All
+205 members matched the [manifest](https://github.com/ManuelSe/Neistra/releases/download/v0.46.0/neistra-v0.46.0-qualification-packages.json).
+The ZIP SHA-256 is `eca8e44c5c289086b9e74c894849e6456a9dbc2956cf9bfed171d9f623fca906`.
+
+[#203 closed](https://github.com/ManuelSe/Neistra/issues/203#issuecomment-7818219166) · [#210 closed](https://github.com/ManuelSe/Neistra/issues/210#issuecomment-7818221212) · [#211 closed](https://github.com/ManuelSe/Neistra/issues/211#issuecomment-7818223103)
+
+The parent remains open. Retire the owned Unit A checkouts and branches
+after the documentation merge. Start the #206 and #204 identity contract
+from the verified base before integrating #209.

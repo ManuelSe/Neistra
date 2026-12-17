@@ -123,3 +123,8 @@ central carbon. Require one trusted touchscreen tap to select the whole
 structure, then verify empty clearing and durable project equality.
 Three isolated repetitions passed, as did all five mobile cases in
 sequence through gestures, surface remounts and compact selection.
+
+## Delivered in v0.46.0
+
+[Verified closeout for #210](https://github.com/ManuelSe/Neistra/issues/210#issuecomment-7818221212) ·
+[Unit A release evidence](issue-202-workspace-ligands.md#unit-a-release-evidence)

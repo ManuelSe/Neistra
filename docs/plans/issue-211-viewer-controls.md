@@ -113,3 +113,8 @@ During the notice overlap check a responsive remount detached the toggle
 between the visibility check and the measurement. Wait for the new native
 viewer mount and both loaded entries on each resize. Four repetitions
 per profile passed with the original geometric bounds and click checks.
+
+## Delivered in v0.46.0
+
+[Verified closeout for #211](https://github.com/ManuelSe/Neistra/issues/211#issuecomment-7818223103) ·
+[Unit A release evidence](issue-202-workspace-ligands.md#unit-a-release-evidence)
