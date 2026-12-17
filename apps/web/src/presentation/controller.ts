@@ -27,7 +27,7 @@ export class PresentationController {
     this.owner.document.addEventListener("visibilitychange", this.visibility);
   }
 
-  private visibility = () => this.publish(true);
+  private visibility = () => this.publish("refresh");
 
   unavailable(status: string) {
     if (this.viewer) return;
@@ -73,13 +73,13 @@ export class PresentationController {
     if (viewer !== this.viewer || (this.status === status && this.preview === preview)) return;
     this.status = status;
     this.preview = preview;
-    this.publish(true);
+    this.publish("refresh");
   }
 
   open(): string | null {
     if (this.child && !this.child.closed) {
       this.child.focus();
-      if (this.captureFailed) { this.captureFailed = false; this.publish(true); }
+      if (this.captureFailed) { this.captureFailed = false; this.publish("refresh"); }
       return null;
     }
     this.clearCapture();
@@ -91,11 +91,11 @@ export class PresentationController {
     if (!this.child) return "Allow pop-ups for Neistra to open the presentation viewer.";
     this.lastReply = Date.now();
     if (this.timer !== undefined) this.owner.clearInterval(this.timer);
-    this.timer = this.owner.setInterval(() => this.publish(), 1000);
+    this.timer = this.owner.setInterval(() => this.publish("heartbeat"), 500);
     return null;
   }
 
-  private publish(refresh = false) {
+  private publish(reason: "update" | "refresh" | "heartbeat" = "update") {
     const child = this.child;
     if (!child || child.closed) {
       this.clearCapture();
@@ -119,7 +119,7 @@ export class PresentationController {
           this.available = true;
           const unsubscribe = capture.subscribeAvailability?.(available => {
             if (this.capture !== capture) return;
-            this.available = available; this.publish(available);
+            this.available = available; this.publish(available ? "refresh" : "update");
           });
           const unsubscribePointer = capture.subscribePointer?.(point => {
             if (this.capture !== capture) return;
@@ -131,7 +131,7 @@ export class PresentationController {
             }, 33);
           });
           const tracks = capture.stream.getVideoTracks();
-          const health = () => { if (this.capture === capture) this.publish(true); };
+          const health = () => { if (this.capture === capture) this.publish("refresh"); };
           for (const track of tracks) for (const event of ["ended", "mute", "unmute"]) track.addEventListener(event, health);
           this.captureCleanup = () => {
             unsubscribe?.();
@@ -149,7 +149,8 @@ export class PresentationController {
           ? "The molecular presentation source is unavailable" : this.status;
       receiver.receive({ session: this.session, generation: this.generation,
         status, preview: this.preview }, this.capture?.stream ?? null);
-      if (attached || refresh) this.capture?.refresh();
+      if (attached || reason === "refresh") this.capture?.refresh();
+      else if (reason === "heartbeat" && status === null) this.capture?.republish?.();
     } catch {
       this.clearCapture();
       this.captureFailed = true;

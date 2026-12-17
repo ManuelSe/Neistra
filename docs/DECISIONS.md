@@ -13317,3 +13317,25 @@ Record the new qualification identity separately from generation, retain
 both prior qualifications in the receipt and reject every superseded
 identity as a current source. Preserve the original manifest, all 44
 artifacts and the scientific checks.
+
+## D-284 — Keep stationary presentation frames available after cancellation
+
+After a Lines preview was cancelled, native drawing continued past the
+first animation frame. Comparing that intermediate image to the final
+video missed the 95% target. For stationary raster checks, wait for a
+draw and two quiet animation frames. Compare visible video only. After
+Cancel, compare against the pre-preview image too and observe ten idle
+seconds for mute, termination, visibility changes and native redraws.
+
+A separate Chromium probe reproduced idle mute with a preserved WebGL
+buffer. Asking the track for a frame or flushing the context was
+insufficient. An empty WebGL clear mask selected no buffers and caused
+Chromium to publish the existing image. A one-second interval still
+allowed brief mute events in both native probes. Three half-second
+trials kept the stream live. Use the controller's existing timer at
+that cadence and an optional adapter operation for a healthy source.
+Keep the current renderer, stream and 30 fps capture limit. No second
+canvas, scene redraw, framebuffer switch or pixel readback is needed
+in production. Preserve D-151 feedback and retirement. This behavior
+is qualified on the pinned browser. Other implementations may ignore
+the empty operation and still report temporary capture loss.

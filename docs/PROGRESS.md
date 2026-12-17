@@ -35,8 +35,17 @@ output. The original mobile case passed in 27.6 s. Six integration tests,
 Ruff and focused mypy passed. The first corrective gate detected a stale
 project service hash in 65 backend cases. After recording D-283 in the
 qualification receipt, all 172 affected suite tests passed, including
-44 frozen fixture cases. Next run both complete gates with specialist
-review and a corrective PR between them.
+44 frozen fixture cases. All 43 checks and seven assessments passed for
+[PR #213](https://github.com/ManuelSe/Neistra/pull/213). The exact merge
+stopped at the detached presentation comparison after preview cancellation.
+
+D-284 addresses the intermediate image comparison and repeated idle
+capture loss. All 12 desktop presentation cases passed, including ten
+idle seconds after Cancel, real context loss, replacement, closure and
+large-scene resource checks. Ten unit tests, focused lint and web types
+passed. Other browsers may still pause idle capture. Next qualify and
+review this correction, then repeat the full run on the exact merge.
+Publication remains blocked until both pass.
 
 ## Released local appearance and feedback
 

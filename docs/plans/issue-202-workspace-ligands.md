@@ -209,3 +209,28 @@ on a copy of the populated store with its 120 s deadline unchanged.
 Six project list and lifecycle tests passed, including the 501-project
 batch boundary and the single-query import case. Focused Ruff and mypy
 checks passed. Full qualification and specialist review remain pending.
+
+## Unit A presentation correction after #213
+
+The project list candidate passed 43 steps and seven assessments. On the
+exact merge `a4df10fb`, the detached presentation case after minimization
+Cancel compared an intermediate Lines image with the later video frame
+and reached 75.1% against the required 95%. A separate idle problem was
+visible in the same trace. Native probes confirmed repeated track mute
+and recovery when the scene stopped changing.
+
+On `fix/issue-202-presentation`, retain the D-151 single-source design.
+Qualify a bounded adapter operation to republish preserved pixels to the
+existing stream without redrawing molecular geometry. Restrict it to a
+healthy, visible, connected owner and retire it with the capture. Keep
+mute, context loss and other stale-source feedback. No second renderer,
+pixel readback in production, new user controls or changes to chemistry,
+job state or molecular data. Chromium is the qualification target.
+
+Compare settled native output with visible video, keep the existing
+pixel thresholds and deadlines and verify continuous idle display after
+Cancel. Check actual track events, unchanged committed data and revision,
+no extra native scene redraws, visibility and source loss, reconnect,
+replacement, closure and large-scene resource budgets. Keep the full
+inventory. Repeat candidate and merge qualification and seven-role
+review before v0.46.0 publication.
