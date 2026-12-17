@@ -198,3 +198,14 @@ list and detail parity, SQL counts and serialized output on that copy.
 Exercise the original surface workflow and retain the same qualification
 inventory and deadlines. Require review and both complete gates on this
 correction before publication. Keep v0.46.0 reserved and unreleased.
+
+### Corrective verification
+
+D-283 reduced the list to seven statements on the same 777-project copy.
+Three fresh sessions took 50, 27 and 26 ms at the service boundary with
+identical serialized output and ordering to the merged baseline. These
+are local observations. The original mobile surface case passed in 27.6 s
+on a copy of the populated store with its 120 s deadline unchanged.
+Six project list and lifecycle tests passed, including the 501-project
+batch boundary and the single-query import case. Focused Ruff and mypy
+checks passed. Full qualification and specialist review remain pending.
