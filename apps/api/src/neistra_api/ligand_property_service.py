@@ -22,6 +22,7 @@ from neistra_core.ligand_properties.registry import (
 )
 from neistra_core.ligands.assignments import active, decode
 from neistra_core.ligands.ccd_catalog import CCD_CATALOG_UNAVAILABLE
+from neistra_core.ligands.models import LigandDesignationV1
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -284,7 +285,7 @@ class LigandPropertyService:
         entry = self.session.get(StructureEntry, source.entry_id)
         if entry is None or entry.project_id != project_id:
             raise EntryNotFoundError(source.entry_id)
-        designation = active(decode(entry.ligand_designation))
+        designation: LigandDesignationV1 = active(decode(entry.ligand_designation))
         if (
             entry.current_artifact_id != source.source_artifact_id
             or designation.status != "resolved"

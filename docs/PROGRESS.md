@@ -25,7 +25,10 @@ geometry. All 16 combined browser cases passed after restoring the
 camera between workflows. Exact molecule selection within one display
 component passed on desktop and mobile, alongside recapture and reload.
 The API and form share the same current molecule boundaries. All 59
-focused form and related checks passed. Release qualification and
+focused form and related checks passed. The first full backend run exposed
+24 compatibility failures across timestamp reads, legacy imports and
+filter verification. All 79 focused checks passed after correction.
+Release qualification and
 specialist review remain pending. Keep supplied files private. Redistribution rights remain
 unverified. #205, #207 and #208 depend on this identity contract.
 

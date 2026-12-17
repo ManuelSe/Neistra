@@ -10,12 +10,11 @@ from neistra_core.editing.hydrogen import HydrogenReport
 from neistra_core.editing.model import HydrogenPolicy, ModelAction, ModelElement
 from neistra_core.editing.reconciliation import ReconciliationReport
 from neistra_core.editing.selection import SelectionAction
-from neistra_core.ligands.assignments import active, assigned, decode
+from neistra_core.ligands.assignments import active, decode
 from neistra_core.ligands.models import LigandDesignationV1
 from neistra_core.molecular import MolecularWarning, NormalizedStructureV1
 from neistra_core.selection import AtomReference, SelectionGranularity, SelectionV1
 from pydantic import (
-    AliasChoices,
     BaseModel,
     ConfigDict,
     Field,
@@ -619,20 +618,12 @@ class EntryReadV2(_EntryReadCommon):
 class EntryRead(_EntryReadCommon):
     viewer_settings: CurrentViewerSettings
     ligand_designation: LigandDesignationV1 = Field(default_factory=LigandDesignationV1)
-    ligand_assignments: list[LigandDesignationV1] = Field(
-        default_factory=list,
-        validation_alias=AliasChoices("ligand_assignments", "ligand_designation"),
-    )
+    ligand_assignments: list[LigandDesignationV1] = Field(default_factory=list)
 
     @field_validator("ligand_designation", mode="before")
     @classmethod
     def active_ligand(cls, value: Any) -> LigandDesignationV1:
         return active(decode(value))
-
-    @field_validator("ligand_assignments", mode="before")
-    @classmethod
-    def assigned_ligands(cls, value: Any) -> Any:
-        return value if isinstance(value, list) else assigned(decode(value))
 
 
 class HistoryRead(BaseModel):

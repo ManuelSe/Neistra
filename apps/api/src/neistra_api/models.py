@@ -3,6 +3,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+from neistra_core.ligands.assignments import assigned, decode
+from neistra_core.ligands.models import LigandDesignationV1
 from sqlalchemy import (
     JSON,
     Boolean,
@@ -165,6 +167,11 @@ class StructureEntry(Base):
     )
 
     project: Mapped[Project] = relationship(back_populates="entries")
+
+    @property
+    def ligand_assignments(self) -> list[LigandDesignationV1]:
+        """Project the stored state without reinterpreting serialized response timestamps."""
+        return assigned(decode(self.ligand_designation))
 
 
 class CommandRecord(Base):
