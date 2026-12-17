@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from copy import deepcopy
 from datetime import UTC, datetime
+from itertools import batched
 from typing import Any
 
 from neistra_core.ligands.candidates import resolve_candidates
@@ -11,7 +12,7 @@ from neistra_core.ligands.reconcile import initial_designation, reconcile_design
 from neistra_core.molecular import NormalizedStructureV1
 from neistra_core.selection import SelectionV1
 from sqlalchemy import delete, func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only, selectinload
 from uuid6 import uuid7
 
 from neistra_api.artifact_errors import ArtifactIntegrityError, ArtifactNotFoundError
@@ -391,7 +392,44 @@ class ProjectService:
         entry.ligand_designation = designation.model_dump(mode="json")
 
     def list_projects(self) -> list[ProjectListItem]:
-        projects = self.session.scalars(select(Project).order_by(Project.modified_at.desc())).all()
+        counts = (
+            select(StructureEntry.project_id, func.count().label("total"))
+            .group_by(StructureEntry.project_id)
+            .subquery()
+        )
+        rows = self.session.execute(
+            select(Project, func.coalesce(counts.c.total, 0))
+            .outerjoin(counts, Project.id == counts.c.project_id)
+            .order_by(Project.modified_at.desc())
+        ).all()
+
+        # A different entry count proves a change. Equal counts still require
+        # exact state comparison, including after undo at a newer revision.
+        candidates = []
+        for project, count in rows:
+            state = project.checkpoint_state
+            entries = state.get("entries") if isinstance(state, dict) else None
+            if isinstance(entries, list) and len(entries) == count:
+                candidates.append(project.id)
+
+        clean: set[str] = set()
+        for batch in batched(candidates, 500):
+            # The rows above retain the session's Project instances, so only
+            # fetch their keys and the collections needed for comparison.
+            projects = self.session.scalars(
+                select(Project)
+                .where(Project.id.in_(batch))
+                .options(
+                    load_only(Project.id),
+                    selectinload(Project.entries),
+                    selectinload(Project.groups),
+                    selectinload(Project.saved_selections),
+                    selectinload(Project.measurements),
+                    selectinload(Project.scenes),
+                )
+            )
+            clean.update(project.id for project in projects if not _is_dirty(project))
+
         return [
             ProjectListItem(
                 id=project.id,
@@ -399,12 +437,12 @@ class ProjectService:
                 description=project.description,
                 revision=project.revision,
                 checkpoint_revision=project.checkpoint_revision,
-                has_uncheckpointed_changes=_is_dirty(project),
-                entry_count=len(project.entries),
+                has_uncheckpointed_changes=project.id not in clean,
+                entry_count=count,
                 created_at=project.created_at,
                 modified_at=project.modified_at,
             )
-            for project in projects
+            for project, count in rows
         ]
 
     def create_project(self, name: str, description: str | None) -> ProjectRead:

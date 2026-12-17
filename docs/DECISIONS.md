@@ -13298,3 +13298,22 @@ lock, refuse a changed revision before allocating a job or event. Refresh
 the affected project on conflict and require a new submission. Preserve
 admission against current included inputs for existing API clients that
 omit the optional revision.
+
+## D-283 — Compare checkpoint contents only where entry counts can match
+
+The project list counts every entry, including excluded entries. Use a
+grouped count and a left join so empty projects still appear. A different
+count proves the canonical state changed. For equal counts, load all five
+collections in batches of up to 500 projects and compare the same state
+as the project detail view. Undo can restore a checkpoint at a newer
+revision, and edits can change content without changing the count.
+This avoids per-project relationship queries without a persisted dirty
+flag or a second definition of checkpoint equality. Large collections of
+saved projects still require full comparisons.
+
+The frozen ligand fixtures also pin the service file. Its only changes
+from the reviewed #212 merge are the list implementation and imports.
+Record the new qualification identity separately from generation, retain
+both prior qualifications in the receipt and reject every superseded
+identity as a current source. Preserve the original manifest, all 44
+artifacts and the scientific checks.

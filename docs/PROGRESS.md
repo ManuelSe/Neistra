@@ -6,8 +6,8 @@
 children across workspace, ligand identity and chemistry releases.
 C0 records scope and the owner's two project exceptions in D-278.
 Both local input hashes match. The unmodified base passed 179 focused
-integration tests. No implementation is qualified yet. Input redistribution
-rights remain unverified. Use private copies. No known delivery blocker.
+integration tests. Input redistribution
+rights remain unverified. Use private copies.
 
 A1 implements #203 across API, jobs and browser state. Explicit row actions
 remain available for excluded entries. The workspace requires inclusion.
@@ -25,8 +25,18 @@ Unit A targets v0.46.0. Candidate `416fa971` passed all 43 release steps
 and repeat native inspection. The architecture assessment found a delayed
 job could capture a replacement molecule. D-282 records the correction.
 Eight job tests, 46 web tests and 13 browser cases passed. The mobile edit timing
-case passed after synchronizing drawer focus. Requalify and
-obtain all seven assessments on the new commit before implementation push.
+case passed after synchronizing drawer focus.
+All seven specialists and 43 checks passed the corrected candidate in
+[PR #212](https://github.com/ManuelSe/Neistra/pull/212). The exact merge
+hit a mobile surface timeout. Publication of v0.46.0 is blocked pending
+fresh qualification. D-283 addresses the measured project listing cost.
+On the populated copy, queries fell from 3,886 to seven with identical
+output. The original mobile case passed in 27.6 s. Six integration tests,
+Ruff and focused mypy passed. The first corrective gate detected a stale
+project service hash in 65 backend cases. After recording D-283 in the
+qualification receipt, all 172 affected suite tests passed, including
+44 frozen fixture cases. Next run both complete gates with specialist
+review and a corrective PR between them.
 
 ## Released local appearance and feedback
 

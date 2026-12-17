@@ -178,3 +178,34 @@ viewer controls and changes fresh import and workspace behavior. Current
 projects and supported archive schemas are retained. Filter clients and
 API and worker processes should upgrade together. The remote base remained
 `1f177d06` and v0.46.0 was available at preparation. No publication yet.
+
+## Unit A corrective checkpoint after #212
+
+The reviewed candidate passed all 43 steps and merged at `d63b07f1`.
+Publication remains blocked. In the merged run the surface object workflow
+hit its 120-second limit after 299 mobile passes. The trace showed project
+listing delaying unrelated requests by seconds. Three isolated list calls
+on a disposable copy of 777 projects each issued 3,886 queries and took
+3.23–3.30 seconds. Entry counts already differ from checkpoint in 679
+projects, accounting for 5,274 of 5,341 entries.
+
+On `fix/issue-202-project-list` from that merge, bound the project
+listing cost without changing entry scope, checkpoint semantics, list
+shape or order. Count excluded entries too. Confirm equality by exact
+canonical comparison when counts match. Verify edits, Undo and Redo,
+empty projects, removed entries, non-entry content, batch boundaries,
+list and detail parity, SQL counts and serialized output on that copy.
+Exercise the original surface workflow and retain the same qualification
+inventory and deadlines. Require review and both complete gates on this
+correction before publication. Keep v0.46.0 reserved and unreleased.
+
+### Corrective verification
+
+D-283 reduced the list to seven statements on the same 777-project copy.
+Three fresh sessions took 50, 27 and 26 ms at the service boundary with
+identical serialized output and ordering to the merged baseline. These
+are local observations. The original mobile surface case passed in 27.6 s
+on a copy of the populated store with its 120 s deadline unchanged.
+Six project list and lifecycle tests passed, including the 501-project
+batch boundary and the single-query import case. Focused Ruff and mypy
+checks passed. Full qualification and specialist review remain pending.
