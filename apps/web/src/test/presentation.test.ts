@@ -11,7 +11,8 @@ function setup() {
   const track = Object.assign(new EventTarget(), { stop, readyState: "live", muted: false });
   const stream = { getTracks: () => [track], getVideoTracks: () => [track] } as unknown as MediaStream;
   const refresh = vi.fn();
-  const capture = vi.fn(() => ({ stream, refresh }));
+  const republish = vi.fn();
+  const capture = vi.fn(() => ({ stream, refresh, republish }));
   const viewer = { capturePresentation: capture } as unknown as MolecularViewer;
   const child = { closed: false, focus: vi.fn(), neistraPresentation: { receive } } as unknown as Window;
   const open = vi.spyOn(window, "open").mockReturnValue(child);
@@ -22,7 +23,7 @@ function setup() {
     origin: window.location.origin, source: child, data: { type: presentationReady, session },
   }));
   ready();
-  return { receive, stop, track, stream, refresh, capture, viewer, child, controller, ready };
+  return { receive, stop, track, stream, refresh, republish, capture, viewer, child, controller, ready };
 }
 
 describe("local presentation", () => {
@@ -69,12 +70,34 @@ describe("local presentation", () => {
     const draws = state.refresh.mock.calls.length;
     vi.advanceTimersByTime(3000);
     state.ready();
+    expect(state.republish).toHaveBeenCalledTimes(6);
     expect(state.refresh).toHaveBeenCalledTimes(draws);
     expect(state.capture).toHaveBeenCalledTimes(1);
     Object.assign(state.child, { closed: true });
     vi.advanceTimersByTime(1000);
     expect(state.stop).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
+    state.controller.dispose();
+  });
+
+  it("only republishes preserved frames for a healthy current source", () => {
+    vi.useFakeTimers();
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    const state = setup();
+    vi.advanceTimersByTime(1000);
+    hidden.mockReturnValue(false);
+    state.track.muted = true;
+    vi.advanceTimersByTime(1000);
+    state.track.muted = false;
+    state.controller.update(state.viewer, "Loading molecular scene", false);
+    vi.advanceTimersByTime(1000);
+    expect(state.republish).not.toHaveBeenCalled();
+    state.controller.update(state.viewer, null, false);
+    vi.advanceTimersByTime(500);
+    expect(state.republish).toHaveBeenCalledTimes(1);
+    state.controller.retire();
+    vi.advanceTimersByTime(1000);
+    expect(state.republish).toHaveBeenCalledTimes(1);
     state.controller.dispose();
   });
 
@@ -141,7 +164,7 @@ describe("local presentation", () => {
     const unsubscribe = vi.fn();
     const pointer = vi.fn();
     state.child.neistraPresentation!.pointer = pointer;
-    const capture = { stream: state.stream, refresh: state.refresh,
+    const capture = { stream: state.stream, refresh: state.refresh, republish: state.republish,
       subscribePointer: (listener: typeof emit) => { emit = listener; return unsubscribe; } };
     state.capture.mockReturnValue(capture);
     state.controller.bind(state.viewer); state.controller.update(state.viewer, null, false);

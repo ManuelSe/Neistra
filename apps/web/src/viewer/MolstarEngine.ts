@@ -149,7 +149,16 @@ export class MolstarEngine implements MolecularViewer {
   capturePresentation() {
     const canvas = this.mountTarget?.querySelector("canvas");
     if (!canvas?.captureStream || this.disposed) throw new Error("Presentation capture is unavailable.");
+    const gl = this.plugin?.canvas3d?.webgl.gl;
+    const preserved = gl?.getContextAttributes()?.preserveDrawingBuffer;
     return {
+      republish: () => {
+        if (!preserved || !gl || this.disposed || gl.canvas !== canvas ||
+          this.plugin?.canvas3d?.webgl.gl !== gl || gl.isContextLost()) return;
+        // Chromium can mute an unchanged canvas. An empty mask marks a paint
+        // without clearing any pixels or requesting another molecular draw.
+        gl.clear(0);
+      },
       stream: canvas.captureStream(30), refresh: () => this.plugin?.canvas3d?.requestDraw(),
       subscribePointer: (listener: (point: PresentationPointer | null) => void) => {
         const root = this.mountTarget?.parentElement ?? canvas;

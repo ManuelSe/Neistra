@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { native, prepare } from "./support/interactions";
 import { newEmptyProject, previewState, selectPair } from "./support/modeling";
 import { coordinateEntries, current, panel, startAdvanced, structures } from "./support/minimization";
-import { expectMirror, frame, openPresentation } from "./support/presentation";
+import { expectMirror, expectStationaryMirror, frame, openPresentation } from "./support/presentation";
 import { previewTransform, patchStructureProjection } from "../../apps/web/src/coordinates/transforms";
 import { currentSelection } from "./support/saved-selection-model";
 import type { CoordinateTransform, StructureProjection, Project } from "../../apps/web/src/api/types";
@@ -231,6 +231,7 @@ test("mirrors real native minimization frames and restores committed output on c
   await closeSelectionTools(page);
   const before = await structures(request, project);
   const child = await openPresentation(page);
+  const committed = await expectMirror(page, child);
   const baseline = await frame(child);
   await startAdvanced(page);
   await expect.poll(async () => (await coordinateEntries(page)).length, { timeout: 60000 }).toBe(1);
@@ -241,6 +242,7 @@ test("mirrors real native minimization frames and restores committed output on c
   await expect.poll(async () => (await coordinateEntries(page)).length).toBe(0);
   await expect(child.locator(".presentation-preview")).toBeHidden();
   await expectMirror(page, child);
+  await expectStationaryMirror(page, child, committed);
   expect(await structures(request, project)).toEqual(before);
   expect((await current(request, project.id)).revision).toBe(project.revision);
   await child.close();
