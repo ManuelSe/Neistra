@@ -1,3 +1,4 @@
+import { included } from "../structures/workspace";
 import type { Project, Selection } from "../api/types";
 
 export interface SelectionTargetCapture {
@@ -22,7 +23,7 @@ export interface SelectionTargetContext {
 /** Capture an explicit operand. An entry fallback is never a geometry selection. */
 export function captureSelectionTarget(project: Project, selection: Selection, projectEpoch: number): SelectionTargetCapture {
   if (!selection.atoms.length) throw new Error("Select atoms before opening a geometry tool.");
-  const entries = new Map(project.entries.map(entry => [entry.id, entry]));
+  const entries = new Map(project.entries.filter(included).map(entry => [entry.id, entry]));
   const artifacts: Record<string, string> = {};
   const ids = new Map<string, Set<number>>();
   for (const reference of selection.atoms) {
@@ -43,7 +44,7 @@ export function assertSelectionTargetCurrent(capture: SelectionTargetCapture, co
     || context.selection !== capture.seed || context.project.revision !== capture.expectedRevision) {
     throw new Error("The project or selection changed. Open the tool again for the current target.");
   }
-  const entries = new Map(context.project.entries.map(entry => [entry.id, entry]));
+  const entries = new Map(context.project.entries.filter(included).map(entry => [entry.id, entry]));
   for (const [id, artifact] of Object.entries(capture.artifacts)) {
     const entry = entries.get(id);
     if (!entry || entry.current_artifact_id !== artifact || entry.locked) {

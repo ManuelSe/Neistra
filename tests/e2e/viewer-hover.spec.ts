@@ -4,7 +4,7 @@ import type { AtomReference, SelectionGranularity, StructureProjection } from ".
 import type { observeHover } from "../../apps/web/src/test/viewerHoverHarness";
 import type { ViewerStructure } from "../../apps/web/src/viewer/MolecularViewer";
 import { frameFixture, prepare } from "./support/interactions";
-import { observe } from "./support/modeling";
+import { framePlanarResidues, observe } from "./support/modeling";
 import { performanceBudget } from "./support/performance";
 
 declare global { interface Window {
@@ -194,7 +194,6 @@ test("protein/individual complex hover preserves hidden membership, anchors and 
   test.skip(info.project.name !== "chromium", "Fine-pointer native hover qualification.");
   test.setTimeout(120000);
   let project = await prepare(page, request, [{ name: "hover-complex.pdb", mimeType: "chemical/x-pdb", buffer: complexFixture() }], "Complex hover");
-  await frameFixture(page);
   const entry = project.entries[0];
   const configured = await request.put(`/api/v1/projects/${project.id}/entries/${entry.id}/viewer-settings`, { data: {
     expected_revision: project.revision, settings: { ...entry.viewer_settings,
@@ -205,6 +204,9 @@ test("protein/individual complex hover preserves hidden membership, anchors and 
   const persisted = await (await request.get(`/api/v1/projects/${project.id}`)).json();
   const projection: StructureProjection = await (await request.get(`/api/v1/projects/${project.id}/entries/${entry.id}/structure`)).json();
   await page.reload(); await observe(page);
+  // Frame the configured ball-and-stick model, including its hydrogen mask.
+  await frameFixture(page);
+  await framePlanarResidues(page);
   await page.evaluate(async () => {
     const path = "/src/test/viewerHoverHarness.ts";
     const { observeHover } = await import(/* @vite-ignore */ path);

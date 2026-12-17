@@ -545,7 +545,7 @@ def camera() -> dict[str, Any]:
 def test_viewer_measurement_and_scene_state_are_undoable(client: ApiClient) -> None:
     project = import_ligand(client)
     entry = project["entries"][0]
-    assert entry["viewer_settings"]["representations"][0]["style"] == "ball-and-stick"
+    assert entry["viewer_settings"]["representations"][0]["style"] == "line"
 
     project = client.request(
         "PUT",
@@ -944,3 +944,31 @@ def test_carbon_only_color_restores_elements_and_preserves_history_and_archive(
     assert reset["entries"][0]["viewer_settings"]["selection_colors"] == [
         {"color": "#ff0000", "atom_ids": [1]}
     ]
+
+
+def test_fresh_imports_include_all_components_in_lines(client: ApiClient) -> None:
+    project = client.post("/api/v1/projects", json={"name": "Initial display"}).json()
+    inputs = [
+        (name, (FIXTURES / name).read_bytes())
+        for name in ["protein_editing.pdb", "ethanol.mol", "water.xyz"]
+    ]
+    inputs.extend([
+        ("complex.pdb", (FIXTURES.parent / "complex" / "1stp.pdb").read_bytes()),
+        ("ion.pdb", b"HETATM    1 ZN    ZN A   1       0.000   0.000   0.000"
+         b"  1.00 10.00          ZN\nEND\n"),
+    ])
+    response = client.post(
+        f"/api/v1/projects/{project['id']}/imports",
+        data={"expected_revision": project["revision"]},
+        files=[("files", (name, payload, "application/octet-stream")) for name, payload in inputs],
+    )
+    assert response.status_code == 201, response.text[:500]
+    entries = response.json()["project"]["entries"]
+    assert len(entries) == len(inputs)
+    assert any(entry["atom_count"] == 1 and entry["bond_count"] == 0 for entry in entries)
+    for entry in entries:
+        settings = entry["viewer_settings"]
+        assert entry["visible"]
+        assert [rep["style"] for rep in settings["representations"]] == ["line"]
+        assert all(settings["components"].values())
+        assert settings["selection_hidden_atoms"] == []

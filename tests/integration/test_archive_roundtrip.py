@@ -365,6 +365,15 @@ def test_archive_round_trip_preserves_project_and_originals(
             "user_metadata",
         ):
             assert restored_entry[field] == source_entry[field]
+        if not source_entry["visible"]:
+            for project, entry in ((source, source_entry), (restored, restored_entry)):
+                path = f"/api/v1/projects/{project['id']}/entries/{entry['id']}"
+                assert client.get(f"{path}/structure").status_code == 422
+                included = client.post(
+                    f"{path}/visibility",
+                    json={"expected_revision": project["revision"], "value": True},
+                )
+                assert included.status_code == 200, included.text
         source_projection = client.get(
             f"/api/v1/projects/{source['id']}/entries/{source_entry['id']}/structure"
         ).json()
@@ -372,13 +381,7 @@ def test_archive_round_trip_preserves_project_and_originals(
             f"/api/v1/projects/{restored['id']}/entries/{restored_entry['id']}/structure"
         ).json()
         assert restored_projection["hierarchy"] == source_projection["hierarchy"]
-        source_structure = client.get(
-            f"/api/v1/projects/{source['id']}/entries/{source_entry['id']}/structure"
-        ).json()["structure"]
-        restored_structure = client.get(
-            f"/api/v1/projects/{restored['id']}/entries/{restored_entry['id']}/structure"
-        ).json()["structure"]
-        assert restored_structure == source_structure
+        assert restored_projection["structure"] == source_projection["structure"]
         source_original = client.get(
             f"/api/v1/projects/{source['id']}/entries/{source_entry['id']}/original"
         ).content

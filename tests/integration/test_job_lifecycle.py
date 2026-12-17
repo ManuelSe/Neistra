@@ -7,6 +7,8 @@ from typing import Any
 
 from neistra_api.job_service import JobService
 from neistra_api.job_worker import JobWorker
+from neistra_api.models import Job, JobEvent
+from sqlalchemy import select
 
 from tests.support.api_client import ApiClient
 
@@ -304,3 +306,89 @@ def test_completed_job_and_imported_result_survive_project_archive(
             if item["role"] == "structure"
         )
     ]
+
+
+def test_exclusion_retires_pending_jobs_and_blocks_stale_publication(client: ApiClient) -> None:
+    project, entry = _project_with_structure(client)
+    url = f"/api/v1/projects/{project['id']}/entries/{entry['id']}/visibility"
+    first, second = [_submit(client, project["id"], entry["id"], {}).json() for _ in range(2)]
+    state = client.app.state
+    with state.session_factory() as session:
+        service = JobService(session, state.settings, state.job_registry)
+        job = service.claim_next("held")
+        assert job is not None and job.id == first["id"]
+        excluded = client.post(
+            url, json={"expected_revision": project["revision"], "value": False}
+        ).json()
+        refused = _submit(client, project["id"], entry["id"], {})
+        assert refused.status_code == 422 and "Include" in refused.text
+        assert client.get(f"/api/v1/jobs/{second['id']}").json()["status"] == "cancelled"
+        assert client.get(f"/api/v1/jobs/{job.id}").json()["cancellation_requested"]
+        included = client.post(
+            url, json={"expected_revision": excluded["revision"], "value": True}
+        ).json()
+        retired = service.complete(job.id, (), {"stale": True}, [], "Late completion")
+        assert retired.status == "cancelled" and retired.result_values == {}
+    assert included["entries"][0]["visible"]
+    assert _submit(client, project["id"], entry["id"], {}).status_code == 201
+
+
+def test_importing_a_job_result_requires_included_sources(client: ApiClient) -> None:
+    project, entry = _project_with_structure(client)
+    job = _submit(client, project["id"], entry["id"], {"step_count": 1, "delay_ms": 0}).json()
+    assert _worker(client).run_once()
+    completed = client.get(f"/api/v1/jobs/{job['id']}").json()
+    result = next(item for item in completed["results"] if item["role"] == "structure")
+    excluded = client.post(
+        f"/api/v1/projects/{project['id']}/entries/{entry['id']}/visibility",
+        json={"expected_revision": project["revision"], "value": False},
+    ).json()
+    response = client.post(
+        f"/api/v1/jobs/{job['id']}/results/{result['id']}/import",
+        json={"expected_revision": excluded["revision"]},
+    )
+    assert response.status_code == 409 and "Include" in response.text
+    assert client.get(f"/api/v1/jobs/{job['id']}").json()["status"] == "completed"
+
+
+def test_delayed_job_rejects_reincluded_input_before_and_after_edit(client: ApiClient) -> None:
+    project, entry = _project_with_structure(client)
+    base = f"/api/v1/projects/{project['id']}"
+    row = f"{base}/entries/{entry['id']}"
+    submission = {
+        "expected_revision": project["revision"],
+        "job_type": DEMO_JOB_TYPE,
+        "inputs": [{"role": "structure", "entry_id": entry["id"]}],
+    }
+    for visible in (False, True):
+        project = client.post(
+            f"{row}/visibility",
+            json={"expected_revision": project["revision"], "value": visible},
+        ).json()
+    assert project["entries"][0]["current_artifact_id"] == entry["current_artifact_id"]
+    assert client.post(f"{base}/jobs", json=submission).status_code == 409
+
+    edited = client.post(
+        f"{row}/transform",
+        json={
+            "expected_revision": project["revision"],
+            "entry_id": entry["id"],
+            "scope": "structure",
+            "selection": {"schema_version": 1, "atoms": []},
+            "translation": [1.0, 0.0, 0.0],
+            "rotation_degrees": [0.0, 0.0, 0.0],
+            "pivot_mode": "structure_centroid",
+        },
+    ).json()
+    artifact = edited["entries"][0]["current_artifact_id"]
+    assert artifact != entry["current_artifact_id"]
+    assert client.post(f"{base}/jobs", json=submission).status_code == 409
+    with client.app.state.session_factory() as session:
+        assert session.scalar(select(Job)) is None
+        assert session.scalar(select(JobEvent)) is None
+
+    fresh = client.post(
+        f"{base}/jobs", json={**submission, "expected_revision": edited["revision"]}
+    )
+    assert fresh.status_code == 201
+    assert fresh.json()["inputs"][0]["artifact_id"] == artifact

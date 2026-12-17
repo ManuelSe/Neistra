@@ -16,6 +16,7 @@ from neistra_api.project_service import (
     EntryNotFoundError,
     ProjectNotFoundError,
     RevisionConflictError,
+    require_included,
 )
 
 
@@ -32,7 +33,7 @@ def get_entry(project: Project, entry_id: str) -> StructureEntry:
     entry = next((entry for entry in project.entries if entry.id == entry_id), None)
     if entry is None:
         raise EntryNotFoundError(entry_id)
-    return entry
+    return require_included(entry)
 
 
 def read_verified_artifact(artifacts: ArtifactService, artifact_id: str) -> tuple[Artifact, bytes]:

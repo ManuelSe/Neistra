@@ -613,7 +613,8 @@ def public_source_proof(native: Json, variant: Json, owner: Json,
         request = record["request"]
         require(type(request["sequence"]) is int
                 and request == {"sequence": 1, "entries": [source], "descriptor_ids": coverage,
-                            "active_entry_id": None}, "Demand source/body or sequence differs")
+                            "scope": "project_filter", "active_entry_id": None},
+                "Demand source/body or sequence differs")
         require(body["consumer_id"] == owner["id"] and type(body["sequence"]) is int
                 and body["sequence"] == 1 and body["project_id"] == native["projectId"],
                 "Demand acknowledgement differs")

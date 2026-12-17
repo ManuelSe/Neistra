@@ -18,6 +18,9 @@ export function quickRequest(snapshot: Project, draft: MinimizationDraft): Quick
     if (snapshot.id !== draft.project.id || snapshot.revision !== draft.project.revision) throw new Error("Project changed. Use current selection to refresh this setup.");
     const selectionError = quickSelectionError(snapshot, draft.selection);
     if (selectionError) throw new Error(selectionError);
+    if (draft.mode === "environment" && [...draft.included].some(id => !snapshot.entries.some(entry => entry.id === id && entry.visible))) {
+      throw new Error("Include the selected environment entries before minimizing.");
+    }
     if (!Number.isInteger(draft.iterations) || draft.iterations < 1 || draft.iterations > 2000) throw new Error("Maximum iterations must be between 1 and 2000.");
     return { expected_revision: draft.project.revision, selection: draft.selection, mode: draft.mode,
       context_entry_ids: draft.mode === "environment" ? [...draft.included].sort() : [], expand_hydrogens: draft.expandHydrogens,
@@ -53,9 +56,9 @@ export function useMinimization(project: Project | undefined, selection: Selecti
     };
   }, [query]);
   const load = async (snapshot: Project, ids: string[]): Promise<Map<string, CalculationSource>> => new Map(await Promise.all(ids.map(async id => {
-    const artifactId = snapshot.entries.find(e => e.id === id)?.current_artifact_id;
+    const artifactId = snapshot.entries.find(e => e.visible && e.id === id)?.current_artifact_id;
     if (!artifactId) throw new Error("A selected/context entry is unavailable.");
-    const structure = await query.fetchQuery({ queryKey: ["normalized-artifact", artifactId], queryFn: () => minimizationApi.source(artifactId), staleTime: Infinity });
+    const structure = await query.fetchQuery({ queryKey: ["normalized-artifact", artifactId], queryFn: () => minimizationApi.source(artifactId, snapshot.id, id), staleTime: Infinity });
     return [id, { artifactId, structure }] as const;
   })));
   const message = (error: unknown) => error instanceof Error ? error.message : "Minimization request failed.";
@@ -150,7 +153,7 @@ export function useMinimization(project: Project | undefined, selection: Selecti
     state.patch(generation, { draft: { ...draft, mode }, error: null, loading: mode === "environment" && !draft.loadedAll });
     if (mode !== "environment" || draft.loadedAll || state.profile === "quick") { state.patch(generation, { loading: false }); return; }
     try {
-      const sources = await load(draft.project, draft.project.entries.map(e => e.id));
+      const sources = await load(draft.project, draft.project.entries.filter(entry => entry.visible).map(e => e.id));
       if (!owner(project.id, generation)) return;
       const current = useMinimizationStore.getState().draft;
       if (current) state.patch(generation, { draft: { ...current, sources, loadedAll: true }, loading: false });

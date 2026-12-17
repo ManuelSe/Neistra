@@ -541,10 +541,13 @@ def validate_wave(trigger: Json, arm: Json, entered: Json) -> None:
         and trigger["first_pending_ack"]["method"] == "PUT",
         "Exact wave endpoint",
     )
-    closed(demand, {"sequence", "active_entry_id", "entries", "descriptor_ids"}, "wave demand")
+    closed(
+        demand, {"scope", "sequence", "active_entry_id", "entries", "descriptor_ids"}, "wave demand"
+    )
     need(
         integer(demand["sequence"])
         and demand["sequence"] > 0
+        and demand["scope"] == "project_filter"
         and demand["active_entry_id"] is None
         and len(demand["entries"]) == 32,
         "First full inactive wave",

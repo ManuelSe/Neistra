@@ -156,6 +156,7 @@ class MinimizationService:
             parameters.model_dump(mode="json"),
             [{"role": "calculation", "entry_id": c.entry_id} for c in captures],
             minimization_capture=True,
+            expected_revision=payload.expected_revision,
         )
 
     def _discover(
@@ -178,7 +179,7 @@ class MinimizationService:
             sources,
             (
                 (entry.id, sources[entry.id] if entry.id in sources else load(entry))
-                for entry in project.entries
+                for entry in project.entries if entry.visible
             ),
             selection,
             updates,
@@ -271,6 +272,9 @@ class MinimizationService:
                 if entry is None or entry.current_artifact_id != capture.artifact_id:
                     reason = "Selected or fixed context changed; rerun minimization"
                     break
+                if not entry.visible:
+                    reason = f"Include {entry.name} before applying this calculation"
+                    break
                 if entry.id in moving and entry.locked:
                     reason = f"Unlock {entry.name} before applying movable coordinates"
                     break
@@ -293,6 +297,10 @@ class MinimizationService:
                 reason = self._automatic_context_reason(
                     get_project(self.session, project_id), parameters, entries
                 )
+        if not JobService(self.session, self.settings, self.registry).inputs_included(job):
+            # Preserve the calculation record without offering workspace coordinates.
+            entries = []
+            reason = reason or "Include all selected and fixed entries to use this proposal"
         return MinimizationProposalRead(
             job_id=job.id,
             proposal_sha256=digest,
@@ -307,6 +315,9 @@ class MinimizationService:
         result = MinimizationLiveRead(job_id=job.id, status=job.status)
         if job.status not in {"queued", "running"} or "archive_source_job_id" in job.provenance:
             result.unavailable_reason = "Live preview is only available for active calculations"
+            return result
+        if not JobService(self.session, self.settings, self.registry).inputs_included(job):
+            result.unavailable_reason = "An input is no longer included in the workspace"
             return result
         try:
             parameters = MinimizationParameters.model_validate(job.parameters)

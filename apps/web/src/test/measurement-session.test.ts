@@ -70,8 +70,8 @@ describe("application-owned ordered measurement draft", () => {
     expect(f.session.useSelection(refs(3, 1, 99))).toBe(false);
   });
 
-  it("allows hidden locked participants and qualifies identical atom IDs by entry identity", () => {
-    const f = fixture(), copy = { ...f.project.entries[0], id: "copy", current_artifact_id: "copy-artifact", visible: false, locked: true };
+  it("allows included locked participants and qualifies identical atom IDs by entry identity", () => {
+    const f = fixture(), copy = { ...f.project.entries[0], id: "copy", current_artifact_id: "copy-artifact", visible: true, locked: true };
     f.patch({ project: { ...f.project, entries: [f.project.entries[0], copy] } });
     const structure = structuredClone(f.structures.get("entry")!);
     structure.atoms[0].coordinates = [4, 0, 0]; f.structures.set("copy", structure);

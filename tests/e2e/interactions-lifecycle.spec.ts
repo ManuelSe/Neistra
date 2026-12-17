@@ -6,8 +6,14 @@ test("keeps centroid overlays current through scenes, deletion and project chang
   test.setTimeout(120_000);
   const other = await (await request.post("/api/v1/projects", { data: { name: `Interaction reset ${Date.now()}` } })).json();
   const project = await prepare(page, request, ["tests/fixtures/interactions/ring_a.mol", "tests/fixtures/interactions/ring_b.mol", "tests/fixtures/interactions/positive_ion.mol"], "Centroid lifecycle");
-  let analyses = 0;
-  page.on("request", outgoing => { if (outgoing.url().endsWith("/interactions")) analyses++; });
+  const analyses: string[][] = [];
+  const all = project.entries.map(entry => entry.id).sort();
+  const reduced = all.filter(id => id !== project.entries[1].id);
+  page.on("request", outgoing => {
+    if (outgoing.url().endsWith("/interactions")) {
+      analyses.push(outgoing.postDataJSON().inputs.map((input: { entry_id: string }) => input.entry_id).sort());
+    }
+  });
   const launcher = page.getByRole("button", { name: "Interactions", exact: true });
   const panel = page.getByRole("dialog", { name: "Interactions", exact: true });
   await launcher.click();
@@ -23,7 +29,7 @@ test("keeps centroid overlays current through scenes, deletion and project chang
   const attached = (await native(page)).objects[0];
   expect(attached.drawCount).toBeLessThanOrEqual(attached.indexCapacity);
   expect(attached.starts.length).toBe(attached.drawCount / 6 * 12);
-  expect(analyses).toBe(1);
+  expect(analyses).toEqual([all]);
   await panel.getByRole("button", { name: "Close interactions" }).click();
   await page.getByRole("button", { name: "Open viewer controls" }).click();
   await page.getByPlaceholder("Scene name").fill("Centroid checkpoint");
@@ -42,20 +48,20 @@ test("keeps centroid overlays current through scenes, deletion and project chang
   await expect(row.getByRole("button", { name: /^Hide / })).toBeVisible();
   await page.getByRole("button", { name: "Close viewer controls" }).click();
   await expect.poll(async () => (await native(page)).records.length).toBe(3);
-  expect(analyses).toBe(1);
+  expect(analyses).toEqual([all, reduced, all]);
   await row.getByRole("button", { name: /^Hide / }).click();
   await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded");
   await expect.poll(async () => (await native(page)).records.length).toBe(1);
   await row.getByRole("button", { name: /^Show / }).click();
   await expect(page.locator(".viewer-status")).toContainText("3 visible / 3 loaded");
   await expect.poll(async () => (await native(page)).records.length).toBe(3);
-  expect(analyses).toBe(1);
+  expect(analyses).toEqual([all, reduced, all, reduced, all]);
   await row.getByRole("button", { name: /^Actions for / }).click();
   await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
   await page.getByRole("dialog", { name: "Delete structure" }).getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded");
   await expect.poll(async () => (await native(page)).records.length).toBe(1);
-  expect(analyses).toBe(1);
+  expect(analyses).toEqual([all, reduced, all, reduced, all, reduced]);
   expect((await native(page)).records.every(record => record.participants.flat().every(atom => atom.structure_id !== project.entries[1].id))).toBe(true);
   await page.getByRole("button", { name: "Projects", exact: true }).click();
   await page.getByRole("dialog", { name: "Projects" }).getByRole("button", { name: new RegExp(`^${other.name}`) }).click();

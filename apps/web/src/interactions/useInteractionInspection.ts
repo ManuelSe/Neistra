@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { AtomReference, Project, Selection, StructureProjection } from "../api/types";
+import { workspaceEntries } from "../structures/workspace";
 import { useInteractionStore } from "../store/interactions";
 import type { MolecularViewer, ViewerStructure } from "../viewer/MolecularViewer";
 import type { ViewerVisibilitySource } from "../viewer/componentVisibility";
@@ -50,40 +51,48 @@ export function useInteractionInspection(input: InspectionInput) {
   const mode = own ? state.targetMode : "all";
   const appearance = own ? state.appearance : DEFAULT_APPEARANCE;
   const radius = own ? state.bindingRadius : DEFAULT_BINDING_SITE_RADIUS;
+  const included = useMemo(() => workspaceEntries(project.entries), [project.entries]);
   const bindingEntryId = inspectedEntryId ?? state.bindingInspectedEntryId;
+  useLayoutEffect(() => {
+    const current = useInteractionStore.getState();
+    if (current.projectId !== project.id) return;
+    current.retireExcluded(new Set(project.entries.filter(entry => !entry.visible).map(entry => entry.id)));
+  }, [project.id, project.entries, own]);
   // Navigation clears its entry on removal. A binding-site visit must keep
   // explaining that retired explicit choice until the user inspects another entry.
   useLayoutEffect(() => {
     const current = useInteractionStore.getState();
-    if (mode === "binding-site" && inspectedEntryId && current.projectId === project.id) current.rememberBindingEntry(inspectedEntryId);
-  }, [inspectedEntryId, mode, project.id]);
+    if (mode !== "binding-site" || current.projectId !== project.id) return;
+    if (inspectedEntryId && included.some(entry => entry.id === inspectedEntryId)) current.rememberBindingEntry(inspectedEntryId);
+  }, [inspectedEntryId, included, mode, project.id]);
   const binding = useMemo(() => mode === "binding-site" ? resolveBindingSiteTarget(project.entries, projections, bindingEntryId) : null,
     [mode, project.entries, projections, bindingEntryId]);
   const selectionResolution = useMemo(() => mode === "selection" ? validateSelectionTarget(state.selectionTarget, project.entries) : null,
     [mode, state.selectionTarget, project.entries]);
   const target = mode === "all" ? ALL : mode === "selection" ? state.selectionTarget : binding?.target ?? null;
   const targetReady = mode === "all" || (mode === "selection" ? selectionResolution?.ready === true : binding?.status === "ready");
-  const targetMessage = binding?.message ?? selectionResolution?.message ?? null;
+  const targetMessage = mode === "selection" && state.selectionExcluded
+    ? "A captured entry was excluded. Update from an included selection."
+    : binding?.message ?? selectionResolution?.message ?? null;
   const environment = useMemo(() => binding?.target && viewReady
-    ? bindingSiteDistances(binding.target.heavyPoints, bindingSiteEnvironment(project.entries, projections)) : null,
-    [binding, viewReady, project.entries, projections]);
+    ? bindingSiteDistances(binding.target.heavyPoints, bindingSiteEnvironment(included, projections)) : null,
+    [binding, viewReady, included, projections]);
   const targetScopeReady = targetReady && (mode !== "binding-site" || environment !== null);
   const targetKey = useMemo(() => JSON.stringify(target?.kind === "binding-site"
     ? [mode, target.entryId, target.artifactId, target.instanceId, target.atoms, radius]
     : [mode, target?.kind === "selection" ? target.atoms : null]), [mode, target, radius]);
-  const inputs = project.entries.filter(entry => entry.visible && entry.current_artifact_id)
+  const inputs = included.filter(entry => entry.current_artifact_id)
     .map(entry => ({ entry_id: entry.id, artifact_id: entry.current_artifact_id! }));
   const analysis = useInteractions(project.id, inputs, paused, targetReady);
   const result = analysis.result;
   const [displayRetry, setDisplayRetry] = useState(0);
-  const currentArtifacts = useMemo(() => JSON.stringify(project.entries.map(entry => [entry.id, entry.current_artifact_id, entry.visible])), [project.entries]);
+  const currentArtifacts = useMemo(() => JSON.stringify(included.map(entry => [entry.id, entry.current_artifact_id])), [included]);
 
-  // A cached superset may include hidden inputs. Never describe its obsolete or
-  // deleted artifacts as a current detected relationship.
+  // Only current participants can contribute to contact details.
   const { records, filterFailure } = useMemo(() => {
     if (!result || !targetScopeReady || !target) return { records: [], filterFailure: null };
     const resultArtifacts = new Map(result.inputs.map(source => [source.entry_id, source.artifact_id]));
-    const entries = new Map(project.entries.map(entry => [entry.id, entry]));
+    const entries = new Map(included.map(entry => [entry.id, entry]));
     const current = result.records.filter(record => (record.scope === "inter" ? inter : intra)
       && record.participants.every(group => group.every(ref => {
         const entry = entries.get(ref.structure_id);
@@ -95,7 +104,7 @@ export function useInteractionInspection(input: InspectionInput) {
       if (!(error instanceof BindingSiteWorkLimitError)) throw error;
       return { records: [], filterFailure: error.message };
     }
-  }, [result, targetScopeReady, project.entries, inter, intra, target, environment, radius]);
+  }, [result, targetScopeReady, included, inter, intra, target, environment, radius]);
   const scopedReady = targetScopeReady && !filterFailure;
   const resultIdentity = result && scopedReady ? JSON.stringify([interactionKey(project.id, result.inputs), currentArtifacts, targetKey]) : null;
   // Query containers and renderer wrappers can change during camera/receipt
@@ -129,12 +138,12 @@ export function useInteractionInspection(input: InspectionInput) {
   const receipt = native && native.viewer === viewer.current && native.state.displayKey === displayKey ? native.state : null;
   const installed = !!result && scopedReady && receipt?.status === "ready" && viewerReady && viewReady && !viewError && !paused;
   const shownKeys = useMemo(() => new Set(installed ? receipt.installedRecordKeys : []), [installed, receipt]);
-  const entries = useMemo(() => new Map(project.entries.map(entry => [entry.id, entry])), [project.entries]);
-  const validAtomIds = useMemo(() => new Map(project.entries.map(entry => [entry.id, new Set(entry.atom_ids)])), [project.entries]);
+  const entries = useMemo(() => new Map(included.map(entry => [entry.id, entry])), [included]);
+  const validAtomIds = useMemo(() => new Map(included.map(entry => [entry.id, new Set(entry.atom_ids)])), [included]);
   const analyzedArtifacts = useMemo(() => new Map(result?.inputs.map(source => [source.entry_id, source.artifact_id])), [result]);
   const keyedRecords = useMemo(() => records.map(record => [interactionRecordKey(record), record] as const), [records]);
   const recordMap = useMemo(() => new Map(keyedRecords.filter(([, record]) => choices.types.includes(record.kind))), [keyedRecords, choices.types]);
-  const context = useMemo(() => createInteractionPresentationContext(project.entries, projections), [project.entries, projections]);
+  const context = useMemo(() => createInteractionPresentationContext(included, projections), [included, projections]);
   const contacts = useMemo(() => [...recordMap].map(([key, record]) => {
     const metric = interactionMetrics(record)[0];
     return { key, kind: record.kind, summary: context.summarize(record),
@@ -155,20 +164,20 @@ export function useInteractionInspection(input: InspectionInput) {
   const currentActions = useRef({ actionUnavailable, displayKey, installed, shownKeys });
   currentActions.current = { actionUnavailable, displayKey, installed, shownKeys };
   const ownsProject = () => useInteractionStore.getState().projectId === project.id;
-  const ownsContactVisit = () => ownsProject() && contactVisit.current === visit;
+  const ownsContactVisit = () => ownsProject() && useInteractionStore.getState().excludedEntries === state.excludedEntries && contactVisit.current === visit;
   const currentResult = () => ownsProject() && useInteractionStore.getState().cache?.result === result;
   const knownCurrentAtoms = (atoms: AtomReference[]) => atoms.length > 0 && atoms.every(ref =>
     entries.get(ref.structure_id)?.current_artifact_id === analyzedArtifacts.get(ref.structure_id)
       && validAtomIds.get(ref.structure_id)?.has(ref.atom_id));
-  const currentAtoms = (atoms: AtomReference[], mustBeVisible = false) => {
+  const currentAtoms = (atoms: AtomReference[]) => {
     if (!currentResult() || !result) return false;
     const currentProject = queryClient.getQueryData<Project>(["project", project.id]) ?? project;
     const artifacts = new Map(result.inputs.map(source => [source.entry_id, source.artifact_id]));
-    const currentEntries = new Map(currentProject.entries.map(entry => [entry.id, entry]));
+    const currentEntries = new Map(currentProject.entries.filter(entry => entry.visible).map(entry => [entry.id, entry]));
     const ids = new Map([...new Set(atoms.map(ref => ref.structure_id))].map(id => [id, new Set(currentEntries.get(id)?.atom_ids)]));
     return atoms.length > 0 && atoms.every(ref => {
       const entry = currentEntries.get(ref.structure_id);
-      return entry && (!mustBeVisible || entry.visible) && entry.current_artifact_id === artifacts.get(ref.structure_id)
+      return entry && entry.current_artifact_id === artifacts.get(ref.structure_id)
         && ids.get(ref.structure_id)?.has(ref.atom_id);
     });
   };
@@ -196,9 +205,7 @@ export function useInteractionInspection(input: InspectionInput) {
     shown: installed ? receipt.countsByKind[kind] : null,
     coverage: coverageForCurrentInputs ? result?.coverage[kind]?.status ?? null : null,
   }])) as Record<(typeof INTERACTION_KINDS)[number], InteractionCategoryView>;
-  const partial = scopedReady && !!result && (coverageForCurrentInputs
-    ? choices.types.some(kind => result.coverage[kind].status !== "complete")
-    : result.inputs.length > inputs.length);
+  const partial = scopedReady && !!result && choices.types.some(kind => result.coverage[kind].status !== "complete");
   const allUnavailable = coverageForCurrentInputs && choices.types.length > 0
     && choices.types.every(kind => result?.coverage[kind].status === "unavailable");
   let status: InteractionStatusView;
@@ -219,9 +226,7 @@ export function useInteractionInspection(input: InspectionInput) {
     const shown = INTERACTION_KINDS.reduce((total, kind) => total + receipt.countsByKind[kind], 0);
     const detected = recordMap.size;
     const summary = allUnavailable ? "Analysis unavailable · " : detected === 0 ? "No contacts detected · " : "";
-    const coverage = partial
-      ? coverageForCurrentInputs ? " · partial input coverage" : " · coverage includes hidden analyzed entries"
-      : "";
+    const coverage = partial ? " · partial input coverage" : "";
     const visibility = hiddenBindingTarget ? " · designated ligand hidden. Reveal it in Components or clear isolation."
       : detected > shown ? " · some markers hidden or unavailable" : "";
     status = { phase: "ready", message: `${summary}${shown} shown · ${detected} detected${coverage}${visibility}`, partial };
@@ -235,7 +240,7 @@ export function useInteractionInspection(input: InspectionInput) {
   const targetLabel = mode === "all" ? "All visible" : mode === "binding-site" ? binding?.label ?? "No binding site"
     : selectionCount ? `${selectionCount} captured atom${selectionCount === 1 ? "" : "s"}` : "No captured selection";
   const captureCurrentSelection = () => {
-    if (!ownsProject() || !capturedSelection || actionUnavailable) return false;
+    if (!ownsContactVisit() || !capturedSelection || currentActions.current.actionUnavailable) return false;
     const currentProject = queryClient.getQueryData<Project>(["project", project.id]) ?? project;
     if (!validateSelectionTarget(capturedSelection, currentProject.entries).ready) return false;
     state.captureTarget(capturedSelection);
@@ -250,11 +255,11 @@ export function useInteractionInspection(input: InspectionInput) {
       canCaptureSelection: selectionValid && !actionUnavailable,
       captureUnavailable: actionUnavailable ?? (!selectionValid ? "Select current atoms to capture an interaction target." : null),
       selectionChanged: Boolean(state.selectionTarget && liveKey !== capturedKey),
-      needsUpdate: Boolean(state.selectionTarget && selectionResolution && !selectionResolution.ready) },
+      needsUpdate: state.selectionExcluded || Boolean(state.selectionTarget && selectionResolution && !selectionResolution.ready) },
     onTargetModeChange: next => {
       if (!ownsProject() || useInteractionStore.getState().targetMode === next) return;
       if (next === "selection" && captureCurrentSelection()) return;
-      state.setTargetMode(next, next === "binding-site" ? inspectedEntryId : null);
+      state.setTargetMode(next, next === "binding-site" && included.some(entry => entry.id === inspectedEntryId) ? inspectedEntryId : null);
     },
     onBindingRadiusChange: value => {
       if (ownsProject() && useInteractionStore.getState().targetMode === "binding-site") state.setBindingRadius(value);
@@ -269,20 +274,20 @@ export function useInteractionInspection(input: InspectionInput) {
       const record = recordMap.get(key);
       const current = currentActions.current;
       if (ownsContactVisit() && !current.actionUnavailable && current.displayKey === displayKey && show && current.installed
-        && current.shownKeys.has(key) && record && interactionHasDisplayGeometry(record) && currentAtoms(interactionParticipants(record), true)) {
+        && current.shownKeys.has(key) && record && interactionHasDisplayGeometry(record) && currentAtoms(interactionParticipants(record))) {
         viewer.current?.focusAtoms(interactionParticipants(record));
       }
     },
     onSelectContact: key => {
       const record = recordMap.get(key);
-      if (ownsContactVisit() && !currentActions.current.actionUnavailable && record && currentAtoms(interactionParticipants(record), true)) {
+      if (ownsContactVisit() && !currentActions.current.actionUnavailable && record && currentAtoms(interactionParticipants(record))) {
         onSelect(interactionParticipants(record));
       }
     },
     onSelectWarning: key => {
       const group = warningGroups.find(value => value.key === key);
       const atoms = group?.atomIds.map(atom_id => ({ structure_id: group.entryId, atom_id })) ?? [];
-      if (!actionUnavailable && currentAtoms(atoms)) onSelect(atoms);
+      if (ownsContactVisit() && !currentActions.current.actionUnavailable && currentAtoms(atoms)) onSelect(atoms);
     },
     appearance, onAppearanceChange: (kind, patch) => { if (ownsProject()) state.changeAppearance(kind, patch); },
     onResetAppearance: kind => { if (ownsProject()) state.resetAppearance(kind); },

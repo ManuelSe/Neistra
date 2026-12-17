@@ -4,8 +4,9 @@ The entry list manages whole structures. The separate Components pane browses
 one named entry while the current molecular selection can span other entries.
 The inspected entry is marked separately from selected entries.
 
-Click an entry name to select that structure and inspect its components. Existing
-Ctrl/Meta whole-operand toggle, Shift addition, and Alt subtraction still apply. Choose **Components**
+Click a name to select rows for organization and export. Use the pointer
+icon beside an included entry to select its atoms and inspect its components.
+Ctrl/Meta toggles, Shift adds and Alt subtracts in each selection. Choose **Components**
 from an entry's action menu to inspect it without changing molecular selection.
 Viewer picks, category/component selections, group selection, and surface
 activation leave the inspected entry unchanged.
@@ -22,7 +23,7 @@ Undo restores the entry without automatically inspecting it.
 Search stays visible. Open **Filter and sort** for the existing structure-type
 filter and name/type/atom-count/modified sorting. Filtering or collapsing a group
 does not change the component context; the pane identifies an entry outside the
-displayed list. Hidden parent entries remain inspectable.
+displayed list. Include an excluded parent to browse its components.
 
 Entry rows show the name, visibility, lock, warning and modified indicators, and
 action menu. Choose **Details** for complete filenames, descriptions, counts,

@@ -18,7 +18,7 @@ const target = (value: PropertySource, generation: number): Target => ({ project
   consumers: [{ id: "bulk-owner", generation, descriptor_ids: [...descriptorIds] }] });
 const activeTarget: Target = { project_id: "active-project", source: stamp(active), active: true,
   consumers: [{ id: "active-owner", generation: 3, descriptor_ids: [...descriptorIds] }] };
-const demand = (value: PropertySource, sequence: number): PropertyDemand => ({ sequence, active_entry_id: null, entries: [value], descriptor_ids: [...descriptorIds] });
+const demand = (value: PropertySource, sequence: number): PropertyDemand => ({ sequence, active_entry_id: null, scope: "project_filter", entries: [value], descriptor_ids: [...descriptorIds] });
 const aggregate = (value: PropertyDemand): PropertyAggregate => ({ project_id: "bulk", consumer_id: "bulk-owner", sequence: value.sequence,
   entries: value.entries.map(source => ({ source, binding_key: `binding-${source.entry_id}`, status: "pending", report: null, reason: null, progress: 0 })) });
 const wire = (value: unknown) => controlBody(Buffer.from(value === null ? "" : JSON.stringify(value)));

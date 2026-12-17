@@ -135,8 +135,8 @@ describe("transient selection operation ownership", () => {
     expect(await first).toEqual({ status: "retired", applied: false }); pending.resolve(selected(3));
   });
 
-  it("captures current full membership, hidden/locked inputs and independent scalar/seed copies", async () => {
-    const h = setup(); h.project.entries.forEach(entry => { entry.visible = false; entry.locked = true; });
+  it("captures included locked membership, excludes hidden inputs and independent scalar/seed copies", async () => {
+    const h = setup(); h.project.entries.forEach(entry => { entry.visible = entry.id === "protein"; entry.locked = true; });
     const request: SelectionOperationRequest = { kind: "predicate", field: "residue_number", value: "0", mode: "add" };
     let capture!: SelectionOperationCapture;
     const pending = deferred<Selection>();
@@ -146,7 +146,7 @@ describe("transient selection operation ownership", () => {
     expect(capture.projectId).toBe(h.project.id); expect(capture.expectedRevision).toBe(2);
     expect(capture.selection).not.toBe(h.store().selection); expect(capture.selection.atoms).not.toBe(h.store().selection.atoms);
     expect(capture.sources.map(source => [source.entryId, source.artifactId, source.atomIds])).toEqual([
-      ["protein", "current-protein", [1, 2, 3]], ["ligand", "current-ligand", [1]],
+      ["protein", "current-protein", [1, 2, 3]],
     ]);
     expect(Object.isFrozen(capture.selection.atoms)).toBe(true); expect(Object.isFrozen(capture.sources)).toBe(true);
     pending.resolve(selected(2)); expect(await result).toEqual({ status: "applied", applied: true, count: 2 });

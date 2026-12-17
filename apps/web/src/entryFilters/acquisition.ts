@@ -312,7 +312,7 @@ export class ProjectPropertyAcquisition {
       if (!capture) throw new Error("Admission exceeds the current property request bounds.");
       read.started = { binding: read.binding, generation: read.generation, members, capture, root: read.node.root, group: read.node.group };
       const body = request(capture, members.map(row => row.entryId));
-      const response = await this.options.api.read(capture.projectId, body, read.abort.signal);
+      const response = await this.options.api.read(capture.projectId, { ...body, scope: "project_filter" }, read.abort.signal);
       if (!this.live(read) || read.abort.signal.aborted) return;
       const result = read.binding.matrix.apply(capture, response);
       this.consumeRetirements(result);

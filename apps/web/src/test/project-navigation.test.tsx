@@ -260,3 +260,24 @@ it("expands source chains independently, selects residue operands and navigates 
   expect(screen.getByRole("button", { name: /Select GLY 10 ·/ })).toBeVisible();
   expect(useNavigationStore.getState().entries.protein.proteins).toEqual(["component-polymer"]);
 });
+
+it("starts modified row selection from displayed rows, preserving an explicit empty selection", () => {
+  const project = molecularProject();
+  project.entries[1].visible = false;
+  const select = vi.fn();
+  const selection = { schema_version: 1, atoms: [{ structure_id: "protein", atom_id: 1 }], granularity: "atom", source: "viewer" } as const;
+  render(<QueryClientProvider client={new QueryClient()}><Tooltip.Provider><ProjectBrowser
+    project={project} selection={{ ...selection, atoms: [...selection.atoms] }} onSelectEntries={select} {...actions} /></Tooltip.Provider></QueryClientProvider>);
+  const click = (id: string) => fireEvent.click(document.querySelector(`[data-entry-id="${id}"] .entry-name`)!, { ctrlKey: true });
+  const rows = () => useNavigationStore.getState().selectedRows;
+  expect(rows()).toBeNull();
+  click("ligand");
+  expect(rows()).toEqual(new Set(["protein", "ligand"]));
+  click("protein");
+  click("ligand");
+  expect(rows()).toEqual(new Set());
+  click("ligand");
+  expect(rows()).toEqual(new Set(["ligand"]));
+  expect(document.querySelector('[data-entry-id="protein"] .entry-select')).toHaveAttribute("aria-pressed", "true");
+  expect(select).not.toHaveBeenCalled();
+});

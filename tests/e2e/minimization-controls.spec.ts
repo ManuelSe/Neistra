@@ -113,7 +113,9 @@ test("explicitly recaptures current revision and selection while retaining choic
   if (mobile) await page.getByRole("button", { name: "Project browser", exact: true }).click();
   // Keyboard activation remains reachable while modeless setup overlays the
   // narrow browser; this is a genuine project command and cache publication.
-  await page.getByRole("button", { name: `Hide ${second.name}`, exact: true }).focus();
+  // Lock the former target so the replacement remains eligible. Excluding
+  // either entry would retire the draft and prevent explicit recapture.
+  await page.getByRole("button", { name: `Lock ${first.name}`, exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(panel(page)).toContainText("Project changed. Use current selection to refresh this setup.");
   await expect(panel(page).getByRole("button", { name: "Run quick minimization", exact: true })).toBeDisabled();
@@ -128,8 +130,8 @@ test("explicitly recaptures current revision and selection while retaining choic
   await panel(page).getByRole("button", { name: "Use current selection", exact: true }).click();
   expect(await captured(page)).toEqual({ ...before, revision: updated.revision, atoms: replacement });
   expect(writes).toBe(0);
-  await expect(panel(page).getByRole("checkbox", { name: `${second.name} · hidden`, exact: true })).toBeChecked();
-  await expect(panel(page).getByRole("checkbox", { name: `${second.name} · hidden`, exact: true })).toBeDisabled();
+  await expect(panel(page).getByRole("checkbox", { name: second.name, exact: true })).toBeChecked();
+  await expect(panel(page).getByRole("checkbox", { name: second.name, exact: true })).toBeDisabled();
   const held = pending(), entered = pending();
   let body: QuickMinimizationRequest | undefined, job: Job | undefined;
   await page.route("**/quick-minimizations", async route => {

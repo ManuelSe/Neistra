@@ -218,6 +218,13 @@ async function revealColdPresentation(page: Page, expectedCarbon: string,
       presentationOpened: window.ligandPropertyPerformance.sample?.presentationOpened ?? null,
       visibleReadyAlreadyObserved: window.ligandPropertyPerformance.sample?.visibleReady ?? null };
   });
+  // Compact opening focuses the entry control on the next frame. Wait for
+  // that handoff before scrolling so it cannot move the measured row back
+  // out of view. All original presentation and network clocks keep running.
+  if (await page.evaluate(() => innerWidth <= 840)) {
+    const drawer = page.getByRole("dialog", { name: "Ligand information panel", exact: true });
+    await expect.poll(() => drawer.evaluate(node => node.contains(document.activeElement))).toBe(true);
+  }
   const before = await geometry();
   // The primary header can place this row below the fold. Navigation occurs
   // after automatic READY; the original clocks keep running and retain its cost.
@@ -858,7 +865,9 @@ for (const kind of ["repeated", "distinct"] as const) test(`prioritizes an actua
     expect(new Set(bulk.map(entry => entry.current_artifact_id)).size).toBe(1);
   } else expect(new Set(bulk.map(entry => entry.current_artifact_id)).size).toBe(1000);
   const observer = await startObserver(info, project.id, true);
-  const owners: { id: string; payload: { entries: Source[]; descriptor_ids: string[]; sequence: number; active_entry_id: null }; renewed: number }[] = [];
+  // Isolated bulk rows model project filters. Only the active edit uses workspace demand.
+  const bulkScope = "project_filter" as const;
+  const owners: { id: string; payload: { scope: typeof bulkScope; entries: Source[]; descriptor_ids: string[]; sequence: number; active_entry_id: null }; renewed: number }[] = [];
   const aggregateReads: { at: number; elapsedMs: number; owner: string; entries: number; ready: number; status: number }[] = [];
   const consumerUpdates: { at: number; elapsedMs: number; owner: string; entries: number; sequence: number; kind: string; status: number;
     responseAt?: number; responseBody?: string; expiresAt?: string }[] = [];
@@ -897,7 +906,7 @@ for (const kind of ["repeated", "distinct"] as const) test(`prioritizes an actua
       const id = (await allocation.json() as { consumer_id: string }).consumer_id;
       consumerUpdates.push({ at: allocationStarted, elapsedMs: performance.now() - allocationStarted,
         owner: id, entries: 0, sequence: 0, kind: "allocate", status: allocation.status() });
-      const payload = { entries: bulk.slice(offset, offset + 200).map(source), descriptor_ids: [], sequence: 1, active_entry_id: null };
+      const payload = { scope: bulkScope, entries: bulk.slice(offset, offset + 200).map(source), descriptor_ids: [], sequence: 1, active_entry_id: null };
       const submittedAt = performance.now();
       const submitted = await request.put(`${propertyPath(project)}/consumers/${id}`, { data: payload });
       heartbeats.check();
@@ -917,7 +926,7 @@ for (const kind of ["repeated", "distinct"] as const) test(`prioritizes an actua
     heartbeats.check();
     expect(ordinary.ok()).toBe(true);
     const ordinaryJob = await ordinary.json() as { id: string; created_at: string };
-    const dispatchRead = await request.post(`${propertyPath(project)}/read`, { data: { entries: owners.at(-1)!.payload.entries, descriptor_ids: [] } });
+    const dispatchRead = await request.post(`${propertyPath(project)}/read`, { data: { scope: bulkScope, entries: owners.at(-1)!.payload.entries, descriptor_ids: [] } });
     heartbeats.check();
     expect(dispatchRead.ok()).toBe(true);
     const pendingAtDispatch = (await dispatchRead.json() as { entries: Current[] }).entries.filter(row => row.status === "pending").length;
@@ -936,7 +945,7 @@ for (const kind of ["repeated", "distinct"] as const) test(`prioritizes an actua
       readyCount = 0; inputHashes = new Set<string>(); finalBindings = [];
       for (const owner of owners) {
         const started = performance.now();
-        const response = await request.post(`${propertyPath(project)}/read`, { data: { entries: owner.payload.entries, descriptor_ids: [] } });
+        const response = await request.post(`${propertyPath(project)}/read`, { data: { scope: bulkScope, entries: owner.payload.entries, descriptor_ids: [] } });
         heartbeats.check();
         expect(response.ok()).toBe(true);
         const rows = (await response.json() as { entries: Current[] }).entries;
@@ -1043,13 +1052,19 @@ for (const outcome of ["released", "failed"] as const) test(`prepares an exact p
   const isolated = await request.post(`/api/v1/projects/${project.id}/entries/${active.id}/isolate`,
     { data: { expected_revision: project.revision } });
   expect(isolated.ok()).toBe(true); project = await isolated.json() as Project;
+  // Invalidate the included projection without refetching. Selection must
+  // settle a real read, while the two excluded rows remain ineligible.
+  await page.route("**/src/workspace.tsx*", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: `${await response.text()}\nwindow.__selectionOperationClient = queryClient;` });
+  });
   await open(page, project); await inspect(page, active.id);
   const initial = await canonicalEditSelection(page);
   expect(initial.projectId).toBe(project.id); expect(initial.atoms).toEqual([]);
   let release!: () => void;
   const barrier = new Promise<void>(resolve => { release = resolve; });
   let acquired = false;
-  const path = `/api/v1/projects/${project.id}/entries/${project.entries[0].id}/structure`;
+  const path = `/api/v1/projects/${project.id}/entries/${active.id}/structure`;
   await page.route(url => url.pathname === path, async route => {
     const response = await route.fetch();
     expect(response.ok()).toBe(true);
@@ -1059,6 +1074,9 @@ for (const outcome of ["released", "failed"] as const) test(`prepares an exact p
     else await route.fulfill({ status: 503, contentType: "application/json",
       body: JSON.stringify({ detail: { code: "controlled_projection_failure", message: "Required projection unavailable." } }) });
   });
+  await page.evaluate(queryKey => window.__selectionOperationClient.invalidateQueries({
+    queryKey, exact: true, refetchType: "none",
+  }), ["structure", project.id, active.id, active.current_artifact_id]);
   let settled = false;
   const preparation = editControls(page, active).then(button => {
     settled = true; return { button, error: null };

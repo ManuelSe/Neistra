@@ -25,13 +25,13 @@ const seed = canonicalSelection([{ structure_id: "p", atom_id: 1 }]);
 
 describe("distance expansion", () => {
   it("keeps exact-boundary orphan matches and complete residues across entries", () => {
-    const result = computeSpatialSelection({ id: 1, seed: seed.atoms, distance: 4,
+    const result = computeSpatialSelection({ id: 1, seed: seed.atoms, distance: 5,
       granularity: "residue", preserveOrphans: true, atoms: [
         { structureId: "p", atomId: 1, residueId: null, coordinates: [0, 0, 0] },
-        { structureId: "other", atomId: 1, residueId: 5, coordinates: [4, 0, 0] },
+        { structureId: "other", atomId: 1, residueId: 5, coordinates: [5, 0, 0] },
         { structureId: "other", atomId: 2, residueId: 5, coordinates: [8, 0, 0] },
-        { structureId: "other", atomId: 3, residueId: null, coordinates: [0, 4, 0] },
-        { structureId: "other", atomId: 4, residueId: null, coordinates: [0, 4.01, 0] },
+        { structureId: "other", atomId: 3, residueId: null, coordinates: [0, 5, 0] },
+        { structureId: "other", atomId: 4, residueId: null, coordinates: [0, 5.01, 0] },
       ] });
     expect(result.atoms).toEqual([...seed.atoms,
       ...[1, 2, 3].map((atom_id) => ({ structure_id: "other", atom_id }))]);
@@ -94,20 +94,20 @@ describe("distance expansion", () => {
     }
   });
 
-  it("offers defaults, custom residue expansion, cancel, and visible failures", async () => {
+  it("offers defaults, custom atom expansion, cancel, and visible failures", async () => {
     const user = userEvent.setup();
     let finish: (value: number) => void = () => {};
     const expand = vi.fn<ExpandSelection>(() => new Promise<number>((resolve) => { finish = resolve; }));
     const { rerender, unmount } = render(
       <SelectionExpansion expand={expand} contextKey="one" disabled={false} />,
     );
-    expect(screen.getByLabelText("Distance (Å)")).toHaveValue(4);
-    expect(screen.getByLabelText("Expand to")).toHaveValue("atom");
+    expect(screen.getByLabelText("Distance (Å)")).toHaveValue(5);
+    expect(screen.getByLabelText("Expand to")).toHaveValue("residue");
     await user.clear(screen.getByLabelText("Distance (Å)"));
     await user.type(screen.getByLabelText("Distance (Å)"), "5.5");
-    await user.selectOptions(screen.getByLabelText("Expand to"), "residue");
+    await user.selectOptions(screen.getByLabelText("Expand to"), "atom");
     await user.click(screen.getByRole("button", { name: "Expand selection" }));
-    expect(expand.mock.calls[0]).toEqual([5.5, "residue", expect.any(AbortSignal)]);
+    expect(expand.mock.calls[0]).toEqual([5.5, "atom", expect.any(AbortSignal)]);
     await user.click(screen.getByRole("button", { name: "Cancel expansion" }));
     await act(async () => { finish(123); await Promise.resolve(); });
     expect(screen.getByRole("status")).toHaveTextContent("cancelled");

@@ -114,7 +114,7 @@ test("renders genuine six-type records alone, pairwise and together with indepen
     const engine = window.interactionEngines.at(-1)!;
     const camera = engine.getCamera()!;
     const distance = Math.hypot(...camera.position.map((value, axis) => value - camera.target[axis]));
-    engine.setCamera({ ...camera, position: [camera.target[0] + distance * 0.3, camera.target[1] + distance * 0.2, camera.target[2] + distance * Math.sqrt(0.87)], up: [0, 1, 0] });
+    engine.setCamera({ ...camera, position: [camera.target[0] + distance * 0.35, camera.target[1] + distance * 0.4, camera.target[2] + distance * Math.sqrt(0.7175)], up: [0, 1, 0] });
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   });
   await pixels(page, true);
@@ -154,7 +154,7 @@ test("renders genuine six-type records alone, pairwise and together with indepen
   }
   for (const label of labels) await panel.getByRole("button", { name: label, exact: true }).click();
   await attached(page, records.filter(record => record.scope === "inter"));
-  for (const kind of kinds) await expect.poll(() => markerPixels(page, kind)).toBeGreaterThan(3);
+  for (const kind of kinds) await expect.poll(() => markerPixels(page, kind), { message: `Combined scene must retain ${kind} markers` }).toBeGreaterThan(3);
   await panel.getByRole("button", { name: "Intramolecular interactions" }).click();
   await attached(page, records);
   await panel.getByRole("button", { name: "Intermolecular interactions" }).click();

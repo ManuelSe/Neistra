@@ -173,14 +173,16 @@ test("captures hidden multi-entry targets, previews multiple drags, cancels, and
   let project: Project = (await imported.json()).project;
   project = await (await request.post(`/api/v1/projects/${project.id}/entries/${project.entries[0].id}/duplicate`, { data: { expected_revision: project.revision } })).json();
   const [visible, hidden] = project.entries;
-  const visibility = await request.post(`/api/v1/projects/${project.id}/entries/${hidden.id}/visibility`, { data: { expected_revision: project.revision, value: false } });
+  const visibility = await request.put(`/api/v1/projects/${project.id}/entries/${hidden.id}/viewer-settings`, {
+    data: { expected_revision: project.revision, settings: { ...hidden.viewer_settings, components: { ...hidden.viewer_settings.components, protein: false } } },
+  });
   expect(visibility.status()).toBe(200);
   project = await read(request, project.id);
   const originals = await Promise.all(project.entries.map(entry => structure(request, project.id, entry.id)));
   await page.goto("/");
   await page.getByRole("button", { name: "Projects", exact: true }).click();
   await page.getByRole("dialog", { name: "Projects", exact: true }).getByRole("button", { name: new RegExp(`^${project.name}`) }).click();
-  await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
+  await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded", { timeout: 30_000 });
 
   const targets = [{ structure_id: visible.id, atom_id: 1 }, { structure_id: visible.id, atom_id: 2 }, { structure_id: hidden.id, atom_id: 1 }];
   await select(page, targets);
@@ -227,7 +229,7 @@ test("captures hidden multi-entry targets, previews multiple drags, cancels, and
   project = await read(request, project.id);
   expect(project.revision).toBe(revision + 1);
   expect(project.history.retained_commands).toBe(revision + 1);
-  expect(project.entries.find(entry => entry.id === hidden.id)?.visible).toBe(false);
+  expect(project.entries.find(entry => entry.id === hidden.id)?.viewer_settings.components.protein).toBe(false);
   for (const [index, entry] of project.entries.entries()) {
     const after = await structure(request, project.id, entry.id);
     const selected = new Set(targets.filter(atom => atom.structure_id === entry.id).map(atom => atom.atom_id));
@@ -237,7 +239,7 @@ test("captures hidden multi-entry targets, previews multiple drags, cancels, and
     });
   }
   await page.reload();
-  await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
+  await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded", { timeout: 30_000 });
   expect((await read(request, project.id)).revision).toBe(revision + 1);
   await page.getByRole("button", { name: /Undo: Move 3 selected atoms/ }).click();
   await expect.poll(async () => (await structure(request, project.id, visible.id)).structure.atoms).toEqual(originals[0].structure.atoms);
@@ -474,18 +476,24 @@ test("explains empty, locked and wholly hidden movement targets without changing
   expect((await read(request, project.id)).revision).toBe(project.revision);
   expect(await structure(request, project.id, project.entries[0].id)).toEqual(original);
   for (const condition of ["lock", "visibility"] as const) {
-    const response = await request.post(`/api/v1/projects/${project.id}/entries/${project.entries[0].id}/${condition}`, {
+    const path = `/api/v1/projects/${project.id}/entries/${project.entries[0].id}`;
+    const locked = await request.post(`${path}/lock`, {
       data: { expected_revision: project.revision, value: condition === "lock" },
     });
-    expect(response.status()).toBe(200); project = await response.json();
+    expect(locked.status()).toBe(200);
+    project = await locked.json();
     if (condition === "visibility") {
-      const unlocked = await request.post(`/api/v1/projects/${project.id}/entries/${project.entries[0].id}/lock`, { data: { expected_revision: project.revision, value: false } });
-      expect(unlocked.status()).toBe(200); project = await unlocked.json();
+      const masked = await request.post(`/api/v1/projects/${project.id}/selection-atom-visibility`, {
+        data: { expected_revision: project.revision, action: "hide", selection: {
+          schema_version: 1, granularity: "atom", source: "inspector",
+          atoms: [{ structure_id: project.entries[0].id, atom_id: 1 }],
+        } },
+      });
+      expect(masked.status()).toBe(200);
+      project = await read(request, project.id);
     }
     await page.reload();
-    await expect(page.locator(".viewer-status")).toContainText(
-      condition === "lock" ? "1 visible / 1 loaded" : "0 visible",
-    );
+    await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded");
 
     await select(page, [{ structure_id: project.entries[0].id, atom_id: 1 }]);
 

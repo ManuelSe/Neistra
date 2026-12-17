@@ -2,6 +2,34 @@
 
 ## Current milestone
 
+[Issue #202](plans/issue-202-workspace-ligands.md) coordinates nine required
+children across workspace, ligand identity and chemistry releases.
+C0 records scope and the owner's two project exceptions in D-278.
+Both local input hashes match. The unmodified base passed 179 focused
+integration tests. No implementation is qualified yet. Input redistribution
+rights remain unverified. Use private copies. No known delivery blocker.
+
+A1 implements #203 across API, jobs and browser state. Explicit row actions
+remain available for excluded entries. The workspace requires inclusion.
+The [A1 log](plans/issue-203-workspace-scope.md) records 191 focused API
+tests, 3,918 web tests, native checks and the interim review corrections.
+A2 implements #210 fresh Lines imports, complete-residue expansion and
+bond feedback. All four inspection inputs passed native geometry, picking
+and cleanup checks. Dense selections can pause for seconds on software
+rendering. See the [measurement log](plans/issue-210-import-and-residue-display.md).
+A3 integrates [#211 viewer controls](plans/issue-211-viewer-controls.md).
+The private overlap check passed both input orders with zero excluded reads.
+All 24 collapse and restore cycles preserved camera, selection and geometry
+without network demand. D-280 and D-281 record layout and recovery choices.
+Unit A targets v0.46.0. Candidate `416fa971` passed all 43 release steps
+and repeat native inspection. The architecture assessment found a delayed
+job could capture a replacement molecule. D-282 records the correction.
+Eight job tests, 46 web tests and 13 browser cases passed. The mobile edit timing
+case passed after synchronizing drawer focus. Requalify and
+obtain all seven assessments on the new commit before implementation push.
+
+## Released local appearance and feedback
+
 Issues #141 and #191 shipped in v0.45.0 from qualified merge `01d7384c`.
 Style selection controls Atom detail and Polymer independently, with local
 visibility, color, opacity and Undo. Cartoon residue hover and selection

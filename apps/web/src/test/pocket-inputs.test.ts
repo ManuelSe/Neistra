@@ -4,19 +4,24 @@ import { molecularEntry, proteinProjection, surfaceObject } from "./molecular-fi
 
 describe("application pocket inputs", () => {
   const receptor = molecularEntry("receptor", "Protein", "protein");
-  const seed = { ...molecularEntry("seed", "Hidden seed", "ligand"), visible: false };
+  const seed = molecularEntry("seed", "Ligand", "ligand");
   receptor.viewer_settings.surface_objects = [surfaceObject("pocket", {
     kind: "pocket", profile: "pocket-v1", radius: 5, seed_atom_references: [{ structure_id: seed.id, atom_id: 1 }],
   })];
   const inputs = () => new Map([receptor, seed].map((entry) => [entry.id, { current: true, data: proteinProjection() }]));
-  it("resolves hidden seed coordinates without mutating molecular state", () => {
+  it("resolves included seed coordinates without mutating molecular state", () => {
     const source = inputs(), before = JSON.stringify(source.get(seed.id));
     const value = resolvePocketInputs([receptor, seed], source).get(`pocket:${receptor.id}`)!;
     expect(value.unavailable).toBeUndefined();
     expect(value.seeds[0].coordinates).toEqual(source.get(seed.id)!.data.structure.atoms[0].coordinates);
     value.seeds[0].coordinates[0] = 100;
     expect(JSON.stringify(source.get(seed.id))).toBe(before);
-    expect(seed.visible).toBe(false);
+    const excluded = { ...seed, visible: false };
+    const suspended = resolvePocketInputs([receptor, excluded], source).get(`pocket:${receptor.id}`)!;
+    expect(suspended.seeds).toEqual([]);
+    expect(suspended.unavailable).toMatch(/Include Ligand/);
+    expect(suspended.dependencyKey).not.toBe(value.dependencyKey);
+    expect(resolvePocketInputs([receptor, seed], source).get(`pocket:${receptor.id}`)!.unavailable).toBeUndefined();
   });
   it("rejects obsolete placeholders and missing seeds and changes key with artifact readiness", () => {
     const source = inputs();

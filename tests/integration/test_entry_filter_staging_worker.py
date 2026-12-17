@@ -300,6 +300,7 @@ def test_original_worker_cleans_resources_then_api_acknowledges_real_edit_while_
         {
             "sequence": 9,
             "active_entry_id": None,
+            "scope": "project_filter",
             "entries": members[:32],
             "descriptor_ids": descriptors,
         },

@@ -1,3 +1,5 @@
+import { viewerReturnTarget } from "./workspaceToolFocus";
+import { workspaceEntries } from "../structures/workspace";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { placementContext, placementHydrogenPolicy, type PlacementAction } from "../editing/placement";
 import { useQuery } from "@tanstack/react-query";
@@ -118,7 +120,8 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
   const [showPreviewDetails, setShowPreviewDetails] = useState(false);
   const [feedback, setFeedback] = useState<{ entry: string; warnings: MolecularWarning[]; report?: HydrogenReport | null; reconciliation?: HydrogenReconciliationReport | null; projectId: string; generation: number } | null>(null);
   const entryIds = useMemo(() => new Set(selection.atoms.map(ref => ref.structure_id)), [selection]);
-  const entry = entryIds.size === 1 ? project.entries.find(e => entryIds.has(e.id)) : selection.atoms.length === 0 ? project.entries.find(e => e.id === editing.targetEntryId) : undefined;
+  const eligibleEntries = workspaceEntries(project.entries);
+  const entry = entryIds.size === 1 ? eligibleEntries.find(e => entryIds.has(e.id)) : selection.atoms.length === 0 ? eligibleEntries.find(e => e.id === editing.targetEntryId) : undefined;
   const artifact = entry?.current_artifact_id;
   const query = useQuery({
     ...structureQueryOptions(project.id, entry?.id ?? "", artifact),
@@ -211,9 +214,12 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
     setOpen(false);
     if (useEditingStore.getState().open || useEditingStore.getState().projectId !== project.id) return;
     advancedEditing?.onEditorClose();
-    if (owned && focusWasOwned && !useEditingStore.getState().open
-      && useEditingStore.getState().projectId === project.id && launcher.current?.isConnected
-      && (document.activeElement === document.body || panel.current?.contains(document.activeElement))) launcher.current.focus();
+    const active = document.activeElement;
+    const returnFromPanel = owned && focusWasOwned && (active === document.body || panel.current?.contains(active));
+    if ((returnFromPanel || active === launcher.current) && !useEditingStore.getState().open
+      && useEditingStore.getState().projectId === project.id && launcher.current?.isConnected) {
+      viewerReturnTarget(launcher.current)?.focus();
+    }
   };
   const execute = async (action: SelectionEditAction) => {
     if ((action.operation === "bond.rotate" ? rotationReason : reason) || !entry || !artifact || useEditingStore.getState().pending) return;
@@ -321,7 +327,7 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
           : null;
         advancedEditing.onOpen();
       }}>More editing tools<ChevronRight size={15} aria-hidden="true" /></button> : null}
-      {!selection.atoms.length && project.entries.length > 0 ? <label>Target entry<select disabled={busy || pending || Boolean(unavailable)} value={entry?.id ?? ""} onChange={event => editing.setTargetEntryId(event.target.value || null)}><option value="">Choose an entry…</option>{project.entries.map(e => <option key={e.id} value={e.id}>{editEntryName(e, project.entries)}{e.locked ? " (locked)" : ""}</option>)}</select></label> : null}
+      {!selection.atoms.length && eligibleEntries.length > 0 ? <label>Target entry<select disabled={busy || pending || Boolean(unavailable)} value={entry?.id ?? ""} onChange={event => editing.setTargetEntryId(event.target.value || null)}><option value="">Choose an entry…</option>{eligibleEntries.map(e => <option key={e.id} value={e.id}>{editEntryName(e, project.entries)}{e.locked ? " (locked)" : ""}</option>)}</select></label> : null}
       <div className="edit-sections" role="group" aria-label="Editing tools">{(["atoms", "bonds", "fragments", "residues"] as const).map(tool =>
         <button type="button" key={tool} aria-pressed={section === tool} onClick={() => setSection(tool)}>{tool[0].toUpperCase() + tool.slice(1)}</button>)}</div>
       {onGeometry ? <details className="edit-geometry"><summary><Move3D size={14} aria-hidden="true" /> Geometry</summary>
@@ -415,7 +421,7 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
         {draft.result?.hydrogen_report ? <HydrogenReportDetails report={draft.result.hydrogen_report} /> : null}
         {draft.result?.warnings.length ? <details open={showPreviewDetails} onToggle={event => setShowPreviewDetails(event.currentTarget.open)}><summary>Placement warnings ({draft.result.warnings.length})</summary>{draft.result.warnings.map((warning, i) => <p key={i}>{warning.message}</p>)}</details> : null}
       </fieldset> : null}
-      {!rotationOpen && section !== "residues" && onHydrogenAppearance ? <SelectionHydrogenControls selection={selection} entries={project.entries}
+      {!rotationOpen && section !== "residues" && onHydrogenAppearance ? <SelectionHydrogenControls selection={selection} entries={eligibleEntries}
         structures={hydrogenStructures} loading={Boolean(entry) && !projection && !query.isError} busy={busy || pending}
         error={unavailable ?? (draft ? "Apply or cancel the current preview before changing hydrogen visibility." : query.isError ? "The selected molecule could not be loaded. Retry molecule to continue." : null)} onChange={changeHydrogens} /> : null}
       {hydrogenMessage?.context === hydrogenContext ? <p role={hydrogenMessage.failed ? "alert" : "status"}>{hydrogenMessage.text}</p> : null}

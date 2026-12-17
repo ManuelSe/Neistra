@@ -146,9 +146,8 @@ The component pane uses fixed32px fine-pointer/44px coarse-pointer rows with eig
 overscan rows on either side and at most two retained focus/Details rows. Native
 tests bound rendered DOM by viewport rows plus16overscan plus2retained rows and
 reach off-screen endpoints by keyboard. Every member remains selectable; virtual
-window membership never defines scientific selection. Opening a previously
-unloaded hidden entry is an explicit on-demand read; reuse and scrolling add no
-normalized requests. Full entry-list virtualization remains deferred.
+window membership never defines scientific selection. Excluded entries cannot load a hierarchy.
+Reuse and scrolling add no normalized requests. Full entry-list virtualization remains deferred.
 
 Qualification uses 200 grouped entries with long names and actual normalized
 10,000-component synthetic O-only waters, narrow widths, responsive remounts and
@@ -239,7 +238,7 @@ PLAYWRIGHT_BROWSERS_PATH=.playwright corepack pnpm exec playwright test \
 
 - Only visible entries request normalized projections; structure query data is
   cached by project, entry, and artifact ID.
-- Opening a hidden or visible entry hierarchy reuses that same artifact-keyed
+- Opening an included entry hierarchy reuses that same artifact-keyed
   query. Repeated category/component actions do not refetch or serialize the
   normalized document; the dedicated browser workflow requires one total
   structure request before reload.
@@ -422,8 +421,8 @@ calculation and display lifecycle; shared pages may be counted repeatedly. This 
 not a measured worker heap ceiling or a physical-phone guarantee. Full evidence:
 [qualification JSON](assets/pocket-surfaces/c3-native-qualification.json).
 
-Application tests additionally check hidden-seed input loading without visibility
-changes, style-only projection reuse, exact camera/selection during dependent
+Earlier application tests checked hidden-seed input loading. D-278 now requires
+suspension until reinclusion. The other checks cover style-only projection reuse, exact camera/selection during dependent
 coordinate preview/cancel/commit, and prevention of duplicate invalidation for an
 already-applied commit. A final UI-only receptor-default correction is independently
 rechecked by component/workflow/real-zoom tests; it does not change this native
@@ -441,7 +440,7 @@ regression gates, not physical-phone or arbitrary-size throughput promises.
 Analysis limits are 100,000 atoms, 1 million spatial candidate admissions, 20,000 records
 and 30 s wall time, with one active child/API process. Limit failure returns no complete
 result. Cached switches filter records; camera/selection/theme/styles send no new
-chemistry request. Hidden/deleted subsets reuse matching immutable input supersets.
+chemistry request. Reuse requires an exact match on included inputs under D-278.
 Existing viewer/surface budgets remain binding and repeat in the release gate.
 
 Final C5 candidate and exact merged complete browser gates repeat these budgets.

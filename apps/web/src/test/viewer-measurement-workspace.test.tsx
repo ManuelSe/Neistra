@@ -17,7 +17,7 @@ import { componentHierarchy, molecularEntry, molecularProject, proteinStructure 
 const ref = (structure_id: string, atom_id = 1): AtomReference => ({ structure_id, atom_id });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 function setup() {
-  const entries = ["a", "b", "c", "d", "e"].map(id => ({ ...molecularEntry(id, id, "ligand"), visible: false, locked: true }));
+  const entries = ["a", "b", "c", "d", "e"].map(id => ({ ...molecularEntry(id, id, "ligand"), visible: true, locked: true }));
   const project = molecularProject(entries), query = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   const payloads = new Map<string, StructureProjection>();
   const points: [number, number, number][] = [[1, 0, 0], [0, 0, 0], [0, 1, 0], [0, 1, 1], [2, 2, 2]];
@@ -107,7 +107,7 @@ it("releases the one expanded record's four observers on collapse and retires re
   await waitFor(() => { expect(f.count("a")).toBe(0); expect(f.count("a", "new-a")).toBe(1); });
   await user.click(screen.getByRole("button", { name: /^Saved measurements/ }));
   await waitFor(() => expect([f.count("a", "new-a"), ...["b", "c", "d"].map(id => f.count(id))]).toEqual([0, 0, 0, 0]));
-  expect(replacement.entries.every(entry => !entry.visible && entry.locked)).toBe(true);
+  expect(replacement.entries.every(entry => entry.visible && entry.locked)).toBe(true);
 });
 
 it("synchronously retires contact row actions on disclosure collapse before React unmount and admits a new disclosure owner", async () => {
@@ -260,4 +260,22 @@ it("prioritizes preview status, explains a missing target and restores saved val
   await waitFor(() => expect(summary).toHaveTextContent("-90.0°"));
   expect(screen.queryByText("A target structure is no longer available.")).toBeNull();
   expect(restored.measurements[0].atom_references).toEqual(missing.measurements[0].atom_references);
+});
+
+it("suspends a saved measurement on exclusion despite a cached projection and resumes on inclusion", async () => {
+  const f = setup(), user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: /^Saved measurements/ }));
+  const summary = screen.getByRole("button", { name: "Inspect measurement Saved torsion" });
+  await user.click(summary);
+  await waitFor(() => expect(summary).toHaveTextContent("-90.0°"));
+  const excluded = { ...f.project, revision: f.project.revision + 1,
+    entries: f.project.entries.map(entry => entry.id === "d" ? { ...entry, visible: false } : entry) };
+  act(() => { f.query.setQueryData(["project", f.project.id], excluded); f.view.rerender(f.content(excluded)); });
+  await waitFor(() => expect(f.count("d")).toBe(0));
+  expect(summary).toHaveTextContent("Unavailable");
+  await user.click(screen.getByRole("button", { name: "Select participants" }));
+  expect(f.select).not.toHaveBeenCalled();
+  const restored = { ...f.project, revision: excluded.revision + 1 };
+  act(() => { f.query.setQueryData(["project", f.project.id], restored); f.view.rerender(f.content(restored)); });
+  await waitFor(() => expect(summary).toHaveTextContent("-90.0°"));
 });

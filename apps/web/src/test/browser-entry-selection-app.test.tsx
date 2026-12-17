@@ -64,7 +64,7 @@ function source(entry: Entry): StructureProjection {
 async function setup(options: { mutate?: (project: Project) => void; beforeRender?: () => void } = {}) {
   const entries = [["A", [500, 0, 7]], ["B", [0, 9]], ["empty", []]] as const;
   const project = molecularProject(entries.map(([id, atomIds]) => ({ ...molecularEntry(id, "Repeated entry name", "protein"),
-    atom_ids: [...atomIds], atom_count: atomIds.length, bond_count: 0, residue_count: atomIds.length ? 1 : 0, visible: false, locked: true })));
+    atom_ids: [...atomIds], atom_count: atomIds.length, bond_count: 0, residue_count: atomIds.length ? 1 : 0, visible: true, locked: true })));
   options.mutate?.(project);
   const other = { ...molecularProject([]), id: "other-project" }, server = new Map([[project.id, project], [other.id, other]]);
   const query = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } }); clients.push(query);
@@ -100,6 +100,17 @@ async function startQuery(user: ReturnType<typeof userEvent.setup>, worker = fal
 }
 
 describe("App browser whole-entry selection ownership", () => {
+  it("retires excluded selection even across same-turn reinclusion", async () => {
+    const f = await setup();
+    act(() => {
+      f.publish({ ...f.project, revision: f.project.revision + 1,
+        entries: f.project.entries.map(entry => entry.id === "B" ? { ...entry, visible: false } : entry) });
+      f.publish({ ...f.project, revision: f.project.revision + 2 });
+    });
+    expect(useSelectionStore.getState().selection.atoms).toEqual([ref("A", 0)]);
+    expect(f.reads).not.toHaveBeenCalled();
+  });
+
   it.each(["replace", "add", "subtract", "toggle"] as const)("constructs an exact projection-free canonical %s operand with structure/project metadata", async mode => {
     const f = await setup(), requested = { ...f.project.entries[0], atom_ids: [999], atom_count: 1, locked: false, visible: true };
     expect(f.query.getQueryData(structureQueryKey(f.project.id, "A", "current-A"))).toBeUndefined();

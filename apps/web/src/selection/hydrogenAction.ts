@@ -1,3 +1,4 @@
+import { included } from "../structures/workspace";
 import type { CapturedHydrogenTarget, HydrogenAppearanceChange, Project, Selection } from "../api/types";
 import { captureProjectCommand, type ProjectCommand } from "../coordinates/projectCommand";
 import { canonicalSelection } from "./selection";
@@ -12,7 +13,7 @@ export interface HydrogenActionContext {
 
 export function captureHydrogenTarget(project: Project, projectEpoch: number,
   seed: Selection, target: Selection): CapturedHydrogenTarget {
-  const entries = new Map(project.entries.map(entry => [entry.id, entry]));
+  const entries = new Map(project.entries.filter(included).map(entry => [entry.id, entry]));
   const artifactIds: Record<string, string> = {};
   for (const id of new Set(seed.atoms.map(atom => atom.structure_id))) {
     const artifact = entries.get(id)?.current_artifact_id;
@@ -33,7 +34,7 @@ export function assertHydrogenTargetCurrent(capture: CapturedHydrogenTarget, con
     || context.selection !== capture.seed) {
     throw new Error("The selection or project changed. Choose the hydrogen setting again.");
   }
-  const entries = new Map(context.project.entries.map(entry => [entry.id, entry]));
+  const entries = new Map(context.project.entries.filter(included).map(entry => [entry.id, entry]));
   if (Object.entries(capture.artifactIds).some(([id, artifact]) => entries.get(id)?.current_artifact_id !== artifact)) {
     throw new Error("The selected structures changed. Reopen styling to resolve current hydrogens.");
   }

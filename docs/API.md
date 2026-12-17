@@ -6,6 +6,23 @@ The local FastAPI application exposes a versioned API under `/api/v1` and
 generates OpenAPI at `/api/v1/openapi.json`. Swagger UI is available at
 `/api/docs`.
 
+## Workspace inclusion
+
+An entry with `visible: false` remains a project row. Workspace reads and
+commands require included entries for all molecular inputs, even fixed
+context and captured surface seeds. A direct excluded target receives 422.
+Refresh after a 409 before issuing another command. Hiding a representation
+or hydrogen within an included entry preserves molecular eligibility.
+
+File management, All and Selected exports and project-wide descriptor
+filtering remain available. Visible export uses included entries only.
+Ligand property read and demand bodies default to `scope: "workspace"`.
+Only project filters send `scope: "project_filter"`, with no active entry.
+Scope travels with transient demand and leaves descriptor identities intact.
+Stop clients and workers and let existing leases expire before rolling back
+to an older property worker. For workspace artifact reads supply both
+`project_id` and `entry_id` so the server checks current membership.
+
 ## Conventions
 
 - JSON request and response bodies use `snake_case`.
@@ -146,7 +163,7 @@ from the existing checkpoint comparison. No new migration or schema is needed.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/v1/jobs/definitions` | Read allowlisted definitions, role declarations, and parameter JSON schemas. |
-| `POST` | `/api/v1/projects/{project_id}/jobs` | Validate and enqueue a job with immutable input snapshots. |
+| `POST` | `/api/v1/projects/{project_id}/jobs` | Validate and enqueue immutable input snapshots. The browser sends `expected_revision`. A mismatch returns 409 before job creation. Older clients that omit this field capture current included inputs at admission. |
 | `GET` | `/api/v1/projects/{project_id}/jobs` | List durable project jobs, newest first. |
 | `GET` | `/api/v1/jobs/{job_id}` | Read state, provenance, inputs, errors, values, and results. |
 | `POST` | `/api/v1/jobs/{job_id}/cancel` | Cancel queued work or request running-child cancellation. |
@@ -1125,8 +1142,9 @@ Generic `/jobs` submission of `coordinates.minimize` refuses; use this endpoint.
 Explicit `mode: "automatic"` omits manual `context` and `conformers`; conflicting
 nonempty values return422. The backend captures current active conformers, complete
 mandatory components/chains and complete additional components within12Å of mandatory
-components. Discovery is nonrecursive and includes hidden/unsupported nearby material;
-scientific preflight refuses incompatible inputs instead of dropping them. Automatic
+components in included entries. Discovery is nonrecursive and includes
+display-hidden and unsupported nearby material.
+Scientific preflight refuses incompatible inputs instead of dropping them. Automatic
 captures use calculation-parameter schema2 with `context_policy: "automatic"` and
 resolved `mode: "isolated" | "environment"`. Explicit legacy requests retain schema1
 and exact serialization. Project/viewer/archive/normalized schemas do not change.
@@ -1219,8 +1237,8 @@ in job parameters/reports, while compact molecular application annotations omit 
 Measurement creation takes `expected_revision`, a nonblank name (up to120characters),
 `kind` (`distance`, `angle`, `dihedral`) and ordered `atom_references`. Each reference
 contains an entry `structure_id` and canonical positive `atom_id`. References may
-cross entries, including hidden/locked entries. Exact2/3/4target order is retained;
-target2 is the angle vertex. Creation, rename/visibility and deletion use existing
+cross included entries, including locked ones. The exact order of 2, 3 or 4
+targets is retained. Target 2 is the angle vertex. Creation, rename/visibility and deletion use existing
 reversible project commands and revision conflict handling. Drafts and acquisition
 leases are transient application state. No durable measurement schema changed.
 

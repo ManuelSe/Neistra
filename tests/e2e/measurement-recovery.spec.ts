@@ -20,6 +20,17 @@ for (const theme of ["light", "dark"] as const) test(`measurement chooser, faile
   if (await themeButton.count()) await themeButton.click();
   await page.getByRole("button", { name: "Measurements", exact: true }).click();
   const tool = page.getByRole("dialog", { name: "Measurements", exact: true });
+  await tool.getByRole("button", { name: "Choose atom for target 1", exact: true }).click();
+  const choices = tool.getByRole("list", { name: "Available measurement structures", exact: true });
+  await expect(choices.getByRole("button")).toHaveCount(1);
+  await expect(choices.getByRole("button")).toContainText(locked.name);
+  await expect(choices.getByRole("button").filter({ hasText: hidden.name })).toHaveCount(0);
+  const included = await request.post(`${path}/entries/${hidden.id}/visibility`, { data: { expected_revision: project.revision, value: true } });
+  expect(included.status()).toBe(200);
+  project = await included.json();
+  await page.reload();
+  await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded");
+  await page.getByRole("button", { name: "Measurements", exact: true }).click();
   const order = [{ structure_id: locked.id, atom_id: 4 }, { structure_id: hidden.id, atom_id: 1 }];
   for (const [index, reference] of order.entries()) {
     await tool.getByRole("button", { name: `Choose atom for target ${index + 1}`, exact: true }).click();
@@ -74,10 +85,33 @@ for (const theme of ["light", "dark"] as const) test(`measurement chooser, faile
   await page.getByRole("button", { name: /^Redo:/ }).click();
   await expect.poll(async () => (await (await request.get(path)).json() as Project).measurements[0]?.atom_references).toEqual(order);
   await page.reload();
+  await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded");
+  await page.getByRole("button", { name: "Measurements", exact: true }).click();
+  await tool.getByRole("button", { name: "Saved measurements 1", exact: true }).click();
+  const summary = tool.getByRole("button", { name: "Inspect measurement Cross-entry retained distance", exact: true });
+  await expect(summary).toContainText("Å");
+  const storedValue = await summary.innerText();
+  const current = await (await request.get(path)).json() as Project;
+  const excluded = await request.post(`${path}/entries/${hidden.id}/visibility`, {
+    data: { expected_revision: current.revision, value: false },
+  });
+  expect(excluded.status()).toBe(200);
+  const reads: string[] = [];
+  page.on("request", req => { if (new URL(req.url()).pathname === `${path}/entries/${hidden.id}/structure`) reads.push(req.url()); });
+  await page.reload();
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded");
   await page.getByRole("button", { name: "Measurements", exact: true }).click();
   await tool.getByRole("button", { name: "Saved measurements 1", exact: true }).click();
-  await expect(tool.getByRole("button", { name: "Inspect measurement Cross-entry retained distance", exact: true })).toBeVisible();
+  await expect(summary).toContainText("Unavailable");
+  await summary.click();
+  await expect(tool.getByText("Include all target entries to inspect this measurement.", { exact: true })).toBeVisible();
+  const participants = tool.getByRole("button", { name: "Select participants", exact: true });
+  await expect(participants).toBeDisabled();
+  expect(reads).toEqual([]);
+  await page.getByRole("button", { name: /^Undo:/ }).click();
+  await expect(summary).toHaveText(storedValue, { useInnerText: true });
+  await expect(participants).toBeEnabled();
+  expect((await (await request.get(path)).json() as Project).measurements[0].atom_references).toEqual(order);
   for (const [index, entry] of project.entries.entries()) expect(await (await request.get(`${path}/entries/${entry.id}/original`)).body()).toEqual(originals[index]);
 });
 

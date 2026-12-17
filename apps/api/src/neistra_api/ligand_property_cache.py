@@ -345,7 +345,9 @@ class LigandPropertyCache:
         sources: dict[str, list[dict[str, Any]]] = {}
         for owner in owners:
             for source in owner.entries_json:
-                sources.setdefault(source["entry_id"], []).append(source)
+                sources.setdefault(source["entry_id"], []).append(
+                    {key: value for key, value in source.items() if key != "scope"}
+                )
         ids = list(sources)
         pinned: set[str] = set()
         for offset in range(0, len(ids), 200):

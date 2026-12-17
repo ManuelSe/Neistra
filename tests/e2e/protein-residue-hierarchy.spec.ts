@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import type { AtomReference, Project, StructureProjection } from "../../apps/web/src/api/types";
 import { prepare } from "./support/interactions";
-import { observe } from "./support/modeling";
+import { framePlanarResidues, observe } from "./support/modeling";
 import { browseComponents } from "./support/navigation";
 
 // Observed-residue navigation fixture only; no claim of complete protein chemistry.
@@ -58,6 +58,7 @@ for (const theme of ["light", "dark"] as const) test(`selects complete residues 
     const path = "/src/test/selectionGestureHarness.ts";
     await (await import(/* @vite-ignore */ path)).settleSelectionScene(window.interactionEngines.at(-1)!, { structure_id: entryId, atom_id: 2 });
   }, entry.id);
+  await framePlanarResidues(page);
   const mobile = info.project.name === "mobile-chromium";
   const canvas = page.locator(".molstar-host canvas").first();
   const nativePickObservations: { atomId: number; projected: { x: number; y: number }; pixel: { x: number; y: number } }[] = [];
@@ -144,8 +145,7 @@ test("virtualizes 10000 observed residues and selects complete off-screen ranges
     expected_revision: String(project.revision), files: { name: "synthetic-residues.pdb", mimeType: "chemical/x-pdb", buffer: proteinFixture(10000, true) },
   } }); expect(imported.ok()).toBe(true); project = (await imported.json()).project;
   const entry = project.entries[0]; expect(entry.atom_count).toBe(30000);
-  const hidden = await request.post(`/api/v1/projects/${project.id}/entries/${entry.id}/visibility`, { data: { expected_revision: project.revision, value: false } });
-  expect(hidden.ok()).toBe(true); project = await hidden.json();
+  expect(entry.visible).toBe(true);
   const baseline = await (await request.get(`/api/v1/projects/${project.id}`)).json();
   const projection: StructureProjection = await (await request.get(`/api/v1/projects/${project.id}/entries/${entry.id}/structure`)).json();
   const component = projection.hierarchy.components.find(c => c.category === "protein")!;
@@ -161,6 +161,7 @@ test("virtualizes 10000 observed residues and selects complete off-screen ranges
   await page.getByRole("button", { name: `Expand Protein in ${entry.name}`, exact: true }).click();
   await page.getByRole("button", { name: `Expand ${component.display_label} in ${entry.name}`, exact: true }).waitFor();
   const initialReads = reads.length;
+  expect(initialReads).toBe(1);
   await page.evaluate(() => {
     const tasks: number[] = []; Object.assign(window, { residueTasks: tasks });
     new PerformanceObserver(list => { for (const item of list.getEntries()) tasks.push(item.duration); }).observe({ type: "longtask" });

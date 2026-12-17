@@ -106,7 +106,7 @@ test("remembers coloring mode across panels and projects until reload", async ({
   expect(appearanceRequests).toBe(0);
 });
 
-test("expands from styling across hidden entries without durable changes", async ({ page, request }, info) => {
+test("excludes an overlapping entry from expansion and styling", async ({ page, request }, info) => {
   test.setTimeout(90_000);
   test.skip(info.project.name !== "chromium", "Project-wide fixture setup uses desktop panels.");
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -132,6 +132,13 @@ test("expands from styling across hidden entries without durable changes", async
   await page.getByRole("button", { name: "Fit all visible", exact: true }).click();
   project = await (await request.get(`/api/v1/projects/${project.id}`)).json();
   const original = project.entries[0];
+  // The color coverage oracle below measures the original ball-and-stick footprint.
+  await page.getByRole("button", { name: "Open viewer controls" }).click();
+  const representation = page.getByLabel(`Representation style for ${original.name}`);
+  await expect(representation).toHaveValue("line");
+  await representation.selectOption("ball-and-stick");
+  await expect(representation).toHaveValue("ball-and-stick");
+  await page.getByRole("button", { name: "Close viewer controls" }).click();
   const row = page.locator(`.entry-row[data-entry-id="${original.id}"]`);
   await row.getByRole("button", { name: /actions/i }).click();
   await page.getByRole("menuitem", { name: /duplicate/i }).click();
@@ -153,11 +160,12 @@ test("expands from styling across hidden entries without durable changes", async
   await expect(dialog).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("selection-palette-desktop.png") });
   await dialog.getByText("Expand by distance", { exact: true }).click();
-  await expect(dialog.getByLabel("Distance (Å)")).toHaveValue("4");
+  await expect(dialog.getByLabel("Distance (Å)")).toHaveValue("5");
+  await expect(dialog.getByLabel("Expand to")).toHaveValue("residue");
   await dialog.getByRole("button", { name: "Expand selection", exact: true }).click();
-  await expect(dialog.locator(".selection-style-summary")).toContainText(String(original.atom_count * 2));
-  await expect(page.locator(".viewer-status")).toContainText(`/ ${original.atom_count * 2} selected`);
-  await dialog.getByLabel("Expand to").selectOption("residue");
+  await expect(dialog.locator(".selection-style-summary")).toContainText(String(original.atom_count));
+  await expect(page.locator(".viewer-status")).toContainText(`/ ${original.atom_count} selected`);
+  await dialog.getByLabel("Expand to").selectOption("atom");
   await dialog.getByLabel("Distance (Å)").fill("0.1");
   await dialog.getByRole("button", { name: "Expand selection", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "Expand selection", exact: true })).toBeEnabled();
@@ -169,7 +177,7 @@ test("expands from styling across hidden entries without durable changes", async
   await expect(dialog.getByRole("status").filter({ hasText: "Selection color applied" })).toBeVisible();
   const colored: Project = await (await request.get(`/api/v1/projects/${project.id}`)).json();
   for (const entry of colored.entries) {
-    expect(entry.viewer_settings.selection_colors).toEqual([{ color: "#ff00ff", atom_ids: entry.atom_ids }]);
+    expect(entry.viewer_settings.selection_colors).toEqual(entry.id === original.id ? [{ color: "#ff00ff", atom_ids: entry.atom_ids }] : []);
     expect(entry.viewer_settings.selection_representations).toEqual([]);
   }
   await dialog.press("Escape");
@@ -238,7 +246,7 @@ test("expands from styling across hidden entries without durable changes", async
   await closeSelectionTools(page);
   await expect.poll(magentaPixels).toBe(0);
   const reset: Project = await (await request.get(`/api/v1/projects/${project.id}`)).json();
-  expect(reset.entries.find((entry) => entry.id === duplicate.id)!.viewer_settings.selection_colors).toHaveLength(1);
+  expect(reset.entries.find((entry) => entry.id === duplicate.id)!.viewer_settings.selection_colors).toHaveLength(0);
 
   // Keep the palette open while real canvas picking changes its canonical target.
   await row.locator(".entry-select").click();
@@ -276,9 +284,17 @@ test("expands from styling across hidden entries without durable changes", async
     return current.scenes.find((scene) => scene.name === name)!.camera;
   };
   const beforeOrbit = await saveCamera("Before palette orbit");
-  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.6);
+  // Exercise the same orbit distance on a clear strip beside the floating palette.
+  const orbitStart = await canvas.evaluate(node => {
+    const r = node.getBoundingClientRect();
+    return [0.8, 0.2].find(x => Array.from({ length: 9 }, (_, step) =>
+      document.elementFromPoint(r.left + r.width * (x + 0.05 * step / 8),
+        r.top + r.height * (0.6 + 0.1 * step / 8)) === node).every(Boolean));
+  });
+  expect(orbitStart).toBeDefined();
+  await page.mouse.move(box.x + box.width * orbitStart!, box.y + box.height * 0.6);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.7, { steps: 8 });
+  await page.mouse.move(box.x + box.width * (orbitStart! + 0.05), box.y + box.height * 0.7, { steps: 8 });
   await page.mouse.up();
   const afterOrbit = await saveCamera("After palette orbit");
   expect(afterOrbit.position).not.toEqual(beforeOrbit.position);

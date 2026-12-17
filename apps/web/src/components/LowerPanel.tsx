@@ -41,19 +41,19 @@ export function LowerPanel({
   assertWritable,
   writeBlocked,
 }: LowerPanelProps) {
+  const entries = useMemo(() => currentEntryIndex(project?.entries.filter(entry => entry.visible) ?? []), [project?.entries]);
   const entryIds = useMemo(
-    () => [...new Set(selection.atoms.map((atom) => atom.structure_id))],
-    [selection.atoms],
+    () => [...new Set(selection.atoms.map(atom => atom.structure_id))].filter(id => entries.has(id)),
+    [selection.atoms, entries],
   );
-  const entries = currentEntryIndex(project?.entries ?? []);
+  // As in StructureViewer, a disabled last slot forces the pinned observer
+  // to release trailing subscriptions when the selection shrinks.
   const queries = useQueries({
-    queries: entryIds.map((entryId) => {
-      const entry = entries.get(entryId);
-      return {
-        ...structureQueryOptions(project?.id ?? "", entryId, entry?.current_artifact_id),
-      };
-    }),
-  });
+    queries: [
+      ...entryIds.map(id => structureQueryOptions(project?.id ?? "", id, entries.get(id)?.current_artifact_id)),
+      structureQueryOptions(project?.id ?? "", "", "properties-end"),
+    ],
+  }).slice(0, entryIds.length);
   const structures = new Map(
     queries.flatMap((query, index) => {
       const entry = entries.get(entryIds[index]);
@@ -160,7 +160,7 @@ export function LowerPanel({
               })}
             </tbody>
           </table>
-          {selection.atoms.length === 0 ? (
+          {entryIds.length === 0 ? (
             <p className="empty-label">Select atoms to inspect their properties.</p>
           ) : null}
         </div>

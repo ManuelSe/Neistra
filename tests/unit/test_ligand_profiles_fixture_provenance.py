@@ -104,19 +104,23 @@ def test_receipt_binds_only_the_reviewed_current_project_service() -> None:
     evolution = provenance["reviewed_project_service_evolution"]
     path = "apps/api/src/neistra_api/project_service.py"
     original = "fdc799f27504f6c1ed497080ecb3cee8725b9fc32b36d34172e504f3e160fefd"
-    changed = "ebc244bd65cac2de04482183ec70a0aac45a8613ceab14564ac8ad775429c86d"
+    previous = "ebc244bd65cac2de04482183ec70a0aac45a8613ceab14564ac8ad775429c86d"
+    changed = "f416c88ad712ad58dabe7b53b6b03774d99e9de49c0a9847c7e071e31796193f"
     assert evolution["path"] == path
     assert evolution["generation_sha256"] == original
     assert evolution["current_sha256"] == changed
-    assert evolution["decision"].startswith("D-277 #141 ")
+    assert evolution["previous_qualification_sha256"] == previous
+    assert evolution["previous_decision"].startswith("D-277 #141 ")
+    assert evolution["decision"].startswith("D-278 #203 ")
     assert provenance["generation_source_identities"]["repository_sources"][path] == original
     qualified = provenance["current_qualification_source_identities"]["repository_sources"]
     assert qualified[path] == changed
 
-    stale = current.current_source_identities()
-    stale["repository_sources"][path] = original
-    with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
-        current.qualification_provenance(frozen.FIXTURES, current_sources=stale)
+    for superseded in (original, previous):
+        stale = current.current_source_identities()
+        stale["repository_sources"][path] = superseded
+        with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):
+            current.qualification_provenance(frozen.FIXTURES, current_sources=stale)
 
 
 SCIENTIFIC_SOURCES = (

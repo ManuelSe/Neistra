@@ -68,7 +68,7 @@ test("explicit residue recovery and channel resets preserve their independent se
   let settings = await readSettings();
   expect(settings.selection_representations).toEqual([{ style: "stick", atom_ids: ids }]);
   expect(settings.selection_hidden_atoms).toEqual(ids);
-  await expect(dialog.getByLabel("Polymer state")).toHaveText("Entry default: Cartoon");
+  await expect(dialog.getByLabel("Polymer state")).toHaveText("Entry default: None");
   await apply("Backbone trace", "Applied Backbone trace.");
   await apply("Reset atom detail", "Atom detail reset to entry defaults.");
   settings = await readSettings();
@@ -80,7 +80,7 @@ test("explicit residue recovery and channel resets preserve their independent se
   expect(await readSettings()).toEqual(settings);
   await selectCanonical(page, complete);
   await page.getByRole("button", { name: "Style selection", exact: true }).click();
-  await expect(dialog.getByLabel("Atom detail state")).toHaveText("Entry default: None");
+  await expect(dialog.getByLabel("Atom detail state")).toHaveText("Entry default: Line");
   await expect(dialog.getByLabel("Polymer state")).toHaveText("Selection: Backbone trace");
   await page.screenshot({ path: info.outputPath("selection-channel-recovery.png") });
 });

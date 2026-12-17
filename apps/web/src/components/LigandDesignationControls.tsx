@@ -1,3 +1,4 @@
+import { workspaceEntries } from "../structures/workspace";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Hexagon, LoaderCircle, RotateCw, X } from "lucide-react";
@@ -122,24 +123,25 @@ function inventoryFailure(error: unknown, entry: Entry): string {
 }
 
 export function LigandDesignationControls(props: LigandDesignationControlsProps) {
-  const entry = props.project.entries.find(item => item.id === props.entryId);
+  const choices = useMemo(() => workspaceEntries(props.project.entries), [props.project.entries]);
+  const entry = choices.find(item => item.id === props.entryId);
   const names = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const item of props.project.entries) counts.set(item.name, (counts.get(item.name) ?? 0) + 1);
-    return new Map(props.project.entries.map(item => [item.id,
-      `${item.name}${counts.get(item.name)! > 1 ? ` (${item.id})` : ""}${!item.visible ? " · hidden" : ""}`]));
-  }, [props.project.entries]);
+    for (const item of choices) counts.set(item.name, (counts.get(item.name) ?? 0) + 1);
+    return new Map(choices.map(item => [item.id,
+      `${item.name}${counts.get(item.name)! > 1 ? ` (${item.id})` : ""}`]));
+  }, [choices]);
   return <section className="ligand-designation-controls" aria-label="Ligand of interest">
     <div className="ligand-designation-heading"><Hexagon size={15} aria-hidden="true" /><strong>Ligand of interest</strong></div>
     <label className="ligand-entry-choice">Entry<select value={entry?.id ?? ""}
       onChange={event => { if (event.target.value) props.onInspectEntry(event.target.value); }}>
       <option value="">Choose an entry</option>
-      {props.project.entries.map(item => <option key={item.id} value={item.id}>{names.get(item.id)}</option>)}
+      {choices.map(item => <option key={item.id} value={item.id}>{names.get(item.id)}</option>)}
     </select></label>
     {entry && props.informationHeader && props.outsideCurrentFilters
       ? <p className="ligand-designation-notice">Outside current filters</p> : null}
     {entry ? <EntryDesignation key={sourceKey(props.project, entry)} {...props} entry={entry} />
-      : <p className="ligand-designation-empty">Choose an entry to inspect its ligand choice.</p>}
+      : <p className="ligand-designation-empty">{choices.length ? "Choose an entry to inspect its ligand choice." : "Include an entry to inspect its ligand."}</p>}
   </section>;
 }
 

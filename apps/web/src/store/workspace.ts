@@ -18,6 +18,7 @@ interface WorkspaceState {
   horizontalLayout: number[];
   verticalLayout: number[];
   browserLayout: number[];
+  viewerToolsCollapsed: boolean;
   componentsCollapsed: boolean;
   leftCollapsed: boolean;
   rightCollapsed: boolean;
@@ -29,6 +30,7 @@ interface WorkspaceState {
   setHorizontalLayout: (layout: number[]) => void;
   setVerticalLayout: (layout: number[]) => void;
   setBrowserLayout: (layout: number[]) => void;
+  setViewerToolsCollapsed: (collapsed: boolean) => void;
   setComponentsCollapsed: (collapsed: boolean) => void;
   setLeftCollapsed: (collapsed: boolean) => void;
   setRightCollapsed: (collapsed: boolean) => void;
@@ -60,6 +62,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       horizontalLayout: [22, 56, 22],
       verticalLayout: [74, 26],
       browserLayout: [60, 40],
+      viewerToolsCollapsed: false,
       componentsCollapsed: false,
       leftCollapsed: false,
       rightCollapsed: false,
@@ -72,6 +75,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       setHorizontalLayout: (horizontalLayout) => set({ horizontalLayout }),
       setVerticalLayout: (verticalLayout) => set({ verticalLayout }),
       setBrowserLayout: (browserLayout) => set({ browserLayout }),
+      setViewerToolsCollapsed: (viewerToolsCollapsed) => set({ viewerToolsCollapsed }),
       setComponentsCollapsed: (componentsCollapsed) => set({ componentsCollapsed }),
       setLeftCollapsed: (leftCollapsed) => set({ leftCollapsed }),
       setRightCollapsed: (rightCollapsed) => set({ rightCollapsed }),
@@ -94,6 +98,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           horizontalLayout: validLayout(saved.horizontalLayout, 3) ? saved.horizontalLayout : current.horizontalLayout,
           verticalLayout: validLayout(saved.verticalLayout, 2) ? saved.verticalLayout : current.verticalLayout,
           browserLayout: validLayout(saved.browserLayout, 2) ? saved.browserLayout : current.browserLayout,
+          viewerToolsCollapsed: saved.viewerToolsCollapsed === true,
           componentsCollapsed: typeof saved.componentsCollapsed === "boolean" ? saved.componentsCollapsed : current.componentsCollapsed,
           leftCollapsed: typeof saved.leftCollapsed === "boolean" ? saved.leftCollapsed : current.leftCollapsed,
           rightCollapsed: typeof saved.rightCollapsed === "boolean" ? saved.rightCollapsed : current.rightCollapsed,
@@ -107,6 +112,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         horizontalLayout: state.horizontalLayout,
         verticalLayout: state.verticalLayout,
         browserLayout: state.browserLayout,
+        viewerToolsCollapsed: state.viewerToolsCollapsed,
         componentsCollapsed: state.componentsCollapsed,
         leftCollapsed: state.leftCollapsed,
         rightCollapsed: state.rightCollapsed,

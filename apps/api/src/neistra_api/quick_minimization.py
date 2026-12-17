@@ -129,6 +129,8 @@ class QuickService:
         available = {e.id: e for e in project.entries}
         if not ids <= available.keys():
             raise InvalidJobOperationError("A selected/context entry is missing")
+        if any(not available[entry_id].visible for entry_id in ids):
+            raise InvalidJobOperationError("Include all selected and context entries first")
         if len(ids) > 100:
             raise InvalidJobOperationError("Quick minimization includes at most 100 entries")
         return [available[i] for i in sorted(ids)]
@@ -178,6 +180,7 @@ class QuickService:
             parameters.model_dump(mode="json"),
             [{"role": "calculation", "entry_id": c.entry_id} for c in captures],
             minimization_capture=True,
+            expected_revision=payload.expected_revision,
         )
 
     def _job(self, project_id: str, job_id: str) -> Job:
@@ -295,6 +298,10 @@ class QuickService:
             reason = self._dependencies(
                 get_project(self.session, project_id), parameters, report, entries
             )
+        if not JobService(self.session, self.settings, self.registry).inputs_included(job):
+            # Preserve the calculation record without offering workspace coordinates.
+            entries = []
+            reason = reason or "Include all selected and fixed entries to use this proposal"
         return QuickProposalRead(
             job_id=job.id,
             proposal_sha256=digest,
@@ -311,6 +318,9 @@ class QuickService:
             result.unavailable_reason = (
                 "Live quick coordinates are only available during calculation"
             )
+            return result
+        if not JobService(self.session, self.settings, self.registry).inputs_included(job):
+            result.unavailable_reason = "An input is no longer included in the workspace"
             return result
         parameters = QuickParameters.model_validate(job.parameters)
         result.capture_sha256 = capture_digest(parameters)

@@ -549,7 +549,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Neistra API",
-        version="0.45.0",
+        version="0.46.0",
         lifespan=lifespan,
         openapi_url="/api/v1/openapi.json",
         docs_url="/api/docs",
@@ -757,6 +757,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 payload.job_type,
                 payload.parameters,
                 [item.model_dump(mode="json") for item in payload.inputs],
+                expected_revision=payload.expected_revision,
             )
         )
         return _job_read(session, app_settings, job)
@@ -1758,6 +1759,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return _call(
                 lambda: service.publish_batch_export(
                     prepared,
+                    project_id=project_id,
                     scope=payload.scope,
                     source_revision=sources.source_revision,
                     acknowledge_losses=payload.acknowledge_losses,
@@ -1889,10 +1891,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def get_artifact(
         artifact_id: str,
         filename: str | None = None,
+        project_id: str | None = None,
+        entry_id: str | None = None,
         session: Session = Depends(session_dependency),
     ) -> Response:
         service = ImportExportService(session, app_settings)
-        artifact, data = _call(lambda: service.artifact(artifact_id))
+        artifact, data = _call(
+            lambda: service.artifact(artifact_id, project_id=project_id, entry_id=entry_id)
+        )
         return _download_response(
             service.artifacts.response(artifact, filename=filename),
             data,

@@ -171,3 +171,27 @@ describe("selected-atom table integration", () => {
     expect(within(screen.getByRole("region", { name: "Selected atom properties" })).getAllByRole("row")).toHaveLength(1);
   });
 });
+
+it.each([false, true])("retires the last excluded properties observer even with another selection (%s)", async keepFirst => {
+  const a = entry("A"), b = entry("B");
+  const client = clientFor(a, projection(a));
+  const key = structureQueryKey("project-1", b.id, b.current_artifact_id);
+  client.setQueryData(key, projection(b));
+  const read = vi.spyOn(molecularApi, "structure").mockRejectedValue(new Error("Unexpected read"));
+  const before = keepFirst ? selected(["A", 7], ["B", 7]) : selected(["B", 7]);
+  const after = keepFirst ? selected(["A", 7]) : selected();
+  const view = (visible: boolean, selection: Selection) => <QueryClientProvider client={client}><LowerPanel
+    project={molecularProject([a, { ...b, visible }])} selection={selection} onSelection={vi.fn()}
+    tab="properties" onTabChange={vi.fn()} onNewJob={vi.fn()} onProjectUpdate={vi.fn()} onNotice={vi.fn()} />
+  </QueryClientProvider>;
+  const rendered = render(view(true, before));
+  const query = client.getQueryCache().find({ queryKey: key })!;
+  expect(query.getObserversCount()).toBe(1);
+  rendered.rerender(view(false, after));
+  expect(query.getObserversCount()).toBe(0);
+  rendered.rerender(view(false, before));
+  expect(query.getObserversCount()).toBe(0);
+  expect(screen.queryByText("Entry B")).not.toBeInTheDocument();
+  await act(() => client.invalidateQueries({ queryKey: key }));
+  expect(read).not.toHaveBeenCalled();
+});

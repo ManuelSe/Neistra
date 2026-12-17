@@ -22,7 +22,7 @@ interface ProjectRead {
     visible: boolean;
     viewer_settings: unknown;
   }[];
-  scenes: { id: string; name: string; camera: CameraRead }[];
+  scenes: { id: string; name: string; camera: CameraRead; selection: { atoms: { structure_id: string }[] } }[];
 }
 
 interface CameraRead {
@@ -241,7 +241,7 @@ test("applies complete representations, navigation, isolation, and named scenes"
   await page.getByRole("button", { name: "Fit all visible" }).click();
 
   const proteinRow = page.locator(`.entry-row[data-entry-id="${protein!.id}"]`);
-  await proteinRow.click();
+  await proteinRow.locator(".entry-select").click();
   await page.getByRole("button", { name: "Focus selection" }).click();
   await page.getByRole("button", { name: "Open viewer controls" }).click();
   await navigation.getByRole("button", { name: "Isolate selection" }).click();
@@ -257,6 +257,8 @@ test("applies complete representations, navigation, isolation, and named scenes"
     await request.get(`/api/v1/projects/${project.id}`)
   ).json()) as ProjectRead;
   expect(current.scenes).toHaveLength(1);
+  const savedAtoms = current.scenes[0]!.selection.atoms;
+  expect(new Set(savedAtoms.map(atom => atom.structure_id))).toEqual(new Set([protein!.id]));
 
   const hidden = await request.post(
     `/api/v1/projects/${project.id}/entries/${protein!.id}/visibility`,
@@ -275,6 +277,7 @@ test("applies complete representations, navigation, isolation, and named scenes"
   current = (await (
     await request.get(`/api/v1/projects/${project.id}`)
   ).json()) as ProjectRead;
+  await expect(page.locator(".viewer-status")).toContainText(`/ ${savedAtoms.length} selected`);
   expect(current.entries.find((entry) => entry.id === protein!.id)?.visible).toBe(true);
   expect(
     (

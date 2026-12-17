@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import type { AtomReference, Entry, Measurement, MeasurementKind, NormalizedStructure, Selection } from "../api/types";
 import { formatMeasurement } from "../measurements/geometry";
 import { atomInspection, inspectionOrderMatches, type SelectionGeometry } from "../selection/inspection";
-import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape, raiseWorkspaceTool, setWorkspaceToolViewport } from "./workspaceToolFocus";
+import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape, raiseWorkspaceTool, setWorkspaceToolViewport, workspaceToolTop } from "./workspaceToolFocus";
 import "./measurement-tool.css";
 
 export interface MeasurementToolDraft {
@@ -134,9 +134,11 @@ function ToolContent(props: MeasurementToolProps) {
     const width = viewport?.width ?? window.innerWidth, height = viewport?.height ?? window.innerHeight;
     setWorkspaceToolViewport(panel, width);
     const dockAtBottom = minimized && (width <= 840 || height <= 600);
-    const normalTop = Math.min(72, Math.max(8, height - 180));
-    panel.style.setProperty("--measurement-left", `${left + Math.max(8, width - Math.min(380, width - 16) - 12)}px`);
-    panel.style.setProperty("--measurement-width", `${Math.max(1, Math.min(380, width - 16))}px`);
+    const panelWidth = Math.max(1, Math.min(380, width - 16));
+    const panelLeft = left + Math.max(8, width - panelWidth - 12);
+    const normalTop = workspaceToolTop(panel, panelLeft, panelWidth, top, height);
+    panel.style.setProperty("--measurement-left", `${panelLeft}px`);
+    panel.style.setProperty("--measurement-width", `${panelWidth}px`);
     panel.style.setProperty("--measurement-height", `${Math.max(1, minimized ? height - 16 : height - normalTop - 8)}px`);
     panel.style.setProperty("--measurement-top", `${top + (dockAtBottom ? Math.max(8, height - panel.offsetHeight - 8) : normalTop)}px`);
   }, [minimized]);
@@ -437,6 +439,7 @@ function SavedMeasurementActions(props: MeasurementToolProps & { measurement: Me
   const [draft, setDraft] = useState({ baseline: measurement.name, name: measurement.name });
   const name = draft.baseline === measurement.name ? draft.name : measurement.name;
   const inspection = props.expandedInspection;
+  const included = measurement.atom_references.every(ref => props.entries.some(entry => entry.visible && entry.id === ref.structure_id));
   const unavailableReason = props.paused ? "Geometry unavailable during preview."
     : inspection && inspection.status !== "ready" ? inspection.reason : undefined;
   return <div className="measurement-saved-actions" role="group" aria-label={`Actions for ${label}`}>
@@ -446,7 +449,7 @@ function SavedMeasurementActions(props: MeasurementToolProps & { measurement: Me
     <button type="button" disabled={props.busy || props.draft.saving || props.paused || !name.trim() || name.trim() === measurement.name}
       onClick={() => props.onUpdate(measurement, name.trim(), measurement.visible)}><Save size={15} aria-hidden="true" />Save name</button>
     <div className="measurement-saved-secondary-actions">
-      <button type="button" disabled={props.busy || props.draft.saving || props.paused} onClick={() => props.onSelectParticipants(measurement)}><MousePointer2 size={15} aria-hidden="true" />Select participants</button>
+      <button type="button" disabled={props.busy || props.draft.saving || props.paused || !included} onClick={() => props.onSelectParticipants(measurement)}><MousePointer2 size={15} aria-hidden="true" />Select participants</button>
       <button type="button" disabled={props.paused || !props.canFocus(measurement)} onClick={() => props.onFocusParticipants(measurement)}><Focus size={15} aria-hidden="true" />Focus</button>
       <button type="button" className="measurement-icon" aria-label={`Delete measurement ${label}`} title={`Delete measurement ${label}`} disabled={props.busy || props.draft.saving || props.paused} onClick={() => props.onDelete(measurement)}><Trash2 size={17} aria-hidden="true" /></button>
     </div>

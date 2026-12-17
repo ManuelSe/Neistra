@@ -6,11 +6,15 @@ import type { MolstarEngine } from "../../../apps/web/src/viewer/MolstarEngine";
 declare global { interface Window { interactionEngines: MolstarEngine[] } }
 
 type FixturePayload = { name: string; mimeType: string; buffer: Buffer };
-export async function prepare(page: Page, request: APIRequestContext, fixtures: (string | FixturePayload)[], label: string) {
+export async function observeEngine(page: Page) {
   await page.route("**/src/viewer/MolstarEngine.ts*", async route => {
     const response = await route.fetch();
     await route.fulfill({ response, body: `${await response.text()}\nconst interactionMount = MolstarEngine.prototype.mount;\nMolstarEngine.prototype.mount = async function(target) { await interactionMount.call(this,target); (window.interactionEngines ??= []).push(this); };` });
   });
+}
+
+export async function prepare(page: Page, request: APIRequestContext, fixtures: (string | FixturePayload)[], label: string) {
+  await observeEngine(page);
   const created = await request.post("/api/v1/projects", { data: { name: `${label} ${Date.now()}` } });
   const project: Project = await created.json();
   await page.goto("/");

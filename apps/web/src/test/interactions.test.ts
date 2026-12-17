@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { interactionApi } from "../api/client";
 import { useInteractionStore } from "../store/interactions";
 import { interactionKey, useInteractions } from "../interactions/useInteractions";
@@ -11,7 +11,7 @@ import { componentHierarchy, proteinStructure, viewerSettings } from "./molecula
 const clash: InteractionRecord = { kind: "clash", scope: "inter", participants: [[{ structure_id: "a", atom_id: 1 }], [{ structure_id: "b", atom_id: 1 }]], endpoints: [[0, 0, 0], [2, 0, 0]], geometry: { distance: 2, overlap: 1.4 } };
 describe("interaction session and geometry", () => {
   beforeEach(() => useInteractionStore.getState().setProject(`reset-${Math.random()}`));
-  afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
   it("retains choices on renderer remount, resets on project change and has independent scopes", () => {
     const store = useInteractionStore.getState();
     store.setProject("a"); store.toggleType("clash"); store.toggleScope("intra");
@@ -78,21 +78,54 @@ describe("interaction session and geometry", () => {
     expect(api).toHaveBeenCalledTimes(2);
   });
 
-  it("reuses an immutable superset after hiding entries but invalidates changed artifacts", async () => {
+  it("rejects a late response across exclusion and reinclusion batched before render", async () => {
+    vi.useFakeTimers();
+    const inputs = [{ entry_id: "a", artifact_id: "1" }, { entry_id: "b", artifact_id: "2" }];
+    const result = { inputs, records: [clash] } as InteractionResult;
+    const store = useInteractionStore.getState();
+    store.setProject("p"); store.toggleType("clash");
+    let resolve!: (result: InteractionResult) => void;
+    const api = vi.spyOn(interactionApi, "analyze").mockImplementationOnce(() => new Promise(done => { resolve = done; })).mockResolvedValue(result);
+    const hook = renderHook(() => useInteractions("p", inputs, false));
+    await act(() => vi.advanceTimersByTimeAsync(250));
+    await act(async () => {
+      store.retireExcluded(new Set(["b"]));
+      store.retireExcluded(new Set());
+      resolve(result);
+      await Promise.resolve();
+    });
+    expect(hook.result.current.result).toBeNull();
+    expect(hook.result.current.loading).toBe(false);
+    expect(api.mock.calls[0][2].aborted).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(250));
+    expect(api).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.result).toBe(result);
+  });
+
+  it("retires supersets, rejects stale requests across reinclusion and retains current display choices", async () => {
     vi.useFakeTimers();
     const inputs = [{ entry_id: "a", artifact_id: "1" }, { entry_id: "b", artifact_id: "2" }];
     const result = { inputs, records: [clash] } as InteractionResult;
     const store = useInteractionStore.getState();
     store.setProject("p"); store.toggleType("clash"); store.publish("p", interactionKey("p", inputs), result);
-    const api = vi.spyOn(interactionApi, "analyze").mockResolvedValue({ ...result, inputs: [{ entry_id: "a", artifact_id: "new" }] });
+    let resolve!: (result: InteractionResult) => void;
+    const api = vi.spyOn(interactionApi, "analyze").mockImplementationOnce(() => new Promise(done => { resolve = done; })).mockResolvedValue(result);
     const hook = renderHook(({ visible }) => useInteractions("p", visible, false), { initialProps: { visible: inputs } });
     hook.rerender({ visible: [inputs[0]] });
-    expect(hook.result.current.result).toBe(result);
-    await act(() => vi.advanceTimersByTimeAsync(300)); expect(api).not.toHaveBeenCalled();
-    hook.rerender({ visible: inputs }); expect(hook.result.current.result).toBe(result);
-    hook.rerender({ visible: [{ entry_id: "a", artifact_id: "new" }] });
     expect(hook.result.current.result).toBeNull();
-    await act(() => vi.advanceTimersByTimeAsync(250)); expect(api).toHaveBeenCalledOnce();
+    await act(() => vi.advanceTimersByTimeAsync(250));
+    expect(api).toHaveBeenCalledWith("p", [inputs[0]], expect.any(AbortSignal));
+    hook.rerender({ visible: inputs });
+    expect(api.mock.calls[0][2].aborted).toBe(true);
+    await act(async () => { resolve({ ...result, inputs: [inputs[0]] }); await Promise.resolve(); });
+    expect(hook.result.current.result).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(250));
+    expect(hook.result.current.result).toBe(result);
+    hook.rerender({ visible: [] });
+    expect(hook.result.current.result).toBeNull();
+    expect(hook.result.current.choices.types).toEqual(["clash"]);
+    await act(() => vi.advanceTimersByTimeAsync(250));
+    expect(api).toHaveBeenCalledTimes(2);
   });
 });
 

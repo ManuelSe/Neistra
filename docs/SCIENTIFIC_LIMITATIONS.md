@@ -398,8 +398,8 @@ preventing retrieval of the original bytes.
 
 ## Selection appearance and neighborhood expansion
 
-Style selection expands around active-conformer coordinates in all project
-entries, including hidden entries, without making them visible. It uses inclusive
+Style selection expands around active-conformer coordinates in included
+entries, retaining display-hidden atoms without revealing them. It uses inclusive
 Euclidean distance and assumes entries already share a meaningful Cartesian
 frame. It performs no alignment, periodic-image search, contact classification,
 or binding-site inference. Residue mode completes matching residues and retains
@@ -461,7 +461,7 @@ allocation; only the compact patch and receptor identity mapping are retained.
 Pocket failure/cancellation retains intent without substituting fragment geometry.
 Durable pocket definitions capture stable seed references and a radius; the compact
 Pocket control does not discover sites. Coordinate previews suppress obsolete
-patches, including hidden-seed dependencies. If current protein context disappears,
+patches. Excluding a seed suspends its dependent pockets. If current protein context disappears,
 retain valid seed intent and explain unavailable context; do not choose a replacement
 receptor. Originals, supplied conformers and warnings remain unchanged.
 

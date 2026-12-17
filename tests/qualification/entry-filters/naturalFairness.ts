@@ -145,7 +145,8 @@ export function naturalAuthority(input: NaturalFairnessInputs, fence: NaturalPro
     }
     strictEqual(row.method, "PUT", "closed control method"); strictEqual(url.search, "", "no PUT query overlay");
     const demand = json<PropertyDemand>(row.requestBody);
-    fields(demand, ["sequence", "active_entry_id", "entries", "descriptor_ids"], "bulk demand");
+    fields(demand, ["scope", "sequence", "active_entry_id", "entries", "descriptor_ids"], "bulk demand");
+    strictEqual(demand.scope, "project_filter", "project filter scope");
     strictEqual(demand.active_entry_id, null, "bulk has no priority-only transition"); integer(demand.sequence, "demand sequence");
     ok(demand.sequence >= sequence && demand.sequence > 0, "nondecreasing demand sequence");
     deepStrictEqual(key(demand.descriptor_ids), key(input.descriptorIds), "effective full-registry coverage");

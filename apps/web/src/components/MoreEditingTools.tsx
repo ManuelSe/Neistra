@@ -25,7 +25,7 @@ export interface MoreEditingToolsProps {
 export function MoreEditingTools(props: MoreEditingToolsProps) {
   const { project, draft } = props;
   const selected = draft.category === "molecule" ? draft.molecule : draft.protein;
-  const entry = project.entries.find(value => value.id === selected.entryId
+  const entry = project.entries.find(value => value.visible && value.id === selected.entryId
     && (draft.category === "molecule" ? value.structure_type === "ligand" : value.structure_type === "protein" || value.structure_type === "complex"));
   const query = useQuery({ ...structureQueryOptions(project.id, entry?.id ?? "", entry?.current_artifact_id),
     enabled: Boolean(entry?.current_artifact_id) });

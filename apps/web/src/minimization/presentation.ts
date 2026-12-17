@@ -7,7 +7,7 @@ export function quickSelectionError(project: Project, selection: Selection): str
   const memberships = new Map<string, Set<number>>();
   for (const atom of selection.atoms) {
     const entry = entries.get(atom.structure_id);
-    if (!entry) return "The current selection contains an unavailable entry.";
+    if (!entry?.visible) return "The current selection contains an unavailable entry.";
     if (entry.locked) return "Unlock selected entries before minimizing.";
     let ids = memberships.get(entry.id);
     if (!ids) { ids = new Set(entry.atom_ids); memberships.set(entry.id, ids); }

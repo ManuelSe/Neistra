@@ -239,7 +239,7 @@ export class RotatingBulkLease<T> {
     let dispatched = false;
     try {
       if (!this.owns(wave)) { lease.expiresAt = previousExpiry; return; }
-      const body = Object.freeze({ entries: wave.request.entries, descriptor_ids: wave.request.descriptor_ids, sequence, active_entry_id: null });
+      const body = Object.freeze({ entries: wave.request.entries, descriptor_ids: wave.request.descriptor_ids, sequence, scope: "project_filter" as const, active_entry_id: null });
       dispatched = true;
       const response = await this.options.api.demand(lease.projectId, lease.id, body);
       const known = metadata(response, lease.projectId, lease.id, sequence);

@@ -65,6 +65,7 @@ def wave() -> tuple[J, J, J]:
     }
     demand = {
         "sequence": 9,
+        "scope": "project_filter",
         "active_entry_id": None,
         "entries": members,
         "descriptor_ids": descriptors,

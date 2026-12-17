@@ -55,7 +55,7 @@ export interface PropertyAggregate {
   project_id: string; entries: PropertyCurrent[];
   consumer_id?: string | null; sequence?: number | null; expires_at?: string | null;
 }
-export interface PropertyRequest { entries: PropertySource[]; descriptor_ids: string[] }
+export interface PropertyRequest { scope?: "workspace" | "project_filter"; entries: PropertySource[]; descriptor_ids: string[] }
 export interface PropertyDemand extends PropertyRequest { sequence: number; active_entry_id: string | null }
 export interface LigandPropertyApi {
   registry: (signal?: AbortSignal) => Promise<DescriptorRegistry>;

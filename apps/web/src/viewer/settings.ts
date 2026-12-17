@@ -65,6 +65,9 @@ export interface MolstarRepresentationProfile {
     includeParent?: false;
     sizeFactor?: number;
     sizeAspectRatio?: number;
+    crosses?: "lone";
+    visuals?: ("intra-bond" | "inter-bond" | "element-point" | "element-cross"
+      | "structure-intra-bond" | "structure-element-point" | "structure-element-cross")[];
   };
 }
 
@@ -74,6 +77,7 @@ export function molstarRepresentationProfile(
     opacity: number;
     hydrogenMode: HydrogenDisplayMode;
     exactTarget: boolean;
+    unitGroupCount?: number;
   },
 ): MolstarRepresentationProfile {
   const type = {
@@ -104,6 +108,14 @@ export function molstarRepresentationProfile(
     typeParams: {
       alpha: options.opacity,
       ...hydrogenParams,
+      // Pin inter-unit bonds even where native size presets omit them. Keep
+      // the batched geometry path for structures with many symmetry groups.
+      ...(style === "line" ? {
+        crosses: "lone" as const,
+        visuals: (options.unitGroupCount ?? 0) > 500
+          ? ["structure-intra-bond", "inter-bond", "structure-element-point", "structure-element-cross"]
+          : ["intra-bond", "inter-bond", "element-point", "element-cross"],
+      } : {}),
       ...(style !== "surface" &&
       options.exactTarget &&
       atomicRepresentationStyles.includes(style)

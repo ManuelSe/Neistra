@@ -148,7 +148,7 @@ export class EditingTaskOwner {
     const workspace = useWorkspaceStore.getState(); const state = useSelectionStore.getState();
     if (workspace.activeProjectId !== project.id || state.projectId !== project.id || !isProjectCurrent()) return refused();
     const generation = this.generation; const epoch = state.projectEpoch; const before = state.selection;
-    const members = new Map(project.entries.map(entry => [entry.id, new Set(entry.atom_ids)]));
+    const members = new Map(project.entries.map(entry => [entry.id, new Set(entry.visible ? entry.atom_ids : [])]));
     if (members.size !== project.entries.length) return refused();
     const atoms = before.atoms.filter(reference => members.get(reference.structure_id)?.has(reference.atom_id));
     const current = () => {

@@ -11,6 +11,9 @@ interface InteractionState {
   collapsed: boolean;
   targetMode: InteractionTarget["kind"];
   selectionTarget: InteractionSelectionTarget | null;
+  selectionExcluded: boolean;
+  excludedEntries: ReadonlySet<string>;
+  retireExcluded: (entryIds: ReadonlySet<string>) => void;
   bindingInspectedEntryId: string | null;
   bindingRadius: number;
   appearance: InteractionAppearance;
@@ -34,11 +37,11 @@ interface InteractionState {
 /** Session state survives disposable renderer remounts; never persisted. */
 export const useInteractionStore = create<InteractionState>((set) => ({
   projectId: null, choices: defaults(), cache: null,
-  show: true, collapsed: false, targetMode: "all", selectionTarget: null, bindingInspectedEntryId: null, bindingRadius: DEFAULT_BINDING_SITE_RADIUS,
+  show: true, collapsed: false, targetMode: "all", selectionTarget: null, selectionExcluded: false, excludedEntries: new Set(), bindingInspectedEntryId: null, bindingRadius: DEFAULT_BINDING_SITE_RADIUS,
   appearance: defaultInteractionAppearance(), inspectedKey: null, inspectedResultKey: null,
   setProject: (projectId) => set(state => state.projectId === projectId ? state : {
     projectId, choices: defaults(), cache: null, show: true, collapsed: false,
-    targetMode: "all", selectionTarget: null, bindingInspectedEntryId: null, bindingRadius: DEFAULT_BINDING_SITE_RADIUS,
+    targetMode: "all", selectionTarget: null, selectionExcluded: false, excludedEntries: new Set(), bindingInspectedEntryId: null, bindingRadius: DEFAULT_BINDING_SITE_RADIUS,
     appearance: defaultInteractionAppearance(), inspectedKey: null, inspectedResultKey: null,
   }),
   toggleType: (type) => set(state => ({ choices: { ...state.choices, types: state.choices.types.includes(type) ? state.choices.types.filter(item => item !== type) : [...state.choices.types, type] } })),
@@ -47,9 +50,24 @@ export const useInteractionStore = create<InteractionState>((set) => ({
   setCollapsed: (collapsed) => set({ collapsed }),
   setTargetMode: (targetMode, bindingInspectedEntryId = null) => set(state => state.targetMode === targetMode ? state : {
     targetMode, bindingInspectedEntryId, inspectedKey: null, inspectedResultKey: null,
-    ...(targetMode === "selection" ? { selectionTarget: null } : {}),
+    selectionTarget: null, selectionExcluded: false,
   }),
-  captureTarget: target => set({ targetMode: "selection", selectionTarget: structuredClone(target), inspectedKey: null, inspectedResultKey: null }),
+  retireExcluded: ids => set(state => {
+    const selection = state.selectionTarget?.atoms.some(atom => ids.has(atom.structure_id));
+    const binding = state.bindingInspectedEntryId !== null && ids.has(state.bindingInspectedEntryId);
+    const analysis = state.cache?.result.inputs.some(input => ids.has(input.entry_id));
+    const changed = state.excludedEntries.size !== ids.size || [...ids].some(id => !state.excludedEntries.has(id));
+    if (!selection && !binding && !analysis && !changed) return state;
+    return {
+      // A new identity retires pending work even across a batched exclude/reinclude.
+      excludedEntries: changed ? ids : state.excludedEntries,
+      ...(selection || binding || analysis ? { inspectedKey: null, inspectedResultKey: null } : {}),
+      ...(selection ? { selectionTarget: null, selectionExcluded: true } : {}),
+      ...(binding ? { bindingInspectedEntryId: null } : {}),
+      ...(analysis ? { cache: null } : {}),
+    };
+  }),
+  captureTarget: target => set({ targetMode: "selection", selectionExcluded: false, selectionTarget: structuredClone(target), inspectedKey: null, inspectedResultKey: null }),
   rememberBindingEntry: bindingInspectedEntryId => set(state => state.targetMode !== "binding-site"
     || state.bindingInspectedEntryId === bindingInspectedEntryId ? state : { bindingInspectedEntryId }),
   setBindingRadius: bindingRadius => set(state => !validBindingSiteRadius(bindingRadius) || state.bindingRadius === bindingRadius

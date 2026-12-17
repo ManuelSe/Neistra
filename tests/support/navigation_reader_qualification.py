@@ -20,13 +20,13 @@ from molweave_api.main import create_app
 from molweave_api.schemas import ProjectRead
 from molweave_api.settings import Settings
 
-from tests.integration.test_archive_roundtrip import build_rich_project, import_archive
+from tests.integration.test_archive_roundtrip import import_archive
 from tests.support.api_client import ApiClient
-from tests.support.transform_reader_qualification import produce, read
+from tests.support.transform_reader_qualification import included_rich_project, produce, read
 
 
 def surface_project(client: ApiClient) -> dict[str, Any]:
-    project = build_rich_project(client)
+    project = included_rich_project(client)
     receptor = next(e for e in project["entries"] if e["source_format"] == "pdb")
     ligand = next(e for e in project["entries"] if e["source_format"] == "mol")
     response = client.post(

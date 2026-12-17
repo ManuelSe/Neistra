@@ -12,7 +12,7 @@ slot empty; choose that slot to correct it. Changing kind starts an empty draft.
 
 **Use selection** imports exactly the required number of distinct atoms. Angles
 and torsions use an established pick order or ask you to confirm numbered targets.
-The atom chooser also includes hidden and locked structures. Hidden targets can
+The atom chooser lists included entries, including locked ones. Display-hidden atoms can
 have valid numerical geometry while their native drawing is absent.
 
 Enter a name and press **Save measurement**. Save creates an undoable project

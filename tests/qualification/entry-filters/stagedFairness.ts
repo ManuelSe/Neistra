@@ -224,7 +224,12 @@ export function validateControl(row: ControlRecord, status = 200) {
 }
 function demandAck(row: ControlRecord) {
   const decoded = validateControl(row), demand = decoded.request as PropertyDemand, ack = decoded.response as PropertyAggregate;
-  fields(demand, ["sequence", "active_entry_id", "entries", "descriptor_ids"], "demand"); integer(demand.sequence); ok(demand.sequence > 0);
+  const keys = ["sequence", "active_entry_id", "entries", "descriptor_ids"];
+  if (demand.active_entry_id === null) {
+    keys.push("scope");
+    strictEqual(demand.scope, "project_filter");
+  }
+  fields(demand, keys, "demand"); integer(demand.sequence); ok(demand.sequence > 0);
   ok(Array.isArray(demand.entries)); demand.entries.forEach(stamp); strictEqual(ack.sequence, demand.sequence); deepStrictEqual(ack.entries.map(entry => entry.source), demand.entries);
   ok(typeof ack.expires_at === "string" && Number.isFinite(Date.parse(ack.expires_at)), "actual lease expiry");
   return { demand, ack };

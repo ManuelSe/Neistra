@@ -90,10 +90,15 @@ test("follows application visibility and isolation while retaining whole-chain c
   const entry = state.entries[0];
   const hidden = await request.post(`/api/v1/projects/${project.id}/entries/${entry.id}/visibility`, { data: { expected_revision: state.revision, value: false } });
   expect(hidden.ok()).toBe(true);
+  const structurePath = `/api/v1/projects/${project.id}/entries/${entry.id}/structure`;
+  const reads: string[] = [];
+  page.on("request", req => { if (new URL(req.url()).pathname === structurePath) reads.push(req.url()); });
   await page.reload();
   await expect(sequence(page)).toContainText("No displayed protein chains");
+  expect(reads).toHaveLength(0);
   await page.getByRole("button", { name: /^Undo:/ }).click();
   await expect(sequence(page).locator(".sequence-chain-row")).toHaveCount(2);
+  expect(reads).toHaveLength(1);
 });
 
 test("navigates long rows without selecting or following unrelated selection and preserves scrolling across remount", async ({ page, request }, info) => {

@@ -46,7 +46,7 @@ async function selected(page: Page) {
     return useSelectionStore.getState().selection;
   });
 }
-async function open(page: Page, project: Project) {
+async function open(page: Page, project: Project, heldInputs = 0) {
   await page.route("**/src/viewer/MolstarEngine.ts*", async route => {
     const response = await route.fetch();
     await route.fulfill({ response, body: `${await response.text()}\nconst hOriginalSync = MolstarEngine.prototype.syncStructures;\nMolstarEngine.prototype.syncStructures = function(...args) { window.hydrogenToggleEngine = this; return hOriginalSync.apply(this,args); };` });
@@ -55,10 +55,10 @@ async function open(page: Page, project: Project) {
   await page.getByRole("button", { name: "Projects", exact: true }).click();
   await page.getByRole("dialog", { name: "Projects", exact: true }).getByRole("button", { name: new RegExp(`^${project.name}`) }).click();
   const count = project.entries.filter(entry => entry.visible).length;
-  await expect(page.locator(".viewer-status")).toContainText(`${count} visible / ${count} loaded`);
+  await expect(page.locator(".viewer-status")).toContainText(`${count} visible / ${count - heldInputs} loaded`);
   const notice = page.getByRole("button", { name: "Dismiss message", exact: true });
   if (await notice.isVisible()) await notice.click();
-  await page.getByRole("button", { name: "Fit all visible", exact: true }).click();
+  if (!heldInputs) await page.getByRole("button", { name: "Fit all visible", exact: true }).click();
 }
 const palette = (page: Page) => page.getByRole("dialog", { name: "Style selection", exact: true });
 const toggle = (page: Page) => palette(page).getByRole("button", { name: "Show non-polar hydrogens", exact: true });
@@ -231,18 +231,16 @@ test("uses the primary hydrogen icon for exact attached targets with inheritance
   } finally { if (context) await context.close(); if (profile) await rm(profile, { recursive: true, force: true }); }
 });
 
-test("retires a held hidden-entry hydrogen load when the selection changes", async ({ page, request }, info) => {
+test("retires a held included-entry hydrogen load when the selection changes", async ({ page, request }, info) => {
   const initial = await importedProject(request, `Hydrogen stale load ${info.project.name} ${Date.now()}`, 2);
   const [visible, hidden] = initial.entries;
-  const hiddenReply = await request.post(`/api/v1/projects/${initial.id}/entries/${hidden.id}/visibility`, { data: { expected_revision: initial.revision, value: false } });
-  expect(hiddenReply.ok()).toBe(true);
-  const project = await hiddenReply.json() as Project;
+  const project = initial;
   let started = false, release = () => {};
   const held = new Promise<void>(resolve => { release = resolve; });
   await page.route(url => url.pathname === `/api/v1/projects/${project.id}/entries/${hidden.id}/structure`, async route => {
     started = true; await held; await route.continue();
   }, { times: 1 });
-  await open(page, project);
+  await open(page, project, 1);
   await seed(page, hidden.id, [1]);
   await page.getByRole("button", { name: "Style selection", exact: true }).click();
   await expect.poll(() => started).toBe(true);

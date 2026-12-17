@@ -64,6 +64,7 @@ from neistra_api.project_service import (
     EntryNotFoundError,
     InvalidProjectOperationError,
     ProjectNotFoundError,
+    require_included,
 )
 from neistra_api.settings import Settings
 
@@ -102,6 +103,38 @@ class PropertyExecutionReaped(ValueError):
 
 def utc(value: datetime) -> datetime:
     return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
+def _requests(
+    owner: LigandPropertyConsumer, source: dict[str, Any], *, included: bool = True
+) -> bool:
+    # Scope belongs to the lease, never the scientific source or cache key.
+    return (included and source in owner.entries_json) or {
+        **source, "scope": "project_filter"
+    } in owner.entries_json
+
+
+def retire_excluded_consumers(session: Session, project: Project) -> None:
+    """Drop retired workspace demand under the same lock as the inclusion change."""
+    included = {entry.id: entry.visible for entry in project.entries}
+    owners = session.scalars(
+        select(LigandPropertyConsumer).where(
+            LigandPropertyConsumer.project_id == project.id,
+            LigandPropertyConsumer.released.is_(False),
+            LigandPropertyConsumer.expires_at > utc_now(),
+        )
+    )
+    for owner in owners:
+        retained = [
+            item for item in owner.entries_json
+            if item["entry_id"] in included
+            and (included[item["entry_id"]] or item.get("scope") == "project_filter")
+        ]
+        if len(retained) != len(owner.entries_json):
+            owner.entries_json = retained
+            if owner.active_entry_id and not included.get(owner.active_entry_id):
+                owner.active_entry_id = None
+            owner.generation += 1
 
 
 def source_key(source: LigandPropertySource, original_artifact_id: str | None) -> str:
@@ -349,7 +382,7 @@ class LigandPropertyService:
                     "descriptor_ids": list(self._effective(tuple(owner.descriptor_ids))),
                 }
                 for owner in consumers
-                if owner.project_id == project_id and raw in owner.entries_json
+                if owner.project_id == project_id and _requests(owner, raw)
             ],
         }
 
@@ -487,7 +520,7 @@ class LigandPropertyService:
             consumer
             for consumer in consumers
             if consumer.project_id == project_id
-            and source.model_dump(mode="json") in consumer.entries_json
+            and _requests(consumer, source.model_dump(mode="json"))
         ]
         if requested and all(key in consumer.failures for consumer in requested):
             return LigandPropertyCurrentRead(
@@ -520,7 +553,17 @@ class LigandPropertyService:
     def read(
         self, project_id: str, payload: LigandPropertyReadRequest
     ) -> LigandPropertyAggregateRead:
-        self._project(project_id)
+        revision = self._project(project_id).revision
+        if payload.scope == "workspace":
+            excluded = self.session.scalar(
+                select(StructureEntry).where(
+                    StructureEntry.project_id == project_id,
+                    StructureEntry.id.in_(source.entry_id for source in payload.entries),
+                    StructureEntry.visible.is_(False),
+                ).execution_options(populate_existing=True)
+            )
+            if excluded is not None:
+                require_included(excluded)
         consumers = self._live_consumers()
         coverage = self._effective(payload.descriptor_ids)
         verification = PropertySourceVerification(self)
@@ -534,6 +577,16 @@ class LigandPropertyService:
                 for source in payload.entries
             ),
         )
+        # Preserve source verification failures from their original request.
+        # Values, including partial ones, must never cross a workspace transition.
+        if (
+            payload.scope == "workspace"
+            and any(row.report is not None for row in result.entries)
+            and revision != self.session.scalar(
+                select(Project.revision).where(Project.id == project_id)
+            )
+        ):
+            raise StructureArtifactConflictError("The workspace changed during the property read")
         # Integrity retirement concerns derived data only, never the project command stream.
         if self.session.deleted or self.session.dirty or self._retired_source:
             self._commit_derived()
@@ -584,10 +637,13 @@ class LigandPropertyService:
         self.session.expire_all()
         self._project(project_id)
         for source in payload.entries:
-            self.verify(project_id, source)
+            entry = self.verify(project_id, source)
+            if payload.scope == "workspace":
+                require_included(entry)
         row = self.session.get(LigandPropertyConsumer, consumer_id)
+        metadata = {"scope": payload.scope} if payload.scope == "project_filter" else {}
         entries = sorted(
-            (source.model_dump(mode="json") for source in payload.entries),
+            ({**source.model_dump(mode="json"), **metadata} for source in payload.entries),
             key=lambda source: source["entry_id"],
         )
         if row is not None:
@@ -693,7 +749,9 @@ class LigandPropertyService:
             raise ValueError("Captured ligand artifact no longer matches its immutable source")
         return data
 
-    def _owner_live(self, target: dict[str, Any], owner: dict[str, Any]) -> bool:
+    def _owner_live(
+        self, target: dict[str, Any], owner: dict[str, Any], *, included: bool = True
+    ) -> bool:
         consumer = self.session.get(LigandPropertyConsumer, owner["id"])
         return (
             consumer is not None
@@ -702,7 +760,7 @@ class LigandPropertyService:
             and utc(consumer.expires_at) > utc_now()
             and consumer.generation == owner["generation"]
             and target["source_key"] not in consumer.failures
-            and target["source"] in consumer.entries_json
+            and _requests(consumer, target["source"], included=included)
             and bool(
                 set(owner["descriptor_ids"]) & set(self._effective(tuple(consumer.descriptor_ids)))
             )
@@ -717,7 +775,7 @@ class LigandPropertyService:
         if source_key(source, entry.original_artifact_id) != target["source_key"]:
             return False
         return any(
-            self._owner_live(target, owner)
+            self._owner_live(target, owner, included=entry.visible)
             and (not coverage or bool(set(coverage) & set(owner["descriptor_ids"])))
             for owner in target["consumers"]
         )
@@ -769,10 +827,13 @@ class LigandPropertyService:
             coverage = self._effective(tuple(consumer.descriptor_ids))
             if not coverage:
                 continue
-            for raw in consumer.entries_json:
+            for demand in consumer.entries_json:
+                raw = {key: value for key, value in demand.items() if key != "scope"}
                 source = LigandPropertySource.model_validate(raw)
                 try:
                     entry = self.verify(consumer.project_id, source)
+                    if not entry.visible and demand.get("scope") != "project_filter":
+                        continue
                 except (EntryNotFoundError, StructureArtifactConflictError):
                     continue
                 key = source_key(source, entry.original_artifact_id)
@@ -953,7 +1014,9 @@ class LigandPropertyService:
             capture["targets"] = [
                 target for target in capture["targets"] if self._target_live(target)
             ]
-            if capture["targets"]:
+            # A fingerprint can serve several entries. Its actual input bytes must
+            # still be requested, even if another target remains eligible.
+            if any(t["source"] == capture["source"] for t in capture["targets"]):
                 captures.append(capture)
         self.last_metrics["coordinator_seconds"] = time.perf_counter() - started
         self.last_metrics["child_reports"] = len(captures)
@@ -995,6 +1058,12 @@ class LigandPropertyService:
         self._commit_derived()
         return job
 
+    def _capture_live(self, capture: dict[str, Any]) -> bool:
+        return any(
+            target["source"] == capture["source"] and self._target_live(target)
+            for target in capture["targets"]
+        )
+
     def execution_inputs(self, job: Job) -> tuple[Any, ...]:
         from neistra_api.job_worker import ChildInput
 
@@ -1002,11 +1071,8 @@ class LigandPropertyService:
         if (
             execution is None
             or execution.reaped
-            or not any(
-                self._target_live(target)
-                for capture in execution.captures
-                for target in capture["targets"]
-            )
+            or not execution.captures
+            or not all(self._capture_live(capture) for capture in execution.captures)
         ):
             raise ValueError("Derived execution has no current private capture ownership")
         inputs: list[ChildInput] = []
@@ -1062,10 +1128,8 @@ class LigandPropertyService:
         execution = private_execution(self.session, job)
         if execution is None or (execution.reaped and not include_reaped):
             return False
-        return any(
-            self._target_live(target)
-            for capture in execution.captures
-            for target in capture["targets"]
+        return bool(execution.captures) and all(
+            self._capture_live(capture) for capture in execution.captures
         )
 
     def complete(self, job: Job, values: dict[str, Any]) -> None:
@@ -1150,6 +1214,8 @@ class LigandPropertyService:
         publication_verification = PropertySourceVerification(self)
         if not current.cancellation_requested:
             for fingerprint, report in reports.items():
+                if not self._capture_live(expected[fingerprint]):
+                    continue
                 if report.ccd_reference_reason == CCD_CATALOG_UNAVAILABLE:
                     # A repaired installation can qualify this same source on retry.
                     for target in expected[fingerprint]["targets"]:
@@ -1206,10 +1272,13 @@ class LigandPropertyService:
     def fail_live_demands(self, reason: str) -> None:
         targets = []
         for consumer in self._live_consumers():
-            for raw in consumer.entries_json:
+            for demand in consumer.entries_json:
+                raw = {key: value for key, value in demand.items() if key != "scope"}
                 source = LigandPropertySource.model_validate(raw)
                 try:
                     entry = self.verify(consumer.project_id, source)
+                    if not entry.visible and demand.get("scope") != "project_filter":
+                        continue
                 except (EntryNotFoundError, StructureArtifactConflictError):
                     continue
                 targets.append(

@@ -13234,3 +13234,67 @@ original inputs, scientific calculation sources and library identities
 unchanged. The 44 frozen originals still require qualified current-model
 values, compatible local editing and hydrogen reconciliation, and restoration
 of original molecular bytes through the real project undo history.
+
+## D-278 — Separate workspace eligibility from project management
+
+For [#202](plans/issue-202-workspace-ligands.md), the persisted entry
+`visible` flag determines workspace inclusion. Representation masks and
+hydrogen display are separate. Row highlight alone never selects atoms.
+Require inclusion for every direct and indirect molecular input, including
+whole-entry selection, queries, fixed context and captured seeds. This
+supersedes excluded-entry operands in earlier selection workflows while
+retaining D-233 cancellation and D-241 canonical membership checks.
+
+Keep project management, original files and archives complete. The owner
+explicitly retained project-wide All and Selected exports and D-200
+descriptor filtering. Visible export uses included entries. Filter results
+cannot authorize inspection, viewer loads or workspace actions. Suspend
+dependent displays on exclusion and preserve recoverable settings.
+
+## D-279 — Separate fresh import display from historical replay
+
+For [#210](plans/issue-210-import-and-residue-display.md), standard structure
+and job-result imports use one Lines layer and enable all component classes.
+Leave saved viewer settings, scenes, historical defaults used by migration
+0005 and replay of older records unchanged. New structures made in the
+editor retain the editor display. No project or archive migration is needed.
+
+Extend D-276 to Lines. Build disposable residue geometry from eligible
+committed atoms and canonical bonds within each residue. The renderer
+cannot add links from proximity or bridge residues. Keep direct atom hits
+specific and require complete canonical membership for selected outlines.
+Overlays are passive, excluded from camera bounds and cleared independently
+of durable styling. Distance expansion uses an inclusive 5 Å default and
+completes residues after testing distances against the original seeds.
+
+## D-280 — Keep viewer tool visibility in the browser
+
+For [#211](plans/issue-211-viewer-controls.md), one local workspace preference
+governs ordinary View, Selection and Modeling controls. Default to expanded
+on missing or invalid preferences. Keep the viewer mounted and retain tool
+state across collapse so the camera, selection, display drafts and project
+revision survive. Active operations, warnings and recovery remain reachable.
+Use a single restore button and return keyboard focus to an available tool.
+This layout choice creates no project command or archive field.
+
+## D-281 — Recover uncertain edits when the target is excluded
+
+D-278 applies during edit recovery. A different client may exclude a
+target while its earlier result is uncertain. In that case review current
+project metadata and history, show that the structure was excluded and
+skip molecular inspection. Keep the explicit acknowledgement and recheck
+revision, target identity, inclusion, locks and review ownership before
+continuing. Acknowledgement resolves the local write block without
+claiming that the previous edit succeeded or failed. Retain the existing
+journal format.
+
+## D-282 — Bind ordinary job submission to the reviewed revision
+
+Exclusion retires existing jobs under D-278. A delayed request can reach
+the server after both exclusion and reinclusion, before a job record exists.
+The browser therefore captures the project revision together with roles,
+entries and parameters when the user queues work. Under the publication
+lock, refuse a changed revision before allocating a job or event. Refresh
+the affected project on conflict and require a new submission. Preserve
+admission against current included inputs for existing API clients that
+omit the optional revision.

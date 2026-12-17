@@ -40,7 +40,7 @@ export function stagingUnitFixture() {
     turn_byte_range: { start: headerBytes, end: prefix.byteLength }, anchor_live_record: rows[2], anchor_bind_record: rows.find(row => row.event === "bind_return")!, turn_end_record: rows.at(-1)!,
     completed_bindings: rows.filter(row => row.event === "bind_return"), owner_generation_coverage: { project_id: "bulk", consumer_id: "bulk-owner", generation: 1, descriptor_ids: fixtureDescriptors },
     scheduler_before: { property_streak: 0, active_property_streak: 2 }, scheduler_after: { property_streak: 1, active_property_streak: 3 }, delegated_calls: 1, context_closed: true };
-  const demand: PropertyDemand = { sequence: 9, active_entry_id: null, entries: manifest.entries.slice(0, 32).map(value => structuredClone(value)), descriptor_ids: fixtureDescriptors };
+  const demand: PropertyDemand = { sequence: 9, active_entry_id: null, scope: "project_filter", entries: manifest.entries.slice(0, 32).map(value => structuredClone(value)), descriptor_ids: fixtureDescriptors };
   const aggregate: PropertyAggregate = { project_id: "bulk", consumer_id: "bulk-owner", sequence: 9, expires_at: "2099-01-01T00:00:00Z", entries: demand.entries.map(value => ({ source: value, binding_key: `binding-${value.entry_id}`, status: "pending", report: null, reason: null, progress: 0 })) };
   const body = (value: unknown) => controlBody(Buffer.from(value === null ? "" : JSON.stringify(value)));
   const controls: ControlRecord[] = [
@@ -173,7 +173,7 @@ export function createStagingFixture(store: string, options: { overlapModelBodyO
   add({ event: "materialize_return", turn: 5, kind: "Job", admitted: [cTarget] });
   add({ event: "bind_return", turn: 5, target: cTarget, input_hash: "e".repeat(64) });
   add({ event: "turn_end", turn: 5, worked: true, materialize: { kind: "Job", prefer_bulk: false } });
-  const laterDemand: PropertyDemand = { sequence: 10, active_entry_id: null, entries: [c], descriptor_ids: fixtureDescriptors };
+  const laterDemand: PropertyDemand = { sequence: 10, active_entry_id: null, scope: "project_filter", entries: [c], descriptor_ids: fixtureDescriptors };
   const later: ControlRecord = { id: 3, method: "PUT", url: trigger.first_pending_ack.url, requestAtNodeMs: 14, requestBody: controlBody(Buffer.from(JSON.stringify(laterDemand))),
     status: 200, responseBody: controlBody(Buffer.from(JSON.stringify({ project_id: "bulk", consumer_id: "bulk-owner", sequence: 10, expires_at: "2099-01-01T00:00:00Z",
       entries: [{ source: c, binding_key: "later-binding", status: "pending", report: null, reason: null, progress: 0 }] }))), completedAtNodeMs: 15, error: null };

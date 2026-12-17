@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { ComponentCategory } from "../api/types";
+import type { ComponentCategory, SelectionMode } from "../api/types";
 
 export interface EntryBrowsingState {
   categories: ComponentCategory[];
@@ -8,6 +8,8 @@ export interface EntryBrowsingState {
 }
 
 interface NavigationState {
+  selectedRows: Set<string> | null;
+  selectRow: (projectId: string, id: string, mode: SelectionMode, displayedSelection: readonly string[]) => void;
   projectId: string | null;
   inspectedEntryId: string | null;
   entries: Record<string, EntryBrowsingState>;
@@ -23,9 +25,16 @@ export const emptyBrowsingState: EntryBrowsingState = { categories: [], proteins
 
 // Navigation is session state. Molecular structures remain in TanStack Query.
 export const useNavigationStore = create<NavigationState>((set) => ({
-  projectId: null, inspectedEntryId: null, entries: {}, tab: "entries",
+  selectedRows: null, projectId: null, inspectedEntryId: null, entries: {}, tab: "entries",
   setProject: projectId => set(state => state.projectId === projectId ? state : {
-    projectId, inspectedEntryId: null, entries: {}, tab: "entries",
+    projectId, selectedRows: null, inspectedEntryId: null, entries: {}, tab: "entries",
+  }),
+  selectRow: (projectId, id, mode, displayedSelection) => set(state => {
+    if (state.projectId !== projectId) return state;
+    const selectedRows = new Set(mode === "replace" ? [] : state.selectedRows ?? displayedSelection);
+    if (mode === "subtract" || (mode === "toggle" && selectedRows.has(id))) selectedRows.delete(id);
+    else selectedRows.add(id);
+    return { selectedRows };
   }),
   reconcile: (projectId, entryIds) => set(state => {
     if (state.projectId !== projectId) return state;
@@ -33,11 +42,13 @@ export const useNavigationStore = create<NavigationState>((set) => ({
     const inspectedEntryId = state.inspectedEntryId && ids.has(state.inspectedEntryId)
       ? state.inspectedEntryId : null;
     const entries = Object.fromEntries(Object.entries(state.entries).filter(([id]) => ids.has(id)));
-    return inspectedEntryId === state.inspectedEntryId && Object.keys(entries).length === Object.keys(state.entries).length
-      ? state : { inspectedEntryId, entries };
+    const selectedRows = state.selectedRows && [...state.selectedRows].some(id => !ids.has(id))
+      ? new Set([...state.selectedRows].filter(id => ids.has(id))) : state.selectedRows;
+    return selectedRows === state.selectedRows && inspectedEntryId === state.inspectedEntryId && Object.keys(entries).length === Object.keys(state.entries).length
+      ? state : { inspectedEntryId, entries, selectedRows };
   }),
   inspect: (projectId, inspectedEntryId, showComponents = false) => set(state => ({
-    projectId, inspectedEntryId,
+    projectId, inspectedEntryId, selectedRows: null,
     entries: state.projectId === projectId ? state.entries : {},
     tab: showComponents ? "components" : state.projectId === projectId ? state.tab : "entries",
   })),

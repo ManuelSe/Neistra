@@ -25,6 +25,7 @@ from neistra_api.project_service import (
     ProjectNotFoundError,
     ProjectService,
     RevisionConflictError,
+    require_included,
 )
 from neistra_api.schemas import (
     ProteinAtomDeleteEdit,
@@ -224,6 +225,7 @@ class ProteinEditService:
         )
         if entry is None:
             raise EntryNotFoundError(entry_id)
+        require_included(entry)
         if entry.locked:
             raise InvalidProjectOperationError(
                 f"Unlock {entry.name} before editing its protein"

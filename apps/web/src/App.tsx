@@ -1,3 +1,4 @@
+import { includedEntry, workspaceEntries } from "./structures/workspace";
 import { LigandIntentOwner, type LigandOwnerContext } from "./ligands/ownership";
 import { completeLegacyLigands } from "./ligands/resolve";
 import { LigandDesignationControls } from "./components/LigandDesignationControls";
@@ -55,7 +56,7 @@ import { SelectionOperationSession } from "./selection/operationSession";
 import { createSelectionOperationCompute } from "./selection/computeOperation";
 import { canonicalEntrySelection } from "./selection/entryOperand";
 import { SelectionToolsTask } from "./components/SelectionToolsTask";
-import { canUseWorkspaceToolCompanion, focusWorkspaceTool } from "./components/workspaceToolFocus";
+import { canUseWorkspaceToolCompanion, focusWorkspaceTool, viewerReturnTarget } from "./components/workspaceToolFocus";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { replaceEqualDeep, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MutateOptions } from "@tanstack/react-query";
@@ -126,6 +127,8 @@ import { useMovementSession } from "./coordinates/useMovementSession";
 import { ApplicationNotice, type ApplicationNoticeValue } from "./components/ApplicationNotice";
 
 type EntryDialog = { mode: "rename" | "delete"; entry: Entry; focus: EntryDialogFocusTicket } | null;
+const minimizationExcludedNotice = "Minimization setup closed because an input was excluded. Start again with included entries.";
+
 const mobilePanelLauncherLabels = {
   projects: "Project browser",
   information: "Ligand information",
@@ -262,11 +265,11 @@ export default function App() {
     projectEpoch: selectionProjectEpoch,
     pickingGranularity,
     setProject: setSelectionProject,
-    apply: applySelection,
     replace: replaceSelection,
     setPickingGranularity,
   } = useSelectionStore();
-  const selectionEntryIds = useMemo(() => selectedEntryIds(selection), [selection]);
+  const selectedRows = useNavigationStore(state => state.projectId === activeProjectId ? state.selectedRows : null);
+  const selectionEntryIds = useMemo(() => selectedRows ?? selectedEntryIds(selection), [selection, selectedRows]);
 
   const leftRef = useRef<ImperativePanelHandle>(null);
   const rightRef = useRef<ImperativePanelHandle>(null);
@@ -428,13 +431,27 @@ export default function App() {
     setGroupDialog(null);
   }, [project?.id, setSelectionProject]);
 
-  useEffect(() => {
-    const id = useWorkspaceStore.getState().activeProjectId;
-    const current = queryClient.getQueryData<Project>(["project", id]);
-    if (!current || current.id !== id) return;
-    useSelectionStore.getState().reconcileAnchor(current.entries);
-    editingTaskOwner.canonicalPrune(current, () => useWorkspaceStore.getState().activeProjectId === id
-      && queryClient.getQueryData<Project>(["project", id]) === current);
+  useLayoutEffect(() => {
+    const prune = () => {
+      const id = useWorkspaceStore.getState().activeProjectId;
+      const current = queryClient.getQueryData<Project>(["project", id]);
+      if (!current || current.id !== id) return;
+      const excluded = new Set(current.entries.filter(entry => !entry.visible).map(entry => entry.id));
+      if (useInteractionStore.getState().projectId === id) useInteractionStore.getState().retireExcluded(excluded);
+      if (useMinimizationStore.getState().retireExcluded(current)) {
+        setNotice({ kind: "error", text: minimizationExcludedNotice });
+      }
+      useSelectionStore.getState().reconcileAnchor(workspaceEntries(current.entries));
+      editingTaskOwner.canonicalPrune(current, () => useWorkspaceStore.getState().activeProjectId === id
+        && queryClient.getQueryData<Project>(["project", id]) === current);
+    };
+    prune();
+    // Catch exclusion even if a rapid reinclusion is batched into the same render.
+    return queryClient.getQueryCache().subscribe(event => {
+      const key = event.query.queryKey as readonly unknown[];
+      if (event.type === "updated" && event.action.type === "success"
+        && key[0] === "project" && key[1] === useWorkspaceStore.getState().activeProjectId) prune();
+    });
   }, [project, selection, editingTaskOwner, queryClient]);
 
   useEffect(() => {
@@ -603,7 +620,7 @@ export default function App() {
       selection: useSelectionStore.getState().selection,
     }),
     load: async (captured, ids) => new Map(await Promise.all(ids.map(async id => {
-      const entry = captured.entries.find(item => item.id === id);
+      const entry = includedEntry(captured, id);
       if (!entry?.current_artifact_id) throw new Error("A selected structure is unavailable.");
       const projection = await queryClient.fetchQuery(structureQueryOptions(captured.id, id, entry.current_artifact_id));
       return [id, projection] as const;
@@ -684,7 +701,9 @@ export default function App() {
       const previous = queryClient.getQueryData<Project>(["project", next.id]);
       const superseded = previous !== undefined && previous.revision > next.revision;
       const warnings = previous && !superseded ? surfacePruningWarnings(previous, next) : [];
+      const hadSetup = useMinimizationStore.getState().draft?.project.id === next.id;
       updateProjectCache(next);
+      if (hadSetup && !useMinimizationStore.getState().draft) warnings.push(minimizationExcludedNotice);
       if (superseded || (command.context && !command.context.ownsFeedback())) return;
       if (useWorkspaceStore.getState().activeProjectId !== next.id) return;
       setEditedThisSession(true);
@@ -733,7 +752,8 @@ export default function App() {
   const editBlocked = editAttemptBlocksWrites(editAttempt);
   const busy = projectMutation.isPending || createMutation.isPending || movementBlocked || editingPending || minimizationApplying || publicationBlocked || editBlocked || legacyEdit.blocked || legacyEdit.pending;
   const readBusy = projectMutation.isPending || createMutation.isPending || movementBlocked || editingPending || legacyEdit.pending || (minimizationApplying && !publicationBlocked);
-  const ligandEntryId = useNavigationStore(state => state.projectId === activeProjectId ? state.inspectedEntryId : null);
+  const inspectedId = useNavigationStore(state => state.projectId === activeProjectId ? state.inspectedEntryId : null);
+  const ligandEntryId = includedEntry(project, inspectedId)?.id ?? null;
   const ligandEditingPreview = useEditingStore(state => !!state.placement?.result || !!state.rotationDraft);
   const ligandMinimizationPreview = useMinimizationStore(state => state.preview);
   const ligandPausedReason = coordinatePreview || ligandEditingPreview || ligandMinimizationPreview
@@ -775,10 +795,10 @@ export default function App() {
     const navigation = useNavigationStore.getState(), edit = useEditingStore.getState();
     const minimize = useMinimizationStore.getState(), move = movementSession.snapshot();
     const inspected = navigation.projectId === active ? navigation.inspectedEntryId : null;
-    const entry = current?.entries.find(item => item.id === inspected);
+    const entry = includedEntry(current, inspected);
     const registry = queryClient.getQueryState<DescriptorRegistry>(PROPERTY_REGISTRY_KEY);
     const preferences = queryClient.getQueryState<PropertyPreferences>(PROPERTY_PREFERENCES_KEY);
-    return { activeProjectId: active, inspectedEntryId: inspected,
+    return { activeProjectId: active, inspectedEntryId: entry?.id ?? null,
       sourceIdentity: active && entry ? { projectId: active, entryId: entry.id,
         currentArtifactId: entry.current_artifact_id, originalArtifactId: entry.original_artifact_id } : null,
       inputKey: propertyInputKey(active, entry, registry?.status === "success" ? registry.data : undefined,
@@ -926,7 +946,8 @@ export default function App() {
       const active = useWorkspaceStore.getState().activeProjectId;
       const current = queryClient.getQueryData<Project>(["project", active]);
       return new Map([...new Set(references.map(ref => ref.structure_id))].flatMap(id => {
-        const entry = current?.entries.find(entry => entry.id === id);
+        const entry = includedEntry(current, id);
+        if (!entry) return [];
         const key = structureQueryKey(active ?? "", id, entry?.current_artifact_id);
         const query = queryClient.getQueryState<StructureProjection>(key);
         return query?.status === "success" && isCompleteProjection(query.data, id, entry?.current_artifact_id)
@@ -1022,16 +1043,25 @@ export default function App() {
   ): Promise<Map<string, StructureProjection>> => {
     if (!project) return new Map();
     const requested = [...new Set(entryIds)];
+    const assertCurrent = () => {
+      if (useWorkspaceStore.getState().projectVisit !== workspaceVisit
+        || queryClient.getQueryData<Project>(["project", project.id]) !== project
+        || requested.some(id => !includedEntry(project, id))) {
+        throw new Error("Workspace entries changed. Choose the current targets again.");
+      }
+    };
+    assertCurrent();
     const loaded = await Promise.all(
       requested.map(async (entryId) => {
-        const entry = project.entries.find((item) => item.id === entryId);
+        const entry = includedEntry(project, entryId);
         if (!entry?.current_artifact_id) return null;
         const result = await queryClient.fetchQuery(structureQueryOptions(project.id, entry.id, entry.current_artifact_id));
         return [entry.id, result] as const;
       }),
     );
+    assertCurrent();
     return new Map(loaded.filter((item): item is NonNullable<typeof item> => item !== null));
-  }, [project, queryClient]);
+  }, [project, queryClient, workspaceVisit]);
 
   const minimization = useMinimization(project, selection,
     (operation, attempt?: QuickPublicationAttempt) => {
@@ -1079,7 +1109,7 @@ export default function App() {
     if (useWorkspaceStore.getState().activeProjectId !== request.projectId
       || state.projectId !== request.projectId || state.projectEpoch !== request.projectEpoch) return;
     const current = queryClient.getQueryData<Project>(["project", request.projectId]);
-    const entry = current?.entries.find(item => item.id === request.entryId);
+    const entry = includedEntry(current, request.entryId);
     if (!entry || entry.current_artifact_id !== request.artifactId) return;
     const projection = queryClient.getQueryData<StructureProjection>(structureQueryKey(request.projectId, entry.id, request.artifactId));
     if (!isCompleteProjection(projection, entry.id, request.artifactId)) return;
@@ -1090,9 +1120,11 @@ export default function App() {
   const applyViewerSelection = (operand: Selection, mode: SelectionMode, pick?: ViewerPick) => {
     const state = useSelectionStore.getState();
     if (!project || state.projectId !== project.id || useWorkspaceStore.getState().activeProjectId !== project.id) return;
+    const current = queryClient.getQueryData<Project>(["project", project.id]);
+    if (current !== project || [...selectedEntryIds(operand)].some(id => !includedEntry(current, id))) return;
     if (!pick) { state.apply(operand, mode); return; }
     const entryId = pick.atoms[0]?.structure_id;
-    const entry = project.entries.find(item => item.id === entryId);
+    const entry = includedEntry(project, entryId);
     if (!entry?.current_artifact_id) return;
     const projection = queryClient.getQueryData<StructureProjection>(structureQueryKey(project.id, entry.id, entry.current_artifact_id));
     if (!isCompleteProjection(projection, entry.id, entry.current_artifact_id)) return;
@@ -1119,12 +1151,12 @@ export default function App() {
   const prepareEditingTarget = async (entryId: string, edit: LigandEdit | ProteinEdit) => {
     const ticket = editTicket;
     if (!project || !ticket || ticket.projectId !== project.id || !editingTaskOwner.isCurrent(ticket)) throw new Error("Open Edit for the current project.");
-    const entry = project.entries.find(value => value.id === entryId);
+    const entry = includedEntry(project, entryId);
     if (!entry?.current_artifact_id) throw new Error("Load the current target before editing.");
     const projection = await queryClient.fetchQuery(structureQueryOptions(project.id, entryId, entry.current_artifact_id));
     const current = queryClient.getQueryData<Project>(["project", project.id]);
     if (!editingTaskOwner.isCurrent(ticket) || current?.revision !== project.revision
-      || current.entries.find(value => value.id === entryId)?.current_artifact_id !== entry.current_artifact_id) {
+      || includedEntry(current, entryId)?.current_artifact_id !== entry.current_artifact_id) {
       throw new Error("The edit target changed; submit again for the current target.");
     }
     assertLegacyTarget(current, entryId, projection, edit);
@@ -1197,7 +1229,7 @@ export default function App() {
   };
 
   const editReviewKey = (value: Project) => JSON.stringify([value.id, value.revision,
-    value.entries.map(entry => [entry.id, entry.current_artifact_id, entry.locked])]);
+    value.entries.map(entry => [entry.id, entry.current_artifact_id, entry.locked, entry.visible])]);
   const editReviewIsCurrent = () => {
     const proof = editReviewContext.current, context = selectionTargetContext();
     return Boolean(proof && editingTaskOwner.isCurrent(proof.ticket) && editAttempts.recoveryOwner(context.activeProjectId ?? "") === proof.id
@@ -1207,7 +1239,12 @@ export default function App() {
   const checkEdit = async (owner: string, reviewed?: (value: Project) => void) => editAttempts.check(owner,
     identity => projectApi.editAttempt(owner, identity.id), async () => {
       const latest = await projectApi.get(owner); updateProjectCache(latest);
-      await queryClient.invalidateQueries({ queryKey: ["structure", owner] });
+      // Observers may still be mounted for entries excluded by the refresh.
+      const current = queryClient.getQueryData<Project>(["project", owner]);
+      if (!current || editReviewKey(current) !== editReviewKey(latest)) throw new Error("Project changed — review again.");
+      const included = new Map(latest.entries.filter(entry => entry.visible).map(entry => [entry.id, entry.current_artifact_id]));
+      await queryClient.invalidateQueries({ queryKey: ["structure", owner], predicate: ({ queryKey }) =>
+        typeof queryKey[2] === "string" && typeof queryKey[3] === "string" && included.get(queryKey[2]) === queryKey[3] });
       reviewed?.(latest);
     });
   const reviewEdit = async (acknowledge: boolean, ticket: EditingTaskTicket | null, recoveryOwner: string, priorReview: EditReview | undefined) => {
@@ -1217,27 +1254,36 @@ export default function App() {
     const before = editAttempts.snapshot(owner), identity = before.identity;
     if (before.review !== priorReview) return;
     if (!before.canReview) return;
-    if (acknowledge && (!priorReview || !editReviewIsCurrent())) {
-      editAttempts.reviewFailed(owner, recoveryOwner, "Project changed — review again."); return;
-    }
+    const changed = () => {
+      if (editingTaskOwner.isCurrent(ticket)) editAttempts.reviewFailed(owner, recoveryOwner, "Project changed — review again.");
+    };
+    if (acknowledge && (!priorReview || !editReviewIsCurrent())) return changed();
     try {
       let reviewed: Project | undefined;
       await checkEdit(owner, value => { reviewed = value; });
       const status = editAttempts.snapshot(owner);
       if (!editingTaskOwner.isCurrent(ticket) || editAttempts.recoveryOwner(owner) !== recoveryOwner || !status.canReview) return;
       const latest = reviewed;
-      if (!latest) throw new Error("The current project could not be reviewed. Editing remains paused.");
+      if (!latest) return editAttempts.reviewFailed(owner, recoveryOwner, "The current project could not be reviewed. Editing remains paused.");
       const target = latest.entries.find(entry => entry.id === identity?.entryId);
-      if (target?.current_artifact_id) await queryClient.fetchQuery(structureQueryOptions(owner, target.id, target.current_artifact_id));
+      const key = editReviewKey(latest);
+      const current = selectionTargetContext().project;
+      if (!current || editReviewKey(current) !== key || (acknowledge && priorReview?.contextKey !== key)) {
+        return changed();
+      }
+      if (target?.visible && target.current_artifact_id) {
+        await queryClient.fetchQuery(structureQueryOptions(owner, target.id, target.current_artifact_id));
+      }
       const now = selectionTargetContext();
       if (!editingTaskOwner.isCurrent(ticket) || now.activeProjectId !== owner || now.selectionProjectId !== owner || now.selection !== context.selection
-        || now.projectEpoch !== context.projectEpoch || !now.project || editReviewKey(now.project) !== editReviewKey(latest)) {
-        throw new Error("Project changed — review again.");
+        || now.projectEpoch !== context.projectEpoch || !now.project || editReviewKey(now.project) !== key) {
+        return changed();
       }
       const review: EditReview = { revision: latest.revision, artifactId: target?.current_artifact_id ?? null,
-        undo: latest.history.undo_description, redo: latest.history.redo_description, contextKey: editReviewKey(latest),
+        undo: latest.history.undo_description, redo: latest.history.redo_description, contextKey: key,
+        ...(target && !target.visible ? { targetExcluded: true } : {}),
         ...(status.journalRecovery && !status.journalRecovery.acknowledged ? { identityUnavailable: true } : {}) };
-      if (acknowledge && JSON.stringify(review) !== JSON.stringify(priorReview)) throw new Error("Project changed — review again.");
+      if (acknowledge && JSON.stringify(review) !== JSON.stringify(priorReview)) return changed();
       if (!editingTaskOwner.isCurrent(ticket)) return;
       editReviewContext.current = { id: recoveryOwner, selection: now.selection, epoch: now.projectEpoch, key: review.contextKey, ticket };
       editAttempts.setReview(owner, recoveryOwner, review);
@@ -1312,7 +1358,9 @@ export default function App() {
     const current = selectionPresentationRef.current, workspace = useWorkspaceStore.getState();
     if (current.open !== open || current.visit !== visit || current.visit.projectId !== workspace.activeProjectId
       || current.visit.workspaceVisit !== workspace.projectVisit) return;
-    const target = [selectionLauncher.current,
+    const target = [
+      viewerReturnTarget(selectionLauncher.current),
+      document.querySelector<HTMLButtonElement>('.viewer-header[data-tools-collapsed="true"] .viewer-tools-toggle'),
       document.querySelector<HTMLButtonElement>('button[aria-label="Selection tools"]'),
       document.querySelector<HTMLButtonElement>('button[aria-label="Projects"]')]
       .find(candidate => candidate?.isConnected && !candidate.matches(":disabled")
@@ -1386,7 +1434,7 @@ export default function App() {
       modernEditPresentation.current = presentation;
       const assertModernTarget = () => {
         const current = queryClient.getQueryData<Project>(["project", owner]);
-        const target = current?.entries.find(entry => entry.id === entryId);
+        const target = includedEntry(current, entryId);
         if (!editingTaskOwner.isCurrent(ticket) || current?.revision !== project.revision
           || !target || target.locked || target.current_artifact_id !== artifactId) {
           throw new Error("The edit target changed; submit again for the current target.");
@@ -1459,7 +1507,18 @@ export default function App() {
     },
     onApplyScene: async (scene: Scene) => {
       if (!project) return;
-      await projectMutation.mutateAsync(() => projectApi.applyScene(project, scene));
+      const applied = await projectMutation.mutateAsync(() => projectApi.applyScene(project, scene));
+      // The viewer checks camera intent before committing the paired selection.
+      return () => {
+        const workspace = useWorkspaceStore.getState();
+        const state = useSelectionStore.getState();
+        const current = queryClient.getQueryData<Project>(["project", applied.id]);
+        if (workspace.activeProjectId !== applied.id || workspace.projectVisit !== workspaceVisit
+          || state.projectId !== applied.id || current?.revision !== applied.revision) return false;
+        const included = new Set(workspaceEntries(current.entries).map(entry => entry.id));
+        state.apply({ ...scene.selection, atoms: scene.selection.atoms.filter(atom => included.has(atom.structure_id)) }, "replace");
+        return true;
+      };
     },
     onDeleteScene: async (scene: Scene) => {
       if (!project) return;
@@ -1467,7 +1526,7 @@ export default function App() {
     },
     onLoadSelectionStructures: () =>
       loadStructureProjections(selectedEntryIds(selection)),
-    onLoadPocketStructures: () => loadStructureProjections(project?.entries.map((entry) => entry.id) ?? []),
+    onLoadPocketStructures: () => loadStructureProjections(project?.entries.filter(entry => entry.visible).map(entry => entry.id) ?? []),
     cameraPresentation,
     surfaceSession,
     onSurfaces: {
@@ -1491,7 +1550,7 @@ export default function App() {
         if (!project) throw new Error("The surface project is no longer available.");
         const latest = await projectApi.get(project.id);
         updateProjectCache(latest);
-        return latest.entries;
+        return workspaceEntries(latest.entries);
       },
     },
     onAppearance: async (change: SelectionAppearanceChange) => {
@@ -1564,7 +1623,7 @@ export default function App() {
   };
 
   const moreTargetId = moreEditing.draft.category === "molecule" ? moreEditing.draft.molecule.entryId : moreEditing.draft.protein.entryId;
-  const moreTarget = project?.entries.find(entry => entry.id === moreTargetId);
+  const moreTarget = includedEntry(project, moreTargetId);
   const advancedEditing: AdvancedEditingPresentation = {
     open: moreEditing.open,
     content: project ? <MoreEditingTools project={project} selection={selection} draft={moreEditing.draft}
@@ -1647,7 +1706,7 @@ export default function App() {
           project={project} open={selectionPresentation.open} visit={selectionPresentation.visit}
           onClose={closeSelectionTools} beforeOperation={beforeSelectionOperation}
           onPicking={granularity => { measurementSession.cancelAcquisition(); setPickingGranularity(granularity); }}
-          onShowMeasurements={project?.entries.some(entry => entry.current_artifact_id) ? launcher => {
+          onShowMeasurements={project?.entries.some(entry => entry.visible && entry.current_artifact_id) ? launcher => {
             const current = selectionPresentationRef.current;
             if (current.open && current.visit === selectionPresentation.visit
               && current.visit.workspaceVisit === useWorkspaceStore.getState().projectVisit) openViewerMeasurements.current?.(launcher);
@@ -1732,7 +1791,7 @@ export default function App() {
                         selection={selection}
                         selectedEntryIds={selectionEntryIds}
                         onSelectEntries={selectEntries}
-                        onSelectHierarchy={applySelection}
+                        onSelectHierarchy={applyViewerSelection}
                         onSelectResidue={applyResidueSelection}
                         onHierarchyVisibility={setHierarchyVisibility}
                         {...entryActions}
@@ -1798,7 +1857,7 @@ export default function App() {
                     selection={selection}
                     selectedEntryIds={selectionEntryIds}
                     onSelectEntries={selectEntries}
-                    onSelectHierarchy={applySelection}
+                    onSelectHierarchy={applyViewerSelection}
                         onSelectResidue={applyResidueSelection}
                     onHierarchyVisibility={setHierarchyVisibility}
                     onCollapse={() => leftRef.current?.collapse()}

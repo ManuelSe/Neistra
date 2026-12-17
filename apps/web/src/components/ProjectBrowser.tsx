@@ -15,6 +15,7 @@ import {
   FileOutput,
   FolderPlus,
   FlaskConical,
+  MousePointer2,
   Focus,
   GripVertical,
   Lock,
@@ -103,6 +104,7 @@ interface RowScopeBasis {
 const EntryRow = memo(function EntryRow({
   entry,
   selected,
+  moleculeSelected,
   onSelectEntries,
   onRename,
   onDuplicate,
@@ -128,6 +130,7 @@ const EntryRow = memo(function EntryRow({
 }: BrowserActions & {
   entry: Entry;
   selected: boolean;
+  moleculeSelected: boolean;
   inspected: boolean;
   onInspect: (entry: Entry, explicit?: boolean) => void;
   onDetails: (entry: Entry) => void;
@@ -155,13 +158,19 @@ const EntryRow = memo(function EntryRow({
       {onDragStart ? <span className="entry-drag-handle" draggable={!busy}
         aria-hidden="true" title={`Drag ${entry.name} to a group`}
         onDragStart={event => onDragStart(captureScope(), event)} onDragEnd={onDragEnd}><GripVertical size={14} /></span> : null}
+      <IconButton className="entry-select" label={`Select atoms in ${entry.name}`}
+        disabled={!entry.visible || !entry.current_artifact_id} aria-pressed={moleculeSelected}
+        onClick={event => { onInspect(entry); onSelectEntries?.([entry], selectionMode(event.nativeEvent)); }}>
+        <MousePointer2 size={15} fill={moleculeSelected ? "currentColor" : "none"} aria-hidden="true" />
+      </IconButton>
       <button
         type="button"
-        className="entry-select"
+        className="entry-name"
         aria-pressed={selected}
-        onClick={(event) => { onInspect(entry); onSelectEntries?.([entry], selectionMode(event.nativeEvent)); }}
+        onClick={event => useNavigationStore.getState().selectRow(
+          scopeBasis.projectId, entry.id, selectionMode(event.nativeEvent), scopeBasis.selectedEntryIds,
+        )}
       >
-        <FlaskConical size={16} className="entry-type-icon" />
         <span className="entry-copy">
           <span>{entry.name}</span>
 
@@ -323,7 +332,8 @@ export function ProjectBrowser({
     return entry ? [entry] : [];
   }), [canonicalEntries, filters.projection.matchingIds]);
   const labels = useMemo(() => groupLabels(project?.groups ?? []), [project?.groups]);
-  const canonicalIds = useMemo(() => new Set(selection.atoms.map(atom => atom.structure_id)), [selection]);
+  const molecularIds = useMemo(() => new Set(selection.atoms.map(atom => atom.structure_id)), [selection]);
+  const canonicalIds = navigation.projectId === project?.id && navigation.selectedRows ? navigation.selectedRows : molecularIds;
   const displayedIds = useMemo(() => new Set(entries.map(entry => entry.id)), [entries]);
   const selectedEntries = useMemo(() => project?.entries.filter(entry => canonicalIds.has(entry.id)) ?? [], [project?.entries, canonicalIds]);
   const selectedHiddenCount = selectedEntries.filter(entry => !displayedIds.has(entry.id)).length;
@@ -378,10 +388,11 @@ export function ProjectBrowser({
       <button
         type="button"
         className="group-select"
-        aria-label={`${name}: select all ${canonicalGroupEntries.length} entries (${groupEntries.length} matching)`}
-        title={`Select all ${canonicalGroupEntries.length} entries in ${name}`}
+        disabled={!canonicalGroupEntries.some(entry => entry.visible)}
+        aria-label={`${name}: select atoms in ${canonicalGroupEntries.filter(entry => entry.visible).length} included entries (${groupEntries.length} matching)`}
+        title={`Select atoms in included entries of ${name}`}
         onClick={(clickEvent) =>
-          onSelectEntries?.(canonicalGroupEntries, selectionMode(clickEvent.nativeEvent))
+          onSelectEntries?.(canonicalGroupEntries.filter(entry => entry.visible), selectionMode(clickEvent.nativeEvent))
         }
       >
         <span>{name}</span>
@@ -396,6 +407,7 @@ export function ProjectBrowser({
       {scopeBasis ? <EntryRow
         entry={entry}
         selected={selectedEntryIds.has(entry.id)}
+        moleculeSelected={molecularIds.has(entry.id)}
         inspected={inspected?.id === entry.id}
         onSelectEntries={onSelectEntries}
         onInspect={inspect}
@@ -538,10 +550,10 @@ export function ProjectBrowser({
       {!inspected.visible ? <small>Parent hidden</small> : null}
       {!displayedIds.has(inspected.id) || collapsedGroups.has(inspected.group_id ?? "ungrouped") ? <small>Outside displayed entry list</small> : null}
     </div> : null}
-    {project && inspected?.current_artifact_id ? <StructureHierarchy
+    {project && inspected?.visible && inspected.current_artifact_id ? <StructureHierarchy
       projectId={project.id} entry={inspected} selection={selection}
       onSelect={onSelectHierarchy} onSelectResidue={onSelectResidue} onVisibility={onHierarchyVisibility} onFocusFallback={() => paneHeading.current?.focus()} onMinimumHeight={setComponentContentMinimum} />
-      : <p className="empty-label">{inspected ? "No normalized structure available" : "Choose an entry to browse components"}</p>}
+      : <p className="empty-label">{inspected && !inspected.visible ? "Include this entry to browse components." : inspected ? "No normalized structure available" : "Choose an entry to browse components"}</p>}
   </section>;
   return <section ref={browserRoot} className="panel-content project-browser" aria-label="Project browser"
       style={paneStyle} data-pane-overflow={paneGeometry.outerOverflow || undefined}>

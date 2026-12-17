@@ -1,3 +1,4 @@
+import * as Dialog from "@radix-ui/react-dialog";
 import {
   Frame,
   Layers3,
@@ -8,7 +9,7 @@ import {
   View,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type {
   CameraState,
   Entry,
@@ -25,6 +26,7 @@ import {
 import { IconButton } from "./IconButton";
 
 interface ViewerControlsProps {
+  collapsed?: boolean;
   entries: Entry[];
   activeEntryId: string;
   camera: CameraState | null;
@@ -64,19 +66,56 @@ export function ViewerControls(props: ViewerControlsProps) {
   useEffect(() => {
     if (!active && props.entries[0]) props.onActiveEntry(props.entries[0].id);
   }, [active, props]);
-  if (!active) return null;
-  const settings = active.viewer_settings;
+  const settings = active?.viewer_settings;
+  const launcher = useRef<HTMLButtonElement>(null);
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+
+  // At high zoom the canvas can be shorter than the controls themselves.
+  // Anchor below both rows, with room to read and scroll outside the canvas.
+  useLayoutEffect(() => {
+    const header = launcher.current?.closest(".viewer-header");
+    if (!header || !panel) return;
+    const position = () => {
+      const rect = header.getBoundingClientRect();
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - panel.offsetWidth - 8));
+      const top = Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - 144));
+      panel.style.left = left + "px";
+      panel.style.top = top + "px";
+      panel.style.maxHeight = Math.max(80, window.innerHeight - top - 10) + "px";
+    };
+    position();
+    const resize = new ResizeObserver(position);
+    resize.observe(header);
+    if (header.parentElement) resize.observe(header.parentElement);
+    window.addEventListener("resize", position);
+    return () => { resize.disconnect(); window.removeEventListener("resize", position); };
+  }, [panel]);
 
   return (
     <div className={`viewer-controls ${open ? "open" : ""}`}>
-      <IconButton
+      <IconButton ref={launcher}
         label={open ? "Close viewer controls" : "Open viewer controls"}
+        aria-expanded={open} aria-haspopup="dialog"
+        tooltip={open ? "Close viewer controls" : "Display, orientation and scenes"}
+        tooltipClassName="viewer-toolbar-tooltip"
         onClick={() => setOpen(!open)}
       >
         {open ? <X size={17} /> : <Layers3 size={17} />}
       </IconButton>
-      {open ? (
-        <div className="viewer-controls-panel">
+      <Dialog.Root modal={false} open={open && !props.collapsed} onOpenChange={setOpen}>
+        <Dialog.Portal><Dialog.Content ref={setPanel} className="viewer-controls-panel" aria-describedby={undefined}
+          onInteractOutside={event => event.preventDefault()}
+          onEscapeKeyDown={event => { if (!panel?.contains(document.activeElement)) event.preventDefault(); }}
+          onOpenAutoFocus={event => {
+            event.preventDefault();
+            if (document.activeElement === launcher.current && event.target instanceof HTMLElement) event.target.focus();
+          }}
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            if (document.activeElement === document.body && !launcher.current?.closest('[data-tools-collapsed="true"]')) launcher.current?.focus();
+          }}>
+          <Dialog.Title className="sr-only">Viewer controls</Dialog.Title>
+          {active && settings ? <>
           <div className="viewer-control-heading">
             <strong>Display</strong>
             <select
@@ -285,6 +324,7 @@ export function ViewerControls(props: ViewerControlsProps) {
             ))}
           </fieldset>
 
+          </> : <p>Include a structure to adjust its display.</p>}
           <div className="camera-controls" aria-label="Viewer navigation">
             <div className="segmented-control">
               {(["perspective", "orthographic"] as const).map((mode) => (
@@ -363,8 +403,8 @@ export function ViewerControls(props: ViewerControlsProps) {
               ) : null}
             </div>
           </form>
-        </div>
-      ) : null}
+        </Dialog.Content></Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }

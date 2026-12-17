@@ -1,3 +1,4 @@
+import { workspaceEntries } from "../structures/workspace";
 import { useQueries, useQueryClient, type Query } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from "react";
 import type { AtomReference, Measurement, Project, StructureProjection } from "../api/types";
@@ -62,7 +63,8 @@ export function ViewerMeasurements({ session, project, inspection, sceneAvailabl
     updateContacts({ session: draft.session, open });
   };
   const scopedExpanded = draft.open ? project.measurements.find(item => item.id === expandedId) : undefined;
-  const entries = useMemo(() => new Map(project.entries.map(entry => [entry.id, entry])), [project.entries]);
+  const eligible = useMemo(() => workspaceEntries(project.entries), [project.entries]);
+  const entries = useMemo(() => new Map(eligible.map(entry => [entry.id, entry])), [eligible]);
   const draftIds = draft.open ? [...new Set([
     ...draft.slots.flatMap((ref, index) => ref && !(chooserEntry && index === draft.activeSlot) ? [ref.structure_id] : []),
     ...(chooserEntry ? [chooserEntry] : []),
@@ -122,7 +124,7 @@ export function ViewerMeasurements({ session, project, inspection, sceneAvailabl
       onPick: event => {
         if (!current()) return;
         const now = latest.current;
-        const entry = now.project.entries.find(entry => entry.id === event.reference.structure_id);
+        const entry = now.project.entries.find(entry => entry.visible && entry.id === event.reference.structure_id);
         const source = now.inspection.sources.find(source => source.entryId === event.reference.structure_id);
         if (!entry?.visible || entry.current_artifact_id !== event.source.artifactId || source?.normalized !== event.source.normalized
           || source.settings !== event.source.settings) return;
@@ -219,7 +221,9 @@ export function ViewerMeasurements({ session, project, inspection, sceneAvailabl
     const missingArtifact = scopedExpanded.atom_references.some(ref => !entries.get(ref.structure_id)?.current_artifact_id);
     const missingSources = [...new Set(scopedExpanded.atom_references.filter(ref => !structures.has(ref.structure_id)).map(ref => ref.structure_id))];
     const states = missingSources.map(id => query.getQueryState<StructureProjection>(structureQueryKey(project.id, id, entries.get(id)?.current_artifact_id)));
-    const reason = missingEntries ? "A target structure is no longer available."
+    const excluded = scopedExpanded.atom_references.some(ref => project.entries.some(entry => entry.id === ref.structure_id && !entry.visible));
+    const reason = excluded ? "Include all target entries to inspect this measurement."
+      : missingEntries ? "A target structure is no longer available."
       : missingArtifact ? "A target structure has no current atom information."
         : states.some(state => state?.fetchStatus === "fetching" || state?.status === "pending") ? "Loading current target atom information…"
           : states.some(state => state?.status === "error") ? "Target atom information could not be loaded. Close and reopen this record to retry."
@@ -234,14 +238,14 @@ export function ViewerMeasurements({ session, project, inspection, sceneAvailabl
   const preferredEntryId = useNavigationStore(state => state.projectId === project.id ? state.inspectedEntryId : null);
   const load = async (id: string) => {
     const context = latest.current.project;
-    const entry = context.entries.find(entry => entry.id === id);
+    const entry = context.entries.find(entry => entry.visible && entry.id === id);
     if (!session.ownsSession(scope) || !entry?.current_artifact_id) throw new Error("This entry has no current molecular artifact.");
     await query.fetchQuery(measurementStructureOptions(context.id, id, entry.current_artifact_id));
-    if (!session.ownsSession(scope) || latest.current.project.entries.find(item => item.id === id)?.current_artifact_id !== entry.current_artifact_id) throw new Error("The target changed. Choose its current atoms.");
+    if (!session.ownsSession(scope) || latest.current.project.entries.find(item => item.visible && item.id === id)?.current_artifact_id !== entry.current_artifact_id) throw new Error("The target changed. Choose its current atoms.");
   };
   return <>
     <ViewerInspection {...inspection} structures={structures} measurementBasis={basis} />
-    <MeasurementTool draft={draft} entries={project.entries} structures={structures} selection={inspection.selection} inspectionOrder={inspection.order}
+    <MeasurementTool draft={draft} entries={eligible} structures={structures} selection={inspection.selection} inspectionOrder={inspection.order}
       paused={inspection.paused} busy={busy} value={value} unavailableReason={geometry.reason ?? null}
       onClose={() => {
         if (!session.ownsSession(scope) || useWorkspaceStore.getState().projectVisit !== workspaceVisit) return;

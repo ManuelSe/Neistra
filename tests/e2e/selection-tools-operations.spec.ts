@@ -140,12 +140,16 @@ async function usableExternalFocus(page: Page) {
   });
 }
 
-test("qualifies all eight Selection predicates and four modes against complete hidden, filtered and locked source facts", async ({ page, request }) => {
+test("qualifies all eight predicates and four modes on included filtered and locked entries", async ({ page, request }) => {
   const buffer = await readFile(resolve("tests/fixtures/complex/component_hierarchy.pdb"));
   const { project, fixtures } = await createInputs(request, ["visible", "hidden", "locked"].map(name => ({ name: `selection-${name}.pdb`, mimeType: "chemical/x-pdb", buffer })), "Selection predicates", ["selection-hidden.pdb"]);
   const visible = fixtures.get("selection-visible.pdb")!, hidden = fixtures.get("selection-hidden.pdb")!, locked = fixtures.get("selection-locked.pdb")!;
   expect(visible.visible).toBe(true); expect(locked.visible).toBe(true); expect(locked.locked).toBe(true);
-  const facts = await Promise.all(project.entries.map(async entry => {
+  const excludedPath = `/api/v1/projects/${project.id}/entries/${hidden.id}/structure`;
+  expect((await request.get(excludedPath)).status()).toBe(422);
+  const excludedReads: string[] = [];
+  page.on("request", request => { if (new URL(request.url()).pathname === excludedPath) excludedReads.push(request.url()); });
+  const facts = await Promise.all(project.entries.filter(entry => entry.visible).map(async entry => {
     const response = await request.get(`/api/v1/projects/${project.id}/entries/${entry.id}/structure`, { params: { expected_artifact_id: entry.current_artifact_id! } });
     expect(response.ok()).toBe(true);
     const projection = await response.json() as StructureProjection;
@@ -163,7 +167,7 @@ test("qualifies all eight Selection predicates and four modes against complete h
   const example = rows.find(row => row.atom_name && row.residue_name && row.residue_number && row.chain)!;
   expect(example).toBeDefined();
   const queries = [
-    ["atom_name", example.atom_name], ["atom_index", example.atom_index], ["atom_reference", rows.find(row => row.ref.structure_id === hidden.id)!.atom_reference],
+    ["atom_name", example.atom_name], ["atom_index", example.atom_index], ["atom_reference", rows.find(row => row.ref.structure_id === locked.id)!.atom_reference],
     ["element", example.element], ["residue_name", example.residue_name!], ["residue_number", example.residue_number!], ["chain", example.chain!], ["structure", locked.id],
   ] as const;
   await openProject(page, project);
@@ -197,13 +201,23 @@ test("qualifies all eight Selection predicates and four modes against complete h
     }
   }
   expect(await readProject(request, project.id)).toEqual(project);
+  expect(excludedReads).toEqual([]);
 });
 
-test("keeps native Tab traversal and the prior seed while cancelling a genuinely pending hidden-source read", async ({ page, request }) => {
-  const { project, fixtures } = await createInputs(request, spatialInputs().slice(0, 2), "Selection pending cancellation");
+// The viewer already loads every included source. Force a real fresh fetch
+// without detaching its observer or changing the saved workspace.
+async function invalidateSource(page: Page, project: Project, entry: Entry) {
+  await page.evaluate(({ projectId, entryId, artifactId }) => window.__selectionOperationClient.invalidateQueries({
+    queryKey: ["structure", projectId, entryId, artifactId], exact: true, refetchType: "none",
+  }), { projectId: project.id, entryId: entry.id, artifactId: entry.current_artifact_id });
+}
+
+test("keeps native Tab traversal and the prior seed while cancelling a genuinely pending included-source read", async ({ page, request }) => {
+  const { project, fixtures } = await createInputs(request, spatialInputs().slice(0, 2), "Selection pending cancellation", []);
   const visible = fixtures.get("selection-visible.xyz")!, hidden = fixtures.get("selection-hidden.xyz")!;
   expect([visible.atom_count, hidden.atom_count]).toEqual([1, 3]);
   const path = `/api/v1/projects/${project.id}/entries/${hidden.id}/structure`;
+  await openProject(page, project, true);
   let entered = 0, backendReady = false, release!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
   await page.route(url => url.pathname === path, async route => {
@@ -215,11 +229,9 @@ test("keeps native Tab traversal and the prior seed while cancelling a genuinely
     await route.fulfill({ response });
   });
   try {
-    await openProject(page, project, true);
     const tools = await selectVisibleEntry(page, visible), prior = await selection(page);
     expect(entered).toBe(0);
-    expect(await page.evaluate(({ projectId, entryId, artifactId }) => window.__selectionOperationClient.getQueryData(["structure", projectId, entryId, artifactId]) === undefined,
-      { projectId: project.id, entryId: hidden.id, artifactId: hidden.current_artifact_id })).toBe(true);
+    await invalidateSource(page, project, hidden);
     await recordSelection(page);
     await tools.getByRole("combobox", { name: "Select by", exact: true }).selectOption("element");
     await tools.getByRole("textbox", { name: "Value", exact: true }).fill("N");
@@ -432,18 +444,42 @@ test("switches between both compact tools by pointer and gives Escape to the foc
   await canvas.focus();
   await page.keyboard.press("Escape");
   await expect(canvas).toBeHidden();
+
+  const restore = page.getByRole("button", { name: "Restore viewer tools" });
+  const hide = page.getByRole("button", { name: "Collapse viewer tools" });
+  for (const [launcher, companion, peer] of [
+    [measurementLauncher, showSelection, selectionTool],
+    [selectionLauncher, showMeasurements, measurementTool],
+  ]) {
+    await launcher.click();
+    await pointer(companion);
+    await page.keyboard.press("Alt+Shift+v");
+    await expect(restore).toBeFocused();
+    const stop = peer.getByRole("button", { name: "Stop picking", exact: true });
+    if (await stop.isVisible()) await stop.click();
+    await peer.getByRole("heading").first().focus();
+    await page.keyboard.press("Escape");
+    await expect(peer).toBeHidden();
+    await expect(companion).toBeFocused();
+    await pointer(restore, 1);
+    await expect(hide).toBeVisible();
+    const owner = launcher === measurementLauncher ? measurementTool : selectionTool;
+    await pointer(owner.getByRole("button", { name: /^Close (measurements|selection tools)$/ }));
+    await expect(owner).toBeHidden();
+  }
   expect(ordered((await selection(page)).atoms)).toEqual(entry.atom_ids.map(atom_id => ({ structure_id: entry.id, atom_id })));
   expect(await readProject(request, project.id)).toEqual(project);
 });
 
 test("refuses a missing middle source as a whole and recovers exact zero-within and positive inclusive expansion", async ({ page, request }) => {
-  const { project, fixtures } = await createInputs(request, spatialInputs(), "Selection source refusal and geometry");
+  const { project, fixtures } = await createInputs(request, spatialInputs(), "Selection source refusal and geometry", []);
   const visible = fixtures.get("selection-visible.xyz")!, hidden = fixtures.get("selection-hidden.xyz")!, locked = fixtures.get("selection-locked.xyz")!;
   expect([visible.atom_count, hidden.atom_count, locked.atom_count]).toEqual([1, 3, 1]);
   // Choose the actual captured middle source for this fault; fixture chemistry
   // remains bound separately by immutable import identity, never by this index.
   const missing = project.entries[1];
-  expect(missing.visible).toBe(false);
+  expect(missing.visible).toBe(true);
+  await openProject(page, project, true);
   const path = `/api/v1/projects/${project.id}/entries/${missing.id}/structure`;
   let refuse = true, failedReads = 0;
   await page.route(url => url.pathname === path, async route => {
@@ -452,7 +488,7 @@ test("refuses a missing middle source as a whole and recovers exact zero-within 
     failedReads++;
     await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ detail: "Selection qualification source unavailable" }) });
   });
-  await openProject(page, project);
+  await invalidateSource(page, project, missing);
   const tools = await selectVisibleEntry(page, visible), prior = await selection(page);
   expect(failedReads).toBe(0);
   await recordSelection(page);

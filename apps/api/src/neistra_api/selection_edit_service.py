@@ -21,7 +21,11 @@ from neistra_api.edit_computation import (
 from neistra_api.import_export import NORMALIZED_MEDIA_TYPE, safe_filename_stem
 from neistra_api.ligand_edit_service import LigandEditService
 from neistra_api.models import StructureEntry
-from neistra_api.project_service import InvalidProjectOperationError, ProjectService
+from neistra_api.project_service import (
+    InvalidProjectOperationError,
+    ProjectService,
+    require_included,
+)
 from neistra_api.schemas import (
     ProjectRead,
     SelectionEditCreate,
@@ -97,6 +101,7 @@ class SelectionEditService(LigandEditService):
             ProjectService(self.session)._project(project_id),
             entry_id,
         )
+        require_included(entry)
         if entry.locked:
             raise InvalidProjectOperationError(f"Unlock {entry.name} before editing.")
         if entry.current_artifact_id != expected_artifact_id:

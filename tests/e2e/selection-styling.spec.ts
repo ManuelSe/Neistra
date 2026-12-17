@@ -241,6 +241,13 @@ test("styles a 1STP complex without changing scientific or transient state", asy
   await importFixture(page, "1stp.pdb");
   let current = await readProject(request, project.id);
   const entry = current.entries[0];
+  expect(entry.viewer_settings.representations[0].style).toBe("line");
+  await page.getByRole("button", { name: "Open viewer controls" }).click();
+  const representation = page.getByLabel(`Representation style for ${entry.name}`);
+  await expect(representation).toHaveValue("line");
+  await representation.selectOption("cartoon");
+  await expect(representation).toHaveValue("cartoon");
+  await page.getByRole("button", { name: "Close viewer controls" }).click();
   const structure = await readStructure(request, project.id, entry.id);
   const ligandIds = componentMembers(structure, "ligand");
   expect(ligandIds.length).toBeGreaterThan(0);
@@ -472,6 +479,8 @@ test("keeps the selection styling dialog bounded and keyboard-operable on Pixel 
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Style selection" });
   await expect(dialog).toBeVisible();
+  // Measure the readable state after the dialog-in opacity animation.
+  await expect(dialog).toHaveCSS("opacity", "1");
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBe(true);

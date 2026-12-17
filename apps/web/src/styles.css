@@ -419,13 +419,71 @@ select:focus-visible,
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  width: min(620px, calc(100% - 62px));
+  width: min(740px, calc(100% - 20px));
   max-height: calc(100% - 20px);
   pointer-events: none;
 }
 .viewer-header > * { pointer-events: auto; max-width: 100%; flex-shrink: 0; }
 .viewer-header .viewer-status { position: static; flex-wrap: wrap; pointer-events: none; }
-.viewer-header .viewer-toolbar { position: static; max-width: 100%; }
+.viewer-header .viewer-status-row,
+.viewer-header .viewer-modeling {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  pointer-events: none;
+}
+.viewer-header .viewer-status-row { flex-wrap: nowrap; }
+.viewer-header .viewer-tools-toggle {
+  pointer-events: auto;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-small);
+}
+.viewer-header .viewer-tools-toggle:hover { color: var(--accent-strong); background: var(--accent-soft); }
+.viewer-header .viewer-status { min-width: 0; row-gap: 0; }
+.viewer-header .viewer-modeling > :not(.viewer-toolbar-label) { pointer-events: auto; }
+.viewer-task, .viewer-analysis-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 100%;
+}
+.viewer-task + .viewer-task { margin-left: 3px; padding-left: 3px; border-left: 1px solid var(--border); }
+.viewer-header .viewer-modeling:has([data-transform-active="false"]) {
+  gap: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border), var(--shadow-small);
+}
+.viewer-modeling:has([data-transform-active="false"]) :is(.viewer-edit-transform-actions, .viewer-analysis-actions) {
+  border-color: transparent;
+  box-shadow: none;
+  background: transparent;
+}
+.viewer-modeling:has([data-transform-active="false"]) .viewer-analysis-actions {
+  border-left-color: var(--border);
+  border-radius: 0;
+}
+.viewer-modeling .viewer-toolbar-label { padding-left: 9px; }
+.viewer-modeling:has([data-transform-active="true"]) .viewer-toolbar-label { display: none; }
+.viewer-header[data-tools-collapsed="true"] .viewer-counts,
+.viewer-header[data-tools-collapsed="true"] .viewer-status:not(:has(.viewer-warning)),
+.viewer-header[data-tools-collapsed="true"] .viewer-toolbar,
+.viewer-header[data-tools-collapsed="true"] .viewer-modeling > .viewer-toolbar-label,
+.viewer-header[data-tools-collapsed="true"] .viewer-analysis-actions[data-interaction-warning="false"],
+.viewer-header[data-tools-collapsed="true"] .viewer-analysis-actions > button,
+.viewer-header[data-tools-collapsed="true"] .viewer-interaction-actions > [aria-pressed],
+.viewer-header[data-tools-collapsed="true"] .viewer-edit-transform-actions[data-transform-active="false"] .transform-launcher,
+.viewer-header[data-tools-collapsed="true"] [data-edit-active="false"] .molecular-edit-tools,
+.viewer-header[data-tools-collapsed="true"] [data-minimization-active="false"] .minimization-tools,
+.viewer-header[data-tools-collapsed="true"] [data-transform-active="false"][data-minimization-active="false"][data-edit-active="false"] {
+  display: none;
+}
 .molecular-edit-tools { position: relative; }
 .viewer-edit-transform-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; max-width: 100%; }
 .viewer-edit-transform-actions[data-transform-active="false"] {
@@ -868,7 +926,7 @@ input[type="radio"] {
   margin-bottom: 3px;
 }
 
-.entry-select {
+.entry-name {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) 9px;
   align-items: center;
@@ -2035,15 +2093,11 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
   right: 0;
 }
 
-.viewer-toolbar {
-  position: absolute;
-  z-index: 8;
-  top: 10px;
-  left: 10px;
+.viewer-toolbar, .viewer-analysis-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  max-width: calc(100% - 62px);
+  max-width: 100%;
   min-height: 32px;
   padding: 3px;
   color: var(--text);
@@ -2099,19 +2153,11 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
   font-size: var(--text-sm);
 }
 
-.viewer-focus-actions {
-  display: flex;
-  align-items: center;
-  margin-left: 3px;
-  padding-left: 3px;
-  border-left: 1px solid var(--border);
-}
-
 .viewer-action-button {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   color: var(--text);
   background: transparent;
@@ -2126,7 +2172,7 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
   min-height: 44px;
 }
 
-.viewer-action-button:hover:not([aria-disabled="true"]) {
+.viewer-action-button:is(:hover, [aria-expanded="true"], [aria-pressed="true"]):not([aria-disabled="true"]) {
   color: var(--accent-strong);
   background: var(--accent-soft);
 }
@@ -2136,28 +2182,16 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
   cursor: not-allowed;
 }
 
-.viewer-controls {
-  position: absolute;
-  z-index: 8;
-  top: 10px;
-  right: 10px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  max-width: calc(100% - 20px);
-}
-
 .viewer-controls > .icon-button {
-  flex: 0 0 auto;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-small);
+  width: 32px;
+  height: 32px;
 }
-
+.viewer-controls > .icon-button[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-strong); }
 .viewer-controls-panel {
-  width: min(410px, calc(100vw - 48px));
-  max-height: calc(100vh - 130px);
-  margin-right: 6px;
+  position: fixed;
+  z-index: 25;
+  width: min(410px, calc(100vw - 20px));
+  overscroll-behavior: contain;
   padding: 10px;
   overflow: auto;
   color: var(--text);
@@ -3387,11 +3421,6 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
     width: 96px;
   }
 
-  .viewer-focus-actions {
-    margin-left: 0;
-    padding-left: 0;
-    border-left: 0;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3586,7 +3615,7 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
 .browser-filter-details .browser-selects { margin-top: 4px; }
 .project-browser .entry-row { height: 32px; min-height: 32px; margin-bottom: 0; padding: 1px; }
 .project-browser .entry-node { margin-bottom: 0; }
-.project-browser .entry-select { display: flex; min-width: 0; min-height: 0; height: 28px; gap: 4px; }
+.project-browser .entry-name { display: flex; min-width: 0; min-height: 0; height: 28px; gap: 4px; }
 .project-browser .entry-row[data-inspected] { box-shadow: inset 2px 0 var(--accent); }
 .project-browser .entry-row .icon-button { width: 28px; height: 28px; min-width: 28px; flex-shrink: 0; }
 .project-browser .entry-copy { flex: 1; overflow: hidden; text-align: left; }
@@ -3605,7 +3634,7 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
 .browser-tab-panel > .component-pane { min-height: var(--browser-components-min-height, 0px); }
 @media (any-pointer: coarse), (max-width: 840px) {
   .project-browser .entry-row { height: 44px; min-height: 44px; }
-  .project-browser .entry-select { height: 44px; }
+  .project-browser .entry-name { height: 44px; }
   .project-browser .entry-row .icon-button, .component-pane-header .icon-button { width: 44px; height: 44px; min-width: 44px; }
   .browser-filter-details summary { min-height: 44px; display: flex; align-items: center; }
   .project-browser .group-heading, .project-browser .group-heading button { min-height: 44px; height: auto; }
@@ -3732,3 +3761,16 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
 .project-stage.has-edit-recovery > * { flex-shrink: 0; }
 .project-stage.has-edit-recovery h1 { max-inline-size: 100%; }
 .project-stage.has-edit-recovery .empty-edit-recovery { max-height: none; overflow: visible; }
+
+@container (max-width: 670px) {
+  .viewer-toolbar-label, .viewer-modeling .viewer-toolbar-label { display: none; }
+  .viewer-task + .viewer-task { margin-left: 0; padding-left: 0; border-left: 0; }
+  .viewer-toolbar { gap: 3px; }
+}
+@media (any-pointer: coarse), (max-width: 840px) {
+  .viewer-header .viewer-tools-toggle, .viewer-controls > .icon-button,
+  .viewer-header .viewer-action-button, .viewer-picking-buttons button, .viewer-picking-select select {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

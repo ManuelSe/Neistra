@@ -36,7 +36,7 @@ function setup(options: { seed?: Selection; draft?: MoreEditingDraft; load?: (en
   const entrySource = (id: string) => source(id.startsWith("protein"), options.unknownOrder, id === "protein-a" ? options.proteinFixture : undefined);
   const entries = ["ligand-a", "ligand-b", "protein-a", "protein-b"].map(id => {
     const normalized = entrySource(id);
-    return { ...molecularEntry(id, id.startsWith("ligand") ? "Duplicate" : "Protein", normalized.structure_type), visible: false, atom_ids: normalized.atoms.map(atom => atom.id), atom_count: normalized.atoms.length };
+    return { ...molecularEntry(id, id.startsWith("ligand") ? "Duplicate" : "Protein", normalized.structure_type), visible: true, atom_ids: normalized.atoms.map(atom => atom.id), atom_count: normalized.atoms.length };
   });
   const project = molecularProject(entries);
   const payload = (id: string): StructureProjection => { const normalized = entrySource(id); return { entry_id: id, artifact_id: `current-${id}`, structure: normalized, hierarchy: componentHierarchy(normalized), viewer: { format: "sdf", data: "synthetic" } }; };

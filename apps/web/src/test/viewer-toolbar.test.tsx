@@ -64,7 +64,9 @@ describe("viewer toolbar", () => {
     );
 
     expect(screen.getByRole("toolbar", { name: "Viewer quick actions" })).toBeVisible();
-    const actions = screen.getByRole("group", { name: "Viewer focus actions" }).querySelectorAll("button");
+    const actions = screen.getByRole("group", { name: "Modeling" }).querySelectorAll("button");
+    expect(screen.getByRole("group", { name: "Selection" })).toContainElement(screen.getByRole("button", { name: "Style selection" }));
+    expect(screen.getByRole("group", { name: "View" })).toContainElement(screen.getByRole("button", { name: "Fit all visible" }));
     expect(actions[actions.length - 1]).toHaveAccessibleName("Interactions");
     screen.getByRole("button", { name: "Style selection" }).focus();
     await user.tab();

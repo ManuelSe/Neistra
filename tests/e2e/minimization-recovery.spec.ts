@@ -105,7 +105,10 @@ for (const committed of [false, true]) test(`retains ${committed ? "committed" :
   await expect(page.locator(".notice.error")).toContainText("Open minimization to check");
   await expect(panel(page)).toBeHidden();
   expect(applications).toBe(1);
+  await page.getByRole("button", { name: "Collapse viewer tools" }).click();
   await page.getByRole("button", { name: "Minimize selection", exact: true }).click();
+  await expect(recovery(page)).toBeVisible();
+  await page.getByRole("button", { name: "Restore viewer tools" }).click();
   await recovery(page).getByRole("button", { name: "Refresh result", exact: true }).click();
   await expect(recovery(page).getByRole("button", { name: "Retry application", exact: true })).toBeEnabled();
   expect(applications).toBe(1);

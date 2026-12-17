@@ -243,7 +243,7 @@ def test_sparse_ids_active_conformer_and_exact_mask_are_coordinate_only(client: 
             assert old == new
 
 
-def test_visible_participation_ignores_hidden_unsupported_entry_but_can_include_it(
+def test_excluded_unsupported_entry_requires_reinclusion_for_explicit_context(
     client: ApiClient,
 ):
     from tests.support.minimization import translated
@@ -257,6 +257,22 @@ def test_visible_participation_ignores_hidden_unsupported_entry_but_can_include_
     _, isolated = calculate(client, project, [3])
     assert isolated["report"]["coverage"] == "complete"
     assert site["id"] not in isolated["report"]["modeled_atoms"]
+    moving = project["entries"][0]
+    for selected, context in [(moving, [site["id"]]), (site, [])]:
+        refused = client.post(
+            f"/api/v1/projects/{project['id']}/quick-minimizations",
+            json={
+                "expected_revision": project["revision"],
+                "selection": {"atoms": [{"structure_id": selected["id"], "atom_id": 1}]},
+                "mode": "environment" if context else "automatic",
+                "context_entry_ids": context,
+            },
+        )
+        assert refused.status_code == 422 and "Include" in refused.text
+    project = client.post(
+        f"/api/v1/projects/{project['id']}/entries/{site['id']}/visibility",
+        json={"expected_revision": project["revision"], "value": True},
+    ).json()
     job, explicit = calculate(
         client, project, [3], mode="environment", context_entry_ids=[site["id"]]
     )
@@ -264,6 +280,20 @@ def test_visible_participation_ignores_hidden_unsupported_entry_but_can_include_
     assert explicit["report"]["coverage"] == "approximate"
     assert site["id"] in explicit["report"]["modeled_atoms"]
     fixed = _structure(client, project["id"], site["id"])
+    visibility = f"/api/v1/projects/{project['id']}/entries/{site['id']}/visibility"
+    project = client.post(
+        visibility, json={"expected_revision": project["revision"], "value": False}
+    ).json()
+    suspended = client.get(
+        f"/api/v1/projects/{project['id']}/quick-minimizations/{job['id']}/proposal"
+    ).json()
+    assert not suspended["applicable"] and not suspended["entries"]
+    assert "Include" in suspended["unavailable_reason"]
+    refused = apply_quick(client, project, job, explicit)
+    assert refused.status_code == 409 and "Include" in refused.text
+    project = client.post(
+        visibility, json={"expected_revision": project["revision"], "value": True}
+    ).json()
     project = client.post(
         f"/api/v1/projects/{project['id']}/entries/{site['id']}/lock",
         json={"expected_revision": project["revision"], "value": True},

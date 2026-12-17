@@ -19,7 +19,7 @@ export function canonicalEntrySelection(
     if (!validIdentity(row.id) || selected.has(row.id)) unavailable();
     selected.add(row.id);
     const entry = entries.get(row.id);
-    if (!entry || entry.current_artifact_id !== row.current_artifact_id
+    if (!entry?.visible || entry.current_artifact_id !== row.current_artifact_id
       || (entry.current_artifact_id !== null && !validIdentity(entry.current_artifact_id))
       || !Array.isArray(entry.atom_ids) || !Number.isSafeInteger(entry.atom_count)
       || entry.atom_count !== entry.atom_ids.length

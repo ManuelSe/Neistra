@@ -27,14 +27,16 @@ from neistra_api.models import (
     Project,
     StructureEntry,
 )
+from neistra_api.project_publication import lock_project_publication
 from neistra_api.project_service import (
     EntryNotFoundError,
     ProjectNotFoundError,
     ProjectService,
     RevisionConflictError,
+    require_included,
 )
 from neistra_api.settings import Settings
-from neistra_api.viewer_state import default_viewer_settings
+from neistra_api.viewer_state import imported_viewer_settings
 
 if TYPE_CHECKING:
     from neistra_api.ligand_property_process import PropertyAttempt
@@ -63,6 +65,63 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def _append_event(
+    session: Session,
+    job: Job,
+    kind: str,
+    message: str,
+    data: dict[str, Any] | None = None,
+    *,
+    stream: str | None = None,
+) -> JobEvent:
+    session.flush()
+    sequence = session.scalar(
+        update(Job)
+        .where(Job.id == job.id)
+        .values(event_sequence=Job.event_sequence + 1)
+        .returning(Job.event_sequence)
+        .execution_options(synchronize_session=False)
+    )
+    if sequence is None:
+        raise JobNotFoundError(job.id)
+    event = JobEvent(
+        job_id=job.id,
+        sequence=sequence,
+        kind=kind,
+        stream=stream,
+        message=message,
+        data=data or {},
+    )
+    session.add(event)
+    return event
+
+
+def retire_excluded_jobs(session: Session, project: Project) -> None:
+    """Retire affected user jobs in the inclusion transaction, even on rapid reinclusion."""
+    included = select(StructureEntry.id).where(
+        StructureEntry.project_id == project.id,
+        StructureEntry.visible.is_(True),
+    )
+    pending = session.scalars(
+        select(Job).where(
+            Job.project_id == project.id,
+            Job.purpose == "user",
+            Job.status.in_(("queued", "running")),
+            Job.cancellation_requested.is_(False),
+            Job.inputs.any(JobInput.entry_id.not_in(included)),
+        )
+    )
+    for job in pending:
+        job.cancellation_requested = True
+        if job.status == "queued":
+            job.status = "cancelled"
+            job.completed_at = utc_now()
+            job.status_message = "Cancelled because an input was excluded from the workspace"
+            _append_event(session, job, "state", job.status_message, {"status": "cancelled"})
+        else:
+            _append_event(session, job, "cancellation", "An input was excluded from the workspace")
+
+
 class JobService:
     def __init__(
         self,
@@ -83,6 +142,7 @@ class JobService:
         inputs: list[dict[str, str]],
         *,
         minimization_capture: bool = False,
+        expected_revision: int | None = None,
     ) -> Job:
         if job_type == "ligand.properties":
             raise InvalidJobOperationError(
@@ -95,9 +155,14 @@ class JobService:
             raise InvalidJobOperationError(
                 "Use the minimizations endpoint to capture selection, context and conformers"
             )
+        # Re-read the submission context under the same lock as exclusion.
+        lock_project_publication(self.session, project_id)
+        self.session.expire_all()
         project = self.session.get(Project, project_id)
         if project is None:
             raise ProjectNotFoundError(project_id)
+        if expected_revision is not None and expected_revision != project.revision:
+            raise RevisionConflictError(project.revision)
         try:
             registered = self.registry.get(job_type)
         except KeyError as error:
@@ -139,6 +204,7 @@ class JobService:
             )
             if entry is None:
                 raise EntryNotFoundError(entry_id)
+            require_included(entry)
             declaration = role_declarations[role_name]
             if (
                 declaration.structure_types
@@ -366,6 +432,11 @@ class JobService:
                     captured, "descriptor_execution_reaped", str(error)
                 )
             return self.get(job_id, include_derived=True)
+        lock_project_publication(self.session, job.project_id)
+        self.session.expire_all()
+        job = self._running(job_id)
+        if job.cancellation_requested or not self.inputs_included(job):
+            return self.cancelled(job.id, "Calculation cancelled before result publication")
         registered = self.registry.get(job.job_type)
         definitions = {item.role: item for item in registered.definition.result_roles}
         policy = registered.definition.resources
@@ -451,13 +522,28 @@ class JobService:
             return self.get(job.id, include_derived=True)
         from neistra_api.ligand_property_service import LigandPropertyService
 
-        LigandPropertyService(self.session, self.settings).fail_execution(job, message)
+        # A retired shared capture can leave independent demand alive. Let
+        # the scheduler recapture it without latching a source failure.
+        properties = LigandPropertyService(self.session, self.settings)
+        if properties.execution_live(job, include_reaped=True):
+            properties.fail_execution(job, message)
         job.status = "cancelled"
         job.status_message = message[:500]
         job.completed_at = utc_now()
         self.append_event(job, "state", job.status_message, {"status": "cancelled"})
         self.session.commit()
         return self.get(job.id, include_derived=True)
+
+    def inputs_included(self, job: Job) -> bool:
+        requested = {item.entry_id for item in job.inputs}
+        included = self.session.scalars(
+            select(StructureEntry.id).where(
+                StructureEntry.project_id == job.project_id,
+                StructureEntry.id.in_(requested),
+                StructureEntry.visible.is_(True),
+            )
+        )
+        return requested == set(included)
 
     def import_result(
         self,
@@ -474,11 +560,15 @@ class JobService:
             raise JobResultNotFoundError(result_id)
         if not result.importable_structure:
             raise InvalidJobOperationError("This result is not an importable structure")
+        lock_project_publication(self.session, job.project_id)
+        self.session.expire_all()
         project = self.session.get(Project, job.project_id)
         if project is None:
             raise ProjectNotFoundError(job.project_id)
         if project.revision != expected_revision:
             raise RevisionConflictError(project.revision)
+        if not self.inputs_included(job):
+            raise JobConflictError("Include all input entries before importing this result")
         _, data = self.artifacts.read(result.artifact_id)
         structure = NormalizedStructureV1.from_bytes(data)
         entry_id = str(uuid7())
@@ -499,7 +589,7 @@ class JobService:
             "warnings": [item.model_dump(mode="json") for item in structure.warnings],
             "next_atom_id": max((atom.id for atom in structure.atoms), default=0) + 1,
             "next_bond_id": max((bond.id for bond in structure.bonds), default=0) + 1,
-            "viewer_settings": default_viewer_settings(structure.structure_type),
+            "viewer_settings": imported_viewer_settings(),
             "visible": True,
             "locked": False,
             "user_metadata": {
@@ -535,26 +625,7 @@ class JobService:
         *,
         stream: str | None = None,
     ) -> JobEvent:
-        self.session.flush()
-        sequence = self.session.scalar(
-            update(Job)
-            .where(Job.id == job.id)
-            .values(event_sequence=Job.event_sequence + 1)
-            .returning(Job.event_sequence)
-            .execution_options(synchronize_session=False)
-        )
-        if sequence is None:
-            raise JobNotFoundError(job.id)
-        event = JobEvent(
-            job_id=job.id,
-            sequence=sequence,
-            kind=kind,
-            stream=stream,
-            message=message,
-            data=data or {},
-        )
-        self.session.add(event)
-        return event
+        return _append_event(self.session, job, kind, message, data, stream=stream)
 
     @staticmethod
     def ordinary_job_filter() -> Any:

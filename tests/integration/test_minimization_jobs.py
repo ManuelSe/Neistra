@@ -235,7 +235,7 @@ def test_worker_loss_terminates_native_tree_and_recovers_honestly(
             coordinator.join(timeout=3)
 
 
-def test_worker_includes_hidden_locked_protein_context_without_mutation(minclient: ApiClient):
+def test_worker_includes_locked_protein_context_without_mutation(minclient: ApiClient):
     if not environment_value("AMBERTOOLS_PREFIX"):
         pytest.skip("Locked native toolchain required for scientific worker qualification")
     from neistra_core.molecular import NormalizedStructureV1
@@ -267,13 +267,12 @@ def test_worker_includes_hidden_locked_protein_context_without_mutation(minclien
     )
     assert added.status_code == 200, added.text
     project = added.json()["project"]
-    for action, value in [("visibility", False), ("lock", True)]:
-        changed = minclient.post(
-            f"/api/v1/projects/{project['id']}/entries/{protein['id']}/{action}",
-            json={"expected_revision": project["revision"], "value": value},
-        )
-        assert changed.status_code == 200, changed.text
-        project = changed.json()
+    changed = minclient.post(
+        f"/api/v1/projects/{project['id']}/entries/{protein['id']}/lock",
+        json={"expected_revision": project["revision"], "value": True},
+    )
+    assert changed.status_code == 200, changed.text
+    project = changed.json()
     captures = []
     selected = []
     before = {}

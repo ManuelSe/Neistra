@@ -13,6 +13,7 @@ from neistra_api.project_service import (
     ProjectNotFoundError,
     ProjectService,
     RevisionConflictError,
+    require_included,
 )
 from neistra_api.schemas import ProjectRead, SurfaceCreate, SurfaceSource, SurfaceUpdate
 from neistra_api.settings import Settings
@@ -56,6 +57,7 @@ class SurfaceService:
         entry = next((item for item in project.entries if item.id == entry_id), None)
         if entry is None:
             raise EntryNotFoundError(entry_id)
+        require_included(entry)
         if source.kind != "pocket":
             return
         if entry.current_artifact_id is None:

@@ -57,7 +57,7 @@ describe("one canonical latest wave and serialized mutation lane", () => {
     expected.descriptor_ids.sort();
     f.slot.setWave("project-a", raw); raw.entries[0].atom_ids.push(99); raw.descriptor_ids.push("tpsa"); await settle();
     expect(f.demand).toHaveBeenCalledTimes(1);
-    const sent = f.demand.mock.calls[0][2]; expect(sent).toEqual({ ...expected, sequence: 1, active_entry_id: null });
+    const sent = f.demand.mock.calls[0][2]; expect(sent).toEqual({ ...expected, sequence: 1, scope: "project_filter", active_entry_id: null });
     expect(Object.isFrozen(sent)).toBe(true); expect(Object.isFrozen(sent.entries)).toBe(true);
     expect(Object.isFrozen(sent.entries[0].atom_ids)).toBe(true); expect(Object.isFrozen(sent.descriptor_ids)).toBe(true);
     const reversed = structuredClone(expected); reversed.entries.reverse(); reversed.descriptor_ids.reverse();

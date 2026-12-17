@@ -18,6 +18,8 @@ export interface ContextComponent {
 export function calculationComponents(
   project: Project, sources: ReadonlyMap<string, CalculationSource>, selection: Selection,
 ): ContextComponent[] {
+  const eligible = new Set(project.entries.filter(entry => entry.visible).map(entry => entry.id));
+  if (selection.atoms.some(atom => !eligible.has(atom.structure_id))) return [];
   const selected = new Set(selection.atoms.map(a => `${a.structure_id}/${a.atom_id}`));
   const grid = new Map<string, [number, number, number][]>();
   const cell = (p: readonly number[]) => p.map(v => Math.floor(v / 12));
@@ -38,6 +40,7 @@ export function calculationComponents(
   };
   const result: ContextComponent[] = [];
   for (const entry of project.entries) {
+    if (!entry.visible) continue;
     const structure = sources.get(entry.id)?.structure;
     if (!structure) continue;
     const parent = new Map(structure.atoms.map(a => [a.id, a.id]));
@@ -84,7 +87,7 @@ export function minimizationRequest(
   if (mode === "automatic") {
     if (!selection.atoms.length || selection.atoms.length > 2000) throw new Error("Select between 1 and 2000 movable atoms.");
     for (const ref of selection.atoms) {
-      const entry = project.entries.find(e => e.id === ref.structure_id);
+      const entry = project.entries.find(e => e.visible && e.id === ref.structure_id);
       const source = sources.get(ref.structure_id);
       if (!entry || entry.current_artifact_id !== source?.artifactId || !source?.structure.atoms.some(a => a.id === ref.atom_id)) throw new Error("A selected source changed or is unavailable. Refresh setup.");
       if (entry.locked) throw new Error(`Unlock ${entry.name} before selecting movable atoms.`);
@@ -102,7 +105,7 @@ export function minimizationRequest(
   if (chosen.filter(c => c.kind === "organic").length > 4) throw new Error("Include at most four organic components.");
   if (chosen.some(c => c.kind === "organic" && (c.heavyCount > 256 || c.atomIds.length > 1024))) throw new Error("An organic component exceeds 256 heavy / 1024 total atoms.");
   for (const entryId of byEntry.keys()) {
-    const entry = project.entries.find(e => e.id === entryId);
+    const entry = project.entries.find(e => e.visible && e.id === entryId);
     if (!entry || entry.current_artifact_id !== sources.get(entryId)?.artifactId) throw new Error("A calculation source changed. Refresh setup before running.");
     if (entry.locked && selection.atoms.some(a => a.structure_id === entryId)) throw new Error(`Unlock ${entry.name} before selecting movable atoms.`);
   }

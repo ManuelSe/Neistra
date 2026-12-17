@@ -389,7 +389,10 @@ test("manages production object appearance and explicit sources independently th
       const current = canvas.getLoci(hit?.id);
       if (engine.surfaceVisuals.isManaged(current.repr)) throw new Error("A passive surface entered the native pick pass");
       const atoms = engine.pickingTarget(current.loci).atoms;
-      if (atoms.length) return { clientX, clientY, atoms, camera: engine.getCamera() };
+      // The interaction layer can resolve a bond pixel near an endpoint to
+      // that atom. Require an unambiguous atom hit for exact replay.
+      if (current.loci.kind === "element-loci" && atoms.length === 1 && atoms[0].atom_id === atom.id)
+        return { clientX, clientY, atoms, camera: engine.getCamera() };
     }
     return null;
   });

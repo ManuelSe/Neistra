@@ -57,7 +57,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 it("preserves exact-source qualification and deferred reads across ligand/tools visits", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
-  const entry = { ...molecularEntry("hidden", "Hidden protein", "protein"), visible: false, current_artifact_id: "current" };
+  const entry = { ...molecularEntry("hidden", "Hidden protein", "protein"), visible: true, current_artifact_id: "current" };
   const project = molecularProject([entry]);
   project.measurements = [{ id: "saved", name: "Saved distance", kind: "distance", visible: true,
     atom_references: [1, 2].map(atom_id => ({ structure_id: entry.id, atom_id })), warnings: [],

@@ -20,9 +20,10 @@ Use **Change** to choose another instance or **Clear** to leave the entry
 unassigned. Cached 2D depiction has its own unavailable and recovery states;
 choosing a ligand does not require a successful drawing.
 
-The entry selector includes all project entries. An inspected entry can remain
+The entry selector lists included workspace entries. An inspected entry can remain
 shown with **Outside current filters** when browser filters hide it. Molecular
 selection and visibility do not silently replace the deliberately inspected entry.
+Excluding it suspends inspection until reinclusion or a deliberate new choice.
 An empty context asks you to choose an entry.
 
 **Properties** appears below that choice.

@@ -120,10 +120,15 @@ class ContactReadCoordinator:
         self, operation: _Operation, project_id: str, query: ContactQuery
     ) -> ContactSnapshot:
         with self.factory() as session:
-            if session.scalar(select(Project.id).where(Project.id == project_id)) is None:
+            revision = session.scalar(select(Project.revision).where(Project.id == project_id))
+            if revision is None:
                 raise ContactReadError(404, "project_not_found", "Project not found.")
             entry = session.execute(
-                select(StructureEntry.current_artifact_id, StructureEntry.atom_count).where(
+                select(
+                    StructureEntry.current_artifact_id,
+                    StructureEntry.atom_count,
+                    StructureEntry.visible,
+                ).where(
                     StructureEntry.id == query.entry_id, StructureEntry.project_id == project_id
                 )
             ).one_or_none()
@@ -131,7 +136,11 @@ class ContactReadCoordinator:
                 raise ContactReadError(
                     404, "entry_not_found", "Contact entry not found in this project."
                 )
-            artifact_id, atom_count = entry
+            artifact_id, atom_count, included = entry
+            if not included:
+                raise ContactReadError(
+                    422, "entry_excluded", "Include the entry before analyzing contacts."
+                )
             if query.expected_artifact_id is not None and artifact_id != query.expected_artifact_id:
                 raise self._stale()
             if artifact_id is None:
@@ -161,6 +170,7 @@ class ContactReadCoordinator:
                 return ContactSnapshot(
                     operation_id=operation.id,
                     project_id=project_id,
+                    project_revision=revision,
                     entry_id=query.entry_id,
                     declared_atom_count=atom_count,
                     source=ImmutableEditInput(
@@ -196,7 +206,8 @@ class ContactReadCoordinator:
                 raise self._stale() from error
             raise
         if (
-            current.source != snapshot.source
+            current.project_revision != snapshot.project_revision
+            or current.source != snapshot.source
             or current.declared_atom_count != snapshot.declared_atom_count
         ):
             raise self._stale()

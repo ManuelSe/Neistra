@@ -51,6 +51,16 @@ export async function observe(page: Page) {
 }
 
 
+// Fit preserves installation orientation. Use a known face-on view for the
+// authored planar fixtures before recording camera and selection invariants.
+export async function framePlanarResidues(page: Page) {
+  await page.evaluate(() => {
+    window.interactionEngines.at(-1)!.setSessionCamera({ mode: "orthographic", fov: Math.PI / 4,
+      position: [0, 0, 48], target: [0, 0, 0], up: [0, 1, 0], radius: 20 });
+  });
+  await page.evaluate(() => window.editingPicks.settled());
+}
+
 export async function previewState(page: Page) {
   return page.evaluate(async () => {
     const path = "/src/test/modelingHarness.ts";

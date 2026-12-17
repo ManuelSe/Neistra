@@ -344,7 +344,7 @@ async function exerciseMenu(page: Page, theme: string, layout: string, requireOv
     await expect(content).toBeHidden();
     await expect(launcher).toBeFocused();
   }
-  await expect(browser(page).locator(".entry-select").filter({ hasText: "Ethanol" })).toHaveAttribute("aria-pressed", "true");
+  await expect(browser(page).getByRole("button", { name: "Select atoms in Ethanol", exact: true })).toHaveAttribute("aria-pressed", "true");
   await info.attach(`${theme}-${layout}-menu-bounds`, { body: JSON.stringify({ initial, end, home }), contentType: "application/json" });
 }
 

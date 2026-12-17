@@ -190,7 +190,17 @@ test("invalidates native pockets for hidden seed and receptor preview, cancel an
       pockets: { pocket: { radius: 5, dependencyKey: "hidden-seed", seeds: [{ reference: { structure_id: "hidden-seed", atom_id: 1 }, coordinates: point }] } } };
     source.settings.surface_objects.push(fixtureSurface({ kind: "pocket", profile: "pocket-v1", radius: 5, seed_atom_references: [{ structure_id: "hidden-seed", atom_id: 1 }] }));
     source.settings.surface_objects = [...source.settings.surface_objects.filter(s => s.source.kind !== "fragment"), fixtureSurface({ kind: "fragment", profile: "molecular-v1", atom_ids: [1, 2] })];
-    const h = await mountProductionSurfaceHarness(container, source);
+    // Keep the seed included as a separate copy with its representation hidden.
+    // Excluded seeds suspend the pocket, as covered by the reload workflow below.
+    const hiddenSeed = { ...structuredClone(source), entryId: "hidden-seed", pockets: {} };
+    hiddenSeed.settings.surface_objects = [];
+    hiddenSeed.settings.representations = [];
+    hiddenSeed.settings.selection_hidden_atoms = entry.atom_ids;
+    const h = await mountProductionSurfaceHarness(container, hiddenSeed);
+    await h.sync([source, hiddenSeed]);
+    if (h.engine.getRenderedAtomReferences().some((atom: AtomReference) => atom.structure_id === hiddenSeed.entryId)) {
+      throw new Error("Seed representation must remain hidden");
+    }
     const original = h.geometry(entry.id, "pocket")!, fragment = h.geometry(entry.id)!;
     const originalVertices = [...original.vertices], camera = h.engine.getCamera();
     h.engine.setSelection([{ structure_id: entry.id, atom_id: 1 }]);
@@ -236,7 +246,7 @@ test("invalidates native pockets for hidden seed and receptor preview, cancel an
   writeFileSync(info.outputPath("pocket-coordinate-dependencies.json"), JSON.stringify(result, null, 2));
 });
 
-test("saves pockets through the compact panel and restores hidden seed inputs", async ({ page, request, isMobile }, info) => {
+test("suspends a saved pocket across reload and restores it only after seed inclusion", async ({ page, request, isMobile }, info) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {
     const state = window as unknown as { pocketCreationInput: unknown[] };
@@ -329,23 +339,50 @@ test("saves pockets through the compact panel and restores hidden seed inputs", 
   await palette.getByRole("button", { name: "Apply blue color" }).click();
   await expect(palette.getByRole("status")).toContainText("Selection color applied");
   expect(reads).toBe(0);
-  // Persist a cross-entry seed, then reload: the hidden ligand must supply its
-  // current projection without becoming a visible molecular object.
+  // A direct capture against an excluded entry must fail. Persist while included,
+  // then exclude the seed again to exercise suspension during project restoration.
   project = await (await request.get(`/api/v1/projects/${project.id}`)).json();
-  const response = await request.patch(`/api/v1/projects/${project.id}/entries/${receptor.id}/surfaces/${savedObject.id}`, { data: {
+  const includeSeed = async (value: boolean) => {
+    const response = await request.post(`/api/v1/projects/${project.id}/entries/${seed.id}/visibility`, {
+      data: { expected_revision: project.revision, value },
+    });
+    expect(response.status()).toBe(200);
+    project = await response.json();
+  };
+  const capture = () => request.patch(`/api/v1/projects/${project.id}/entries/${receptor.id}/surfaces/${savedObject.id}`, { data: {
     expected_revision: project.revision,
     source: { kind: "pocket", profile: "pocket-v1", radius: 5, seed_atom_references: [{ structure_id: seed.id, atom_id: 1 }] },
   } });
+  expect((await capture()).status()).toBe(422);
+  await includeSeed(true);
+  const response = await capture();
   expect(response.status()).toBe(200);
+  project = await response.json();
+  await includeSeed(false);
+  let seedReads = 0;
+  page.on("request", outgoing => {
+    if (new URL(outgoing.url()).pathname.endsWith(`/entries/${seed.id}/structure`)) seedReads++;
+  });
   await page.reload();
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30_000 });
   for (const notice of await page.getByRole("button", { name: "Dismiss message" }).all()) await notice.click();
   // Objects remain manageable with an empty current atom selection.
   await page.getByRole("button", { name: "Style selection", exact: true }).click();
   await palette.getByRole("button", { name: "Manage surfaces" }).click();
+  await expect(manager.locator(".surface-object-status").filter({ hasText: "ready" })).toHaveCount(1);
+  await expect(manager.locator(".surface-object-status").filter({ hasText: `Include ${seed.name} to restore this pocket.` })).toHaveCount(1);
+  expect(seedReads).toBe(0);
+  await manager.getByRole("button", { name: "Close surfaces" }).click();
+  if (isMobile) await page.getByRole("button", { name: "Project browser", exact: true }).click();
+  await page.locator(`.entry-row[data-entry-id="${seed.id}"]`).getByRole("button", { name: `Show ${seed.name}`, exact: true }).click();
+  if (isMobile) await page.keyboard.press("Escape");
+  await expect(page.locator(".viewer-status")).toContainText("2 visible / 2 loaded");
+  await page.getByRole("button", { name: "Style selection", exact: true }).click();
+  await palette.getByRole("button", { name: "Manage surfaces" }).click();
   await expect(manager.locator(".surface-object-status").filter({ hasText: "ready" })).toHaveCount(2);
   await manager.getByRole("button", { name: `Remove surface ${savedObject.name}`, exact: true }).click();
   await expect(manager.locator(".surface-object")).toHaveCount(1);
   project = await (await request.get(`/api/v1/projects/${project.id}`)).json();
-  expect(project.entries.find(e => e.id === seed.id)!.visible).toBe(false);
+  expect(project.entries.find(e => e.id === seed.id)!.visible).toBe(true);
+  expect(seedReads).toBe(1);
 });

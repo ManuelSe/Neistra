@@ -43,6 +43,8 @@ test("leaves Selection tools in both Tab directions without closing or changing 
   expect(await projects.evaluate(node => node.contains(document.activeElement))).toBe(true);
   await page.keyboard.press("Escape");
   await expect(projects).toBeHidden();
+  // Let the modal finish returning focus before closing the modeless tools.
+  await expect(page.getByRole("button", { name: "Projects", exact: true })).toBeFocused();
   await expect(tools).toBeVisible();
   await expect(value).toHaveValue("C");
 

@@ -89,6 +89,15 @@ class InvalidProjectOperationError(ValueError):
     pass
 
 
+def require_included(entry: StructureEntry) -> StructureEntry:
+    """Workspace membership is distinct from display masks and project management."""
+    if not entry.visible:
+        raise InvalidProjectOperationError(
+            f"Include {entry.name} in the workspace before using it."
+        )
+    return entry
+
+
 def _uuid() -> str:
     return str(uuid7())
 
@@ -589,7 +598,7 @@ class ProjectService:
     ) -> ProjectRead:
         project = self._project(project_id)
         self._check_revision(project, expected_revision)
-        entry = self._entry(project, entry_id)
+        entry = require_included(self._entry(project, entry_id))
         values = settings.model_dump(mode="json")
         for field in ("selection_colors", "selection_nonpolar_hydrogens"):
             current = entry.viewer_settings.get(field, [])
@@ -735,7 +744,7 @@ class ProjectService:
         changes: dict[str, dict[str, Any]] = {}
         references: list[dict[str, Any]] = []
         for item in payload.surfaces:
-            entry = self._entry(project, item.entry_id)
+            entry = require_included(self._entry(project, item.entry_id))
             references.extend(self._validate_surface_source(project, entry, item.source))
             after = changes.setdefault(entry.id, deepcopy(entry.viewer_settings))
             objects = after["surface_objects"]
@@ -775,7 +784,7 @@ class ProjectService:
     ) -> ProjectRead:
         project = self._project(project_id)
         self._check_revision(project, payload.expected_revision)
-        entry = self._entry(project, entry_id)
+        entry = require_included(self._entry(project, entry_id))
         before = entry.viewer_settings
         surface = next(
             (item for item in before["surface_objects"] if item["id"] == surface_id), None
@@ -814,7 +823,7 @@ class ProjectService:
     ) -> ProjectRead:
         project = self._project(project_id)
         self._check_revision(project, expected_revision)
-        entry = self._entry(project, entry_id)
+        entry = require_included(self._entry(project, entry_id))
         objects = entry.viewer_settings["surface_objects"]
         surface = next((item for item in objects if item["id"] == surface_id), None)
         if surface is None:
@@ -1003,10 +1012,7 @@ class ProjectService:
         polymer_targets: dict[str, set[int]] | None,
     ) -> ProjectRead:
         # Artifact validation can overlap a different project publication.
-        lock_project_publication(self.session, project_id)
-        self.session.expire_all()
-        project = self._project(project_id)
-        self._check_revision(project, payload.expected_revision)
+        project = self._locked_project(project_id, payload.expected_revision)
         references = [item.model_dump(mode="json") for item in payload.selection.atoms]
         self._validate_atom_references(project, references)
         selected: dict[str, set[int]] = {}
@@ -1203,17 +1209,12 @@ class ProjectService:
             raise InvalidProjectOperationError(
                 f'A saved selection named "{normalized_name}" already exists'
             )
-        entries = {entry.id: entry for entry in project.entries}
-        for reference in current.atoms:
-            entry = entries.get(reference.structure_id)
-            if entry is None or reference.atom_id not in set(entry.atom_ids):
-                raise InvalidProjectOperationError(
-                    "Saved selection contains an atom reference that is not in the current project"
-                )
+        references = [reference.model_dump(mode="json") for reference in current.atoms]
+        self._validate_atom_references(project, references)
         state: dict[str, Any] = {
             "id": _uuid(),
             "name": normalized_name,
-            "atom_references": [reference.model_dump(mode="json") for reference in current.atoms],
+            "atom_references": references,
             "granularity": current.granularity,
             "warnings": [],
             "created_at": datetime.now(UTC).isoformat(),
@@ -1518,7 +1519,7 @@ class ProjectService:
         affected_entry_ids: list[str] = []
         response_patches: list[CoordinatePatch] = []
         for change in changes:
-            entry = self._entry(project, str(change["entry_id"]))
+            entry = require_included(self._entry(project, str(change["entry_id"])))
             if entry.locked:
                 raise InvalidProjectOperationError(
                     f"Unlock {entry.name} before changing coordinates"
@@ -1625,6 +1626,7 @@ class ProjectService:
             )
         entries = [self._entry(project, entry_id) for entry_id in ids]
         for entry in entries:
+            require_included(entry)
             if entry.locked:
                 raise InvalidProjectOperationError(
                     f"Unlock {entry.name} before editing its molecule"
@@ -1912,8 +1914,7 @@ class ProjectService:
             command.forward_actions = opposite if undo else actions
 
     def undo(self, project_id: str, expected_revision: int) -> ProjectRead:
-        project = self._project(project_id)
-        self._check_revision(project, expected_revision)
+        project = self._locked_project(project_id, expected_revision)
         command = self.session.scalar(
             select(CommandRecord)
             .where(CommandRecord.project_id == project_id, CommandRecord.is_applied.is_(True))
@@ -1935,8 +1936,7 @@ class ProjectService:
         )
 
     def redo(self, project_id: str, expected_revision: int) -> ProjectRead:
-        project = self._project(project_id)
-        self._check_revision(project, expected_revision)
+        project = self._locked_project(project_id, expected_revision)
         command = self.session.scalar(
             select(CommandRecord)
             .where(CommandRecord.project_id == project_id, CommandRecord.is_applied.is_(False))
@@ -1995,6 +1995,15 @@ class ProjectService:
                 CommandRecord.is_applied.is_(False),
             )
         )
+        # The preceding write owns SQLite's writer lock. Recheck the committed
+        # revision before applying any work prepared against an older workspace.
+        revision = self.session.scalar(
+            select(Project.revision).where(Project.id == project.id).with_for_update()
+        )
+        if revision is None:
+            raise ProjectNotFoundError(project.id)
+        if revision != project.revision:
+            raise RevisionConflictError(revision)
         max_position = self.session.scalar(
             select(func.max(CommandRecord.position)).where(CommandRecord.project_id == project.id)
         )
@@ -2294,6 +2303,17 @@ class ProjectService:
         self.session.expire(
             project, ["entries", "groups", "saved_selections", "measurements", "scenes"]
         )
+        if any(
+            action["kind"] in {"entries.visibility", "entries.viewer_state", "entry.delete"}
+            or (action["kind"] == "entry.update" and "visible" in action["values"])
+            for action in actions
+        ):
+            # Retire in the same transaction, including scene recall and history replay.
+            from neistra_api.job_service import retire_excluded_jobs
+            from neistra_api.ligand_property_service import retire_excluded_consumers
+
+            retire_excluded_jobs(self.session, project)
+            retire_excluded_consumers(self.session, project)
 
     def _trim_history(self, project_id: str) -> None:
         command_ids = self.session.scalars(
@@ -2323,6 +2343,15 @@ class ProjectService:
             for action in actions
             if action["kind"] == "entry.molecule"
         ]
+
+    def _locked_project(self, project_id: str, expected_revision: int) -> Project:
+        # A retained session can still hold entries and history from a previous
+        # revision. Refresh only after acquiring the writer lock.
+        lock_project_publication(self.session, project_id)
+        self.session.expire_all()
+        project = self._project(project_id)
+        self._check_revision(project, expected_revision)
+        return project
 
     def _project(self, project_id: str) -> Project:
         project = self.session.get(Project, project_id)
@@ -2368,6 +2397,7 @@ class ProjectService:
             if entry is None:
                 raise InvalidProjectOperationError("Atom reference is not in the current project")
             if entry_id not in atom_ids_by_entry:
+                require_included(entry)
                 atom_ids_by_entry[entry_id] = set(entry.atom_ids)
             if int(reference["atom_id"]) not in atom_ids_by_entry[entry_id]:
                 raise InvalidProjectOperationError("Atom reference is not in the current project")

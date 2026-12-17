@@ -37,7 +37,7 @@ export function LigandEditorPanel(props: LigandEditorPanelProps) {
     change({ [endpoint]: value, bondId: "", bondChoiceMade: true,
       bondOrder: draft.bondId ? "" : draft.bondOrder });
   };
-  const entries = project.entries.filter(entry => entry.structure_type === "ligand");
+  const entries = project.entries.filter(entry => entry.visible && entry.structure_type === "ligand");
   const entry = entries.find(value => value.id === draft.entryId);
   const structure = entry?.current_artifact_id ? structures.get(entry.id) : undefined;
   const atoms = structure?.atoms ?? [], bonds = structure?.bonds ?? [];

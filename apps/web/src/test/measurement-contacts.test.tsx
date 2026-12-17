@@ -14,7 +14,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 beforeEach(() => { useSelectionStore.getState().setProject(null); });
 const rows: Contact[] = [{ atom_1: { structure_id: "entry", atom_id: 1 }, atom_2: { structure_id: "entry", atom_id: 2 }, distance: 2.4 }];
 function setup(preferred: string | null = null) {
-  const project = molecularProject([{ ...molecularEntry("entry", "Protein", "protein"), visible: false, locked: true }]);
+  const project = molecularProject([{ ...molecularEntry("entry", "Protein", "protein"), visible: true, locked: true }]);
   const query = new QueryClient(); query.setQueryData(["project", project.id], project);
   useWorkspaceStore.setState({ activeProjectId: project.id }); useSelectionStore.getState().setProject(project.id);
   let paused = false;
@@ -28,7 +28,7 @@ function setup(preferred: string | null = null) {
   return { project, query, session, select, view, pause: (value: boolean) => { paused = value; session.guardContext(); } };
 }
 
-it("requires deliberate entry choice and permits a hidden locked protein with current-source binding", async () => {
+it("requires deliberate entry choice and permits an included locked protein with current-source binding", async () => {
   const contacts = vi.spyOn(projectApi, "contacts").mockResolvedValue(rows);
   const f = setup(); const user = userEvent.setup();
   expect(screen.getByLabelText("Structure")).toHaveValue("");
@@ -60,13 +60,16 @@ it("aborts and discards a held completion after settings change without an autom
   expect(screen.queryByRole("button", { name: /^Atoms/ })).toBeNull(); expect(contacts).toHaveBeenCalledOnce();
 });
 
-it.each(["source", "preview", "visit"] as const)("permanently retires result actions across %s replacement and restoration before React rerenders", async change => {
+it.each(["source", "preview", "visit", "exclusion"] as const)("permanently retires result actions across %s replacement and restoration before React rerenders", async change => {
   vi.spyOn(projectApi, "contacts").mockResolvedValue(rows);
   const f = setup("entry"); const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Find contacts" }));
   const button = await screen.findByRole("button", { name: "Atoms 1–2 2.40 Å" });
   act(() => {
-    if (change === "source") {
+    if (change === "exclusion") {
+      f.query.setQueryData(["project", f.project.id], { ...f.project, entries: [{ ...f.project.entries[0], visible: false }] });
+      f.query.setQueryData(["project", f.project.id], f.project);
+    } else if (change === "source") {
       f.query.setQueryData(["project", f.project.id], { ...f.project, entries: [{ ...f.project.entries[0], current_artifact_id: "replacement" }] });
       f.query.setQueryData(["project", f.project.id], f.project);
     } else if (change === "preview") { f.pause(true); f.pause(false); }

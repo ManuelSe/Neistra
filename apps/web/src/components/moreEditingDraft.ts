@@ -55,7 +55,7 @@ export const createMoreEditingDraft = (): MoreEditingDraft => ({ category: "mole
 export function deliberateEditEntry(project: Project, selection: Selection, eligible: (entry: Entry) => boolean): string {
   const ids = new Set(selection.atoms.map(reference => reference.structure_id));
   if (ids.size !== 1 || !selection.atoms.length) return "";
-  const entry = project.entries.find(value => ids.has(value.id));
+  const entry = project.entries.find(value => value.visible && ids.has(value.id));
   if (!entry || !eligible(entry) || !entry.current_artifact_id) return "";
   const atoms = new Set(entry.atom_ids);
   return selection.atoms.every(reference => atoms.has(reference.atom_id)) ? entry.id : "";

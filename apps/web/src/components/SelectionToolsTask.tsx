@@ -39,7 +39,7 @@ function cachedCounts(client: QueryClient, project: Project | undefined, selecti
   const selectedResidues = new Set<string>(), selectedChains = new Set<string>();
   for (const [entryId, selectedIds] of grouped) {
     const entry = entries.get(entryId);
-    if (!entry?.current_artifact_id) return unavailable;
+    if (!entry?.visible || !entry.current_artifact_id) return unavailable;
     const state = client.getQueryState<StructureProjection>(structureQueryKey(project.id, entryId, entry.current_artifact_id));
     const projection = state?.status === "success" ? state.data : undefined;
     if (!isCompleteProjection(projection, entryId, entry.current_artifact_id)) return unavailable;
@@ -90,7 +90,7 @@ export function SelectionToolsTask(props: SelectionToolsTaskProps) {
         if (key[0] !== "structure" || key[1] !== projectId || canonical.projectId !== projectId
           || !canonical.selection.atoms.some(reference => reference.structure_id === key[2])) return;
         const currentProject = client.getQueryData<Project>(["project", projectId]);
-        if (!currentProject?.entries.some(entry => entry.id === key[2] && entry.current_artifact_id === key[3])) return;
+        if (!currentProject?.entries.some(entry => entry.visible && entry.id === key[2] && entry.current_artifact_id === key[3])) return;
       }
       cacheVersion.current++; notify();
     });
@@ -127,7 +127,7 @@ export function SelectionToolsTask(props: SelectionToolsTaskProps) {
   const message = snapshot.phase === "succeeded" && snapshot.resultCount !== null ? `Selected ${snapshot.resultCount} ${snapshot.resultCount === 1 ? "atom" : "atoms"}.`
     : snapshot.phase === "failed" ? "Selection unchanged." : cancelled === snapshot ? "Selection operation cancelled." : null;
   return <SelectionTools open={props.open} visit={props.visit} draft={draft} counts={counts} noticeVisible={props.noticeVisible}
-    hasEntries={Boolean(project?.entries.length)} pickingGranularity={pickingGranularity} busy={snapshot.phase === "running"} operationGeneration={snapshot.generation}
+    hasEntries={Boolean(project?.entries.some(entry => entry.visible))} pickingGranularity={pickingGranularity} busy={snapshot.phase === "running"} operationGeneration={snapshot.generation}
     progress={progress} message={message} error={snapshot.error} onShowMeasurements={props.onShowMeasurements}
     onDraftChange={next => { const after = retire(); if (after && session.snapshot() === after) setDraft(previous => session.snapshot() === after ? next : previous); }}
     onPicking={granularity => { const after = retire(true); if (after && session.snapshot() === after) props.onPicking(granularity); }}

@@ -69,7 +69,7 @@ function projection(entry: Project["entries"][number], index: number): Structure
 
 async function setup(options: { count?: number; seed?: Selection; warm?: boolean; beforeRender?: () => void } = {}) {
   const entries = Array.from({ length: options.count ?? 2 }, (_, index) => ({ ...molecularEntry(String.fromCharCode(65 + index), `Entry ${String.fromCharCode(65 + index)}`, "protein"),
-    visible: false, locked: true, atom_ids: index === 0 ? [0, 7, 90] : [0, 7], atom_count: index === 0 ? 3 : 2, bond_count: 0, residue_count: 1 }));
+    visible: true, locked: true, atom_ids: index === 0 ? [0, 7, 90] : [0, 7], atom_count: index === 0 ? 3 : 2, bond_count: 0, residue_count: 1 }));
   const project = molecularProject(entries), other = { ...molecularProject([]), id: "other-project" };
   const server = new Map([[project.id, project], [other.id, other]]);
   const sources = new Map(entries.map((entry, index) => [entry.id, projection(entry, index)]));
@@ -127,7 +127,7 @@ describe("App-owned complete Selection tools workflow", () => {
     expect(observed.canvasRenders).toHaveBeenCalledTimes(canvas); expect(observed.propertiesRenders).toHaveBeenCalledTimes(properties);
   });
 
-  it.each(["replace", "add", "subtract", "toggle"] as const)("applies the entire hidden/filtered/locked predicate operand with %s mode", async mode => {
+  it.each(["replace", "add", "subtract", "toggle"] as const)("applies the entire included filtered/locked predicate operand with %s mode", async mode => {
     const f = await setup({ seed: selected(ref("A", 0), ref("A", 7)) });
     const search = screen.getByRole("searchbox", { name: "Search entry names" });
     await f.user.clear(search); await f.user.type(search, "Entry A"); expect(search).toHaveValue("Entry A");
@@ -137,7 +137,7 @@ describe("App-owned complete Selection tools workflow", () => {
     const expected = mode === "replace" ? ["A:7", "B:7"] : mode === "subtract" ? ["A:0"] : ["A:0", "A:7", "B:7"];
     await waitFor(() => expect(ids()).toEqual(expected));
     expect(f.reads.mock.calls.map(call => call[1]).sort()).toEqual(["A", "B"]);
-    expect(f.project.entries.every(entry => entry.locked && !entry.visible)).toBe(true);
+    expect(f.project.entries.every(entry => entry.locked && entry.visible)).toBe(true);
     expect(status()).toHaveTextContent(`Selected ${expected.length} ${expected.length === 1 ? "atom" : "atoms"}.`);
     expect(screen.getByRole("dialog", { name: "Selection tools" })).toBeVisible();
   });

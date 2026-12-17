@@ -4,7 +4,8 @@ Generation records remain immutable. The reviewed observer transitions add atomi
 publication, opt-in cache/staging and finite ordinary-window ownership. The modeled
 coordinate-availability correction has its own exact current qualification identity.
 The attributed CCD descriptor path adds two reviewed descriptor source identities.
-The viewer release records its reviewed project history and presentation changes.
+Project-service qualification preserves local presentation history and now checks
+workspace eligibility and publication guards during ordinary editing.
 This is not native performance evidence.
 """
 
@@ -41,8 +42,11 @@ PROJECT_SERVICE = "apps/api/src/neistra_api/project_service.py"
 GENERATION_PROJECT_SERVICE_SHA256 = (
     "fdc799f27504f6c1ed497080ecb3cee8725b9fc32b36d34172e504f3e160fefd"
 )
-QUALIFICATION_PROJECT_SERVICE_SHA256 = (
+PREVIOUS_PROJECT_SERVICE_SHA256 = (
     "ebc244bd65cac2de04482183ec70a0aac45a8613ceab14564ac8ad775429c86d"
+)
+QUALIFICATION_PROJECT_SERVICE_SHA256 = (
+    "f416c88ad712ad58dabe7b53b6b03774d99e9de49c0a9847c7e071e31796193f"
 )
 DESCRIPTOR_TRANSITIONS = {
     "packages/neistra_core/src/neistra_core/ligand_properties/input.py": (
@@ -167,8 +171,10 @@ def qualification_provenance(
             "path": PROJECT_SERVICE,
             "generation_sha256": GENERATION_PROJECT_SERVICE_SHA256,
             "current_sha256": QUALIFICATION_PROJECT_SERVICE_SHA256,
-            "scope": "Revisioned local appearance and viewer-setting reconciliation after edits",
-            "decision": "D-277 #141 qualification of frozen fixture edit and undo history",
+            "previous_qualification_sha256": PREVIOUS_PROJECT_SERVICE_SHA256,
+            "previous_decision": "D-277 #141 local appearance and viewer-setting reconciliation",
+            "scope": "Require included molecular inputs and retire affected work on exclusion",
+            "decision": "D-278 #203 workspace eligibility during fixture edits and undo",
         },
         "qualification_driver": {"path": str(HERE), "sha256": frozen.sha(HERE.read_bytes())},
         "fixtures": artifacts,

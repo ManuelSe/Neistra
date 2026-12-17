@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, CircleStop, LoaderCircle, MousePointer2, Ruler,
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import type { SelectionGranularity, SelectionMode } from "../api/types";
 import type { PredicateField } from "../selection/selection";
-import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape, raiseWorkspaceTool, setWorkspaceToolViewport } from "./workspaceToolFocus";
+import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape, raiseWorkspaceTool, setWorkspaceToolViewport, workspaceToolTop } from "./workspaceToolFocus";
 import "./selection-tools.css";
 
 export interface SelectionToolsDraft {
@@ -135,7 +135,7 @@ function SelectionToolsContent(props: SelectionToolsProps) {
     const top = viewport?.offsetTop ?? 0;
     const panelLeft = left + 8, panelWidth = Math.max(1, Math.min(360, width - 16));
     setWorkspaceToolViewport(panel, width);
-    const baseline = top + Math.min(72, Math.max(8, height - 180));
+    const baseline = top + workspaceToolTop(panel, panelLeft, panelWidth, top, height);
     const viewportKey = JSON.stringify([left, top, width, height]), visit = latest.current.visit;
     const previous = clearance.current;
     let panelTop = previous?.visit === visit && previous.viewport === viewportKey ? Math.max(baseline, previous.top) : baseline;
@@ -227,7 +227,7 @@ function SelectionToolsContent(props: SelectionToolsProps) {
         onClick={event => onShowMeasurements(event.currentTarget)}><Ruler size={18} aria-hidden="true" /></button> : null}
     </div>
     <div ref={body} className="selection-tools-body" id={controlsId} hidden={collapsed}>
-      <Dialog.Description className="selection-tools-scope">All project entries, including hidden, filtered and locked entries.</Dialog.Description>
+      <Dialog.Description className="selection-tools-scope">Included workspace entries, including filtered and locked entries.</Dialog.Description>
       <dl className="selection-tools-counts" aria-label="Current selection summary">
         {([['Atoms', counts.atoms], ['Residues', counts.residues], ['Chains', counts.chains], ['Structures', counts.structures]] as const).map(([label, count]) =>
           <div key={label}><dt>{label}</dt><dd>{count === null ? <span aria-label="Unavailable">—</span> : count}</dd></div>)}

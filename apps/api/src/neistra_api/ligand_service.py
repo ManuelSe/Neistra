@@ -58,10 +58,16 @@ from neistra_api.models import (
     Artifact,
     LigandDepictionBinding,
     LigandDepictionCache,
+    Project,
     StructureEntry,
 )
 from neistra_api.project_publication import lock_project_publication
-from neistra_api.project_service import InvalidProjectOperationError, ProjectService, project_read
+from neistra_api.project_service import (
+    InvalidProjectOperationError,
+    ProjectService,
+    project_read,
+    require_included,
+)
 from neistra_api.schemas import ProjectRead
 from neistra_api.settings import Settings
 
@@ -136,8 +142,9 @@ class LigandService:
             load_original_bytes=self.artifacts.read_verified_bytes,
         )
 
-    def _entry(self, project_id: str, entry_id: str, expected: str | None) -> StructureEntry:
-        entry = self.projects._entry(self.projects._project(project_id), entry_id)
+    def _entry(self, project: Project, entry_id: str, expected: str | None) -> StructureEntry:
+        entry = self.projects._entry(project, entry_id)
+        require_included(entry)
         if entry.current_artifact_id != expected:
             raise LigandSourceVerificationError(
                 "current",
@@ -145,6 +152,11 @@ class LigandService:
                 "Ligand input changed; use the current structure",
             )
         return entry
+
+    def _check_read_revision(self, project_id: str, revision: int) -> None:
+        current = self.session.scalar(select(Project.revision).where(Project.id == project_id))
+        if current != revision:
+            raise StructureArtifactConflictError("The workspace changed during ligand inspection")
 
     def _source_read[ResultT](
         self,
@@ -258,7 +270,9 @@ class LigandService:
     ) -> LigandCandidatesRead:
         if offset < 0 or not 1 <= limit <= 48:
             raise InvalidProjectOperationError("Use a bounded ligand candidate page")
-        entry = self._entry(project_id, entry_id, expected_artifact_id)
+        project = self.projects._project(project_id)
+        revision = project.revision
+        entry = self._entry(project, entry_id, expected_artifact_id)
         inputs = self._load_inputs(entry, with_chemistry=True)
         inventory, context = inputs.inventory, inputs.chemistry
         occurrences = self._occurrences(inputs)
@@ -311,6 +325,7 @@ class LigandService:
             selected = next((candidate for candidate in inventory.candidates
                              if candidate.atom_ids == designation.atom_ids), None)
             designated = metadata(selected) if selected else None
+        self._check_read_revision(project_id, revision)
         return LigandCandidatesRead(
             project_id=project_id, entry_id=entry_id, artifact_id=entry.current_artifact_id,
             designation=designation, input_hash=inventory.input_hash,
@@ -327,7 +342,7 @@ class LigandService:
         lock_project_publication(self.session, project_id)
         project = self.projects._project(project_id)
         self.projects._check_revision(project, payload.expected_revision)
-        entry = self._entry(project_id, entry_id, payload.expected_artifact_id)
+        entry = self._entry(project, entry_id, payload.expected_artifact_id)
         before = LigandDesignationV1.model_validate(entry.ligand_designation)
         if payload.clear:
             after = clear_designation().model_copy(update={
@@ -368,7 +383,7 @@ class LigandService:
         changed = False
         default = LigandDesignationV1()
         for entry_id in payload.entry_ids:
-            entry = self.projects._entry(project, entry_id)
+            entry = require_included(self.projects._entry(project, entry_id))
             before = LigandDesignationV1.model_validate(entry.ligand_designation)
             if before != default:
                 continue
@@ -438,10 +453,13 @@ class LigandService:
         self, project_id: str, entry_id: str, candidate_key: str,
         expected_artifact_id: str | None,
     ) -> LigandDepictionRead:
-        entry = self._entry(project_id, entry_id, expected_artifact_id)
+        project = self.projects._project(project_id)
+        revision = project.revision
+        entry = self._entry(project, entry_id, expected_artifact_id)
         key = self._request_key(entry, candidate_key)
         cached = self._cached(entry, candidate_key, key)
         if cached:
+            self._check_read_revision(project_id, revision)
             return cached
         common = {
             "entry_id": entry_id, "artifact_id": entry.current_artifact_id,
@@ -479,7 +497,8 @@ class LigandService:
                 # processes as well as threads. Refresh the authoritative source.
                 lock_project_publication(self.session, project_id)
                 self.session.expire_all()
-                entry = self._entry(project_id, entry_id, expected_artifact_id)
+                self._check_read_revision(project_id, revision)
+                entry = self._entry(project, entry_id, expected_artifact_id)
                 cache = self.session.scalar(select(LigandDepictionCache).where(
                     LigandDepictionCache.cache_key == content_key,
                 ).execution_options(populate_existing=True))
@@ -534,6 +553,7 @@ class LigandService:
                 self.session.commit()
             result = self._cached(entry, candidate_key, key)
             assert result is not None
+            self._check_read_revision(project_id, revision)
             return result
         finally:
             _DEPICTION_WORK.release()
