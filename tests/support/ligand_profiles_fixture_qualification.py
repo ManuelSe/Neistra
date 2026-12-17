@@ -42,11 +42,14 @@ PROJECT_SERVICE = "apps/api/src/neistra_api/project_service.py"
 GENERATION_PROJECT_SERVICE_SHA256 = (
     "fdc799f27504f6c1ed497080ecb3cee8725b9fc32b36d34172e504f3e160fefd"
 )
-PREVIOUS_PROJECT_SERVICE_SHA256 = (
+APPEARANCE_PROJECT_SERVICE_SHA256 = (
     "ebc244bd65cac2de04482183ec70a0aac45a8613ceab14564ac8ad775429c86d"
 )
-QUALIFICATION_PROJECT_SERVICE_SHA256 = (
+PREVIOUS_PROJECT_SERVICE_SHA256 = (
     "f416c88ad712ad58dabe7b53b6b03774d99e9de49c0a9847c7e071e31796193f"
+)
+QUALIFICATION_PROJECT_SERVICE_SHA256 = (
+    "db4dcb52cc409d373453616de30e7401b7888902be9c57f6391ec88e0705370e"
 )
 DESCRIPTOR_TRANSITIONS = {
     "packages/neistra_core/src/neistra_core/ligand_properties/input.py": (
@@ -172,9 +175,11 @@ def qualification_provenance(
             "generation_sha256": GENERATION_PROJECT_SERVICE_SHA256,
             "current_sha256": QUALIFICATION_PROJECT_SERVICE_SHA256,
             "previous_qualification_sha256": PREVIOUS_PROJECT_SERVICE_SHA256,
-            "previous_decision": "D-277 #141 local appearance and viewer-setting reconciliation",
-            "scope": "Require included molecular inputs and retire affected work on exclusion",
-            "decision": "D-278 #203 workspace eligibility during fixture edits and undo",
+            "appearance_qualification_sha256": APPEARANCE_PROJECT_SERVICE_SHA256,
+            "appearance_decision": "D-277 #141 local appearance and viewer-setting reconciliation",
+            "previous_decision": "D-278 #203 workspace eligibility during fixture edits and undo",
+            "scope": "Batch project list comparisons while preserving fixture edits and undo",
+            "decision": "D-283 #202 exact project list checkpoint comparison",
         },
         "qualification_driver": {"path": str(HERE), "sha256": frozen.sha(HERE.read_bytes())},
         "fixtures": artifacts,

@@ -32,7 +32,10 @@ hit a mobile surface timeout. Publication of v0.46.0 is blocked pending
 fresh qualification. D-283 addresses the measured project listing cost.
 On the populated copy, queries fell from 3,886 to seven with identical
 output. The original mobile case passed in 27.6 s. Six integration tests,
-Ruff and focused mypy passed. Next run both complete gates with specialist
+Ruff and focused mypy passed. The first corrective gate detected a stale
+project service hash in 65 backend cases. After recording D-283 in the
+qualification receipt, all 172 affected suite tests passed, including
+44 frozen fixture cases. Next run both complete gates with specialist
 review and a corrective PR between them.
 
 ## Released local appearance and feedback

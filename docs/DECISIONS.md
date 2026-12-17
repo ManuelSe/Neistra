@@ -13310,3 +13310,10 @@ revision, and edits can change content without changing the count.
 This avoids per-project relationship queries without a persisted dirty
 flag or a second definition of checkpoint equality. Large collections of
 saved projects still require full comparisons.
+
+The frozen ligand fixtures also pin the service file. Its only changes
+from the reviewed #212 merge are the list implementation and imports.
+Record the new qualification identity separately from generation, retain
+both prior qualifications in the receipt and reject every superseded
+identity as a current source. Preserve the original manifest, all 44
+artifacts and the scientific checks.
