@@ -79,7 +79,7 @@ from neistra_api.viewer_state import (
 
 ARCHIVE_MEDIA_TYPE = "application/vnd.molweave.project+zip"
 ARCHIVE_SCHEMA_VERSION = 5
-APPLICATION_VERSION = "0.46.0"
+APPLICATION_VERSION = "0.47.0"
 MANIFEST_PATH = "manifest.json"
 _PENDING_MEDIA_TYPE = "application/vnd.neistra.pending-growth+json"
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
