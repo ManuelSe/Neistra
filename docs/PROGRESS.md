@@ -28,7 +28,10 @@ The API and form share the same current molecule boundaries. All 59
 focused form and related checks passed. The first full backend run exposed
 24 compatibility failures across timestamp reads, legacy imports and
 filter verification. All 79 focused checks passed after correction.
-Release qualification and
+All 5,937 backend checks passed on the next candidate. Its browser run
+found a reading position shift when the Assign button wrapped. Grouping
+the actions below the label in narrow panels kept the reading point
+within 0.04 CSS pixels. Five reading and zoom checks passed. Release qualification and
 specialist review remain pending. Keep supplied files private. Redistribution rights remain
 unverified. #205, #207 and #208 depend on this identity contract.
 

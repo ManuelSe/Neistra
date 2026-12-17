@@ -80,3 +80,18 @@
 @media (any-pointer: coarse), (max-width: 840px) {
   .ligand-assignment > button:first-child { min-height: 44px; }
 }
+
+@container (max-width: 240px) {
+  .ligand-information-panel .ligand-designation-controls { padding-block: 4px; }
+  .ligand-information-panel .ligand-designation-heading { margin-bottom: 4px; }
+  .ligand-information-panel .ligand-designated-information,
+  .ligand-information-panel .ligand-designation-summary { margin-top: 4px; }
+  .ligand-information-panel .ligand-designated-identity,
+  .ligand-information-panel .ligand-designated-composition,
+  .ligand-information-panel .ligand-designated-information .ligand-candidate-depiction { margin-block: 4px; }
+  .ligand-information-panel .ligand-designation-current { flex-basis: 100%; }
+  .ligand-information-panel .ligand-designation-summary { gap: 4px; }
+  .ligand-information-panel .ligand-designation-summary .secondary-button,
+  .ligand-information-panel .ligand-designation-clear { padding-inline: 4px; }
+  .ligand-information-panel .ligand-designated-identity > div:first-child { display: block; }
+}
