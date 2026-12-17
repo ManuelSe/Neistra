@@ -408,10 +408,10 @@ test("keeps ion, water, and covalent-boundary targets exact", async ({
   const chooseComponent = async (category: string, component: RegExp) => {
     const details = page.locator(".hierarchy-category").filter({ hasText: category });
     if (await details.locator(".hierarchy-disclosure").getAttribute("aria-expanded") === "false") await details.locator(".hierarchy-disclosure").click();
-    await page.getByRole("button", { name: component }).filter({ hasNot: page.locator("svg.lucide-info") }).click();
+    await page.getByRole("button", { name: component }).click();
   };
 
-  await chooseComponent("Ions / metals", /ZN 401/);
+  await chooseComponent("Ions / metals", /^Select ZN 401/);
   await page.getByRole("button", { name: "Style selection" }).click();
   const ionDialog = page.getByRole("dialog", { name: "Style selection" });
   await ionDialog.getByText("Why unavailable?", { exact: true }).click();
@@ -421,9 +421,9 @@ test("keeps ion, water, and covalent-boundary targets exact", async ({
   await expect(ionDialog.getByRole("status")).toContainText("Applied");
   await page.keyboard.press("Escape");
 
-  await chooseComponent("Water", /HOH 201/);
+  await chooseComponent("Water", /^Select HOH 201/);
   await styleSelection(page, "Ball and stick");
-  await chooseComponent("Ligands / cofactors", /LIG 101/);
+  await chooseComponent("Ligands / cofactors", /^Select LIG 101/);
   await styleSelection(page, "Line");
   current = await readProject(request, project.id);
   expect(current.entries[0].viewer_settings.selection_representations).toEqual([
