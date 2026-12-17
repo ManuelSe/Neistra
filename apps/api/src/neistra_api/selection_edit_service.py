@@ -189,6 +189,7 @@ class SelectionEditService(LigandEditService):
             {
                 "entry_id": entry.id,
                 "before_artifact_id": entry.current_artifact_id,
+                "created_atom_ids": list(prepared.report.created_atom_ids),
                 "after_artifact_id": artifact.id,
                 "before_values": prepared.before_values,
                 "after_values": prepared.after_values,

@@ -13339,3 +13339,45 @@ canvas, scene redraw, framebuffer switch or pixel readback is needed
 in production. Preserve D-151 feedback and retirement. This behavior
 is qualified on the pinned browser. Other implementations may ignore
 the empty operation and still report temporary capture loss.
+
+## D-285 — Store disjoint assignments and one active ligand together (#206)
+
+Use the existing entry designation slot as the sole source of truth.
+Write the single-designation representation whenever lossless. Otherwise
+store an ordered collection, active instance ID, manual boundary exceptions
+and pending additions together. Expose the active projection for existing
+consumers and the collection for role management. Use explicit instance IDs
+for changes. A legacy single-choice request cannot flatten multiple roles.
+Switching never changes the molecule, candidate classification or atom selection.
+Removing or invalidating the active role prefers the next resolved role, then
+the previous one. Retain stale intent for review. No ordinary edit promotes
+an unassigned candidate. The initial import rule still applies when first
+materializing a missing legacy snapshot with no prior assessment.
+
+Keep the project writer boundary at migration 0019 and require archive
+schema 5 for collection state. Preserve earlier representations where safe.
+Reject downgrade when any live, checkpoint or retained history value would
+lose state. Duplication and archive import remap the collection and active
+and pending references together. Record the reviewed project service
+digest separately from frozen fixture generation and earlier qualifications.
+
+Permit an explicit manual correction of component classification only
+with independent non-polymer source evidence, complete source units,
+unambiguous links and no crossing covalent bond. A PDB record category
+alone cannot distinguish a modified polymer residue. Classification and
+scientific qualification remain independent of the user's role assignment.
+
+## D-286 — Carry editor creation evidence across commands (#204)
+
+Only editor receipts can establish a detached addition for the role active
+at creation. Keep its IDs outside property inputs until a known covalent
+path joins it to surviving members. Retire pending intent on an external
+connection, explicit assignment elsewhere or owner loss. A temporary
+chemistry failure alone does not change identity. A split or merger with
+another preexisting molecule instead requires review. Reconcile every
+assignment against one before/after transition, sharing bond evidence
+within that transition. Preserve exact snapshots for undo and redo.
+
+Archive readers check current membership, source provenance and detached
+boundaries. An archive lacks the complete sequence of project commands,
+so these checks cannot authenticate the original user's intent.

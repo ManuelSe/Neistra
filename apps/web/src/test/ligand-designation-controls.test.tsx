@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Entry } from "../api/types";
 import { ApiError } from "../api/client";
-import { LigandDesignationControls } from "../components/LigandDesignationControls";
+import { LigandDesignationControls, type ComponentChooser } from "../components/LigandDesignationControls";
 import { ligandApi } from "../ligands/api";
 import type { LigandApi, LigandCandidate, LigandCandidatesRead, LigandDepictionRead } from "../ligands/types";
 import { molecularEntry, molecularProject } from "./molecular-fixtures";
@@ -1534,4 +1534,85 @@ it("requires one real check after mounted qualification is evicted without start
   await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   await userEvent.click(screen.getByRole("button", { name: "Change" }));
   expect(await within(screen.getByRole("dialog")).findAllByRole("radio")).toHaveLength(2); expect(candidatesMock).toHaveBeenCalledTimes(2);
+});
+
+describe("entry ligand assignments", () => {
+  function twoAssignments() {
+    const owner = resolvedEntry();
+    owner.ligand_assignments = [owner.ligand_designation,
+      { ...owner.ligand_designation, instance_id: "intent-b", atom_ids: candidate(2).atom_ids }];
+    candidatesMock.mockResolvedValue({ ...inventory(owner, 0, 3), assigned_candidates: [candidate(2), candidate(1)] });
+    return owner;
+  }
+
+  it.each(["components", "ligand"])("switches and changes exact assignments from %s", async surface => {
+    const user = userEvent.setup(), owner = twoAssignments();
+    const { props } = setup(owner, surface === "components" ? { componentChooser: { current: null } } : {});
+    const list = within(screen.getByRole("group", { name: "Assigned ligands" }));
+    const activate = await list.findByRole("button", { name: /Activate .*chain B/ });
+    expect(list.getByRole("button", { name: /Active .*chain A/ })).toHaveAttribute("aria-pressed", "true");
+    activate.focus(); await user.keyboard("{Enter}");
+    expect(props.onDesignate).toHaveBeenCalledWith(owner, null, undefined, expect.any(Function),
+      { action: "activate", instance_id: "intent-b" });
+    await user.click(list.getByRole("button", { name: /Change .*chain A/ }));
+    const radios = await screen.findAllByRole("radio");
+    expect(radios[0]).toBeDisabled(); expect(radios[1]).toBeDisabled();
+    await user.click(radios[2]); await user.click(screen.getByRole("button", { name: "Use ligand" }));
+    expect(props.onDesignate).toHaveBeenLastCalledWith(owner, "candidate-3", "exact-inventory-hash", expect.any(Function),
+      { action: "change", instance_id: "intent-a" });
+  });
+
+  it("announces the returned active molecule after removal and restores single controls", async () => {
+    const user = userEvent.setup(), owner = twoAssignments();
+    const { props, update } = setup(owner);
+    await user.click(await screen.findByRole("button", { name: /Remove .*chain A/ }));
+    expect(props.onDesignate).toHaveBeenCalledWith(owner, null, undefined, expect.any(Function),
+      { action: "remove", instance_id: "intent-a" });
+    const retained = owner.ligand_assignments![1];
+    const next = { ...owner, ligand_designation: retained, ligand_assignments: [retained] };
+    candidatesMock.mockResolvedValue({ ...inventory(next), assigned_candidates: [candidate(2)], designated_candidate: candidate(2) });
+    update({ ...props, project: { ...props.project, entries: [next], revision: props.project.revision + 1 } });
+    expect(await screen.findByText(/Active ligand: .*chain B/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Assigned ligands" })).toBeNull();
+  });
+
+  it("keeps a stale assignment reviewable without activating its former atoms", async () => {
+    const owner = twoAssignments(), second = owner.ligand_assignments![1];
+    second.status = "stale"; second.reason_code = "designated_instance_split_or_ambiguous";
+    setup(owner);
+    expect(await screen.findByText(/molecule split/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Activate Ligand 2" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Change Ligand 2" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Remove Ligand 2" })).toBeEnabled();
+  });
+
+  it("restricts the component chooser to matching complete instances including manual corrections", async () => {
+    const owner = entry(), user = userEvent.setup();
+    const componentChooser = { current: null as ComponentChooser | null };
+    const manual = { ...candidate(2), potential_ligand: false, reason_codes: ["manual_boundary_correction"] };
+    candidatesMock.mockResolvedValue({ ...inventory(owner), view: "all", candidates: [candidate(1), manual] });
+    const { props } = setup(owner, { componentChooser });
+    const trigger = screen.getByRole<HTMLButtonElement>("button", { name: "Choose ligand" });
+    act(() => componentChooser.current!.open("component-2", "Second", trigger));
+    const radio = await screen.findByRole("radio");
+    expect(radio).toHaveAccessibleName(/chain B/);
+    expect(candidatesMock).toHaveBeenCalledWith("project-1", owner, 0, expect.any(AbortSignal), "all", "component-2");
+    expect(screen.getByText(/Manual correction\./, { selector: ".ligand-candidate-warning" })).toBeVisible();
+    await user.click(radio); await user.click(screen.getByRole("button", { name: "Use ligand" }));
+    expect(props.onDesignate).toHaveBeenCalledWith(owner, "candidate-2", "exact-inventory-hash", expect.any(Function), { action: "assign" });
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it("retires a draft across a batched navigation round trip", async () => {
+    const user = userEvent.setup(), owner = twoAssignments();
+    const { props, update } = setup(owner, { ligandEpoch: 1 });
+    await user.click(screen.getByRole("button", { name: "Assign ligand" }));
+    await user.click((await screen.findAllByRole("radio"))[2]);
+    update({ ...props, ligandEpoch: 3 });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Assign ligand" }));
+    expect(screen.getByRole("button", { name: "Use ligand" })).toBeDisabled();
+    expect(props.onDesignate).not.toHaveBeenCalled();
+  });
 });

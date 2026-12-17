@@ -4,10 +4,22 @@
 
 [Issue #202](plans/issue-202-workspace-ligands.md) coordinates nine required
 children across workspace, ligand identity and chemistry releases.
-The first three children are released. Next establish the shared identity
-and persistence contract for #206 and #204, then integrate #209. The six
-remaining children are planned. Input redistribution rights remain
-unverified. Use private copies.
+The first three children are released. The shared #206 and #204
+implementation is under verification on the second feature branch.
+Entry assignments, active switching and continuous editor growth share
+one migration, command and archive representation. Both supplied
+structures passed paired desktop and mobile switching in either order.
+The ethanol workflow passed through attachment, undo, redo, reload and
+archive restore. The editor initially caps detached fluorine with hydrogen.
+Neither atom enters the assignment until attachment removes the cap.
+
+A focused 312-test run exposed two legacy history regressions. The 79
+checks covering the correction passed. The 172 provenance checks
+passed with unchanged generation inputs. Twelve browser cases passed
+after updating the legacy comparison to check assignments explicitly.
+Remaining work includes archive creation evidence, #209, release checks
+and review. Keep supplied files private. Redistribution rights remain
+unverified. #205, #207 and #208 depend on this identity contract.
 
 ## Released workspace inclusion and viewer tools
 

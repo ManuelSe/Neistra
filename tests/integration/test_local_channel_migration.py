@@ -3,6 +3,7 @@ from __future__ import annotations
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from typing import Any
 
 import pytest
 from alembic import command
@@ -21,7 +22,7 @@ def snapshot(path: Path) -> list[str]:
 
 
 def populated(path: Path, location: str | None = None) -> None:
-    upgraded = migrate(path, "upgrade", "0018")
+    upgraded = migrate(path, "upgrade", "head")
     assert upgraded.returncode == 0, upgraded.stderr
     engine = create_database_engine(f"sqlite:///{path}/store.db")
     base = default_viewer_settings("protein")
@@ -49,8 +50,8 @@ def populated(path: Path, location: str | None = None) -> None:
                 current_view if location == "scene" else legacy_view,
             ],
         ))
-        forward = []
-        inverse = []
+        forward: list[dict[str, Any]] = []
+        inverse: list[dict[str, Any]] = []
         if location == "forward entry":
             forward = [{"kind": "entry.update", "values": {"viewer_settings": local}}]
         if location == "inverse deleted entry":
@@ -70,6 +71,9 @@ def populated(path: Path, location: str | None = None) -> None:
         ))
         session.commit()
     engine.dispose()
+    # Populate with current ORM table names before exercising the historical boundary.
+    prepared = migrate(path, "downgrade", "0018")
+    assert prepared.returncode == 0, prepared.stderr
 
 
 @pytest.mark.parametrize("location", [

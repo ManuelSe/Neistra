@@ -62,7 +62,8 @@ export function sourceKey(project: Project, entry: Entry) {
 export function designationKey(entry: Entry) {
   const value = entry.ligand_designation;
   return JSON.stringify([value.status, value.instance_id, value.origin, value.selected_at,
-    value.resolver_version, value.assessed_at, value.assessed_revision]);
+    value.resolver_version, value.assessed_at, value.assessed_revision,
+    ...(entry.ligand_assignments ?? []).map(item => [item.instance_id, item.status, item.assessed_revision, item.selected_at])]);
 }
 export function transientOccurrenceCounts(data: LigandCandidatesRead | undefined): boolean {
   return data?.candidates.some(candidate => candidate.occurrence_count === null
@@ -70,11 +71,13 @@ export function transientOccurrenceCounts(data: LigandCandidatesRead | undefined
 }
 
 export function inventoryOptions(project: Project, entry: Entry, offset: number, qualification?: InventoryQualification,
-  view: LigandCandidateView = "likely") {
+  view: LigandCandidateView = "likely", componentId?: string) {
   return {
     queryKey: ["ligand-candidates", POLICY, project.id, entry.id, entry.current_artifact_id,
-      entry.original_artifact_id, CHEMISTRY_POLICY, OCCURRENCE_POLICY, designationKey(entry), offset, PAGE_SIZE, view],
-    queryFn: ({ signal }: { signal: AbortSignal }) => ligandApi.candidates(project.id, entry, offset, signal, view),
+      entry.original_artifact_id, CHEMISTRY_POLICY, OCCURRENCE_POLICY, designationKey(entry), offset, PAGE_SIZE, view, ...(componentId ? [componentId] : [])],
+    queryFn: ({ signal }: { signal: AbortSignal }) => componentId
+      ? ligandApi.candidates(project.id, entry, offset, signal, view, componentId)
+      : ligandApi.candidates(project.id, entry, offset, signal, view),
     staleTime: (query: { state: { data: LigandCandidatesRead | undefined } }) => qualification?.blocked || transientOccurrenceCounts(query.state.data) ? 0 : Infinity,
     gcTime: 60_000,
     retry: false,
@@ -141,7 +144,7 @@ export function useDesignatedLigandContext({ project, entryId, pausedReason, own
 }): DesignatedLigandContext {
   const client = useQueryClient(), owner = supplied ?? getLigandInventoryOwner(client);
   const entry = project?.entries.find(entry => entry.id === entryId), qualification = useInventoryQualification(project, entry, owner);
-  const summary = useQuery(project && entry ? { ...inventoryOptions(project, entry, 0, qualification), enabled: entry.ligand_designation.status === "resolved" }
+  const summary = useQuery(project && entry ? { ...inventoryOptions(project, entry, 0, qualification), enabled: entry.ligand_designation.status === "resolved" || entry.ligand_assignments?.some(item => item.status === "resolved") === true }
     : { queryKey: ["ligand-candidates", "unavailable", project?.id ?? null, entryId], queryFn: () => Promise.reject(new Error("Choose a current entry.")), enabled: false });
   const inventory = project && entry && !summary.isError && !qualification.blocked ? currentInventory(summary.data, project, entry) : undefined;
   const candidate = project && entry ? currentDesignatedCandidate(inventory, project, entry) : undefined;

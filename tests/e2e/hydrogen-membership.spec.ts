@@ -47,7 +47,9 @@ test("keeps bonded orphan H in the ligand and enables editing an unrelated nativ
   expect(entry.dirty).toBe(false);
   expect(assessed.entries[0].dirty).toBe(true);
   const entryBeforeAssessment = { ...entry, ligand_designation: null, modified_at: null, dirty: null };
-  expect({ ...assessed.entries[0], ligand_designation: null, modified_at: null, dirty: null }).toEqual(entryBeforeAssessment);
+  expect(entry.ligand_assignments).toEqual([]);
+  expect(assessed.entries[0].ligand_assignments).toEqual([assessed.entries[0].ligand_designation]);
+  expect({ ...assessed.entries[0], ligand_assignments: [], ligand_designation: null, modified_at: null, dirty: null }).toEqual(entryBeforeAssessment);
   project = assessed;
   const before: StructureProjection = await (await request.get(`${path}/structure`)).json();
   expect(before.structure).toEqual(initial.structure);

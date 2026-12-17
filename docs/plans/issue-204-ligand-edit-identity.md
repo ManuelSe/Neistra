@@ -30,4 +30,8 @@ Expected commit — `fix(ligands): reconcile deliberate growth through edits`.
 
 ## Progress
 
-C0 planned against `1f177d06`. Implementation and verification pending.
+Implemented together on the second feature branch after `7268a370`.
+The shared migration, archive representation and both edit paths must
+change atomically to preserve pending ownership. Focused identity, history,
+migration and browser checks are recorded in [progress](../PROGRESS.md).
+Integrated review and release remain pending.

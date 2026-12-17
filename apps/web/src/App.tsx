@@ -1,7 +1,7 @@
 import { includedEntry, workspaceEntries } from "./structures/workspace";
 import { LigandIntentOwner, type LigandOwnerContext } from "./ligands/ownership";
 import { completeLegacyLigands } from "./ligands/resolve";
-import { LigandDesignationControls } from "./components/LigandDesignationControls";
+import { LigandDesignationControls, type LigandDesignationControlsProps } from "./components/LigandDesignationControls";
 import { useEntryFilters } from "./entryFilters/useEntryFilters";
 import { createEntryDialogFocus, type EntryDialogFocusTicket } from "./entryFilters/entryDialogFocus";
 import { LigandProperties } from "./components/LigandProperties";
@@ -774,7 +774,7 @@ export default function App() {
         || editAttemptBlocksWrites(editAttempts.snapshot(active ?? "")),
     };
   };
-  useSyncExternalStore(ligandOwner.subscribe, ligandOwner.snapshot);
+  const ligandEpoch = useSyncExternalStore(ligandOwner.subscribe, ligandOwner.snapshot);
   useLayoutEffect(() => {
     const guard = ligandOwner.observe;
     ligandOwner.activate();
@@ -885,18 +885,13 @@ export default function App() {
       if (owner === useWorkspaceStore.getState().activeProjectId) setNotice({ kind: "error", text: errorMessage(error) });
     },
   });
-  const ligandControls = project ? <LigandInformation scope={JSON.stringify([project.id, designatedContext.entry?.id ?? null])}
-    publications={inspectorPublications} complex={designatedContext.entry?.structure_type === "complex"}>
-    <LigandDesignationControls project={project} entryId={ligandEntryId}
-    inventoryOwner={ligandInventoryOwner} context={designatedContext} informationHeader
-    outsideCurrentFilters={project.id === activeProjectId && !!designatedContext.entry
-      && browserFilters.projection.rows.some(row => row.entry.id === designatedContext.entry!.id && row.bucket === "excluded")}
-    onPublication={inspectorPublications.publish}
-    onInspectEntry={id => useNavigationStore.getState().inspect(project.id, id)}
-    onOpenChoices={() => measurementSession.cancelAcquisition("Atom picking stopped for ligand choice.")}
-    ownsContext={ligandViewOwner.ownsFeedback}
-    pausedReason={ligandPausedReason} busy={busy}
-    onDesignate={async (entry, candidateKey, inputHash, ownsAttempt) => {
+  const ligandActions: LigandDesignationControlsProps | undefined = project ? {
+    project, entryId: ligandEntryId, ligandEpoch, inventoryOwner: ligandInventoryOwner, context: designatedContext,
+    onInspectEntry: id => useNavigationStore.getState().inspect(project.id, id),
+    onOpenChoices: () => measurementSession.cancelAcquisition("Atom picking stopped for ligand choice."),
+    ownsContext: ligandViewOwner.ownsFeedback,
+    pausedReason: ligandPausedReason, busy,
+    onDesignate: async (entry, candidateKey, inputHash, ownsAttempt, action) => {
       const captured = project;
       const source = captureArtifactSource(captured.id, entry), revision = captured.revision;
       const context = { ownsFeedback: () => ligandViewOwner.ownsFeedback() && (!ownsAttempt || ownsAttempt()),
@@ -911,7 +906,8 @@ export default function App() {
           try {
             return await ligandApi.designate(source.projectId, source.entryId, {
               expected_revision: revision, expected_artifact_id: source.currentArtifactId,
-              ...(candidateKey ? { candidate_key: candidateKey, expected_input_hash: inputHash } : { clear: true }),
+              ...action,
+              ...(candidateKey ? { candidate_key: candidateKey, expected_input_hash: inputHash } : action ? {} : { clear: true }),
             });
           } catch (error) {
             const proof = ligandOperationSourceFailure(error, [source], candidateKey ? "use" : "clear");
@@ -921,7 +917,15 @@ export default function App() {
         }, undefined, context));
       const current = queryClient.getQueryData<Project>(["project", captured.id]);
       return !context.ownsFeedback() || (current && current.revision > next.revision) ? "superseded" : "current";
-    }} /><LigandProperties state={propertyState} session={propertySession} profiles={profileState} anchored={false} showComparison /></LigandInformation>
+    },
+  } : undefined;
+  const ligandControls = project && ligandActions ? <LigandInformation scope={JSON.stringify([project.id, designatedContext.entry?.id ?? null])}
+    publications={inspectorPublications} complex={designatedContext.entry?.structure_type === "complex"}>
+    <LigandDesignationControls {...ligandActions} informationHeader
+    outsideCurrentFilters={project.id === activeProjectId && !!designatedContext.entry
+      && browserFilters.projection.rows.some(row => row.entry.id === designatedContext.entry!.id && row.bucket === "excluded")}
+    onPublication={inspectorPublications.publish}
+    /><LigandProperties state={propertyState} session={propertySession} profiles={profileState} anchored={false} showComparison /></LigandInformation>
     : <p className="empty-label">Open a project to inspect a ligand.</p>;
 
   measurementPorts.current = {
@@ -1784,7 +1788,7 @@ export default function App() {
                     }}
                   >
                     {mobilePanel === "projects" ? (
-                      <ProjectBrowser
+                      <ProjectBrowser ligandActions={ligandActions}
                         filters={browserFilters}
                         busy={busy}
                         project={project}
@@ -1850,7 +1854,7 @@ export default function App() {
                     </IconButton>
                   </div>
                 ) : (
-                  <ProjectBrowser
+                  <ProjectBrowser ligandActions={ligandActions}
                     filters={browserFilters}
                     busy={busy}
                     project={project}

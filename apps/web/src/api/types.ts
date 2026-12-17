@@ -116,6 +116,7 @@ export interface MolecularWarning {
 
 export interface Entry {
   ligand_designation: LigandDesignation;
+  ligand_assignments?: LigandDesignation[];
   id: string;
   group_id: string | null;
   name: string;
@@ -872,7 +873,7 @@ export interface BatchExportResult {
 
 export interface ArchiveExportResult {
   artifact: Artifact;
-  manifest_schema_version: 3 | 4;
+  manifest_schema_version: 3 | 4 | 5;
   source_revision: number;
 }
 

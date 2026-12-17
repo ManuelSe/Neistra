@@ -92,7 +92,9 @@ export async function prepared(page: Page, request: APIRequestContext, specimen 
         && record.project.entries.find(item => item.id === entry.id)?.ligand_designation.assessed_revision
           === record.project.revision)).toHaveLength(1);
       expect(after.dirty).toBe(true);
-      expect({ ...after, ligand_designation: null, modified_at: null, dirty: null })
+      expect(entry.ligand_assignments).toEqual([]);
+      expect(after.ligand_assignments).toEqual(designation.status === "resolved" ? [designation] : []);
+      expect({ ...after, ligand_assignments: [], ligand_designation: null, modified_at: null, dirty: null })
         .toEqual({ ...entry, ligand_designation: null, modified_at: null, dirty: null });
       if (specimen === "isolated") expect(designation).toMatchObject({ status: "resolved",
         origin: "automatic_single_candidate", atom_ids: [...entry.atom_ids].sort((a, b) => a - b) });

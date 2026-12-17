@@ -1,7 +1,8 @@
 # Project Schema
 
-Status: current branch project/checkpoint/archive schema 3, `ViewerSettingsV2`,
-and `ProjectManifestV3`; property extension `0017` is in release preparation.
+Project reads retain schema 3. Migration `0019` moves the project writer
+boundary to `project_documents_v5`. Archives use the lowest supported
+lossless export schema among 3, 4 and 5.
 
 Neistra separates the relational working model, checkpoint snapshots, immutable
 artifacts, and browser preferences. The API and database are authoritative;
@@ -11,8 +12,8 @@ browser layout state is not project state.
 
 Migration `0016` established project/checkpoint/archive schema 3 and the physical
 `project_documents_v3` project boundary for durable exact ligand designation. The
-current API `ProjectRead.schema_version` is 3 and archive manifests use
-`ProjectManifestV3`. Normalized molecular schema 1 and viewer schema 2 remain.
+current API `ProjectRead.schema_version` is 3. Normalized molecular schema
+1 remains unchanged. See the local appearance extension below for viewer settings.
 Older supported archives are validated and migrated explicitly; unknown versions
 are rejected rather than guessed. The schema 2 sections below describe retained
 historical contracts, not the current project discriminator.
@@ -24,6 +25,17 @@ time and resolver/assessment/reason metadata. Assigned/stale intent requires its
 source, instance, membership and provenance; unassigned states carry no active
 reference. Stale intent requires a recovery reason. Clear is explicit retained
 intent, not a request to pick another automatic candidate.
+
+For #206, live entries, checkpoints and command snapshots retain this
+single value when lossless. Otherwise the same field holds a
+`LigandAssignmentsV2` collection. All members refer to the same current
+artifact. Resolved memberships are disjoint. Stale members retain historical
+IDs for review only. The active ID must identify a resolved member if any
+exist. Pending growth groups belong to one resolved owner each and cannot
+overlap any resolved molecule. Manual boundary markers belong to explicit
+manual choices. Archive schema 5 carries these fields. Import regenerates
+instance IDs and remaps active and pending references together. An older
+reader can reject schema 5 safely.
 
 Migration 0016 adds defaults across live entries, checkpoint snapshots and retained
 forward/inverse command states, then moves the physical project table boundary to

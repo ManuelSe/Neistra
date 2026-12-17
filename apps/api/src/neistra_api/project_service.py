@@ -6,9 +6,19 @@ from datetime import UTC, datetime
 from itertools import batched
 from typing import Any
 
+from neistra_core.ligands.assignments import (
+    LigandAssignmentsV2,
+    LigandState,
+    active,
+    assigned,
+    decode,
+    pack,
+    remap,
+    validate_source,
+)
 from neistra_core.ligands.candidates import resolve_candidates
 from neistra_core.ligands.models import RESOLVER_VERSION, LigandDesignationV1
-from neistra_core.ligands.reconcile import initial_designation, reconcile_designation
+from neistra_core.ligands.reconcile import initial_designation, reconcile_assignments
 from neistra_core.molecular import NormalizedStructureV1
 from neistra_core.selection import SelectionV1
 from sqlalchemy import delete, func, select, update
@@ -125,7 +135,7 @@ def _entry_state(entry: StructureEntry) -> dict[str, Any]:
         "visible": entry.visible,
         "locked": entry.locked,
         "user_metadata": deepcopy(entry.user_metadata),
-        "ligand_designation": LigandDesignationV1.model_validate(
+        "ligand_designation": decode(
             entry.ligand_designation or {}
         ).model_dump(mode="json"),
         "job_links": deepcopy(entry.job_links),
@@ -327,7 +337,7 @@ class ProjectService:
     def _initial_entry(self, state: dict[str, Any]) -> dict[str, Any]:
         result = deepcopy(state)
         if "ligand_designation" in result:
-            designation = LigandDesignationV1.model_validate(result["ligand_designation"])
+            designation = decode(result["ligand_designation"])
         elif result.get("current_artifact_id") and self.load_structure:
             artifact_id = str(result["current_artifact_id"])
             structure = self.load_structure(artifact_id)
@@ -342,14 +352,27 @@ class ProjectService:
 
     def _next_designation(
         self, entry: StructureEntry, artifact_id: str, revision: int | None = None,
+        *, created_atom_ids: frozenset[int] = frozenset(), legacy_snapshot: bool = False,
     ) -> dict[str, Any]:
-        designation = LigandDesignationV1.model_validate(entry.ligand_designation or {})
-        if designation.status in {"cleared", "stale"}:
-            return self._assessed_designation(designation.model_copy(update={
-                "source_artifact_id": artifact_id,
-            }), revision).model_dump(mode="json")
+        designation = decode(entry.ligand_designation or {})
+
+        def assessed(state: LigandState) -> dict[str, Any]:
+            result: LigandState
+            if isinstance(state, LigandAssignmentsV2):
+                result = pack(
+                    [self._assessed_designation(item, revision) for item in state.assignments],
+                    state.active_id, state.pending, state.manual_boundary_ids,
+                )
+            else:
+                result = self._assessed_designation(state, revision)
+            return result.model_dump(mode="json")
+
+        if isinstance(designation, LigandDesignationV1) and designation.status in {
+            "cleared", "stale",
+        }:
+            return assessed(designation.model_copy(update={"source_artifact_id": artifact_id}))
         if not self.load_structure:
-            if designation.status == "resolved":
+            if assigned(designation):
                 raise InvalidProjectOperationError(
                     "Ligand reconciliation requires a verified molecular source loader"
                 )
@@ -360,35 +383,39 @@ class ProjectService:
         try:
             original = self._original_bytes(entry.original_artifact_id)
         except (ArtifactIntegrityError, ArtifactNotFoundError):
-            # An optional original cannot prevent a valid canonical edit. Retire
-            # the scientific assessment without reading or trusting its bytes.
-            unavailable = designation.model_copy(update={
-                "status": "stale" if designation.status == "resolved" else "unresolved",
-                "source_artifact_id": artifact_id,
-                "reason_code": "original_ligand_source_unavailable",
-            })
-            return self._assessed_designation(unavailable, revision).model_dump(mode="json")
-        inventory = resolve_candidates(
-            after, original_bytes=original,
-        )
-        if not entry.current_artifact_id:
-            return self._assessed_designation(
-                initial_designation(inventory, artifact_id), revision,
-            ).model_dump(mode="json")
+            # Loss of the optional original retires every assessment, not the edit.
+            def unavailable(item: LigandDesignationV1) -> LigandDesignationV1:
+                return item.model_copy(update={
+                    "status": "stale" if item.instance_id else "unresolved",
+                    "source_artifact_id": artifact_id,
+                    "reason_code": "original_ligand_source_unavailable",
+                })
+
+            if isinstance(designation, LigandAssignmentsV2):
+                return assessed(pack(
+                    [unavailable(item) for item in designation.assignments], designation.active_id,
+                    manual_boundary_ids=designation.manual_boundary_ids,
+                ))
+            return assessed(unavailable(designation))
+        inventory = resolve_candidates(after, original_bytes=original)
+        # Only a missing pre-designation history snapshot gets the legacy
+        # import default. An unassigned edit must never promote a candidate.
+        if not entry.current_artifact_id or (
+            legacy_snapshot and designation == LigandDesignationV1()
+        ):
+            return assessed(initial_designation(inventory, artifact_id))
         before = self.load_structure(entry.current_artifact_id)
-        return self._assessed_designation(reconcile_designation(
-            designation, before, after, inventory, artifact_id,
-        ), revision).model_dump(mode="json")
+        return assessed(reconcile_assignments(
+            designation, before, after, inventory, artifact_id, created_atom_ids=created_atom_ids,
+        ))
 
     @staticmethod
     def _apply_designation(entry: StructureEntry, value: Any) -> None:
-        designation = LigandDesignationV1.model_validate(value)
-        if designation.source_artifact_id not in {None, entry.current_artifact_id}:
-            raise InvalidProjectOperationError("Ligand source is no longer current")
-        if designation.status == "resolved" and not set(designation.atom_ids).issubset(
-            set(entry.atom_ids)
-        ):
-            raise InvalidProjectOperationError("Ligand membership is no longer current")
+        designation = decode(value)
+        try:
+            validate_source(designation, entry.current_artifact_id, entry.atom_ids)
+        except ValueError as error:
+            raise InvalidProjectOperationError(str(error)) from error
         entry.ligand_designation = designation.model_dump(mode="json")
 
     def list_projects(self) -> list[ProjectListItem]:
@@ -518,8 +545,10 @@ class ProjectService:
         )
         duplicate["name"] = self._copy_name(project, entry.name)
         duplicate["created_at"] = datetime.now(UTC).isoformat()
-        if duplicate["ligand_designation"].get("instance_id"):
-            duplicate["ligand_designation"]["instance_id"] = _uuid()
+        previous = decode(duplicate["ligand_designation"])
+        duplicate["ligand_designation"] = remap(
+            previous, active(previous).source_artifact_id, _uuid,
+        ).model_dump(mode="json")
         return self._record(
             project,
             "entry.duplicate",
@@ -1681,6 +1710,7 @@ class ProjectService:
                     "values": deepcopy(change["after_values"]),
                     "ligand_designation": self._next_designation(
                         entry, str(change["after_artifact_id"]), project.revision + 1,
+                        created_atom_ids=frozenset(change.get("created_atom_ids", ())),
                     ),
                     "next_atom_id": int(change["next_atom_id"]),
                     "next_bond_id": int(change["next_bond_id"]),
@@ -1922,7 +1952,7 @@ class ProjectService:
                         changed = True
             elif action["kind"] == "entry.create" and action.get("ligand_default_pending"):
                 state = deepcopy(action["entry"])
-                if LigandDesignationV1.model_validate(state.get("ligand_designation", {})) \
+                if decode(state.get("ligand_designation", {})) \
                         == LigandDesignationV1():
                     state.pop("ligand_designation", None)
                     state = self._initial_entry(state)
@@ -1942,7 +1972,7 @@ class ProjectService:
                     "Legacy molecular history has no unambiguous inverse ligand state"
                 )
             action["ligand_designation"] = self._next_designation(
-                entry, action["artifact_id"], project.revision + 1,
+                entry, action["artifact_id"], project.revision + 1, legacy_snapshot=True,
             )
             pairs[0]["ligand_designation"] = deepcopy(entry.ligand_designation)
             adapted_entries.add(entry.id)
@@ -2212,7 +2242,7 @@ class ProjectService:
                         visible=state["visible"],
                         locked=state["locked"],
                         user_metadata=deepcopy(state["user_metadata"]),
-                        ligand_designation=LigandDesignationV1.model_validate(
+                        ligand_designation=decode(
                             state.get("ligand_designation", {})
                         ).model_dump(mode="json"),
                         job_links=deepcopy(state["job_links"]),

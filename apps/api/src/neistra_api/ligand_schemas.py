@@ -21,6 +21,7 @@ class LigandCandidatesRead(BaseModel):
     view: Literal["all", "likely"] = "all"
     candidates: list[LigandCandidateV1]
     selectable_candidate_keys: list[str]
+    assigned_candidates: list[LigandCandidateV1] = Field(default_factory=list)
     designated_candidate: LigandCandidateV1 | None = None
     warnings: list[str]
 
@@ -33,11 +34,20 @@ class LigandDesignationCreate(BaseModel):
     candidate_key: str | None = Field(default=None, min_length=1, max_length=160)
     expected_input_hash: str | None = Field(default=None, min_length=64, max_length=64)
     clear: bool = False
+    action: Literal["assign", "activate", "change", "remove"] | None = None
+    instance_id: str | None = Field(default=None, min_length=1, max_length=64)
 
     @model_validator(mode="after")
     def one_action(self) -> LigandDesignationCreate:
-        if self.clear == bool(self.candidate_key):
-            raise ValueError("Choose one candidate or explicitly clear the designation")
+        if self.action is None:
+            if self.instance_id or self.clear == bool(self.candidate_key):
+                raise ValueError("Choose one candidate or explicitly clear the designation")
+        else:
+            needs_candidate = self.action in {"assign", "change"}
+            if (self.clear or needs_candidate != bool(self.candidate_key)
+                    or (self.action != "assign") != bool(self.instance_id)
+                    or (needs_candidate and not self.expected_input_hash)):
+                raise ValueError("Supply the exact assignment and candidate for this action")
         return self
 
 

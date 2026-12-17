@@ -1,18 +1,30 @@
 import { workspaceEntries } from "../structures/workspace";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Hexagon, LoaderCircle, RotateCw, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, Hexagon, Pencil, Plus, LoaderCircle, RotateCw, X } from "lucide-react";
+import { useEffect, useImperativeHandle, useId, type Ref, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "../api/client";
 import type { Entry, Project } from "../api/types";
 import { sourceKey, designationKey, inventoryOptions, currentInventory, transientOccurrenceCounts, PAGE_SIZE,
   depictionOptions, currentDepiction, currentDesignatedCandidate, useDesignatedLigandContext, useInventoryQualification,
   type LigandInventoryOwner, type DesignatedLigandContext, type InventoryQualification } from "../ligands/presentation";
-import type { LigandCandidate, LigandCandidateView, LigandCandidatesRead, LigandDepictionRead } from "../ligands/types";
+import type { AssignmentAction, LigandCandidate, LigandCandidateView, LigandCandidatesRead, LigandDepictionRead } from "../ligands/types";
 import { IconButton } from "./IconButton";
 import "./ligand-designation.css";
 
-interface LigandDesignationControlsProps {
+export interface ComponentChooser {
+  open: (id: string, label: string, button: HTMLButtonElement) => void;
+}
+interface ChoiceIntent {
+  action?: AssignmentAction;
+  component?: { id: string; label: string };
+  target?: string;
+  button: HTMLButtonElement;
+}
+
+export interface LigandDesignationControlsProps {
+  componentChooser?: Ref<ComponentChooser>;
+  ligandEpoch?: number;
   project: Project;
   entryId: string | null;
   onInspectEntry: (id: string) => void;
@@ -25,7 +37,7 @@ interface LigandDesignationControlsProps {
   outsideCurrentFilters?: boolean;
   onPublication?: () => void;
   ownsContext?: () => boolean;
-  onDesignate: (entry: Entry, candidateKey: string | null, inputHash?: string, ownsAttempt?: () => boolean) => Promise<void | "current" | "superseded">;
+  onDesignate: (entry: Entry, candidateKey: string | null, inputHash?: string, ownsAttempt?: () => boolean, action?: AssignmentAction) => Promise<void | "current" | "superseded">;
 }
 
 function locationLabel(candidate: LigandCandidate) {
@@ -45,6 +57,13 @@ function candidateLabel(candidate: LigandCandidate) {
 
 function readableReason(reason: string | null | undefined) {
   const labels: Record<string, string> = {
+    manual_boundary_correction: "Manual correction. Check all residues before assigning this molecule.",
+    previous_designation_membership_missing: "The previous molecule has no recorded atoms.",
+    designated_instance_merged: "The molecule joined another structure.",
+    designated_instance_split_or_ambiguous: "The molecule split or its boundary became ambiguous.",
+    designated_instance_removed: "The molecule was deleted.",
+    designated_instance_boundary_unresolved: "The molecule boundary could not be verified.",
+    designated_instance_new_members_unanchored: "New atoms could not be linked to this assignment.",
     depiction_cache_capacity: "The stored depiction limit has been reached.",
     depiction_output_too_large: "This depiction exceeds the supported image size.",
     depiction_work_busy: "Other depictions are being prepared.",
@@ -131,6 +150,9 @@ export function LigandDesignationControls(props: LigandDesignationControlsProps)
     return new Map(choices.map(item => [item.id,
       `${item.name}${counts.get(item.name)! > 1 ? ` (${item.id})` : ""}`]));
   }, [choices]);
+  if (props.componentChooser) return entry ? <div className="component-ligands" role="group" aria-label="Ligand assignments">
+    <EntryDesignation key={sourceKey(props.project, entry)} {...props} entry={entry} />
+  </div> : null;
   return <section className="ligand-designation-controls" aria-label="Ligand of interest">
     <div className="ligand-designation-heading"><Hexagon size={15} aria-hidden="true" /><strong>Ligand of interest</strong></div>
     <label className="ligand-entry-choice">Entry<select value={entry?.id ?? ""}
@@ -153,7 +175,7 @@ function EntryDesignationReader(props: LigandDesignationControlsProps & { entry:
     owner: props.inventoryOwner, depiction: !!props.informationHeader, onPublication: props.onPublication });
   return <EntryDesignationContent {...props} designatedContext={context} />;
 }
-function EntryDesignationContent({ project, entry, pausedReason, busy, onDesignate, onOpenChoices, ownsContext,
+function EntryDesignationContent({ componentChooser, ligandEpoch, project, entry, pausedReason, busy, onDesignate, onOpenChoices, ownsContext,
   designatedContext, informationHeader, onPublication }: LigandDesignationControlsProps & { entry: Entry; designatedContext: DesignatedLigandContext }) {
   const designation = entry.ligand_designation;
   const context = `${sourceKey(project, entry)}:${designationKey(entry)}`;
@@ -162,13 +184,14 @@ function EntryDesignationContent({ project, entry, pausedReason, busy, onDesigna
   const mutationContext = useRef({ context });
   if (mutationContext.current.context !== context) mutationContext.current = { context };
   const visit = mutationContext.current;
-  const [open, setOpen] = useState(false);
+  const [intent, setIntent] = useState<(ChoiceIntent & { owner: typeof visit; epoch?: number }) | null>(null);
+  const open = !!intent && (!intent.action || (intent.owner === visit && intent.epoch === ligandEpoch));
   const openRef = useRef(false);
   const chooserVisit = useRef({});
   const changeOpen = (next: boolean) => {
-    if (openRef.current !== next) chooserVisit.current = {};
+    if (next || openRef.current !== next) chooserVisit.current = {};
     openRef.current = next;
-    setOpen(next);
+    if (!next) setIntent(null);
   };
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<{ visit: typeof visit; message: string } | null>(null);
@@ -194,7 +217,33 @@ function EntryDesignationContent({ project, entry, pausedReason, busy, onDesigna
   const blocked = pausedReason ?? (busy || pending ? "Another change is being saved." : null);
   const recovery = (matchingContext && designatedContext.error) || qualification.blocked
     ? inventoryFailure((matchingContext ? designatedContext.error : undefined) ?? qualification.error, entry) : designationRecovery(entry);
-  const perform = async (candidateKey: string | null, inputHash?: string) => {
+  const assignments = entry.ligand_assignments ?? [];
+  const multiple = assignments.length > 1;
+  const assigned = designation.status === "resolved" || designation.status === "stale";
+  const assignmentRows = useMemo(() => {
+    const candidates = new Map(inventory?.assigned_candidates?.map(candidate => [candidate.atom_ids.join(","), candidate]));
+    const counts = new Map<string, number>();
+    const rows = (entry.ligand_assignments ?? []).map((item, index) => {
+      const candidate = item.status === "resolved" && item.source_artifact_id === entry.current_artifact_id && item.atom_ids.length
+        ? candidates.get(item.atom_ids.join(",")) : undefined;
+      const label = candidate ? candidateLabel(candidate) : `Ligand ${index + 1}`;
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+      return { item, label, active: item.instance_id === designation.instance_id };
+    });
+    return rows.map((row, index) => counts.get(row.label) === 1 ? row
+      : { ...row, label: `${row.label} · assignment ${index + 1}` });
+  }, [inventory, entry, designation]);
+  const launch = (choice: ChoiceIntent) => {
+    if (!mounted.current || (choice.action && !pausedReason && ownsContext && !ownsContext())) return;
+    onOpenChoices?.(); setFailure(null); changeOpen(true); setIntent({ ...choice, owner: visit, epoch: ligandEpoch });
+  };
+  useImperativeHandle(componentChooser, () => ({
+    open: (id, label, button) => launch({ button, action: { action: "assign" }, component: { id, label } }),
+  }));
+  const [removed, setRemoved] = useState<{ id: string; revision: number } | null>(null);
+  const fallback = removed && project.revision === removed.revision && !assignments.some(item => item.instance_id === removed.id)
+    ? assignmentRows.find(row => row.active) : undefined;
+  const perform = async (candidateKey: string | null, inputHash?: string, action?: AssignmentAction) => {
     if (submitting.current || mutationContext.current !== visit || current.current.context !== context
       || current.current.pausedReason || current.current.busy || (ownsContext && !ownsContext())) return;
     const chooserOwner = chooserVisit.current;
@@ -203,12 +252,17 @@ function EntryDesignationContent({ project, entry, pausedReason, busy, onDesigna
     submitting.current = true;
     setPending(true); setFailure(null);
     try {
-      const outcome = await onDesignate(entry, candidateKey, inputHash, ownsAttempt);
+      const outcome = action ? await onDesignate(entry, candidateKey, inputHash, ownsAttempt, action)
+        : await onDesignate(entry, candidateKey, inputHash, ownsAttempt);
       if (!ownsAttempt()) return;
       if (outcome === "superseded") {
         if (mutationContext.current === visit) setFailure({ visit,
           message: "The project changed while saving. Review the current ligand choice." });
-      } else if (outcome === "current" || mutationContext.current === visit) changeOpen(false);
+      } else if (outcome === "current" || mutationContext.current === visit) {
+        setRemoved(action?.action === "remove" && action.instance_id === designation.instance_id
+          ? { id: action.instance_id, revision: project.revision + 1 } : null);
+        changeOpen(false);
+      }
     } catch (error) {
       if (mounted.current && mutationContext.current === visit && current.current.context === context
         && ownsAttempt()) {
@@ -221,38 +275,68 @@ function EntryDesignationContent({ project, entry, pausedReason, busy, onDesigna
     }
   };
   return <>
-    <div className="ligand-designation-summary"><span className="ligand-designation-current" title={designated ? locationLabel(designated) : text}>
-      <strong>{text}</strong>{designation.status === "resolved" && designated ? <span>{locationLabel(designated)}</span> : null}
-    </span><button ref={trigger} type="button" className="secondary-button" aria-haspopup="dialog" aria-expanded={open}
-      onClick={() => { onOpenChoices?.(); setFailure(null); changeOpen(true); }}>{designation.status === "resolved" || designation.status === "stale" ? "Change" : "Choose"}</button>
-      <button type="button" className="ligand-designation-clear" disabled={Boolean(blocked) || designation.status === "cleared"}
-        title={blocked ?? "Leave this entry without a ligand of interest"}
-        onClick={() => { trigger.current?.focus({ preventScroll: true }); void perform(null).catch(() => undefined); }}>
-        {designation.status === "resolved" || designation.status === "stale" ? "Clear" : "Leave unassigned"}
-      </button>
+    <div className="ligand-designation-summary">
+      {multiple ? <strong>Assigned ligands ({assignments.length})</strong> : <>
+        <span className="ligand-designation-current" title={designated ? locationLabel(designated) : text}>
+          <strong>{componentChooser && assigned ? "Ligand · " : ""}{text}</strong>
+          {designation.status === "resolved" && designated ? <span>{locationLabel(designated)}</span> : null}
+        </span>
+        <button ref={trigger} type="button" className="secondary-button" aria-haspopup="dialog" aria-expanded={open && !intent?.action}
+          aria-label={componentChooser ? assigned ? "Change ligand" : "Choose ligand" : undefined}
+          onClick={event => launch({ button: event.currentTarget })}>{assigned ? "Change" : "Choose"}</button>
+        <button type="button" className="ligand-designation-clear" disabled={Boolean(blocked) || designation.status === "cleared"}
+          aria-label={componentChooser ? assigned ? "Clear ligand" : "Leave ligand unassigned" : undefined}
+          title={blocked ?? "Leave this entry without a ligand of interest"}
+          onClick={() => { trigger.current?.focus({ preventScroll: true }); void perform(null).catch(() => undefined); }}>
+          {assigned ? "Clear" : "Leave unassigned"}
+        </button>
+      </>}
+      {assigned || multiple ? <IconButton ref={multiple ? trigger : undefined} label="Assign ligand" aria-haspopup="dialog"
+        onClick={event => launch({ button: event.currentTarget, action: { action: "assign" } })}><Plus size={16} /></IconButton> : null}
     </div>
+    {multiple ? <div className="ligand-assignments" role="group" aria-label="Assigned ligands">
+      {assignmentRows.map(({ item, active, label }) => {
+        const id = item.instance_id;
+        if (!id) return null;
+        return <div key={id}>
+          <div className="ligand-assignment">
+            <button type="button" aria-pressed={active} disabled={item.status !== "resolved"} aria-disabled={Boolean(blocked)}
+              title={label} onClick={() => { if (!active) void perform(null, undefined, { action: "activate", instance_id: id }).catch(() => undefined); }}>
+              {active ? "Active" : "Activate"} {label}
+            </button>
+            <IconButton label={`Change ${label}`} aria-haspopup="dialog"
+              onClick={event => launch({ button: event.currentTarget, action: { action: "change", instance_id: id }, target: label })}><Pencil size={14} /></IconButton>
+            <IconButton label={`Remove ${label}`} disabled={Boolean(blocked)}
+              onClick={() => { trigger.current?.focus(); void perform(null, undefined, { action: "remove", instance_id: id }).catch(() => undefined); }}><X size={16} /></IconButton>
+          </div>
+          {item.status === "stale" ? <p className="ligand-candidate-warning">{item.reason_code ? readableReason(item.reason_code) : "Needs review."} Change or remove this assignment.</p> : null}
+        </div>;
+      })}
+    </div> : null}
+    <span aria-live="polite" className="sr-only">{fallback ? `Active ligand: ${fallback.label}${fallback.item.status === "stale" ? ". Needs review." : ""}` : ""}</span>
     {informationHeader ? <DesignatedHeader entry={entry} candidate={designated} context={matchingContext ? designatedContext : undefined}
       pausedReason={pausedReason} onPublication={onPublication ?? designatedContext.onPublication}
       returnFocus={() => trigger.current?.focus({ preventScroll: true })} /> : null}
-    {recovery ? <p className="ligand-candidate-warning" role={open ? undefined : "status"}>{recovery}</p> : null}
+    {!multiple && recovery === changedChoiceRecovery && designation.reason_code ? <p className="ligand-candidate-warning">{readableReason(designation.reason_code)}</p> : null}
+    {recovery && !(multiple && recovery === changedChoiceRecovery) ? <p className="ligand-candidate-warning" role={open ? undefined : "status"}>{recovery}</p> : null}
     {pausedReason ? <p className="ligand-designation-notice">Preview: ligand composition and 2D unavailable. {pausedReason}</p> : null}
     {pending ? <p className="ligand-designation-notice" role={open ? undefined : "status"}>Saving ligand choice…</p> : null}
     {error ? <p className="ligand-designation-error" role={open ? undefined : "alert"}>{error}</p> : null}
     <Dialog.Root open={open} onOpenChange={changeOpen}>
-      {open ? <CandidateDialog project={project} entry={entry} pausedReason={pausedReason}
-        busy={busy || pending} pending={pending} error={error} onUse={perform} ownsContext={ownsContext} qualification={qualification} designated={designated}
-        onPublication={onPublication ?? designatedContext.onPublication} returnFocus={() => trigger.current?.focus({ preventScroll: true })} /> : null}
+      {open && intent ? <CandidateDialog intent={intent} project={project} entry={entry} pausedReason={pausedReason}
+        busy={busy || pending} pending={pending} error={error} onUse={(key, hash) => perform(key, hash, intent.action)} ownsContext={ownsContext} qualification={qualification} designated={designated}
+        onPublication={onPublication ?? designatedContext.onPublication} returnFocus={() => (intent.button.isConnected ? intent.button : trigger.current)?.focus({ preventScroll: true })} /> : null}
     </Dialog.Root>
   </>;
 }
 
-function CandidateDialog({ project, entry, pausedReason, busy, pending, error, onUse, returnFocus, ownsContext, qualification, designated, onPublication }: {
-  project: Project; entry: Entry; pausedReason: string | null; busy: boolean; pending: boolean;
+function CandidateDialog({ intent, project, entry, pausedReason, busy, pending, error, onUse, returnFocus, ownsContext, qualification, designated, onPublication }: {
+  intent: ChoiceIntent; project: Project; entry: Entry; pausedReason: string | null; busy: boolean; pending: boolean;
   error: string | null; onUse: (key: string, hash: string) => Promise<void>; returnFocus: () => void;
   ownsContext?: () => boolean; qualification: InventoryQualification; designated?: LigandCandidate; onPublication?: () => void;
 }) {
   const groupId = useId();
-  const [{ offset, view }, setPage] = useState<{ offset: number; view: LigandCandidateView }>({ offset: 0, view: "likely" });
+  const [{ offset, view }, setPage] = useState<{ offset: number; view: LigandCandidateView }>({ offset: 0, view: intent.component ? "all" : "likely" });
   const [chosen, setChosen] = useState<{ key: string; label: string; hash: string } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const retryButton = useRef<HTMLButtonElement>(null);
@@ -267,7 +351,7 @@ function CandidateDialog({ project, entry, pausedReason, busy, pending, error, o
   const [countNotice, setCountNotice] = useState<{ visit: typeof visit; text: string } | null>(null);
   const client = useQueryClient();
   const scope = { offset, view };
-  const options = inventoryOptions(project, entry, offset, qualification, view);
+  const options = inventoryOptions(project, entry, offset, qualification, view, intent.component?.id);
   const query = useQuery({ ...options,
     // A durable choice changes the response's designation fields, not its source
     // inventory. Keep verified rows mounted while checking the new query key.
@@ -278,15 +362,17 @@ function CandidateDialog({ project, entry, pausedReason, busy, pending, error, o
   // A failed recheck leaves cached data in the query. It no longer qualifies
   // composition, depictions or a commit until a current check succeeds.
   const inventory = query.isError || qualification.blocked ? undefined : currentInventory(query.data, project, entry, scope);
-  const candidates = inventory?.candidates ?? [];
+  const candidates = inventory?.candidates.filter(candidate => !intent.component || candidate.component_ids.includes(intent.component.id)) ?? [];
+  const alreadyAssigned = new Set(inventory?.assigned_candidates?.map(candidate => candidate.candidate_key));
   const selectable = new Set(inventory?.selectable_candidate_keys);
+  if (intent.action) for (const key of alreadyAssigned) selectable.delete(key);
   const candidateKeys = new Set(candidates.map(candidate => candidate.candidate_key));
   const currentDesignation = currentDesignatedCandidate(inventory, project, entry, scope)
     ?? (!query.isError && !qualification.blocked && query.isPending ? designated : undefined);
   const cards = candidates.map<{ candidate: LigandCandidate; pageNumber: number | null }>((candidate, index) => ({
     candidate, pageNumber: offset + index + 1,
   }));
-  if (currentDesignation && !candidateKeys.has(currentDesignation.candidate_key)) {
+  if (!intent.component && currentDesignation && !candidateKeys.has(currentDesignation.candidate_key)) {
     cards.unshift({ candidate: currentDesignation, pageNumber: null });
   }
   const active = useRef(true);
@@ -370,11 +456,12 @@ function CandidateDialog({ project, entry, pausedReason, busy, pending, error, o
       returnFocus();
     }}>
     <header className="ligand-candidate-header"><div><Dialog.Title ref={heading} tabIndex={-1}>Choose ligand of interest</Dialog.Title>
-      <Dialog.Description>{entry.name} · Choose one exact instance.</Dialog.Description></div>
+      <Dialog.Description>{entry.name} · {intent.component ? `${intent.component.label} · ` : ""}
+        {intent.target ? `Replace ${intent.target}.` : intent.action ? "Assign and activate one complete molecule." : "Choose one exact instance."}</Dialog.Description></div>
       <Dialog.Close asChild><IconButton label="Close ligand choices"><X size={18} aria-hidden="true" /></IconButton></Dialog.Close>
     </header>
     <div className="ligand-candidate-filter">
-      <label><input type="checkbox" checked={view === "all"} disabled={busy}
+      <label><input type="checkbox" checked={view === "all"} disabled={busy || !!intent.component}
         onChange={event => changePage(0, event.target.checked ? "all" : "likely")} /> Show all</label>
       <span aria-live="polite" aria-atomic="true">{inventory && !query.isPlaceholderData
         ? view === "all" ? `${inventory.total} instance${inventory.total === 1 ? "" : "s"}`
@@ -398,7 +485,8 @@ function CandidateDialog({ project, entry, pausedReason, busy, pending, error, o
           const isCurrent = currentDesignation?.candidate_key === candidate.candidate_key;
           const inPage = pageNumber !== null;
           const canSelect = inPage && selectable.has(candidate.candidate_key);
-          const unavailable = inPage && !canSelect ? `${groupId}-boundary-${pageNumber}` : undefined;
+          const isAssigned = alreadyAssigned.has(candidate.candidate_key);
+          const unavailable = inPage && !canSelect && !isAssigned ? `${groupId}-boundary-${pageNumber}` : undefined;
           const Choice = inPage ? "label" : "div";
           const occurrence = occurrenceReadout(candidate);
           const drawing = drawings[index];
@@ -416,7 +504,8 @@ function CandidateDialog({ project, entry, pausedReason, busy, pending, error, o
               disabled={!canSelect || busy || Boolean(pausedReason)}
               onChange={() => { if (inventory) setChosen({ key: candidate.candidate_key, label, hash: inventory.input_hash }); }} /> : null}
               <span><strong>{candidate.label}</strong>{location !== candidate.label ? <span>{location}</span> : null}{inPage ? <small>Instance {pageNumber}</small> : null}</span></span>
-              {isCurrent ? <span className="ligand-candidate-current">Current designation</span> : null}
+              {isCurrent ? <span className="ligand-candidate-current">Current designation</span> : isAssigned ? <span className="ligand-candidate-current">Assigned ligand</span> : null}
+              {candidate.reason_codes.includes("manual_boundary_correction") ? <span className="ligand-candidate-warning">{readableReason("manual_boundary_correction")}</span> : null}
               {candidate.potential_ligand ? <>
                 <Depiction candidate={candidate} drawing={currentDrawing} pending={drawing.isFetching}
                   failed={drawing.isError} paused={Boolean(pausedReason)} recovery={recovery} />
@@ -446,6 +535,7 @@ function CandidateDialog({ project, entry, pausedReason, busy, pending, error, o
                 } else void drawing.refetch();
               }}><RotateCw size={14} aria-hidden="true" /> Retry 2D</button> : null}
             <details className="ligand-candidate-information"><summary>Instance details</summary><dl>
+              <dt>Automatic classification</dt><dd>{candidate.potential_ligand ? "Likely ligand" : "Other instance"}</dd>
               <dt>Boundary</dt><dd>{candidate.boundary_status === "qualified" ? "Qualified molecule" : candidate.boundary_status === "source_instance" ? "Source-assigned instance" : "Unsupported boundary"}</dd>
               <dt>Components</dt><dd>{candidate.component_ids.join(", ") || "Not recorded"}</dd>
               <dt>Source</dt><dd>{entry.original_filename ?? entry.source_format ?? "Not recorded"}</dd>

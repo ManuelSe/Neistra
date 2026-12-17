@@ -62,6 +62,7 @@ export interface LigandCandidatesRead {
   view: LigandCandidateView;
   candidates: LigandCandidate[];
   selectable_candidate_keys: string[];
+  assigned_candidates?: LigandCandidate[];
   designated_candidate: LigandCandidate | null;
   warnings: string[];
 }
@@ -81,7 +82,13 @@ export interface LigandDepictionRead {
   formal_charge: number | null;
   provenance: string | null;
 }
+export type AssignmentAction =
+  | { action: "assign" }
+  | { action: "activate" | "remove" | "change"; instance_id: string };
+
 export interface LigandDesignationCommand {
+  action?: AssignmentAction["action"];
+  instance_id?: string;
   expected_revision: number;
   expected_artifact_id: string | null;
   candidate_key?: string;
@@ -89,7 +96,7 @@ export interface LigandDesignationCommand {
   clear?: boolean;
 }
 export interface LigandApi {
-  candidates(projectId: string, entry: Entry, offset: number, signal: AbortSignal, view?: LigandCandidateView): Promise<LigandCandidatesRead>;
+  candidates(projectId: string, entry: Entry, offset: number, signal: AbortSignal, view?: LigandCandidateView, componentId?: string): Promise<LigandCandidatesRead>;
   depiction(projectId: string, entry: Entry, candidateKey: string, signal: AbortSignal): Promise<LigandDepictionRead>;
   designate(projectId: string, entryId: string, command: LigandDesignationCommand): Promise<Project>;
   resolve(projectId: string, revision: number, entryIds: string[]): Promise<Project>;
