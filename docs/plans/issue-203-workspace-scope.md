@@ -155,3 +155,8 @@ scrolling. Opening the drawer focuses a control on the next frame. Wait
 for focus inside the drawer before the measured scroll, preserving the
 original clocks, thresholds and visibility checks. The focused mobile
 case passed all five cold contexts and twenty paired edits.
+
+## Delivered in v0.46.0
+
+[Verified closeout for #203](https://github.com/ManuelSe/Neistra/issues/203#issuecomment-7818219166) ·
+[Unit A release evidence](issue-202-workspace-ligands.md#unit-a-release-evidence)

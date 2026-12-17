@@ -4,48 +4,28 @@
 
 [Issue #202](plans/issue-202-workspace-ligands.md) coordinates nine required
 children across workspace, ligand identity and chemistry releases.
-C0 records scope and the owner's two project exceptions in D-278.
-Both local input hashes match. The unmodified base passed 179 focused
-integration tests. Input redistribution
-rights remain unverified. Use private copies.
+The first three children are released. Next establish the shared identity
+and persistence contract for #206 and #204, then integrate #209. The six
+remaining children are planned. Input redistribution rights remain
+unverified. Use private copies.
 
-A1 implements #203 across API, jobs and browser state. Explicit row actions
-remain available for excluded entries. The workspace requires inclusion.
-The [A1 log](plans/issue-203-workspace-scope.md) records 191 focused API
-tests, 3,918 web tests, native checks and the interim review corrections.
-A2 implements #210 fresh Lines imports, complete-residue expansion and
-bond feedback. All four inspection inputs passed native geometry, picking
-and cleanup checks. Dense selections can pause for seconds on software
-rendering. See the [measurement log](plans/issue-210-import-and-residue-display.md).
-A3 integrates [#211 viewer controls](plans/issue-211-viewer-controls.md).
-The private overlap check passed both input orders with zero excluded reads.
-All 24 collapse and restore cycles preserved camera, selection and geometry
-without network demand. D-280 and D-281 record layout and recovery choices.
-Unit A targets v0.46.0. Candidate `416fa971` passed all 43 release steps
-and repeat native inspection. The architecture assessment found a delayed
-job could capture a replacement molecule. D-282 records the correction.
-Eight job tests, 46 web tests and 13 browser cases passed. The mobile edit timing
-case passed after synchronizing drawer focus.
-All seven specialists and 43 checks passed the corrected candidate in
-[PR #212](https://github.com/ManuelSe/Neistra/pull/212). The exact merge
-hit a mobile surface timeout. Publication of v0.46.0 is blocked pending
-fresh qualification. D-283 addresses the measured project listing cost.
-On the populated copy, queries fell from 3,886 to seven with identical
-output. The original mobile case passed in 27.6 s. Six integration tests,
-Ruff and focused mypy passed. The first corrective gate detected a stale
-project service hash in 65 backend cases. After recording D-283 in the
-qualification receipt, all 172 affected suite tests passed, including
-44 frozen fixture cases. All 43 checks and seven assessments passed for
-[PR #213](https://github.com/ManuelSe/Neistra/pull/213). The exact merge
-stopped at the detached presentation comparison after preview cancellation.
+## Released workspace inclusion and viewer tools
 
-D-284 addresses the intermediate image comparison and repeated idle
-capture loss. All 12 desktop presentation cases passed, including ten
-idle seconds after Cancel, real context loss, replacement, closure and
-large-scene resource checks. Ten unit tests, focused lint and web types
-passed. Other browsers may still pause idle capture. Next qualify and
-review this correction, then repeat the full run on the exact merge.
-Publication remains blocked until both pass.
+[Neistra v0.46.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.46.0)
+ships #203, #210 and #211 from `4412d9fd`. Molecular operations require
+included entries. Project filters and explicit All and Selected exports
+retain project scope. Fresh imports open in Lines, expansion starts at
+5 Å with complete residues, and the viewer groups collapse together.
+
+The overlap checks passed both input orders with zero excluded reads.
+All 24 collapse and restore cycles preserved camera, selection and
+geometry without network requests. Dense picking can take seconds with
+software rendering. Other browsers may pause stationary video capture.
+
+The [release evidence](plans/issue-202-workspace-ligands.md#unit-a-release-evidence)
+records the two post-merge corrections, seven specialist assessments per
+candidate, 43 passing final checks and three verified public downloads.
+All three issues were closed after publication. No migration was required.
 
 ## Released local appearance and feedback
 
