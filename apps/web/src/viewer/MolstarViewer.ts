@@ -288,6 +288,11 @@ class LazyMolstarViewer implements MolecularViewer {
   getMovementView(): MovementView | null {
     return this.engine?.getMovementView() ?? null;
   }
+  getLiningOwners(identity: SurfaceIdentity, dependencyKey: string): AtomReference[] {
+    if (!this.engine?.getLiningOwners) throw new Error("Wait for the viewer before inspecting a lining.");
+    return this.engine.getLiningOwners(identity, dependencyKey);
+  }
+
   getRenderedAtomReferences(): AtomReference[] {
     return this.engine?.getRenderedAtomReferences() ?? [];
   }

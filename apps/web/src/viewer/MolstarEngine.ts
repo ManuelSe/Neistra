@@ -11,6 +11,7 @@ import type { InteractivityManager } from "molstar/lib/mol-plugin-state/manager/
 import { preparePreviewGpu } from "./previewGpu";
 import { createModelPreviewRepresentation, modelPreviewColor } from "./modelPreviewGeometry";
 import type { MolecularProposalGeometry } from "../api/types";
+import { receptorIds } from "../selection/surfaceSources";
 import { componentAtomIds } from "../selection/components";
 import { canonicalSelection } from "../selection/selection";
 import { INTERACTION_KINDS, type InteractionDisplayOptions, type InteractionDisplayState, type InteractionRecord } from "../interactions/types";
@@ -1339,6 +1340,26 @@ export class MolstarEngine implements MolecularViewer {
     const height = this.mountTarget?.getBoundingClientRect().height ?? 0;
     return camera && snapshot && height > 0 ? { camera, height, fov: snapshot.fov } : null;
   }
+  getLiningOwners(identity: SurfaceIdentity, dependencyKey: string): AtomReference[] {
+    const binding = this.findSurfaceBinding(identity);
+    const current = this.surfaceObject(identity);
+    const pocket = current?.source.pockets?.[identity.surfaceId];
+    const geometry = binding?.installedGeometry;
+    if (!binding?.representationRef || !this.surfaceBindingCurrent(binding)
+      || !pocket || pocket.unavailable || pocket.dependencyKey !== dependencyKey
+      || !geometry?.indices.length || geometry.evidence.pocketProfile !== "pocket-v2") {
+      throw new Error("Wait for the current lining to finish rendering.");
+    }
+    const seedEntry = pocket.seeds[0].reference.structure_id;
+    const visible = new Set(this.renderedAtomReferences.get(seedEntry)?.map(atom => atom.atom_id));
+    if (!pocket.seeds.some(seed => visible.has(seed.reference.atom_id))) {
+      throw new Error("Show the captured ligand before inspecting this lining.");
+    }
+    const owners = new Set<number>();
+    for (const index of geometry.indices) owners.add(geometry.atomIds[geometry.groups[index]]);
+    return [...owners].map(atom_id => ({ structure_id: identity.entryId, atom_id }));
+  }
+
   getRenderedAtomReferences(): AtomReference[] {
     const references = [...this.renderedAtomReferences.values(), ...this.surfaceRenderedAtoms.values()].flat();
     return [...new Map(references.map(atom => [`${atom.structure_id}:${atom.atom_id}`, atom])).values()];
@@ -2300,12 +2321,12 @@ export class MolstarEngine implements MolecularViewer {
     const visible = visibleRepresentationAtomIds(source, isolated, nonpolar);
     const ids = definition.kind === "fragment" ? definition.atom_ids.filter(id => visible.has(id))
       : definition.kind === "entry" ? [...visible].sort((a, b) => a - b)
-      : [...new Set(source.hierarchy.components.filter(component => component.category === "protein")
-        .flatMap(component => componentAtomIds(source.normalized, component)))].sort((a, b) => a - b);
+      : receptorIds(entryId, definition, source.hierarchy.components.filter(component => component.category === "protein")
+        .flatMap(component => componentAtomIds(source.normalized, component)));
     const loci = this.lociFor(ids.map(atom_id => ({ structure_id: entryId, atom_id })));
     let revision = this.surfaceSourceRevisions.get(source.normalized);
     if (revision === undefined) { revision = ++this.nextSurfaceSourceRevision; this.surfaceSourceRevisions.set(source.normalized, revision); }
-    const dependencyKey = `${channel}:${revision}:${ids.join(",")}:${channel === "pocket" ? `${pocket?.dependencyKey}:${pocket?.radius}` : SURFACE_PROFILE.id}`;
+    const dependencyKey = `${channel}:${revision}:${ids.join(",")}:${channel === "pocket" ? `${definition.profile}:${pocket?.dependencyKey}:${pocket?.radius}` : SURFACE_PROFILE.id}`;
     const unavailable = channel === "pocket" ? pocket?.unavailable ?? (!pocket ? "Loading current pocket inputs…" : undefined) : undefined;
     if (channel === "pocket" && !source.settings.components.protein) {
       hiddenStatus("Protein hidden", dependencyKey); return;
@@ -2343,7 +2364,7 @@ export class MolstarEngine implements MolecularViewer {
     const calculationStructure = component.obj.data;
     this.surfaces.request(entryId, channel, label, dependencyKey, reduced ? null : () => {
       const input = surfaceInput(calculationStructure, loaded.atomIds, channel);
-      if (pocket) input.pocket = createPocketCrop(pocket.seeds, pocket.radius);
+      if (pocket && definition.kind === "pocket") input.pocket = createPocketCrop(pocket.seeds, pocket.radius, definition.profile);
       return input;
     }, notify, reduced, surfaceId);
   }

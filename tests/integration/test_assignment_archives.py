@@ -22,6 +22,7 @@ from tests.integration.test_archive_roundtrip import (
     import_archive,
 )
 from tests.integration.test_ligand_archives import rewritten
+from tests.integration.test_ligand_assignments import assign, molecules
 from tests.integration.test_ligand_designation import candidates, imported
 from tests.integration.test_ligand_edits import edit
 from tests.integration.test_model_edits import edit as model_edit
@@ -179,7 +180,7 @@ def test_refuse_corrupt_or_disguised_assignment_data(client: ApiClient) -> None:
             read_project_archive(rewritten(data, corrupt), LIMITS)
 
 
-@pytest.mark.parametrize("damage", ["connected", "imported"])
+@pytest.mark.parametrize("damage", ["connected", "imported", "mixed", "changed_source"])
 def test_pending_requires_detached_generated_atoms(client: ApiClient, damage: str) -> None:
     data = _pending(client, "ligand")
     manifest = archive_manifest(data)
@@ -191,10 +192,15 @@ def test_pending_requires_detached_generated_atoms(client: ApiClient, damage: st
         structure["bonds"].append({"id": 3, "atom_1_id": 2, "atom_2_id": 4, "order": 1})
         entry["bond_count"] += 1
         entry["next_bond_id"] += 1
+    elif damage == "changed_source":
+        structure["atoms"][0]["name"] = "renamed"
     else:
-        for record in structure["annotations"]:
+        for record in list(structure["annotations"]):
             if record.get("origin") == "generated":
-                record["origin"] = "import"
+                if damage == "mixed":
+                    structure["annotations"].append({**record, "origin": "import"})
+                else:
+                    record["origin"] = "import"
     # Recompute hashes and all references so artifact verification succeeds.
     payload = json.dumps(structure).encode()
     digest = hashlib.sha256(payload).hexdigest()
@@ -206,5 +212,68 @@ def test_pending_requires_detached_generated_atoms(client: ApiClient, damage: st
     invalid = build_project_archive(ArchiveBuildInput(
         manifest=ProjectManifestV5.model_validate(manifest), contents=contents,
     ))
-    with pytest.raises(ArchiveValidationError, match="Pending additions"):
+    reason = {
+        "changed_source": "creation receipt", "connected": "detached",
+        "imported": "generated atom records", "mixed": "generated atom records",
+    }[damage]
+    with pytest.raises(ArchiveValidationError, match=reason):
         read_project_archive(invalid, LIMITS)
+
+
+def test_receipt_distinguishes_element_replacement_from_issued_pending_ids(
+    client: ApiClient,
+) -> None:
+    project = molecules(client, "CC.CN.Cl")
+    for index in (0, 1):
+        project = assign(client, project, "assign", index)
+    entry_id = project["entries"][0]["id"]
+    changed = model_edit(
+        client, project, entry_id, [5], {"operation": "atom.element", "element": "Br"},
+        hydrogen_policy="preserve",
+    )
+    assert changed.status_code == 200, changed.text
+    project = changed.json()["project"]
+
+    def add_existing(manifest: dict[str, Any]) -> None:
+        state = manifest["entries"][0]["ligand_designation"]
+        state["pending"] = [{"instance_id": state["active_id"], "atom_ids": [5]}]
+
+    # A replacement generates protection metadata but no editor creation receipt.
+    before = _export(client, project)
+    assert "pending_receipt_file" not in archive_manifest(before)["entries"][0]
+    with pytest.raises(ArchiveValidationError, match="creation receipt"):
+        read_project_archive(rewritten(before, add_existing), LIMITS)
+
+    project = edit(client, project, entry_id, {
+        "operation": "atom.add", "element": "F", "coordinates": [7.0, 0.0, 0.0],
+    })["project"]
+    data = _export(client, project)
+    entry = archive_manifest(data)["entries"][0]
+    contents = read_project_archive(data, LIMITS).contents
+    owner = entry["ligand_designation"]["assignments"][1]
+    structure = json.loads(contents[entry["current_file"]])
+    assert {5, 6} <= {
+        fact["atom_id"] for record in structure["annotations"]
+        if record.get("origin") == "generated" for fact in record["atoms"]
+    }
+    receipt = contents[entry["pending_receipt_file"]]
+    assert json.loads(receipt) == {
+        "schema_version": 1, "entry_id": entry_id, "current_file": entry["current_file"],
+        "groups": [{"instance_id": owner["instance_id"], "owner_atom_ids": [3, 4],
+                    "atom_ids": [6]}],
+    }
+
+    def mix_generated(manifest: dict[str, Any]) -> None:
+        manifest["entries"][0]["ligand_designation"]["pending"][0]["atom_ids"] = [5, 6]
+
+    def redirect(manifest: dict[str, Any]) -> None:
+        state = manifest["entries"][0]["ligand_designation"]
+        state["pending"][0]["instance_id"] = state["assignments"][0]["instance_id"]
+
+    def swap_memberships(manifest: dict[str, Any]) -> None:
+        first, second = manifest["entries"][0]["ligand_designation"]["assignments"]
+        first["atom_ids"], second["atom_ids"] = second["atom_ids"], first["atom_ids"]
+
+    for change in (add_existing, mix_generated, redirect, swap_memberships):
+        with pytest.raises(ArchiveValidationError, match="creation receipt"):
+            read_project_archive(rewritten(data, change), LIMITS)

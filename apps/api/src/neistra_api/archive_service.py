@@ -81,6 +81,7 @@ ARCHIVE_MEDIA_TYPE = "application/vnd.molweave.project+zip"
 ARCHIVE_SCHEMA_VERSION = 5
 APPLICATION_VERSION = "0.46.0"
 MANIFEST_PATH = "manifest.json"
+_PENDING_MEDIA_TYPE = "application/vnd.neistra.pending-growth+json"
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _APPLICATION_VERSION_PATTERN = re.compile(
     r"^(0|[1-9][0-9]*)\."
@@ -210,6 +211,7 @@ class ManifestEntryV5(_ManifestEntryCommon):
     ligand_designation: LigandState
     designation_source_file: str | None
     current_artifact_id: str | None
+    pending_receipt_file: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def validate_assignment_source(self) -> ManifestEntryV5:
@@ -421,6 +423,18 @@ class ProjectManifestV5(_ProjectManifestWithDesignations):
 CurrentManifest = ProjectManifestV3 | ProjectManifestV4 | ProjectManifestV5
 
 
+def _has_wall_profile(manifest: CurrentManifest) -> bool:
+    def has_wall(settings: CurrentViewerSettings) -> bool:
+        return any(
+            obj.source.kind == "pocket" and obj.source.profile == "pocket-v2"
+            for obj in settings.surface_objects
+        )
+
+    return any(has_wall(entry.viewer_settings) for entry in manifest.entries) or any(
+        has_wall(state.viewer_settings) for scene in manifest.scenes for state in scene.entry_states
+    )
+
+
 def _upgrade_legacy_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
     """Validate the original surface contracts before converting documented settings paths."""
     converted = deepcopy(manifest)
@@ -588,6 +602,8 @@ def read_project_archive(data: bytes, limits: ArchiveLimits) -> PreparedArchive:
                 manifest = ProjectManifestV4.model_validate(raw_manifest)
             else:
                 manifest = ProjectManifestV3.model_validate(raw_manifest)
+            if schema_version < 5 and _has_wall_profile(manifest):
+                raise ValueError("Pocket wall profiles require archive schema 5")
         except (ValueError, TypeError, KeyError, AttributeError) as error:
             raise ArchiveValidationError(
                 "invalid_archive_manifest",
@@ -667,8 +683,20 @@ class ProjectArchiveService:
         entries = []
         for entry in sorted(project.entries, key=lambda item: item.id):
             state = _archive_state(entry.ligand_designation)
+            current_file = archive_artifact(entry.current_artifact_id)
+            receipt = _pending_receipt(entry.id, current_file, state)
+            receipt_file = None
+            if receipt is not None:
+                digest = hashlib.sha256(receipt).hexdigest()
+                receipt_file = f"artifacts/{digest}"
+                contents[receipt_file] = receipt
+                file_records[receipt_file] = ManifestFile(
+                    path=receipt_file, sha256=digest, size=len(receipt),
+                    media_type=_PENDING_MEDIA_TYPE, filename="pending-growth.json",
+                )
             entries.append(ManifestEntryV5(
                 current_artifact_id=entry.current_artifact_id,
+                pending_receipt_file=receipt_file,
                 id=entry.id,
                 group_id=entry.group_id,
                 name=entry.name,
@@ -696,7 +724,7 @@ class ProjectArchiveService:
                 job_links=deepcopy(entry.job_links),
                 generated_results=deepcopy(entry.generated_results),
                 original_file=archive_artifact(entry.original_artifact_id),
-                current_file=archive_artifact(entry.current_artifact_id),
+                current_file=current_file,
                 created_at=entry.created_at,
                 modified_at=entry.modified_at,
             ))
@@ -829,8 +857,11 @@ class ProjectArchiveService:
                              for entry in new_manifest.entries)
         scene_needs_v4 = any(state.viewer_settings.schema_version == 3
                              for scene in new_manifest.scenes for state in scene.entry_states)
-        if not any(isinstance(entry.ligand_designation, LigandAssignmentsV2)
-                   for entry in new_manifest.entries):
+        needs_v5 = _has_wall_profile(new_manifest) or any(
+            isinstance(entry.ligand_designation, LigandAssignmentsV2)
+            for entry in new_manifest.entries
+        )
+        if not needs_v5:
             legacy = new_manifest.model_dump(
                 mode="python", exclude={"entries": {"__all__": {"current_artifact_id"}}},
             )
@@ -865,6 +896,9 @@ class ProjectArchiveService:
         try:
             published_by_path = {}
             for record in manifest.files:
+                # Receipts describe the exporting entry and are regenerated after remapping.
+                if record.media_type == _PENDING_MEDIA_TYPE:
+                    continue
                 published_by_path[record.path] = self.artifacts.publish(
                     prepared.contents[record.path],
                     record.filename,
@@ -1200,6 +1234,29 @@ def _archive_state(raw: dict[str, Any]) -> LigandState:
     return state
 
 
+def _pending_receipt(entry_id: str, current_file: str | None, state: LigandState) -> bytes | None:
+    """Bind editor-confirmed intent to one entry, current content hash and owner membership.
+
+    This cross-check detects manifest-only changes. As with molecular files, the
+    archive checksum does not authenticate an author who can replace both files.
+    """
+    if not isinstance(state, LigandAssignmentsV2) or not state.pending:
+        return None
+    owners = {item.instance_id: item.atom_ids for item in state.assignments}
+    groups = [
+        {
+            "instance_id": group.instance_id,
+            "owner_atom_ids": owners[group.instance_id],
+            "atom_ids": group.atom_ids,
+        }
+        for group in sorted(state.pending, key=lambda item: item.instance_id)
+    ]
+    return json.dumps(
+        {"schema_version": 1, "entry_id": entry_id, "current_file": current_file, "groups": groups},
+        sort_keys=True, separators=(",", ":"),
+    ).encode("utf-8")
+
+
 def _validate_pending(state: LigandAssignmentsV2, structure: NormalizedStructureV1) -> None:
     owners = {i: group.instance_id for group in state.pending for i in group.atom_ids}
     if not owners:
@@ -1421,7 +1478,16 @@ def _validate_manifest_relationships(
                         f"Job {job.id} importable result is not normalized structure data.",
                     ) from error
             referenced_file_paths.add(result.artifact_file)
-    if file_paths != referenced_file_paths:
+    receipt_paths = {item.path for item in manifest.files if item.media_type == _PENDING_MEDIA_TYPE}
+    declared_receipts = {
+        entry.pending_receipt_file for entry in manifest.entries
+        if isinstance(entry, ManifestEntryV5) and entry.pending_receipt_file is not None
+    }
+    if receipt_paths != declared_receipts or receipt_paths & referenced_file_paths:
+        raise ArchiveValidationError(
+            "invalid_ligand_receipt", "Pending additions require dedicated receipt files.",
+        )
+    if file_paths != referenced_file_paths | receipt_paths:
         raise ArchiveValidationError(
             "unreferenced_archive_artifact",
             "Archive manifest declares an artifact that no project entry references.",
@@ -1432,6 +1498,15 @@ def _validate_manifest_relationships(
             entry, structures_by_entry.get(entry.id),
             contents.get(entry.original_file) if entry.original_file else None,
         )
+
+        if isinstance(entry, ManifestEntryV5):
+            expected = _pending_receipt(entry.id, entry.current_file, entry.ligand_designation)
+            actual = contents[entry.pending_receipt_file] if entry.pending_receipt_file else None
+            if expected != actual:
+                raise ArchiveValidationError(
+                    "invalid_ligand_receipt",
+                    "Pending additions do not match the entry's creation receipt.",
+                )
 
     atom_ids_by_entry = {item.id: set(item.atom_ids) for item in manifest.entries}
     for entry in manifest.entries:

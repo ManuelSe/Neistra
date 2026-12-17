@@ -142,7 +142,9 @@ export class SurfaceRuntime {
     if (!geometry.indices.length && !empty) return false;
     request.status = { ...request.status,
       state: empty ? "empty" : hiddenReason ? "hidden" : "ready",
-      message: empty ? "No protein surface within this radius. Definition kept." : hiddenReason ?? `${geometry.atomIds.length.toLocaleString()} atoms · ready` };
+      message: empty ? geometry.evidence.pocketProfile === "pocket-v2"
+        ? "No ligand-facing wall within this radius. Check seed position or increase radius. Definition kept."
+        : "No protein surface within this radius. Definition kept." : hiddenReason ?? `${geometry.atomIds.length.toLocaleString()} atoms · ready` };
     this.emit();
     return true;
   }

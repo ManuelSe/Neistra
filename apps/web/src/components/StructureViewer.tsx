@@ -264,14 +264,17 @@ export function StructureViewer({
   const [activeEntryId, setActiveEntryId] = useState("");
   const inspectionOrder = useSelectionStore(state => state.projectId === project.id ? state.inspectionOrder : null);
   const [camera, setCamera] = useState<CameraState | null>(null);
+  const [liningView, setLiningView] = useState<{
+    key: string; dependency: string; camera: ReturnType<MolecularViewer["getSessionCamera"]>;
+  } | null>(null);
   const [isolation, setIsolation] = useState<Selection["atoms"] | null>(null);
   useLayoutEffect(() => {
-    if (!isolation?.some(atom => !included.has(atom.structure_id))) return;
+    if (liningView || !isolation?.some(atom => !included.has(atom.structure_id))) return;
     const retained = isolation.filter(atom => included.has(atom.structure_id));
     const next = retained.length ? retained : null;
     setIsolation(next);
     void viewerRef.current?.setIsolation(next);
-  }, [included, isolation]);
+  }, [included, isolation, liningView]);
   const [styleProjectId, setStyleProjectId] = useState<string | null>(null);
   const [interactionProjectId, setInteractionProjectId] = useState<string | null>(null);
   const measurementLauncher = useRef<HTMLButtonElement | null>(null);
@@ -596,6 +599,36 @@ export function StructureViewer({
     void operation?.catch((error: unknown) => setViewerError(error instanceof Error ? error.message : "Placement preview could not be displayed."));
   }, [modelPreview, viewerReady]);
 
+  const liningInput = liningView && pockets.get(liningView.key);
+  useLayoutEffect(() => {
+    if (!liningView || (!inspectionPaused && liningInput && !liningInput.unavailable
+      && liningInput.dependencyKey === liningView.dependency)) return;
+    setLiningView(null);
+    setIsolation(null);
+    void viewerRef.current?.setIsolation(null);
+  }, [liningView, liningInput, inspectionPaused]);
+
+  const inspectLining = (identity: SurfaceIdentity) => {
+    const viewer = viewerRef.current;
+    const key = surfaceKey(identity.entryId, "pocket", identity.surfaceId);
+    const input = pockets.get(key);
+    if (isolation) throw new Error("Exit isolation or inspection before inspecting a lining.");
+    if (!viewer?.getLiningOwners || !input || input.unavailable || inspectionPaused) {
+      throw new Error("Return to the current saved structure before inspecting a lining.");
+    }
+    const owners = viewer.getLiningOwners(identity, input.dependencyKey);
+    const seeds = input.seeds.map(seed => seed.reference);
+    const atoms = [...seeds, ...owners];
+    const visit = { key, dependency: input.dependencyKey, camera: viewer.getSessionCamera() };
+    setLiningView(visit);
+    setIsolation(atoms);
+    // Focus synchronously so a later navigation can never be overwritten.
+    viewer.focusAtoms(seeds);
+    void viewer.setIsolation(atoms).catch(() => {
+      if (viewerRef.current === viewer) setViewerError("Lining isolation failed. Exit inspection and retry.");
+    });
+  };
+
   const topologyDataKey = structureQueries
     .map((query, index) =>
       isCompleteProjection(query.data, visibleEntries[index].id, visibleEntries[index].current_artifact_id) && !query.isPlaceholderData
@@ -740,7 +773,8 @@ export function StructureViewer({
     (ligandAtoms.length === 0 ? "No ligand detected in visible structures" : null);
   const selectionStyleUnavailableReason = busy
     ? "Finish the current project change before styling the selection"
-    : selection.atoms.length === 0 && !visibleEntries.some(entry => entry.viewer_settings.surface_objects.length)
+    : selection.atoms.length === 0 && !visibleEntries.some(entry =>
+      entry.viewer_settings.surface_objects.length || entry.ligand_designation?.status === "resolved")
       ? "Select atoms before styling the selection"
       : onSelectionStyle
         ? null
@@ -817,6 +851,7 @@ export function StructureViewer({
     }}
     onZoom={(factor) => viewerRef.current?.zoom(factor)}
     onIsolation={(next) => {
+      setLiningView(null);
       const target = next ? selection.atoms : null;
       setIsolation(target);
       void viewerRef.current?.setIsolation(target);
@@ -837,6 +872,7 @@ export function StructureViewer({
           if (!restoreSelection()) return;
         } else onViewerSelection(scene.selection, "replace");
         setActiveSurface(null);
+        setLiningView(null);
         setIsolation(null);
         viewer.setCamera(scene.camera);
       })().catch((error: unknown) => {
@@ -894,6 +930,14 @@ export function StructureViewer({
         <div className="viewer-header" data-tools-collapsed={toolsCollapsed}>
           <div className="viewer-status-row">
             <ViewerToolsToggle />
+            {liningView ? <button className="exit-lining" type="button" onClick={() => {
+              const viewer = viewerRef.current;
+              setLiningView(null);
+              setIsolation(null);
+              if (liningView.camera) viewer?.setSessionCamera(liningView.camera);
+              void viewer?.setIsolation(null);
+              targetRef.current?.closest(".structure-viewer")?.querySelector<HTMLElement>(".viewer-tools-toggle")?.focus();
+            }}>Exit inspection</button> : null}
             <div className="viewer-status" role="status">
               <span className="viewer-counts">
                 {visibleEntries.length} visible
@@ -1046,7 +1090,7 @@ export function StructureViewer({
         loadPocketStructures={onLoadPocketStructures}
         onPreviewAppearance={(identity, appearance) => viewerRef.current?.previewSurfaceAppearance(identity, appearance)}
         onOpenChange={open => setSurfaceProjectId(open ? project.id : null)} entries={visibleEntries}
-        active={activeSurface} onActivate={setActiveSurface} actions={onSurfaces} statuses={surfaceStatuses} busy={busy}
+        onInspectLining={inspectLining} active={activeSurface} onActivate={setActiveSurface} actions={onSurfaces} statuses={surfaceStatuses} busy={busy}
         selection={selection.atoms}
         onSelectAtoms={atoms => onViewerSelection({ schema_version: 1, atoms, granularity: "atom", source: "inspector" }, "replace")}
         loadSource={async entryId => {
@@ -1055,7 +1099,11 @@ export function StructureViewer({
           return queryClient.fetchQuery(structureQueryOptions(project.id, entry.id, entry.current_artifact_id));
         }}
         autoFocus={true}
-        onReturnFocus={() => targetRef.current?.closest(".structure-viewer")?.querySelector<HTMLButtonElement>(toolsCollapsed ? ".viewer-tools-toggle" : '[aria-label="Style selection"]')?.focus()}
+        onReturnFocus={() => {
+          const scope = targetRef.current?.closest(".structure-viewer");
+          (scope?.querySelector<HTMLButtonElement>(".exit-lining") ??
+            scope?.querySelector<HTMLButtonElement>(toolsCollapsed ? ".viewer-tools-toggle" : '[aria-label="Style selection"]'))?.focus();
+        }}
         onCancel={(entryId, surface) => viewerRef.current?.cancelSurface(entryId, surface.source.kind, surface.id)}
         onRetry={(entryId, surface) => viewerRef.current?.retrySurface(entryId, surface.source.kind, surface.id)} /> : null}
       {surfaceStatuses.some(status => ["queued", "rendering", "fallback", "cancelled"].includes(status.state)) ? <div className="surface-runtime-status">

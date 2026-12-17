@@ -123,6 +123,7 @@ export interface MolecularViewer {
   /** Actual committed native geometry, distinct from intended atom targets. */
   subscribeDrawable(listener: (drawable: boolean) => void): () => void;
   getMovementView(): MovementView | null;
+  getLiningOwners?(identity: SurfaceIdentity, dependencyKey: string): AtomReference[];
   getRenderedAtomReferences(): AtomReference[];
   setMovementMode(interaction: MovementInteraction): void;
   setCamera(camera: CameraState): void;

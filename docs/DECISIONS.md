@@ -13381,3 +13381,46 @@ within that transition. Preserve exact snapshots for undo and redo.
 Archive readers check current membership, source provenance and detached
 boundaries. An archive lacks the complete sequence of project commands,
 so these checks cannot authenticate the original user's intent.
+
+## D-287 — Preserve captured pocket semantics and expose visible lining (#209)
+
+Keep saved proximity surfaces on `pocket-v1`. New ligand-facing surfaces
+use `pocket-v2` in schema 5, behind the same 0019 writer boundary as
+assignments. A radius change retains the captured atoms and profile.
+Choose a different profile by creating a new object. Deleting any captured
+lining atom retires the entire definition from live and saved scene state.
+Undo restores the capture. The legacy proximity profile keeps its previous
+partial pruning behavior.
+
+Subtract same-entry seed IDs before field construction. Keep the original
+full protein mesh profile. For a triangle to survive, one seed must be
+within radius of its centroid, on the outward side, with no earlier
+intersection along that segment against the full mesh. A spatial index
+bounds scratch memory and accelerates two-sided intersection checks.
+Keep original positions, winding, normals and atom owners. This is a
+line-of-sight test at centroids. It can retain exposed faces, omit areas
+around corners and leave open boundaries. It cannot establish enclosure.
+
+## D-288 — Corroborate pending creation separately in archives (#204)
+
+An element replacement on an existing atom can have generated protection
+metadata. That marker alone cannot corroborate a pending addition. Export
+a separate checksummed receipt only for entries with pending growth.
+Bind the entry, content-addressed current molecule, pending IDs and the
+exact owner UUID and membership. Reject missing, orphaned or inconsistent
+receipts before publication. Regenerate after ID remapping. Keep transport
+receipts out of the molecular artifact store. This detects inconsistent
+edits to the manifest. It does not authenticate a coordinated rewrite of
+the archive by another author.
+
+## D-289 — Make wall inspection reversible (#209)
+
+The full receptor was correct in the early browser checks, but the default
+protein lines obscured much of the lining from both tested directions.
+Keep creation independent of the camera. Offer an explicit inspection
+action only after installation. It uses captured ligand references and the
+native triangle owners to isolate the patch without changing selection or
+saving new appearance settings. Reject a conflicting isolation and ask for
+hidden seeds to be shown. Exit restores the camera and releases isolation.
+If inputs become unavailable, drop the isolation. Keep the exit control
+available when the viewer tool groups are collapsed.

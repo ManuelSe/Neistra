@@ -420,6 +420,10 @@ def prune_pocket_seeds(
                 and (deleted_atom_ids is None or reference["atom_id"] in deleted_atom_ids)
             )
         ]
+        # A lining is an exact capture. Deleting even one seed retires
+        # the whole definition, which undo restores together with the atom.
+        if source["profile"] == "pocket-v2" and retained != source["seed_atom_references"]:
+            continue
         if retained:
             surfaces.append({**surface, "source": {**source, "seed_atom_references": retained}})
     return {**settings, "surface_objects": surfaces}

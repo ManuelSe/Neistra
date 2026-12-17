@@ -17,8 +17,16 @@ A focused 312-test run exposed two legacy history regressions. The 79
 checks covering the correction passed. The 172 provenance checks
 passed with unchanged generation inputs. Twelve browser cases passed
 after updating the legacy comparison to check assignments explicitly.
-Remaining work includes archive creation evidence, #209, release checks
-and review. Keep supplied files private. Redistribution rights remain
+Schema 5 now corroborates pending additions with separate receipt files.
+The ligand-facing lining and explicit inspection controls are implemented.
+All 342 focused surface, archive and reader checks and 155 focused web
+checks passed. Desktop inspection of three structures matched the sampled
+geometry. All 16 combined browser cases passed after restoring the
+camera between workflows. Exact molecule selection within one display
+component passed on desktop and mobile, alongside recapture and reload.
+The API and form share the same current molecule boundaries. All 59
+focused form and related checks passed. Release qualification and
+specialist review remain pending. Keep supplied files private. Redistribution rights remain
 unverified. #205, #207 and #208 depend on this identity contract.
 
 ## Released workspace inclusion and viewer tools

@@ -162,6 +162,7 @@ from neistra_api.schemas import (
     ModelPreviewRead,
     MoleculeCreate,
     MoleculeCreateRead,
+    PocketSeedsRead,
     ProjectCreate,
     ProjectListItem,
     ProjectRead,
@@ -1080,6 +1081,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "surface_api_migrated",
             "Upgrade the client to project/viewer schema 2 and use surface object actions",
         )
+
+    @router.get(
+        "/projects/{project_id}/entries/{entry_id}/pocket-seeds", response_model=PocketSeedsRead,
+    )
+    def pocket_seeds(
+        project_id: str, entry_id: str, expected_artifact_id: str,
+        session: Session = Depends(session_dependency),
+    ) -> PocketSeedsRead:
+        return _call(lambda: SurfaceService(session, app_settings).pocket_seeds(
+            project_id, entry_id, expected_artifact_id,
+        ))
 
     @router.post("/projects/{project_id}/surfaces", response_model=ProjectRead)
     async def create_surface_objects(

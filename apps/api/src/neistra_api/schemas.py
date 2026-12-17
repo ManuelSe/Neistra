@@ -308,9 +308,19 @@ class SelectionSurface(BaseModel):
         return SelectionRepresentation.atom_ids_are_canonical(value)
 
 
-class SelectionPocketSurface(BaseModel):
+class PocketSeedCandidate(BaseModel):
+    label: str
+    atom_ids: list[int]
+
+
+class PocketSeedsRead(BaseModel):
+    entry_id: str
+    artifact_id: str
+    candidates: list[PocketSeedCandidate]
+
+
+class _PocketCapture(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    profile: Literal["pocket-v1"] = "pocket-v1"
     seed_atom_references: list[AtomReference] = Field(min_length=1, strict=True)
     radius: float = Field(default=5.0, ge=2, le=12, strict=True)
 
@@ -344,6 +354,12 @@ class SelectionPocketSurface(BaseModel):
         return value
 
 
+class SelectionPocketSurface(_PocketCapture):
+    """Frozen profile for legacy archives."""
+
+    profile: Literal["pocket-v1"] = "pocket-v1"
+
+
 class EntrySurfaceSource(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["entry"] = "entry"
@@ -353,8 +369,17 @@ class FragmentSurfaceSource(SelectionSurface):
     kind: Literal["fragment"] = "fragment"
 
 
-class PocketSurfaceSource(SelectionPocketSurface):
+class PocketSurfaceSource(_PocketCapture):
     kind: Literal["pocket"] = "pocket"
+    profile: Literal["pocket-v1", "pocket-v2"] = "pocket-v1"
+
+    @model_validator(mode="after")
+    def require_single_wall_seed_entry(self) -> PocketSurfaceSource:
+        if self.profile == "pocket-v2" and len({
+            ref.structure_id for ref in self.seed_atom_references
+        }) != 1:
+            raise ValueError("Pocket wall seeds must belong to one entry")
+        return self
 
 
 SurfaceSource = Annotated[

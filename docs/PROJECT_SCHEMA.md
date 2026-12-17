@@ -37,6 +37,13 @@ manual choices. Archive schema 5 carries these fields. Import regenerates
 instance IDs and remaps active and pending references together. An older
 reader can reject schema 5 safely.
 
+Entries with pending growth require a separate content-addressed archive
+receipt binding the captured groups, ownership and current molecular content.
+Import rejects inconsistent or missing receipts. Records are regenerated on
+re-export after remapping. Checksums cannot authenticate the original author.
+Archive schema 5 also preserves `pocket-v2` in live settings and named scenes.
+The 0019 downgrade scan covers both features across retained command states.
+
 Migration 0016 adds defaults across live entries, checkpoint snapshots and retained
 forward/inverse command states, then moves the physical project table boundary to
 `project_documents_v3`. Older readers must not silently discard designation fields.

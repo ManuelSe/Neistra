@@ -455,6 +455,22 @@ the view and isolation filters displayed owner triangles only. Colors and modifi
 belong to receptor atoms, not seed atoms. Fragment surfaces retain their different
 selected-atom context and may coexist with pockets.
 
+The pocket-v2 lining profile subtracts same-entry seed atoms before field
+construction, including supplied H. It retains a triangle if a single seed
+within the radius faces its outward side and the open segment to its centroid
+does not hit the full receptor mesh earlier. Occluders count on either side.
+Degenerate triangles and seeds on the mesh cannot establish visibility.
+A surface exposed to solvent may be visible. Recesses around corners can
+be absent. Results depend on the input alignment, grid and finite mesh.
+Use the display for spatial inspection only.
+
+The recessed control recovered broad wall depths within one 0.5 Å grid
+interval. On prepared 3TDA and the two local controls, independent sampled
+ray checks covered 450 retained triangles across 3.5, 5 and 7 Å. Another
+450 proximity samples included 75 excluded by facing or occlusion.
+These are sampled consistency checks on the same underlying mesh.
+The geometry does not establish binding energetics or volume.
+
 All fragment/pocket objects share one worker and the released capacity bounds. Temporary full
 geometry, crop marks/remapping, seed index and compact output count toward active
 allocation; only the compact patch and receptor identity mapping are retained.

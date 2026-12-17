@@ -54,3 +54,14 @@ it("does not resolve an invisible owner's unrelated pocket dependencies", () => 
     seed_atom_references: [{ structure_id: "unloaded", atom_id: 1 }] })];
   expect(resolvePocketInputs([owner], new Map()).size).toBe(0);
 });
+
+it("subtracts captured ligand IDs from only their own lining receptor before meshing", async () => {
+  const { receptorIds } = await import("../selection/surfaceSources");
+  const source = { kind: "pocket" as const, profile: "pocket-v2" as const, radius: 5,
+    seed_atom_references: [{ structure_id: "A", atom_id: 1 }, { structure_id: "A", atom_id: 3 }] };
+  const ids = [3, 1, 2, 2];
+  expect(receptorIds("A", source, ids)).toEqual([2]);
+  expect(receptorIds("B", source, ids)).toEqual([1, 2, 3]);
+  expect(receptorIds("A", { ...source, profile: "pocket-v1" }, ids)).toEqual([1, 2, 3]);
+  expect(ids).toEqual([3, 1, 2, 2]);
+});

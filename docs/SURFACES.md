@@ -3,10 +3,33 @@
 Open **Create surface** from Style selection, Display, or the Surfaces manager.
 The same chooser offers **Selected atoms**, **Around selection**, and **Whole entry**.
 Selected atoms captures one fragment per affected entry in one undoable action.
-Around selection uses an explicit protein receptor, captured seeds and radius;
+Around selection uses an explicit protein receptor, captured seeds and radius.
 Whole entry uses the named current entry. Selection changes never silently retarget
 an open capture. **Use current selection** explicitly recaptures it. Each entry
 can own up to sixteen independent objects. Repeated creation makes new objects.
+
+### Inspect ligand-facing walls
+
+Choose **Around selection**. A complete selected ligand takes priority.
+Otherwise the resolved active ligand supplies the seed. No atom selection
+is required when a ligand is active. If several entries have active ligands,
+choose the seed. Pick the receptor when more than one contains protein.
+Check the ligand, receptor and radius before creating the lining. Coordinates
+must already share the same frame.
+
+Use **Inspect lining** on a ready surface to focus on the captured ligand
+and temporarily isolate it with the receptor atoms that own the patch.
+**Exit inspection** restores the previous camera and removes this isolation.
+Molecular selection stays unchanged. Show a hidden ligand first. Clear
+any existing isolation before inspecting. An unavailable input, changed
+capture or coordinate preview ends inspection. Other surfaces can obscure
+the same site. Hide them individually to compare the lining.
+
+**Selection proximity** retains the original distance-only display for
+arbitrary selections. Existing surfaces keep their profile. Create a separate
+object to compare the two. Neither mode fills in missing protein or ligand atoms.
+
+### Manage saved surfaces
 
 Creation reveals the new rows, activates the first requested object and announces
 the count without changing molecular selection, parent visibility or camera.
@@ -60,15 +83,17 @@ source draft. Rename uses the pencil action and explicit Save/Cancel.
 
 Pocket radius is 2–12 Å in 0.5 Å steps. Changing receptor requires a new owner-bound
 object. Unavailable definitions remain hideable and removable. Added atoms never
-silently join captured sources; deleted references are pruned reversibly from
-live/scenes with persistent explanatory notices. An interrupted creation refreshes
+silently join captured sources. Deleting any captured lining atom removes
+the entire lining from live and scene state. Undo restores it. Proximity
+surfaces retain surviving references. An interrupted creation refreshes
 saved objects and keeps its uncertainty visible; inspect the list before explicitly
 creating again. There is no automatic resubmission or guessed result identity.
 
 Fragments enclose only their effective captured atoms and may have artificial cut
 faces. Pockets crop complete current protein geometry by triangle-centroid distance
-to captured seed centers; open edges, disconnected pieces and empty output are
-possible. These displays do not discover cavities, measure area/volume or establish
+to captured seed centers. Lining also requires an unobstructed view of the
+outward face from the same seed. Both modes can produce open edges,
+disconnected pieces and empty output. These displays do not discover cavities, measure area/volume or establish
 binding significance. Mesh is presentation of existing triangles. Fragment/pocket
 and whole-entry profiles stay fixed: 1.4 Å probe, 0.5 Å grid, 36 probe positions.
 Whole-entry calculations combine all included units, avoiding independent shells
@@ -88,9 +113,9 @@ fragment fallback uses exact-source lines, while pockets have no line fallback.
 
 Undo/Redo, scenes, save/reload, duplication and archives retain complete definitions.
 Transient activation and generated geometry are excluded. Back up database and
-artifacts before migration 0014. Project/viewer payloads and new archive exports are
-schema 2; validated schema-1 archives import with conversion. Upgrade client and
-server together. Older readers cannot read schema-2 exports. Downgrade refuses
-retained surface objects or empty ordinary representation sets, including history;
-restore the full pre-upgrade backup for rollback. See [API](API.md),
-[project schema](PROJECT_SCHEMA.md), and [development](DEVELOPMENT.md).
+artifacts before migration 0019. A ligand-facing lining in an entry or scene
+requires archive schema 5. Earlier readers can refuse it. Downgrade checks
+also cover hidden objects, checkpoints and history. Restore the complete
+pre-upgrade backup if older software is necessary.
+See [API](API.md), [project schema](PROJECT_SCHEMA.md) and
+[development](DEVELOPMENT.md).

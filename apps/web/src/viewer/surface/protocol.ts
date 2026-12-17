@@ -11,7 +11,7 @@ export const SURFACE_LIMITS = {
 export type SurfaceChannel = "entry" | "fragment" | "pocket";
 export const surfaceKey = (entryId: string, channel: SurfaceChannel, surfaceId: string = channel) =>
   surfaceId === channel ? `${channel}:${entryId}` : JSON.stringify([entryId, surfaceId]);
-export interface PocketCrop { profile: "pocket-v1"; seeds: Float64Array; radius: number }
+export interface PocketCrop { profile: "pocket-v1" | "pocket-v2"; seeds: Float64Array; radius: number }
 
 export function surfaceAtomLimit(kind: SurfaceChannel): number {
   if (kind === "entry") return SURFACE_LIMITS.entryAtoms;
@@ -51,6 +51,7 @@ export interface SurfaceGeometry {
     durationMs: number;
     sourceTriangles?: number;
     keptTriangles?: number;
+    pocketProfile?: PocketCrop["profile"];
   };
 }
 export type SurfaceWorkerResponse =

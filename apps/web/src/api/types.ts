@@ -203,7 +203,7 @@ export interface RepresentationSettings {
 }
 
 export interface SelectionPocketSurface {
-  profile: "pocket-v1";
+  profile: "pocket-v1" | "pocket-v2";
   seed_atom_references: AtomReference[];
   radius: number;
 }

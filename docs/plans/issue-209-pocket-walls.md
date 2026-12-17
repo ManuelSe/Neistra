@@ -30,4 +30,10 @@ Expected commit — `feat(surfaces): expose internal pocket walls around capture
 
 ## Progress
 
-C0 planned against `1f177d06`. Implementation and verification pending.
+Implemented the lining profile alongside the saved proximity profile.
+Checked the prepared fixture and both private inputs at three radii.
+The browser installed 8,135 lining triangles for PN0 and 6,494 for
+each FMN at 5 Å, matching the independently sampled geometry runs.
+All three were inspected from two angles before and after temporary
+isolation. See [limitations](../SCIENTIFIC_LIMITATIONS.md) and
+[controls](../SURFACES.md). Integrated review and release remain pending.
