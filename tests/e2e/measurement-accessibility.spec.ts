@@ -15,9 +15,11 @@ async function exercise(page: Page, source: StructureProjection, theme: "light" 
   const toggle = page.getByRole("button", { name: `Use ${theme} theme`, exact: true });
   if (await toggle.count()) await toggle.click();
   const ruler = page.getByRole("button", { name: "Measurements", exact: true });
-  const launcher = await ruler.boundingBox();
-  expect(launcher?.width).toBeGreaterThanOrEqual(44);
-  expect(launcher?.height).toBeGreaterThanOrEqual(44);
+  // Browser zoom can remount the toolbar after the viewport has resized.
+  await expect.poll(async () => {
+    const launcher = await ruler.boundingBox();
+    return launcher ? Math.min(launcher.width, launcher.height) : 0;
+  }).toBeGreaterThanOrEqual(44);
   await ruler.focus(); await page.keyboard.press("Enter");
   const tool = page.getByRole("dialog", { name: "Measurements", exact: true });
   await expect(tool).toBeVisible();
