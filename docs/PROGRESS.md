@@ -31,7 +31,12 @@ filter verification. All 79 focused checks passed after correction.
 All 5,937 backend checks passed on the next candidate. Its browser run
 found a reading position shift when the Assign button wrapped. Grouping
 the actions below the label in narrow panels kept the reading point
-within 0.04 CSS pixels. Five reading and zoom checks passed. Release qualification and
+within 0.04 CSS pixels. Five reading and zoom checks passed.
+After disambiguating Select and Assign, all 413 desktop cases passed.
+A late drawing then displaced a mobile property row. Reserving its space
+through both inventory and drawing checks passed the five cold starts,
+20 edits, 95 component cases and five reading and zoom checks.
+Release qualification and
 specialist review remain pending. Keep supplied files private. Redistribution rights remain
 unverified. #205, #207 and #208 depend on this identity contract.
 

@@ -62,6 +62,7 @@
 .ligand-designated-identity dt, .ligand-designated-composition dt { color: var(--text-soft); }
 .ligand-designated-identity dd, .ligand-designated-composition dd { margin: 0; overflow-wrap: anywhere; }
 .ligand-designated-information .ligand-candidate-depiction { max-width: 320px; margin: 8px auto; }
+.ligand-designated-information .ligand-drawing-placeholder { color: var(--text-soft); background: var(--surface-muted); }
 .ligand-designated-information .ligand-candidate-retry { min-height: 44px; }
 
 .component-ligands { max-height: 12rem; overflow: auto; }

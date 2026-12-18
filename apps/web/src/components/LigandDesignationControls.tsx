@@ -624,9 +624,9 @@ function imageUrl(url: string, retryToken: string | null): string {
   return retry.href;
 }
 
-function Depiction({ candidate, drawing, pending, failed, paused, recovery }: {
+function Depiction({ candidate, drawing, pending, failed, paused, recovery, reserveSpace }: {
   candidate: LigandCandidate; drawing: LigandDepictionRead | undefined; pending: boolean; failed: boolean; paused: boolean;
-  recovery: ImageRecovery;
+  recovery: ImageRecovery; reserveSpace?: boolean;
 }) {
   const artifact = !paused && !failed && !recovery.failed && drawing?.status === "ready" ? drawing.artifact : null;
   const reference = artifact && /^wwpdb_ccd_reference:([A-Z0-9]+)$/.exec(drawing?.provenance ?? "")?.[1];
@@ -635,7 +635,8 @@ function Depiction({ candidate, drawing, pending, failed, paused, recovery }: {
     {artifact ? <span className="ligand-candidate-depiction"><img key={`${artifact.id}:${recovery.token ?? "initial"}`} src={imageUrl(artifact.download_url, recovery.token)}
         onError={recovery.onError} onLoad={recovery.onLoad}
         alt={`2D ${reference ? "reference " : ""}depiction of ${candidateLabel(candidate)}`} width={240} height={180} /></span>
-        : <span className="ligand-candidate-depiction-status">{paused ? "2D unavailable during preview" : failed || recovery.failed ? "2D could not be loaded" : pending ? "Preparing 2D…"
+        : <span className={reserveSpace && pending && !paused && !failed && !recovery.failed
+          ? "ligand-candidate-depiction ligand-drawing-placeholder" : "ligand-candidate-depiction-status"}>{paused ? "2D unavailable during preview" : failed || recovery.failed ? "2D could not be loaded" : pending ? "Preparing 2D…"
           : drawing?.status === "busy" ? "2D is busy" : "2D unavailable"}</span>}
     {reference ? <span className="ligand-candidate-facts">{reference} reference · wwPDB CCD</span> : null}
     {isolatedGraph ? <span className="ligand-candidate-facts">Current ligand graph · coordination omitted</span> : null}
@@ -662,8 +663,10 @@ function DesignatedHeader({ entry, candidate, context, pausedReason, onPublicati
         ? `${candidate.formal_charge > 0 ? "+" : ""}${candidate.formal_charge}` : "Unavailable"}</dd></div>
     </dl> : <p className="ligand-designation-notice">{pausedReason ? "Composition unavailable during preview."
       : context?.pending ? "Checking designated ligand information…" : "Current ligand composition is unavailable."}</p>}
+    {!pausedReason && !candidate && context?.pending
+      ? <span className="ligand-candidate-depiction ligand-drawing-placeholder" aria-hidden="true" /> : null}
     {candidate ? <DepictionRecovery source={source} onPublication={onPublication}>{recovery => <>
-      <Depiction candidate={candidate} drawing={drawing} pending={!!context?.drawingPending} failed={!!context?.drawingFailed}
+      <Depiction reserveSpace candidate={candidate} drawing={drawing} pending={!!context?.drawingPending} failed={!!context?.drawingFailed}
         paused={!!pausedReason} recovery={recovery} />
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{recovery.announcement ? `${recovery.announcement} designated ligand.` : ""}</span>
       {!pausedReason && (recovery.failed || context?.drawingFailed || drawing?.status === "busy") ? <button type="button"

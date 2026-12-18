@@ -78,6 +78,23 @@ beforeEach(() => {
 });
 
 describe("entry-owned ligand designation controls", () => {
+  it("reserves the designated drawing area during inventory and depiction checks", async () => {
+    const owner = resolvedEntry(), page = inventory(owner, 0, 1);
+    const check = deferred<LigandCandidatesRead>(), image = deferred<LigandDepictionRead>();
+    candidatesMock.mockReturnValue(check.promise);
+    depictionMock.mockReturnValue(image.promise);
+    setup(owner, { informationHeader: true });
+    const header = screen.getByRole("group", { name: "Designated ligand information" });
+    const area = () => header.querySelector(".ligand-candidate-depiction");
+    expect(area()).toHaveClass("ligand-drawing-placeholder");
+    check.resolve(page);
+    expect(await within(header).findByText("Preparing 2D…")).toBe(area());
+    expect(within(header).queryByRole("img")).toBeNull();
+    image.resolve(drawing(owner, page.candidates[0].candidate_key));
+    expect((await within(header).findByRole("img")).parentElement).toBe(area());
+    expect(area()).not.toHaveClass("ligand-drawing-placeholder");
+  });
+
   it("shows the attributed drawing without treating reference chemistry as observed composition", async () => {
     const user = userEvent.setup(), owner = resolvedEntry(), page = inventory(owner, 0, 1);
     const pn0: LigandCandidate = { ...page.candidates[0], label: "PN0",
