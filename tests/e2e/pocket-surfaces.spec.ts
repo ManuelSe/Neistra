@@ -282,6 +282,14 @@ test("suspends a saved pocket across reload and restores it only after seed incl
   const palette = page.getByRole("dialog", { name: "Style selection" });
   await palette.getByRole("button", { name: "Create surface", exact: true }).click();
   const manager = page.getByRole("dialog", { name: "Surfaces", exact: true });
+  const submitPocket = async () => {
+    // The selection check determines the pocket mode before submission is enabled.
+    const submit = manager.getByRole("button", { name: "Create pocket", exact: true });
+    await expect(submit).toBeEnabled();
+    await submit.focus();
+    await expect(submit).toBeFocused();
+    await page.keyboard.press("Enter");
+  };
   const openPocket = async () => {
     await manager.getByRole("button", { name: "Around selection", exact: true }).click();
     await expect(manager.getByRole("combobox", { name: "Surface receptor" })).toHaveValue(receptor.id);
@@ -293,8 +301,7 @@ test("suspends a saved pocket across reload and restores it only after seed incl
     const box = await button.boundingBox(); expect(box!.height).toBeGreaterThanOrEqual(44); expect(box!.width).toBeGreaterThanOrEqual(44);
   }
   await manager.getByRole("spinbutton", { name: "Surface creation radius" }).fill("5.5");
-  await manager.getByRole("button", { name: "Create pocket", exact: true }).focus();
-  await page.keyboard.press("Enter");
+  await submitPocket();
   await expect(manager.getByText("1 surface created.", { exact: true })).toBeVisible();
   await expect.poll(async () => (await (await request.get(`/api/v1/projects/${project.id}`)).json()).entries.find((e: { id: string }) => e.id === receptor.id).viewer_settings.surface_objects.length).toBeGreaterThan(0);
   let reads = 0;
@@ -308,8 +315,7 @@ test("suspends a saved pocket across reload and restores it only after seed incl
   await manager.getByRole("button", { name: "Create surface", exact: true }).click();
   await openPocket();
   await manager.getByRole("spinbutton", { name: "Surface creation radius" }).fill("5.5");
-  await manager.getByRole("button", { name: "Create pocket", exact: true }).focus();
-  await page.keyboard.press("Enter");
+  await submitPocket();
   await expect(manager.locator(".surface-object")).toHaveCount(2);
   // The project cache publishes rows before the creation workflow finishes its
   // focus/details handoff. Inspect the completed panel, not a transient form.
