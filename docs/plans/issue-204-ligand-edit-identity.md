@@ -34,4 +34,5 @@ Implemented together on the second feature branch after `7268a370`.
 The shared migration, archive representation and both edit paths must
 change atomically to preserve pending ownership. Focused identity, history,
 migration and browser checks are recorded in [progress](../PROGRESS.md).
-Integrated review and release remain pending.
+[Delivered in v0.47.0](issue-202-workspace-ligands.md#unit-b-release-evidence).
+[Issue reply](https://github.com/ManuelSe/Neistra/issues/204#issuecomment-7846035598) and closure verified.

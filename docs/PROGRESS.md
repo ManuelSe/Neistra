@@ -4,8 +4,15 @@
 
 [Issue #202](plans/issue-202-workspace-ligands.md) coordinates nine required
 children across workspace, ligand identity and chemistry releases.
-The first three children are released. The shared #206 and #204
-implementation is under verification on the second feature branch.
+Six children are released. Next, qualify prepared ligand evidence in #205,
+then share the result with live properties and drawings in #207 and
+cofactor contacts in #208. Finish with the combined parent workflow.
+Keep both supplied inputs private. Redistribution rights remain unverified.
+
+## Released ligand identity and pocket inspection
+
+[Neistra v0.47.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.47.0)
+ships #206, #204 and #209 from `8fca3b51`.
 Entry assignments, active switching and continuous editor growth share
 one migration, command and archive representation. Both supplied
 structures passed paired desktop and mobile switching in either order.
@@ -36,9 +43,15 @@ After disambiguating Select and Assign, all 413 desktop cases passed.
 A late drawing then displaced a mobile property row. Reserving its space
 through both inventory and drawing checks passed the five cold starts,
 20 edits, 95 component cases and five reading and zoom checks.
-Release qualification and
-specialist review remain pending. Keep supplied files private. Redistribution rights remain
-unverified. #205, #207 and #208 depend on this identity contract.
+The keyboard workflow now waits for a verified seed before focusing
+Create pocket. All six focused repetitions passed. The preceding reader
+returned the exact same shared fields. Cross-version checks compare the
+additional assignment list through an exact lossless conversion.
+
+The [release evidence](plans/issue-202-workspace-ligands.md#unit-b-release-evidence)
+records 43 passing checks on both candidate and merge, all seven specialist
+assessments and three verified downloads. Timing remains portable only.
+Migration 0019 refuses downgrade when doing so would lose retained state.
 
 ## Released workspace inclusion and viewer tools
 

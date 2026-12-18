@@ -36,4 +36,5 @@ The browser installed 8,135 lining triangles for PN0 and 6,494 for
 each FMN at 5 Å, matching the independently sampled geometry runs.
 All three were inspected from two angles before and after temporary
 isolation. See [limitations](../SCIENTIFIC_LIMITATIONS.md) and
-[controls](../SURFACES.md). Integrated review and release remain pending.
+[controls](../SURFACES.md). [Delivered in v0.47.0](issue-202-workspace-ligands.md#unit-b-release-evidence).
+[Issue reply](https://github.com/ManuelSe/Neistra/issues/209#issuecomment-7846038414) and closure verified.
