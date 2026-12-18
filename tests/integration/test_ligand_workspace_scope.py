@@ -162,9 +162,9 @@ def test_pending_inspection_rejects_a_rapid_exclude_reinclude(
     entry = project["entries"][0]
     initial = LigandService._occurrences
 
-    def transition(service: LigandService, inputs: Any) -> Any:
+    def transition(service: LigandService, inputs: Any, artifact_id: str | None) -> Any:
         inclusion(client, inclusion(client, project, False), True)
-        return initial(service, inputs)
+        return initial(service, inputs, artifact_id)
 
     monkeypatch.setattr(LigandService, "_occurrences", transition)
     reply = client.get(
