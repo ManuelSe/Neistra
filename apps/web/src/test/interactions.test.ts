@@ -81,7 +81,12 @@ describe("interaction session and geometry", () => {
   it.each(["current", "excluded", "conflict"])("bounds recovery after an in-flight revision change (%s)", async outcome => {
     vi.useFakeTimers();
     const inputs = [{ entry_id: "a", artifact_id: "1" }];
-    const result = { inputs, records: [] } as InteractionResult;
+    const assessed = { status: "complete", assessed_atoms: 1, skipped_atoms: 0 } as const;
+    const result: InteractionResult = {
+      profile: "interaction-v1", frame: "workspace-cartesian", inputs, records: [], warnings: [], candidate_comparisons: 0,
+      coverage: { clash: assessed, hydrogen_bond: assessed, hydrophobic: assessed,
+        pi_pi: assessed, cation_pi: assessed, salt_bridge: assessed },
+    };
     const store = useInteractionStore.getState();
     store.setProject("p"); store.toggleType("clash");
     const stale = new ApiError(409, "stale_interaction_input", "Refresh inputs");
