@@ -10,6 +10,7 @@ from neistra_core.editing.hydrogen import HydrogenReport
 from neistra_core.editing.model import HydrogenPolicy, ModelAction, ModelElement
 from neistra_core.editing.reconciliation import ReconciliationReport
 from neistra_core.editing.selection import SelectionAction
+from neistra_core.ligands.assignments import active, decode
 from neistra_core.ligands.models import LigandDesignationV1
 from neistra_core.molecular import MolecularWarning, NormalizedStructureV1
 from neistra_core.selection import AtomReference, SelectionGranularity, SelectionV1
@@ -306,9 +307,19 @@ class SelectionSurface(BaseModel):
         return SelectionRepresentation.atom_ids_are_canonical(value)
 
 
-class SelectionPocketSurface(BaseModel):
+class PocketSeedCandidate(BaseModel):
+    label: str
+    atom_ids: list[int]
+
+
+class PocketSeedsRead(BaseModel):
+    entry_id: str
+    artifact_id: str
+    candidates: list[PocketSeedCandidate]
+
+
+class _PocketCapture(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    profile: Literal["pocket-v1"] = "pocket-v1"
     seed_atom_references: list[AtomReference] = Field(min_length=1, strict=True)
     radius: float = Field(default=5.0, ge=2, le=12, strict=True)
 
@@ -342,6 +353,12 @@ class SelectionPocketSurface(BaseModel):
         return value
 
 
+class SelectionPocketSurface(_PocketCapture):
+    """Frozen profile for legacy archives."""
+
+    profile: Literal["pocket-v1"] = "pocket-v1"
+
+
 class EntrySurfaceSource(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["entry"] = "entry"
@@ -351,8 +368,17 @@ class FragmentSurfaceSource(SelectionSurface):
     kind: Literal["fragment"] = "fragment"
 
 
-class PocketSurfaceSource(SelectionPocketSurface):
+class PocketSurfaceSource(_PocketCapture):
     kind: Literal["pocket"] = "pocket"
+    profile: Literal["pocket-v1", "pocket-v2"] = "pocket-v1"
+
+    @model_validator(mode="after")
+    def require_single_wall_seed_entry(self) -> PocketSurfaceSource:
+        if self.profile == "pocket-v2" and len({
+            ref.structure_id for ref in self.seed_atom_references
+        }) != 1:
+            raise ValueError("Pocket wall seeds must belong to one entry")
+        return self
 
 
 SurfaceSource = Annotated[
@@ -592,6 +618,12 @@ class EntryReadV2(_EntryReadCommon):
 class EntryRead(_EntryReadCommon):
     viewer_settings: CurrentViewerSettings
     ligand_designation: LigandDesignationV1 = Field(default_factory=LigandDesignationV1)
+    ligand_assignments: list[LigandDesignationV1] = Field(default_factory=list)
+
+    @field_validator("ligand_designation", mode="before")
+    @classmethod
+    def active_ligand(cls, value: Any) -> LigandDesignationV1:
+        return active(decode(value))
 
 
 class HistoryRead(BaseModel):
@@ -1526,7 +1558,7 @@ class ArchiveExportCreate(BaseModel):
 
 class ArchiveExportRead(BaseModel):
     artifact: ArtifactRead
-    manifest_schema_version: Literal[3, 4] = 3
+    manifest_schema_version: Literal[3, 4, 5] = 3
     source_revision: int = Field(ge=0)
 
 

@@ -94,7 +94,7 @@ interface SourceQuery {
 function querySource(query: InventoryQuery): SourceQuery | null {
   const key = query.queryKey;
   let channel: SourceQuery["channel"], offset: number;
-  if (key.length === 12 && key[0] === "ligand-candidates" && key[1] === INVENTORY_POLICY
+  if ((key.length === 12 || (key.length === 13 && typeof key[12] === "string")) && key[0] === "ligand-candidates" && key[1] === INVENTORY_POLICY
     && key[6] === INVENTORY_CHEMISTRY_POLICY && key[7] === INVENTORY_OCCURRENCE_POLICY
     && (key[11] === "likely" || key[11] === "all")) { channel = "inventory"; offset = 2; }
   else if ((key.length === 13 || (key.length === 14 && typeof key[13] === "string" && /^[0-9a-f]{64}$/.test(key[13])))

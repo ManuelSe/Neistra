@@ -103,6 +103,7 @@ class LigandEditService:
             {
                 "entry_id": entry.id,
                 "before_artifact_id": entry.current_artifact_id,
+                "created_atom_ids": list(result.created_atom_ids),
                 "after_artifact_id": after_artifact.id,
                 "before_values": self._summary(before),
                 "after_values": after_values,

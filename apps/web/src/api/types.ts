@@ -116,6 +116,7 @@ export interface MolecularWarning {
 
 export interface Entry {
   ligand_designation: LigandDesignation;
+  ligand_assignments?: LigandDesignation[];
   id: string;
   group_id: string | null;
   name: string;
@@ -202,7 +203,7 @@ export interface RepresentationSettings {
 }
 
 export interface SelectionPocketSurface {
-  profile: "pocket-v1";
+  profile: "pocket-v1" | "pocket-v2";
   seed_atom_references: AtomReference[];
   radius: number;
 }
@@ -872,7 +873,7 @@ export interface BatchExportResult {
 
 export interface ArchiveExportResult {
   artifact: Artifact;
-  manifest_schema_version: 3 | 4;
+  manifest_schema_version: 3 | 4 | 5;
   source_revision: number;
 }
 

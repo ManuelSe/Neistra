@@ -162,6 +162,7 @@ from neistra_api.schemas import (
     ModelPreviewRead,
     MoleculeCreate,
     MoleculeCreateRead,
+    PocketSeedsRead,
     ProjectCreate,
     ProjectListItem,
     ProjectRead,
@@ -549,7 +550,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Neistra API",
-        version="0.46.0",
+        version="0.47.0",
         lifespan=lifespan,
         openapi_url="/api/v1/openapi.json",
         docs_url="/api/docs",
@@ -1081,6 +1082,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Upgrade the client to project/viewer schema 2 and use surface object actions",
         )
 
+    @router.get(
+        "/projects/{project_id}/entries/{entry_id}/pocket-seeds", response_model=PocketSeedsRead,
+    )
+    def pocket_seeds(
+        project_id: str, entry_id: str, expected_artifact_id: str,
+        session: Session = Depends(session_dependency),
+    ) -> PocketSeedsRead:
+        return _call(lambda: SurfaceService(session, app_settings).pocket_seeds(
+            project_id, entry_id, expected_artifact_id,
+        ))
+
     @router.post("/projects/{project_id}/surfaces", response_model=ProjectRead)
     async def create_surface_objects(
         project_id: str, payload: SurfaceCreate, session: Session = Depends(session_dependency)
@@ -1358,10 +1370,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         offset: int = 0,
         limit: int = 12,
         view: Literal["all", "likely"] = "all",
+        component_id: str | None = None,
         session: Session = Depends(session_dependency),
     ) -> LigandCandidatesRead:
         return _call(lambda: LigandService(session, app_settings).candidates(
             project_id, entry_id, expected_artifact_id, offset=offset, limit=limit, view=view,
+            component_id=component_id,
         ))
 
     @router.put(

@@ -11,6 +11,7 @@ from rdkit import Chem
 
 from neistra_core.components import ION_ELEMENTS, POLYMER_CATEGORIES, derive_component_hierarchy
 from neistra_core.ligands.chemistry import PreparedLigandChemistry, prepare_chemistry
+from neistra_core.ligands.manual_candidates import manual_units
 from neistra_core.ligands.models import (
     RESOLVER_VERSION,
     LigandCandidateV1,
@@ -335,5 +336,43 @@ def resolve_candidates(
                 else None,
             )
         )
+    if format_name in {"mmcif", "cif"} and source_inventory.status == "qualified":
+        locations_by_id = {
+            loc.residue_id: loc for candidate in candidates for loc in candidate.locations
+        }
+        for ids in manual_units(structure, atoms, source_inventory, known_edges, candidates):
+            group_atoms = [atoms[atom_id] for atom_id in ids]
+            residue_ids = sorted({a.residue_id for a in group_atoms if a.residue_id is not None})
+            component_ids = sorted({key for atom_id in ids if (key := membership[atom_id])})
+            locations = []
+            for identity in residue_ids:
+                asym, entity = qualified_residues[identity]
+                locations.append(locations_by_id[identity].model_copy(
+                    update={"source_asym_id": asym, "source_entity_id": entity},
+                ))
+            candidates.append(
+                LigandCandidateV1(
+                    candidate_key=_hash([RESOLVER_VERSION, input_hash, "manual", ids]),
+                    atom_ids=ids,
+                    residue_ids=residue_ids,
+                    component_ids=component_ids,
+                    locations=locations,
+                    label=" / ".join(
+                        f"{loc.residue_name} "
+                        f"{loc.author_number if loc.author_number is not None else loc.residue_id}"
+                        f"{loc.insertion_code or ''} · chain {loc.chain_name or loc.chain_id}"
+                        for loc in locations
+                    ),
+                    boundary_status="source_instance",
+                    reason_codes=["manual_boundary_correction"],
+                    potential_ligand=False,
+                    provenance=["original_mmcif_inventory"]
+                    + (["verified_covalent_links"] if len(residue_ids) > 1 else []),
+                    heavy_atom_count=_known_heavy_count(group_atoms),
+                    formal_charge=sum(
+                        a.formal_charge for a in group_atoms if a.formal_charge is not None
+                    ) if all(a.formal_charge is not None for a in group_atoms) else None,
+                )
+            )
     candidates.sort(key=lambda candidate: candidate.atom_ids[0])
     return LigandInventoryV1(input_hash=input_hash, candidates=candidates)

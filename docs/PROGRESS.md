@@ -4,10 +4,41 @@
 
 [Issue #202](plans/issue-202-workspace-ligands.md) coordinates nine required
 children across workspace, ligand identity and chemistry releases.
-The first three children are released. Next establish the shared identity
-and persistence contract for #206 and #204, then integrate #209. The six
-remaining children are planned. Input redistribution rights remain
-unverified. Use private copies.
+The first three children are released. The shared #206 and #204
+implementation is under verification on the second feature branch.
+Entry assignments, active switching and continuous editor growth share
+one migration, command and archive representation. Both supplied
+structures passed paired desktop and mobile switching in either order.
+The ethanol workflow passed through attachment, undo, redo, reload and
+archive restore. The editor initially caps detached fluorine with hydrogen.
+Neither atom enters the assignment until attachment removes the cap.
+
+A focused 312-test run exposed two legacy history regressions. The 79
+checks covering the correction passed. The 172 provenance checks
+passed with unchanged generation inputs. Twelve browser cases passed
+after updating the legacy comparison to check assignments explicitly.
+Schema 5 now corroborates pending additions with separate receipt files.
+The ligand-facing lining and explicit inspection controls are implemented.
+All 342 focused surface, archive and reader checks and 155 focused web
+checks passed. Desktop inspection of three structures matched the sampled
+geometry. All 16 combined browser cases passed after restoring the
+camera between workflows. Exact molecule selection within one display
+component passed on desktop and mobile, alongside recapture and reload.
+The API and form share the same current molecule boundaries. All 59
+focused form and related checks passed. The first full backend run exposed
+24 compatibility failures across timestamp reads, legacy imports and
+filter verification. All 79 focused checks passed after correction.
+All 5,937 backend checks passed on the next candidate. Its browser run
+found a reading position shift when the Assign button wrapped. Grouping
+the actions below the label in narrow panels kept the reading point
+within 0.04 CSS pixels. Five reading and zoom checks passed.
+After disambiguating Select and Assign, all 413 desktop cases passed.
+A late drawing then displaced a mobile property row. Reserving its space
+through both inventory and drawing checks passed the five cold starts,
+20 edits, 95 component cases and five reading and zoom checks.
+Release qualification and
+specialist review remain pending. Keep supplied files private. Redistribution rights remain
+unverified. #205, #207 and #208 depend on this identity contract.
 
 ## Released workspace inclusion and viewer tools
 

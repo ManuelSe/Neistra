@@ -23,6 +23,7 @@ interface Props {
   statuses: SurfaceStatus[];
   selection?: AtomReference[];
   creationRequest?: SurfaceCreationRequest;
+  onInspectLining?: (identity: SurfaceIdentity) => void;
   onSelectAtoms?: (atoms: AtomReference[]) => void;
   loadSource?: (entryId: string) => Promise<StructureProjection>;
   loadPocketStructures?: () => Promise<Map<string, StructureProjection>>;
@@ -147,7 +148,7 @@ export function SurfaceManager(props: Props) {
               <div className="surface-object-row">
                 <button type="button" className="surface-object-label" aria-pressed={active} onClick={() => activate(identity)}>
                   <span className="surface-row-name">{active ? <Check size={14} aria-hidden="true" /> : null}<span>{object.name}</span></span>
-                  <small>{object.source.kind === "entry" ? "Whole entry" : object.source.kind === "pocket" ? "Protein pocket" : "Captured fragment"}{snapshot.drafts[key] ? " · unapplied" : ""}</small>
+                  <small>{object.source.kind === "entry" ? "Whole entry" : object.source.kind === "pocket" ? object.source.profile === "pocket-v2" ? "Ligand-facing lining" : "Protein pocket" : "Captured fragment"}{snapshot.drafts[key] ? " · unapplied" : ""}</small>
                 </button>
                 <IconButton label={`${object.visible ? "Hide" : "Show"} surface ${object.name}`} aria-disabled={busy}
                   onClick={() => { if (!busy) void reportChange(() => props.actions.update(owner.id, object.id, { visible: !object.visible }), object.name); }}>
@@ -157,6 +158,12 @@ export function SurfaceManager(props: Props) {
                   onClick={() => { if (!busy) void reportChange(() => props.actions.remove(owner.id, object.id), object.name); }}><Trash2 size={16} /></IconButton>
               </div>
               <p className="surface-object-status" data-state={status?.state} role="status">{text}</p>
+              {!suspended && object.source.kind === "pocket" && object.source.profile === "pocket-v2"
+                && status?.state === "ready" && props.onInspectLining ? <button type="button" disabled={busy}
+                onClick={() => {
+                  try { props.onInspectLining?.(identity); returnFocus.current = null; props.onOpenChange(false); }
+                  catch (error) { props.session.setFeedback({ failed: true, text: error instanceof Error ? error.message : "Cannot inspect lining." }); }
+                }}>Inspect lining</button> : null}
               {!suspended && status && ["queued", "rendering"].includes(status.state) ? <button type="button" aria-disabled={busy}
                 onClick={() => { if (!busy) props.onCancel(owner.id, object); }}>Cancel calculation</button> : null}
               {!suspended && status && ["cancelled", "fallback"].includes(status.state) ? <button type="button" aria-disabled={busy}
@@ -167,7 +174,7 @@ export function SurfaceManager(props: Props) {
         {!entries.some(item => item.viewer_settings.surface_objects.length) ? <p>No saved surfaces. Choose Create surface to add one.</p> : null}
       </div>
       <div className="surface-manager-details" aria-label={creation ? "Create surface" : "Surface details"}>
-        {creation ? <SurfaceCreateForm key={creation.id} request={creation} entries={entries} selection={props.selection ?? []}
+        {creation ? <SurfaceCreateForm key={creation.id} projectId={props.projectId} request={creation} entries={entries} selection={props.selection ?? []}
           busy={busy} loadPocketStructures={props.loadPocketStructures} onCancel={() => setCreation(null)}
           onCreate={async items => {
             const origin = props.projectId, requestId = creation.id;

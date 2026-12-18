@@ -14,6 +14,17 @@ from typing import Any, Literal
 from uuid import UUID
 
 from neistra_core.artifacts import LocalArtifactStore
+from neistra_core.hydrogen_protection import PROTECTION_KIND, ProtectionRecord
+from neistra_core.ligands.assignments import (
+    LigandAssignmentsV2,
+    LigandState,
+    active,
+    assigned,
+    decode,
+    pack,
+    remap,
+    validate_source,
+)
 from neistra_core.ligands.candidates import resolve_candidates
 from neistra_core.ligands.models import LigandDesignationV1
 from neistra_core.molecular import MolecularWarning, NormalizedStructureV1, StructureType
@@ -67,9 +78,10 @@ from neistra_api.viewer_state import (
 )
 
 ARCHIVE_MEDIA_TYPE = "application/vnd.molweave.project+zip"
-ARCHIVE_SCHEMA_VERSION = 4
-APPLICATION_VERSION = "0.46.0"
+ARCHIVE_SCHEMA_VERSION = 5
+APPLICATION_VERSION = "0.47.0"
 MANIFEST_PATH = "manifest.json"
+_PENDING_MEDIA_TYPE = "application/vnd.neistra.pending-growth+json"
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _APPLICATION_VERSION_PATTERN = re.compile(
     r"^(0|[1-9][0-9]*)\."
@@ -192,6 +204,23 @@ class ManifestEntryV3(_ManifestEntryWithDesignation):
 
 class ManifestEntryV4(_ManifestEntryWithDesignation):
     viewer_settings: CurrentViewerSettings
+
+
+class ManifestEntryV5(_ManifestEntryCommon):
+    viewer_settings: CurrentViewerSettings
+    ligand_designation: LigandState
+    designation_source_file: str | None
+    current_artifact_id: str | None
+    pending_receipt_file: str | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    @model_validator(mode="after")
+    def validate_assignment_source(self) -> ManifestEntryV5:
+        if (self.current_artifact_id is None) != (self.current_file is None):
+            raise ValueError("Current artifact and file declarations differ")
+        if self.current_artifact_id is not None:
+            _validate_uuid(self.current_artifact_id)
+        validate_source(self.ligand_designation, self.current_artifact_id, self.atom_ids)
+        return self
 
 
 class ManifestGroup(ManifestModel):
@@ -385,6 +414,27 @@ class ProjectManifestV4(_ProjectManifestWithDesignations):
     scenes: list[ManifestSceneV4]
 
 
+class ProjectManifestV5(_ProjectManifestWithDesignations):
+    schema_version: Literal[5] = 5
+    entries: list[ManifestEntryV5]
+    scenes: list[ManifestSceneV4]
+
+
+CurrentManifest = ProjectManifestV3 | ProjectManifestV4 | ProjectManifestV5
+
+
+def _has_wall_profile(manifest: CurrentManifest) -> bool:
+    def has_wall(settings: CurrentViewerSettings) -> bool:
+        return any(
+            obj.source.kind == "pocket" and obj.source.profile == "pocket-v2"
+            for obj in settings.surface_objects
+        )
+
+    return any(has_wall(entry.viewer_settings) for entry in manifest.entries) or any(
+        has_wall(state.viewer_settings) for scene in manifest.scenes for state in scene.entry_states
+    )
+
+
 def _upgrade_legacy_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
     """Validate the original surface contracts before converting documented settings paths."""
     converted = deepcopy(manifest)
@@ -427,13 +477,13 @@ def _upgrade_v2_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
 
 @dataclass(frozen=True, slots=True)
 class ArchiveBuildInput:
-    manifest: ProjectManifestV3 | ProjectManifestV4
+    manifest: CurrentManifest
     contents: dict[str, bytes]
 
 
 @dataclass(frozen=True, slots=True)
 class PreparedArchive:
-    manifest: ProjectManifestV3 | ProjectManifestV4
+    manifest: CurrentManifest
     contents: dict[str, bytes]
 
 
@@ -534,7 +584,7 @@ def read_project_archive(data: bytes, limits: ArchiveLimits) -> PreparedArchive:
             )
         schema_version = raw_manifest.get("schema_version")
         if type(schema_version) is not int or schema_version not in {
-            1, 2, 3, ARCHIVE_SCHEMA_VERSION,
+            1, 2, 3, 4, ARCHIVE_SCHEMA_VERSION,
         }:
             raise ArchiveValidationError(
                 "unsupported_archive_schema",
@@ -545,8 +595,15 @@ def read_project_archive(data: bytes, limits: ArchiveLimits) -> PreparedArchive:
                 raw_manifest = _upgrade_legacy_manifest(raw_manifest)
             if raw_manifest.get("schema_version") == 2:
                 raw_manifest = _upgrade_v2_manifest(raw_manifest)
-            manifest_model = ProjectManifestV4 if schema_version == 4 else ProjectManifestV3
-            manifest = manifest_model.model_validate(raw_manifest)
+            manifest: CurrentManifest
+            if schema_version == 5:
+                manifest = ProjectManifestV5.model_validate(raw_manifest)
+            elif schema_version == 4:
+                manifest = ProjectManifestV4.model_validate(raw_manifest)
+            else:
+                manifest = ProjectManifestV3.model_validate(raw_manifest)
+            if schema_version < 5 and _has_wall_profile(manifest):
+                raise ValueError("Pocket wall profiles require archive schema 5")
         except (ValueError, TypeError, KeyError, AttributeError) as error:
             raise ArchiveValidationError(
                 "invalid_archive_manifest",
@@ -623,8 +680,23 @@ class ProjectArchiveService:
             )
             return path
 
-        entries = [
-            ManifestEntryV4(
+        entries = []
+        for entry in sorted(project.entries, key=lambda item: item.id):
+            state = _archive_state(entry.ligand_designation)
+            current_file = archive_artifact(entry.current_artifact_id)
+            receipt = _pending_receipt(entry.id, current_file, state)
+            receipt_file = None
+            if receipt is not None:
+                digest = hashlib.sha256(receipt).hexdigest()
+                receipt_file = f"artifacts/{digest}"
+                contents[receipt_file] = receipt
+                file_records[receipt_file] = ManifestFile(
+                    path=receipt_file, sha256=digest, size=len(receipt),
+                    media_type=_PENDING_MEDIA_TYPE, filename="pending-growth.json",
+                )
+            entries.append(ManifestEntryV5(
+                current_artifact_id=entry.current_artifact_id,
+                pending_receipt_file=receipt_file,
                 id=entry.id,
                 group_id=entry.group_id,
                 name=entry.name,
@@ -645,19 +717,17 @@ class ProjectArchiveService:
                 visible=entry.visible,
                 locked=entry.locked,
                 user_metadata=deepcopy(entry.user_metadata),
-                ligand_designation=LigandDesignationV1.model_validate(entry.ligand_designation),
+                ligand_designation=state,
                 designation_source_file=archive_artifact(
-                    entry.ligand_designation.get("source_artifact_id")
+                    active(state).source_artifact_id
                 ),
                 job_links=deepcopy(entry.job_links),
                 generated_results=deepcopy(entry.generated_results),
                 original_file=archive_artifact(entry.original_artifact_id),
-                current_file=archive_artifact(entry.current_artifact_id),
+                current_file=current_file,
                 created_at=entry.created_at,
                 modified_at=entry.modified_at,
-            )
-            for entry in sorted(project.entries, key=lambda item: item.id)
-        ]
+            ))
         jobs = [
             ManifestJobSummary(
                 id=job.id,
@@ -710,7 +780,7 @@ class ProjectArchiveService:
             for job in sorted(project.jobs, key=lambda item: item.id)
             if not is_owned_property_job(self.session, job)
         ]
-        new_manifest = ProjectManifestV4(
+        new_manifest = ProjectManifestV5(
             application_version=APPLICATION_VERSION,
             source_project_id=project.id,
             source_revision=project.revision,
@@ -782,15 +852,23 @@ class ProjectArchiveService:
             jobs=jobs,
             files=[file_records[path] for path in sorted(file_records)],
         )
-        manifest: ProjectManifestV3 | ProjectManifestV4 = new_manifest
+        manifest: CurrentManifest = new_manifest
         entry_needs_v4 = any(entry.viewer_settings.schema_version == 3
                              for entry in new_manifest.entries)
         scene_needs_v4 = any(state.viewer_settings.schema_version == 3
                              for scene in new_manifest.scenes for state in scene.entry_states)
-        if not entry_needs_v4 and not scene_needs_v4:
-            manifest = ProjectManifestV3.model_validate({
-                **new_manifest.model_dump(mode="python"), "schema_version": 3,
-            })
+        needs_v5 = _has_wall_profile(new_manifest) or any(
+            isinstance(entry.ligand_designation, LigandAssignmentsV2)
+            for entry in new_manifest.entries
+        )
+        if not needs_v5:
+            legacy = new_manifest.model_dump(
+                mode="python", exclude={"entries": {"__all__": {"current_artifact_id"}}},
+            )
+            if entry_needs_v4 or scene_needs_v4:
+                manifest = ProjectManifestV4.model_validate({**legacy, "schema_version": 4})
+            else:
+                manifest = ProjectManifestV3.model_validate({**legacy, "schema_version": 3})
         _validate_manifest_relationships(manifest, contents)
         return ArchiveBuildInput(manifest=manifest, contents=contents)
 
@@ -801,7 +879,7 @@ class ProjectArchiveService:
         prepared: bytes,
         filename_style: Literal["legacy", "neistra"] = "legacy",
         *,
-        manifest_schema_version: Literal[3, 4] = 3,
+        manifest_schema_version: Literal[3, 4, 5] = 3,
     ) -> ArchiveExportRead:
         suffix = "neistra" if filename_style == "neistra" else "molweave"
         filename = f"{safe_filename_stem(project_name)}.{suffix}.zip"
@@ -818,6 +896,9 @@ class ProjectArchiveService:
         try:
             published_by_path = {}
             for record in manifest.files:
+                # Receipts describe the exporting entry and are regenerated after remapping.
+                if record.media_type == _PENDING_MEDIA_TYPE:
+                    continue
                 published_by_path[record.path] = self.artifacts.publish(
                     prepared.contents[record.path],
                     record.filename,
@@ -871,13 +952,12 @@ class ProjectArchiveService:
                     if entry.current_file is not None
                     else None
                 )
-                designation = entry.ligand_designation.model_dump(mode="json")
-                if designation["instance_id"] is not None:
-                    designation["instance_id"] = str(uuid7())
-                designation["source_artifact_id"] = (
+                designation = remap(
+                    entry.ligand_designation,
                     published_by_path[entry.designation_source_file].id
-                    if entry.designation_source_file is not None else None
-                )
+                    if entry.designation_source_file is not None else None,
+                    new_id=lambda: str(uuid7()),
+                ).model_dump(mode="json")
                 self.session.add(
                     StructureEntry(
                         id=entry_ids[entry.id],
@@ -1147,8 +1227,114 @@ def _validate_member(info: zipfile.ZipInfo, limits: ArchiveLimits) -> None:
             )
 
 
+def _archive_state(raw: dict[str, Any]) -> LigandState:
+    state = decode(raw)
+    if isinstance(state, LigandAssignmentsV2):
+        return pack(state.assignments, state.active_id, state.pending, state.manual_boundary_ids)
+    return state
+
+
+def _pending_receipt(entry_id: str, current_file: str | None, state: LigandState) -> bytes | None:
+    """Bind editor-confirmed intent to one entry, current content hash and owner membership.
+
+    This cross-check detects manifest-only changes. As with molecular files, the
+    archive checksum does not authenticate an author who can replace both files.
+    """
+    if not isinstance(state, LigandAssignmentsV2) or not state.pending:
+        return None
+    owners = {item.instance_id: item.atom_ids for item in state.assignments}
+    groups = [
+        {
+            "instance_id": group.instance_id,
+            "owner_atom_ids": owners[group.instance_id],
+            "atom_ids": group.atom_ids,
+        }
+        for group in sorted(state.pending, key=lambda item: item.instance_id)
+    ]
+    return json.dumps(
+        {"schema_version": 1, "entry_id": entry_id, "current_file": current_file, "groups": groups},
+        sort_keys=True, separators=(",", ":"),
+    ).encode("utf-8")
+
+
+def _validate_pending(state: LigandAssignmentsV2, structure: NormalizedStructureV1) -> None:
+    owners = {i: group.instance_id for group in state.pending for i in group.atom_ids}
+    if not owners:
+        return
+    if any(owners.get(b.atom_1_id) != owners.get(b.atom_2_id) for b in structure.bonds):
+        raise ArchiveValidationError(
+            "invalid_ligand_pending", "Pending additions must be detached from existing atoms.",
+        )
+    # Both editors record generated atoms in the normalized artifact. Archives
+    # omit command history, so these facts corroborate identity, not edit order.
+    atoms = {atom.id: atom for atom in structure.atoms}
+    verified: set[int] = set()
+    try:
+        for annotation in structure.annotations:
+            if annotation.get("kind") != PROTECTION_KIND:
+                continue
+            record = ProtectionRecord.model_validate(annotation)
+            for fact in record.atoms:
+                if fact.atom_id not in owners:
+                    continue
+                if record.origin != "generated" or not fact.matches(atoms[fact.atom_id]):
+                    raise ValueError("Inconsistent pending atom identity")
+                verified.add(fact.atom_id)
+        if verified != owners.keys():
+            raise ValueError("Missing pending atom identity")
+    except ValueError as error:
+        raise ArchiveValidationError(
+            "invalid_ligand_pending", "Pending additions require matching generated atom records.",
+        ) from error
+
+
+def _validate_ligands(
+    entry: ManifestEntryV3 | ManifestEntryV4 | ManifestEntryV5,
+    structure: NormalizedStructureV1 | None,
+    original: bytes | None,
+) -> None:
+    state = entry.ligand_designation
+    source_file = entry.designation_source_file
+    if bool(active(state).source_artifact_id) != bool(source_file):
+        raise ArchiveValidationError(
+            "invalid_ligand_source", "Ligand source identity/file declarations differ.",
+        )
+    if source_file is not None and source_file != entry.current_file:
+        raise ArchiveValidationError(
+            "invalid_ligand_source", "Ligand designation must describe the current artifact.",
+        )
+    resolved = [item for item in assigned(state) if item.status == "resolved"]
+    if not resolved:
+        return
+    if structure is None:
+        raise ArchiveValidationError(
+            "invalid_ligand_membership", "Resolved ligand has no current structure.",
+        )
+    manual: set[str] = set()
+    if isinstance(state, LigandAssignmentsV2):
+        _validate_pending(state, structure)
+        manual.update(state.manual_boundary_ids)
+    inventory = resolve_candidates(structure, original_bytes=original)
+    candidates = {
+        tuple(candidate.atom_ids): candidate
+        for candidate in inventory.candidates if candidate.selectable
+    }
+    for item in resolved:
+        candidate = candidates.get(tuple(item.atom_ids))
+        if (
+            candidate is None
+            or (not candidate.potential_ligand and item.origin != "manual")
+            or ("manual_boundary_correction" in candidate.reason_codes
+                and (item.origin != "manual" or item.instance_id not in manual))
+        ):
+            raise ArchiveValidationError(
+                "invalid_ligand_membership",
+                "Resolved ligand does not match a complete current instance and its provenance.",
+            )
+
+
 def _validate_manifest_relationships(
-    manifest: ProjectManifestV3 | ProjectManifestV4,
+    manifest: CurrentManifest,
     contents: dict[str, bytes],
 ) -> None:
     _require_unique("entry", [item.id for item in manifest.entries])
@@ -1292,40 +1478,34 @@ def _validate_manifest_relationships(
                         f"Job {job.id} importable result is not normalized structure data.",
                     ) from error
             referenced_file_paths.add(result.artifact_file)
-    if file_paths != referenced_file_paths:
+    receipt_paths = {item.path for item in manifest.files if item.media_type == _PENDING_MEDIA_TYPE}
+    declared_receipts = {
+        entry.pending_receipt_file for entry in manifest.entries
+        if isinstance(entry, ManifestEntryV5) and entry.pending_receipt_file is not None
+    }
+    if receipt_paths != declared_receipts or receipt_paths & referenced_file_paths:
+        raise ArchiveValidationError(
+            "invalid_ligand_receipt", "Pending additions require dedicated receipt files.",
+        )
+    if file_paths != referenced_file_paths | receipt_paths:
         raise ArchiveValidationError(
             "unreferenced_archive_artifact",
             "Archive manifest declares an artifact that no project entry references.",
         )
     _ordered_groups(manifest.groups)
     for entry in manifest.entries:
-        designation = entry.ligand_designation
-        source_file = entry.designation_source_file
-        if bool(designation.source_artifact_id) != bool(source_file):
-            raise ArchiveValidationError(
-                "invalid_ligand_source", "Ligand source identity/file declarations differ.",
-            )
-        if source_file is not None and source_file != entry.current_file:
-            raise ArchiveValidationError(
-                "invalid_ligand_source", "Ligand designation must describe the current artifact.",
-            )
-        if designation.status == "resolved":
-            ligand_structure = structures_by_entry.get(entry.id)
-            if ligand_structure is None:
+        _validate_ligands(
+            entry, structures_by_entry.get(entry.id),
+            contents.get(entry.original_file) if entry.original_file else None,
+        )
+
+        if isinstance(entry, ManifestEntryV5):
+            expected = _pending_receipt(entry.id, entry.current_file, entry.ligand_designation)
+            actual = contents[entry.pending_receipt_file] if entry.pending_receipt_file else None
+            if expected != actual:
                 raise ArchiveValidationError(
-                    "invalid_ligand_membership", "Resolved ligand has no current structure.",
-                )
-            inventory = resolve_candidates(
-                ligand_structure,
-                original_bytes=contents.get(entry.original_file) if entry.original_file else None,
-            )
-            if not any(candidate.selectable
-                       and (candidate.potential_ligand or designation.origin == "manual")
-                       and candidate.atom_ids == designation.atom_ids
-                       for candidate in inventory.candidates):
-                raise ArchiveValidationError(
-                    "invalid_ligand_membership",
-                    "Resolved ligand does not match a complete current instance.",
+                    "invalid_ligand_receipt",
+                    "Pending additions do not match the entry's creation receipt.",
                 )
 
     atom_ids_by_entry = {item.id: set(item.atom_ids) for item in manifest.entries}

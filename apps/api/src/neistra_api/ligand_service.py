@@ -11,6 +11,13 @@ from threading import BoundedSemaphore, Lock
 from typing import Literal
 
 from neistra_core.artifacts import LocalArtifactStore
+from neistra_core.ligands.assignments import (
+    LigandState,
+    active,
+    assigned,
+    decode,
+    update_assignment,
+)
 from neistra_core.ligands.candidates import resolve_candidates
 from neistra_core.ligands.chemistry import (
     CHEMISTRY_POLICY,
@@ -267,6 +274,7 @@ class LigandService:
     def candidates(
         self, project_id: str, entry_id: str, expected_artifact_id: str | None,
         *, offset: int = 0, limit: int = 12, view: Literal["all", "likely"] = "all",
+        component_id: str | None = None,
     ) -> LigandCandidatesRead:
         if offset < 0 or not 1 <= limit <= 48:
             raise InvalidProjectOperationError("Use a bounded ligand candidate page")
@@ -311,24 +319,36 @@ class LigandService:
 
         # Presentation ranking never changes eligibility or automatic assignment.
         matching = [candidate for candidate in inventory.candidates
-                    if view == "all" or candidate.potential_ligand]
+                    if (view == "all" or candidate.potential_ligand)
+                    and (component_id is None or component_id in candidate.component_ids)]
         ordered = sorted(matching, key=lambda candidate: (
             0 if candidate.selectable and candidate.potential_ligand else
             1 if candidate.potential_ligand and candidate.boundary_status != "ineligible" else 2,
             candidate.atom_ids[0], candidate.candidate_key,
         ))
         page = [metadata(candidate) for candidate in ordered[offset:offset + limit]]
-        designation = LigandDesignationV1.model_validate(entry.ligand_designation)
-        designated = next((candidate for candidate in page
-                           if candidate.atom_ids == designation.atom_ids), None)
-        if designated is None and designation.status == "resolved":
-            selected = next((candidate for candidate in inventory.candidates
-                             if candidate.atom_ids == designation.atom_ids), None)
-            designated = metadata(selected) if selected else None
+        state = decode(entry.ligand_designation)
+        designation = active(state)
+        by_members = {
+            tuple(item.atom_ids): item for item in inventory.candidates if item.selectable
+        }
+        # Labels for off-page assignments do not need a second chemistry pass.
+        roles = [
+            by_members[tuple(item.atom_ids)] for item in assigned(state)
+            if item.status == "resolved" and tuple(item.atom_ids) in by_members
+        ]
+        designated = None
+        if designation.status == "resolved":
+            selected = by_members.get(tuple(designation.atom_ids))
+            if selected is not None:
+                designated = next((item for item in page
+                                   if item.candidate_key == selected.candidate_key), None)
+                if designated is None:
+                    designated = metadata(selected)
         self._check_read_revision(project_id, revision)
         return LigandCandidatesRead(
             project_id=project_id, entry_id=entry_id, artifact_id=entry.current_artifact_id,
-            designation=designation, input_hash=inventory.input_hash,
+            designation=designation, assigned_candidates=roles, input_hash=inventory.input_hash,
             resolver_version=inventory.resolver_version, total=len(ordered),
             offset=offset, limit=limit, view=view, candidates=page, designated_candidate=designated,
             selectable_candidate_keys=[candidate.candidate_key for candidate in page
@@ -343,32 +363,58 @@ class LigandService:
         project = self.projects._project(project_id)
         self.projects._check_revision(project, payload.expected_revision)
         entry = self._entry(project, entry_id, payload.expected_artifact_id)
-        before = LigandDesignationV1.model_validate(entry.ligand_designation)
-        if payload.clear:
-            after = clear_designation().model_copy(update={
-                "source_artifact_id": entry.current_artifact_id,
-            })
-            if before.status == "cleared":
-                return project_read(self.session, project)
-        else:
+        before = decode(entry.ligand_designation)
+        current = active(before)
+        action = payload.action
+        if action is None and len(assigned(before)) > 1:
+            raise InvalidProjectOperationError("Choose which assigned ligand to change")
+        candidate = None
+        replacement = None
+        if payload.candidate_key:
             _, _, inventory = self._inputs(entry)
             if payload.expected_input_hash and payload.expected_input_hash != inventory.input_hash:
                 raise StructureArtifactConflictError("The ligand candidate inventory changed")
-            if not entry.current_artifact_id or not payload.candidate_key:
+            if not entry.current_artifact_id:
                 raise InvalidProjectOperationError("Choose a current exact ligand candidate")
             try:
-                after = select_candidate(
+                replacement = select_candidate(
                     inventory, payload.candidate_key, entry.current_artifact_id,
                 )
             except ValueError as error:
                 raise InvalidProjectOperationError(str(error)) from error
-            if before.status == "resolved" and before.atom_ids == after.atom_ids:
-                if before.origin == "manual":
-                    return project_read(self.session, project)
-                after = after.model_copy(update={"instance_id": before.instance_id})
+            candidate = next(item for item in inventory.candidates
+                             if item.candidate_key == payload.candidate_key)
+        target = payload.instance_id
+        if action is None:
+            target = current.instance_id
+            action = "remove" if payload.clear else "change" if target else "assign"
+        after: LigandState
+        if action == "remove" and not target:
+            after = clear_designation().model_copy(update={
+                "source_artifact_id": entry.current_artifact_id,
+            })
+            if current.status == "cleared":
+                return project_read(self.session, project)
+        else:
+            if action == "change" and replacement:
+                old = next((item for item in assigned(before) if item.instance_id == target), None)
+                if old and old.status == "resolved" and old.atom_ids == replacement.atom_ids:
+                    if old.origin == "manual":
+                        return project_read(self.session, project)
+                    replacement = replacement.model_copy(update={"instance_id": old.instance_id})
+            try:
+                after = update_assignment(
+                    before, action, target, replacement,
+                    manual_boundary=bool(candidate and
+                                         "manual_boundary_correction" in candidate.reason_codes),
+                )
+            except ValueError as error:
+                raise InvalidProjectOperationError(str(error)) from error
+            if after == before:
+                return project_read(self.session, project)
+        verb = {"assign": "Assign", "change": "Change", "activate": "Activate", "remove": "Remove"}
         return self.projects._record(
-            project, "ligand.designation", "Clear ligand of interest" if payload.clear
-            else f"Choose ligand of interest in {entry.name}",
+            project, "ligand.designation", f"{verb[action]} ligand in {entry.name}",
             [{"kind": "entry.ligand", "entry_id": entry.id,
               "designation": after.model_dump(mode="json")}],
             [{"kind": "entry.ligand", "entry_id": entry.id,
@@ -384,7 +430,7 @@ class LigandService:
         default = LigandDesignationV1()
         for entry_id in payload.entry_ids:
             entry = require_included(self.projects._entry(project, entry_id))
-            before = LigandDesignationV1.model_validate(entry.ligand_designation)
+            before = decode(entry.ligand_designation)
             if before != default:
                 continue
             _, _, inventory = self._inputs(entry)

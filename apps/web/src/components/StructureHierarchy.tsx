@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
-import { AlertTriangle, ChevronDown, ChevronRight, Eye, EyeOff, Info, LoaderCircle } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight, Eye, EyeOff, Hexagon, Info, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { isCompleteProjection, structureQueryOptions } from "../structures/query";
 import type { ComponentCategory, Entry, Selection, SelectionMode, StructureProjection, ViewerSettings } from "../api/types";
@@ -20,6 +20,7 @@ interface StructureHierarchyProps {
   onSelect: (selection: Selection, mode: SelectionMode) => void;
   onSelectResidue?: (request: ResidueSelectionRequest) => void;
   onVisibility: (entry: Entry, key: VisibilityKey) => void;
+  onAssignLigand?: (id: string, label: string, button: HTMLButtonElement) => void;
   onFocusFallback?: () => void;
   onMinimumHeight?: (height: number) => void;
 }
@@ -37,7 +38,7 @@ const CATEGORIES: CategoryDefinition[] = [
 const visibilityScope = (key: VisibilityKey) => key === "solvent"
   ? "all solvent, including water and additives" : key === "ligands" ? "all ligands / cofactors" : key === "ions" ? "all ions / metals" : "all protein";
 
-function VirtualHierarchy({ projectId, entry, selection, onSelect, onSelectResidue, onVisibility, onFocusFallback, onMinimumHeight, projection }: StructureHierarchyProps & { projection: StructureProjection }) {
+function VirtualHierarchy({ projectId, entry, selection, onSelect, onSelectResidue, onVisibility, onAssignLigand, onFocusFallback, onMinimumHeight, projection }: StructureHierarchyProps & { projection: StructureProjection }) {
   const browsing = useNavigationStore(state => state.projectId === projectId ? state.entries[entry.id] ?? emptyBrowsingState : emptyBrowsingState);
   const projectEpoch = useSelectionStore(state => state.projectEpoch);
   const coarse = useMediaQuery("(any-pointer: coarse), (max-width: 840px)");
@@ -221,6 +222,9 @@ function VirtualHierarchy({ projectId, entry, selection, onSelect, onSelectResid
             {warningCount ? <span className="sr-only" id={`${entry.id}-${row.key}-warnings`}>{warningCount} {warningCount === 1 ? "warning" : "warnings"}. Open Details for complete messages.</span> : null}
             {isCategory && visibility ? <IconButton tabIndex={active ? 0 : -1} label={`${visible ? "Hide" : "Show"} ${visibilityScope(visibility)} in ${entry.name}`}
               onFocus={() => focusRow(row)} onClick={() => onVisibility(entry, visibility)}>{visible ? <Eye size={14} /> : <EyeOff size={14} />}</IconButton> : null}
+            {row.kind === "component" && onAssignLigand ? <IconButton tabIndex={active ? 0 : -1}
+              label={`Assign ligand from ${label} in ${entry.name}`} aria-haspopup="dialog" onFocus={() => focusRow(row)}
+              onClick={event => onAssignLigand(row.component.id, label, event.currentTarget)}><Hexagon size={14} /></IconButton> : null}
             {row.kind !== "residue" ? <IconButton ref={node => { if (node) detailsNodes.current.set(row.key, node); else detailsNodes.current.delete(row.key); }} tabIndex={active ? 0 : -1}
               label={`Details for ${label} in ${entry.name}`} onFocus={() => focusRow(row)} onClick={() => setDetailsKey(row.key)}><Info size={14} /></IconButton> : null}
           </div>;

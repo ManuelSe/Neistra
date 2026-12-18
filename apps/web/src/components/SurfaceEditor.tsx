@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent } from "react";
 import type { AtomReference, Entry, StructureProjection, SurfaceAppearance, SurfaceChange, SurfaceObject } from "../api/types";
 import type { SurfaceIdentity } from "../viewer/surface/objects";
+import { assignedSeeds, entryLabel, otherSurfaces, sameSeed } from "../surfaces/pocketSeeds";
+import { usePocketSeeds } from "../surfaces/usePocketSeeds";
 import { capturedFragmentSource, surfaceSourceAtoms } from "../selection/surfaceSources";
 import { draftSource, previewDisposition, sameAppearance, sourceDraftProblem, sourceFingerprint, surfaceObjectKey, type SurfaceManagerSession } from "../surfaces/surfaceManagerSession";
 
@@ -46,6 +48,7 @@ export function SurfaceEditor(props: Props) {
   const commitRef = useRef<() => void>(() => {});
   const beginRef = useRef<(explicit?: boolean) => boolean>(() => false);
   const pocket = surface.source.kind === "pocket";
+  const lining = surface.source.kind === "pocket" && surface.source.profile === "pocket-v2";
   const projection = loaded?.artifact === entry.current_artifact_id ? loaded.projection : undefined;
   const radiusText = draft?.radiusText ?? (surface.source.kind === "pocket" ? String(surface.source.radius) : "5");
   const sourceAtoms = surfaceSourceAtoms(entry, surface, projection);
@@ -55,6 +58,16 @@ export function SurfaceEditor(props: Props) {
   const seedUnavailable = surface.source.kind === "pocket" && surface.source.seed_atom_references.some(
     seed => !props.entries.some(owner => owner.visible && owner.id === seed.structure_id),
   );
+  const seedRefs = draft?.source.kind === "pocket" ? draft.source.seed_atom_references
+    : surface.source.kind === "pocket" ? surface.source.seed_atom_references : [];
+  const seedOwner = props.entries.find(owner => owner.id === seedRefs[0]?.structure_id);
+  const assigned = useMemo(() => lining && sourceOpen
+    ? assignedSeeds(props.entries, projection ? new Map([[entry.id, projection]]) : undefined) : [],
+  [lining, sourceOpen, props.entries, entry.id, projection]);
+  const [live] = usePocketSeeds(props.projectId, props.entries, assigned, [lining && sourceOpen ? props.selection : []]);
+  const selected = live.seed;
+  const assignedIndex = assigned.findIndex(choice => sameSeed(choice.atoms, seedRefs));
+  const others = pocket && sourceOpen ? otherSurfaces(props.entries, surface) : null;
   const proteinAvailable = pocket && Boolean(sourceAtoms?.length);
   useEffect(() => {
     if (preview && (props.projectId !== session.projectId || previewDisposition(preview, entry, surface) !== "retain") && session.clearPreview(identity, preview.token)) {
@@ -188,6 +201,7 @@ export function SurfaceEditor(props: Props) {
       if (surface.source.kind === "fragment") {
         session.stageSource(identity, surface.source, capturedFragmentSource(entry, props.selection), undefined, true);
       } else if (surface.source.kind === "pocket") {
+        if (lining && !selected) throw new Error("Select a complete ligand or choose an assignment.");
         const available = new Map(props.entries.map(item => [item.id, new Set(item.atom_ids)]));
         if (!props.selection.length || props.selection.some(atom => !available.get(atom.structure_id)?.has(atom.atom_id))) throw new Error("Capture a valid, nonempty selection.");
         session.stageSource(identity, surface.source, { ...surface.source, seed_atom_references: [...props.selection]
@@ -251,6 +265,24 @@ export function SurfaceEditor(props: Props) {
         <button type="button" disabled={!props.onSelect || !sourceAtoms?.length} onClick={() => sourceAtoms && props.onSelect?.(sourceAtoms)}>{pocket ? "Select protein context" : "Select source atoms"}</button>
         {surface.source.kind === "pocket" ? <>
           <p>{surface.source.seed_atom_references.length} saved seed{surface.source.seed_atom_references.length === 1 ? "" : "s"} · receptor {entry.name}</p>
+          <p>{lining ? "Ligand-facing lining" : "Selection proximity"}</p>
+          {lining ? <>
+            <label>Ligand seed<select value={assignedIndex === -1 ? "" : String(assignedIndex)} disabled={blocked || !assigned.length}
+              onChange={event => {
+                const source = surface.source;
+                if (blocked || source.kind !== "pocket" || !event.target.value) return;
+                setInputError(null);
+                session.stageSource(identity, source, { ...source, seed_atom_references: assigned[Number(event.target.value)].atoms }, radiusText, true);
+              }}>
+              <option value="" disabled>{seedOwner ? `Captured · ${entryLabel(seedOwner, props.entries)} · atom #${seedRefs[0].atom_id}` : "Seed unavailable"}</option>
+              {assigned.map((choice, index) => <option key={index} value={index}>{choice.label}</option>)}
+            </select></label>
+            {live.failed ? <div><p role="alert">Ligand selection could not be verified.</p>
+              {live.retry ? <button type="button" disabled={blocked} onClick={live.retry}>Retry ligand check</button> : null}</div> : null}
+            {live.pending ? <small>Checking ligand selection…</small> : null}
+            {props.selection.length && !selected && !live.failed && !live.pending ? <small>Select a complete ligand to recapture seeds.</small> : null}
+          </> : null}
+          {others ? <p>{others}</p> : null}
           {seedUnavailable ? <p role="status">Include the saved seed entries or capture new seeds.</p> : null}
           <button type="button" disabled={!props.onSelect || seedUnavailable} onClick={() => surface.source.kind === "pocket" && props.onSelect?.(surface.source.seed_atom_references)}>Select seeds</button>
           <label>Radius (Å)<input aria-label="Surface pocket radius" type="number" min={2} max={12} step={0.5} value={radiusText} readOnly={blocked}
@@ -259,7 +291,7 @@ export function SurfaceEditor(props: Props) {
           {inputError && props.load ? <button type="button" aria-disabled={blocked} onClick={() => { if (!blocked) setRetry(value => value + 1); }}>Retry source context</button> : null}
         </> : null}
         {surface.source.kind !== "entry" ? <>
-          <button type="button" disabled={!props.selection.length} aria-disabled={blocked} onClick={recapture}>{surface.source.kind === "pocket" ? "Capture seeds from selection" : "Capture fragment from selection"}</button>
+          <button type="button" disabled={lining ? !selected : !props.selection.length} aria-disabled={blocked} onClick={recapture}>{surface.source.kind === "pocket" ? "Capture seeds from selection" : "Capture fragment from selection"}</button>
           {draft ? <p>{draftCount} captured {surface.source.kind === "pocket" ? "seed" : "atom"}{draftCount === 1 ? "" : "s"} in draft</p> : null}
           <div className="surface-source-actions"><button type="button" aria-disabled={blocked || !draft || Boolean(sourceProblem) || pocket && !proteinAvailable} onClick={() => { void applySource(); }}>Apply source</button>
             <button type="button" aria-disabled={blocked || !draft} onClick={() => { if (!blocked && draft) { session.revertSource(identity); setInputError(null); } }}>Revert</button></div>

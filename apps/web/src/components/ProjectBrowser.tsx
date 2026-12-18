@@ -37,6 +37,7 @@ import type { DragEvent } from "react";
 import { emptySelection, selectionMode } from "../selection/selection";
 import { IconButton } from "./IconButton";
 import type { ResidueSelectionRequest } from "../selection/gestures";
+import { LigandDesignationControls, type LigandDesignationControlsProps, type ComponentChooser } from "./LigandDesignationControls";
 import { StructureHierarchy } from "./StructureHierarchy";
 import { EntryDetails } from "./EntryDetails";
 import { useNavigationStore } from "../store/navigation";
@@ -52,6 +53,7 @@ export interface ProjectBrowserFilters {
 }
 
 interface ProjectBrowserProps {
+  ligandActions?: LigandDesignationControlsProps;
   filters: ProjectBrowserFilters;
   project: Project | undefined;
   selection?: Selection;
@@ -267,6 +269,7 @@ const EntryRow = memo(function EntryRow({
 });
 
 export function ProjectBrowser({
+  ligandActions,
   project,
   filters,
   selection = emptySelection(),
@@ -540,6 +543,8 @@ export function ProjectBrowser({
     "--browser-components-min-height": `${paneGeometry.componentMinimum}px`,
     "--entry-filter-editor-max-height": `${paneGeometry.editorMaximum}px`,
   } as CSSProperties;
+  const chooser = useRef<ComponentChooser>(null);
+  const assignments = inspected?.visible && inspected.current_artifact_id && ligandActions?.entryId === inspected.id ? ligandActions : undefined;
   const components = <section className="component-pane" aria-label="Component browser">
     <div className="component-pane-header">
       <h3 ref={paneHeading} tabIndex={-1}>Components</h3>
@@ -549,9 +554,11 @@ export function ProjectBrowser({
       <span title={inspected.name}>{inspected.name}</span>
       {!inspected.visible ? <small>Parent hidden</small> : null}
       {!displayedIds.has(inspected.id) || collapsedGroups.has(inspected.group_id ?? "ungrouped") ? <small>Outside displayed entry list</small> : null}
+      {assignments ? <LigandDesignationControls {...assignments} componentChooser={chooser} /> : null}
     </div> : null}
     {project && inspected?.visible && inspected.current_artifact_id ? <StructureHierarchy
       projectId={project.id} entry={inspected} selection={selection}
+      onAssignLigand={assignments ? (id, label, button) => chooser.current?.open(id, label, button) : undefined}
       onSelect={onSelectHierarchy} onSelectResidue={onSelectResidue} onVisibility={onHierarchyVisibility} onFocusFallback={() => paneHeading.current?.focus()} onMinimumHeight={setComponentContentMinimum} />
       : <p className="empty-label">{inspected && !inspected.visible ? "Include this entry to browse components." : inspected ? "No normalized structure available" : "Choose an entry to browse components"}</p>}
   </section>;

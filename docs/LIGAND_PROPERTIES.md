@@ -16,8 +16,18 @@ shows its instance, automatic/manual origin and qualified formula/formal charge.
 When molecular formula is unavailable, a qualified observed element inventory
 can be shown as **Observed composition**. It counts the sites in the current
 selection without supplying missing hydrogens or charge.
-Use **Change** to choose another instance or **Clear** to leave the entry
-unassigned. Cached 2D depiction has its own unavailable and recovery states;
+Use **Change** to replace a role or **Clear** to leave a single role
+unassigned. **Assign ligand** adds a separate molecule and makes it active.
+The same assignments appear in **Components**. The assignment button on
+a component row limits choices to molecules belonging to that component.
+Use **Activate** to switch the property target. Removing the active role
+selects the next available assignment, then the preceding one. Review or
+remove a stale role before relying on it.
+
+An editor addition initially detached from the active molecule stays outside
+the calculation until a bond connects it unambiguously. Joining existing
+molecules or splitting a ligand may require a new choice. Use Undo to restore
+the previous membership. Cached 2D depiction has its own unavailable and recovery states;
 choosing a ligand does not require a successful drawing.
 
 The entry selector lists included workspace entries. An inspected entry can remain

@@ -1,8 +1,9 @@
 import { checkMeshAllocation, checkWorkingAllocation } from "./allocation";
+import { createWallFilter, wallWorkingBytes } from "./walls";
 import type { PocketCrop, SurfaceGeometry } from "./protocol";
 
 export function validatePocketCrop(crop: PocketCrop) {
-  if (crop.profile !== "pocket-v1" || !Number.isFinite(crop.radius)
+  if ((crop.profile !== "pocket-v1" && crop.profile !== "pocket-v2") || !Number.isFinite(crop.radius)
     || crop.radius < 2 || crop.radius > 12 || !Number.isInteger(crop.radius * 2)) {
     throw new Error("Pocket radius must be 2–12 Å in 0.5 Å steps.");
   }
@@ -14,14 +15,14 @@ export function validatePocketCrop(crop: PocketCrop) {
 }
 
 /** Allocate the worker seed buffer only after admission, without a JS flat copy. */
-export function createPocketCrop(seeds: readonly { coordinates: readonly number[] }[], radius: number): PocketCrop {
+export function createPocketCrop(seeds: readonly { coordinates: readonly number[] }[], radius: number, profile: PocketCrop["profile"] = "pocket-v1"): PocketCrop {
   checkWorkingAllocation(seeds.length * (24 * 3 + 128));
   const coordinates = new Float64Array(seeds.length * 3);
   seeds.forEach((seed, i) => {
     if (seed.coordinates.length !== 3) throw new Error("Pocket seeds require three coordinates.");
     coordinates.set(seed.coordinates, i * 3);
   });
-  const crop: PocketCrop = { profile: "pocket-v1", seeds: coordinates, radius };
+  const crop: PocketCrop = { profile, seeds: coordinates, radius };
   validatePocketCrop(crop);
   return crop;
 }
@@ -31,11 +32,14 @@ export function cropPocketSurface(source: SurfaceGeometry, crop: PocketCrop): Su
   const seedBytes = validatePocketCrop(crop);
   const vertexCount = source.vertices.length / 3, triangleCount = source.indices.length / 3;
   // Full source and compact output coexist with marks, remapping and seed index.
+  const lining = crop.profile === "pocket-v2";
+  const wallBytes = lining ? wallWorkingBytes(triangleCount, crop.seeds.length / 3) : 0;
   const workingBoundBytes = checkWorkingAllocation(source.evidence.workingBoundBytes
-    + source.evidence.meshBytes + triangleCount + vertexCount * 4 + seedBytes);
+    + source.evidence.meshBytes + triangleCount + vertexCount * 4 + seedBytes + wallBytes);
   const buckets = new Map<string, number[]>();
   const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
   const { radius, seeds } = crop;
+  const visible = lining ? createWallFilter(source, seeds, radius) : null;
   for (let i = 0; i < seeds.length; i += 3) {
     const cell = key(...[0, 1, 2].map((axis) => Math.floor(seeds[i + axis] / radius)) as [number, number, number]);
     const bucket = buckets.get(cell);
@@ -53,7 +57,8 @@ export function cropPocketSurface(source: SurfaceGeometry, crop: PocketCrop): Su
     let keep = false;
     for (let dx = -1; dx <= 1 && !keep; dx++) for (let dy = -1; dy <= 1 && !keep; dy++) for (let dz = -1; dz <= 1 && !keep; dz++) {
       for (const i of buckets.get(key(bx + dx, by + dy, bz + dz)) ?? []) {
-        if ((x - seeds[i]) ** 2 + (y - seeds[i + 1]) ** 2 + (z - seeds[i + 2]) ** 2 <= radius ** 2) { keep = true; break; }
+        if ((x - seeds[i]) ** 2 + (y - seeds[i + 1]) ** 2 + (z - seeds[i + 2]) ** 2 <= radius ** 2
+          && (!visible || visible(t, i, x, y, z))) { keep = true; break; }
       }
     }
     if (!keep) continue;
@@ -79,7 +84,7 @@ export function cropPocketSurface(source: SurfaceGeometry, crop: PocketCrop): Su
   }
   return { vertices, normals, indices, groups, atomIds: source.atomIds,
     evidence: { ...source.evidence, meshBytes, workingBoundBytes,
-      sourceTriangles: triangleCount, keptTriangles } };
+      pocketProfile: crop.profile, sourceTriangles: triangleCount, keptTriangles } };
 }
 
 /** Display isolation never changes receptor context or the cached patch. */

@@ -106,7 +106,8 @@ def test_receipt_binds_only_the_reviewed_current_project_service() -> None:
     original = "fdc799f27504f6c1ed497080ecb3cee8725b9fc32b36d34172e504f3e160fefd"
     appearance = "ebc244bd65cac2de04482183ec70a0aac45a8613ceab14564ac8ad775429c86d"
     previous = "f416c88ad712ad58dabe7b53b6b03774d99e9de49c0a9847c7e071e31796193f"
-    changed = "db4dcb52cc409d373453616de30e7401b7888902be9c57f6391ec88e0705370e"
+    changed = "2be28c521d053e05133514cbaeb9963cd057a593007e152714ee4d1ef0bdd08e"
+    project_list = "db4dcb52cc409d373453616de30e7401b7888902be9c57f6391ec88e0705370e"
     assert evolution["path"] == path
     assert evolution["generation_sha256"] == original
     assert evolution["current_sha256"] == changed
@@ -114,12 +115,14 @@ def test_receipt_binds_only_the_reviewed_current_project_service() -> None:
     assert evolution["appearance_decision"].startswith("D-277 #141 ")
     assert evolution["previous_qualification_sha256"] == previous
     assert evolution["previous_decision"].startswith("D-278 #203 ")
-    assert evolution["decision"].startswith("D-283 #202 ")
+    assert evolution["list_qualification_sha256"] == project_list
+    assert evolution["list_decision"].startswith("D-283 #202 ")
+    assert evolution["decision"].startswith("D-285 #206 ")
     assert provenance["generation_source_identities"]["repository_sources"][path] == original
     qualified = provenance["current_qualification_source_identities"]["repository_sources"]
     assert qualified[path] == changed
 
-    for superseded in (original, appearance, previous):
+    for superseded in (original, appearance, previous, project_list):
         stale = current.current_source_identities()
         stale["repository_sources"][path] = superseded
         with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):

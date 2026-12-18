@@ -49,6 +49,9 @@ PREVIOUS_PROJECT_SERVICE_SHA256 = (
     "f416c88ad712ad58dabe7b53b6b03774d99e9de49c0a9847c7e071e31796193f"
 )
 QUALIFICATION_PROJECT_SERVICE_SHA256 = (
+    "2be28c521d053e05133514cbaeb9963cd057a593007e152714ee4d1ef0bdd08e"
+)
+LIST_PROJECT_SERVICE_SHA256 = (
     "db4dcb52cc409d373453616de30e7401b7888902be9c57f6391ec88e0705370e"
 )
 DESCRIPTOR_TRANSITIONS = {
@@ -178,8 +181,10 @@ def qualification_provenance(
             "appearance_qualification_sha256": APPEARANCE_PROJECT_SERVICE_SHA256,
             "appearance_decision": "D-277 #141 local appearance and viewer-setting reconciliation",
             "previous_decision": "D-278 #203 workspace eligibility during fixture edits and undo",
-            "scope": "Batch project list comparisons while preserving fixture edits and undo",
-            "decision": "D-283 #202 exact project list checkpoint comparison",
+            "list_qualification_sha256": LIST_PROJECT_SERVICE_SHA256,
+            "list_decision": "D-283 #202 exact project list checkpoint comparison",
+            "scope": "Reconcile entry ligand assignments through fixture edits and undo",
+            "decision": "D-285 #206 persistent ligand assignments and active choice",
         },
         "qualification_driver": {"path": str(HERE), "sha256": frozen.sha(HERE.read_bytes())},
         "fixtures": artifacts,

@@ -339,6 +339,26 @@ automatic/manual origin and assessment provenance. Candidate keys identify curre
 inventory choices; they are separate from durable instance UUIDs. Navigation, atom
 selection, camera and visibility never author this field.
 
+`ligand_assignments` lists all assigned instances in order. The designation
+is their active projection or a single unassigned state. Only a resolved
+active member supplies properties. The candidate endpoint accepts an
+optional exact `component_id` filter and returns `assigned_candidates`
+for resolved labels across pages. An empty filtered page does not imply
+that an assignment has disappeared.
+
+Use the designation route with `expected_revision`, `expected_artifact_id`
+and one of the following actions.
+
+| Action | Additional fields | Effect |
+| --- | --- | --- |
+| `assign` | `candidate_key`, `expected_input_hash` | Append and activate |
+| `activate` | `instance_id` | Switch to a resolved role |
+| `change` | `instance_id`, `candidate_key`, `expected_input_hash` | Replace the chosen role in place |
+| `remove` | `instance_id` | Drop that role, fall back if active, clear if last |
+
+The older Use and Clear forms remain available on entries with at most
+one role. Ambiguous writes fail without changing project state.
+
 | Route under `/api/v1` | Contract |
 | --- | --- |
 | `GET /projects/{project}/entries/{entry}/ligand-candidates` | Current-source-qualified bounded inventory page (`offset`, `limit`, maximum 48; UI pages use 12, `view=all\|likely`, default `all`), exact location/membership, qualified composition or unavailable reasons, provenance and warnings. |
@@ -791,9 +811,21 @@ Sources:
 - `{"kind":"fragment","profile":"molecular-v1","atom_ids":[1,2]}` captures
   sorted, unique, positive entry-local IDs.
 - `{"kind":"pocket","profile":"pocket-v1","radius":5,"seed_atom_references":[{"structure_id":"entry-id","atom_id":1}]}`
-  captures canonical sorted seed references across project entries. Hidden seeds
-  are valid. Creation/source replacement requires current protein context on the
+  captures sorted references across included entries. Display-hidden atoms
+  are valid. Excluded seed entries suspend existing pockets. Creation/source replacement requires current protein context on the
   owner. Radius is finite, 2–12 Å in 0.5 Å steps.
+- `pocket-v2` uses the same radius and reference fields for ligand-facing
+  lining. Supply one complete resolved assignment or eligible ligand candidate
+  from one included entry, in the receptor's current coordinate frame.
+  The saved profile is immutable. Repeat it on source replacement. A radius-only
+  update keeps the exact captured references even if the active choice changes.
+
+`GET /api/v1/projects/{project_id}/entries/{entry_id}/pocket-seeds`
+requires `expected_artifact_id`. For an included entry it returns the entry
+and artifact IDs plus selectable likely ligand labels and exact atom lists.
+Resolve unassigned selections against these complete molecules. A display
+component may group several independent molecules. Resolved assignments
+also qualify even when they required a manual correction.
 
 `PATCH /api/v1/projects/{project_id}/entries/{entry_id}/surfaces/{surface_id}`
 accepts `expected_revision` and optional `name`, `visible`, `source`, `appearance`.

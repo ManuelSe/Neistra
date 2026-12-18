@@ -1,5 +1,32 @@
 # Neistra Release Notes
 
+## 0.47.0 — Ligand assignments and pocket inspection
+
+Assign several distinct molecules in one entry from **Components** or
+**Ligand of interest**. Switch the active ligand in either place to change
+the property target. Changing an assignment preserves the others.
+A detached atom added in the editor stays outside the ligand until a
+bond connects it unambiguously. Review splits and mergers or use Undo.
+
+Choose **Around selection** to see the protein lining facing a complete
+selected ligand or the active ligand. Select the receptor when prompted.
+Use **Inspect lining** to isolate the site and **Exit inspection** to
+return to the previous view. The lining can include exposed faces.
+It does not measure volume or predict binding. Existing proximity
+surfaces keep their original behavior.
+
+Back up the database and artifacts together. Upgrade client, API and
+worker together for migration 0019. Archives use schema 5 when earlier
+schemas cannot represent assignments, pending additions or lining
+surfaces. Older versions can refuse them. Downgrade refuses to discard
+new state, including history. Keep the upgraded installation or restore
+the complete backup.
+
+This release covers #206, #204 and #209 under #202. Prepared chemistry,
+updated drawings and properties, and cofactor contacts remain in the
+next planned release. See [ligand controls](LIGAND_PROPERTIES.md),
+[surfaces](SURFACES.md) and [migration details](DEVELOPMENT.md).
+
 ## 0.46.0 — Workspace inclusion and viewer tools
 
 Click an entry name for project tasks such as organization and export.

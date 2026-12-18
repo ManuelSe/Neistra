@@ -1137,3 +1137,14 @@ pass; [exact-master receipts](assets/detached-presentation/c5-merged1-summary.js
 record source/log identity. Publication documentation retains the same runtime/test
 bytes and cannot retarget the published tag. The issue close-out holds final
 integration/branch-cleanup receipts.
+
+## Upgrading ligand assignments (0019)
+
+Stop writers and back up the database and artifact store together. Upgrade
+API, worker and client together. Migration 0019 preserves existing single
+designations and prevents older writers from opening the project table.
+Downgrade checks live content, checkpoints and both directions of history.
+If any retained state needs the newer reader, keep the newer runtime or
+restore the complete pre-upgrade backup. Clearing a visible role cannot
+remove its retained history. Never relabel a schema 5 manifest for an
+older reader.

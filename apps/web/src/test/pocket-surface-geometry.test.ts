@@ -67,3 +67,19 @@ it("validates radius, finite seeds and combined active allocation before crop sc
   const full = await computeSurface(input);
   expect(() => cropPocketSurface({ ...full, evidence: { ...full.evidence, workingBoundBytes: SURFACE_LIMITS.workingBytes } }, crop([0, 0, 0]))).toThrow("2 GiB");
 });
+
+it("dispatches lining independently of proximity and preserves native triangle records", async () => {
+  const full = await computeSurface(input);
+  const nearby = crop([2.5, 3, 0], 6);
+  const lining = { ...nearby, profile: "pocket-v2" as const };
+  const first = cropPocketSurface(full, nearby);
+  const walls = await computeSurface({ ...input, kind: "pocket", pocket: lining });
+  expect(walls.evidence.pocketProfile).toBe("pocket-v2");
+  expect(walls.evidence.workingBoundBytes).toBeGreaterThan(first.evidence.workingBoundBytes);
+  expect(walls.indices.length).toBeGreaterThan(0);
+  expect(walls.indices.length).toBeLessThan(first.indices.length);
+  const records = new Set(Array.from({ length: first.indices.length / 3 }, (_, i) => triangleData(first, i).join(",")));
+  for (let t = 0; t < walls.indices.length / 3; t++) expect(records.has(triangleData(walls, t).join(","))).toBe(true);
+  expect(cropPocketSurface(full, nearby).indices).toEqual(first.indices);
+  expect(() => validatePocketCrop({ ...lining, profile: "unknown" as "pocket-v2" })).toThrow();
+});
