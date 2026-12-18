@@ -86,7 +86,25 @@ def interaction_groups(
         add_ring(ring_atoms, source_topology=True)
     for mol, mapped in chemistry.validated_molecules:
         assigned: set[int] = set()
+        prepared = not chemistry.prepared_terminals.isdisjoint(mapped)
+        if prepared:
+            for atom in mol.GetAtoms():
+                if atom.GetAtomicNum() != 15:
+                    continue
+                # Nonbridging oxygens share the charge, including the deposited P=O.
+                terminals = [n.GetIdx() for n in atom.GetNeighbors()
+                             if mapped[n.GetIdx()] in chemistry.prepared_terminals]
+                assigned.update(terminals)  # Never fall back to singleton anions.
+                phosphorus = sites[mapped[atom.GetIdx()]]
+                if terminals and not phosphorus.coordinated and not phosphorus.uncertain_link:
+                    charge = sum(mol.GetAtomWithIdx(i).GetFormalCharge() for i in terminals)
+                    add_charge([mapped[i] for i in terminals], charge)
         for atom_ring in mol.GetRingInfo().AtomRings():
+            if prepared and not all(
+                mol.GetBondBetweenAtoms(atom_ring[i - 1], atom).GetIsAromatic()
+                for i, atom in enumerate(atom_ring)
+            ):
+                continue
             if len(atom_ring) in {5, 6} and all(
                 mol.GetAtomWithIdx(index).GetIsAromatic() for index in atom_ring
             ):

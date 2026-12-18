@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { interactionApi } from "../api/client";
+import { ApiError, interactionApi } from "../api/client";
 import { useInteractionStore } from "../store/interactions";
 import { interactionKey, useInteractions } from "../interactions/useInteractions";
 import { interactionLines } from "../viewer/interactionGeometry";
@@ -76,6 +76,27 @@ describe("interaction session and geometry", () => {
     const remount = renderHook(() => useInteractions("a", [{ entry_id: "a", artifact_id: "2" }], false));
     expect(remount.result.current.result?.inputs[0].artifact_id).toBe("2");
     expect(api).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["current", "excluded", "conflict"])("bounds recovery after an in-flight revision change (%s)", async outcome => {
+    vi.useFakeTimers();
+    const inputs = [{ entry_id: "a", artifact_id: "1" }];
+    const result = { inputs, records: [] } as InteractionResult;
+    const store = useInteractionStore.getState();
+    store.setProject("p"); store.toggleType("clash");
+    const stale = new ApiError(409, "stale_interaction_input", "Refresh inputs");
+    const api = vi.spyOn(interactionApi, "analyze").mockRejectedValueOnce(stale);
+    if (outcome === "conflict") api.mockRejectedValue(stale);
+    else api.mockResolvedValue(result);
+    const hook = renderHook(() => useInteractions("p", inputs, false));
+    await act(() => vi.advanceTimersByTimeAsync(250));
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.result).toBeNull();
+    if (outcome === "excluded") act(() => store.retireExcluded(new Set(["a"])));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(api).toHaveBeenCalledTimes(outcome === "excluded" ? 1 : 2);
+    expect(hook.result.current.result).toBe(outcome === "current" ? result : null);
+    if (outcome === "conflict") expect(hook.result.current.error).toBe("Refresh inputs");
   });
 
   it("rejects a late response across exclusion and reinclusion batched before render", async () => {

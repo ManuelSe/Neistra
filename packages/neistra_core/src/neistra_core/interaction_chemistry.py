@@ -12,6 +12,7 @@ from rdkit.Chem import Lipinski
 from neistra_core.adapters.rdkit_common import normalized_to_mol
 from neistra_core.interactions import AnalysisInput, InteractionWarning, Site, _template_bonds
 from neistra_core.ligands.ccd_match import CcdMatch
+from neistra_core.ligands.prepared_instance import PreparedMatch
 
 # Explicit site registry. Backbone amide N is never an acceptor; proline N is
 # not a donor. Histidine requires observed tautomer evidence, not assumed charge.
@@ -54,7 +55,62 @@ class Chemistry:
     missing_hydrogens: set[int] = field(default_factory=set)
     source_topology_atoms: set[int] = field(default_factory=set)
     source_rings: list[list[int]] = field(default_factory=list)
+    prepared_terminals: set[int] = field(default_factory=set)
     source_hbond_atoms: set[int] = field(default_factory=set)
+
+
+def _apply_prepared_roles(
+    chemistry: Chemistry,
+    model: PreparedMatch,
+    entry: str,
+    indices: dict[tuple[str, int], int],
+    sites: list[Site],
+    warnings: list[InteractionWarning],
+) -> None:
+    mol = model.molecule
+    mapped = [indices[(entry, atom_id)] for atom_id in model.atom_ids]
+    for atom, index in zip(mol.GetAtoms(), mapped, strict=True):
+        if {mapped[n.GetIdx()] for n in atom.GetNeighbors()} != sites[index].neighbors:
+            warnings.append(InteractionWarning(
+                entry_id=entry, code="incomplete_ligand_graph",
+                message="Current connectivity differs from the prepared ligand graph.",
+                atom_ids=list(model.atom_ids),
+            ))
+            return
+    chemistry.typed.update(mapped)
+    chemistry.validated_molecules.append((mol, mapped))
+    chemistry.prepared_terminals.update(indices[(entry, i)] for i in model.phosphate_terminals)
+
+    def supported(index: int) -> bool:
+        site = sites[index]
+        return not (site.coordinated or site.uncertain_link or site.omitted_neighbor)
+
+    for match in mol.GetSubstructMatches(cast(Any, Lipinski).HAcceptorSmarts):
+        atom = mol.GetAtomWithIdx(match[0])
+        index = mapped[match[0]]
+        # An explicitly substituted pyrrole-like N contributes its lone pair
+        # to the aromatic system, including when the substituent is H.
+        if atom.GetAtomicNum() == 7 and atom.GetIsAromatic() and atom.GetDegree() == 3:
+            continue
+        if (atom.GetFormalCharge() <= 0 and supported(index)
+                and all(supported(n) for n in sites[index].neighbors)):
+            chemistry.acceptors.add(index)
+    for match in mol.GetSubstructMatches(cast(Any, Lipinski).HDonorSmarts):
+        donor = mapped[match[0]]
+        observed = model.observed_hydrogens.get(sites[donor].atom.id, ())
+        hydrogens = sorted(
+            n for n in sites[donor].neighbors
+            if sites[n].atom.id in observed and sites[n].atom.element == "H" and supported(n)
+        )
+        if hydrogens and supported(donor):
+            chemistry.donors[donor] = hydrogens
+    description = "fragment" if model.fragment else "ligand"
+    warnings.append(InteractionWarning(
+        entry_id=entry, code="prepared_ligand_chemistry",
+        message=(f"Prepared {model.component_code} {description} roles inferred from the "
+                 "observed graph, explicit H and charges with CCD support."),
+        atom_ids=list(model.atom_ids),
+    ))
 
 
 def _apply_reference_roles(
@@ -357,6 +413,10 @@ def type_sites(
         for topology in source.source_evidence.ligand_topologies:
             for pair in topology.bonds:
                 topology_edges[pair[0]].add(pair)
+        prepared = {
+            frozenset(variant.atom_ids): variant
+            for variant in source.source_evidence.prepared_models
+        }
         while pending:
             first_index = min(pending)
             component, frontier = {first_index}, {first_index}
@@ -386,6 +446,10 @@ def type_sites(
                     ),
                     atom_ids=sorted(ids),
                 ))
+                continue
+            variant = prepared.get(frozenset(ids))
+            if variant is not None:
+                _apply_prepared_roles(chemistry, variant, entry, indices, sites, warnings)
                 continue
             atoms = [atom for atom in structure.atoms if atom.id in ids]
             bonds = [

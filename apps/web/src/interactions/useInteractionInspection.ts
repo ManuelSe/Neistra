@@ -187,7 +187,9 @@ export function useInteractionInspection(input: InspectionInput) {
     : renderFailure && renderFailure.viewer === viewer.current && renderFailure.displayKey === displayKey ? renderFailure.message : null;
   const inspected: InteractionContactDetails | null = inspectedRecord && inspectedKey ? {
     key: inspectedKey, participants: context.describe(inspectedRecord), metrics: interactionMetrics(inspectedRecord), scope: inspectedRecord.scope,
-    focusUnavailable: actionUnavailable ?? (!show ? "Show interactions before focusing a displayed contact." : rendererError ? "Interaction display is unavailable. Resolve the display error before focusing." : !installed ? "Wait for current interaction rendering." : !interactionHasDisplayGeometry(inspectedRecord) ? "This contact has coincident interaction endpoints; no marker can be drawn. Select its atoms to inspect the site." : !shownKeys.has(inspectedKey) ? "This contact's participants are hidden. Reveal them before focusing." : null),
+    focusUnavailable: actionUnavailable ?? (!show ? "Show interactions before focusing a displayed contact." : rendererError ? "Interaction display is unavailable. Resolve the display error before focusing." : !installed ? "Wait for current interaction rendering." : !interactionHasDisplayGeometry(inspectedRecord) ? "This contact has coincident interaction endpoints; no marker can be drawn. Select its atoms to inspect the site." : shownKeys.has(inspectedKey) ? null
+      : displayRecords.includes(inspectedRecord) ? "No marker was installed for this contact. Select its atoms to inspect the site."
+      : "This contact's participants are hidden. Reveal them before focusing."),
     selectUnavailable: actionUnavailable ?? (!knownCurrentAtoms(interactionParticipants(inspectedRecord)) ? "These interaction atoms are no longer current." : null),
   } : null;
   useEffect(() => {
@@ -225,11 +227,21 @@ export function useInteractionInspection(input: InspectionInput) {
   else {
     const shown = INTERACTION_KINDS.reduce((total, kind) => total + receipt.countsByKind[kind], 0);
     const detected = recordMap.size;
-    const summary = allUnavailable ? "Analysis unavailable · " : detected === 0 ? "No contacts detected · " : "";
-    const coverage = partial ? " · partial input coverage" : "";
-    const visibility = hiddenBindingTarget ? " · designated ligand hidden. Reveal it in Components or clear isolation."
-      : detected > shown ? " · some markers hidden or unavailable" : "";
-    status = { phase: "ready", message: `${summary}${shown} shown · ${detected} detected${coverage}${visibility}`, partial };
+    let message = `${shown} shown · ${detected} detected`;
+    if (allUnavailable) {
+      message = choices.types.includes("clash") ? "Analysis unavailable" : "Chemistry unavailable";
+      if (warningGroups.length) message += " · review warnings";
+    } else {
+      if (!detected) message = (partial ? "No contacts detected in assessed sites" : "No contacts detected for enabled types and scopes") + ` · ${message}`;
+      if (partial) message += " · partial input coverage";
+    }
+    if (hiddenBindingTarget) message += " · designated ligand hidden. Reveal it in Components or clear isolation.";
+    else if (detected > shown) {
+      if (displayRecords.length < detected) message += " · participants hidden";
+      if (displayRecords.length > shown) message += displayRecords.some(record => !interactionHasDisplayGeometry(record))
+        ? " · coincident endpoints" : " · some markers unavailable";
+    }
+    status = { phase: "ready", message, partial };
   }
 
   const capturedSelection = useMemo(() => captureSelectionTarget(selection.atoms), [selection.atoms]);

@@ -114,8 +114,9 @@ bound, not a promise of latency or total browser memory at the ceiling.
 Hydrogen bonds require chemically typed donors/acceptors and supplied explicit H.
 Markers connect H to the acceptor heavy atom. Donor–acceptor ≤3.5 Å, H–acceptor
 ≤2.5 Å, donor–H–acceptor ≥130°, and applicable H–acceptor–heavy-base ≥90°.
-Undefined required geometry is skipped. Qualified H-bond contact pairs are exempt
-from clash detection even when H-bond display is off. Deliberately hidden polar H
+Undefined required geometry is skipped. For a qualified H bond,
+the H–acceptor and donor–acceptor pairs are exempt from clash detection
+even when H-bond display is off. Deliberately hidden polar H
 hides its markers; no automatic preparation or donor-heavy substitute is used.
 
 Hydrophobic contacts connect nonpolar carbon pairs within 4.0 Å, requiring an
@@ -145,6 +146,23 @@ assignment. Unsupported charged sites retain the current chemistry requirement.
 The analyzer uses supplied H positions and provides no reference-derived
 bound charge or ionic groups.
 
+A [prepared phosphate ligand](SCIENTIFIC_LIMITATIONS.md#prepared-phosphate-ligands)
+can provide an inferred current model, including a qualified fragment.
+Look for the prepared chemistry warning and select the affected atoms to
+inspect its extent. Only observed H atoms can donate. A neutral aromatic
+nitrogen with three neighbors is excluded from acceptors. Aromatic rings
+require aromatic perimeter bonds. Nonbridging oxygens of each qualified
+phosphate form one ionic group, including the oxygen drawn as P=O.
+The group center is their mean position. Its charge is the sum of their
+formal charges. Screening by distance and angle does not measure energy.
+
+With **Inter** enabled, turn on **H bonds** for the initially visible
+entries. **Binding site** follows the active ligand in the inspected
+entry. **Selection** retains the captured atoms until you update them.
+Compare detected and shown counts. Partial coverage means some sites
+could not be assessed. Hidden participants and coincident endpoints
+can prevent a detected contact from appearing as a line.
+
 π–π requires complete aromatic 5/6-member rings, center distance≤5.5 Å and either
 parallel planes (acute angle≤30°, both offsets≤2 Å) or T geometry (angle≥60°,
 minimum offset≤2 Å). Ring plane RMS≤0.1 Å; degenerate rings are unassessable.
@@ -167,7 +185,9 @@ ligands use supplied graph evidence; CCD assignment remains separate.
 Reuse requires the same included inputs and artifact identities. Exclusion
 retires affected results and selection targets. Use **Update from selection**
 to capture included atoms again. Warnings and coverage follow current inputs. Busy, limit and timeout errors withhold the result.
-Use Retry after resolving the cause. Binding-site filtering has its own bounded
+If a workspace change interrupts analysis, the panel can retry once while
+the same inputs are active. For persistent errors use Retry after resolving
+the cause. Binding-site filtering has its own bounded
 work check and can recover by narrowing the visible environment or using
 Selection. CCD ligand
 assignment is tracked separately in [#52](https://github.com/ManuelSe/Neistra/issues/52).

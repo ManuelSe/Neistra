@@ -25,7 +25,7 @@ order reflects product dependencies. Each row links its checkpoint contract.
 | B3 | [#209](https://github.com/ManuelSe/Neistra/issues/209) | [Inspect ligand-facing receptor walls](issue-209-pocket-walls.md) | #203, #206, #204 | Delivered in [v0.47.0](#unit-b-release-evidence) |
 | C1 | [#205](https://github.com/ManuelSe/Neistra/issues/205) | [Evidence-preserving chemical interpretation](issue-205-prepared-chemistry.md) | #204, #206 membership contract | Under verification |
 | C2 | [#207](https://github.com/ManuelSe/Neistra/issues/207) | [Current properties and drawings](issue-207-live-ligand-information.md) | #204, #205, #206 | Under verification |
-| C3 | [#208](https://github.com/ManuelSe/Neistra/issues/208) | [Supported protein–cofactor contacts](issue-208-cofactor-interactions.md) | #203, #205, #206, #210 | Planned |
+| C3 | [#208](https://github.com/ManuelSe/Neistra/issues/208) | [Supported protein–cofactor contacts](issue-208-cofactor-interactions.md) | #203, #205, #206, #210 | Under verification |
 
 Each unit owns an isolated matching worktree and branch. Every child shares
 its unit's base, candidate, PR, release and gate evidence. Keep issues open

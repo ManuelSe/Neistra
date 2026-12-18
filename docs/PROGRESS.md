@@ -10,7 +10,14 @@ The supported local graph remains conditional on explicit source evidence.
 Desktop and mobile passed delayed ligand switching for #207 on both
 inputs. The NAP drawing and properties report 17 missing heavy atoms.
 The committed charge and bond workflow passed through reload and history.
-Next, verify cofactor contacts in #208. Finish with the combined parent workflow.
+Both inputs passed the four contact checks for #208 and desktop and mobile
+marker installation. Focused interaction tests passed with 273 backend,
+79 web and 13 browser cases and one registered exclusion. One bounded
+retry resolved an in-flight assignment revision conflict. Both entry orders
+passed the combined desktop and mobile workflow without a manual retry.
+No excluded workspace reads or results were observed. Coverage remains
+partial for unqualified sites. Next, qualify the release and obtain all
+seven specialist assessments.
 Keep both supplied inputs private. Redistribution rights remain unverified.
 
 ## Released ligand identity and pocket inspection

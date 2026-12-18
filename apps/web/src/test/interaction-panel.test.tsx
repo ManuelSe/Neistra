@@ -26,6 +26,18 @@ function fixture(): PanelFixture {
 }
 const panel = (props: InteractionPanelProps) => <Tooltip.Provider><InteractionPanel {...props} /></Tooltip.Provider>;
 
+it("explains the qualified H-bond clash exemption inside scientific criteria", async () => {
+  const user = userEvent.setup();
+  render(panel(fixture()));
+  screen.getByRole("button", { name: "Interaction help" }).focus();
+  await user.keyboard("{Enter}");
+  await user.click(screen.getByText("Scientific criteria"));
+  const rule = screen.getByText(/Qualified H bonds exclude both H–acceptor and donor–acceptor pairs/);
+  expect(rule).toBeVisible();
+  expect(rule).toHaveTextContent("explicit H");
+  expect(rule).toHaveTextContent("even when H bonds are switched off");
+});
+
 it("keeps master visibility, categories and independent scopes as separate controlled actions", async () => {
   const props = fixture(), user = userEvent.setup();
   render(panel(props));

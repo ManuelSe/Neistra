@@ -61,6 +61,31 @@ function fixture() {
   return { ...hook, props, records, analysisResult: result, store, queryClient, onSelect, focusAtoms, acknowledge };
 }
 
+it.each([
+  ["unavailable", "Chemistry unavailable · review warnings"],
+  ["partial", "No contacts detected in assessed sites"],
+  ["complete", "No contacts detected for enabled types and scopes"],
+] as const)("distinguishes %s input coverage after installation", (status, message) => {
+  const h = fixture();
+  const coverage = { ...h.analysisResult.coverage };
+  for (const kind of ["hydrogen_bond", "salt_bridge"] as const) {
+    const assessed = status === "complete" ? 6 : status === "partial" ? 3 : 0;
+    coverage[kind] = { status, assessed_atoms: assessed, skipped_atoms: 6 - assessed };
+  }
+  act(() => h.store.publish(h.props.project.id, interactionKey(h.props.project.id, h.analysisResult.inputs),
+    { ...h.analysisResult, coverage, records: [], warnings: status === "complete" ? [] : h.analysisResult.warnings }));
+  expect(h.result.current.panel.status.phase).toBe("rendering");
+  h.acknowledge([]);
+  const panel = h.result.current.panel;
+  expect(panel.status.message).toContain(message);
+  if (status === "partial") expect(panel.status.message).toContain("partial input coverage");
+  if (status === "unavailable") {
+    expect(panel.status.message).not.toContain("0 detected");
+    act(() => panel.onSelectWarning(panel.warnings[0].key));
+    expect(h.onSelect).toHaveBeenCalledWith([ref("a", 2)]);
+  }
+});
+
 it("reports shown records only from the matching final native receipt", () => {
   const h = fixture();
   expect(h.result.current.panel.status.phase).toBe("rendering");
@@ -149,6 +174,7 @@ it("explains coincident marker endpoints while keeping detected participants sel
   expect(h.result.current.panel.categories.pi_pi).toMatchObject({ detected: 1, shown: 0 });
   expect(h.result.current.panel.inspected?.focusUnavailable).toContain("coincident interaction endpoints");
   expect(h.result.current.panel.inspected?.selectUnavailable).toBeNull();
+  expect(h.result.current.panel.status.message).toContain("coincident endpoints");
   expect(h.result.current.panel.status.message).not.toContain("participants hidden");
   act(() => { h.result.current.panel.onFocusContact(key); h.result.current.panel.onSelectContact(key); });
   expect(h.focusAtoms).not.toHaveBeenCalled();
@@ -283,6 +309,7 @@ it("separates hidden participants from exclusion and retires stale superset reco
   } : source);
   h.rerender({ ...h.props }); h.acknowledge([]);
   expect(h.result.current.panel.status.message).toContain("0 shown · 2 detected");
+  expect(h.result.current.panel.status.message).toContain("participants hidden");
   h.props.project = { ...h.props.project, entries: h.props.project.entries.map(entry => entry.id === "b" ? { ...entry, visible: false } : entry) };
   h.props.structures = h.props.structures.filter(source => source.entryId !== "b");
   h.rerender({ ...h.props }); h.acknowledge([]);

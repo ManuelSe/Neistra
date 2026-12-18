@@ -13451,3 +13451,26 @@ their original manifest, generation hashes, library and descriptor
 definitions. Record the superseded D-273 input hash and require the
 reviewed current preparation and calculation hashes together. Check all
 44 originals and their current edit and history results.
+
+## D-291 — Apply current ligand evidence before interaction filtering (#208)
+
+A dictionary phosphate can have a different charge and H inventory from
+the molecule in the workspace. Type a D-290 model only when the entire
+current site set and observed adjacency agree. Require the observed H
+parent for donation. Exclude substituted pyrrole-like aromatic N from
+acceptors and require aromatic perimeter bonds for rings. Group each
+phosphate's nonbridging oxygens together, including the double-bonded
+oxygen, to avoid counting localized charge drawings as independent sites.
+Use the sum of their formal charges and their unweighted center.
+
+Compute hydrogen bonds before clashes, independent of display choices.
+A qualified bond exempts the H–acceptor and donor–acceptor pairs alone.
+Preserve the existing interaction profile, geometry and scope defaults.
+Only a matching viewer installation confirms a shown marker.
+
+During a pending analysis, changing the active assignment can advance
+the project revision while all included artifacts stay identical. Keep
+the server rejection for intervening revisions, including rapid exclusion
+and reinclusion. On a stale-input conflict only, allow one debounced retry
+through the same session, source and exclusion checks. Cancel it on
+retirement and surface repeated conflicts for deliberate recovery.
