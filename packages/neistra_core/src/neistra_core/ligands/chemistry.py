@@ -16,6 +16,8 @@ from rdkit.Chem.Draw import rdMolDraw2D
 
 from neistra_core.adapters.rdkit_common import mol_to_normalized
 from neistra_core.hydrogen_protection import AtomProtection, protection_facts
+from neistra_core.ligands.ccd_instance import CcdInstanceContext
+from neistra_core.ligands.prepared_instance import PreparedMatch
 from neistra_core.ligands.reference_depiction import match_reference_drawing
 from neistra_core.molecular import Atom, Bond, NormalizedStructureV1
 
@@ -41,6 +43,7 @@ class QualifiedLigandChemistry:
     formal_charge: int | None = None
     molecule: Any = None
     provenance: str | None = None
+    interpretation: PreparedMatch | None = None
 
 
 @dataclass(frozen=True)
@@ -329,6 +332,7 @@ class PreparedLigandChemistry:
         self._index: _StructureIndex | None = None
         self._original_iterator: Iterator[Any] | None = None
         self._originals: list[_OriginalVariant] = []
+        self._instances: CcdInstanceContext | None = None
 
     @property
     def index(self) -> _StructureIndex:
@@ -358,7 +362,49 @@ class PreparedLigandChemistry:
         return None
 
     def qualify(self, atom_ids: list[int]) -> QualifiedLigandChemistry:
-        return _qualify_prepared(self, atom_ids)
+        exact = _qualify_prepared(self, atom_ids)
+        if (
+            exact.status == "qualified" or not self._original_bytes
+            or self._structure.source.format.lower() != "pdb"
+            or exact.reason not in {
+                "formal_charge_unknown", "bond_order_or_aromaticity_unqualified",
+            }
+        ):
+            return exact
+        sites = [self.index.atoms[key] for key in atom_ids]
+        if not (
+            any(atom.element == "H" for atom in sites)
+            and any(atom.element == "P" for atom in sites)
+            and any(atom.element == "O" and atom.formal_charge == -1 for atom in sites)
+        ):
+            return exact
+        if self._instances is None:
+            self._instances = CcdInstanceContext(self._structure, self._original_bytes)
+        result = self._instances.interpret_members(atom_ids)
+        match = result.match
+        if match is None:
+            if result.reason is None:
+                return exact
+            return QualifiedLigandChemistry("unavailable", result.reason)
+        if match.uncertain_atom_ids or match.atom_ids != tuple(sorted(atom_ids)):
+            return QualifiedLigandChemistry("unavailable", "prepared_membership_unqualified")
+        mol = match.molecule
+        provenance = (
+            f"prepared_fragment:{match.component_code}:{match.missing_heavy_count}"
+            if match.fragment else f"prepared_current:{match.component_code}"
+        )
+        identity = [CHEMISTRY_POLICY, rdBase.rdkitVersion, match.policy, match.evidence_digest]
+        try:
+            return QualifiedLigandChemistry(
+                "qualified",
+                input_hash=hashlib.sha256(json.dumps(identity).encode()).hexdigest(),
+                formula=str(rdMolDescriptors.CalcMolFormula(mol)),
+                molecular_weight=float(_descriptors.MolWt(mol)),
+                formal_charge=int(Chem.GetFormalCharge(mol)),
+                molecule=mol, provenance=provenance, interpretation=match,
+            )
+        except (ValueError, RuntimeError, OverflowError):
+            return QualifiedLigandChemistry("unavailable", "chemical_representation_not_qualified")
 
     def observed_formula(self, atom_ids: list[int]) -> str | None:
         """Element inventory of the supplied sites, without completing H or charge."""
@@ -580,6 +626,10 @@ def depict_qualified(
     cache_key = depiction_cache_key(qualified.input_hash, width, height)
     try:
         mol = Chem.Mol(qualified.molecule)
+        if qualified.interpretation is not None:
+            # Only ordinary attached H are admitted by the instance verifier.
+            # Keep the full explicit graph for composition and contact typing.
+            mol = Chem.RemoveHs(mol)
         rdDepictor.Compute2DCoords(mol, canonOrient=True, clearConfs=True)
         mol = rdMolDraw2D.PrepareMolForDrawing(
             mol, kekulize=False, addChiralHs=False, wedgeBonds=True, forceCoords=False

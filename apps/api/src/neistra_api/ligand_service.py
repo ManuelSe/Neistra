@@ -19,6 +19,7 @@ from neistra_core.ligands.assignments import (
     update_assignment,
 )
 from neistra_core.ligands.candidates import resolve_candidates
+from neistra_core.ligands.ccd_catalog import CATALOG_SHA256, PREPARED_POLICY
 from neistra_core.ligands.chemistry import (
     CHEMISTRY_POLICY,
     DEPICTION_POLICY,
@@ -248,15 +249,24 @@ class LigandService:
         )
         return _LigandInputs(structure, original, inventory, source, chemistry, coordination)
 
-    def _occurrences(self, inputs: _LigandInputs) -> OccurrenceIndex | None:
+    def _occurrences(
+        self, inputs: _LigandInputs, artifact_id: str | None,
+    ) -> OccurrenceIndex | None:
         structure, context = inputs.structure, inputs.chemistry
         if structure is None or context is None or not any(
             candidate.potential_ligand and candidate.boundary_status != "ineligible"
             for candidate in inputs.inventory.candidates
         ):
             return None
+        # Candidate boundaries omit coordinates. Prepared chemistry also
+        # depends on the current geometry and the verified catalog.
+        identity = inputs.inventory.input_hash
+        if structure.source.format.lower() == "pdb":
+            identity = hashlib.sha256(json.dumps([
+                identity, artifact_id, PREPARED_POLICY, CATALOG_SHA256,
+            ]).encode()).hexdigest()
         key = OccurrenceCacheKey(
-            str(self.artifacts.store.root), inputs.inventory.input_hash,
+            str(self.artifacts.store.root), identity,
             structure.source.format.lower(), structure.source.record_index,
             inputs.inventory.resolver_version, CHEMISTRY_POLICY, OCCURRENCE_POLICY,
             rdBase.rdkitVersion, OCCURRENCE_LIMITS.max_candidates,
@@ -283,7 +293,7 @@ class LigandService:
         entry = self._entry(project, entry_id, expected_artifact_id)
         inputs = self._load_inputs(entry, with_chemistry=True)
         inventory, context = inputs.inventory, inputs.chemistry
-        occurrences = self._occurrences(inputs)
+        occurrences = self._occurrences(inputs, entry.current_artifact_id)
 
         def metadata(candidate: LigandCandidateV1) -> LigandCandidateV1:
             count = (
@@ -452,7 +462,8 @@ class LigandService:
         return hashlib.sha256(json.dumps([
             entry.current_artifact_id, entry.original_artifact_id, candidate_key,
             RESOLVER_VERSION, CHEMISTRY_POLICY, DEPICTION_POLICY,
-            REFERENCE_DEPICTION_POLICY_KEY, rdBase.rdkitVersion, 240, 180,
+            PREPARED_POLICY, CATALOG_SHA256, REFERENCE_DEPICTION_POLICY_KEY,
+            rdBase.rdkitVersion, 240, 180,
         ], separators=(",", ":")).encode()).hexdigest()
 
     def _cached(

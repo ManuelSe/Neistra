@@ -22,9 +22,14 @@ from neistra_core.ligand_properties.registry import (
     MAX_PROPERTY_BONDS,
     POLICY_VERSION,
 )
-from neistra_core.ligands.ccd_catalog import CATALOG_SHA256, CCD_MATCH_POLICY
+from neistra_core.ligands.ccd_catalog import (
+    CATALOG_SHA256,
+    CCD_CATALOG_UNAVAILABLE,
+    CCD_MATCH_POLICY,
+)
 from neistra_core.ligands.ccd_instance import CcdInstanceContext
 from neistra_core.ligands.chemistry import prepare_chemistry
+from neistra_core.ligands.prepared_instance import PreparedMatch
 from neistra_core.molecular import Atom, Bond, InferenceRecord, NormalizedStructureV1
 
 _ATOMIC_NUMBERS = {
@@ -134,6 +139,7 @@ def _absolute_stereo_labels(
     molecule: Any,
     atoms: list[Atom],
     bonds: list[Bond],
+    interpretation: PreparedMatch | None = None,
 ) -> tuple[dict[int, str | None], dict[int, str | None]]:
     """Joint stereo/evidence colors after proving the native/current correspondence.
 
@@ -145,13 +151,25 @@ def _absolute_stereo_labels(
     copy.RemoveAllConformers()
     if copy.GetNumAtoms() != len(atoms) or copy.GetNumBonds() != len(bonds):
         raise ValueError("descriptor_evidence_mapping_not_qualified")
+    # For prepared inputs the verifier has already checked the retained source
+    # multiplicities, stereochemistry and H parents. Bind that exact ordered
+    # molecule here. Unknown source fields remain unknown in evidence colors.
+    if interpretation is not None and (
+        interpretation.atom_ids != tuple(atom.id for atom in atoms)
+        or _signature(interpretation.molecule) != _signature(copy)
+    ):
+        raise ValueError("descriptor_evidence_mapping_not_qualified")
     positions = {atom.id: position for position, atom in enumerate(atoms)}
     for current, native in zip(atoms, copy.GetAtoms(), strict=True):
         tag = str(native.GetChiralTag()).removeprefix("CHI_")
+        charge = current.formal_charge
+        if interpretation is not None and charge is None:
+            charge = interpretation.charges[current.id]
+        check_tag = interpretation is None or current.stereo is not None
         if (
             current.element != native.GetSymbol()
-            or current.formal_charge != native.GetFormalCharge()
-            or (current.stereo or "UNSPECIFIED") != tag
+            or charge != native.GetFormalCharge()
+            or (check_tag and (current.stereo or "UNSPECIFIED") != tag)
         ):
             raise ValueError("descriptor_evidence_mapping_not_qualified")
         if native.HasProp("_CIPCode"):
@@ -167,7 +185,9 @@ def _absolute_stereo_labels(
             positions[current_bond.atom_1_id],
             positions[current_bond.atom_2_id],
         )
-        if native is None or (
+        if native is None:
+            raise ValueError("descriptor_evidence_mapping_not_qualified")
+        if interpretation is None and (
             current_bond.order != native.GetBondTypeAsDouble()
             or current_bond.aromatic != native.GetIsAromatic()
             or (current_bond.stereo or "NONE") != str(native.GetStereo()).removeprefix("STEREO")
@@ -466,11 +486,21 @@ def prepare_descriptor_input(
     provenance: tuple[str, ...] = ()
     representation = None
     absolute_stereo = None
+    interpretation = None
     if reason is None:
         qualified = prepare_chemistry(structure, original_bytes=original_bytes).qualify(
             sorted(members)
         )
         provenance = (qualified.provenance,) if qualified.provenance else ()
+        interpretation = qualified.interpretation
+        if interpretation is not None:
+            provenance = (
+                "prepared_fragment" if interpretation.fragment else "prepared_current",
+                f"prepared_component_{interpretation.component_code}",
+                interpretation.policy,
+            )
+            if interpretation.fragment:
+                provenance += (f"prepared_missing_heavy_{interpretation.missing_heavy_count}",)
         if any(bond.inferred for bond in bonds):
             provenance += ("contains_inferred_bonds",)
         if any(any(value != "coordinates" for value in atom.inferred_fields) for atom in atoms):
@@ -482,7 +512,9 @@ def prepare_descriptor_input(
                 representation = _signature(molecule)
                 reason = _model_reason(molecule)
                 if reason is None:
-                    absolute_stereo = _absolute_stereo_labels(molecule, atoms, bonds)
+                    absolute_stereo = _absolute_stereo_labels(
+                        molecule, atoms, bonds, interpretation,
+                    )
                     molecule = _normalize_hydrogens(molecule)
                     representation = _signature(molecule)
             except (ValueError, RuntimeError, OverflowError) as error:
@@ -547,6 +579,10 @@ def prepare_descriptor_input(
         if valid_membership and all(charge_known)
         else None
     )
+    if interpretation is not None and reason is None:
+        charges = tuple(interpretation.charges[atom.id] for atom in atoms)
+        known["formal_charge"] = sum(charges)
+        charge_presence = any(charges)
     # Resource-refused inputs do not enter potentially expensive graph
     # canonicalization. They cannot provide reusable scientific content.
     evidence = (
@@ -573,12 +609,18 @@ def prepare_descriptor_input(
         "qualification": provenance,
         "model_reason": reason,
     }
+    if interpretation is not None:
+        identity["prepared_evidence"] = interpretation.evidence_digest
     ccd_reference = None
     ccd_reference_reason = None
     if reason is not None and valid_membership and structure.source.format.lower() in CCD_FORMATS:
-        ccd_reference, ccd_reference_reason = _prepare_reference(
-            structure, atom_ids, original_bytes,
-        )
+        if reason == CCD_CATALOG_UNAVAILABLE:
+            # Never seal an installation failure as a scientific refusal.
+            ccd_reference_reason = reason
+        else:
+            ccd_reference, ccd_reference_reason = _prepare_reference(
+                structure, atom_ids, original_bytes,
+            )
         identity["ccd_reference"] = {
             "policy": CCD_DESCRIPTOR_POLICY,
             "match_policy": CCD_MATCH_POLICY,

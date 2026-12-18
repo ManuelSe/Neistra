@@ -13424,3 +13424,30 @@ saving new appearance settings. Reject a conflicting isolation and ask for
 hidden seeds to be shown. Exit restores the camera and releases isolation.
 If inputs become unavailable, drop the isolation. Keep the exit control
 available when the viewer tool groups are collapsed.
+
+## D-290 — Bind prepared phosphate variants to supplied atoms (#205)
+
+A fully protonated dictionary entry and an observed phosphate anion can
+share a heavy graph. Keep the exact reference matcher unchanged. For a
+single unbound residue with explicit hydrogen and reciprocal PDB connectivity,
+verify source identity, observed parents, charge, valence, current geometry,
+stereochemistry and every retained edge against a disposable component
+variant. Require independently sanitized deposited and dictionary bond
+orders to agree, including aromaticity. Accept terminal deprotonation only
+with explicit anions and complete supporting hydrogen evidence. A single
+supported phosphate ester cut may explain an omitted branch. Keep its
+terminal oxygen and disclose the fragment. Do not transfer phosphorus
+stereo across equivalent terminal oxygens.
+
+Bind derived results to the current evidence, offline dictionary and
+interpretation policy. The inferred model can provide charge and graph
+properties without altering unknown normalized fields. An installation
+failure stays retryable. Keep independent inventory counts on refusal.
+A malformed site with a known serial affects its own evidence. Retain
+conservative refusal for unresolved crossings.
+
+The frozen explicit-graph specimens do not enter this PDB path. Preserve
+their original manifest, generation hashes, library and descriptor
+definitions. Record the superseded D-273 input hash and require the
+reviewed current preparation and calculation hashes together. Check all
+44 originals and their current edit and history results.

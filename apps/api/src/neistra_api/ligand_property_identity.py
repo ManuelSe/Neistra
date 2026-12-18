@@ -15,7 +15,7 @@ from neistra_core.ligand_properties.registry import (
     LIBRARY_VERSION,
     POLICY_VERSION,
 )
-from neistra_core.ligands.ccd_catalog import CATALOG_SHA256, CCD_MATCH_POLICY
+from neistra_core.ligands.ccd_catalog import CATALOG_SHA256, CCD_MATCH_POLICY, PREPARED_POLICY
 
 MAX_CAPTURE_ENVELOPE_BYTES = 96 * 1024 * 1024
 
@@ -97,6 +97,7 @@ def raw_source_fingerprint(
         payload.append([
             CCD_DESCRIPTOR_POLICY,
             CCD_MATCH_POLICY,
+            PREPARED_POLICY,
             CATALOG_SHA256,
             [atoms[index]["coordinates"] for index in indices],
             [[item["coordinates"][index] for index in indices] for item in conformers],

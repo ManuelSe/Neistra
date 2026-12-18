@@ -57,7 +57,7 @@ LIST_PROJECT_SERVICE_SHA256 = (
 DESCRIPTOR_TRANSITIONS = {
     "packages/neistra_core/src/neistra_core/ligand_properties/input.py": (
         "d67db6eb51ff9754cecc7f0338a658ff3c7ead00532b706feda099f5e08cf99c",
-        "fce1d3e1860c215d0b19237711199e5eb38097215f3352d35e1ac40904ff9493",
+        "0d8a06cfa511dec1a43b7a384f30cd916ea7af165d3b7d5c90fbf431cc0236fb",
     ),
     "packages/neistra_core/src/neistra_core/ligand_properties/calculate.py": (
         "696b4f634db97ab0bbb11ab04c4ccd3cd405a950d0150712d5c11824a636d432",
@@ -166,8 +166,12 @@ def qualification_provenance(
             "decision": "D-265 #163 current coordinate availability dependency",
         },
         "reviewed_descriptor_evolution": {
-            "decision": "D-273 #197 qualification of frozen explicit-graph specimens",
-            "scope": "Attributed CCD reference descriptors for qualified macromolecular sources",
+            "decision": "D-290 #205 qualification of frozen explicit-graph specimens",
+            "previous_input_sha256": (
+                "fce1d3e1860c215d0b19237711199e5eb38097215f3352d35e1ac40904ff9493"
+            ),
+            "previous_decision": "D-273 #197 attributed CCD reference descriptors",
+            "scope": "Prepared phosphate chemistry for verified macromolecular sources",
             "transitions": [
                 {"path": path, "from_sha256": original, "to_sha256": reviewed}
                 for path, (original, reviewed) in DESCRIPTOR_TRANSITIONS.items()
