@@ -20,9 +20,9 @@ order reflects product dependencies. Each row links its checkpoint contract.
 | A1 | [#203](https://github.com/ManuelSe/Neistra/issues/203) | [Inclusion across workspace operations](issue-203-workspace-scope.md) | C0 | Delivered in [v0.46.0](#unit-a-release-evidence) |
 | A2 | [#210](https://github.com/ManuelSe/Neistra/issues/210) | [Lines and complete residue inspection](issue-210-import-and-residue-display.md) | #203 | Delivered in [v0.46.0](#unit-a-release-evidence) |
 | A3 | [#211](https://github.com/ManuelSe/Neistra/issues/211) | [Collapsible viewer tools](issue-211-viewer-controls.md) | Independent design, integrate after #210 | Delivered in [v0.46.0](#unit-a-release-evidence) |
-| B1 | [#206](https://github.com/ManuelSe/Neistra/issues/206) | [Persistent assignments and active ligand](issue-206-ligand-assignments.md) | #203 and shared #204 identity design | Under verification |
-| B2 | [#204](https://github.com/ManuelSe/Neistra/issues/204) | [Continuity through separate edit commands](issue-204-ligand-edit-identity.md) | #206 storage and shared identity design | Under verification |
-| B3 | [#209](https://github.com/ManuelSe/Neistra/issues/209) | [Inspect ligand-facing receptor walls](issue-209-pocket-walls.md) | #203, #206, #204 | Under verification |
+| B1 | [#206](https://github.com/ManuelSe/Neistra/issues/206) | [Persistent assignments and active ligand](issue-206-ligand-assignments.md) | #203 and shared #204 identity design | Delivered in [v0.47.0](#unit-b-release-evidence) |
+| B2 | [#204](https://github.com/ManuelSe/Neistra/issues/204) | [Continuity through separate edit commands](issue-204-ligand-edit-identity.md) | #206 storage and shared identity design | Delivered in [v0.47.0](#unit-b-release-evidence) |
+| B3 | [#209](https://github.com/ManuelSe/Neistra/issues/209) | [Inspect ligand-facing receptor walls](issue-209-pocket-walls.md) | #203, #206, #204 | Delivered in [v0.47.0](#unit-b-release-evidence) |
 | C1 | [#205](https://github.com/ManuelSe/Neistra/issues/205) | [Evidence-preserving chemical interpretation](issue-205-prepared-chemistry.md) | #204, #206 membership contract | Planned |
 | C2 | [#207](https://github.com/ManuelSe/Neistra/issues/207) | [Current properties and drawings](issue-207-live-ligand-information.md) | #204, #205, #206 | Planned |
 | C3 | [#208](https://github.com/ManuelSe/Neistra/issues/208) | [Supported protein–cofactor contacts](issue-208-cofactor-interactions.md) | #203, #205, #206, #210 | Planned |
@@ -264,3 +264,38 @@ The ZIP SHA-256 is `eca8e44c5c289086b9e74c894849e6456a9dbc2956cf9bfed171d9f623fc
 The parent remains open. Retire the owned Unit A checkouts and branches
 after the documentation merge. Start the #206 and #204 identity contract
 from the verified base before integrating #209.
+
+## Unit B release evidence
+
+[Neistra v0.47.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.47.0)
+shipped on 18 December 2026. [PR #216](https://github.com/ManuelSe/Neistra/pull/216)
+merged `d2c10d55` into `7268a370` at `8fca3b51` with identical candidate
+and release trees. Scientific theory, scientific implementation, architecture,
+performance, UI, UX and reference workflow specialist agents all passed the
+candidate. Local review and specialist assessments were separate from GitHub
+approval. There were no required checks, approvals or unresolved threads at merge.
+
+Both candidate and merge passed 43 checks. The merge passed 5,937 backend
+tests, 3,960 web tests and 413 desktop plus 354 mobile browser cases. All
+75 existing exclusions remain. Paired assignment switching passed in both
+orders. The geometry checks included 450 independent retained triangle
+samples. Portable timing qualification passed. All 40 cold edits exceeded
+two seconds. Strict timing remains unqualified.
+
+Migration 0019 and schema 5 preserve assignments, pending growth and lining
+surfaces. Both readers exchanged compatible archives under both suffixes.
+The compatibility tool checks the additive assignment list against the
+active designation before comparing lossless responses. It rejects any
+loss of assignment information. The three public assets matched the local
+files byte for byte. The ZIP contained 217 verified members.
+
+Exit inspection restores the camera. Show all or crossing the compact
+breakpoint can end temporary isolation with the zoom retained. Narrow
+labels have tooltips. Row labels distinguish repeated inspection actions.
+Larger lining scans remain a profiling opportunity.
+
+[#206 closure](https://github.com/ManuelSe/Neistra/issues/206#issuecomment-7846033423)
+
+[#204 closure](https://github.com/ManuelSe/Neistra/issues/204#issuecomment-7846035598)
+
+[#209 closure](https://github.com/ManuelSe/Neistra/issues/209#issuecomment-7846038414)
