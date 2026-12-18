@@ -7,8 +7,10 @@ children across workspace, ligand identity and chemistry releases.
 Six children are released. The prepared evidence path in #205 passed 1,620
 focused tests, all 84 supplied descriptor comparisons and six drawing checks.
 The supported local graph remains conditional on explicit source evidence.
-Next, verify live properties and drawings in #207 and
-cofactor contacts in #208. Finish with the combined parent workflow.
+Desktop and mobile passed delayed ligand switching for #207 on both
+inputs. The NAP drawing and properties report 17 missing heavy atoms.
+The committed charge and bond workflow passed through reload and history.
+Next, verify cofactor contacts in #208. Finish with the combined parent workflow.
 Keep both supplied inputs private. Redistribution rights remain unverified.
 
 ## Released ligand identity and pocket inspection

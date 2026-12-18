@@ -382,6 +382,14 @@ qualify heavy-site counts independently; unknown is null and known zero remains 
 Missing or ambiguous designated membership becomes stale with recovery guidance,
 without silently choosing another instance. Clear persists and suppresses reassignment.
 
+A qualified prepared PDB phosphate compound can instead expose
+`prepared_current:<component>` or
+`prepared_fragment:<component>:<missing-heavy-count>` as drawing provenance.
+Its composition refers to the current interpreted atoms. Property provenance
+lists `prepared_current` or `prepared_fragment`, `prepared_component_<code>`,
+the policy identifier and, for fragments, `prepared_missing_heavy_<count>`.
+The reference column remains empty for these models.
+
 Each candidate also exposes derived `occurrence_count` (positive integer or null),
 `occurrence_basis` and `occurrence_reason`. A known count has exactly one basis and
 no reason: `qualified_representation_v1` counts matching strictly qualified graph

@@ -80,6 +80,19 @@ describe("compact current ligand properties", () => {
     expect(screen.getByText(/Method descriptor-v1/)).toBeVisible();
     expect(ligandPropertyApi.demand).not.toHaveBeenCalled();
   });
+  it.each([
+    { provenance: ["prepared_current", "prepared_component_FMN"], caption: "Current · inferred chemistry" },
+    { provenance: ["prepared_fragment", "prepared_component_FAD", "prepared_missing_heavy_2"],
+      caption: "Current FAD fragment · 2 heavy atoms missing" },
+  ])("attributes $caption only to the current report", async ({ provenance, caption }) => {
+    const result = propertyResult();
+    result.entries[0].report!.provenance = provenance;
+    vi.mocked(ligandPropertyApi.read).mockResolvedValueOnce(result);
+    const app = setup();
+    expect(await properties().findByText(caption)).toBeVisible();
+    app.update({ project: { ...propertyProject(), entries: [propertyEntry("source-b")] } });
+    expect(properties().queryByText(caption)).toBeNull();
+  });
   it("shows partial known values without inventing zeros and exposes the reason", async () => {
     const partial = propertyResult(); partial.entries[0].report!.model_status = "unavailable";
     partial.entries[0].report!.model_reason = "isotope_model_unavailable";
@@ -88,6 +101,7 @@ describe("compact current ligand properties", () => {
     vi.mocked(ligandPropertyApi.read).mockResolvedValueOnce(partial);
     setup(); await screen.findByText("Some properties are unavailable");
     expect(properties().getByText("3")).toBeVisible(); expect(properties().getAllByText("Unavailable")).toHaveLength(2);
+    for (const row of Array.from(rows()).slice(1)) expect(row.querySelector(".ligand-property-row-reason")).toHaveTextContent("Isotope model unavailable");
     await userEvent.click(screen.getByText("Methods and limits"));
     expect(screen.getAllByText("isotope model unavailable").length).toBeGreaterThan(0);
     expect(ligandPropertyApi.demand).not.toHaveBeenCalled();

@@ -36,6 +36,17 @@ selection and visibility do not silently replace the deliberately inspected entr
 Excluding it suspends inspection until reinclusion or a deliberate new choice.
 An empty context asks you to choose an entry.
 
+A drawing marked **Current · inferred chemistry** uses the atoms present
+in a prepared phosphate compound. The dictionary helps interpret the
+uploaded evidence. **Current NAP fragment**, for example, reports how
+many heavy atoms are missing. Its drawing, charge and properties refer
+only to that fragment. A **CCD reference** instead describes the dictionary
+molecule. Use these labels when comparing measurements or profiles.
+
+Committed edits, activation, undo and redo update the current target.
+Preview and cancel do not submit a new calculation. After reloading a
+project, choose the entry to inspect its saved active ligand again.
+
 **Properties** appears below that choice.
 Values update automatically for the designated ligand; no Calculate or Refresh
 step is needed. Atom selection, camera changes and visibility do not choose a
@@ -43,7 +54,7 @@ different ligand.
 
 The status distinguishes **Properties current**, **Updating properties…**, partial
 unavailability, cancellation and failure. A value shown as **Unavailable** has no
-qualified numerical value; it does not mean zero. Open **Methods and limits** for
+qualified numerical value; it does not mean zero. Read the short reason beside the affected value. Open **Methods and limits** for
 its reason, method, units, implementation/policy/library versions and available
 provenance. Known counts can remain available when chemical model descriptors
 cannot be calculated.

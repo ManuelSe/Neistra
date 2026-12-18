@@ -9,6 +9,7 @@ import { PROPERTY_PREFERENCES_KEY } from "../ligandProperties/context";
 import type { PropertyPresentation } from "../ligandProperties/useProperties";
 import type { DescriptorCategory, DescriptorDefinition, DescriptorRegistry, DescriptorValue, PropertyPreferences } from "../ligandProperties/types";
 import { IconButton } from "./IconButton";
+import { propertyChemistryLabel } from "./ligandChemistryLabel";
 import "./ligand-properties.css";
 import { ProfileReadout } from "../ligandProfiles/ProfileReadout";
 import type { ProfilePresentation } from "../ligandProfiles/useProfiles";
@@ -28,6 +29,32 @@ const referenceReasons: Record<string, string> = {
 };
 function readableReason(reason: string | null | undefined): string {
   return reason ? referenceReasons[reason] ?? reason.replaceAll("_", " ") : "A reliable value is unavailable for this input.";
+}
+const rowReasons: Record<string, string> = {
+  prepared_source_unresolved: "Source uncertain",
+  prepared_source_order_conflict: "Bond order conflict",
+  prepared_fragment_unresolved: "Incomplete fragment",
+  prepared_phosphate_unresolved: "Phosphate uncertain",
+  prepared_membership_unqualified: "Atom selection uncertain",
+  prepared_edge_conflict: "Conflicting bonds",
+  prepared_graph_unresolved: "Connectivity uncertain",
+  atomic_charge_not_qualified: "Charge uncertain",
+  element_identity_not_qualified: "Element uncertain",
+  chemical_representation_not_qualified: "Chemistry uncertain",
+  descriptor_preparation_not_qualified: "Chemistry uncertain",
+  descriptor_calculation_failed: "Calculation failed",
+  candidate_has_external_bond: "External bond",
+  candidate_is_disconnected: "Disconnected atoms",
+  alternate_sites_unresolved: "Alternate sites",
+  hydrogen_normalization_not_qualified: "Hydrogens uncertain",
+  isotope_radical_or_hydrogen_evidence_unavailable: "Incomplete atom data",
+  query_or_dummy_representation_unsupported: "Query or dummy atom",
+  no_carbon_atoms: "No carbon atoms",
+};
+function rowReason(reason: string | null): string {
+  if (!reason) return "Insufficient data";
+  const text = rowReasons[reason] ?? reason.replaceAll("_", " ").replace(/ model not qualified$/, " uncertain");
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 function valueText(value: DescriptorValue | undefined, definition: DescriptorDefinition, updating: boolean): string {
   if (!value && updating) return "Updating…";
@@ -49,6 +76,7 @@ export function LigandProperties({ state, session, profiles, showComparison = fa
     && (view?.status === "ready" || view?.status === "pending") && view.current?.report ? view.current : undefined;
   const report = current?.report;
   const reference = report?.ccd_reference ?? undefined;
+  const chemistry = report && !reference && propertyChemistryLabel(report.provenance);
   const values = reference?.values ?? report?.values;
   const warning = (!reference && report?.model_status === "unavailable") || values?.some(value => value.status !== "ready");
   const configured = registry && preferences && !configurationError;
@@ -82,6 +110,7 @@ export function LigandProperties({ state, session, profiles, showComparison = fa
       {retryable ? <button type="button" className="ligand-properties-action" onClick={() => session.retry(target)}><RotateCw size={12} aria-hidden="true" />Retry</button> : null}
       {configurationError && !pausedReason ? <button type="button" className="ligand-properties-action" onClick={state.retryOptions}>Retry options</button> : null}
     </div>
+    {chemistry ? <p className="ligand-properties-reference"><strong>{chemistry}</strong></p> : null}
     {reference ? <p className="ligand-properties-reference">
       <strong>CCD reference · {reference.component_id}</strong> · {reference.formula}<br />
       The values and charge describe the dictionary model.
@@ -95,7 +124,8 @@ export function LigandProperties({ state, session, profiles, showComparison = fa
           const value = values.find(item => item.descriptor_id === definition.id);
           return <div key={definition.id}><dt>{reference && definition.id === "formal_charge" ? "Reference formal charge" : definition.name}</dt>
             <dd data-unavailable={value?.status !== "ready"}>{valueText(value, definition, updating)}
-              {value?.status === "ready" && definition.unit ? <span className="ligand-properties-unit"> {definition.unit}</span> : null}</dd></div>;
+              {value?.status === "ready" && definition.unit ? <span className="ligand-properties-unit"> {definition.unit}</span> : null}
+              {value && value.status !== "ready" ? <span className="ligand-property-row-reason">{rowReason(value.reason)}</span> : null}</dd></div>;
         })}</dl>
       </div> : null;
     })}</div> : null}
