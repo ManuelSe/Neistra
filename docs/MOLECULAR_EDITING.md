@@ -3,7 +3,7 @@
 ## Check and correct a site
 
 In **Ligand information**, expand **Chemistry**. For larger reports,
-filter by atom name or ID. **Locate** selects the site. **Edit charge**
+filter by atom name or ID. **Locate** frames a visible site without changing selection. **Edit charge**
 and **Edit order** open the corresponding editor control. You can also
 select one atom or both bond endpoints in **Edit molecule**. The ligand
 view lists up to 200 sites, prioritizing conflicts. Select individual
@@ -37,10 +37,12 @@ Select current canonical atoms in one unlocked entry; finish active movement
 before editing. Selection, camera and molecular state remain separate.
 
 Element shortcuts cover C/N/O/S/F/Cl/Br/I; **Advanced atom details** offers
-all118 recognized element symbols and absolute integer charge assignment, including
-**Set charge unknown**. Unknown source charges/orders stay unknown until explicitly
-assigned. The q± shortcuts need a known charge. Element assignment preserves the
-selected atom's identity and coordinates, including H. **Delete selected atoms**
+all 118 recognized element symbols and absolute integer charge assignment, including
+**Set charge unknown**. The source retains unknown values. The editor can
+use an inferred working charge or order. The q± shortcuts need a displayed
+charge. Element assignment keeps the selected atom's identity. Substitution
+at terminal H can move the site along its original bond direction to fit
+the new element. **Delete selected atoms**
 removes selected atoms and their incident bonds, plus terminal H whose sole
 canonical neighbor is a deleted heavy atom. Hidden H follow the same rule.
 Ambiguous bridging H and missing connectivity are not guessed. Explicit H deletion

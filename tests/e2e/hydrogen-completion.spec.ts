@@ -48,9 +48,12 @@ test("refuses unknown-charge +H without mutation and retains direct drafting", a
   await panel.getByRole("button", { name: "Replace selected atom with N" }).click();
   await expect.poll(async () => (await (await request.get(path)).json()).revision).toBe(created.project.revision + 1);
   await panel.getByText("Automatic hydrogen details", { exact: true }).click();
-  await expect(panel.getByLabel("Hydrogen reconciliation report")).toContainText("1 skipped");
+  await expect(panel.getByLabel("Hydrogen reconciliation report")).toContainText("3 added, 0 removed, 0 moved; 0 skipped");
   const after = (await (await request.get(`${path}/entries/${entryId}/structure`)).json() as StructureProjection).structure;
-  expect(after.atoms).toHaveLength(1);
+  expect(after.atoms.map(atom => atom.element)).toEqual(["N", "H", "H", "H"]);
+  expect(after.bonds.map(bond => [bond.atom_1_id, bond.atom_2_id, bond.order])).toEqual([
+    [1, 2, 1], [1, 3, 1], [1, 4, 1],
+  ]);
   expect(after.atoms[0].element).toBe("N");
   expect(after.atoms[0].formal_charge).toBeNull();
 });

@@ -111,8 +111,16 @@ export function captureInspectorReadingPosition(owner: HTMLElement, preferred?: 
     const rect = node.getBoundingClientRect();
     return rect.bottom > bounds.top && rect.top < bounds.bottom;
   });
+  // A disclosure can show only its padded edge above the drawing. Prefer
+  // the next readable landmark when the summary's center has scrolled out.
+  const readable = visible.find(({ node }) => {
+    if (node.tagName !== "SUMMARY") return true;
+    const rect = node.getBoundingClientRect();
+    const center = (rect.top + rect.bottom) / 2;
+    return center >= bounds.top && center < bounds.bottom;
+  });
   const anchor = (preferred && visible.find(item => item.tag === preferred.tag
-    && item.text === preferred.text && item.occurrence === preferred.occurrence)) || visible[0];
+    && item.text === preferred.text && item.occurrence === preferred.occurrence)) || readable || visible[0];
   return { top: owner.scrollTop, width: owner.clientWidth, height: owner.clientHeight, landmark: anchor ? {
     tag: anchor.tag, text: anchor.text, occurrence: anchor.occurrence,
     offset: anchor.node.getBoundingClientRect().top - bounds.top,

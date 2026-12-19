@@ -154,3 +154,15 @@ regression. Preserve the original NONE marker in an order decision so
 returning to automatic can recover the supplied absence of stereo without
 restoring a stale E/Z label. Both controls passed together in 57 focused
 checks with archive and history cases. Ruff and mypy passed.
+
+The ba31c610 gate passed Python (6,059), web (3,976), supervisor and
+build before the browser run found a pre-maintenance atom expectation.
+Check the original atoms and surviving edges plus the exact eight new H
+at N, CA and CB after cutting N–CA. Check NH3 on an unknown-charge
+substitution and use a pinned unknown bond to exercise protected drafts.
+The focused browser selection had 36 passes plus four corrected reruns.
+The NCO stale-response controls now verify the current neutral formula
+and four independent values. Ten focused cases passed. Prefer readable
+landmarks over a clipped edge of the Chemistry disclosure during reflow.
+Six responsive cases passed without changing the one-pixel criterion,
+along with 54 focused web tests, ESLint and TypeScript.

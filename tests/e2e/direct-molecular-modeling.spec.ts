@@ -81,8 +81,17 @@ test("deletes an imported canonical protein bond durably with exact Undo and Red
   await panel.getByRole("button", { name: "Break bond", exact: true }).click();
   await expect.poll(async () => await bonds(page, entry.id)).not.toContainEqual(pair);
   const after = (await (await request.get(path)).json() as StructureProjection).structure;
-  expect(after.atoms).toEqual(before.atoms);
-  expect(after.bonds).toEqual(before.bonds.filter(item => item.id !== bond.id));
+  expect(pair).toEqual([1, 2]);
+  expect(after.atoms.slice(0, before.atoms.length)).toEqual(before.atoms);
+  const retained = before.bonds.filter(item => item.id !== bond.id);
+  expect(after.bonds.slice(0, retained.length)).toEqual(retained);
+  // Cutting N–CA leaves NH3, CAH2 and the adjacent CBH3 in this ALA fixture.
+  const added = after.atoms.slice(before.atoms.length);
+  expect(added).toHaveLength(8);
+  expect(added.every(atom => atom.element === "H" && atom.residue_id === 1)).toBe(true);
+  expect(after.bonds.slice(retained.length).map(edge =>
+    [edge.atom_1_id, edge.atom_2_id, edge.order])).toEqual(
+    [1, 1, 1, 2, 2, 5, 5, 5].map((parent, i) => [parent, added[i].id, 1]));
   await page.reload();
   await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30000 });
   await observe(page);
@@ -179,6 +188,18 @@ test("attaches directly with unknown chemistry and saves an edit when automatic 
   const initial = await prepare(page, request, ["tests/fixtures/formats/water.xyz"], "Unknown chemistry building");
   const entry = initial.entries[0];
   const path = `/api/v1/projects/${initial.id}/entries/${entry.id}/structure`;
+  // Unsupplied O-H orders now resolve automatically. Pin an unknown order
+  // so this case still exercises the protected-H draft and both placements.
+  const pin = await request.post(`/api/v1/projects/${initial.id}/entries/${entry.id}/model-edits`, { data: {
+    expected_revision: initial.revision, expected_artifact_id: entry.current_artifact_id,
+    selection: { schema_version: 1, atoms: [1, 2].map(atom_id => ({ structure_id: entry.id, atom_id })),
+      granularity: "atom", source: "inspector" },
+    action: { operation: "bond.set", order: null },
+  } });
+  expect(pin.ok()).toBe(true);
+  await page.reload();
+  await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded", { timeout: 30000 });
+  await observe(page);
   const before = (await (await request.get(path)).json() as StructureProjection).structure;
   expect(before.atoms[0].formal_charge).toBeNull();
   await selectPair(page, entry.id, [before.atoms[0].id], info.project.name === "mobile-chromium");

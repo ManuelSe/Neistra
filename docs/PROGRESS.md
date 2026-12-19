@@ -9,6 +9,8 @@ Undo, redo and archive restore passed API checks. Ambiguous chemistry
 can limit individual operations. No known external blocker. Next run
 full qualification again after fixing stereo invalidation, compatibility
 imports, test expectations and reset fidelity (82 and 57 focused passes).
+The first full Python and web passes exposed further browser work.
+Responsive reading and chemistry expectations passed focused reruns.
 Review and publication
 remain pending.
 

@@ -11,12 +11,13 @@ import { closeSelectionTools, openSelectionTools } from "./support/navigation";
 
 const fixture = "tests/fixtures/editing/ethanol-3d.mol";
 const preferences = "/api/v1/workspace/ligand-property-preferences";
-const unavailableReason = "hydrogen_semantics_unavailable";
-const unavailableRo5 = [
-  ["hbd", "≤ 5 · Unavailable"],
-  ["hba", "≤ 10 · Unavailable"],
-  ["molecular_weight", "≤ 500 g/mol · Unavailable"],
-  ["calculated_logp", "≤ 5 · Unavailable"],
+// Neutral N-C-O with single bonds gives NH2-CH2-OH. Independent
+// reference values use the hydrogen-suppressed NCO SMILES.
+const currentRo5 = [
+  ["hbd", 2, "≤ 5 · Met"],
+  ["hba", 2, "≤ 10 · Met"],
+  ["molecular_weight", 47.057, "≤ 500 g/mol · Met"],
+  ["calculated_logp", -1.1051, "≤ 5 · Met"],
 ] as const;
 const profile = (page: Page) => properties(page).getByRole("combobox", { name: "Profile", exact: true });
 const comparison = (page: Page) => properties(page).getByRole("region", { name: "Profile comparison", exact: true });
@@ -236,21 +237,23 @@ test("keeps a third committed ligand source current while two real former-source
       await expect(carbonValue(page)).toHaveText("1", { timeout: 30_000 });
       await expect(header(page)).toContainText(sourceC.instance_id);
       const composition = header(page).locator(".ligand-designated-composition > div");
-      await expect(composition.filter({ hasText: "Observed composition" }).locator("dd")).toHaveText("CH4NO");
-      await expect(composition.filter({ hasText: "Formal charge" }).locator("dd")).toHaveText("Unavailable");
-      await expect(header(page).getByText("2D unavailable", { exact: true })).toBeVisible();
-      await expect(header(page).locator("img")).toHaveCount(0);
+      await expect(composition.filter({ hasText: "Formula" }).locator("dd")).toHaveText("CH5NO");
+      await expect(composition.filter({ hasText: "Formal charge" }).locator("dd")).toHaveText("0");
+      await expect(header(page).locator("img")).toBeVisible();
       await expect(profile(page)).toHaveValue("ro5");
       await expect(properties(page).getByRole("status"))
-        .toHaveText("Some properties are unavailable Profile unavailable for the current molecular representation.");
-      await expect(comparison(page).locator(".comparison-point, .comparison-segment, .comparison-shape")).toHaveCount(0);
+        .toHaveText("Properties current Within profile criteria.");
+      await expect(comparison(page).locator(".comparison-point")).toHaveCount(4);
+      await expect(comparison(page).locator(".comparison-shape")).toHaveCount(1);
+      await expect(comparison(page).locator(".comparison-segment")).toHaveCount(0);
       const table = comparison(page).locator(".comparison-table");
       if (await table.getAttribute("open") === null) await table.locator("summary").click();
       await expect(table.locator("tbody tr")).toHaveCount(4);
-      for (const [descriptor, criterion] of unavailableRo5) {
+      for (const [descriptor, expected, criterion] of currentRo5) {
         const row = table.locator(`tr[data-descriptor="${descriptor}"]`);
-        await expect(row.locator("td > span").first()).toHaveText("Unavailable");
-        await expect(row).toContainText("hydrogen semantics unavailable");
+        const displayed = row.locator("td > span").first();
+        if (descriptor === "calculated_logp") expect(Number(await displayed.textContent())).toBeCloseTo(expected, 8);
+        else await expect(displayed).toHaveText(String(expected) + (descriptor === "molecular_weight" ? " g/mol" : ""));
         await expect(row.locator("td > span").last()).toHaveText(criterion);
       }
       await openFilters(page);
@@ -266,29 +269,29 @@ test("keeps a third committed ligand source current while two real former-source
     expect(inventoryC).toMatchObject({ project_id: original.id, entry_id: entry.id,
       artifact_id: sourceC.source_artifact_id, designation: edited.entries[0].ligand_designation });
     const candidate = inventoryC.designated_candidate!;
-    expect(candidate).toMatchObject({ atom_ids: sourceC.atom_ids, formula: null, observed_formula: "CH4NO", formal_charge: null,
-      chemistry_status: "unavailable", chemistry_reason: unavailableReason });
+    expect(candidate).toMatchObject({ atom_ids: sourceC.atom_ids, formula: "CH5NO", observed_formula: null, formal_charge: 0,
+      chemistry_status: "qualified", chemistry_reason: null });
     const drawing = await readJson<LigandDepictionRead>(request,
       `${endpoint}/entries/${entry.id}/ligand-candidates/${encodeURIComponent(candidate.candidate_key)}/depiction?expected_artifact_id=${sourceC.source_artifact_id}`);
     expect(drawing).toMatchObject({ entry_id: entry.id, artifact_id: sourceC.source_artifact_id,
-      candidate_key: candidate.candidate_key, status: "unavailable", reason: unavailableReason, artifact: null });
+      candidate_key: candidate.candidate_key, status: "ready", formula: "CH5NO", input_hash: candidate.chemical_input_hash, provenance: "working_current" });
     const reportResponse = await request.post(`${endpoint}/ligand-properties/read`, {
-      data: { entries: [sourceC], descriptor_ids: ["carbon_count", ...unavailableRo5.map(([descriptor]) => descriptor)] },
+      data: { entries: [sourceC], descriptor_ids: ["carbon_count", ...currentRo5.map(([descriptor]) => descriptor)] },
     });
     expect(reportResponse.ok()).toBe(true);
     const actualC = await reportResponse.json() as PropertyAggregate;
     expect(actualC.project_id).toBe(original.id);
     expect(actualC.entries).toHaveLength(1);
     expect(actualC.entries[0]).toMatchObject({ source: sourceC, status: "ready",
-      report: { model_status: "unavailable", model_reason: unavailableReason } });
+      report: { model_status: "qualified", model_reason: null } });
     const currentReport = actualC.entries[0].report!;
     expect(currentReport.input_hash).not.toBe(resultA.reportHash);
     expect(currentReport.input_hash).not.toBe(resultB.reportHash);
     expect(currentReport.values.find(value => value.descriptor_id === "carbon_count"))
       .toMatchObject({ status: "ready", value: 1, reason: null });
-    for (const [descriptor] of unavailableRo5) {
+    for (const [descriptor, expected] of currentRo5) {
       expect(currentReport.values.find(value => value.descriptor_id === descriptor))
-        .toMatchObject({ status: "unavailable", value: null, reason: unavailableReason });
+        .toMatchObject({ status: "ready", value: expect.closeTo(expected, 8), reason: null });
     }
 
     b.release.resolve();
