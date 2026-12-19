@@ -24,6 +24,7 @@ from neistra_core.editing.fragments import (
     graft_fragment,
 )
 from neistra_core.editing.ligand import EditResult
+from neistra_core.editing.reconciliation import deleted_hydrogen_parents, update_hydrogen_intent
 from neistra_core.hydrogen_protection import authored_protection
 from neistra_core.modeling_metadata import (
     InvalidModelingMetadata,
@@ -418,7 +419,11 @@ class SelectionMolecularEditor:
                     replacements[atom_id] = next_atom_id
                     affected = {anchor_id, next_atom_id}
                 atom.SetAtomicNum(Chem.GetPeriodicTable().GetAtomicNumber(action.element))
-        mol = reconcile_hydrogens(mol, affected)
+        suppressed = (
+            set() if isinstance(action, HydrogenPrepare) else deleted_hydrogen_parents(structure)
+        )
+        if affected - suppressed:
+            mol = reconcile_hydrogens(mol, affected - suppressed)
         sanitized(mol)
         if isinstance(action, BondOrder) and action.order == 2:
             bond = mol.GetBondBetweenAtoms(indices(mol)[selected[0]], indices(mol)[selected[1]])
@@ -441,7 +446,7 @@ class SelectionMolecularEditor:
             details,
         )
 
-        current = result.edit.structure
+        current = update_hydrogen_intent(structure, result.edit.structure)
         orders = (
             tuple(
                 b.id for b in current.bonds

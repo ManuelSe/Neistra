@@ -71,6 +71,17 @@ def endpoints(bond: Bond) -> tuple[int, int]:
 
 
 def validate_intent(structure: NormalizedStructureV1) -> None:
+    deleted = [r for r in structure.inferences if r.code == "model_hydrogen_deleted"]
+    if deleted:
+        parents = deleted[0].atom_ids
+        if (
+            len(deleted) != 1 or not parents or parents != sorted(set(parents))
+            or deleted[0].bond_ids
+            or not set(parents) <= {
+                a.id for a in structure.atoms if a.element not in {"H", "D", "T"}
+            }
+        ):
+            raise ValueError("Invalid hydrogen removal sites.")
     if KEY not in structure.metadata:
         return
     intent = read_intent(structure)

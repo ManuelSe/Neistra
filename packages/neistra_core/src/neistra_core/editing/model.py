@@ -41,7 +41,11 @@ from neistra_core.editing.ligand import (
     has_observed_coordinates,
 )
 from neistra_core.editing.placement import place_atom, place_fragment
-from neistra_core.editing.reconciliation import ReconciliationReport, reconcile_hydrogens
+from neistra_core.editing.reconciliation import (
+    ReconciliationReport,
+    reconcile_hydrogens,
+    update_hydrogen_intent,
+)
 from neistra_core.editing.selection import SelectionEditResult
 from neistra_core.editing.single_hydrogen import add_one_hydrogen
 from neistra_core.hydrogen_protection import authored_protection
@@ -222,6 +226,8 @@ def _automatic_targets(
         suppressed = set(selected) | {
             j for i in selected if old[i].element in {"H", "D", "T"} for j in previous[i]
         }
+    elif isinstance(action, ModelElement) and action.element in {"H", "D", "T"}:
+        suppressed = {j for i in selected for j in following[i]}
     elif isinstance(action, ModelAtomAdd) and action.element == "H":
         suppressed = set(selected)
     return sorted(
@@ -390,7 +396,7 @@ class DirectMolecularEditor:
                     raise InvalidModelEdit(str(error)) from error
                 return ModelEditResult(
                     EditResult(
-                        structure=completed,
+                        structure=prune_evidence(update_hydrogen_intent(before, completed)),
                         warnings=completion_warnings,
                         created_atom_ids=(next_atom_id,),
                         created_bond_ids=(next_bond_id,),
@@ -430,7 +436,7 @@ class DirectMolecularEditor:
             old_bond_ids = {b.id for b in before.bonds}
             return ModelEditResult(
                 EditResult(
-                    structure=completed,
+                    structure=prune_evidence(update_hydrogen_intent(before, completed)),
                     warnings=completion_warnings,
                     created_atom_ids=tuple(
                         a.id for a in completed.atoms if a.id not in old_atom_ids
@@ -604,6 +610,9 @@ class DirectMolecularEditor:
                         if old else [*before.bonds, authored]
                     )
                 })
+        after = update_hydrogen_intent(
+            before, after, deletion=isinstance(action, (ModelDelete, ModelBondDelete))
+        )
         after = chemistry_intent.prune_intent(chemistry_intent.store_intent(after, intent))
         # Local stereo labels cannot certify a changed neighborhood. Keep geometry
         # and every unaffected annotation; never invent unspecified stereo.

@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from rdkit import Chem
 from scipy.spatial import cKDTree  # type: ignore[import-untyped]
 
+from neistra_core.chemistry_intent import read_intent
 from neistra_core.editing.geometry import covalent_length
 from neistra_core.editing.hydrogen import (
     MAX_ANALYZED,
@@ -38,6 +39,7 @@ from neistra_core.molecular import (
     MolecularWarning,
     NormalizedStructureV1,
 )
+from neistra_core.working_chemistry import interpret
 
 
 class ReconciliationSite(BaseModel):
@@ -75,6 +77,55 @@ class ReconciliationResult:
     warnings: tuple[MolecularWarning, ...]
 
 
+def deleted_hydrogen_parents(structure: NormalizedStructureV1) -> set[int]:
+    return {
+        i
+        for record in structure.inferences
+        if record.code == "model_hydrogen_deleted"
+        for i in record.atom_ids
+    }
+
+
+def update_hydrogen_intent(
+    before: NormalizedStructureV1,
+    draft: NormalizedStructureV1,
+    *,
+    deletion: bool = False,
+) -> NormalizedStructureV1:
+    """Track only deliberate removals. Call before automatic maintenance."""
+    previous = deleted_hydrogen_parents(before)
+    if not previous and not deletion:
+        return draft
+
+    def attachments(model: NormalizedStructureV1) -> set[tuple[int, int]]:
+        hydrogens = {a.id for a in model.atoms if a.element in {"H", "D", "T"}}
+        return {
+            (i, j)
+            for b in model.bonds
+            for i, j in ((b.atom_1_id, b.atom_2_id), (b.atom_2_id, b.atom_1_id))
+            if i not in hydrogens and j in hydrogens
+        }
+
+    old, current = attachments(before), attachments(draft)
+    blocked = previous.copy()
+    if deletion:
+        blocked.update(i for i, _ in old - current)
+    blocked.difference_update(i for i, _ in current - old)
+    blocked.intersection_update(a.id for a in draft.atoms if a.element not in {"H", "D", "T"})
+    if blocked == previous:
+        return draft
+    records = [r for r in draft.inferences if r.code != "model_hydrogen_deleted"]
+    if blocked:
+        records.append(
+            InferenceRecord(
+                code="model_hydrogen_deleted",
+                atom_ids=sorted(blocked),
+                message="Explicit H removal. Add or complete H to resume automatic addition here.",
+            )
+        )
+    return draft.model_copy(update={"inferences": records})
+
+
 def _without(structure: NormalizedStructureV1, removed: set[int]) -> NormalizedStructureV1:
     indices = [n for n, a in enumerate(structure.atoms) if a.id not in removed]
     return structure.model_copy(
@@ -85,6 +136,59 @@ def _without(structure: NormalizedStructureV1, removed: set[int]) -> NormalizedS
                 c.model_copy(update={"coordinates": [c.coordinates[n] for n in indices]})
                 for c in structure.conformers
             ],
+        }
+    )
+
+
+def _covalent_projection(model: NormalizedStructureV1, targets: list[int]) -> NormalizedStructureV1:
+    """Resolve target valences and their bounded stereo context without metal links."""
+    scope = set(targets).intersection(a.id for a in model.atoms)
+    if not scope:
+        return model
+    adjacency: dict[int, list[int]] = {}
+    for b in model.bonds:
+        adjacency.setdefault(b.atom_1_id, []).append(b.atom_2_id)
+        adjacency.setdefault(b.atom_2_id, []).append(b.atom_1_id)
+    # Immediate neighbours (including retained H) always inform local maintenance.
+    # Additional atoms are only for complete, bounded stereo contexts.
+    scope.update(j for i in targets for j in adjacency.get(i, []))
+    frontier = sorted(scope)
+    for i in frontier:
+        if len(scope) >= MAX_ANALYZED:
+            break
+        for j in adjacency.get(i, []):
+            if j not in scope:
+                scope.add(j)
+                frontier.append(j)
+    result = interpret(model, scope)
+    return result.structure.model_copy(
+        update={"bonds": [b for b in result.structure.bonds if b.id not in result.coordination]}
+    )
+
+
+def _restore_authored(
+    draft: NormalizedStructureV1, result: NormalizedStructureV1, removed: set[int]
+) -> NormalizedStructureV1:
+    """Keep new H, real geometry and stereo. Never publish projected valence evidence."""
+    original = {a.id: a for a in draft.atoms}
+    current = {b.id: b for b in result.bonds}
+    retained = [
+        b.model_copy(update={"stereo": current[b.id].stereo})
+        if b.id in current and b.stereo != current[b.id].stereo
+        else b
+        for b in draft.bonds
+        if b.atom_1_id not in removed and b.atom_2_id not in removed
+    ]
+    old_bonds = {b.id for b in draft.bonds}
+    return result.model_copy(
+        update={
+            "atoms": [
+                a.model_copy(update={"formal_charge": original[a.id].formal_charge})
+                if a.id in original and a.formal_charge != original[a.id].formal_charge
+                else a
+                for a in result.atoms
+            ],
+            "bonds": retained + [b for b in result.bonds if b.id not in old_bonds],
         }
     )
 
@@ -107,7 +211,13 @@ def reconcile_hydrogens(
     find_centres: Any = Chem.FindMolChiralCenters
     target_count = len(targets)
     targets = sorted(targets)[:MAX_SITES]
+    authored = draft
+    deleted_at = deleted_hydrogen_parents(draft)
+    intent = read_intent(draft)
     try:
+        if policy == "automatic":
+            before = _covalent_projection(before, targets)
+            draft = _covalent_projection(draft, targets)
         original = HydrogenBuilder(before)
         current = HydrogenBuilder(draft)
     except ValueError as context_error:
@@ -133,7 +243,7 @@ def reconcile_hydrogens(
             diagnostics_truncated=target_count > min(len(targets), MAX_DIAGNOSTICS),
         )
         return ReconciliationResult(
-            draft,
+            authored,
             report,
             (
                 MolecularWarning(
@@ -152,6 +262,32 @@ def reconcile_hydrogens(
         for t in targets
     }
     stripped = _without(draft, {i for ids in target_h.values() for i in ids})
+    # An edited carbon may exceed valence only because it still has the old
+    # H inventory. Carry a previously supported neutral carbon through the
+    # trial removal. The ordinary-identity and incident-order checks below
+    # still gate any destructive change.
+    retry: set[int] = set()
+    if policy == "automatic":
+        retry = {
+            t
+            for t, ids in target_h.items()
+            if ids
+            and t not in intent.charges
+            and t in original.atoms
+            and current.atoms[t].element == original.atoms[t].element == "C"
+            and current.atoms[t].formal_charge is None
+            and original.atoms[t].formal_charge == 0
+            and sum(b.order or 0 for _, b in current.adjacency[t]) > 4
+        }
+        if retry:
+            stripped = stripped.model_copy(
+                update={
+                    "atoms": [
+                        a.model_copy(update={"formal_charge": 0}) if a.id in retry else a
+                        for a in stripped.atoms
+                    ]
+                }
+            )
     builder = HydrogenBuilder(stripped)
     points = {c.id: np.asarray(c.coordinates) for c in draft.conformers}
     active = next(n for n, c in enumerate(draft.conformers) if c.id == draft.active_conformer_id)
@@ -160,6 +296,7 @@ def reconcile_hydrogens(
     reasons: Counter[str] = Counter()
     removed: set[int] = set()
     moved: dict[int, list[tuple[float, float, float]]] = {}
+    substitutions: dict[int, list[tuple[float, float, float]]] = {}
     additions: list[Atom] = []
     bonds: list[Bond] = []
     added_frames: list[list[tuple[float, float, float]]] = [[] for _ in draft.conformers]
@@ -201,14 +338,15 @@ def reconcile_hydrogens(
             targets[-1], "target_budget", "Target-site budget exhausted; remaining H unchanged."
         )
         reasons["target_budget"] = target_count - len(targets)
+    has_h_target = any(current.atoms[t].element in {"H", "D", "T"} for t in targets)
     for target in sorted(targets):
         h_ids = target_h[target]
         try:
-            parent = current.atoms[target]
+            parent = builder.atoms.get(target, current.atoms[target])
             if (
                 target in (suppressed_targets or set())
                 or parent.element in {"H", "D", "T"}
-                or any(current.atoms[t].element in {"H", "D", "T"} for t in targets)
+                or has_h_target
             ):
                 raise UnsupportedSite(
                     "explicit_hydrogen_edit",
@@ -225,7 +363,9 @@ def reconcile_hydrogens(
                 require_ordinary(atom)
                 incident = current.adjacency[h]
                 if (
-                    atom.element != "H"
+                    h in intent.charges
+                    or any(b.id in intent.orders for _, b in incident)
+                    or atom.element != "H"
                     or atom.formal_charge != 0
                     or len(incident) != 1
                     or incident[0][0] != target
@@ -261,6 +401,11 @@ def reconcile_hydrogens(
                 bounded_sulfur=policy == "automatic",
                 provisional_aromatic_carbon=policy == "automatic",
             )
+            if target in deleted_at and amount > len(h_ids):
+                raise UnsupportedSite(
+                    "explicit_hydrogen_edit",
+                    "Previously deleted H remains absent. Add or complete H here to resume.",
+                )
             aromatic = any(b.aromatic or b.order == 1.5 for _, b in builder.adjacency[target])
             if aromatic and policy != "automatic":
                 raise UnsupportedSite(
@@ -322,6 +467,27 @@ def reconcile_hydrogens(
                     )
             frames: list[list[tuple[float, float, float]]] = []
             mismatch: list[int] = []
+            replacement = (
+                policy == "automatic"
+                and prior is not None
+                and prior.element == "H"
+                and parent.element in {"C", "N", "O", "S"}
+                and len(neighbors) == 1
+                and len(original.adjacency[target]) == 1
+                and original.adjacency[target][0][0] == neighbors[0]
+                and current.adjacency[target][0][1].order == 1
+            )
+            positions: list[tuple[float, float, float]] = []
+            # Ideal methyl spacing for both direct substitution and fragment
+            # addition. Preserve established radius-based lengths elsewhere.
+            h_length = (
+                1.09
+                if policy == "automatic"
+                and parent.element == "C"
+                and amount == 3
+                and shape == "tetrahedral"
+                else covalent_length(parent.element, "H")
+            )
             for conformer in draft.conformers:
                 pts = points[conformer.id]
                 center = pts[current.indices[target]]
@@ -339,6 +505,20 @@ def reconcile_hydrogens(
                         f"Conformer {conformer.id} has unusable heavy geometry.",
                     )
                 vectors = vectors / norms[:, None]
+                if replacement:
+                    anchor = current.atoms[neighbors[0]]
+                    require_ordinary(anchor)
+                    length = covalent_length(parent.element, anchor.element)
+                    origin = pts[current.indices[anchor.id]]
+                    center = origin - vectors[0] * length
+                    if not np.isclose(
+                        np.linalg.norm(center - origin), length, rtol=1e-6, atol=1e-8
+                    ):
+                        raise UnsupportedSite(
+                            "coordinate_precision",
+                            f"Conformer {conformer.id} cannot represent the substitution distance.",
+                        )
+                    positions.append((float(center[0]), float(center[1]), float(center[2])))
                 if (
                     shape == "trigonal_planar"
                     and amount == 1
@@ -359,7 +539,7 @@ def reconcile_hydrogens(
                 choices: list[tuple[float, int, tuple[int, ...], Any, float]] = []
                 for orientation in range(6):
                     directions, error = fit_coordination(vectors, shape, amount, orientation)
-                    generated = center + directions * covalent_length(parent.element, "H")
+                    generated = center + directions * h_length
                     for assignment in permutations(range(amount), len(retained)):
                         order = list(assignment) + [n for n in range(amount) if n not in assignment]
                         candidate = generated[order] if amount else np.empty((0, 3))
@@ -382,7 +562,7 @@ def reconcile_hydrogens(
                 candidate, error = choices[0][3:]
                 lengths = np.linalg.norm(candidate - center, axis=1)
                 if not np.isfinite(candidate).all() or not np.allclose(
-                    lengths, covalent_length(parent.element, "H"), rtol=1e-6, atol=1e-8
+                    lengths, h_length, rtol=1e-6, atol=1e-8
                 ):
                     raise UnsupportedSite(
                         "coordinate_precision",
@@ -411,6 +591,13 @@ def reconcile_hydrogens(
                     "Provisional authored-sp2 carbon coordination: total attached H = 3 minus "
                     "heavy-neighbor degree, with trigonal-planar placement. This local assumption "
                     "does not validate aromaticity, assign bond chemistry or select protonation.",
+                )
+            if positions:
+                substitutions[target] = positions
+                diagnostic(
+                    target,
+                    "substitution_geometry",
+                    "Adjusted former H bond length along the retained direction.",
                 )
             moved_ids = []
             for n, h in enumerate(retained):
@@ -468,7 +655,11 @@ def reconcile_hydrogens(
                             else ""
                         )
                         + f"added={new_ids}; removed={deleted}; moved={moved_ids}; "
-                        "unoptimized endpoint-local placement, heavy coordinates fixed."
+                        + (
+                            "former H repositioned along its bond."
+                            if positions
+                            else "unoptimized endpoint-local placement, heavy coordinates fixed."
+                        )
                     ),
                 )
             )
@@ -483,17 +674,18 @@ def reconcile_hydrogens(
                     status="unprocessed" if reason == "reconciliation_budget" else "skipped",
                 )
             )
+    relocated = moved | substitutions
     retained_indices = [n for n, a in enumerate(draft.atoms) if a.id not in removed]
     after = draft.model_copy(
         update={
             "atoms": [
                 a.model_copy(
                     update={
-                        "coordinates": moved[a.id][active],
+                        "coordinates": relocated[a.id][active],
                         "inferred_fields": sorted(set(a.inferred_fields) | {"coordinates"}),
                     }
                 )
-                if a.id in moved
+                if a.id in relocated
                 else a
                 for a in draft.atoms
                 if a.id not in removed
@@ -504,8 +696,8 @@ def reconcile_hydrogens(
                 c.model_copy(
                     update={
                         "coordinates": [
-                            moved[draft.atoms[n].id][k]
-                            if draft.atoms[n].id in moved
+                            relocated[draft.atoms[n].id][k]
+                            if draft.atoms[n].id in relocated
                             else c.coordinates[n]
                             for n in retained_indices
                         ]
@@ -521,7 +713,7 @@ def reconcile_hydrogens(
             "inferences": [*draft.inferences, *inferences],
         }
     )
-    changed = set(moved) | {a.id for a in additions}
+    changed = set(relocated) | {a.id for a in additions}
     if changed:
         for conformer in after.conformers:
             values = np.asarray(conformer.coordinates)
@@ -533,11 +725,13 @@ def reconcile_hydrogens(
                 after.atoms[int(finite_indices[n])].id for n, d in enumerate(nearest) if d < 0.6
             }
             for site in sites:
-                if close & set(site.added_hydrogen_ids + site.moved_hydrogen_ids):
+                if (site.atom_id in substitutions and site.atom_id in close) or close & set(
+                    site.added_hydrogen_ids + site.moved_hydrogen_ids
+                ):
                     diagnostic(
                         site.atom_id,
                         "placement_clash",
-                        "Changed H has a contact below 0.6 angstrom; inspect unoptimized geometry.",
+                        "Changed atom has a contact below 0.6 angstrom. Inspect geometry.",
                         [conformer.id],
                     )
     # Isotope/radical facts are protection evidence, not implemented canonical
@@ -545,7 +739,22 @@ def reconcile_hydrogens(
     # projection that silently omits protected or unknown dependency identity.
     safe_stereo_targets: set[int] = set()
     completed_targets = {s.atom_id for s in sites if s.status == "complete"}
+    if policy == "automatic" and operation in {"atom.element", "fragment.attach"}:
+        # Replacing a terminal H can differentiate previously equivalent
+        # branches even if the anchor already had the right H inventory.
+        completed_targets.update(s.atom_id for s in sites if s.status == "unchanged")
     if completed_targets:
+        if retry:
+            after = after.model_copy(
+                update={
+                    "atoms": [
+                        a.model_copy(update={"formal_charge": 0})
+                        if a.id in retry and a.id in completed_targets
+                        else a
+                        for a in after.atoms
+                    ]
+                }
+            )
         assessment = HydrogenBuilder(after)
         after_facts = protection_facts(after)
         assessed: dict[int, bool] = {}
@@ -639,4 +848,6 @@ def reconcile_hydrogens(
             analyzed_atom_count=min(builder.analyzed, MAX_ANALYZED),
         )
         warnings.extend(stereo_warnings)
+    if policy == "automatic":
+        after = _restore_authored(authored, after, removed)
     return ReconciliationResult(after, report, tuple(warnings))

@@ -35,3 +35,15 @@ Expected commit `feat(editing): maintain hydrogens and local geometry after chem
 ## Evidence
 
 C0 at 711e1943 records scope only. Implementation and qualification pending.
+
+C3 after 0022b35a uses a temporary covalent view for automatic maintenance.
+Only real H, local geometry and stereo changes enter the draft. A persistent
+site record suppresses later additions after deliberate H removal. The
+archive and downgrade checks for that record ship with C4.
+
+366 focused editing, geometry and integration tests and eight desktop/mobile
+automatic H browser cases passed. H181 substitution and methyl replacement
+yielded 52 PN0 atoms across two conformers with retained Fe coordination.
+The new C–C distance uses the existing 1.52 Å radius sum and methyl C–H
+uses 1.09 Å. The C17 control inverted C1 alone. Unsupported sites retain
+drafts. Integrated properties and inspection are covered separately.
