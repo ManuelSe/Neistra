@@ -148,3 +148,9 @@ after automatic H changes. Verify mutation replaces its non-backbone H
 while retaining the other atoms, coordinates, bonds and cuts. The rerun
 passed 82 focused tests including PN0, plus Ruff and mypy. Requalify the
 complete corrected tree before publication.
+
+The 442b9151 rerun passed 6,058 Python cases and caught one reset
+regression. Preserve the original NONE marker in an order decision so
+returning to automatic can recover the supplied absence of stereo without
+restoring a stale E/Z label. Both controls passed together in 57 focused
+checks with archive and history cases. Ruff and mypy passed.

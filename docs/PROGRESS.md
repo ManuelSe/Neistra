@@ -8,7 +8,8 @@ fixtures, bound consumers and both PN0 edit paths on desktop and mobile.
 Undo, redo and archive restore passed API checks. Ambiguous chemistry
 can limit individual operations. No known external blocker. Next run
 full qualification again after fixing stereo invalidation, compatibility
-imports and test expectations (82 focused passes). Review and publication
+imports, test expectations and reset fidelity (82 and 57 focused passes).
+Review and publication
 remain pending.
 
 ## Previous milestone

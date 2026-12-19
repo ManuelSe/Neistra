@@ -35,6 +35,9 @@ class OrderChoice(_Record):
     previous: Annotated[FiniteFloat, Field(strict=True)] | None
     aromatic: StrictBool
     inferred: StrictBool
+    # Restore only a supplied absence marker. Never resurrect an E/Z assignment
+    # after a change to the graph on which it depended.
+    previous_stereo_none: StrictBool
 
 
 class ChemistryIntent(_Record):
@@ -169,9 +172,9 @@ def choose_order(intent: ChemistryIntent, bond: Bond, value: float | None, autom
                 "order": old.previous,
                 "aromatic": old.aromatic,
                 "inferred": old.inferred,
-                "stereo": bond.stereo
-                if old.previous == bond.order
-                else None,
+                "stereo": bond.stereo if old.previous == bond.order else (
+                    "NONE" if old.previous_stereo_none else None
+                ),
             }
         )
     if old and old.value == value:
@@ -182,6 +185,7 @@ def choose_order(intent: ChemistryIntent, bond: Bond, value: float | None, autom
         previous=old.previous if old else bond.order,
         aromatic=old.aromatic if old else bond.aromatic,
         inferred=old.inferred if old else bond.inferred,
+        previous_stereo_none=old.previous_stereo_none if old else bond.stereo == "NONE",
     )
     return bond.model_copy(
         update={
