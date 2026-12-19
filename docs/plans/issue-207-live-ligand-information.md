@@ -36,4 +36,8 @@ attribution. Both supplied inputs passed the delayed FMN–FAD–FMN test
 on desktop and mobile. All 14 displayed values and the mapped drawings
 matched each current target, including the fragment on reload.
 The new ethanol browser case checks charge and bond edits, history,
-preview demand, cancel and reopen. Full release validation remains open.
+preview demand, cancel and reopen.
+
+Delivered in [v0.48.0](issue-202-workspace-ligands.md#unit-c-release-evidence)
+via [PR #218](https://github.com/ManuelSe/Neistra/pull/218) at `7806a60d`.
+[Verified closure](https://github.com/ManuelSe/Neistra/issues/207#issuecomment-7862197235).

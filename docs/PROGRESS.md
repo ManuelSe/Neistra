@@ -2,9 +2,20 @@
 
 ## Current milestone
 
-[Issue #202](plans/issue-202-workspace-ligands.md) coordinates nine required
-children across workspace, ligand identity and chemistry releases.
-Six children are released. The prepared evidence path in #205 passed 1,620
+[Issue #202](plans/issue-202-workspace-ligands.md) and all nine required
+children are closed. The three releases cover workspace scope, ligand
+identity, pocket inspection and current chemistry. No delivery blockers
+remain. Keep the supplied structures private. Redistribution rights
+remain unverified.
+
+## Released prepared ligand chemistry
+
+[Neistra v0.48.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.48.0)
+ships #205, #207 and #208 at `7806a60d`. The candidate and merge each
+passed 43 checks. Seven specialist agents passed the candidate. All three
+assets matched the anonymous downloads. See the [full receipt](plans/issue-202-workspace-ligands.md#unit-c-release-evidence).
+
+The prepared evidence path in #205 passed 1,620
 focused tests, all 84 supplied descriptor comparisons and six drawing checks.
 The supported local graph remains conditional on explicit source evidence.
 Desktop and mobile passed delayed ligand switching for #207 on both
@@ -16,9 +27,8 @@ marker installation. Focused interaction tests passed with 273 backend,
 retry resolved an in-flight assignment revision conflict. Both entry orders
 passed the combined desktop and mobile workflow without a manual retry.
 No excluded workspace reads or results were observed. Coverage remains
-partial for unqualified sites. Next, qualify the release and obtain all
-seven specialist assessments.
-Keep both supplied inputs private. Redistribution rights remain unverified.
+partial for unqualified sites. Next, monitor descriptor latency and
+recovery at the interaction record limit. Strict timing is unqualified.
 
 ## Released ligand identity and pocket inspection
 

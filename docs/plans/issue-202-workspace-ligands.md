@@ -23,9 +23,9 @@ order reflects product dependencies. Each row links its checkpoint contract.
 | B1 | [#206](https://github.com/ManuelSe/Neistra/issues/206) | [Persistent assignments and active ligand](issue-206-ligand-assignments.md) | #203 and shared #204 identity design | Delivered in [v0.47.0](#unit-b-release-evidence) |
 | B2 | [#204](https://github.com/ManuelSe/Neistra/issues/204) | [Continuity through separate edit commands](issue-204-ligand-edit-identity.md) | #206 storage and shared identity design | Delivered in [v0.47.0](#unit-b-release-evidence) |
 | B3 | [#209](https://github.com/ManuelSe/Neistra/issues/209) | [Inspect ligand-facing receptor walls](issue-209-pocket-walls.md) | #203, #206, #204 | Delivered in [v0.47.0](#unit-b-release-evidence) |
-| C1 | [#205](https://github.com/ManuelSe/Neistra/issues/205) | [Evidence-preserving chemical interpretation](issue-205-prepared-chemistry.md) | #204, #206 membership contract | Under verification |
-| C2 | [#207](https://github.com/ManuelSe/Neistra/issues/207) | [Current properties and drawings](issue-207-live-ligand-information.md) | #204, #205, #206 | Under verification |
-| C3 | [#208](https://github.com/ManuelSe/Neistra/issues/208) | [Supported protein–cofactor contacts](issue-208-cofactor-interactions.md) | #203, #205, #206, #210 | Under verification |
+| C1 | [#205](https://github.com/ManuelSe/Neistra/issues/205) | [Evidence-preserving chemical interpretation](issue-205-prepared-chemistry.md) | #204, #206 membership contract | Delivered in [v0.48.0](#unit-c-release-evidence) |
+| C2 | [#207](https://github.com/ManuelSe/Neistra/issues/207) | [Current properties and drawings](issue-207-live-ligand-information.md) | #204, #205, #206 | Delivered in [v0.48.0](#unit-c-release-evidence) |
+| C3 | [#208](https://github.com/ManuelSe/Neistra/issues/208) | [Supported protein–cofactor contacts](issue-208-cofactor-interactions.md) | #203, #205, #206, #210 | Delivered in [v0.48.0](#unit-c-release-evidence) |
 
 Each unit owns an isolated matching worktree and branch. Every child shares
 its unit's base, candidate, PR, release and gate evidence. Keep issues open
@@ -299,3 +299,57 @@ Larger lining scans remain a profiling opportunity.
 [#204 closure](https://github.com/ManuelSe/Neistra/issues/204#issuecomment-7846035598)
 
 [#209 closure](https://github.com/ManuelSe/Neistra/issues/209#issuecomment-7846038414)
+
+## Unit C release evidence
+
+[PR #218](https://github.com/ManuelSe/Neistra/pull/218) merged the
+`feat/issue-205-prepared-chemistry` candidate `20e00ca8` based on
+`a98ab04b` at `7806a60d`. The annotated
+[v0.48.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.48.0)
+tag points to that merge. Published 19 December 2026. The three public
+downloads matched the local assets. The qualification ZIP contained
+223 verified members.
+
+Local review and all seven specialist agent assessments passed on the
+same candidate. Scientific theory and implementation checked roles,
+geometry, conflict controls and descriptor evidence. Architecture reviewed
+cache identity and request retirement. UI and UX exercised the rendered
+workflow. Reference review checked assignment and display behavior.
+Performance confirmed portable qualification. Strict timing remains
+unqualified. Median committed edits took 2.86 seconds on desktop and
+2.04 seconds on mobile on the candidate. No required GitHub checks,
+approvals or unresolved conversations remained at merge.
+
+The candidate and exact merge passed 43 checks each. The merged run
+passed 5,974 backend tests with 477 warnings, 3,971 web tests and
+414 desktop plus 355 mobile cases. All 75 registered exclusions remain.
+Earlier runs corrected an artifact argument in a test wrapper, an
+incomplete test response and a zoom layout race. The measurement reader
+check accounts for live, archive and reexport comparisons including
+negative controls. An isolated worker shutdown timeout passed five
+repetitions and the final gates with its original deadline. Both readers
+exchanged projects under both archive suffixes at migration 0019.
+
+Both inputs matched all 84 descriptor values and six drawings. The NAP
+fragment reports 17 missing heavy atoms. Ser89 to FMN measured 1.513 Å
+H–O and 177.08° at H. All four contacts per structure had verified
+marker identities. Switching off markers preserved the clash exemptions.
+Overlapping inputs can exceed 20,000 interaction records. Exclude an
+overlapping entry and retry. A shared test of API and UI provenance
+labels and comparative latency profiling remain optional improvements.
+
+[#205 closure](https://github.com/ManuelSe/Neistra/issues/205#issuecomment-7862196421) · [#207 closure](https://github.com/ManuelSe/Neistra/issues/207#issuecomment-7862197235) · [#208 closure](https://github.com/ManuelSe/Neistra/issues/208#issuecomment-7862198051)
+
+## Parent closeout
+
+All nine children shipped. On desktop and mobile, both entry orders
+passed assignment, exclusion during pending work, activation, pocket
+and contact inspection, ethanol editing, undo, redo, save, reload and
+reinclusion. The checks verified original hashes and recorded zero
+excluded workspace reads or results. No project-wide filter demand was
+needed. The project export and filter exceptions remain in force.
+
+[Verified parent closure](https://github.com/ManuelSe/Neistra/issues/202#issuecomment-7862218182).
+Unit A and B cleanup is complete. Retain the release evidence and
+original uploads. Remove the remaining delivery worktrees and branches
+after this receipt merges.

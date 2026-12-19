@@ -33,4 +33,7 @@ Expected commit — `feat(chemistry): qualify locally supported prepared ligand 
 C1 implemented on the third feature branch after `a98ab04b`. Both complete
 inputs matched all 84 planned values. The strict reference path remains
 separate. See [D-290](../DECISIONS.md#d-290--bind-prepared-phosphate-variants-to-supplied-atoms-205).
-Consumer integration and release verification remain pending.
+
+Delivered in [v0.48.0](issue-202-workspace-ligands.md#unit-c-release-evidence)
+via [PR #218](https://github.com/ManuelSe/Neistra/pull/218) at `7806a60d`.
+[Verified closure](https://github.com/ManuelSe/Neistra/issues/205#issuecomment-7862196421).
