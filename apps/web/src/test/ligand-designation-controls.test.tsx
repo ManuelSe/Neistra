@@ -95,6 +95,23 @@ describe("entry-owned ligand designation controls", () => {
     expect(area()).not.toHaveClass("ligand-drawing-placeholder");
   });
 
+  it.each([
+    ["prepared_current:ATP", "Current · inferred chemistry"],
+    ["prepared_fragment:ATP:1", "Current ATP fragment · 1 heavy atom missing"],
+  ])("labels %s in both the header and chooser", async (provenance, caption) => {
+    const owner = resolvedEntry();
+    candidatesMock.mockResolvedValue(inventory(owner, 0, 1));
+    depictionMock.mockResolvedValue({ ...drawing(owner, "candidate-1"), provenance });
+    setup(owner, { informationHeader: true });
+    const header = screen.getByRole("group", { name: "Designated ligand information" });
+    expect(await within(header).findByText(caption)).toBeVisible();
+    expect(within(header).getByRole("img")).toHaveAccessibleName(expect.stringContaining(caption));
+    await userEvent.click(screen.getByRole("button", { name: "Change" }));
+    const dialog = screen.getByRole("dialog");
+    expect(await within(dialog).findByText(caption)).toBeVisible();
+    expect(within(dialog).getByRole("img")).toHaveAccessibleName(expect.stringContaining(caption));
+  });
+
   it("shows the attributed drawing without treating reference chemistry as observed composition", async () => {
     const user = userEvent.setup(), owner = resolvedEntry(), page = inventory(owner, 0, 1);
     const pn0: LigandCandidate = { ...page.candidates[0], label: "PN0",

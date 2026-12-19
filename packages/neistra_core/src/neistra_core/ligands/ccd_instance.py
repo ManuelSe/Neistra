@@ -16,6 +16,11 @@ from neistra_core.ligands.ccd_catalog import (
 from neistra_core.ligands.ccd_embedded import EmbeddedCcdChemistry
 from neistra_core.ligands.ccd_match import CcdMatchResult, match_ccd_instance
 from neistra_core.ligands.connection_evidence import ConnectionEvidence, prepared_pdb_connections
+from neistra_core.ligands.prepared_instance import (
+    PreparedResult,
+    PreparedSource,
+    interpret_prepared,
+)
 from neistra_core.ligands.source_evidence import MmcifSourceInventory, inspect_mmcif_source
 from neistra_core.ligands.source_occupancy import (
     active_model_zero_occupancy,
@@ -139,6 +144,8 @@ class CcdInstanceContext:
         self.embedded_refusals: dict[str, str | None] = {}
         self.embedded: EmbeddedCcdChemistry | None = None
         format_name = structure.source.format.lower()
+        self._original_pdb = original_bytes if format_name == "pdb" else None
+        self._prepared_source: PreparedSource | None = None
         if format_name in {"mmcif", "cif"}:
             source_inventory, source_block = mmcif_source or inspect_mmcif_source(
                 structure, original_bytes,
@@ -223,3 +230,35 @@ class CcdInstanceContext:
         if sorted(atom_ids) != expected:
             return CcdMatchResult(None, "ccd_instance_not_qualified")
         return self.match_residue(residue_id)
+
+    def interpret_residue(self, residue_id: int) -> PreparedResult:
+        atoms = self.by_residue.get(residue_id)
+        if (
+            self._original_pdb is None or not atoms
+            or not {"H", "P"} <= {a.element for a in atoms}
+            or not any(a.element == "O" and a.formal_charge == -1 for a in atoms)
+        ):
+            return PreparedResult()
+        if reason := self.source_refusals.get(residue_id):
+            return PreparedResult(reason=reason)
+        if self.external_bonds.get(residue_id):
+            return PreparedResult(reason="ccd_covalent_or_unresolved_attachment")
+        if self._prepared_source is None:
+            self._prepared_source = PreparedSource(
+                self._original_pdb, (self.atoms[i] for i in self.atom_labels),
+            )
+        return interpret_prepared(
+            self.structure, self._prepared_source, self.codes[residue_id], atoms,
+            self.internal_bonds.get(residue_id, ()), self.atom_labels, self.source_charges,
+            self.protections, self.forbidden_pairs,
+        )
+
+    def interpret_members(self, atom_ids: Sequence[int]) -> PreparedResult:
+        if not atom_ids or (first := self.atoms.get(atom_ids[0])) is None:
+            return PreparedResult()
+        residue_id = first.residue_id
+        if residue_id is None or residue_id not in self.by_residue:
+            return PreparedResult()
+        if sorted(atom_ids) != sorted(a.id for a in self.by_residue[residue_id]):
+            return PreparedResult(reason="ccd_instance_not_qualified")
+        return self.interpret_residue(residue_id)

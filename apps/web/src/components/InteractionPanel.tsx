@@ -180,7 +180,8 @@ export function InteractionPanel(props: InteractionPanelProps) {
           <p>Contacts retain the entire donor, ring or charge group. Contacts with both sites in the target are excluded.</p>
           <details><summary>Scientific criteria</summary>
             <p>Fixed interaction-v1 geometry in the current workspace. Clashes use element radii and ≥0.4 Å overlap, excluding up to three covalent bonds. Metal coordination is unsupported.</p>
-            <p>H bonds need explicit H, donor angle ≥130° and applicable acceptor angle ≥90°. π contacts require complete planar aromatic rings and directional geometry. Salt bridges use opposite charged groups within 4.5 Å.</p>
+            <p>H bonds need explicit H, H–acceptor distance ≤2.5 Å, donor–acceptor distance ≤3.5 Å, donor angle ≥130° and applicable acceptor angle ≥90°. Qualified H bonds exclude both H–acceptor and donor–acceptor pairs from clashes even when H bonds are switched off.</p>
+            <p>π contacts require complete planar aromatic rings and directional geometry. Salt bridges use opposite charged groups within 4.5 Å.</p>
             <p>Prepare explicit hydrogens using the editing tools. Resolve alternate locations; raw PDB/mmCIF ligand chemistry may require preparation.</p>
           </details>
         </div>

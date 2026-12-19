@@ -1,5 +1,30 @@
 # Neistra Release Notes
 
+## 0.48.0 — Prepared ligand properties and contacts
+
+Inspect supported prepared phosphate compounds in **Ligand information**.
+The application checks uploaded bonds, atom mapping, explicit hydrogens,
+charges and stereochemistry against an offline dictionary. Drawings and
+properties identify inferred chemistry and label supported fragments
+with the number of missing heavy atoms. No atoms are reconstructed.
+Committed edits, activation, undo and redo update the current view.
+An unavailable value has a short reason next to it.
+
+Enable **H bonds** in **Interactions** to inspect supported contacts.
+A qualifying hydrogen bond exempts both its hydrogen and donor from
+clashes with that acceptor even with the markers hidden. The panel
+distinguishes limited chemistry coverage from hidden markers and empty
+results. Check the warnings before interpreting a missing contact.
+
+Support requires a single PDB conformer, complete reciprocal bond
+evidence and compatible observed sites. The method leaves original
+files and normalized chemistry unchanged. It does not predict protonation
+or binding strength. See [scientific limits](SCIENTIFIC_LIMITATIONS.md#prepared-phosphate-ligands)
+and [interaction criteria](INTERACTIONS.md).
+
+Storage remains at migration 0019. Archive formats and the active
+assignment representation are unchanged from 0.47.0.
+
 ## 0.47.0 — Ligand assignments and pocket inspection
 
 Assign several distinct molecules in one entry from **Components** or

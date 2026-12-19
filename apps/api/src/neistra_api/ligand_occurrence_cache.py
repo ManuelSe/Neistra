@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass
 from threading import BoundedSemaphore, Lock
 from types import MappingProxyType
 
+from neistra_core.ligands.ccd_catalog import CCD_CATALOG_UNAVAILABLE
 from neistra_core.ligands.occurrences import (
     OCCURRENCE_POLICY,
     OccurrenceCount,
@@ -136,7 +137,9 @@ class OccurrenceSummaryCache:
         try:
             value = self._finalize(build(), candidate_keys)
             # A later deliberate retry may succeed under different host load.
-            if value.default.reason in {"occurrence_work_busy", "occurrence_work_limit"}:
+            if value.default.reason in {
+                "occurrence_work_busy", "occurrence_work_limit", CCD_CATALOG_UNAVAILABLE,
+            }:
                 return value
             size = self._weight(key, value)
             if size > self._max_entry_bytes or size > self._max_bytes:

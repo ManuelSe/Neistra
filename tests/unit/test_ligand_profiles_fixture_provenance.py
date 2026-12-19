@@ -17,7 +17,7 @@ from tests.support import ligand_property_performance_fixtures as frozen
 REVIEWED_DESCRIPTORS = {
     "packages/neistra_core/src/neistra_core/ligand_properties/input.py": (
         "d67db6eb51ff9754cecc7f0338a658ff3c7ead00532b706feda099f5e08cf99c",
-        "fce1d3e1860c215d0b19237711199e5eb38097215f3352d35e1ac40904ff9493",
+        "0d8a06cfa511dec1a43b7a384f30cd916ea7af165d3b7d5c90fbf431cc0236fb",
     ),
     "packages/neistra_core/src/neistra_core/ligand_properties/calculate.py": (
         "696b4f634db97ab0bbb11ab04c4ccd3cd405a950d0150712d5c11824a636d432",
@@ -55,7 +55,14 @@ def test_current_receipt_separates_generation_and_qualification_without_repinnin
 def test_receipt_appends_exact_reviewed_descriptor_sources() -> None:
     provenance = current.qualification_provenance(frozen.FIXTURES)
     evolution = provenance["reviewed_descriptor_evolution"]
-    assert evolution["decision"].startswith("D-273 #197 ")
+    assert evolution["decision"].startswith("D-290 #205 ")
+    previous = "fce1d3e1860c215d0b19237711199e5eb38097215f3352d35e1ac40904ff9493"
+    assert evolution["previous_input_sha256"] == previous
+    assert evolution["previous_decision"].startswith("D-273 #197 ")
+    sources = current.current_source_identities()
+    sources["repository_sources"][next(iter(REVIEWED_DESCRIPTORS))] = previous
+    with pytest.raises(AssertionError, match="source drift"):
+        current.qualification_provenance(frozen.FIXTURES, current_sources=sources)
     generation = provenance["generation_source_identities"]["repository_sources"]
     qualified = provenance["current_qualification_source_identities"]["repository_sources"]
     assert len(evolution["transitions"]) == len(REVIEWED_DESCRIPTORS)

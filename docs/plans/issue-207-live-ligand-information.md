@@ -30,4 +30,10 @@ Expected commit — `feat(ligands): refresh committed properties and depictions`
 
 ## Progress
 
-C0 planned against `1f177d06`. Implementation and verification pending.
+C2 uses the existing committed-input lifecycle with the C1 evidence,
+short reasons for unavailable rows and visible current or fragment
+attribution. Both supplied inputs passed the delayed FMN–FAD–FMN test
+on desktop and mobile. All 14 displayed values and the mapped drawings
+matched each current target, including the fragment on reload.
+The new ethanol browser case checks charge and bond edits, history,
+preview demand, cancel and reopen. Full release validation remains open.

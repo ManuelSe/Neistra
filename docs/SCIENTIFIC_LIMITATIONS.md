@@ -1092,3 +1092,20 @@ original catalogues and timing identities under explicit architecture impact
 assessment. No new performance measurement or scientific-domain expansion follows
 from this presentation correction. Fresh workflow, visual and full release gates
 remain independent requirements.
+
+## Prepared phosphate ligands
+
+The current interpretation supports single-conformer PDB residues with
+complete explicit hydrogen, full occupancy, unique source labels and
+reciprocal connection records including multiplicities. It requires an
+unbound, connected graph and verified component chemistry. The supported
+variant has fully deprotonated phosphate terminals. A fragment requires
+exactly one supported ester boundary, an explicit terminal anion and
+a single omitted branch. No absent atoms are rebuilt.
+
+Unspecified charges remain unknown on the source atoms. Where the full
+model qualifies, reported charge and bond orders describe the inferred
+current graph. This does not predict protonation at a given pH. Conflicts,
+ambiguous mapping or unsupported attachments prevent using that model.
+Independent atom counts and separately qualified reference results can
+remain available. Other input formats retain their existing checks.

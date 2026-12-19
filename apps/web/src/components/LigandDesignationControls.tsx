@@ -1,3 +1,4 @@
+import { drawingChemistryLabel } from "./ligandChemistryLabel";
 import { workspaceEntries } from "../structures/workspace";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -630,15 +631,17 @@ function Depiction({ candidate, drawing, pending, failed, paused, recovery, rese
 }) {
   const artifact = !paused && !failed && !recovery.failed && drawing?.status === "ready" ? drawing.artifact : null;
   const reference = artifact && /^wwpdb_ccd_reference:([A-Z0-9]+)$/.exec(drawing?.provenance ?? "")?.[1];
+  const chemistry = artifact && drawingChemistryLabel(drawing?.provenance);
   const isolatedGraph = artifact && drawing?.provenance === "current_graph_without_coordination";
   return <>
     {artifact ? <span className="ligand-candidate-depiction"><img key={`${artifact.id}:${recovery.token ?? "initial"}`} src={imageUrl(artifact.download_url, recovery.token)}
         onError={recovery.onError} onLoad={recovery.onLoad}
-        alt={`2D ${reference ? "reference " : ""}depiction of ${candidateLabel(candidate)}`} width={240} height={180} /></span>
+        alt={`2D ${reference ? "reference " : ""}depiction of ${candidateLabel(candidate)}${chemistry ? ` · ${chemistry}` : ""}`} width={240} height={180} /></span>
         : <span className={reserveSpace && pending && !paused && !failed && !recovery.failed
           ? "ligand-candidate-depiction ligand-drawing-placeholder" : "ligand-candidate-depiction-status"}>{paused ? "2D unavailable during preview" : failed || recovery.failed ? "2D could not be loaded" : pending ? "Preparing 2D…"
           : drawing?.status === "busy" ? "2D is busy" : "2D unavailable"}</span>}
     {reference ? <span className="ligand-candidate-facts">{reference} reference · wwPDB CCD</span> : null}
+    {chemistry ? <span className="ligand-candidate-facts">{chemistry}</span> : null}
     {isolatedGraph ? <span className="ligand-candidate-facts">Current ligand graph · coordination omitted</span> : null}
   </>;
 }
@@ -678,6 +681,7 @@ function DesignatedHeader({ entry, candidate, context, pausedReason, onPublicati
     {!pausedReason && !candidate && !context?.pending && context?.error ? <button type="button" className="ligand-candidate-retry" onClick={context.retry}>
       <RotateCw size={14} aria-hidden="true" /> Retry ligand information</button> : null}
     {!pausedReason && candidate?.chemistry_status === "unavailable" && !drawing?.provenance?.startsWith("wwpdb_ccd_reference:")
+      && !(candidate.chemistry_reason === "chemical_representation_not_qualified" && drawingChemistryLabel(drawing?.provenance))
       ? <p className="ligand-candidate-warning">{readableReason(candidate.chemistry_reason)}</p> : null}
   </div>;
 }

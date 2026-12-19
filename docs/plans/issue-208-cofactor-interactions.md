@@ -30,4 +30,10 @@ Expected commit — `fix(interactions): use qualified cofactor chemistry for con
 
 ## Progress
 
-C0 planned against `1f177d06`. Implementation and verification pending.
+C3 applies D-291 to the C1 model. Both inputs reproduced all four planned
+contacts, including the Ser89 hydrogen bond at 1.513 Å and 177.08°.
+Desktop and mobile checks confirmed exact installed identities with H bonds
+on and their removal with H bonds off. Both clash exemptions held. Controls
+include poor geometry and uncertain sites. The combined workflow initially
+required manual recovery from a revision conflict. With one bounded retry,
+all four combined cases passed without intervention. Full gates remain open.

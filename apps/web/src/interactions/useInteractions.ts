@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { interactionApi } from "../api/client";
+import { ApiError, interactionApi } from "../api/client";
 import { useInteractionStore } from "../store/interactions";
 import type { InteractionInput } from "./types";
 
@@ -37,7 +37,10 @@ export function useInteractions(projectId: string, inputs: InteractionInput[], p
       return active.projectId === projectId && active.excludedEntries === excludedEntries
         && generation.current === current && !controller.signal.aborted;
     };
-    const timer = window.setTimeout(() => {
+    // An assignment can advance the workspace revision while the same
+    // included artifacts are in flight. Keep the server's revision fence.
+    let retried = false;
+    const analyze = () => {
       if (!currentRequest() || sources.some(input => excludedEntries.has(input.entry_id))) return;
       setFeedback({ key, excludedEntries, loading: true, error: null });
       void interactionApi.analyze(projectId, sources, controller.signal).then(result => {
@@ -45,9 +48,16 @@ export function useInteractions(projectId: string, inputs: InteractionInput[], p
         if (interactionKey(projectId, result.inputs) !== key) throw new Error("Interaction sources changed. Retry analysis.");
         useInteractionStore.getState().publish(projectId, key, result);
       }).catch((error: unknown) => {
-        if (currentRequest()) setFeedback({ key, excludedEntries, loading: false, error: error instanceof Error ? error.message : "Interaction analysis unavailable." });
+        if (!currentRequest()) return;
+        if (!retried && error instanceof ApiError && error.status === 409 && error.code === "stale_interaction_input") {
+          retried = true;
+          timer = window.setTimeout(analyze, 250);
+          return;
+        }
+        setFeedback({ key, excludedEntries, loading: false, error: error instanceof Error ? error.message : "Interaction analysis unavailable." });
       });
-    }, 250);
+    };
+    let timer = window.setTimeout(analyze, 250);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [key, projectId, enabled, paused, cached, retry, excludedEntries]);
   const currentFeedback = enabled && !paused && !cached && feedback?.key === key && feedback.excludedEntries === excludedEntries

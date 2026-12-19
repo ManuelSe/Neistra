@@ -4,9 +4,20 @@
 
 [Issue #202](plans/issue-202-workspace-ligands.md) coordinates nine required
 children across workspace, ligand identity and chemistry releases.
-Six children are released. Next, qualify prepared ligand evidence in #205,
-then share the result with live properties and drawings in #207 and
-cofactor contacts in #208. Finish with the combined parent workflow.
+Six children are released. The prepared evidence path in #205 passed 1,620
+focused tests, all 84 supplied descriptor comparisons and six drawing checks.
+The supported local graph remains conditional on explicit source evidence.
+Desktop and mobile passed delayed ligand switching for #207 on both
+inputs. The NAP drawing and properties report 17 missing heavy atoms.
+The committed charge and bond workflow passed through reload and history.
+Both inputs passed the four contact checks for #208 and desktop and mobile
+marker installation. Focused interaction tests passed with 273 backend,
+79 web and 13 browser cases and one registered exclusion. One bounded
+retry resolved an in-flight assignment revision conflict. Both entry orders
+passed the combined desktop and mobile workflow without a manual retry.
+No excluded workspace reads or results were observed. Coverage remains
+partial for unqualified sites. Next, qualify the release and obtain all
+seven specialist assessments.
 Keep both supplied inputs private. Redistribution rights remain unverified.
 
 ## Released ligand identity and pocket inspection

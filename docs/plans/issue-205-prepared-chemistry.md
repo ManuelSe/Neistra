@@ -30,4 +30,7 @@ Expected commit — `feat(chemistry): qualify locally supported prepared ligand 
 
 ## Progress
 
-C0 planned against `1f177d06`. Implementation and verification pending.
+C1 implemented on the third feature branch after `a98ab04b`. Both complete
+inputs matched all 84 planned values. The strict reference path remains
+separate. See [D-290](../DECISIONS.md#d-290--bind-prepared-phosphate-variants-to-supplied-atoms-205).
+Consumer integration and release verification remain pending.

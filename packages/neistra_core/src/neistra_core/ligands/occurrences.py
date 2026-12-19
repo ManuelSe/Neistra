@@ -17,6 +17,7 @@ from typing import Any, Literal
 
 from rdkit import Chem, rdBase
 
+from neistra_core.ligands.ccd_catalog import CCD_CATALOG_UNAVAILABLE
 from neistra_core.ligands.chemistry import MAX_DEPICTION_ATOMS, PreparedLigandChemistry
 from neistra_core.ligands.models import LigandCandidateV1, LigandInventoryV1
 from neistra_core.ligands.source_evidence import MmcifSourceInventory
@@ -230,6 +231,8 @@ def build_occurrence_index(
                 return result(known, "occurrence_work_limit")
             chemistry = prepared.qualify(candidate.atom_ids)
             qualified += 1
+            if chemistry.reason == CCD_CATALOG_UNAVAILABLE:
+                return result(known, CCD_CATALOG_UNAVAILABLE)
             if chemistry.status != "qualified":
                 return result(known, "occurrence_inventory_unqualified")
             signatures[candidate.candidate_key] = qualified_representation_key(chemistry.molecule)
