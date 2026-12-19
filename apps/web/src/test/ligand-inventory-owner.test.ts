@@ -13,10 +13,10 @@ function setup() {
 }
 function source(index: number, padding = "") {
   const projectId = `project-${index}`, entryId = `entry-${index}${padding}`, artifactId = `artifact-${index}`, originalId = `original-${index}`;
-  const key = ["ligand-candidates", "ligand-instance-v4", projectId, entryId, artifactId, originalId,
+  const key = ["ligand-candidates", "ligand-instance-v5", projectId, entryId, artifactId, originalId,
     "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", 0, 12, "likely"] as const;
   const data: LigandCandidatesRead = { project_id: projectId, entry_id: entryId, artifact_id: artifactId,
-    resolver_version: "ligand-instance-v4", designation: unresolvedLigandDesignation(), input_hash: `inventory-${index}`,
+    resolver_version: "ligand-instance-v5", designation: unresolvedLigandDesignation(), input_hash: `inventory-${index}`,
     total: 0, offset: 0, limit: 12, view: "likely", candidates: [], selectable_candidate_keys: [], designated_candidate: null, warnings: [] };
   return { key, data, source: JSON.stringify([projectId, entryId, artifactId, originalId]) };
 }

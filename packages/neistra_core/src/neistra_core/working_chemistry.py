@@ -33,7 +33,7 @@ _MAX_VALENCE = {"C": 4, "O": 3, "N": 4, "H": 1, "P": 5, "S": 6, "F": 1, "Cl": 1,
 class SiteFact:
     atom_ids: tuple[int, ...]
     bond_id: int | None
-    field: Literal["formal_charge", "order"]
+    field: Literal["formal_charge", "order", "hydrogen_count"]
     value: int | float | None
     source: str
     reason: str
@@ -239,6 +239,14 @@ class _Context:
         if not (
             all(ds and all(1.16 <= d <= 1.30 for d in ds) for ds in lengths.values())
             or any(self.charge(j) == -1 for j in oxygens)
+            # A localized single/double pair with explicit nearby H but no
+            # hydroxyl H supports the anion even without usable coordinates.
+            or (
+                {self.order(self.edges[i][j]) for j in oxygens} == {1, 2}
+                and (element == "N" or any(
+                    self.atoms[j].element == "H" for j in self.edges[other]
+                ))
+            )
         ):
             return
         # Explicit chemistry constrains the choice. Break equivalent resonance

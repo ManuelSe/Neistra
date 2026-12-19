@@ -35,6 +35,7 @@ def _archive(
     *,
     corrupt: bool = False,
     retained: bool = False,
+    deleted: bool = False,
 ) -> bytes:
     if retained:
         raw = (Path(__file__).parents[1] / "fixtures/hydrogens/3tda-prepared.pdb").read_bytes()
@@ -60,6 +61,11 @@ def _archive(
         molecule = with_evidence(source, raw, [7494]).model_dump(mode="json")
         if corrupt:
             molecule["metadata"]["neistra_retained"]["source"] = "0" * 64
+    elif deleted:
+        molecule = json.loads(contents[old])
+        molecule["inferences"].append({
+            "code": "model_hydrogen_deleted", "atom_ids": [1], "message": "H removed",
+        })
     else:
         molecule = json.loads(contents[old])
         atom = molecule["atoms"][0]
@@ -173,3 +179,12 @@ def test_retained_job_result_requires_original_upload(client: ApiClient) -> None
     assert reply["manifest_schema_version"] == 6
     with pytest.raises(ArchiveValidationError, match="inconsistent molecular chemistry"):
         read_project_archive(_archive(client, "result", retained=True, corrupt=True), LIMITS)
+
+
+def test_explicit_h_removal_alone_requires_schema_six(client: ApiClient) -> None:
+    data = _archive(client, "entry", deleted=True)
+    restored = import_archive(client, data)["project"]
+    reply = export_archive(client, restored["id"], "restored")
+    assert reply["manifest_schema_version"] == 6
+    with pytest.raises(ArchiveValidationError, match="requires archive schema 6"):
+        read_project_archive(rewritten(data, lambda m: m.update(schema_version=5)), LIMITS)

@@ -34,3 +34,14 @@ Expected commit `feat(ligands): isolate designated ligands for calculations`. Re
 ## Evidence
 
 C0 at 711e1943 records scope only. Implementation and qualification pending.
+
+C4 after 10382389 implements D-294. The 6OIM adduct retains 41 real ligand
+atoms and a cysteine link. Only the standalone derivative is capped at
+C25. The source has no internal edges, so this case requires validated
+template connectivity. Non-single, ambiguous or unproved cuts remain
+unsupported. Intentional H removal in older projects can be indistinguishable
+from missing input. Verify the reported assumptions when reopening them.
+
+276 focused scientific and integration tests passed including attached
+assignment, archive, downgrade, H intent, standalone and coordination.
+The resolver change passed 307 focused web tests. C5 owns publication.

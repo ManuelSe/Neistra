@@ -14,7 +14,8 @@ def manual_units(
     structure: NormalizedStructureV1,
     atoms: dict[int, Atom],
     inventory: MmcifSourceInventory,
-    known_edges: set[int],
+    covalent: set[int],
+    attachments: set[int],
     candidates: list[LigandCandidateV1],
 ) -> Iterator[list[int]]:
     """Join whole verified source instances, never subsets of their atoms.
@@ -46,15 +47,10 @@ def manual_units(
     for bond in structure.bonds:
         first = atoms[bond.atom_1_id].residue_id
         second = atoms[bond.atom_2_id].residue_id
-        if first == second or bond.id in evidence.coordination:
+        if first == second or bond.id in evidence.coordination or bond.id in attachments:
             continue
-        pair = min(bond.atom_1_id, bond.atom_2_id), max(bond.atom_1_id, bond.atom_2_id)
-        # An edited order cannot resolve conflicting original connection types.
-        proven = bond.id in evidence.covalent or (
-            bond.id in known_edges and pair not in evidence.source_pairs
-        )
         if (
-            proven
+            bond.id in covalent
             and first is not None
             and second is not None
             and first in eligible

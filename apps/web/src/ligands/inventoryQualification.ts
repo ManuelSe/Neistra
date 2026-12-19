@@ -4,7 +4,7 @@ import type { Entry, Project } from "../api/types";
 import { ApiError } from "../api/client";
 import type { LigandCandidatesRead } from "./types";
 
-export const INVENTORY_POLICY = "ligand-instance-v4";
+export const INVENTORY_POLICY = "ligand-instance-v5";
 export const INVENTORY_CHEMISTRY_POLICY = "ligand-exact-representation-v2";
 export const INVENTORY_OCCURRENCE_POLICY = "ligand-occurrence-v1";
 export const MAX_INVENTORY_SOURCE_RECORDS = 128;

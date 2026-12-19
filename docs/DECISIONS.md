@@ -13511,3 +13511,22 @@ archives readable. A database downgrade must also have its matching
 artifact directory. Verify the immutable normalized catalog and refuse
 unverifiable content or retained chemistry, even when no longer visible
 after undo or history truncation. This prevents silent loss on reuse.
+
+## D-294 — Separate ligand membership from calculation boundaries (#224)
+
+Permit deliberate assignment of an independently identified ligand unit
+attached to a polymer by a verified covalent link. Preserve the link and
+resolve the ligand by its own atoms. Ambiguous identities and untyped
+polymer crossings remain ineligible. Track this with resolver v5. Fence
+attached assignments and intentional H deletions in archives and downgrade
+checks as well as choices and retained evidence (D-293).
+
+For standalone calculations omit verified external coordination and account
+for justified single covalent cuts by explicit H counts on real attachment
+sites. Resolve missing internal connectivity only under verified template
+mapping, with complete identity and compatible geometry. Respect deletions.
+Record site mapping, charge, boundary and stereochemical support in the
+calculation identity. Never propagate the isolated species into bound work.
+Where a localized single/double pair joins two terminal O sites and nearby
+explicit H support an unprotonated carboxylate, use the anion unless a
+supplied decision conflicts. This avoids spuriously protonating a zwitterion.

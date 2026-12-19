@@ -21,7 +21,7 @@ proceed independently after continuity. Other consumers depend on #221 and
 | [221](https://github.com/ManuelSe/Neistra/issues/221) | [Share inferred bond orders, charges and valence across molecular workflows](issue-221-shared-interpretation.md) | Start | Core tested locally |
 | [222](https://github.com/ManuelSe/Neistra/issues/222) | [Retain validated ligand chemistry and user corrections through structural edits](issue-222-edit-continuity.md) | #221 | Continuity tested locally |
 | [223](https://github.com/ManuelSe/Neistra/issues/223) | [Automatically complete hydrogens and adjust local geometry after molecular edits](issue-223-automatic-hydrogens.md) | #221, #222 | H and geometry tested locally |
-| [224](https://github.com/ManuelSe/Neistra/issues/224) | [Calculate standalone ligand properties across metal coordination and covalent attachments](issue-224-standalone-ligands.md) | #221, #222 | Planned |
+| [224](https://github.com/ManuelSe/Neistra/issues/224) | [Calculate standalone ligand properties across metal coordination and covalent attachments](issue-224-standalone-ligands.md) | #221, #222 | Standalone tested locally |
 | [225](https://github.com/ManuelSe/Neistra/issues/225) | [Refresh ligand properties and 2D drawings from the interpreted current molecule](issue-225-current-properties.md) | #221–224 | Planned |
 | [226](https://github.com/ManuelSe/Neistra/issues/226) | [Use shared chemistry in interaction analysis, preparation, minimization and export](issue-226-chemistry-consumers.md) | #221, #222 with #223–225 | Planned |
 | [227](https://github.com/ManuelSe/Neistra/issues/227) | [Make chemical assumptions easy to inspect, correct and undo](issue-227-inspect-assumptions.md) | #221–226 | Planned |

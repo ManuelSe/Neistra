@@ -107,6 +107,10 @@ def resolve_candidates(
             "residues": [residue.model_dump() for residue in structure.residues],
             "facts": structure.source.facts,
             "annotations": structure.annotations,
+            "deleted_hydrogen_sites": [
+                record.atom_ids for record in structure.inferences
+                if record.code == "model_hydrogen_deleted"
+            ],
             **{
                 key: structure.metadata[key]
                 for key in ("neistra_chemistry", "neistra_retained")
@@ -147,17 +151,49 @@ def resolve_candidates(
         for endpoint in (bond.atom_1_id, bond.atom_2_id)
     }
     atom_group = {atom_id: key for key, ids in groups.items() for atom_id in ids}
-    crossing = {
-        atom_group[endpoint]
-        for bond in structure.bonds
-        if bond.id not in coordination
-        and atom_group[bond.atom_1_id] != atom_group[bond.atom_2_id]
-        for endpoint in (bond.atom_1_id, bond.atom_2_id)
-    }
-    # Deliberately authored H-parent edges establish current membership even
-    # though their placement/chemistry remains disclosed as inferred. This is
-    # distinct from distance-inferred whole-molecule connectivity.
     known_edges = known_covalent_bond_ids(structure)
+    evidence = source_inventory.connections
+    covalent = set(evidence.covalent)
+    attachments: set[int] = set()
+    attached_residues: set[int] = set()
+    crossing: set[str] = set()
+    polymer_residues = {
+        identity for identity, (_, _, kind) in source_inventory.residues.items()
+        if kind == "polymer"
+    }
+    ligand_residues = set(qualified_residues)
+    if format_name == "pdb":
+        for component in hierarchy.components:
+            if component.classification_status != "assigned":
+                continue
+            if component.category in POLYMER_CATEGORIES:
+                polymer_residues.update(component.residue_ids)
+            elif component.category == "ligand":
+                ligand_residues.update(component.residue_ids)
+    for bond in structure.bonds:
+        if bond.id in coordination:
+            continue
+        a, b = bond.atom_1_id, bond.atom_2_id
+        first_residue, second_residue = atoms[a].residue_id, atoms[b].residue_id
+        if first_residue == second_residue and atom_group[a] == atom_group[b]:
+            continue
+        # An edited order cannot override conflicting original connection types.
+        if bond.id in known_edges and (min(a, b), max(a, b)) not in evidence.source_pairs:
+            covalent.add(bond.id)
+        if first_residue in polymer_residues:
+            first_residue, second_residue = second_residue, first_residue
+        if (
+            bond.id in covalent and first_residue is not None and first_residue in ligand_residues
+            and second_residue in polymer_residues
+            and not atoms[a].alternate_location and not atoms[b].alternate_location
+        ):
+            # Membership is independent of the ability to cap this bond.
+            attachments.add(bond.id)
+            attached_residues.add(first_residue)
+        elif atom_group[a] != atom_group[b]:
+            crossing.update((atom_group[a], atom_group[b]))
+    # Deliberately authored H-parent edges establish current membership even
+    # though their placement/chemistry remains disclosed as inferred.
     authored_h_bonds = {
         bond.id for bond in structure.bonds if bond.inferred and bond.id in known_edges
     }
@@ -246,6 +282,8 @@ def resolve_candidates(
                 or any(c.classification_status != "assigned" for c in group_components)
             ):
                 status, reasons = "unsupported", ["source_boundary_unresolved"]
+            elif residue_ids[0] in attached_residues:
+                reasons = ["covalent_attachment"]
             elif residue_ids[0] in qualified_residues:
                 status = "qualified"
             else:
@@ -332,6 +370,8 @@ def resolve_candidates(
                     else []
                 )
                 + (["authored_hydrogen_connectivity"] if group_key in authored_h_groups else [])
+                + (["verified_covalent_attachment"]
+                   if attached_residues.intersection(residue_ids) else [])
                 + (["verified_metal_coordination"] if group_key in coordinated_groups else []),
                 heavy_atom_count=_known_heavy_count(group_atoms),
                 formal_charge=sum(
@@ -345,7 +385,9 @@ def resolve_candidates(
         locations_by_id = {
             loc.residue_id: loc for candidate in candidates for loc in candidate.locations
         }
-        for ids in manual_units(structure, atoms, source_inventory, known_edges, candidates):
+        for ids in manual_units(
+            structure, atoms, source_inventory, covalent, attachments, candidates,
+        ):
             group_atoms = [atoms[atom_id] for atom_id in ids]
             residue_ids = sorted({a.residue_id for a in group_atoms if a.residue_id is not None})
             component_ids = sorted({key for atom_id in ids if (key := membership[atom_id])})
@@ -372,6 +414,8 @@ def resolve_candidates(
                     reason_codes=["manual_boundary_correction"],
                     potential_ligand=False,
                     provenance=["original_mmcif_inventory"]
+                    + (["verified_covalent_attachment"]
+                       if attached_residues.intersection(residue_ids) else [])
                     + (["verified_covalent_links"] if len(residue_ids) > 1 else []),
                     heavy_atom_count=_known_heavy_count(group_atoms),
                     formal_charge=sum(

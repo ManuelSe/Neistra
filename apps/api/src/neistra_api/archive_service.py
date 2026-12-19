@@ -1307,7 +1307,8 @@ def _validate_ligands(
     entry: ManifestEntryV3 | ManifestEntryV4 | ManifestEntryV5,
     structure: NormalizedStructureV1 | None,
     original: bytes | None,
-) -> None:
+) -> bool:
+    """Return whether resolved membership depends on attached ligand support."""
     state = entry.ligand_designation
     source_file = entry.designation_source_file
     if bool(active(state).source_artifact_id) != bool(source_file):
@@ -1320,7 +1321,7 @@ def _validate_ligands(
         )
     resolved = [item for item in assigned(state) if item.status == "resolved"]
     if not resolved:
-        return
+        return False
     if structure is None:
         raise ArchiveValidationError(
             "invalid_ligand_membership", "Resolved ligand has no current structure.",
@@ -1334,6 +1335,7 @@ def _validate_ligands(
         tuple(candidate.atom_ids): candidate
         for candidate in inventory.candidates if candidate.selectable
     }
+    attached = False
     for item in resolved:
         candidate = candidates.get(tuple(item.atom_ids))
         if (
@@ -1346,6 +1348,9 @@ def _validate_ligands(
                 "invalid_ligand_membership",
                 "Resolved ligand does not match a complete current instance and its provenance.",
             )
+        if "verified_covalent_attachment" in candidate.provenance:
+            attached = True
+    return attached
 
 
 def _validate_manifest_relationships(
@@ -1372,7 +1377,9 @@ def _validate_manifest_relationships(
                 raise ArchiveValidationError(
                     "invalid_normalized_artifact", "Invalid normalized molecular snapshot.",
                 ) from error
-        if not {"neistra_chemistry", "neistra_retained"}.intersection(molecule.metadata):
+        if not {"neistra_chemistry", "neistra_retained"}.intersection(
+            molecule.metadata,
+        ) and not any(i.code == "model_hydrogen_deleted" for i in molecule.inferences):
             return
         needs_v6 = True
         if manifest.schema_version < 6:
@@ -1561,10 +1568,15 @@ def _validate_manifest_relationships(
         )
     _ordered_groups(manifest.groups)
     for entry in manifest.entries:
-        _validate_ligands(
+        if _validate_ligands(
             entry, structures_by_entry.get(entry.id),
             contents.get(entry.original_file) if entry.original_file else None,
-        )
+        ):
+            needs_v6 = True
+            if manifest.schema_version < 6:
+                raise ArchiveValidationError(
+                    "invalid_archive_manifest", "Attached ligand roles require archive schema 6.",
+                )
 
         if isinstance(entry, ManifestEntryV5):
             expected = _pending_receipt(entry.id, entry.current_file, entry.ligand_designation)
