@@ -13495,3 +13495,19 @@ coordination or saturate justified covalent cuts with virtual H. Label
 the derivative and map back to real sites. A cap never belongs in history,
 selection, interactions, export or a force field. Retain independent results
 when a site remains unresolved. Require valid inputs for each strict operation.
+
+## D-293 — Fence durable chemical decisions (#222)
+
+Store typed charge and bond-order decisions with the normalized artifact.
+Keep the original supplied value and flags for reset. A choice equal to
+the displayed value can change intent without changing connectivity.
+Canonical atom and bond identities, including endpoint checks, bind the
+choice across commands. Keep validated template support separate from
+these decisions. Recheck support on edit and source replay on restore.
+
+Use migration 0020 to fence older writers and archive schema 6 for
+artifacts carrying this state, including job snapshots. Keep earlier
+archives readable. A database downgrade must also have its matching
+artifact directory. Verify the immutable normalized catalog and refuse
+unverifiable content or retained chemistry, even when no longer visible
+after undo or history truncation. This prevents silent loss on reuse.

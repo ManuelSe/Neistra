@@ -35,3 +35,13 @@ Expected commit `feat(editing): preserve chemical decisions across structural ed
 ## Evidence
 
 C0 at 711e1943 records scope only. Implementation and qualification pending.
+
+C2 after b259bac5 implements D-293, including verified source recovery in
+both direct and worker edits. The same charge can be pinned, explicitly
+cleared or reset with automatic=true and a null value. The same convention
+applies to bond order. The staged code passed Ruff, mypy and 474 focused
+tests in a separate checkout, including archive, migration, selection,
+ligand and direct editor coverage. Python warned about fork in a threaded
+job test. Desktop and mobile ligand-edit-continuity both passed. A focused
+previous-reader check rejected schema 6. Full bilateral qualification and
+integration with subsequent children remain pending.

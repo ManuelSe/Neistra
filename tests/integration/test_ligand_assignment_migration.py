@@ -70,6 +70,7 @@ def config(seeded: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Con
     monkeypatch.setenv("NEISTRA_DATABASE_URL", f"sqlite:///{database}")
     config = Config()
     config.set_main_option("script_location", str(ROOT / "apps/api/migrations"))
+    command.downgrade(config, "0019")
     return config
 
 

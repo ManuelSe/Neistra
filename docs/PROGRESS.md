@@ -5,7 +5,7 @@
 [Issue #220](plans/issue-220-working-chemistry.md) covers #221–227 in one
 coordinated release. Intake, dependency checks and baseline reproduction
 are complete. C1 shared interpretation passed 107 focused tests. No known
-external blocker. Next verify history, editing and archive compatibility.
+external blocker. C2 passed 474 checks and two browser cases. Next qualify automatic H.
 Consumer integration and release qualification remain pending.
 
 ## Previous milestone

@@ -1558,7 +1558,7 @@ class ArchiveExportCreate(BaseModel):
 
 class ArchiveExportRead(BaseModel):
     artifact: ArtifactRead
-    manifest_schema_version: Literal[3, 4, 5] = 3
+    manifest_schema_version: Literal[3, 4, 5, 6] = 3
     source_revision: int = Field(ge=0)
 
 

@@ -16,7 +16,9 @@ from neistra_api.edit_computation import (
     build_model_preview,
     compute_model_result,
     needs_original_protection,
+    needs_template_evidence,
     prepare_model_publication,
+    recover_edit_evidence,
     validate_preview_action,
 )
 from neistra_api.import_export import NORMALIZED_MEDIA_TYPE, safe_filename_stem
@@ -32,7 +34,6 @@ from neistra_api.schemas import (
 )
 from neistra_api.selection_edit_service import SelectionEditService
 from neistra_api.settings import Settings
-from neistra_api.source_identity import recover_original_identity
 from neistra_api.viewer_state import default_viewer_settings
 
 
@@ -48,11 +49,18 @@ class ModelEditService(SelectionEditService):
         self, entry: StructureEntry, before: NormalizedStructureV1, payload: ModelEditCreate
     ) -> NormalizedStructureV1:
         try:
-            if not needs_original_protection(before, payload):
+            if not entry.original_artifact_id or not (
+                needs_template_evidence(before, payload)
+                or needs_original_protection(before, payload)
+            ):
                 return before
-            recovered = recover_original_identity(entry, before, self.artifacts, self.settings)
-            return recovered.structure if recovered is not None else before
-        except (ValueError, RuntimeError, OverflowError, OSError):
+            record = self.artifacts.get(entry.original_artifact_id)
+            limit = self.settings.max_structure_file_bytes
+            data = self.artifacts.read_bounded_verified_bytes(record.id, limit)
+            return recover_edit_evidence(
+                before, payload, data, record.id, record.sha256, record.size, limit, self.atom_limit
+            )
+        except (ValueError, RuntimeError, OverflowError, OSError, LookupError):
             return before
 
     def model_edit(

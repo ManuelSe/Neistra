@@ -6,7 +6,7 @@ records survive the merge; unknown chemistry never reaches RDKit defaults.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Annotated, Any, Literal
 
 import numpy as np
@@ -15,6 +15,7 @@ from rdkit import Chem, rdBase
 from scipy.spatial import cKDTree  # type: ignore[import-untyped]
 
 from neistra_core.adapters.rdkit_common import normalized_to_mol
+from neistra_core.chemistry_intent import record_editor_choices
 from neistra_core.components import derive_component_hierarchy
 from neistra_core.editing.fragments import (
     FRAGMENT_CAP_SMILES,
@@ -428,7 +429,7 @@ class SelectionMolecularEditor:
                 raise InvalidSelectionEdit(
                     "This edit requires an E/Z stereochemistry decision; unsupported."
                 )
-        return self._finish(
+        result = self._finish(
             structure,
             before,
             mol,
@@ -439,6 +440,23 @@ class SelectionMolecularEditor:
             next_bond_id,
             details,
         )
+
+        current = result.edit.structure
+        orders = (
+            tuple(
+                b.id for b in current.bonds
+                if {b.atom_1_id, b.atom_2_id} == set(selected)
+            ) if isinstance(action, (BondCreate, BondOrder)) else ()
+        )
+        try:
+            current = record_editor_choices(
+                structure, current,
+                charges=tuple(selected) if isinstance(action, ChargeChange) else (),
+                orders=orders,
+            )
+        except ValueError as error:
+            raise InvalidSelectionEdit(str(error)) from error
+        return replace(result, edit=replace(result.edit, structure=current))
 
     def _finish(
         self,

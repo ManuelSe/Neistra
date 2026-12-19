@@ -9,6 +9,7 @@ from rdkit import Chem
 from rdkit.Chem import AllChem
 
 from neistra_core.adapters.rdkit_common import normalized_to_mol
+from neistra_core.chemistry_intent import record_editor_choices
 from neistra_core.hydrogen_protection import authored_protection, protection_facts
 from neistra_core.minimization.geometry import geometry_stereo, stereo_intent_issue
 from neistra_core.modeling_metadata import (
@@ -874,7 +875,15 @@ class RdkitLigandEditor:
                 before,
                 self._from_mol(before, mol, inference, assigned_charge_ids, assigned_bond_id),
             )
-        except InvalidModelingMetadata as error:
+            after = record_editor_choices(
+                before,
+                after,
+                charges=assigned_charge_ids,
+                orders=(assigned_bond_id,) if assigned_bond_id is not None else (
+                    created_bond_ids if operation == "bond.add" else ()
+                ),
+            )
+        except ValueError as error:
             raise InvalidLigandEditError(str(error)) from error
         warnings = (
             *self.validator.validate(after, operation),

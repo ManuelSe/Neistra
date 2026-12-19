@@ -107,6 +107,11 @@ def resolve_candidates(
             "residues": [residue.model_dump() for residue in structure.residues],
             "facts": structure.source.facts,
             "annotations": structure.annotations,
+            **{
+                key: structure.metadata[key]
+                for key in ("neistra_chemistry", "neistra_retained")
+                if key in structure.metadata
+            },
         }
     )
     groups: dict[str, list[int]] = defaultdict(list)

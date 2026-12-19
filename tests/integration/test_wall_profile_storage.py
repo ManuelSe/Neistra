@@ -146,7 +146,7 @@ def test_downgrade_scans_hidden_walls_without_changing_v1_state(
     monkeypatch.setenv("NEISTRA_DATABASE_URL", url)
     config = Config()
     config.set_main_option("script_location", str(ROOT / "apps/api/migrations"))
-    command.upgrade(config, "0019")
+    command.upgrade(config, "head")
     engine = create_database_engine(url)
 
     def view(path: str) -> dict[str, Any]:
@@ -177,6 +177,7 @@ def test_downgrade_scans_hidden_walls_without_changing_v1_state(
         ))
         session.commit()
     engine.dispose()
+    command.downgrade(config, "0019")
     before = snapshot(tmp_path)
     if location == "compatible":
         command.downgrade(config, "0018")

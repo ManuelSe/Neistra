@@ -180,3 +180,38 @@ def choose_order(intent: ChemistryIntent, bond: Bond, value: float | None, autom
             "stereo": bond.stereo if bond.order == value or bond.stereo == "NONE" else None,
         }
     )
+
+
+def record_editor_choices(
+    before: NormalizedStructureV1,
+    after: NormalizedStructureV1,
+    *,
+    charges: tuple[int, ...] = (),
+    orders: tuple[int, ...] = (),
+) -> NormalizedStructureV1:
+    """Carry choices across editors which rebuild atom and bond objects."""
+    from neistra_core.retained_chemistry import prune_evidence
+
+    if KEY not in before.metadata and not charges and not orders:
+        return prune_evidence(after)
+    intent = read_intent(before)
+    if charges:
+        prior = {a.id: a for a in before.atoms}
+        for atom in after.atoms:
+            if atom.id in charges:
+                choose_charge(intent, prior[atom.id], atom.formal_charge, False)
+    if orders:
+        existing = {b.id: b for b in before.bonds}
+        updated = []
+        for bond in after.bonds:
+            if bond.id in orders:
+                previous = existing.get(bond.id) or bond.model_copy(
+                    update={"order": None, "aromatic": False, "inferred": False}
+                )
+                choose_order(intent, previous, bond.order, False)
+                bond = bond.model_copy(update={"inferred": False})
+            updated.append(bond)
+        after = after.model_copy(update={"bonds": updated})
+    current = prune_intent(store_intent(after, intent))
+    validate_intent(current)
+    return prune_evidence(current)
