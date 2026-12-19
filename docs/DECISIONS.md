@@ -13530,3 +13530,21 @@ calculation identity. Never propagate the isolated species into bound work.
 Where a localized single/double pair joins two terminal O sites and nearby
 explicit H support an unprotonated carboxylate, use the anion unless a
 supplied decision conflicts. This avoids spuriously protonating a zwitterion.
+
+## D-295 — Bind current calculations to working evidence (#225)
+
+Keep strict identity matching separate from standalone analysis. Exact
+deposited references remain separately attributed. On loss of the exact
+match, qualify the working species against the current membership,
+boundary, stereo across conformers and hydrogen inventory. Include these
+inputs in content identity. Update raw proofs for geometry-dependent
+paths. Keep explicit graph reuse for independent coordinate updates.
+An unresolved charge need not hide a proven ring count. Record the
+topology basis explicitly and retain row checks in the browser.
+
+Append qualification source history for the model editor, ligand editor,
+model edit service and descriptor input. These now carry intent, recover
+verified evidence or project current chemistry. The original manifest,
+44 original specimens, prior reviewed hashes and explicit-graph
+descriptor controls remain unchanged. Requalify actual edits and undo
+on each fixture. No general source-drift exemption applies.

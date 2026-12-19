@@ -19,7 +19,7 @@ from neistra_core.ligands.ccd_catalog import CATALOG_SHA256, CCD_MATCH_POLICY, P
 
 MAX_CAPTURE_ENVELOPE_BYTES = 96 * 1024 * 1024
 
-RAW_PROOF_VERSION = "ligand-property-raw-source-proof-v1"
+RAW_PROOF_VERSION = "ligand-property-raw-source-proof-v2"
 
 
 def _coordinate(value: Any) -> None:
@@ -91,8 +91,25 @@ def raw_source_fingerprint(
         LIBRARY_VERSION,
     ]
     source = structure.get("source")
-    if isinstance(source, dict) and str(source.get("format", "")).lower() in CCD_FORMATS:
-        selected = set(atom_ids)
+    selected = set(atom_ids)
+    # Explicit free graphs remain coordinate independent. Local inference,
+    # changing stereo and attachment cuts additionally depend on geometry.
+    bonds = structure.get("bonds", [])
+    if not isinstance(bonds, list) or any(not isinstance(b, dict) for b in bonds):
+        raise ValueError("Malformed bond inventory")
+    endpoints = {
+        i for b in bonds
+        if b.get("atom_1_id") in selected or b.get("atom_2_id") in selected
+        for i in (b.get("atom_1_id"), b.get("atom_2_id"))
+    }
+    if (
+        (isinstance(source, dict) and str(source.get("format", "")).lower() in CCD_FORMATS)
+        or endpoints - selected
+        or any(a.get("formal_charge") is None for a in atoms if a.get("id") in selected)
+        or any(b.get("order") is None for b in bonds if b.get("atom_1_id") in selected)
+        or any("stereo" in a.get("inferred_fields", []) for a in atoms if a.get("id") in selected)
+    ):
+        selected.update(endpoints)
         indices = [index for index, atom in enumerate(atoms) if atom.get("id") in selected]
         payload.append([
             CCD_DESCRIPTOR_POLICY,

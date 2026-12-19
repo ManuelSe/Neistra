@@ -1,4 +1,4 @@
-"""Strict disposable chemistry for identity cards; no fallback interpretation."""
+"""Exact chemistry for identity and interpreted standalone chemistry for analysis."""
 
 from __future__ import annotations
 
@@ -15,10 +15,12 @@ from rdkit.Chem import Descriptors, rdDepictor, rdMolDescriptors
 from rdkit.Chem.Draw import rdMolDraw2D
 
 from neistra_core.adapters.rdkit_common import mol_to_normalized
+from neistra_core.chemistry_intent import read_intent
 from neistra_core.hydrogen_protection import AtomProtection, protection_facts
 from neistra_core.ligands.ccd_instance import CcdInstanceContext
 from neistra_core.ligands.prepared_instance import PreparedMatch
 from neistra_core.ligands.reference_depiction import match_reference_drawing
+from neistra_core.ligands.standalone import StandaloneResult, standalone
 from neistra_core.molecular import Atom, Bond, NormalizedStructureV1
 
 CHEMISTRY_POLICY = "ligand-exact-representation-v2"
@@ -44,6 +46,7 @@ class QualifiedLigandChemistry:
     molecule: Any = None
     provenance: str | None = None
     interpretation: PreparedMatch | None = None
+    standalone: StandaloneResult | None = None
 
 
 @dataclass(frozen=True)
@@ -406,6 +409,41 @@ class PreparedLigandChemistry:
         except (ValueError, RuntimeError, OverflowError):
             return QualifiedLigandChemistry("unavailable", "chemical_representation_not_qualified")
 
+    def qualify_current(self, atom_ids: list[int]) -> QualifiedLigandChemistry:
+        """Keep identity and occurrence matching independent of working assumptions."""
+        exact = self.qualify(atom_ids)
+        if exact.status == "qualified" or exact.reason not in {
+            "formal_charge_unknown", "bond_order_or_aromaticity_unqualified",
+            "candidate_has_external_bond", "hydrogen_semantics_unavailable",
+            "stereochemistry_requires_exact_source_evidence",
+        }:
+            return exact
+        structure = self._structure
+        if structure.source.format.lower() in {"pdb", "mmcif", "cif"}:
+            if self._original_bytes is None:
+                return exact
+            if self._instances is None:
+                self._instances = CcdInstanceContext(structure, self._original_bytes)
+            # Preserve the separately attributed exact reference for an
+            # unmodified deposited instance. Never use it for a derivative.
+            if not has_local_choice(structure, atom_ids):
+                reference = self._instances.match_members(atom_ids)
+                if reference.match is not None:
+                    return exact
+        result = standalone(structure, atom_ids, self._original_bytes, context=self._instances)
+        if result.molecule is None:
+            return QualifiedLigandChemistry(
+                "unavailable", result.reason if result.facts else exact.reason, standalone=result
+            )
+        mol = result.molecule
+        return QualifiedLigandChemistry(
+            "qualified", input_hash=result.input_hash,
+            formula=str(rdMolDescriptors.CalcMolFormula(mol)),
+            molecular_weight=float(_descriptors.MolWt(mol)),
+            formal_charge=int(Chem.GetFormalCharge(mol)),
+            molecule=mol, provenance=result.provenance, standalone=result,
+        )
+
     def observed_formula(self, atom_ids: list[int]) -> str | None:
         """Element inventory of the supplied sites, without completing H or charge."""
         index = self.index
@@ -433,8 +471,8 @@ class PreparedLigandChemistry:
         coordination: frozenset[int] = frozenset(),
         qualified: QualifiedLigandChemistry | None = None,
     ) -> QualifiedLigandChemistry:
-        exact = qualified if qualified is not None else self.qualify(atom_ids)
-        if exact.status == "qualified":
+        exact = qualified if qualified is not None else self.qualify_current(atom_ids)
+        if exact.status == "qualified" or has_local_choice(self._structure, atom_ids):
             return exact
         if self._structure.source.format.lower() not in {"pdb", "mmcif", "cif"}:
             return exact
@@ -481,6 +519,16 @@ class PreparedLigandChemistry:
             "qualified", input_hash=digest, molecule=reference.molecule,
             provenance=reference.provenance,
         )
+
+
+def has_local_choice(
+    structure: NormalizedStructureV1, atom_ids: list[int] | tuple[int, ...],
+) -> bool:
+    intent = read_intent(structure)
+    members = set(atom_ids)
+    return bool(members.intersection(intent.charges)) or any(
+        members.intersection(order.endpoints) for order in intent.orders.values()
+    )
 
 
 def prepare_chemistry(

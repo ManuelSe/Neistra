@@ -3,10 +3,11 @@
 ## Current milestone
 
 [Issue #220](plans/issue-220-working-chemistry.md) covers #221–227 in one
-coordinated release. Intake, dependency checks and baseline reproduction
-are complete. C1 shared interpretation passed 107 focused tests. No known
-external blocker. C2 passed 474 checks and two browser cases. C3 passed 366 checks and eight browser cases. C4 passed 276 checks. Next verify current property publication.
-Consumer integration and release qualification remain pending.
+coordinated release. C1–C5 passed focused checks, including 44 frozen
+fixtures and both PN0 edit paths through current property publication,
+undo, redo and archive restore. Next verify bound consumers and correction
+workflows. No known external blocker. Full qualification, review and
+release remain pending.
 
 ## Previous milestone
 

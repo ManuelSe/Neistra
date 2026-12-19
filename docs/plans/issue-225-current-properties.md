@@ -35,3 +35,12 @@ Expected commit `feat(ligands): refresh current descriptors and drawings after e
 ## Evidence
 
 C0 at 711e1943 records scope only. Implementation and qualification pending.
+
+C5 after 475fc509 implements D-295. The 239 focused API, scientific and
+provenance cases passed, including all 44 frozen specimens and both PN0
+routes through workers, drawings, all 14 current values, history and
+archive restore. The two worker tests emitted Python fork warnings.
+544 web tests and four browser cases passed, covering committed refresh
+and reference properties on desktop and mobile. Explicitly unknown
+charges can retain a topology-only ring count. No model-dependent field
+is assumed valid merely because another row succeeded.

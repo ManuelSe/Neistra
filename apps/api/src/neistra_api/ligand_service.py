@@ -309,7 +309,7 @@ class LigandService:
             })
             if context is None or not candidate.selectable or not candidate.potential_ligand:
                 return candidate.model_copy(update={"formal_charge": None})
-            chemistry = context.qualify(candidate.atom_ids)
+            chemistry = context.qualify_current(candidate.atom_ids)
             depiction = context.qualify_depiction(
                 candidate.atom_ids, coordination=inputs.coordination, qualified=chemistry,
             )

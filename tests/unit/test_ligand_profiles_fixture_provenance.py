@@ -17,7 +17,7 @@ from tests.support import ligand_property_performance_fixtures as frozen
 REVIEWED_DESCRIPTORS = {
     "packages/neistra_core/src/neistra_core/ligand_properties/input.py": (
         "d67db6eb51ff9754cecc7f0338a658ff3c7ead00532b706feda099f5e08cf99c",
-        "0d8a06cfa511dec1a43b7a384f30cd916ea7af165d3b7d5c90fbf431cc0236fb",
+        "57ea65201b6f4b12add9ffbad4145547b889750ed3cba607da6a3c17faccd9cb",
     ),
     "packages/neistra_core/src/neistra_core/ligand_properties/calculate.py": (
         "696b4f634db97ab0bbb11ab04c4ccd3cd405a950d0150712d5c11824a636d432",
@@ -38,13 +38,22 @@ def test_current_receipt_separates_generation_and_qualification_without_repinnin
         "312c0c591b031fe678ddf42f0a6183d0523646006e31e4bf7487d30e36eefaf6"
     )
     assert {name for name in generation if generation[name] != qualified[name]} == {
-        current.OBSERVER, current.MODEL_EDITOR, current.PROJECT_SERVICE, *REVIEWED_DESCRIPTORS,
+        current.OBSERVER, current.MODEL_EDITOR, current.PROJECT_SERVICE,
+        current.EDIT_SERVICE, *REVIEWED_DESCRIPTORS,
     }
+    assert qualified[current.EDIT_SERVICE] == (
+        "0c843ad45dde96a3029d5c31fc526c5183e4ce646ef96f8e8ffc6d2b3c9d9007"
+    )
+    assert generation[current.EDIT_SERVICE] == (
+        "a8bb79ec0de7680c81736205e7100c18e87b3faa9c5b7ccf32f37f1fbef5a97c"
+    )
     assert qualified.keys() - generation.keys() == {current.LIGAND_EDITOR}
     assert provenance["qualification_coordinate_availability_source"] == {
         "path": current.LIGAND_EDITOR,
         "sha256": qualified[current.LIGAND_EDITOR],
-        "decision": "D-265 #163 current coordinate availability dependency",
+        "previous_sha256": "d3624c8a36f7d5c2cf69e8876ccbd902cc75966ef5ef379d04e73e014785ccd6",
+        "previous_decision": "D-265 #163 coordinate availability",
+        "decision": "D-295 #225 retain chemical choices and H intent",
     }
     assert provenance["fixture_count"] == len(provenance["fixtures"]) == 44
     assert provenance["qualification_driver"]["sha256"] == frozen.sha(current.HERE.read_bytes())
@@ -55,10 +64,12 @@ def test_current_receipt_separates_generation_and_qualification_without_repinnin
 def test_receipt_appends_exact_reviewed_descriptor_sources() -> None:
     provenance = current.qualification_provenance(frozen.FIXTURES)
     evolution = provenance["reviewed_descriptor_evolution"]
-    assert evolution["decision"].startswith("D-290 #205 ")
+    assert evolution["decision"].startswith("D-295 #225 ")
     previous = "fce1d3e1860c215d0b19237711199e5eb38097215f3352d35e1ac40904ff9493"
+    assert evolution["reference_input_sha256"] == previous
+    previous = "0d8a06cfa511dec1a43b7a384f30cd916ea7af165d3b7d5c90fbf431cc0236fb"
     assert evolution["previous_input_sha256"] == previous
-    assert evolution["previous_decision"].startswith("D-273 #197 ")
+    assert evolution["previous_decision"].startswith("D-290 #205 ")
     sources = current.current_source_identities()
     sources["repository_sources"][next(iter(REVIEWED_DESCRIPTORS))] = previous
     with pytest.raises(AssertionError, match="source drift"):
@@ -91,11 +102,14 @@ def test_receipt_binds_only_the_reviewed_current_model_editor() -> None:
     evolution = provenance["reviewed_model_editor_evolution"]
     path = "packages/neistra_core/src/neistra_core/editing/model.py"
     original = "0c926ad8a182df8d61afacdfca0df3b59ba923b8c7acdd041a9b15e0cb2f5f20"
-    changed = "1dc496849d277c9f749e2d35300dbc6709027d205769360dbe54e0820b755729"
+    changed = "a7259acdd461d46a0f5970e5224333e7f3d25d4feca28ad11132eebd0dfdd763"
     assert evolution["path"] == path
     assert evolution["generation_sha256"] == original
     assert evolution["current_sha256"] == changed
-    assert evolution["decision"].startswith("D-264 ")
+    assert evolution["decision"].startswith("D-295 ")
+    assert evolution["previous_sha256"] == (
+        "1dc496849d277c9f749e2d35300dbc6709027d205769360dbe54e0820b755729"
+    )
     assert provenance["generation_source_identities"]["repository_sources"][path] == original
     qualified = provenance["current_qualification_source_identities"]["repository_sources"]
     assert qualified[path] == changed

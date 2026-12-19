@@ -204,7 +204,7 @@ def test_zwitterion_charge_presence_does_not_mean_nonzero_net_charge() -> None:
 
 
 @pytest.mark.parametrize("missing", ["charge", "bond", "protection", "element"])
-def test_unknown_facts_never_turn_into_neutral_or_default_model_values(missing: str) -> None:
+def test_supported_inference_preserves_identity_checks(missing: str) -> None:
     structure, _ = source("CCO", explicit=True)
     changes: dict[str, Any] = {}
     if missing == "charge":
@@ -223,16 +223,20 @@ def test_unknown_facts_never_turn_into_neutral_or_default_model_values(missing: 
     structure = structure.model_copy(update=changes)
     before = structure.to_bytes()
     result = calculate_properties(structure, [atom.id for atom in structure.atoms])
-    assert result.model_status == "unavailable"
-    assert result.get_value("molecular_weight").value is None
-    assert result.get_value("heavy_atom_count").value == (None if missing == "element" else 3)
-    if missing in {"charge", "protection", "element"}:
+    if missing in {"charge", "bond"}:
+        assert result.model_status == "qualified"
+        assert "working_current" in result.provenance
+        assert values(result) == pytest.approx(values(report("CCO", explicit=True)))
+    else:
+        assert result.model_status == "unavailable"
+        assert result.get_value("molecular_weight").value is None
+        assert result.get_value("heavy_atom_count").value == (None if missing == "element" else 3)
         assert result.get_value("formal_charge").value is None
         assert result.contains_formally_charged_atoms is None
     assert structure.to_bytes() == before
 
 
-def test_known_nonzero_charge_survives_other_unknown_atomic_charges_as_a_presence_fact() -> None:
+def test_explicit_h_inventory_and_carboxylate_orders_support_zwitterion() -> None:
     structure, _ = source("[NH3+]CC(=O)[O-]", explicit=True)
     structure = structure.model_copy(
         update={
@@ -244,7 +248,8 @@ def test_known_nonzero_charge_survives_other_unknown_atomic_charges_as_a_presenc
     )
     result = calculate_properties(structure, [atom.id for atom in structure.atoms])
     assert result.contains_formally_charged_atoms is True
-    assert result.get_value("formal_charge").value is None
+    assert result.get_value("formal_charge").value == 0
+    assert values(result) == pytest.approx(values(report("[NH3+]CC(=O)[O-]", explicit=True)))
 
 
 def test_coordinate_display_and_geometry_provenance_changes_preserve_scientific_content() -> None:
@@ -685,3 +690,19 @@ def test_relative_tetrahedral_neighbor_frame_is_part_of_the_mapping_proof() -> N
     )
     with pytest.raises(ValueError, match="descriptor_evidence_mapping_not_qualified"):
         module._absolute_stereo_labels(wrong_frame, structure.atoms, structure.bonds)
+
+
+def test_pinned_unknown_retains_topology_but_never_supplies_a_charge() -> None:
+    from neistra_core.editing.model import DirectMolecularEditor, ModelCharge
+
+    structure, original = source("C1CCCCC1", explicit=True)
+    draft = DirectMolecularEditor().edit(
+        structure, [1], ModelCharge(operation="atom.charge.set", charge=None),
+        next_atom_id=100, next_bond_id=100,
+    ).edit.structure
+    result = calculate_properties(draft, [a.id for a in draft.atoms], original_bytes=original)
+    assert result.model_status == "unavailable"
+    assert result.get_value("formal_charge").value is None
+    assert result.get_value("ring_count").value == 1
+    assert "current_topology_ring_count" in result.provenance
+    assert result.get_value("heavy_atom_count").value == 6
