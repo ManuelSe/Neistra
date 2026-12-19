@@ -13474,3 +13474,24 @@ the server rejection for intervening revisions, including rapid exclusion
 and reinclusion. On a stale-input conflict only, allow one debounced retry
 through the same session, source and exclusion checks. Cancel it on
 retirement and surface repeated conflicts for deliberate recovery.
+
+## D-292 — Preserve user intent and distinguish bound from isolated chemistry (#220)
+
+Accepted design for #221–227. Incomplete input should still support useful
+local results. An edit can invalidate a whole dictionary match while leaving
+most chemistry intact. Rank explicit choices, compatible supplied facts,
+validated retained or template evidence and supported local inference in
+that order. Disclose assumptions and conflicts by site. Preserve raw evidence
+and keep derived facts reproducible and separate from durable choices. A
+confirmed zero, an intentional unknown and automatic interpretation differ.
+Bind decisions to stable identities and prune invalid dependencies. A deleted
+edge must stay deleted.
+
+Extend D-140 for local spacing during substitutions. Extend D-269–272,
+D-285 and D-290–291 to allow a separately identifiable attached ligand
+and current interpretation after an exact match is lost. Keep real edges
+and H for bound operations. Only standalone analysis may omit external
+coordination or saturate justified covalent cuts with virtual H. Label
+the derivative and map back to real sites. A cap never belongs in history,
+selection, interactions, export or a force field. Retain independent results
+when a site remains unresolved. Require valid inputs for each strict operation.

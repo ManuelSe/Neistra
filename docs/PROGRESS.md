@@ -2,6 +2,14 @@
 
 ## Current milestone
 
+[Issue #220](plans/issue-220-working-chemistry.md) covers #221–227 in one
+coordinated release. Intake, dependency checks and baseline reproduction
+are complete. The edited ligand retains its assignment but loses most
+properties and automatic H completion. No implementation verified yet.
+No known external blocker. Next establish shared interpretation.
+
+## Previous milestone
+
 [Issue #202](plans/issue-202-workspace-ligands.md) and all nine required
 children are closed. The three releases cover workspace scope, ligand
 identity, pocket inspection and current chemistry. No delivery blockers
