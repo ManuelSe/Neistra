@@ -325,6 +325,9 @@ test("suspends a saved pocket across reload and restores it only after seed incl
     writeFileSync(info.outputPath("pocket-creation-input.json"), JSON.stringify(await page.evaluate(() => (window as unknown as { pocketCreationInput: unknown[] }).pocketCreationInput), null, 2));
   }
   await expect(manager.getByLabel("Surface color scheme")).toHaveAttribute("aria-disabled", "false");
+  // The temporary Cancel calculation button disappears when the mesh is
+  // ready. Enumerate touch targets only once both pockets have settled.
+  await expect(manager.locator('.surface-object-status[data-state="ready"]')).toHaveCount(2);
   expect((await (await request.get(`/api/v1/projects/${project.id}`)).json()).revision).toBe(project.revision + 1);
   for (const theme of ["light", "dark"]) {
     const switcher = page.getByRole("button", { name: `Use ${theme} theme` });

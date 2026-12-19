@@ -13,7 +13,9 @@ The first full Python and web passes exposed further browser work.
 Responsive reading and chemistry expectations passed focused reruns.
 After a zoom correction, all ten zoom and responsive checks passed.
 Verify compatibility of older aromatic edits separately from new order
-choices. Review and publication remain pending.
+choices. Both reader rehearsals passed. A mobile pocket button race
+was corrected after the desktop pass. Repeat integrated qualification
+before review and publication.
 
 ## Previous milestone
 

@@ -173,3 +173,16 @@ all ten zoom and responsive cases, 54 web checks, lint and type checking.
 A separate reader rehearsal verified that the historical aromatic editing
 scenario now creates durable order choices and refuses downgrade. Qualify
 the legacy representation and schema 6 refusal separately.
+
+Both compatibility rehearsals passed with the b0999a89 predecessor
+9df5fcd0. For the two legacy aromatic cases use actual tagged editing,
+then migration, current replay, save and export. Also exercise current
+authorship separately, including history and safe refusal. Validate
+current NCO property values as well as stale ethanol identity.
+
+The b0999a89 gate passed 416 ordinary desktop cases before mobile
+encountered a transient button in pocket creation. The trace showed the
+calculation finishing during button enumeration. Verify both pockets
+are ready before measuring all final controls. Keep touch dimensions,
+timeouts and accessibility checks unchanged. Two repeats on each
+profile passed.
