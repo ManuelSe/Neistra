@@ -166,3 +166,10 @@ and four independent values. Ten focused cases passed. Prefer readable
 landmarks over a clipped edge of the Chemistry disclosure during reflow.
 Six responsive cases passed without changing the one-pixel criterion,
 along with 54 focused web tests, ESLint and TypeScript.
+
+Candidate 9df5fcd0 passed Python, web, supervisor and build. The browser
+gate stopped on a 131-pixel return shift after actual zoom. D-297 passed
+all ten zoom and responsive cases, 54 web checks, lint and type checking.
+A separate reader rehearsal verified that the historical aromatic editing
+scenario now creates durable order choices and refuses downgrade. Qualify
+the legacy representation and schema 6 refusal separately.

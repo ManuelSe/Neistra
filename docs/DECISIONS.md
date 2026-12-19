@@ -13567,3 +13567,13 @@ from superseded chemistry policies while retaining inspection. Apply the
 same requirements to future docking and dynamics. Format-specific writers
 must report losses and refuse representations that require unavailable
 facts. Original downloads and native archives remain independent.
+
+## D-297 — Preserve the reading landmark across a drawing-only viewport (#227)
+
+Refine D-193 for the added Chemistry disclosure. Prefer the next readable
+landmark when only the edge of a summary remains visible. Zoom can leave
+just the ligand drawing in view. In that case keep the previously restored
+landmark only while its measured offset remains within one pixel of the
+saved offset. Replacing that position with a numeric scroll offset caused
+a 131-pixel jump on returning to 100%. Deliberate movement, retargeting
+and ordinary visible landmarks retain their existing behavior.
