@@ -36,4 +36,8 @@ Desktop and mobile checks confirmed exact installed identities with H bonds
 on and their removal with H bonds off. Both clash exemptions held. Controls
 include poor geometry and uncertain sites. The combined workflow initially
 required manual recovery from a revision conflict. With one bounded retry,
-all four combined cases passed without intervention. Full gates remain open.
+all four combined cases passed without intervention.
+
+Delivered in [v0.48.0](issue-202-workspace-ligands.md#unit-c-release-evidence)
+via [PR #218](https://github.com/ManuelSe/Neistra/pull/218) at `7806a60d`.
+[Verified closure](https://github.com/ManuelSe/Neistra/issues/208#issuecomment-7862198051).
