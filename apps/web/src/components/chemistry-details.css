@@ -7,6 +7,7 @@
 .chemistry-details[open] > summary > svg:first-child { transform: rotate(90deg); }
 .chemistry-details summary span { color: var(--text-soft); margin-inline-start: auto; }
 .chemistry-details input { margin-bottom: 5px; min-width: 0; }
+.chemistry-details input::placeholder { color: var(--text-soft); opacity: 1; }
 .chemistry-details ul { list-style: none; padding: 0; margin: 0; }
 .chemistry-details li { padding: 7px 0; border-top: 1px solid var(--border); }
 .chemistry-details p { margin: 3px 0; }

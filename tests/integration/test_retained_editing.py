@@ -242,3 +242,48 @@ def test_new_retained_proline_closure_and_inverse_conflict_have_exact_history(
     assert undone.status_code == 200, undone.text
     assert structure(client, project["id"], entry_id) == after
     assert client.get(f"{path}/entries/{entry_id}/original").content == original_bytes
+
+
+@pytest.mark.parametrize("remove_all", [False, True])
+def test_protein_removal_intent_tracks_live_parents_across_history_and_archive(
+    client: ApiClient, remove_all: bool,
+) -> None:
+    from tests.integration.test_protein_edits import edit
+
+    project, entry = project_with_protein(client)
+    path = f"/api/v1/projects/{project['id']}"
+    added = edit(client, project, entry, {"operation": "protein.hydrogen.add", "ph": 7.0})
+    source = structure(client, project["id"], entry)
+    hydrogens = {a["id"] for a in source["atoms"] if a["element"] == "H"}
+    h = next(
+        i for b in source["bonds"] for i in (b["atom_1_id"], b["atom_2_id"])
+        if i in hydrogens and 5 in (b["atom_1_id"], b["atom_2_id"])
+    )
+    action = (
+        {"operation": "protein.hydrogen.remove"} if remove_all
+        else {"operation": "protein.atom.delete", "atom_ids": [h]}
+    )
+    removed = edit(client, added["project"], entry, action)
+    before = structure(client, project["id"], entry)
+    records = [i for i in before["inferences"] if i["code"] == "model_hydrogen_deleted"]
+    assert len(records) == 1 and 5 in records[0]["atom_ids"]
+    first = {a["id"] for a in before["atoms"] if a["residue_id"] == 1}
+    deleted = edit(
+        client, removed["project"], entry,
+        {"operation": "protein.residue.delete", "residue_ids": [1]},
+    )
+    after = structure(client, project["id"], entry)
+    blocked = {
+        i for row in after["inferences"] if row["code"] == "model_hydrogen_deleted"
+        for i in row["atom_ids"]
+    }
+    assert blocked == set(records[0]["atom_ids"]) - first
+    archive = export_archive(client, project["id"], "removed")
+    restored = import_archive(client, client.get(archive["artifact"]["download_url"]).content)
+    copy = restored["project"]
+    assert structure(client, copy["id"], copy["entries"][0]["id"]) == after
+    undo = client.post(
+        f"{path}/history/undo", json={"expected_revision": deleted["project"]["revision"]},
+    )
+    assert undo.status_code == 200
+    assert structure(client, project["id"], entry) == before

@@ -13577,3 +13577,21 @@ landmark only while its measured offset remains within one pixel of the
 saved offset. Replacing that position with a numeric scroll offset caused
 a 131-pixel jump on returning to 100%. Deliberate movement, retargeting
 and ordinary visible landmarks retain their existing behavior.
+
+## D-298 — Keep corrections authoritative through template and editor changes (#220)
+
+For a three-connected carbon with two short terminal C–O bonds and both
+oxygen charges confirmed neutral, avoid assigning an anion or saturating
+two competing carbonyl candidates as single bonds. Localize the carbonyl
+only when all frames support the same shorter bond in range. Treat a
+difference of 0.003 Å or less as a tie for this heuristic. Report unresolved
+orders for ambiguous frames. This is an interpretation of the supplied
+charge constraints, without predicting the preferred protonation state.
+
+Keep prepared phosphate evidence separate from explicit local choices,
+including deliberate unknowns. A reset can reuse the current prepared
+graph after a mapped deposited H moves. Admit only coordinate inference
+for that H and retain all identity, geometry, connectivity, stereo and
+protection checks. Generated H remain ineligible. Increment the prepared
+policy to separate derived results. Protein edits must also prune absent
+hydrogen parents, retain deliberate removals and clear them on replacement.

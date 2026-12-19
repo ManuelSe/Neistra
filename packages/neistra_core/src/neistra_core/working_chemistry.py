@@ -252,6 +252,28 @@ class _Context:
         # Explicit chemistry constrains the choice. Break equivalent resonance
         # ties by immutable source position before using current identity.
         oxygens.sort(key=lambda j: (sum(lengths[j]), self.atoms[j].source_index, j))
+        # Two confirmed neutral terminal oxygens cannot support the anion.
+        # Preserve one carbonyl when every frame agrees on its location.
+        # Otherwise keep the competing sites open for an explicit order.
+        if (
+            element == "C" and self.charge(i) in {None, 0}
+            and all(self.charge(j) == 0 for j in oxygens)
+            and all(self.order(self.edges[i][j]) is None for j in oxygens)
+        ):
+            short, long = oxygens
+            edges = [self.edges[i][j] for j in oxygens]
+            if (
+                not any(b.id in self.blocked for b in edges)
+                # Leave ties within the precision of PDB coordinates unresolved.
+                and all(a <= 1.28 and b - a > 0.003 for a, b in zip(
+                    lengths[short], lengths[long], strict=True
+                ))
+            ):
+                self.assign(edges[0], 2, "geometry", "Shorter carbonyl with neutral oxygens.")
+                self.assign(edges[1], 1, "geometry", "Longer single bond with neutral oxygens.")
+            else:
+                self.blocked.update(b.id for b in edges)
+            return
         center = int(element == "N")
         for double, single in (oxygens, reversed(oxygens)):
             if all(

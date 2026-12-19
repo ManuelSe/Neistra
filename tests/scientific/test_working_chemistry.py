@@ -177,3 +177,53 @@ def test_conflicting_frames_and_bounded_geometry() -> None:
     assert result.facts[-1].source == "unresolved"
     assert "limit" in result.facts[-1].reason
     assert result.structure.bonds[0].order is None
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("tie", [False, True])
+def test_neutral_oxygen_constraints_do_not_create_a_geminal_diol(
+    reverse: bool, tie: bool,
+) -> None:
+    ends = [(0.72, 0.96, 0.0), (0.72, -0.96, 0.0) if tie else (0.762, -1.016, 0.0)]
+    model = _model(
+        list("CCOO"), [(2, 1), (2, 3), (2, 4)],
+        [(-1.5, 0.0, 0.0), (0.0, 0.0, 0.0), *(ends[::-1] if reverse else ends)],
+    )
+    initial = interpret(model).structure
+    assert sorted(a.formal_charge for a in initial.atoms[2:]) == [-1, 0]
+    assert sorted(b.order for b in initial.bonds[1:]) == [1, 2]
+    intent = read_intent(model)
+    for i in (2, 3):
+        model.atoms[i] = choose_charge(intent, model.atoms[i], 0, False)
+    current = interpret(store_intent(model, intent)).structure
+    expected = [1, 2] if reverse else [2, 1]
+    assert [b.order for b in current.bonds[1:]] == ([None, None] if tie else expected)
+    assert [a.formal_charge for a in current.atoms[2:]] == [0, 0]
+
+    rotated = [*model.active_coordinates[:2], *reversed(model.active_coordinates[2:])]
+    model.conformers.append(Conformer(id=2, name="other", coordinates=rotated))
+    competing = interpret(store_intent(model, intent)).structure
+    assert [b.order for b in competing.bonds[1:]] == [None, None]
+
+
+def test_carboxylate_and_neutral_acid_are_distinct_working_models() -> None:
+    from neistra_core.ligands.standalone import standalone
+    from rdkit import Chem
+    from rdkit.Chem import rdMolDescriptors
+
+    raw = b"""HETATM    1  C1  LIG A   1      -1.500   0.000   0.000  1.00 10.00           C
+HETATM    2  C2  LIG A   1       0.000   0.000   0.000  1.00 10.00           C
+HETATM    3  O1  LIG A   1       0.720   0.960   0.000  1.00 10.00           O
+HETATM    4  O2  LIG A   1       0.762  -1.016   0.000  1.00 10.00           O
+CONECT    2    1    3    4
+END
+"""
+    model = PdbAdapter().parse(raw, "acid.pdb").structures[0]
+    ids = [1, 2, 3, 4]
+    assert Chem.MolToSmiles(standalone(model, ids, raw).molecule) == "CC(=O)[O-]"
+    intent = read_intent(model)
+    for i in (2, 3):
+        model.atoms[i] = choose_charge(intent, model.atoms[i], 0, False)
+    acid = standalone(store_intent(model, intent), ids, raw).molecule
+    assert Chem.MolToSmiles(acid) == "CC(=O)O"
+    assert rdMolDescriptors.CalcMolFormula(acid) == "C2H4O2"

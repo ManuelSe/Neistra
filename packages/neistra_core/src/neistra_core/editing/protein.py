@@ -12,6 +12,7 @@ from scipy.spatial import cKDTree  # type: ignore[import-untyped]
 
 from neistra_core.adapters.macromolecular import PdbAdapter
 from neistra_core.chemistry_intent import record_editor_choices
+from neistra_core.editing.reconciliation import update_hydrogen_intent
 from neistra_core.hydrogen_protection import ordinary_generated
 from neistra_core.modeling_metadata import (
     InvalidModelingMetadata,
@@ -1003,6 +1004,10 @@ class PdbfixerProteinEditor:
     ) -> ProteinEditResult:
         try:
             after = update_bond_exclusions(before, after)
+            after = update_hydrogen_intent(
+                before, after,
+                deletion=operation in {"protein.atom.delete", "protein.hydrogen.remove"},
+            )
             after = record_editor_choices(before, after)
         except ValueError as error:
             raise InvalidProteinEditError(str(error)) from error

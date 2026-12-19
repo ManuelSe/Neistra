@@ -368,6 +368,7 @@ class PreparedLigandChemistry:
         exact = _qualify_prepared(self, atom_ids)
         if (
             exact.status == "qualified" or not self._original_bytes
+            or has_local_choice(self._structure, atom_ids)
             or self._structure.source.format.lower() != "pdb"
             or exact.reason not in {
                 "formal_charge_unknown", "bond_order_or_aromaticity_unqualified",

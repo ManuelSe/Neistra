@@ -186,3 +186,12 @@ calculation finishing during button enumeration. Verify both pockets
 are ready before measuring all final controls. Keep touch dimensions,
 timeouts and accessibility checks unchanged. Two repeats on each
 profile passed.
+
+The 1c089b05 candidate completed all 43 checks with 6,059 Python,
+3,976 web, 14 supervisor and 773 ordinary browser passes, 75 existing
+exclusions, both cold campaigns and bilateral reader evidence. Specialist
+review then identified neutral carbonyl ambiguity, prepared fallback
+overriding deliberate unknowns, stale protein H removal records and low
+placeholder contrast. D-298 and the themed search field address these.
+The correction rerun passed 416 focused Python cases and six browser
+cases. Rerun the complete gate and obtain updated reviews before push.

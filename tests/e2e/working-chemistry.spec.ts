@@ -36,6 +36,10 @@ for (const fragment of [false, true]) test(`PN0 current chemistry, ${fragment ? 
     const details = panel.locator("details.chemistry-details");
     if (!await details.evaluate(node => (node as HTMLDetailsElement).open)) await press(details.locator("summary"));
     const search = details.getByRole("searchbox", { name: "Filter chemistry sites" });
+    expect(await search.evaluate(input => {
+      const style = getComputedStyle(input, "::placeholder");
+      return { color: style.color, opacity: style.opacity };
+    })).toEqual({ color: mobile !== fragment ? "rgb(186, 196, 203)" : "rgb(85, 91, 99)", opacity: "1" });
     await search.fill("H181");
     await press(details.getByRole("button", { name: "Edit charge for H181", exact: true }));
     await expect(editor.getByLabel("Absolute formal charge")).toBeVisible();
@@ -76,9 +80,19 @@ for (const fragment of [false, true]) test(`PN0 current chemistry, ${fragment ? 
   await showSite();
   await editor.getByLabel("Absolute formal charge").fill("0");
   await commit(editor.getByRole("button", { name: "Assign charge", exact: true }));
+  const pinned = await graph();
   await commit(editor.getByRole("button", { name: "Use automatic", exact: true }));
   await expect(editor.getByRole("button", { name: "Use automatic", exact: true })).toHaveCount(0);
   await press(close);
+  const automatic = await graph();
+  expect(automatic.metadata).not.toEqual(pinned.metadata);
+  for (const [name, expected] of [[/^Undo:/, pinned], [/^Redo:/, automatic]] as const) {
+    const published = page.waitForResponse(r => r.url().includes(`${root}/history/`) && r.request().method() === "POST");
+    await press(page.getByRole("button", { name }));
+    expect((await published).ok()).toBe(true);
+    expect(await graph()).toEqual(expected);
+    expect((await read()).entries[0].ligand_designation.instance_id).toEqual(previous.instance_id);
+  }
   await openLigandInformation(page);
   await expect(properties).toContainText("437.543", { timeout: 30_000 });
 });

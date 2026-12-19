@@ -6,16 +6,11 @@
 coordinated release. C1–C7 passed focused checks, including 44 frozen
 fixtures, bound consumers and both PN0 edit paths on desktop and mobile.
 Undo, redo and archive restore passed API checks. Ambiguous chemistry
-can limit individual operations. No known external blocker. Next run
-full qualification again after fixing stereo invalidation, compatibility
-imports, test expectations and reset fidelity (82 and 57 focused passes).
-The first full Python and web passes exposed further browser work.
-Responsive reading and chemistry expectations passed focused reruns.
-After a zoom correction, all ten zoom and responsive checks passed.
-Verify compatibility of older aromatic edits separately from new order
-choices. Both reader rehearsals passed. A mobile pocket button race
-was corrected after the desktop pass. Repeat integrated qualification
-before review and publication.
+can limit individual operations. The first
+complete 43-step gate passed. Specialist findings on neutral oxygens,
+prepared evidence, protein deletion and search text contrast received
+focused corrections. Next requalify the corrected candidate and obtain
+all seven reviews before publication. No known external blocker.
 
 ## Previous milestone
 

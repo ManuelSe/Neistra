@@ -324,7 +324,11 @@ def interpret_prepared(
             or any(
                 labels.get(a.id) != a.name
                 or a.element not in {"C", "H", "O", "N", "P", "S"}
-                or a.inferred_fields
+                # Local reconciliation can reorient a deposited hydrogen.
+                # Keep the current geometry checks and reject generated sites.
+                or (a.inferred_fields and not (
+                    a.element == "H" and a.inferred_fields == ["coordinates"]
+                ))
                 or a.occupancy != 1
                 or a.formal_charge != charges.get(a.id)
                 for a in atoms
