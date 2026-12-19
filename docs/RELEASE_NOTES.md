@@ -1,5 +1,34 @@
 # Neistra Release Notes
 
+## 0.49.0 — Edit ligands with incomplete chemistry
+
+Change a terminal hydrogen to carbon in a supported ligand and Neistra
+adds the methyl hydrogens and adjusts local geometry in the same edit.
+The active ligand stays selected when its membership remains clear.
+In prepared 3TDA, replacing PN0 H181 updates the drawing and all 14
+properties. The derivative has 52 atoms and formula C19H23N3O5S2.
+
+Expand **Chemistry** in **Ligand information** to inspect assumptions,
+locate atoms and correct a charge or bond order. Choose **Use automatic**
+to release a decision. Undo and redo restore the decisions and the model.
+See [editing](MOLECULAR_EDITING.md#check-and-correct-a-site) and
+[ligand properties](LIGAND_PROPERTIES.md#interpreting-an-edited-ligand).
+
+Standalone estimates can omit metal coordination and replace supported
+external covalent links with virtual H. The bound structure retains those
+links. Contacts use real atoms. Minimization still requires a supported
+model and parameters. Recalculate older minimizations before applying.
+Interpretation does not predict pH-dependent states. Ambiguous sites,
+unsupported elements or conflicting evidence may leave local warnings,
+partial results or unavailable operations. Structure exports can lose
+information. Keep original files and use native archives for project history.
+
+Back up the data directory before upgrading. Migration 0020 protects
+projects against older writers. New chemistry state requires archive
+schema 6. Older readers reject these archives. Projects that need no new
+features continue to use the lowest lossless supported schema. Downgrade
+requires verifiable compatible data. See [project storage](PROJECT_SCHEMA.md).
+
 ## 0.48.0 — Prepared ligand properties and contacts
 
 Inspect supported prepared phosphate compounds in **Ligand information**.
