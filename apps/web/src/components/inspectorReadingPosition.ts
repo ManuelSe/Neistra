@@ -8,8 +8,8 @@ interface Landmark {
   offset: number;
 }
 export interface ReadingPosition { top: number; width: number; height: number; landmark: Landmark | null }
-type DisclosureKey = "values-and-criteria" | "methods-and-limits";
-const disclosureKeys = new Set<DisclosureKey>(["values-and-criteria", "methods-and-limits"]);
+type DisclosureKey = "chemistry" | "values-and-criteria" | "methods-and-limits";
+const disclosureKeys = new Set<DisclosureKey>(["chemistry", "values-and-criteria", "methods-and-limits"]);
 
 /** One current presentation visit, independent of molecular or persisted state. */
 export class InspectorReadingSession {

@@ -1,5 +1,18 @@
 # Neistra HTTP API
 
+## Chemical sites
+
+`POST /api/v1/projects/{project_id}/entries/{entry_id}/chemistry` is a
+read-only inspection. Send `expected_revision`, `expected_artifact_id`
+and `atom_ids` with one or two current IDs, or an empty array with the
+active `instance_id` (up to 1,024 atoms). The response echoes identity
+and sorted membership, with `total` and up to 200 prioritized `sites`.
+Each site identifies real endpoints, field, value, origin, reason,
+override and editability. Discard stale responses. For model edits,
+`atom.charge.set` and `bond.set` support explicit values, explicit null
+and reset (null with `automatic: true`).
+
+
 Status: Neistra HTTP interface; server metadata identifies itself as `Neistra API`.
 
 The local FastAPI application exposes a versioned API under `/api/v1` and
@@ -250,7 +263,7 @@ Consumers must validate version, structure and membership before displaying it;
 unknown/malformed metadata is distinct from missing historical metadata. No
 database, normalized, project or archive schema changes are required. Historical
 results remain readable; Apply independently enforces corrected implementation
-1.0.3/current-graph provenance and all existing scientific/source guards.
+1.0.4/current-graph provenance and all existing scientific/source guards.
 
 Import is `multipart/form-data` with one or more `files`, required
 `expected_revision`, optional booleans `generate_3d` and `infer_bonds`, and an
@@ -371,13 +384,14 @@ boundary permits automatic designation. Multiple candidates require explicit cho
 The `likely` view filters confidently identified polymers, water and monoatomic ions
 before pagination. Both views return the current designation independently of the
 page. The full view allows supported water or ion choices with exact membership
-through an explicit manual designation. Covalent or unresolved external edges
-can still make an instance unavailable. Uncertain chemistry leaves formula, charge
-and mass unavailable. A drawing can omit confirmed external coordination when
+through an explicit manual designation. A supported separate residue can retain
+its identity across an external attachment. A standalone interpretation
+may omit coordination or cap a supported attachment. Remaining uncertainty
+can prevent formula, charge or mass independently. A drawing can omit confirmed external coordination when
 the complete internal graph qualifies, with `current_graph_without_coordination`
 provenance. A matched CCD reference has `wwpdb_ccd_reference:<component>`
-provenance. Both drawing paths supply an independent `depiction_input_hash`
-and leave composition unavailable. Known element identities can
+provenance. Drawings supply an independent `depiction_input_hash`.
+Composition requires separate qualification. Known element identities can
 qualify heavy-site counts independently; unknown is null and known zero remains zero.
 Missing or ambiguous designated membership becomes stale with recovery guidance,
 without silently choosing another instance. Clear persists and suppresses reassignment.

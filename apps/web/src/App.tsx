@@ -1,3 +1,4 @@
+import type { ChemistryAction } from "./components/ChemistryDetails";
 import { includedEntry, workspaceEntries } from "./structures/workspace";
 import { LigandIntentOwner, type LigandOwnerContext } from "./ligands/ownership";
 import { completeLegacyLigands } from "./ligands/resolve";
@@ -219,6 +220,7 @@ export default function App() {
   });
   const selectionPresentationRef = useRef(selectionPresentation);
   const selectionLauncher = useRef<HTMLElement | null>(null);
+  const chemistryAction = useRef<ChemistryAction | null>(null);
   const openViewerMeasurements = useRef<((launcher: HTMLButtonElement) => void) | null>(null);
   const [moreEditing, setMoreEditing] = useState(() => ({ open: false, draft: createMoreEditingDraft() }));
   const moreEditingRef = useRef(moreEditing);
@@ -922,6 +924,13 @@ export default function App() {
   const ligandControls = project && ligandActions ? <LigandInformation scope={JSON.stringify([project.id, designatedContext.entry?.id ?? null])}
     publications={inspectorPublications} complex={designatedContext.entry?.structure_type === "complex"}>
     <LigandDesignationControls {...ligandActions} informationHeader
+    onChemistry={(report, site, action, opener) => {
+      if (!chemistryAction.current || !ligandViewOwner.ownsFeedback() || queryClient.getQueryData(["project", project.id]) !== project)
+        return "Return to the current ligand and try again.";
+      const error = chemistryAction.current(report, site, action, opener);
+      if (!error && compact) closeMobilePanel();
+      return error;
+    }}
     outsideCurrentFilters={project.id === activeProjectId && !!designatedContext.entry
       && browserFilters.projection.rows.some(row => row.entry.id === designatedContext.entry!.id && row.bucket === "excluded")}
     onPublication={inspectorPublications.publish}
@@ -1385,7 +1394,7 @@ export default function App() {
     onSelectionTools: () => openSelectionTools(),
     onShowSelectionTools: openSelectionTools,
     selectionToolsOpen: selectionPresentation.open,
-    openViewerMeasurements,
+    openViewerMeasurements, chemistryAction,
     measurementSession,
     onUpdateMeasurement: (measurement: Measurement, name: string, visible: boolean) => measurementCommand(measurement,
       captured => projectApi.updateMeasurement(captured, measurement.id, name, visible), `Updated ${name}.`),

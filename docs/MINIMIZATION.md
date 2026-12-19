@@ -65,7 +65,11 @@ Native parameters for disconnected literal fragments do not establish complete
 protein coverage. Locally modeled standard-residue connectivity discrepancies
 mark coverage approximate and disclose that temporary H follows the current graph.
 
-Corrected quick jobs use implementation 1.0.3. Earlier quick results remain
+Bound preparation uses supported charge and order evidence in the
+captured model. Missing parameters, unresolved charge or an unsupported
+attachment can still require correction. Standalone ligand caps never
+enter preparation. Recalculate before applying older results.
+Strict jobs use implementation 1.1.1 and quick jobs use 1.0.4. Earlier quick results remain
 inspectable and downloadable but require a new calculation before Apply. Queued
 jobs whose recorded implementation is unavailable fail explicitly rather than
 executing a different implementation under the old provenance.

@@ -1,3 +1,4 @@
+import type { ChemistryAction } from "./ChemistryDetails";
 import type { SurfaceManagerSession } from "../surfaces/surfaceManagerSession";
 import type { MeasurementSession } from "../measurements/session";
 import type { WorkspacePresentationController } from "../workspacePresentation/controller";
@@ -39,6 +40,7 @@ interface WorkspaceCanvasProps extends MolecularEditingPorts {
   selectionToolsOpen?: boolean;
   advancedEditing?: AdvancedEditingPresentation;
   measurementSession?: MeasurementSession;
+  chemistryAction?: RefObject<ChemistryAction | null>;
   openViewerMeasurements?: RefObject<((launcher: HTMLButtonElement) => void) | null>;
   onUpdateMeasurement?: (measurement: Measurement, name: string, visible: boolean) => Promise<void>;
   onDeleteMeasurement?: (measurement: Measurement) => Promise<void>;
@@ -84,6 +86,7 @@ interface WorkspaceCanvasProps extends MolecularEditingPorts {
 export function WorkspaceCanvas({
   advancedEditing,
   measurementSession,
+  chemistryAction,
   openViewerMeasurements,
   onUpdateMeasurement,
   onDeleteMeasurement,
@@ -177,6 +180,7 @@ export function WorkspaceCanvas({
           onShowSelectionTools={onShowSelectionTools}
           advancedEditing={advancedEditing}
           measurementSession={measurementSession}
+          chemistryAction={chemistryAction}
           openViewerMeasurements={openViewerMeasurements}
           onUpdateMeasurement={onUpdateMeasurement}
           onDeleteMeasurement={onDeleteMeasurement}

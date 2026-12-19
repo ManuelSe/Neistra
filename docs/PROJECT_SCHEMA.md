@@ -1,8 +1,13 @@
 # Project Schema
 
-Project reads retain schema 3. Migration `0019` moves the project writer
-boundary to `project_documents_v5`. Archives use the lowest supported
-lossless export schema among 3, 4 and 5.
+Project reads retain schema 3. Migration `0020` moves the project writer
+boundary from `project_documents_v5` to `project_documents_v6`. Archives
+use the lowest supported lossless export schema among 3, 4, 5 and 6.
+Schema 6 protects chemistry decisions, retained evidence, hydrogen removal
+intent and attached ligand state, including reachable history. Older
+readers reject it. Back up the entire data directory before upgrading.
+Downgrade refuses incompatible or unverifiable state. Restore a matching
+backup with the earlier application when rollback is necessary.
 
 Neistra separates the relational working model, checkpoint snapshots, immutable
 artifacts, and browser preferences. The API and database are authoritative;

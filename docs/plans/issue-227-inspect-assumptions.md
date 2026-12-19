@@ -34,4 +34,13 @@ Expected commit `feat(editing): inspect and correct chemical assumptions`. Rever
 
 ## Evidence
 
-C0 at 711e1943 records scope only. Implementation and qualification pending.
+C7 adds a revision-bound inspection and correction workflow documented in
+[editing](../MOLECULAR_EDITING.md#check-and-correct-a-site). Details use
+real endpoints and drill down from up to 200 prioritized sites. Larger
+ligands support direct inspection of one or two atoms in the editor.
+The integrated test exposed missing action forwarding through the
+workspace, now corrected. Both PN0 edit routes passed on desktop and
+mobile, covering keyboard and touch, light and dark, current drawing,
+14 available values and charge pin/reset. All 26 focused browser checks
+passed, as did 69 web tests and four API checks. Python emitted a threaded
+fork warning. Web lint and type checks, Ruff and mypy passed.

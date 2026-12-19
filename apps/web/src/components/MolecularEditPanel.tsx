@@ -1,14 +1,16 @@
+import { ChemistryDetails, type ChemistryAction } from "./ChemistryDetails";
+import { useChemistry } from "./useChemistry";
 import { viewerReturnTarget } from "./workspaceToolFocus";
 import { workspaceEntries } from "../structures/workspace";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { placementContext, placementHydrogenPolicy, type PlacementAction } from "../editing/placement";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, X, Trash2, Plus, Minus, ChevronRight, RotateCw, Link, Unlink, Hexagon, Move3D, LoaderCircle, CircleHelp } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useImperativeHandle, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { projectApi } from "../api/client";
 import { isCompleteProjection, structureQueryOptions } from "../structures/query";
-import type { ApplySelectionEdit, ChangeHydrogenTarget, HydrogenReport, HydrogenReconciliationReport, MolecularWarning, Project, Selection, SelectionEditAction } from "../api/types";
+import type { AtomReference, ApplySelectionEdit, ChangeHydrogenTarget, HydrogenReport, HydrogenReconciliationReport, MolecularWarning, Project, Selection, SelectionEditAction } from "../api/types";
 import { useEditingStore } from "../store/editing";
 import { isBondAction, nextPlacement, placementLabel } from "../editing/hydrogen";
 import { HydrogenReconciliationDetails } from "./HydrogenReconciliationDetails";
@@ -45,6 +47,9 @@ export interface AdvancedEditingPresentation {
 }
 
 interface Props {
+  chemistryAction?: RefObject<ChemistryAction | null>;
+  onSelectSite?: (atoms: AtomReference[]) => void;
+  onLocateSite?: (atoms: AtomReference[]) => string | null;
   onOpen?: () => boolean | void;
   project: Project;
   selection: Selection;
@@ -63,7 +68,7 @@ interface Props {
   advancedEditing?: AdvancedEditingPresentation;
 }
 
-export function MolecularEditPanel({ project, selection, busy, unavailable, onEdit, onHydrogenAppearance, onOpen, attempt, onCheckEdit, onReviewEdit, onContinueEdit, editReviewCurrent, onGeometry, geometryUnavailable, onRecoverResidue, advancedEditing }: Props) {
+export function MolecularEditPanel({ chemistryAction, onSelectSite, onLocateSite, project, selection, busy, unavailable, onEdit, onHydrogenAppearance, onOpen, attempt, onCheckEdit, onReviewEdit, onContinueEdit, editReviewCurrent, onGeometry, geometryUnavailable, onRecoverResidue, advancedEditing }: Props) {
   const editing = useEditingStore();
   const { setOpen, setPending, section, setSection } = editing;
   const open = editing.projectId === project.id && editing.open;
@@ -140,7 +145,14 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
   const selectedAtom = useMemo(() => selection.atoms.length === 1 ? atoms?.find(a => a.id === selection.atoms[0].atom_id) : undefined, [atoms, selection]);
   const pair = selection.atoms.length === 2 && selection.atoms.every(ref => atomIds.has(ref.atom_id));
   const bond = pair ? projection?.structure.bonds.find(b => selection.atoms.every(ref => [b.atom_1_id, b.atom_2_id].includes(ref.atom_id))) : undefined;
-  const canStepBondOrder = Boolean(bond && !bond.aromatic && [1, 2, 3].includes(bond.order ?? 0));
+  const chemistry = useChemistry(project, entry, null, selectedAtom || pair ? selection.atoms.map(atom => atom.atom_id) : [],
+    open && !moreOpen && !editing.placement && !!onSelectSite);
+  const chargeSite = chemistry.data?.sites.find(site => site.field === "formal_charge" && selectedAtom?.id === site.atom_ids[0]);
+  const effectiveCharge = chargeSite ? chargeSite.value : selectedAtom?.formal_charge;
+  const orderSite = chemistry.data?.sites.find(site => site.field === "order" && bond && site.bond_id === bond.id);
+  const effectiveOrder = orderSite ? orderSite.value : bond?.order;
+  const aromatic = Boolean(bond?.aromatic || (bond?.order === null && effectiveOrder === 1.5 && orderSite?.source !== "conflict"));
+  const canStepBondOrder = Boolean(bond && !aromatic && [1, 2, 3].includes(effectiveOrder ?? 0));
   const mutationTarget = useMemo(() => residueMutationTarget(projection, selection), [projection, selection]);
   const recoverableResidue = useMemo(() => projection ? wholeResidueSelection(projection, selection) : null, [projection, selection]);
   const residue = mutationTarget.residue;
@@ -151,9 +163,11 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
     && (value.insertion_code ?? "") === (residue.insertion_code ?? "")
     && (projection.structure.chains.find(item => item.id === value.chain_id)?.name || "unnamed") === chainLabel);
   const residueLabel = residue ? `${residue.name} ${residue.author_number ?? residue.label_number ?? residue.id}${residue.insertion_code ?? ""} · chain ${chainLabel}${ambiguousChain ? ` (id ${residue.chain_id})` : ""}` : null;
+  const chargeLabel = effectiveCharge == null ? "q unknown"
+    : `q ${effectiveCharge > 0 ? "+" : ""}${effectiveCharge}${selectedAtom?.formal_charge === null ? " (stored q unknown)" : ""}`;
   const targetLabel = !entry ? selection.atoms.length ? `${selection.atoms.length} atoms · ${entryIds.size} entries` : "No atom selected"
     : !projection ? "Loading current target…" : selectedAtom
-    ? `${selectedAtom.name || selectedAtom.element} · ${selectedAtom.element} · q ${selectedAtom.formal_charge === null ? "unknown" : selectedAtom.formal_charge > 0 ? `+${selectedAtom.formal_charge}` : selectedAtom.formal_charge}${residueLabel ? ` · ${residueLabel}` : ""}${projection.structure.atoms.some(atom => atom.id !== selectedAtom.id && atom.name === selectedAtom.name) ? ` · atom ${selectedAtom.id}` : ""}`
+    ? `${selectedAtom.name || selectedAtom.element} · ${selectedAtom.element} · ${chargeLabel}${residueLabel ? ` · ${residueLabel}` : ""}${projection.structure.atoms.some(atom => atom.id !== selectedAtom.id && atom.name === selectedAtom.name) ? ` · atom ${selectedAtom.id}` : ""}`
     : residueLabel ?? `${selection.atoms.length} atoms selected`;
   const rotationContext = JSON.stringify([project.id, entry?.id, artifact, selection.atoms]);
   const rotationDraft = editing.rotationDraft?.context === rotationContext ? editing.rotationDraft : null;
@@ -208,6 +222,55 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
     setError(null); setFeedback(null); setShowPreviewDetails(false);
     editing.setPlacement({ id: crypto.randomUUID(), context: placementContext(project, entry.id, selection, editing.generation, action), action }); editing.setInspectingPlacement(true);
   };
+  const chargeInput = useRef<HTMLInputElement>(null);
+  const orderInput = useRef<HTMLSelectElement>(null);
+  const returnOpener = useRef<HTMLButtonElement | null>(null);
+  const [focusSite, setFocusSite] = useState<{ selection: Selection; artifact: string; order: boolean; initialFocus: Element | null } | null>(null);
+  const siteAction: ChemistryAction = (report, site, action, opener) => {
+    const target = eligibleEntries.find(item => item.id === report.entry_id);
+    if (!target || target.current_artifact_id !== report.artifact_id || project.revision !== report.revision
+      || (report.instance_id !== null && target.ligand_designation.instance_id !== report.instance_id)
+      || (report.instance_id === null && report !== chemistry.data)) return "Review the current target and try again.";
+    if (busy || pending || editing.placement || unavailable) return "Finish the current operation first.";
+    const atoms = site.atom_ids.map(atom_id => ({ structure_id: target.id, atom_id }));
+    if (action === "locate") return onLocateSite ? onLocateSite(atoms) : "Open the viewer to locate this site.";
+    if (target.locked) return "Unlock the entry before editing.";
+    if (!site.editable || !onSelectSite || moreOpen || rotationOpen || (!open && onOpen?.() === false))
+      return "Finish the current tool before editing this site.";
+    if (!open) advancedEditing?.onEditorOpen();
+    onSelectSite(atoms);
+    const current = useSelectionStore.getState();
+    if (current.projectId !== project.id || current.selection.atoms.length !== atoms.length
+      || current.selection.atoms.some(ref => ref.structure_id !== target.id || !site.atom_ids.includes(ref.atom_id)))
+      return "Select the current site and try again.";
+    if (!panel.current?.contains(opener)) returnOpener.current = opener;
+    const order = site.field === "order";
+    if (!order) editing.setDetailsDraft({ charge: site.value === null ? "" : String(site.value) });
+    setSection(order ? "bonds" : "atoms");
+    setOpen(true);
+    setFocusSite({ selection: current.selection, artifact: report.artifact_id, order, initialFocus: document.activeElement });
+    return null;
+  };
+  useImperativeHandle(chemistryAction, () => siteAction);
+  useLayoutEffect(() => {
+    if (!open) returnOpener.current = null;
+    if (!focusSite) return;
+    const active = document.activeElement;
+    if (!open || selection !== focusSite.selection || artifact !== focusSite.artifact || query.isError
+      || (active !== focusSite.initialFocus && active !== panel.current && active !== document.body)) {
+      setFocusSite(null);
+      return;
+    }
+    if (!projection) { panel.current?.focus(); return; }
+    const input = focusSite.order ? orderInput.current : chargeInput.current;
+    const details = input?.closest("details");
+    if (input && details) {
+      details.open = true;
+      input.focus();
+      input.scrollIntoView?.({ block: "center" });
+    }
+    setFocusSite(null);
+  }, [focusSite, open, selection, artifact, projection, query.isError]);
   const close = (owned: boolean) => {
     if (advancedEditing && !advancedEditing.isCurrent()) return;
     const focusWasOwned = Boolean(panel.current?.contains(document.activeElement));
@@ -218,7 +281,9 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
     const returnFromPanel = owned && focusWasOwned && (active === document.body || panel.current?.contains(active));
     if ((returnFromPanel || active === launcher.current) && !useEditingStore.getState().open
       && useEditingStore.getState().projectId === project.id && launcher.current?.isConnected) {
-      viewerReturnTarget(launcher.current)?.focus();
+      const opener = returnOpener.current;
+      if (returnFromPanel && opener?.isConnected && !opener.disabled && !opener.closest("details:not([open]), [inert], [hidden]")) opener.focus();
+      else viewerReturnTarget(launcher.current)?.focus();
     }
   };
   const execute = async (action: SelectionEditAction) => {
@@ -330,6 +395,7 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
       {!selection.atoms.length && eligibleEntries.length > 0 ? <label>Target entry<select disabled={busy || pending || Boolean(unavailable)} value={entry?.id ?? ""} onChange={event => editing.setTargetEntryId(event.target.value || null)}><option value="">Choose an entry…</option>{eligibleEntries.map(e => <option key={e.id} value={e.id}>{editEntryName(e, project.entries)}{e.locked ? " (locked)" : ""}</option>)}</select></label> : null}
       <div className="edit-sections" role="group" aria-label="Editing tools">{(["atoms", "bonds", "fragments", "residues"] as const).map(tool =>
         <button type="button" key={tool} aria-pressed={section === tool} onClick={() => setSection(tool)}>{tool[0].toUpperCase() + tool.slice(1)}</button>)}</div>
+      {onSelectSite && (selectedAtom || pair) && !draft && <ChemistryDetails query={chemistry} onAction={siteAction} disabled={busy || pending} />}
       {onGeometry ? <details className="edit-geometry"><summary><Move3D size={14} aria-hidden="true" /> Geometry</summary>
         <div className="edit-geometry-actions" role="group" aria-label="Geometry tools">
           <button type="button" disabled={Boolean(geometryReason)} onClick={() => void runGeometry("move")}>Move / rotate selection</button>
@@ -352,8 +418,8 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
             disabled={!selectedAtom || selectedAtom.element === element} onClick={() => void execute({ operation: "atom.element", element })}>{element}</button>)}</div>
         <div className="edit-compact-actions">
           <IconButton label="Add hydrogen (+H)" disabled={!selectedAtom || ["H", "D", "T"].includes(selectedAtom.element)} onClick={() => void execute({ operation: "hydrogens.add_one" })}><Plus size={16} />H</IconButton>
-          <IconButton label="Decrease formal charge" disabled={!selectedAtom || selectedAtom.formal_charge === null} onClick={() => { if (selectedAtom?.formal_charge !== null && selectedAtom) void execute({ operation: "atom.charge.set", charge: selectedAtom.formal_charge - 1 }); }}><Minus size={16} />q</IconButton>
-          <IconButton label="Increase formal charge" disabled={!selectedAtom || selectedAtom.formal_charge === null} onClick={() => { if (selectedAtom?.formal_charge !== null && selectedAtom) void execute({ operation: "atom.charge.set", charge: selectedAtom.formal_charge + 1 }); }}><Plus size={16} />q</IconButton>
+          <IconButton label="Decrease formal charge" disabled={!selectedAtom || effectiveCharge == null} onClick={() => { if (effectiveCharge != null && selectedAtom) void execute({ operation: "atom.charge.set", charge: effectiveCharge - 1 }); }}><Minus size={16} />q</IconButton>
+          <IconButton label="Increase formal charge" disabled={!selectedAtom || effectiveCharge == null} onClick={() => { if (effectiveCharge != null && selectedAtom) void execute({ operation: "atom.charge.set", charge: effectiveCharge + 1 }); }}><Plus size={16} />q</IconButton>
           <IconButton label="Delete selected atoms" disabled={!selection.atoms.length} onClick={() => void execute({ operation: "atom.delete" })}><Trash2 size={16} /></IconButton>
         </div>
         <details><summary>Add atom</summary>
@@ -368,24 +434,26 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
           <label>Element<input list="modeling-elements" value={elementChoice} onChange={event => editing.setDetailsDraft({ element: event.target.value })} /></label>
           <datalist id="modeling-elements">{ELEMENTS.map(element => <option key={element} value={element} />)}</datalist>
           <button type="button" disabled={!selectedAtom || !ELEMENTS.includes(elementChoice) || selectedAtom.element === elementChoice} onClick={() => void execute({ operation: "atom.element", element: elementChoice })}>Assign element</button>
-          <p>Formal charge: {selectedAtom ? selectedAtom.formal_charge ?? "unknown" : "select one atom"}</p>
-          <label>Absolute formal charge<input type="number" step="1" value={chargeChoice} onChange={event => editing.setDetailsDraft({ charge: event.target.value })} /></label>
-          <button type="button" disabled={!selectedAtom || !chargeChoice.trim() || !Number.isSafeInteger(Number(chargeChoice)) || selectedAtom.formal_charge === Number(chargeChoice)} onClick={() => void execute({ operation: "atom.charge.set", charge: Number(chargeChoice) })}>Assign charge</button>
-          <button type="button" disabled={!selectedAtom || selectedAtom.formal_charge === null} onClick={() => void execute({ operation: "atom.charge.set", charge: null })}>Set charge unknown</button>
+          <p>Formal charge: {selectedAtom ? effectiveCharge ?? "unknown" : "select one atom"}</p>
+          <label>Absolute formal charge<input ref={chargeInput} type="number" step="1" value={chargeChoice} onChange={event => editing.setDetailsDraft({ charge: event.target.value })} /></label>
+          <button type="button" disabled={!selectedAtom || !chargeChoice.trim() || !Number.isSafeInteger(Number(chargeChoice)) || (chargeSite?.overridden && chargeSite.value === Number(chargeChoice))} onClick={() => void execute({ operation: "atom.charge.set", charge: Number(chargeChoice) })}>Assign charge</button>
+          <button type="button" disabled={!selectedAtom || (chargeSite?.overridden && chargeSite.value === null)} onClick={() => void execute({ operation: "atom.charge.set", charge: null })}>Set charge unknown</button>
+          {chargeSite?.overridden && <button type="button" onClick={() => void execute({ operation: "atom.charge.set", charge: null, automatic: true })}>Use automatic</button>}
         </details>
       </fieldset> : section === "bonds" ? <fieldset disabled={Boolean(reason)}><legend>Bonds</legend>
-        <output className="edit-bond-order" aria-label="Current bond order">{!pair ? "Select two atoms" : bond ? `Order: ${bond.aromatic ? "aromatic" : bond.order ?? "unknown"}` : "No authored bond"}</output>
+        <output className="edit-bond-order" aria-label="Current bond order">{!pair ? "Select two atoms" : bond ? `Order: ${aromatic ? "aromatic" : effectiveOrder ?? "unknown"}` : "No authored bond"}</output>
         <div className="edit-compact-actions">
           <IconButton label="Create bond" disabled={!pair || Boolean(bond)} onClick={() => bondEdit({ operation: "bond.set", order: 1 })}><Link size={16} /></IconButton>
           <IconButton label="Break bond" disabled={!pair} onClick={() => bondEdit({ operation: "bond.delete" })}><Unlink size={16} /></IconButton>
-          <IconButton label="Decrease bond order" disabled={!canStepBondOrder || (bond?.order ?? 0) <= 1} onClick={() => { if (bond?.order) bondEdit({ operation: "bond.set", order: (bond.order - 1) as 1 | 2 | 3 }); }}><Minus size={16} /></IconButton>
-          <IconButton label="Increase bond order" disabled={!canStepBondOrder || (bond?.order ?? 3) >= 3} onClick={() => { if (bond?.order) bondEdit({ operation: "bond.set", order: (bond.order + 1) as 1 | 2 | 3 }); }}><Plus size={16} /></IconButton>
-          <IconButton label="Aromatic bond" aria-pressed={Boolean(bond?.aromatic)} disabled={!pair} onClick={() => bondEdit({ operation: "bond.set", order: bond?.aromatic ? 1 : 1.5 })}><Hexagon size={16} /></IconButton>
+          <IconButton label="Decrease bond order" disabled={!canStepBondOrder || (effectiveOrder ?? 0) <= 1} onClick={() => { if (effectiveOrder) bondEdit({ operation: "bond.set", order: (effectiveOrder - 1) as 1 | 2 | 3 }); }}><Minus size={16} /></IconButton>
+          <IconButton label="Increase bond order" disabled={!canStepBondOrder || (effectiveOrder ?? 3) >= 3} onClick={() => { if (effectiveOrder) bondEdit({ operation: "bond.set", order: (effectiveOrder + 1) as 1 | 2 | 3 }); }}><Plus size={16} /></IconButton>
+          <IconButton label="Aromatic bond" aria-pressed={aromatic} disabled={!pair} onClick={() => bondEdit({ operation: "bond.set", order: aromatic ? 1 : 1.5 })}><Hexagon size={16} /></IconButton>
         </div>
         <details><summary>Advanced bond details</summary>
-          <label>Assign bond order<select aria-label="Assign bond order" disabled={!pair} value="" onChange={event => { if (event.target.value) bondEdit({ operation: "bond.set", order: event.target.value === "unknown" ? null : Number(event.target.value) }); }}>
+          <label>Assign bond order<select ref={orderInput} aria-label="Assign bond order" disabled={!pair} value="" onChange={event => { if (event.target.value) bondEdit({ operation: "bond.set", order: event.target.value === "unknown" ? null : Number(event.target.value) }); }}>
             <option value="">Choose order…</option><option value="unknown">Unknown</option><option value="1">Single</option><option value="2">Double</option><option value="3">Triple</option>
           </select></label>
+          {orderSite?.overridden && <button type="button" onClick={() => bondEdit({ operation: "bond.set", order: null, automatic: true })}>Use automatic</button>}
           <label className="modeling-check"><input type="checkbox" checked={editing.previewBondChanges} onChange={event => editing.setPreviewBondChanges(event.target.checked)} />Preview changes before applying</label>
           <p>Displayed connectivity may be inferred. Break bond records its removal.</p>
         </details>
@@ -400,7 +468,7 @@ export function MolecularEditPanel({ project, selection, busy, unavailable, onEd
           disabled={mutationTarget.residue?.name === target} onClick={() => void execute({ operation: "residue.mutate", target_name: target })}>{target}</button>)}</div>
         <p>One template placement; backbone retained. No rotamer search or automatic protein protonation. Review warnings and use existing protein preparation tools separately.</p>
       </fieldset>}
-      {!rotationOpen && section === "atoms" && selectedAtom?.formal_charge === null ? <p className="edit-prerequisite">Charge is unknown. Use Advanced atom details to assign it before using charge +/−.</p>
+      {!rotationOpen && section === "atoms" && selectedAtom && effectiveCharge === null ? <p className="edit-prerequisite">Charge is unknown. Use Advanced atom details to assign it before using charge +/−.</p>
         : !rotationOpen && section === "atoms" && !selectedAtom ? <p className="edit-prerequisite">Select one atom to change its element or charge.</p> : null}
       {!rotationOpen && section === "residues" && recoverableResidue && onRecoverResidue ? <button type="button" className="edit-residue-recovery"
         disabled={busy || pending || Boolean(unavailable) || entry?.locked} onClick={recoverResidue}>Select whole residue</button> : null}

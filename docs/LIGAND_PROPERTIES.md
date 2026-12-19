@@ -1,5 +1,18 @@
 # Live ligand properties
 
+## Interpreting an edited ligand
+
+Expand **Chemistry** to inspect assumptions or [correct a site](MOLECULAR_EDITING.md#check-and-correct-a-site).
+A reference describes a matching dictionary molecule. After a chemical
+edit, check the current result and its basis. For a standalone estimate,
+the calculation can omit metal coordination and replace a supported
+single covalent attachment with a virtual hydrogen. The resulting mass,
+charge and drawing describe that isolated model. The complex keeps the
+real connection. A virtual cap never participates in a contact or a
+minimization. Ambiguous boundaries and contradictory evidence can still
+prevent some values. Independent counts may remain available.
+
+
 Live properties were introduced in [v0.37.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.37.0).
 Sourced profiles are added in [v0.38.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.38.0)
 at `c6f3e283ef3f6bed4a00c6dfe3fef36bf5bc3f82`. Portable correctness and measured

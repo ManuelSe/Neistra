@@ -1,0 +1,20 @@
+.chemistry-details { min-width: 0; font-size: var(--text-xs); color: var(--text); overflow-wrap: anywhere; }
+.chemistry-details summary, .chemistry-details button, .chemistry-actions {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+}
+.chemistry-details summary, .chemistry-details button { cursor: pointer; min-height: 32px; }
+.chemistry-details summary::-webkit-details-marker { display: none; }
+.chemistry-details[open] > summary > svg:first-child { transform: rotate(90deg); }
+.chemistry-details summary span { color: var(--text-soft); margin-inline-start: auto; }
+.chemistry-details input { margin-bottom: 5px; min-width: 0; }
+.chemistry-details ul { list-style: none; padding: 0; margin: 0; }
+.chemistry-details li { padding: 7px 0; border-top: 1px solid var(--border); }
+.chemistry-details p { margin: 3px 0; }
+.chemistry-actions { margin-top: 5px; }
+.chemistry-details button { color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 5px 8px; }
+.chemistry-details button:disabled { opacity: .55; cursor: default; }
+.chemistry-details button:enabled:hover, .chemistry-details summary:hover { background: var(--surface-hover); }
+.chemistry-details :is(button, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (any-pointer: coarse), (max-width: 840px) {
+  .chemistry-details :is(button, summary, input) { min-height: 44px; }
+}
