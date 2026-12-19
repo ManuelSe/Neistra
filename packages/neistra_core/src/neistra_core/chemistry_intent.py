@@ -170,7 +170,7 @@ def choose_order(intent: ChemistryIntent, bond: Bond, value: float | None, autom
                 "aromatic": old.aromatic,
                 "inferred": old.inferred,
                 "stereo": bond.stereo
-                if old.previous == bond.order or bond.stereo == "NONE"
+                if old.previous == bond.order
                 else None,
             }
         )
@@ -188,7 +188,7 @@ def choose_order(intent: ChemistryIntent, bond: Bond, value: float | None, autom
             "order": value,
             "aromatic": value == 1.5,
             "inferred": False,
-            "stereo": bond.stereo if bond.order == value or bond.stereo == "NONE" else None,
+            "stereo": bond.stereo if bond.order == value else None,
         }
     )
 

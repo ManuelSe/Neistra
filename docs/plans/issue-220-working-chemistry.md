@@ -136,3 +136,15 @@ release evidence and then audit the integrated outcome before closing #220.
 Integrate a receipt with durable links, remove owned temporary resources and
 merged branches safely and preserve unrelated work. Block publication on
 failed evidence, missing reviews or incompatible history.
+
+## Integrated qualification
+
+Candidate a4ae711b stopped at Python with 6,044 passes and 15 failures.
+Restore identity aliases for all new modules. Clear even a previous NONE
+stereo marker on actual order changes, preserving the unresolved remote
+isotope control. Check preview of a same-order pin and rejection of reset
+without intent, keeping redo intact. Select the complete current residue
+after automatic H changes. Verify mutation replaces its non-backbone H
+while retaining the other atoms, coordinates, bonds and cuts. The rerun
+passed 82 focused tests including PN0, plus Ruff and mypy. Requalify the
+complete corrected tree before publication.

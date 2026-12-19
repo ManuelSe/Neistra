@@ -35,7 +35,7 @@ def test_cut_then_mutate_has_exact_history_reload_archive_and_original(
         client,
         cut_project,
         entry_id,
-        [6, 7, 8, 9],
+        [a["id"] for a in cut["atoms"] if a["residue_id"] == 2],
         {"operation": "residue.mutate", "target_name": "ALA"},
     )
     assert response.status_code == 200, response.text
@@ -43,7 +43,14 @@ def test_cut_then_mutate_has_exact_history_reload_archive_and_original(
     after = structure(client, project["id"], entry_id)
     assert after["metadata"]["neistra_modeling"]["excluded_bonds"] == [list(pair)]
     assert all({b["atom_1_id"], b["atom_2_id"]} != set(pair) for b in after["bonds"])
-    assert all(b in after["bonds"] for b in cut["bonds"])
+    # Mutation replaces the selected residue's non-backbone atoms, including
+    # any hydrogens created at the cut. Retain every other atom and bond.
+    removed = {a["id"] for a in cut["atoms"] if a["residue_id"] == 2 and a["element"] == "H"}
+    assert removed and removed.isdisjoint(a["id"] for a in after["atoms"])
+    assert all(
+        b in after["bonds"] for b in cut["bonds"]
+        if removed.isdisjoint((b["atom_1_id"], b["atom_2_id"]))
+    )
     warnings = [
         w for w in result["warnings"] if w["code"] == "protein_retained_connectivity_unresolved"
     ]
@@ -108,7 +115,7 @@ def test_wrong_backbone_element_refusal_preserves_revision_artifact_history_and_
         client,
         project,
         entry_id,
-        [6, 7, 8, 9],
+        [a["id"] for a in before["atoms"] if a["residue_id"] == 2],
         {"operation": "residue.mutate", "target_name": "ALA"},
     )
     assert response.status_code == 422, response.text

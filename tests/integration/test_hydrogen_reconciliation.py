@@ -54,7 +54,8 @@ def test_reconciliation_preview_apply_exact_undo_redo_and_archive(
         f"{path}/history/undo", json={"expected_revision": current["revision"]}
     ).json()
     assert structure(client, project["id"], entry["id"]) == before.model_dump(mode="json")
-    # Rejected repeated input/preview must retain Redo and original artifact.
+    # Pinning an existing order is now a real choice. Both preview and a
+    # rejected reset on an unpinned bond must preserve Redo and original bytes.
     repeated = preview(
         client,
         undone,
@@ -64,7 +65,14 @@ def test_reconciliation_preview_apply_exact_undo_redo_and_archive(
         hydrogen_policy="reconcile_if_possible",
     )
     if smiles == "CC":
-        assert repeated.status_code == 422
+        assert repeated.status_code == 200, repeated.text
+        reset = preview(
+            client, undone, entry["id"], targets,
+            {"operation": "bond.set", "order": None, "automatic": True},
+            hydrogen_policy="reconcile_if_possible",
+        )
+        assert reset.status_code == 422
+        assert structure(client, project["id"], entry["id"]) == before.model_dump(mode="json")
     redone = client.post(
         f"{path}/history/redo", json={"expected_revision": undone["revision"]}
     ).json()

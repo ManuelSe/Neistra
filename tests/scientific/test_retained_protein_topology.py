@@ -49,11 +49,16 @@ def test_mutation_preserves_authored_backbone_and_peptide_cuts(
     )
     after = result.structure
     retained_ids = {a.id for a in before.atoms} & {a.id for a in after.atoms}
-    assert [b for b in after.bonds if {b.atom_1_id, b.atom_2_id} <= retained_ids] == before.bonds
+    retained = [a for a in before.atoms if a.residue_id != 2 or a.element != "H"]
+    assert len(retained) < len(before.atoms)
+    assert retained_ids == {a.id for a in retained}
+    assert [b for b in after.bonds if {b.atom_1_id, b.atom_2_id} <= retained_ids] == [
+        b for b in before.bonds if {b.atom_1_id, b.atom_2_id} <= retained_ids
+    ]
     assert modeling_metadata(after).excluded_bonds == [pair]
     assert all({b.atom_1_id, b.atom_2_id} != set(pair) for b in after.bonds)
-    assert [a for a in after.atoms if a.id in retained_ids] == before.atoms
-    assert after.conformers[0].coordinates[: len(before.atoms)] == before.active_coordinates
+    assert [a for a in after.atoms if a.id in retained_ids] == retained
+    assert after.conformers[0].coordinates[: len(retained)] == [a.coordinates for a in retained]
     warnings = [w for w in result.warnings if w.code == "protein_retained_connectivity_unresolved"]
     assert len(warnings) == 1
     for atom_id in pair:
