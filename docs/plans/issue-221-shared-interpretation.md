@@ -34,3 +34,16 @@ Expected commit `feat(chemistry): interpret incomplete local evidence consistent
 ## Evidence
 
 C0 at 711e1943 records scope only. Implementation and qualification pending.
+
+C1 adds a disposable interpretation over real edges and a sparse typed
+record of choices. Retained template evidence is grouped by dependency,
+bound to original bytes and checked against stable local identities.
+Geometry checks use all supplied frames up to 32 and ring perception is
+limited to 256 sites per context. Missing evidence outside supported cases
+stays unresolved. No new topology or pH prediction is implied.
+
+Focused checks on Python 3.12 and RDKit 2026.03.4 passed the planned suites
+plus test_working_chemistry and test_retained_chemistry (107 tests), Ruff
+and mypy. PN0 source replay preserved twelve aromatic orders and the real
+coordination after H181 substitution, with the affected local charges
+retired. Consumer and integrated acceptance remain pending.
