@@ -14,6 +14,7 @@ from neistra_core.minimization.preflight import (
     validate_coordinates_and_identity,
     validate_separation,
 )
+from neistra_core.minimization.preparation import check_unknown_choices
 from neistra_core.minimization.protein_chemistry import validate_protein_chemistry
 from neistra_core.minimization.templates import (
     MatchedResidue,
@@ -113,6 +114,7 @@ def environment_preflight(
     if len(items) != len(inputs):
         raise CalculationError("capture_mismatch", "Duplicate calculation entries")
     components: list[Component] = []
+    organic_count = 0
     movable = frozenset((r.structure_id, r.atom_id) for r in parameters.selection.atoms)
     for capture in parameters.captured_inputs:
         item = items.get(capture.entry_id)
@@ -138,6 +140,7 @@ def environment_preflight(
                 raise CalculationError("isolated_scope", "Capture one complete selected molecule")
         if connected_atoms(source, members) != members:
             raise CalculationError("incomplete_context", "Include complete covalent components")
+        check_unknown_choices(source, members, capture.entry_id)
         included = project_atoms(source, members)
         try:
             validate_coordinates_and_identity(included)
@@ -209,20 +212,23 @@ def environment_preflight(
                     )
                 components.append(Component(capture.entry_id, "water", projected, ordered))
             else:
+                organic_count += 1
+                if organic_count > 4:
+                    raise CalculationError(
+                        "organic_limit", "Include at most four organic components"
+                    )
                 selected = {i for entry, i in movable if entry == capture.entry_id}
-                organic = organic_preflight(capture.entry_id, projected, selected)
+                organic = organic_preflight(capture.entry_id, projected, selected, source=source)
                 components.append(
                     Component(
                         capture.entry_id,
                         "organic",
-                        projected,
+                        organic.structure,
                         tuple(a.id for a in projected.atoms),
                         organic=organic,
                     )
                 )
             remaining -= ids
-    if sum(c.kind == "organic" for c in components) > 4:
-        raise CalculationError("organic_limit", "Include at most four organic components")
     if parameters.mode == "isolated" and len(components) != 1:
         raise CalculationError("isolated_scope", "Isolated mode requires one complete molecule")
     components.sort(key=lambda c: {"protein": 0, "organic": 1, "water": 2}[c.kind])

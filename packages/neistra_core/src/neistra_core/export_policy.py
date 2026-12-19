@@ -5,12 +5,16 @@ import re
 import stat
 import unicodedata
 import zipfile
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
+from neistra_core.adapters.base import AdapterError, ExportResult, StructureAdapter
 from neistra_core.adapters.defaults import create_default_registry
+from neistra_core.adapters.macromolecular import MmcifAdapter
 from neistra_core.adapters.registry import AdapterRegistry
+from neistra_core.export_chemistry import ExportChemistry, export_diagnostics, project_export
 from neistra_core.molecular import InferenceRecord, MolecularWarning, NormalizedStructureV1
 
 ExportMode = Literal["separate", "multi_record"]
@@ -61,6 +65,7 @@ class ExportInput:
     entry_id: str
     entry_name: str
     structure: NormalizedStructureV1
+    load_original: Callable[[], bytes] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,6 +214,43 @@ def filter_structure(
     return NormalizedStructureV1.model_validate(filtered.model_dump()), warnings
 
 
+def export_entry(
+    item: ExportInput, adapter: StructureAdapter, stem: str,
+    filters: ExportFilters = ExportFilters(),
+) -> ExportResult:
+    target = adapter.capabilities.format
+    try:
+        projection = (
+            ExportChemistry(item.structure) if target == "xyz" else
+            project_export(item.structure, item.load_original() if item.load_original else None)
+        )
+    except (ValueError, OSError) as error:
+        raise ExportPolicyError(
+            "export_evidence_invalid",
+            f"Cannot verify chemistry for {item.entry_name}. Check the source and current graph.",
+        ) from error
+    filtered, filter_warnings = filter_structure(projection.structure, filters)
+    if target == "smiles":
+        unknown_atoms = [a.id for a in filtered.atoms if a.formal_charge is None]
+        unknown_bonds = [b.id for b in filtered.bonds if b.order is None]
+        if unknown_atoms or unknown_bonds:
+            raise AdapterError(
+                "incomplete_chemistry",
+                f"SMILES needs charges at atoms {unknown_atoms[:8]} and orders at bonds "
+                f"{unknown_bonds[:8]}. Correct the sites or use a native archive.",
+                filename=f"{stem}.smi", operation="export",
+            )
+    result = (
+        adapter.export(
+            filtered, stem, coordination=projection.coordination,
+            uncertain_links=projection.uncertain_links,
+        )
+        if isinstance(adapter, MmcifAdapter) else adapter.export(filtered, stem)
+    )
+    diagnostics = export_diagnostics(projection, filtered, target)
+    return replace(result, warnings=(*filter_warnings, *diagnostics, *result.warnings))
+
+
 def prepare_export(
     inputs: list[ExportInput],
     *,
@@ -233,9 +275,8 @@ def prepare_export(
     payloads: list[tuple[str, bytes]] = []
     reports: list[ExportEntryReport] = []
     for record_index, item in enumerate(ordered_inputs):
-        filtered, filter_warnings = filter_structure(item.structure, filters)
         unique_stem = _unique_stem(safe_export_stem(item.entry_name), used_names)
-        result = adapter.export(filtered, unique_stem)
+        result = export_entry(item, adapter, unique_stem, filters)
         payloads.append((result.filename, result.data))
         reports.append(
             ExportEntryReport(
@@ -243,7 +284,7 @@ def prepare_export(
                 entry_name=item.entry_name,
                 output_filename=result.filename,
                 record_index=record_index if mode == "multi_record" else None,
-                warnings=(*filter_warnings, *result.warnings),
+                warnings=result.warnings,
             )
         )
 

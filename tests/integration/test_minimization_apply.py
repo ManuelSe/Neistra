@@ -105,8 +105,17 @@ def apply(client: ApiClient, project: dict[str, Any], job_id: str, proposal: dic
     )
 
 
-def test_real_apply_is_one_exact_reversible_edit_and_cannot_be_retried(minclient: ApiClient):
-    project = seeded_project(minclient, molecule())
+@pytest.mark.parametrize("incomplete", [False, True])
+def test_real_apply_is_one_exact_reversible_edit_and_cannot_be_retried(
+    minclient: ApiClient, incomplete: bool,
+):
+    source = molecule()
+    if incomplete:
+        source = source.model_copy(update={
+            "atoms": [a.model_copy(update={"formal_charge": None}) for a in source.atoms],
+            "bonds": [b.model_copy(update={"order": None}) for b in source.bonds],
+        })
+    project = seeded_project(minclient, source)
     entry = project["entries"][0]
     before = _structure(minclient, project["id"], entry["id"])
     original = minclient.get(
@@ -114,6 +123,8 @@ def test_real_apply_is_one_exact_reversible_edit_and_cannot_be_retried(minclient
     ).content
     proposal, job_id = calculate(minclient, project, {entry["id"]: [3]})
     assert proposal["applicable"]
+    if incomplete:
+        assert any("inferred chemistry" in w for w in proposal["report"]["warnings"])
     assert _structure(minclient, project["id"], entry["id"]) == before
     response = apply(minclient, project, job_id, proposal)
     assert response.status_code == 200, response.text

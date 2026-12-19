@@ -3,9 +3,9 @@
 ## Current milestone
 
 [Issue #220](plans/issue-220-working-chemistry.md) covers #221–227 in one
-coordinated release. C1–C5 passed focused checks, including 44 frozen
+coordinated release. C1–C6 passed focused checks, including 44 frozen
 fixtures and both PN0 edit paths through current property publication,
-undo, redo and archive restore. Next verify bound consumers and correction
+undo, redo and archive restore. Bound consumers passed focused checks. Next verify correction
 workflows. No known external blocker. Full qualification, review and
 release remain pending.
 

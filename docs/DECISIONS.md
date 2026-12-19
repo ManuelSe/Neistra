@@ -13548,3 +13548,22 @@ verified evidence or project current chemistry. The original manifest,
 44 original specimens, prior reviewed hashes and explicit-graph
 descriptor controls remain unchanged. Requalify actual edits and undo
 on each fixture. No general source-drift exemption applies.
+
+## D-296 — Validate the bound model per operation (#226)
+
+Viewing, selection, assignment and drafting stay available independently of
+descriptor or force field eligibility. Use the real graph for interactions,
+preparation and export. Restrict isolated fragments and virtual caps to
+standalone ligand results. Require real hydrogen coordinates for explicit
+contacts and preserve covalent exclusions. Keep local diagnostics beside
+usable results. Limit automatic hydrogen stereo traversal to ordinary atoms
+and bounded context while retaining incident edges for valence checks.
+A metal bridge otherwise expands a ligand edit across the protein.
+
+Minimization consumes captured inputs. Require supported assignments, net
+charge and parameters for the calculation. Workers cannot assume access to
+original upload evidence. Separate caches and reject application of results
+from superseded chemistry policies while retaining inspection. Apply the
+same requirements to future docking and dynamics. Format-specific writers
+must report losses and refuse representations that require unavailable
+facts. Original downloads and native archives remain independent.

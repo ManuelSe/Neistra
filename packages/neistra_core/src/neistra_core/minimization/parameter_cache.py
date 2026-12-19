@@ -19,6 +19,7 @@ from typing import TypedDict
 from neistra_core.jobs import JobContext
 from neistra_core.minimization.contracts import CalculationError
 from neistra_core.molecular import NormalizedStructureV1
+from neistra_core.working_chemistry import POLICY_VERSION
 
 NATIVE_FILES = frozenset(
     {
@@ -62,6 +63,10 @@ def fingerprint(value: object) -> str:
 
 def chemistry_signature(source: NormalizedStructureV1) -> dict[str, object]:
     return {
+        "policy": POLICY_VERSION,
+        "intent": source.metadata.get("neistra_chemistry"),
+        "retained": source.metadata.get("neistra_retained"),
+        "deleted_h": [r.atom_ids for r in source.inferences if r.code=="model_hydrogen_deleted"],
         "atoms": [
             a.model_dump(
                 include={"id", "element", "formal_charge", "stereo", "residue_id", "source_index"}

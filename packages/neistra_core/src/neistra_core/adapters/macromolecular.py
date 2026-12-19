@@ -539,9 +539,16 @@ class MmcifAdapter:
         })
         return ParseResult(structures=(normalized,))
 
-    def export(self, structure: NormalizedStructureV1, filename_stem: str) -> ExportResult:
+    def export(
+        self,
+        structure: NormalizedStructureV1,
+        filename_stem: str,
+        *,
+        coordination: frozenset[int] | None = None,
+        uncertain_links: frozenset[int] = frozenset(),
+    ) -> ExportResult:
         return ExportResult(
-            data=_write_mmcif(structure).encode("utf-8"),
+            data=_write_mmcif(structure, coordination, uncertain_links).encode("utf-8"),
             filename=f"{filename_stem}.cif",
             media_type=self.capabilities.media_types[0],
             warnings=tuple(export_loss_warnings(structure, "mmcif")),
@@ -608,11 +615,47 @@ def _write_pdb(structure: NormalizedStructureV1) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _write_mmcif(structure: NormalizedStructureV1) -> str:
+def _export_entities(
+    block: gemmi.cif.Block,
+    structure: NormalizedStructureV1,
+) -> dict[int, tuple[str, str]]:
+    """Give each non-polymer instance a distinct label, preserving author chains."""
+    entities = block.init_loop("_entity.", ["id", "type"])
+    labels: dict[int, tuple[str, str]] = {}
+    allocated: dict[tuple[int, str], tuple[str, str]] = {}
+    for residue in structure.residues:
+        kind = residue.component_type
+        # A polymer chain may have many residues. The deposited subchain
+        # separates polymer entities that share a single author chain.
+        key = (
+            (residue.chain_id, residue.source_subchain_id or "")
+            if kind == "polymer"
+            else (-residue.id, "")
+        )
+        if key not in allocated:
+            entity = str(len(allocated) + 1)
+            asym = f"E{entity}"
+            allocated[key] = asym, entity
+            entities.add_row([entity, kind if kind in {"water", "polymer"} else "non-polymer"])
+        labels[residue.id] = allocated[key]
+    asymmetries = block.init_loop("_struct_asym.", ["id", "entity_id"])
+    for asym, entity in allocated.values():
+        asymmetries.add_row([asym, entity])
+    return labels
+
+
+def _write_mmcif(
+    structure: NormalizedStructureV1,
+    coordination: frozenset[int] | None = None,
+    uncertain_links: frozenset[int] = frozenset(),
+) -> str:
     document = gemmi.cif.Document()
     block_name = "".join(character if character.isalnum() else "_" for character in structure.title)
     block = document.add_new_block(block_name or "neistra")
     block.set_pair("_entry.id", block_name or "neistra")
+    # Viewer projection keeps its existing identity and connectivity conventions.
+    chemical = coordination is not None
+    labels = _export_entities(block, structure) if chemical and structure.residues else {}
     atom_site = block.init_loop(
         "_atom_site.",
         [
@@ -654,6 +697,9 @@ def _write_mmcif(structure: NormalizedStructureV1) -> str:
             label_number = (
                 residue.label_number or residue.author_number or residue.id if residue else 1
             )
+            asym, entity = labels.get(
+                atom.residue_id or -1, (chain_name, str(residue.chain_id if residue else 1))
+            )
             atom_site.add_row(
                 [
                     "ATOM" if residue and residue.component_type == "polymer" else "HETATM",
@@ -662,8 +708,8 @@ def _write_mmcif(structure: NormalizedStructureV1) -> str:
                     atom.name,
                     atom.alternate_location or ".",
                     residue_name,
-                    chain_name,
-                    str(residue.chain_id if residue else 1),
+                    asym,
+                    entity,
                     str(label_number),
                     residue.insertion_code or "?" if residue else "?",
                     f"{x:.6f}",
@@ -693,6 +739,21 @@ def _write_mmcif(structure: NormalizedStructureV1) -> str:
                 "ptnr2_label_comp_id",
                 "ptnr2_label_seq_id",
                 "ptnr2_label_atom_id",
+                *(
+                    [
+                        "ptnr1_auth_asym_id",
+                        "ptnr1_auth_seq_id",
+                        "pdbx_ptnr1_PDB_ins_code",
+                        "ptnr2_auth_asym_id",
+                        "ptnr2_auth_seq_id",
+                        "pdbx_ptnr2_PDB_ins_code",
+                        "ptnr1_symmetry",
+                        "ptnr2_symmetry",
+                        "pdbx_value_order",
+                    ]
+                    if chemical
+                    else []
+                ),
             ],
         )
         atom_by_id = {atom.id: atom for atom in structure.atoms}
@@ -703,11 +764,23 @@ def _write_mmcif(structure: NormalizedStructureV1) -> str:
             second_residue = residue_by_id.get(second_atom.residue_id or -1)
             first_chain = chain_by_id.get(first_residue.chain_id) if first_residue else None
             second_chain = chain_by_id.get(second_residue.chain_id) if second_residue else None
+            first_name = first_chain.name if first_chain and first_chain.name else "A"
+            second_name = second_chain.name if second_chain and second_chain.name else "A"
+            metal = coordination is not None and bond.id in coordination
+            extra = []
+            if chemical:
+                for r, name in ((first_residue, first_name), (second_residue, second_name)):
+                    number = (r.author_number or r.label_number or r.id) if r else 1
+                    extra.extend([name, str(number), (r.insertion_code or "?") if r else "?"])
+                # PDBx struct_conn orders have no aromatic enumeration.
+                order = {1.0: "sing", 2.0: "doub", 3.0: "trip", 4.0: "quad"}
+                value = "?" if bond.aromatic else order.get(bond.order or 0, "?")
+                extra.extend(["1_555", "1_555", value])
             connection_loop.add_row(
                 [
                     f"bond{bond.id}",
-                    "covale",
-                    first_chain.name if first_chain and first_chain.name else "A",
+                    "metalc" if metal else "?" if bond.id in uncertain_links else "covale",
+                    labels.get(first_atom.residue_id or -1, (first_name, ""))[0],
                     first_residue.name if first_residue else "UNK",
                     str(
                         first_residue.label_number
@@ -717,7 +790,7 @@ def _write_mmcif(structure: NormalizedStructureV1) -> str:
                         else 1
                     ),
                     first_atom.name,
-                    second_chain.name if second_chain and second_chain.name else "A",
+                    labels.get(second_atom.residue_id or -1, (second_name, ""))[0],
                     second_residue.name if second_residue else "UNK",
                     str(
                         second_residue.label_number
@@ -727,6 +800,7 @@ def _write_mmcif(structure: NormalizedStructureV1) -> str:
                         else 1
                     ),
                     second_atom.name,
+                    *extra,
                 ]
             )
     return document.as_string()

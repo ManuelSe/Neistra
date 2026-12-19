@@ -152,12 +152,24 @@ def _covalent_projection(model: NormalizedStructureV1, targets: list[int]) -> No
     # Immediate neighbours (including retained H) always inform local maintenance.
     # Additional atoms are only for complete, bounded stereo contexts.
     scope.update(j for i in targets for j in adjacency.get(i, []))
+    # Stereo traversal stops at metal centers. An N-Fe contact must not
+    # turn a small ligand edit into charge inference across an entire
+    # protein. Retain all edges here for the actual valence decision.
+    ordinary = {
+        a.id for a in model.atoms
+        if a.element in {"H", "C", "N", "O", "S", "P", "F", "Cl", "Br", "I"}
+    }
     frontier = sorted(scope)
+    limit = min(MAX_ANALYZED, max(MAX_CONTEXT, len(scope)))
     for i in frontier:
-        if len(scope) >= MAX_ANALYZED:
+        if len(scope) >= limit:
             break
+        if i not in ordinary:
+            continue
         for j in adjacency.get(i, []):
-            if j not in scope:
+            if len(scope) >= limit:
+                break
+            if j in ordinary and j not in scope:
                 scope.add(j)
                 frontier.append(j)
     result = interpret(model, scope)

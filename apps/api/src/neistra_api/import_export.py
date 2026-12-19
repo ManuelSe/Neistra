@@ -17,6 +17,7 @@ from neistra_core.export_policy import (
     ExportInput,
     ExportPolicyError,
     PreparedExport,
+    export_entry,
 )
 from neistra_core.molecular import MolecularWarning, NormalizedStructureV1
 from sqlalchemy import select
@@ -286,6 +287,25 @@ class ArtifactService:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class _Original:
+    """Defer reading verified source bytes until this entry reaches its export worker."""
+
+    store: LocalArtifactStore
+    relative_path: str
+    sha256: str
+    size: int
+    limit: int
+
+    def __call__(self) -> bytes:
+        if not 0 < self.size <= self.limit:
+            raise ValueError("Original file exceeds the source budget.")
+        data = self.store.read_bytes_bounded(self.relative_path, self.size)
+        if len(data) != self.size or hashlib.sha256(data).hexdigest() != self.sha256:
+            raise ValueError("Source verification failed.")
+        return data
+
+
 class ImportExportService:
     def __init__(
         self,
@@ -471,6 +491,21 @@ class ImportExportService:
             raise StructureUnavailableError(entry_id)
         return self.artifacts.read(entry.original_artifact_id)
 
+    def _export_input(self, entry: StructureEntry) -> ExportInput:
+        if entry.current_artifact_id is None:
+            raise StructureUnavailableError(entry.id)
+        structure = self.artifacts.load_normalized(entry.current_artifact_id)
+        original = None
+        format_name = structure.source.format.lower()
+        if entry.original_artifact_id and format_name in {"pdb", "mmcif", "cif"}:
+            artifact = self.artifacts.get(entry.original_artifact_id)
+            if artifact.media_type != NORMALIZED_MEDIA_TYPE:
+                original = _Original(
+                    self.artifacts.store, artifact.relative_path, artifact.sha256,
+                    artifact.size, self.settings.max_structure_file_bytes,
+                )
+        return ExportInput(entry.id, entry.name, structure, original)
+
     def export(
         self,
         project_id: str,
@@ -480,14 +515,9 @@ class ImportExportService:
         acknowledge_losses: bool,
     ) -> ExportRead:
         entry = self._entry(project_id, entry_id)
-        if entry.current_artifact_id is None:
-            raise StructureUnavailableError(entry_id)
-        _, payload = self.artifacts.read(entry.current_artifact_id)
-        structure = NormalizedStructureV1.from_bytes(payload)
-        result = (
-            self._registry()
-            .for_format(format_name)
-            .export(structure, safe_filename_stem(entry.name))
+        result = export_entry(
+            self._export_input(entry), self._registry().for_format(format_name),
+            safe_filename_stem(entry.name),
         )
         blocking = [warning for warning in result.warnings if warning.blocking]
         if blocking and not acknowledge_losses:
@@ -530,18 +560,7 @@ class ImportExportService:
                 f"The {scope} export scope contains no structures.",
             )
 
-        inputs: list[ExportInput] = []
-        for entry in entries:
-            if entry.current_artifact_id is None:
-                raise StructureUnavailableError(entry.id)
-            _, payload = self.artifacts.read(entry.current_artifact_id)
-            inputs.append(
-                ExportInput(
-                    entry_id=entry.id,
-                    entry_name=entry.name,
-                    structure=NormalizedStructureV1.from_bytes(payload),
-                )
-            )
+        inputs = [self._export_input(entry) for entry in entries]
         return ExportSourceSet(
             project_name=project.name,
             source_revision=project.revision,

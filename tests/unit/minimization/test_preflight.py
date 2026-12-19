@@ -4,6 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from neistra_core.chemistry_intent import choose_charge, choose_order, read_intent, store_intent
 from neistra_core.jobs import JobCancelled
 from neistra_core.minimization.contracts import CalculationError, MinimizationParameters
 from neistra_core.minimization.parameterization import write_calculation_mol2
@@ -44,16 +45,13 @@ def test_empty_selection_never_means_everything() -> None:
 )
 def test_prerequisites_refuse_without_repair(change: str, code: str) -> None:
     structure = molecule()
+    intent = read_intent(structure)
     if change == "charge":
-        structure = structure.model_copy(
-            update={
-                "atoms": [a.model_copy(update={"formal_charge": None}) for a in structure.atoms]
-            }
-        )
+        structure.atoms[0] = choose_charge(intent, structure.atoms[0], None, False)
+        structure = store_intent(structure, intent)
     elif change == "order":
-        structure = structure.model_copy(
-            update={"bonds": [b.model_copy(update={"order": None}) for b in structure.bonds]}
-        )
+        structure.bonds[0] = choose_order(intent, structure.bonds[0], None, False)
+        structure = store_intent(structure, intent)
     elif change == "alternate":
         structure = structure.model_copy(
             update={
@@ -242,3 +240,31 @@ def test_server_recovery_overlay_is_local_bounded_and_never_overrides_existing_f
     outside["atom_ids"] = [1]
     with pytest.raises(ValidationError):
         type(captured).model_validate(outside)
+
+
+@pytest.mark.parametrize("smiles", ["CCO", "CC[NH3+]", "CC(=O)C"])
+def test_missing_fields_match_explicit_calculation_input(smiles: str) -> None:
+    control = molecule(smiles)
+    unknown = control.model_copy(
+        update={
+            "atoms": [a.model_copy(update={"formal_charge": None}) for a in control.atoms],
+            "bonds": [b.model_copy(update={"order": None}) for b in control.bonds],
+        }
+    )
+    raw = unknown.to_bytes()
+    canonical = isolated_preflight(*capture(control))
+    value = isolated_preflight(*capture(unknown))
+    assert value.interpretation and not canonical.interpretation
+    assert value.inferred_sites != canonical.inferred_sites
+    assert write_calculation_mol2(value) == write_calculation_mol2(canonical)
+    assert unknown.to_bytes() == raw
+
+
+def test_same_value_override_invalidates_parameter_identity() -> None:
+    from neistra_core.minimization.parameter_cache import chemistry_signature
+
+    source = molecule()
+    automatic = chemistry_signature(source)
+    intent = read_intent(source)
+    source.atoms[0] = choose_charge(intent, source.atoms[0], 0, False)
+    assert chemistry_signature(store_intent(source, intent)) != automatic

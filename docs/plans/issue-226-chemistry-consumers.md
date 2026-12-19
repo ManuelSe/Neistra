@@ -34,4 +34,15 @@ Expected commit `feat(chemistry): validate bound calculations and export per ope
 
 ## Evidence
 
-C0 at 711e1943 records scope only. Implementation and qualification pending.
+C6 covers D-296. Interactions retain the PN0 coordination and Ser304
+controls. Strict and quick minimization check bound inputs and historical
+policy. Seven structure writers exercise interpreted chemistry and losses.
+The focused Python rerun passed 333 checks. The browser selection passed
+36 cases with five existing exclusions and one marker framing failure.
+The same nine pixels reproduced at v0.48.0. With a closer fixture camera
+the original threshold passed in both profiles (102 and 166 pixels).
+A local warm median of three PN0 automatic edits was 215 ms. This timing
+is diagnostic only. Full release qualification remains pending.
+
+Lossy structure writers cannot guarantee native chemistry or history
+round trips. Force field extensions #86 and #101 remain separate.

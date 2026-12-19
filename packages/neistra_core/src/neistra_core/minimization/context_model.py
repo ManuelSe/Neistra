@@ -50,6 +50,7 @@ def parameterize_environment(
                 {
                     "kind": c.kind,
                     "chemistry": chemistry_signature(c.structure),
+                    "inferred_sites": c.organic.inferred_sites if c.organic else None,
                     "ordered_ids": c.atom_ids,
                     "templates": [r.template.name for r in c.residues],
                     "charge_input": write_calculation_mol2(c.organic)[0] if c.organic else None,
