@@ -42,7 +42,15 @@ The focused Python rerun passed 333 checks. The browser selection passed
 The same nine pixels reproduced at v0.48.0. With a closer fixture camera
 the original threshold passed in both profiles (102 and 166 pixels).
 A local warm median of three PN0 automatic edits was 215 ms. This timing
-is diagnostic only. Full release qualification remains pending.
+is diagnostic only. The final qualification results appear below.
 
 Lossy structure writers cannot guarantee native chemistry or history
 round trips. Force field extensions #86 and #101 remain separate.
+
+## Release
+
+[Closed with verification](https://github.com/ManuelSe/Neistra/issues/226#issuecomment-7880065237)
+in [v0.49.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.49.0) through
+[PR #228](https://github.com/ManuelSe/Neistra/pull/228).
+Both 43-step runs passed. See the [integrated results](issue-220-working-chemistry.md#release-verification)
+for compatibility and limitations.

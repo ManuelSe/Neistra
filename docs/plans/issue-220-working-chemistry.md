@@ -18,13 +18,13 @@ proceed independently after continuity. Other consumers depend on #221 and
 
 | Issue | Outcome and contract | Inputs | Stage |
 | --- | --- | --- | --- |
-| [221](https://github.com/ManuelSe/Neistra/issues/221) | [Share inferred bond orders, charges and valence across molecular workflows](issue-221-shared-interpretation.md) | Start | Core tested locally |
-| [222](https://github.com/ManuelSe/Neistra/issues/222) | [Retain validated ligand chemistry and user corrections through structural edits](issue-222-edit-continuity.md) | #221 | Continuity tested locally |
-| [223](https://github.com/ManuelSe/Neistra/issues/223) | [Automatically complete hydrogens and adjust local geometry after molecular edits](issue-223-automatic-hydrogens.md) | #221, #222 | H and geometry tested locally |
-| [224](https://github.com/ManuelSe/Neistra/issues/224) | [Calculate standalone ligand properties across metal coordination and covalent attachments](issue-224-standalone-ligands.md) | #221, #222 | Standalone tested locally |
-| [225](https://github.com/ManuelSe/Neistra/issues/225) | [Refresh ligand properties and 2D drawings from the interpreted current molecule](issue-225-current-properties.md) | #221–224 | Publication tested locally |
-| [226](https://github.com/ManuelSe/Neistra/issues/226) | [Use shared chemistry in interaction analysis, preparation, minimization and export](issue-226-chemistry-consumers.md) | #221, #222 with #223–225 | Bound consumers tested locally |
-| [227](https://github.com/ManuelSe/Neistra/issues/227) | [Make chemical assumptions easy to inspect, correct and undo](issue-227-inspect-assumptions.md) | #221–226 | Correction workflow tested locally |
+| [221](https://github.com/ManuelSe/Neistra/issues/221) | [Share inferred bond orders, charges and valence across molecular workflows](issue-221-shared-interpretation.md) | Start | [Released](https://github.com/ManuelSe/Neistra/issues/221#issuecomment-7880064575) |
+| [222](https://github.com/ManuelSe/Neistra/issues/222) | [Retain validated ligand chemistry and user corrections through structural edits](issue-222-edit-continuity.md) | #221 | [Released](https://github.com/ManuelSe/Neistra/issues/222#issuecomment-7880064576) |
+| [223](https://github.com/ManuelSe/Neistra/issues/223) | [Automatically complete hydrogens and adjust local geometry after molecular edits](issue-223-automatic-hydrogens.md) | #221, #222 | [Released](https://github.com/ManuelSe/Neistra/issues/223#issuecomment-7880064561) |
+| [224](https://github.com/ManuelSe/Neistra/issues/224) | [Calculate standalone ligand properties across metal coordination and covalent attachments](issue-224-standalone-ligands.md) | #221, #222 | [Released](https://github.com/ManuelSe/Neistra/issues/224#issuecomment-7880065222) |
+| [225](https://github.com/ManuelSe/Neistra/issues/225) | [Refresh ligand properties and 2D drawings from the interpreted current molecule](issue-225-current-properties.md) | #221–224 | [Released](https://github.com/ManuelSe/Neistra/issues/225#issuecomment-7880065234) |
+| [226](https://github.com/ManuelSe/Neistra/issues/226) | [Use shared chemistry in interaction analysis, preparation, minimization and export](issue-226-chemistry-consumers.md) | #221, #222 with #223–225 | [Released](https://github.com/ManuelSe/Neistra/issues/226#issuecomment-7880065237) |
+| [227](https://github.com/ManuelSe/Neistra/issues/227) | [Make chemical assumptions easy to inspect, correct and undo](issue-227-inspect-assumptions.md) | #221–226 | [Released](https://github.com/ManuelSe/Neistra/issues/227#issuecomment-7880065898) |
 
 One dedicated worktree and branch `feat/issue-220-working-chemistry` from
 `origin/master` at `711e1943c16a05682a68508b8e518be38d4e57c8` own C0–C7.
@@ -119,7 +119,7 @@ specialist agent assessments on the same final candidate, address findings
 and reconfirm after changes before pushing application work. Repeat required
 qualification on the exact merged master commit.
 
-Provisional v0.49.0 follows annotated v0.48.0 (7806a60d). New user-visible
+The planned v0.49.0 follows annotated v0.48.0 (7806a60d). New user-visible
 capabilities and additive guarded persistence warrant a minor release.
 Recheck collisions and compatibility. Update pyproject.toml, the neistra-dev
 entry in uv.lock, apps/web/package.json and apps/api/src/neistra_api/main.py
@@ -194,4 +194,38 @@ review then identified neutral carbonyl ambiguity, prepared fallback
 overriding deliberate unknowns, stale protein H removal records and low
 placeholder contrast. D-298 and the themed search field address these.
 The correction rerun passed 416 focused Python cases and six browser
-cases. Rerun the complete gate and obtain updated reviews before push.
+cases. The final candidate below supersedes this run.
+
+## Release verification
+
+[PR #228](https://github.com/ManuelSe/Neistra/pull/228) merged the reviewed candidate
+`73eb0e61` into `17fad9cc4e67888732cda1b8a84c5fa844719176`.
+Both trees matched and both commits passed all 43 checks. The annotated
+[v0.49.0 release](https://github.com/ManuelSe/Neistra/releases/tag/v0.49.0) points to that merge.
+All seven children and the [parent](https://github.com/ManuelSe/Neistra/issues/220#issuecomment-7880066639)
+were verified closed after publication.
+
+In prepared 3TDA, direct H181 substitution and methyl replacement both
+retained the PN0 instance and N2–Fe coordination. The new carbon has a
+single C–C bond and three explicit H. The drawing and 14 properties
+describe the 52-atom neutral derivative C19H23N3O5S2. Desktop and mobile
+covered both paths. API tests verified history and archive restoration.
+
+All seven specialist agents passed the final candidate. Scientific theory
+and implementation checked neutral carbonyl ambiguity and deliberate
+unknowns. Architecture checked deletion history. UI and UX checked themed
+contrast and correction controls. The modeling reference review covered
+the edit and redo workflow. Performance passed portable qualification.
+Strict reference-host timings remain unqualified. The larger 1AON ADP
+drawing remained unavailable and merits separate profiling.
+
+The merged run passed 6,072 Python tests with 481 warnings, 3,976 web
+tests, 14 supervisor tests and 416 desktop plus 357 mobile ordinary cases.
+The 75 existing exclusions were unchanged. Both cold campaigns passed.
+Legacy aromatic histories migrated and replayed. Both suffixes passed
+compatible exchanges and v0.48.0 refused schema 6. Back up the data
+directory before migration 0020.
+
+Anonymous downloads of the manifest, ZIP and checksum matched local
+outputs. All 227 members verified. The ZIP SHA-256 is
+`cfb58a18a0d206c0b10b1e70ccdf49d3473cc110014f0c580cbbf05f0e6efc61`.

@@ -2,15 +2,13 @@
 
 ## Current milestone
 
-[Issue #220](plans/issue-220-working-chemistry.md) covers #221–227 in one
-coordinated release. C1–C7 passed focused checks, including 44 frozen
-fixtures, bound consumers and both PN0 edit paths on desktop and mobile.
-Undo, redo and archive restore passed API checks. Ambiguous chemistry
-can limit individual operations. The first
-complete 43-step gate passed. Specialist findings on neutral oxygens,
-prepared evidence, protein deletion and search text contrast received
-focused corrections. Next requalify the corrected candidate and obtain
-all seven reviews before publication. No known external blocker.
+[Issue #220](plans/issue-220-working-chemistry.md#release-verification)
+and all seven children shipped in [v0.49.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.49.0)
+and are closed. Both 43-step runs passed, including desktop and mobile
+PN0 replacement, archive compatibility and portable performance checks.
+Public evidence downloads matched. No release blockers remain.
+Ambiguous sites can still limit individual results. Strict reference-host
+timing remains unqualified. Consider profiling large inputs next.
 
 ## Previous milestone
 

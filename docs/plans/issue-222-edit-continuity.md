@@ -34,7 +34,7 @@ Expected commit `feat(editing): preserve chemical decisions across structural ed
 
 ## Evidence
 
-C0 at 711e1943 records scope only. Implementation and qualification pending.
+C0 at 711e1943 recorded the initial scope.
 
 C2 after b259bac5 implements D-293, including verified source recovery in
 both direct and worker edits. The same charge can be pinned, explicitly
@@ -44,4 +44,12 @@ tests in a separate checkout, including archive, migration, selection,
 ligand and direct editor coverage. Python warned about fork in a threaded
 job test. Desktop and mobile ligand-edit-continuity both passed. A focused
 previous-reader check rejected schema 6. Full bilateral qualification and
-integration with subsequent children remain pending.
+integration with subsequent children were pending at this checkpoint.
+
+## Release
+
+[Closed with verification](https://github.com/ManuelSe/Neistra/issues/222#issuecomment-7880064576)
+in [v0.49.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.49.0) through
+[PR #228](https://github.com/ManuelSe/Neistra/pull/228).
+Both 43-step runs passed. See the [integrated results](issue-220-working-chemistry.md#release-verification)
+for compatibility and limitations.

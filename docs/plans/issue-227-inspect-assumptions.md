@@ -44,3 +44,11 @@ mobile, covering keyboard and touch, light and dark, current drawing,
 14 available values and charge pin/reset. All 26 focused browser checks
 passed, as did 69 web tests and four API checks. Python emitted a threaded
 fork warning. Web lint and type checks, Ruff and mypy passed.
+
+## Release
+
+[Closed with verification](https://github.com/ManuelSe/Neistra/issues/227#issuecomment-7880065898)
+in [v0.49.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.49.0) through
+[PR #228](https://github.com/ManuelSe/Neistra/pull/228).
+Both 43-step runs passed. See the [integrated results](issue-220-working-chemistry.md#release-verification)
+for compatibility and limitations.
