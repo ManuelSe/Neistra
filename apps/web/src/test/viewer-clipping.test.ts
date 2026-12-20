@@ -24,6 +24,22 @@ describe("manual clipping", () => {
     expect([camera.near, camera.far]).toEqual(original);
   });
 
+  it.each(["perspective", "orthographic"] as const)("restores automatic depth at extreme %s distances", mode => {
+    const camera: Camera & { neistraSlab?: Slab } = new Camera({
+      mode, position: Vec3.create(0, 0, 40), target: Vec3.zero(),
+      radius: 10, radiusMax: 40, minNear: 1,
+    }, { x: 0, y: 0, width: 640, height: 480 });
+    // Use distances at which the native projection itself is still invertible.
+    const distance = mode === "orthographic" ? 1e18 : 1e16;
+    camera.neistraSlab = { half: 0.05, offset: 0 };
+    camera.update();
+    camera.setState({ position: Vec3.create(0, 0, distance), radius: distance, radiusMax: distance }, 0);
+    camera.update();
+    expect([camera.near, camera.far]).toEqual([1, 2 * distance]);
+    expect(camera.view[14]).toBe(-distance);
+    expect(camera.inverseProjectionView.every(Number.isFinite)).toBe(true);
+  });
+
   it("narrows and widens symmetrically, translates rigidly and stops at the eye", () => {
     const thin = adjustSlab(undefined, { wheelPixels: -100 }, 10, 40, 1)!;
     expect(thin.half).toBeLessThan(10);

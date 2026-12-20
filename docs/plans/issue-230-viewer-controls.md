@@ -80,3 +80,9 @@ device pixels for injected wheel input. Normalize test deltas by device
 scale while keeping identical assertions. Next prepare final qualification.
 
 C2 updates the five version sources and release notes for 0.50.0.
+
+Review of a8c95e6f reproduced a collapsed slice after an extreme camera
+restore. Stop that qualification and retain automatic bounds whenever the
+scaled interval cannot be represented. The regression now checks both
+projection modes, view translation and inverse matrix. Focused validation
+passed 69 tests, scoped lint, typecheck and both rendered clipping cases.
