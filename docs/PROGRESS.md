@@ -2,6 +2,12 @@
 
 ## Current milestone
 
+[Issue #230](plans/issue-230-viewer-controls.md) covers focused picking shortcuts
+and temporary clipping. Scope recorded. Next implement and verify the viewer
+workflow. No known product blockers.
+
+## Released working chemistry
+
 [Issue #220](plans/issue-220-working-chemistry.md#release-verification)
 and all seven children shipped in [v0.49.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.49.0)
 and are closed. Both 43-step runs passed, including desktop and mobile

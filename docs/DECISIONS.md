@@ -13595,3 +13595,11 @@ for that H and retain all identity, geometry, connectivity, stereo and
 protection checks. Generated H remain ineligible. Increment the prepared
 policy to separate derived results. Protein edits must also prune absent
 hydrogen parents, retain deliberate removals and clear them on replacement.
+
+## D-299 — Keep manual depth clipping local to the viewport (#230)
+
+The native far distance cannot move entirely in front of the camera target
+using radius alone. Extend the pinned camera projection for an optional
+target-relative slice shared by drawing and picking. Keep D-154 logical pose
+unchanged. Reset on Fit, explicit reset or viewer retirement. Keep the letter
+shortcuts with the focused viewport so typing elsewhere remains independent.
