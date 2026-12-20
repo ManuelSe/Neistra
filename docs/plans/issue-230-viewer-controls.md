@@ -78,3 +78,5 @@ oxygen to nitrogen, constant pose and selection during adjustment, fixed
 thickness during translation and reset recovery. Chromium emulation uses
 device pixels for injected wheel input. Normalize test deltas by device
 scale while keeping identical assertions. Next prepare final qualification.
+
+C2 updates the five version sources and release notes for 0.50.0.

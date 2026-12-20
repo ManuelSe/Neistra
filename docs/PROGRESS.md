@@ -3,8 +3,9 @@
 ## Current milestone
 
 [Issue #230](plans/issue-230-viewer-controls.md) covers focused picking shortcuts
-nand temporary clipping. The viewer build, static checks, 67 unit tests and
-11 browser cases passed with five existing exclusions. Full release checks
+and temporary clipping. The viewer build, static checks, 67 unit tests and
+11 browser cases passed with five existing exclusions. Version 0.50.0 is prepared.
+Full release checks
 and specialist review remain pending. No known product blockers.
 
 ## Released working chemistry
