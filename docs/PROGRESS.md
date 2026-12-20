@@ -5,7 +5,8 @@
 [Issue #230](plans/issue-230-viewer-controls.md) covers focused picking shortcuts
 and temporary clipping. The viewer build, static checks, 69 unit tests and
 11 browser cases passed with five existing exclusions. Version 0.50.0 is prepared.
-Extreme-distance restores now fall back to automatic depth. Full checks
+Extreme-distance restores now fall back to automatic depth. The compact
+toolbar passed all 12 zoom, clipping and collapse cases. Full checks
 and specialist review remain pending. No known product blockers.
 
 ## Released working chemistry

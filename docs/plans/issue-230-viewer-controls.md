@@ -86,3 +86,11 @@ restore. Stop that qualification and retain automatic bounds whenever the
 scaled interval cannot be represented. The regression now checks both
 projection modes, view translation and inverse matrix. Focused validation
 passed 69 tests, scoped lint, typecheck and both rendered clipping cases.
+
+Qualification of 77de630c stopped on a development server reconnect.
+The affected measurement workflow passed four isolated repetitions across
+both themes. A clean run then exposed a separate toolbar wrap over an atom
+at actual 200% zoom. Use compact labels through 740px to preserve canvas
+access and button sizes. Both profiles passed all 12 cases in
+measurement-accessibility, viewer-clipping and viewer-tools-collapse,
+including the unchanged actual zoom check. Repeat full qualification.
