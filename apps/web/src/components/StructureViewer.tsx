@@ -1,3 +1,5 @@
+import { useViewerClipping } from "./useViewerClipping";
+import { pickingShortcut } from "../viewer/pickingShortcuts";
 import type { ChemistryAction } from "./ChemistryDetails";
 import { ViewerToolsToggle } from "./ViewerToolsToggle";
 import { ViewerInspection } from "./ViewerInspection";
@@ -767,6 +769,11 @@ export function StructureViewer({
       : null;
   const viewerUnavailableReason = viewerLoadingReason ??
     (viewerStructures.length === 0 ? "No molecular objects are visible" : null);
+  const clipping = useViewerClipping(targetRef, viewerRef, project.id, !movementActive && !viewerUnavailableReason);
+  const changePicking = (granularity: SelectionGranularity) => {
+    measurementSession?.cancelAcquisition();
+    onPickingGranularity(granularity);
+  };
   const focusSelectionUnavailableReason =
     viewerUnavailableReason ??
     (selection.atoms.length === 0 ? "Select atoms before focusing the selection" : null);
@@ -919,7 +926,16 @@ export function StructureViewer({
         data-testid="molstar-host"
         role="region"
         aria-label="3D molecular viewer"
+        onKeyDownCapture={event => {
+          if (movementActive || !(event.target instanceof HTMLCanvasElement)) return;
+          const mode = pickingShortcut(event.nativeEvent);
+          if (!mode) return;
+          event.preventDefault();
+          event.stopPropagation();
+          changePicking(mode);
+        }}
       />
+      <div className="viewer-clipping" ref={clipping.feedback} hidden={!clipping.active} />
       {movementActive && movement ? <MovementOverlay movement={movement}
         view={() => viewerRef.current?.getMovementView() ?? null}
         zoom={factor => viewerRef.current?.zoom(factor)} /> : null}
@@ -995,7 +1011,7 @@ export function StructureViewer({
             onInteractions={() => { measurementSession?.cancelAcquisition("Atom picking stopped for interactions."); useMinimizationStore.getState().dismiss(); useEditingStore.getState().setOpen(false); setInteractionProjectId(interactionProjectId === project.id ? null : project.id); }}
             pickingUnavailableReason={movementActive ? "Finish movement before changing selection" : null}
             pickingGranularity={pickingGranularity}
-            onPickingGranularity={granularity => { measurementSession?.cancelAcquisition(); onPickingGranularity(granularity); }}
+            onPickingGranularity={changePicking}
             measurementsOpen={measurementsOpen}
             onMeasurements={measurementSession ? () => {
               if (measurementSession.snapshot().open) measurementSession.close();
@@ -1006,7 +1022,9 @@ export function StructureViewer({
             focusLigandsUnavailableReason={movementActive ? "Finish movement before focusing the view" : focusLigandsUnavailableReason}
             selectionStyleUnavailableReason={movementActive ? "Finish movement before styling selection" : styleDialogOpen ? null : selectionStyleUnavailableReason}
             selectionStyleOpen={styleDialogOpen}
-            onFitAll={() => viewerRef.current?.fitVisible()}
+            onResetClipping={clipping.reset}
+            clipped={clipping.active}
+            onFitAll={() => { clipping.reset(); viewerRef.current?.fitVisible(); }}
             onFocusSelection={() => viewerRef.current?.focusAtoms(selection.atoms)}
             onFocusLigands={() => viewerRef.current?.focusAtoms(ligandAtoms)}
             onSelectionStyle={openStyleDialog}

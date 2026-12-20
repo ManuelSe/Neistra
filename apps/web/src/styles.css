@@ -3791,3 +3791,19 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
 }
 .viewer-header .exit-lining:hover { background: var(--accent-soft); }
 @media (max-width: 840px) { .viewer-header .exit-lining { min-height: 44px; } }
+
+.molstar-host canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.viewer-clipping {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  z-index: 4;
+  pointer-events: none;
+  padding: 4px 8px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}

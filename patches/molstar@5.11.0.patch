@@ -118,3 +118,37 @@ diff --git a/lib/commonjs/mol-gl/shader/chunks/color-frag-params.glsl.js b/lib/c
      varying float vTransparency;
  #endif
  `;
+diff --git a/lib/mol-canvas3d/camera.js b/lib/mol-canvas3d/camera.js
+--- a/lib/mol-canvas3d/camera.js
++++ b/lib/mol-canvas3d/camera.js
+@@ -432,5 +432,12 @@
+     const fogNearFactor = -(50 - fog) / 50;
+-    const fogNear = cameraDistance - (normalizedFar * fogNearFactor);
++    let fogNear = cameraDistance - (normalizedFar * fogNearFactor);
++    // Neistra keeps the optional view slice outside portable camera snapshots.
++    const slab = camera.neistraSlab;
++    if (slab && !forceFull) {
++        near = Math.max(minNear, cameraDistance + (slab.offset - slab.half) * scale);
++        far = near + 2 * slab.half * scale;
++        fogNear = near + slab.half * scale * (1 - fogNearFactor);
++    }
+     const fogFar = far;
+     camera.near = near;
+     camera.far = far;
+diff --git a/lib/commonjs/mol-canvas3d/camera.js b/lib/commonjs/mol-canvas3d/camera.js
+--- a/lib/commonjs/mol-canvas3d/camera.js
++++ b/lib/commonjs/mol-canvas3d/camera.js
+@@ -436,5 +436,12 @@
+     const fogNearFactor = -(50 - fog) / 50;
+-    const fogNear = cameraDistance - (normalizedFar * fogNearFactor);
++    let fogNear = cameraDistance - (normalizedFar * fogNearFactor);
++    // Neistra keeps the optional view slice outside portable camera snapshots.
++    const slab = camera.neistraSlab;
++    if (slab && !forceFull) {
++        near = Math.max(minNear, cameraDistance + (slab.offset - slab.half) * scale);
++        far = near + 2 * slab.half * scale;
++        fogNear = near + slab.half * scale * (1 - fogNearFactor);
++    }
+     const fogFar = far;
+     camera.near = near;
+     camera.far = far;

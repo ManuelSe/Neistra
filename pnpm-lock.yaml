@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   molstar@5.11.0:
-    hash: 662c29acda8c6b4b8d6b3fcfd4369d30115ed7cef0fe146b3a7882ec91379da5
+    hash: 93c0415da92f18e4c81618e88ad5dc9503cb3ad778f70cfc56f4633887a6e1e0
     path: patches/molstar@5.11.0.patch
 
 importers:
@@ -42,7 +42,7 @@ importers:
         version: 0.544.0(react@19.1.1)
       molstar:
         specifier: 5.11.0
-        version: 5.11.0(patch_hash=662c29acda8c6b4b8d6b3fcfd4369d30115ed7cef0fe146b3a7882ec91379da5)(@types/react@19.1.12)(fp-ts@2.16.11)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
+        version: 5.11.0(patch_hash=93c0415da92f18e4c81618e88ad5dc9503cb3ad778f70cfc56f4633887a6e1e0)(@types/react@19.1.12)(fp-ts@2.16.11)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
       react:
         specifier: 19.1.1
         version: 19.1.1
@@ -4850,7 +4850,7 @@ snapshots:
     dependencies:
       brace-expansion: 2.1.4
 
-  molstar@5.11.0(patch_hash=662c29acda8c6b4b8d6b3fcfd4369d30115ed7cef0fe146b3a7882ec91379da5)(@types/react@19.1.12)(fp-ts@2.16.11)(react-dom@19.1.1(react@19.1.1))(react@19.1.1):
+  molstar@5.11.0(patch_hash=93c0415da92f18e4c81618e88ad5dc9503cb3ad778f70cfc56f4633887a6e1e0)(@types/react@19.1.12)(fp-ts@2.16.11)(react-dom@19.1.1(react@19.1.1))(react@19.1.1):
     dependencies:
       '@types/argparse': 2.0.17
       '@types/benchmark': 2.1.5

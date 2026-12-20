@@ -1,3 +1,5 @@
+import { adjustSlab, type ClipAdjustment, type Slab } from "./clipping";
+import { withoutPickingKeys } from "./pickingShortcuts";
 import { DoubleClickSequence, doubleClickExpansion, gestureIndex, proteinResidueTarget } from "../selection/gestures";
 import { resolvePickingTarget, type PickingTarget } from "./pickingTargets";
 import { applicationHoverBehaviors, markMolecularHover } from "./hover";
@@ -342,6 +344,14 @@ export class MolstarEngine implements MolecularViewer {
     this.disposePlugin = mounted.dispose;
     this.plugin = plugin;
     this.mountTarget = target;
+    const surface = target.querySelector("canvas");
+    if (surface) {
+      surface.tabIndex = 0;
+      surface.setAttribute("aria-label", "Molecular viewport");
+      surface.setAttribute("aria-keyshortcuts", "A R C S");
+    }
+    const bindings = plugin.canvas3d.attribs.trackball.bindings;
+    plugin.canvas3d.setAttribs({ trackball: { bindings: withoutPickingKeys(bindings) } });
     const initialCamera = plugin.canvas3d?.camera.getSnapshot();
     if (initialCamera) {
       if (this.retainedSessionCamera) this.setSessionCamera(this.retainedSessionCamera);
@@ -1470,10 +1480,28 @@ export class MolstarEngine implements MolecularViewer {
     if (focused) this.acceptCamera(focused);
   }
 
+  adjustClipping(change: ClipAdjustment): Slab | undefined {
+    const canvas = this.plugin?.canvas3d;
+    if (!canvas || this.movementInteraction !== "inactive") return;
+    // The pinned projection patch reads this field on every native update.
+    const camera = canvas.camera as typeof canvas.camera & { neistraSlab?: Slab };
+    const { position, target, radius, minNear } = camera.state;
+    const distance = Math.hypot(position[0] - target[0], position[1] - target[1], position[2] - target[2]);
+    const slab = adjustSlab(camera.neistraSlab, change, radius, distance, minNear);
+    if (slab !== camera.neistraSlab) {
+      camera.neistraSlab = slab;
+      this.clearHover();
+      this.doubleClicks.clear();
+      canvas.requestDraw();
+    }
+    return slab;
+  }
+
   fitVisible(): void {
     if (this.movementInteraction !== "inactive") return;
     const canvas = this.plugin?.canvas3d;
     if (!canvas) return;
+    this.adjustClipping("reset");
     this.commitScene();
     const sphere = renderedSceneBounds(this.cameraRenderObjects(canvas), true);
     if (sphere.radius <= 0) return;

@@ -1,3 +1,4 @@
+import type { ClipAdjustment } from "./clipping";
 import type { SurfaceChannel } from "./surface/protocol";
 import type { SurfaceIdentity } from "./surface/objects";
 import { INTERACTION_KINDS, type InteractionDisplayOptions, type InteractionDisplayState, type InteractionRecord } from "../interactions/types";
@@ -317,6 +318,10 @@ class LazyMolstarViewer implements MolecularViewer {
 
   focusAtoms(atoms: AtomReference[]): void {
     this.engine?.focusAtoms(atoms);
+  }
+
+  adjustClipping(change: ClipAdjustment) {
+    return this.engine?.adjustClipping?.(change);
   }
 
   fitVisible(): void {

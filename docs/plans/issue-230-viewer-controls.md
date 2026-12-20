@@ -68,3 +68,13 @@ PR and remove only owned temporary worktrees and branch after evidence retention
 
 C0 established the isolated checkout and contract. Implementation and
 qualification pending.
+
+C0 pushed and verified at a12d8cb3. C1 passed frozen install, lint,
+typecheck, build (large bundle advisory), 67 tests including shortcut and
+measurement lease coverage, and both Chromium profiles for viewer-clipping,
+viewer-controls and viewer-tools-collapse (11 passes, five existing exclusions).
+The depth fixture verifies the center pixel and picked atom change from
+oxygen to nitrogen, constant pose and selection during adjustment, fixed
+thickness during translation and reset recovery. Chromium emulation uses
+device pixels for injected wheel input. Normalize test deltas by device
+scale while keeping identical assertions. Next prepare final qualification.
