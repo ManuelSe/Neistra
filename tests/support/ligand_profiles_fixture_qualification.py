@@ -32,11 +32,11 @@ QUALIFICATION_OBSERVER_SHA256 = "312c0c591b031fe678ddf42f0a6183d0523646006e31e4b
 MODEL_EDITOR = "packages/neistra_core/src/neistra_core/editing/model.py"
 GENERATION_MODEL_EDITOR_SHA256 = "0c926ad8a182df8d61afacdfca0df3b59ba923b8c7acdd041a9b15e0cb2f5f20"
 QUALIFICATION_MODEL_EDITOR_SHA256 = (
-    "1dc496849d277c9f749e2d35300dbc6709027d205769360dbe54e0820b755729"
+    "a7259acdd461d46a0f5970e5224333e7f3d25d4feca28ad11132eebd0dfdd763"
 )
 LIGAND_EDITOR = "packages/neistra_core/src/neistra_core/editing/ligand.py"
 QUALIFICATION_LIGAND_EDITOR_SHA256 = (
-    "d3624c8a36f7d5c2cf69e8876ccbd902cc75966ef5ef379d04e73e014785ccd6"
+    "253b293c81363dd4ae88f9d9c1ea63209d779d6e8073972d4de4c6828234990d"
 )
 PROJECT_SERVICE = "apps/api/src/neistra_api/project_service.py"
 GENERATION_PROJECT_SERVICE_SHA256 = (
@@ -54,10 +54,15 @@ QUALIFICATION_PROJECT_SERVICE_SHA256 = (
 LIST_PROJECT_SERVICE_SHA256 = (
     "db4dcb52cc409d373453616de30e7401b7888902be9c57f6391ec88e0705370e"
 )
+EDIT_SERVICE = "apps/api/src/neistra_api/model_edit_service.py"
+GENERATION_EDIT_SERVICE_SHA256 = "a8bb79ec0de7680c81736205e7100c18e87b3faa9c5b7ccf32f37f1fbef5a97c"
+QUALIFICATION_EDIT_SERVICE_SHA256 = (
+    "0c843ad45dde96a3029d5c31fc526c5183e4ce646ef96f8e8ffc6d2b3c9d9007"
+)
 DESCRIPTOR_TRANSITIONS = {
     "packages/neistra_core/src/neistra_core/ligand_properties/input.py": (
         "d67db6eb51ff9754cecc7f0338a658ff3c7ead00532b706feda099f5e08cf99c",
-        "0d8a06cfa511dec1a43b7a384f30cd916ea7af165d3b7d5c90fbf431cc0236fb",
+        "57ea65201b6f4b12add9ffbad4145547b889750ed3cba607da6a3c17faccd9cb",
     ),
     "packages/neistra_core/src/neistra_core/ligand_properties/calculate.py": (
         "696b4f634db97ab0bbb11ab04c4ccd3cd405a950d0150712d5c11824a636d432",
@@ -92,7 +97,9 @@ def qualification_provenance(
     assert generation["repository_sources"][MODEL_EDITOR] == GENERATION_MODEL_EDITOR_SHA256
     assert generation["repository_sources"][PROJECT_SERVICE] == GENERATION_PROJECT_SERVICE_SHA256
     assert LIGAND_EDITOR not in generation["repository_sources"]
+    assert generation["repository_sources"][EDIT_SERVICE] == GENERATION_EDIT_SERVICE_SHA256
     expected_current = copy.deepcopy(generation)
+    expected_current["repository_sources"][EDIT_SERVICE] = QUALIFICATION_EDIT_SERVICE_SHA256
     expected_current["repository_sources"][OBSERVER] = QUALIFICATION_OBSERVER_SHA256
     expected_current["repository_sources"][MODEL_EDITOR] = QUALIFICATION_MODEL_EDITOR_SHA256
     expected_current["repository_sources"][LIGAND_EDITOR] = QUALIFICATION_LIGAND_EDITOR_SHA256
@@ -157,21 +164,35 @@ def qualification_provenance(
             "path": MODEL_EDITOR,
             "generation_sha256": GENERATION_MODEL_EDITOR_SHA256,
             "current_sha256": QUALIFICATION_MODEL_EDITOR_SHA256,
-            "scope": "Skip distance diagnostics for missing-coordinate placeholders",
-            "decision": "D-264 #163 current offline qualification of observed-coordinate originals",
+            "previous_sha256": "1dc496849d277c9f749e2d35300dbc6709027d205769360dbe54e0820b755729",
+            "previous_decision": "D-264 #163 observed-coordinate originals",
+            "scope": "Working choices and local automatic hydrogen maintenance",
+            "decision": "D-295 #225 current offline qualification of explicit graphs",
         },
         "qualification_coordinate_availability_source": {
             "path": LIGAND_EDITOR,
             "sha256": QUALIFICATION_LIGAND_EDITOR_SHA256,
-            "decision": "D-265 #163 current coordinate availability dependency",
+            "previous_sha256": "d3624c8a36f7d5c2cf69e8876ccbd902cc75966ef5ef379d04e73e014785ccd6",
+            "previous_decision": "D-265 #163 coordinate availability",
+            "decision": "D-295 #225 retain chemical choices and H intent",
+        },
+        "reviewed_edit_service_evolution": {
+            "path": EDIT_SERVICE,
+            "generation_sha256": GENERATION_EDIT_SERVICE_SHA256,
+            "current_sha256": QUALIFICATION_EDIT_SERVICE_SHA256,
+            "decision": "D-295 #225 bounded evidence recovery for molecular edits",
         },
         "reviewed_descriptor_evolution": {
-            "decision": "D-290 #205 qualification of frozen explicit-graph specimens",
+            "decision": "D-295 #225 working chemistry for incomplete graphs",
             "previous_input_sha256": (
+                "0d8a06cfa511dec1a43b7a384f30cd916ea7af165d3b7d5c90fbf431cc0236fb"
+            ),
+            "previous_decision": "D-290 #205 prepared phosphate chemistry",
+            "reference_input_sha256": (
                 "fce1d3e1860c215d0b19237711199e5eb38097215f3352d35e1ac40904ff9493"
             ),
-            "previous_decision": "D-273 #197 attributed CCD reference descriptors",
-            "scope": "Prepared phosphate chemistry for verified macromolecular sources",
+            "reference_decision": "D-273 #197 attributed CCD reference descriptors",
+            "scope": "Current ligand interpretation with explicit graph controls",
             "transitions": [
                 {"path": path, "from_sha256": original, "to_sha256": reviewed}
                 for path, (original, reviewed) in DESCRIPTOR_TRANSITIONS.items()

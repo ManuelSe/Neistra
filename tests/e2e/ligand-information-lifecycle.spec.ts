@@ -911,7 +911,7 @@ for (const value of ["light", "dark"] as const) {
       expect(currentResult).toBeDefined();
       expect(currentResult!.source).toEqual({ entry_id: entry.id, source_artifact_id: next.current_artifact_id,
         instance_id: next.ligand_designation.instance_id, atom_ids: next.ligand_designation.atom_ids });
-      expect(currentResult!.report).toMatchObject({ model_status: "unavailable", model_reason: "hydrogen_semantics_unavailable",
+      expect(currentResult!.report).toMatchObject({ model_status: "qualified", model_reason: null,
         contains_formally_charged_atoms: false });
       expect(currentResult!.report!.input_hash).not.toBe(actualOld!.response.entries[0].report!.input_hash);
       expect([...currentDelivery!.request.descriptor_ids].sort()).toEqual([...requiredDescriptors].sort());
@@ -919,20 +919,27 @@ for (const value of ["light", "dark"] as const) {
       expect(currentResult!.report!.coverage).toEqual(expect.arrayContaining(requiredDescriptors));
       for (const [descriptor_id, value] of [["heavy_atom_count", 3], ["heteroatom_count", 2], ["carbon_count", 1], ["formal_charge", 0]] as const)
         expect(currentResult!.report!.values.find(item => item.descriptor_id === descriptor_id)).toMatchObject({ status: "ready", value, reason: null });
-      const unavailableCriteria = [["hbd", "≤ 5 · Unavailable"], ["hba", "≤ 10 · Unavailable"],
-        ["molecular_weight", "≤ 500 g/mol · Unavailable"], ["calculated_logp", "≤ 5 · Unavailable"]] as const;
-      const currentUnavailable = async () => {
+      // Neutral N-C-O with single bonds gives NH2-CH2-OH. Independent
+      // reference values use the hydrogen-suppressed NCO SMILES.
+      const currentRo5 = [
+        ["hbd", 2, "≤ 5 · Met"],
+        ["hba", 2, "≤ 10 · Met"],
+        ["molecular_weight", 47.057, "≤ 500 g/mol · Met"],
+        ["calculated_logp", -1.1051, "≤ 5 · Met"],
+      ] as const;
+      const currentQualified = async () => {
         await expect(properties(page).getByRole("status"))
-          .toHaveText("Some properties are unavailable Profile unavailable for the current molecular representation.");
-        await expect(comparison(page).locator(".comparison-point")).toHaveCount(0);
-        await expect(comparison(page).locator(".comparison-shape")).toHaveCount(0);
+          .toHaveText("Properties current Within profile criteria.");
+        await expect(comparison(page).locator(".comparison-point")).toHaveCount(4);
+        await expect(comparison(page).locator(".comparison-shape")).toHaveCount(1);
         await expect(comparison(page).locator("tbody tr")).toHaveCount(4);
-        for (const [descriptor_id, criterion] of unavailableCriteria) {
+        for (const [descriptor_id, expected, criterion] of currentRo5) {
           expect(currentResult!.report!.values.find(item => item.descriptor_id === descriptor_id))
-            .toMatchObject({ status: "unavailable", value: null, reason: "hydrogen_semantics_unavailable" });
+            .toMatchObject({ status: "ready", value: expect.closeTo(expected, 8), reason: null });
           const row = comparison(page).locator(`tr[data-descriptor="${descriptor_id}"]`);
-          await expect(row.locator("td > span").first()).toHaveText("Unavailable");
-          await expect(row).toContainText("hydrogen semantics unavailable");
+          const displayed = row.locator("td > span").first();
+          if (descriptor_id === "calculated_logp") expect(Number(await displayed.textContent())).toBeCloseTo(expected, 8);
+          else await expect(displayed).toHaveText(String(expected) + (descriptor_id === "molecular_weight" ? " g/mol" : ""));
           await expect(row.locator("td > span").last()).toHaveText(criterion);
         }
       };
@@ -940,17 +947,17 @@ for (const value of ["light", "dark"] as const) {
       expect(inventoryResponse.ok()).toBe(true); const currentInventory = await inventoryResponse.json() as LigandCandidatesRead;
       expect(currentInventory.artifact_id).toBe(next.current_artifact_id);
       expect(currentInventory.designated_candidate?.atom_ids).toEqual(next.ligand_designation.atom_ids);
-      expect(currentInventory.designated_candidate).toMatchObject({ formula: null, observed_formula: "CNO", formal_charge: null });
+      expect(currentInventory.designated_candidate).toMatchObject({ formula: "CH5NO", observed_formula: null, formal_charge: 0 });
       const composition = header(page).locator(".ligand-designated-composition > div");
-      await expect(composition.filter({ hasText: "Observed composition" }).locator("dd")).toHaveText("CNO");
-      await expect(composition.filter({ hasText: "Formal charge" }).locator("dd")).toHaveText("Unavailable");
+      await expect(composition.filter({ hasText: "Formula" }).locator("dd")).toHaveText("CH5NO");
+      await expect(composition.filter({ hasText: "Formal charge" }).locator("dd")).toHaveText("0");
       await expect(header(page)).not.toContainText("C2H6O");
       await openDetails(page, ".comparison-table");
-      await currentUnavailable();
+      await currentQualified();
       const beforeRelease = await sidebarSnapshot(page); held.release(); await settled.promise;
       await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
       expect(returned).toBe(true); await expect(carbon).toHaveText("1");
-      await currentUnavailable();
+      await currentQualified();
       expect(await sidebarSnapshot(page)).toEqual(beforeRelease); expect(await entryChoice(page).inputValue()).toBe(entry.id);
       expect(await (await request.get(endpoint)).json()).toEqual(editedCanonical);
       expect(await (await request.get(`${endpoint}/entries/${entry.id}/original`)).body()).toEqual(original);

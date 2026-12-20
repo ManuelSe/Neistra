@@ -14,7 +14,9 @@ from neistra_core.editing.model import (
     ModelBondDelete,
     ModelBondRotate,
     ModelBondSet,
+    ModelCharge,
     ModelEditResult,
+    ModelElement,
     ModelFragmentAdd,
     ModelHydrogenAdd,
     ModelHydrogenComplete,
@@ -141,6 +143,41 @@ def needs_original_protection(before: NormalizedStructureV1, payload: ModelEditC
     }
     facts = protection_facts(before)
     return not all(i in facts and facts[i].matches(atoms[i]) for i in needed if i in atoms)
+
+
+def needs_template_evidence(before: NormalizedStructureV1, payload: ModelEditCreate) -> bool:
+    return (
+        before.source.format.lower() in {"pdb", "cif", "mmcif"}
+        and bool(payload.selection.atoms)
+        and not isinstance(payload.action, ModelBondRotate)
+    )
+
+
+def recover_edit_evidence(
+    before: NormalizedStructureV1,
+    payload: ModelEditCreate,
+    data: bytes,
+    artifact_id: str,
+    sha256: str,
+    size: int,
+    max_bytes: int,
+    atom_limit: int,
+) -> NormalizedStructureV1:
+    """Both direct and spawned edits supply the same bounded, verified input."""
+    from neistra_core.retained_chemistry import with_evidence
+
+    from neistra_api.source_identity import recover_original_bytes
+
+    if needs_original_protection(before, payload):
+        recovered = recover_original_bytes(
+            before, data, artifact_id, sha256, size,
+            max_file_bytes=max_bytes, atom_limit=atom_limit,
+        )
+        if recovered is not None:
+            before = recovered.structure
+    if needs_template_evidence(before, payload):
+        return with_evidence(before, data, {r.atom_id for r in payload.selection.atoms})
+    return before
 
 
 def compute_model_result(
@@ -411,6 +448,8 @@ def validate_preview_action(payload: ModelEditCreate) -> None:
         payload.action,
         (
             ModelAtomAdd,
+            ModelCharge,
+            ModelElement,
             ModelFragmentAdd,
             ModelHydrogenComplete,
             ModelHydrogenAdd,

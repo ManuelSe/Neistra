@@ -13,6 +13,7 @@ from neistra_core.jobs import PluginRegistry
 from neistra_core.minimization.capture import complete_membership
 from neistra_core.minimization.contracts import (
     GRADIENT_TOLERANCE,
+    IMPLEMENTATION_VERSION,
     JOB_TYPE,
     CalculationError,
     CapturedInput,
@@ -260,6 +261,8 @@ class MinimizationService:
             reason = (
                 "This proposal has already been applied; use Undo/Redo or run a new calculation"
             )
+        elif job.implementation_version != IMPLEMENTATION_VERSION:
+            reason = "Earlier or unsupported chemistry model. Rerun minimization."
         elif report.outcome != "converged" and not eligible_nonconvergence(report):
             reason = (
                 f"Calculation is {report.outcome}; it does not meet the captured acceptance policy"

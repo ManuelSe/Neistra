@@ -10,6 +10,7 @@ from rdkit import Chem
 from rdkit.Chem import Lipinski
 
 from neistra_core.adapters.rdkit_common import normalized_to_mol
+from neistra_core.interaction_working import apply_bound_roles
 from neistra_core.interactions import AnalysisInput, InteractionWarning, Site, _template_bonds
 from neistra_core.ligands.ccd_match import CcdMatch
 from neistra_core.ligands.prepared_instance import PreparedMatch
@@ -417,6 +418,10 @@ def type_sites(
             frozenset(variant.atom_ids): variant
             for variant in source.source_evidence.prepared_models
         }
+        if bound := source.source_evidence.working:
+            pending.difference_update(
+                apply_bound_roles(bound, chemistry, entry, indices, sites, warnings)
+            )
         while pending:
             first_index = min(pending)
             component, frontier = {first_index}, {first_index}

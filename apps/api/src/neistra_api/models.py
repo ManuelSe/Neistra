@@ -44,7 +44,7 @@ class WorkspacePresentation(Base):
 
 
 class Project(Base):
-    __tablename__ = "project_documents_v5"
+    __tablename__ = "project_documents_v6"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
@@ -107,7 +107,7 @@ class EntryGroup(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     project_id: Mapped[str] = mapped_column(
-        ForeignKey("project_documents_v5.id", ondelete="CASCADE")
+        ForeignKey("project_documents_v6.id", ondelete="CASCADE")
     )
     parent_id: Mapped[str | None] = mapped_column(
         ForeignKey("entry_groups.id", ondelete="SET NULL"), nullable=True
@@ -126,7 +126,7 @@ class StructureEntry(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     project_id: Mapped[str] = mapped_column(
-        ForeignKey("project_documents_v5.id", ondelete="CASCADE")
+        ForeignKey("project_documents_v6.id", ondelete="CASCADE")
     )
     group_id: Mapped[str | None] = mapped_column(
         ForeignKey("entry_groups.id", ondelete="SET NULL"), nullable=True
@@ -180,7 +180,7 @@ class CommandRecord(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     project_id: Mapped[str] = mapped_column(
-        ForeignKey("project_documents_v5.id", ondelete="CASCADE")
+        ForeignKey("project_documents_v6.id", ondelete="CASCADE")
     )
     position: Mapped[int] = mapped_column(Integer)
     command_type: Mapped[str] = mapped_column(String(80))
@@ -201,7 +201,7 @@ class SavedSelection(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     project_id: Mapped[str] = mapped_column(
-        ForeignKey("project_documents_v5.id", ondelete="CASCADE")
+        ForeignKey("project_documents_v6.id", ondelete="CASCADE")
     )
     name: Mapped[str] = mapped_column(String(120))
     atom_references: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
@@ -220,7 +220,7 @@ class Measurement(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     project_id: Mapped[str] = mapped_column(
-        ForeignKey("project_documents_v5.id", ondelete="CASCADE")
+        ForeignKey("project_documents_v6.id", ondelete="CASCADE")
     )
     name: Mapped[str] = mapped_column(String(120))
     kind: Mapped[str] = mapped_column(String(16))
@@ -241,7 +241,7 @@ class Scene(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     project_id: Mapped[str] = mapped_column(
-        ForeignKey("project_documents_v5.id", ondelete="CASCADE")
+        ForeignKey("project_documents_v6.id", ondelete="CASCADE")
     )
     name: Mapped[str] = mapped_column(String(120))
     camera: Mapped[dict[str, Any]] = mapped_column(JSON)
@@ -272,7 +272,7 @@ class Job(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     project_id: Mapped[str] = mapped_column(
-        ForeignKey("project_documents_v5.id", ondelete="CASCADE")
+        ForeignKey("project_documents_v6.id", ondelete="CASCADE")
     )
     plugin_name: Mapped[str] = mapped_column(String(120))
     job_type: Mapped[str] = mapped_column(String(120))
@@ -399,7 +399,7 @@ class LigandPropertyConsumer(Base):
     __tablename__ = "ligand_property_consumers"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     project_id: Mapped[str] = mapped_column(
-        ForeignKey("project_documents_v5.id", ondelete="CASCADE"), index=True
+        ForeignKey("project_documents_v6.id", ondelete="CASCADE"), index=True
     )
     sequence: Mapped[int] = mapped_column(Integer)
     generation: Mapped[int] = mapped_column(Integer, default=0)

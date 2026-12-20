@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 from rdkit import Chem
 
+from neistra_core.chemistry_intent import read_intent
 from neistra_core.minimization.contracts import CalculationError
 from neistra_core.molecular import Atom, MolecularWarning, NormalizedStructureV1, Residue
 from neistra_core.protein_connectivity import CODES as CODES
@@ -20,6 +21,7 @@ def protein_graph(
     source: NormalizedStructureV1,
 ) -> tuple[NormalizedStructureV1, set[int], dict[int, str]]:
     """Interpret existing edges and states only; the current endpoint graph is exact."""
+    intent = read_intent(source)
     groups = defaultdict(list)
     for atom in source.atoms:
         groups[atom.residue_id].append(atom)
@@ -50,7 +52,7 @@ def protein_graph(
         key = frozenset((first, second))
         existing = bonds.get(key)
         if existing is not None:
-            if existing.order is None:
+            if existing.order is None and existing.id not in intent.orders:
                 resolved = 1.5 if existing.aromatic else order
                 bonds[key] = existing.model_copy(
                     update={"order": resolved, "aromatic": resolved == 1.5}
@@ -128,7 +130,7 @@ def protein_graph(
                 link(b.atom_1_id, b.atom_2_id, 1.0)
         defaults = {"ASP": {"OD2": -1}, "GLU": {"OE2": -1}, "LYS": {"NZ": 1}, "ARG": {"NH1": 1}}
         for name, a in names.items():
-            if a.formal_charge is not None:
+            if a.formal_charge is not None or a.id in intent.charges:
                 continue
             charge = state_charges.get(
                 a.id, -1 if name == "OXT" else defaults.get(residue.name, {}).get(name, 0)
@@ -143,7 +145,7 @@ def protein_graph(
             atoms[a.id] = a.model_copy(update={"formal_charge": charge})
         # Charge an observed protonated N terminus; no new terminus at a missing segment.
         n = names.get("N")
-        if n and n.formal_charge is None:
+        if n and n.formal_charge is None and n.id not in intent.charges:
             degree = len(incident[n.id])
             supplied_h = has_h(n.id)
             first = first_residue[(residue.chain_id, residue.source_subchain_id)]

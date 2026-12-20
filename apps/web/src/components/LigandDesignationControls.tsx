@@ -1,3 +1,5 @@
+import { ChemistryDetails, type ChemistryAction } from "./ChemistryDetails";
+import { useChemistry } from "./useChemistry";
 import { drawingChemistryLabel } from "./ligandChemistryLabel";
 import { workspaceEntries } from "../structures/workspace";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -35,6 +37,7 @@ export interface LigandDesignationControlsProps {
   inventoryOwner?: LigandInventoryOwner;
   context?: DesignatedLigandContext;
   informationHeader?: boolean;
+  onChemistry?: ChemistryAction;
   outsideCurrentFilters?: boolean;
   onPublication?: () => void;
   ownsContext?: () => boolean;
@@ -177,7 +180,7 @@ function EntryDesignationReader(props: LigandDesignationControlsProps & { entry:
   return <EntryDesignationContent {...props} designatedContext={context} />;
 }
 function EntryDesignationContent({ componentChooser, ligandEpoch, project, entry, pausedReason, busy, onDesignate, onOpenChoices, ownsContext,
-  designatedContext, informationHeader, onPublication }: LigandDesignationControlsProps & { entry: Entry; designatedContext: DesignatedLigandContext }) {
+  designatedContext, informationHeader, onPublication, onChemistry }: LigandDesignationControlsProps & { entry: Entry; designatedContext: DesignatedLigandContext }) {
   const designation = entry.ligand_designation;
   const context = `${sourceKey(project, entry)}:${designationKey(entry)}`;
   // Returning to the same durable choice is a new visit, not a restoration of
@@ -315,7 +318,7 @@ function EntryDesignationContent({ componentChooser, ligandEpoch, project, entry
       })}
     </div> : null}
     <span aria-live="polite" className="sr-only">{fallback ? `Active ligand: ${fallback.label}${fallback.item.status === "stale" ? ". Needs review." : ""}` : ""}</span>
-    {informationHeader ? <DesignatedHeader entry={entry} candidate={designated} context={matchingContext ? designatedContext : undefined}
+    {informationHeader ? <DesignatedHeader project={project} busy={busy} onChemistry={onChemistry} entry={entry} candidate={designated} context={matchingContext ? designatedContext : undefined}
       pausedReason={pausedReason} onPublication={onPublication ?? designatedContext.onPublication}
       returnFocus={() => trigger.current?.focus({ preventScroll: true })} /> : null}
     {!multiple && recovery === changedChoiceRecovery && designation.reason_code ? <p className="ligand-candidate-warning">{readableReason(designation.reason_code)}</p> : null}
@@ -646,7 +649,8 @@ function Depiction({ candidate, drawing, pending, failed, paused, recovery, rese
   </>;
 }
 
-function DesignatedHeader({ entry, candidate, context, pausedReason, onPublication, returnFocus }: {
+function DesignatedHeader({ project, busy, onChemistry, entry, candidate, context, pausedReason, onPublication, returnFocus }: {
+  project: Project; busy: boolean; onChemistry?: ChemistryAction;
   entry: Entry; candidate: LigandCandidate | undefined; context: DesignatedLigandContext | undefined;
   pausedReason: string | null; onPublication?: () => void; returnFocus: () => void;
 }) {
@@ -666,6 +670,11 @@ function DesignatedHeader({ entry, candidate, context, pausedReason, onPublicati
         ? `${candidate.formal_charge > 0 ? "+" : ""}${candidate.formal_charge}` : "Unavailable"}</dd></div>
     </dl> : <p className="ligand-designation-notice">{pausedReason ? "Composition unavailable during preview."
       : context?.pending ? "Checking designated ligand information…" : "Current ligand composition is unavailable."}</p>}
+    {!pausedReason && onChemistry && designation.instance_id && designation.source_artifact_id === entry.current_artifact_id &&
+      <LigandChemistry key={designation.instance_id} project={project} entry={entry} instance={designation.instance_id}
+        hint={drawing?.provenance === "standalone_capped" ? "Virtual cap"
+          : drawing?.provenance === "standalone_coordinated" ? "Coordination"
+          : drawing?.provenance === "working_current" || drawing?.provenance?.startsWith("prepared_current:") ? "Inferred" : undefined} disabled={busy} onAction={onChemistry} />}
     {!pausedReason && !candidate && context?.pending
       ? <span className="ligand-candidate-depiction ligand-drawing-placeholder" aria-hidden="true" /> : null}
     {candidate ? <DepictionRecovery source={source} onPublication={onPublication}>{recovery => <>
@@ -684,4 +693,14 @@ function DesignatedHeader({ entry, candidate, context, pausedReason, onPublicati
       && !(candidate.chemistry_reason === "chemical_representation_not_qualified" && drawingChemistryLabel(drawing?.provenance))
       ? <p className="ligand-candidate-warning">{readableReason(candidate.chemistry_reason)}</p> : null}
   </div>;
+}
+
+function LigandChemistry({ project, entry, instance, hint, disabled, onAction }: {
+  project: Project; entry: Entry; instance: string; hint?: string; disabled: boolean; onAction: ChemistryAction;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const ids = entry.ligand_designation.atom_ids;
+  const query = useChemistry(project, entry, instance, ids.length <= 1024 ? ids : [], expanded);
+  if (ids.length > 1024) return <p className="ligand-designation-notice">Select one or two atoms in Edit to inspect chemistry for this large ligand.</p>;
+  return <ChemistryDetails query={query} onAction={onAction} disabled={disabled} hint={hint} onExpand={setExpanded} />;
 }

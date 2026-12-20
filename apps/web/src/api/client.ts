@@ -5,6 +5,7 @@ import type {
   SourceIdentityEvidence,
   AtomReference,
   CameraState,
+  ChemistryReport,
   Contact,
   CoordinateTransform,
   SelectionTransform,
@@ -221,6 +222,12 @@ export const projectApi = {
         expected_revision: project.revision,
         ...payload,
       }),
+    }),
+  chemistry: (project: Project, entryId: string, artifact: string, instance: string | null, atoms: number[], signal: AbortSignal) =>
+    request<ChemistryReport>(`/api/v1/projects/${project.id}/entries/${entryId}/chemistry`, {
+      method: "POST", signal,
+      body: JSON.stringify({ expected_revision: project.revision, expected_artifact_id: artifact,
+        instance_id: instance, atom_ids: instance === null ? atoms : [] }),
     }),
   ligandEdit: (project: Pick<Project, "id" | "revision">, entryId: string, payload: LigandEdit) =>
     request<LigandEditResult>(

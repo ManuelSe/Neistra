@@ -146,6 +146,12 @@ def test_manual_unions_require_connected_verified_nonpolymer_instances(case: str
         original = original.replace(b"LIG C 2", b"LIG C 1")
     structure = structure.model_copy(update={"bonds": bonds})
     inventory = resolve_candidates(structure, original_bytes=original)
+    if case == "polymer":
+        (unit,) = [candidate for candidate in inventory.candidates if candidate.selectable]
+        assert "verified_covalent_attachment" in unit.provenance
+        assert _manual(inventory) == [[2, 3, 4, 5]]
+        assert inventory.automatic_candidate is None
+        return
     assert _manual(inventory) == ([[2, 3, 4, 5]] if case == "explicit" else [])
     if case == "disconnected":
         assert [c.atom_ids for c in inventory.candidates if c.selectable] == [[2, 3], [4, 5]]

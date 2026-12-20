@@ -13,6 +13,7 @@ from pydantic import (
     ConfigDict,
     Field,
     FiniteFloat,
+    StrictBool,
     StrictFloat,
     StrictInt,
     field_validator,
@@ -20,6 +21,7 @@ from pydantic import (
 from rdkit import Chem
 from scipy.spatial import cKDTree  # type: ignore[import-untyped]
 
+from neistra_core import chemistry_intent
 from neistra_core.editing.fragments import (
     PRESERVED_TEMPLATE_FRAGMENTS,
     FragmentName,
@@ -39,7 +41,11 @@ from neistra_core.editing.ligand import (
     has_observed_coordinates,
 )
 from neistra_core.editing.placement import place_atom, place_fragment
-from neistra_core.editing.reconciliation import ReconciliationReport, reconcile_hydrogens
+from neistra_core.editing.reconciliation import (
+    ReconciliationReport,
+    reconcile_hydrogens,
+    update_hydrogen_intent,
+)
 from neistra_core.editing.selection import SelectionEditResult
 from neistra_core.editing.single_hydrogen import add_one_hydrogen
 from neistra_core.hydrogen_protection import authored_protection
@@ -56,6 +62,7 @@ from neistra_core.modeling_metadata import (
     modeling_metadata as _modeling_metadata,
 )
 from neistra_core.molecular import Bond, MolecularWarning, NormalizedStructureV1
+from neistra_core.retained_chemistry import prune_evidence
 
 HydrogenPolicy = Literal["preserve", "complete_if_possible", "reconcile_if_possible", "automatic"]
 _MAX_BOND_GEOMETRY_DETAILS = 100
@@ -87,6 +94,7 @@ class ModelElement(ModelActionBase):
 class ModelCharge(ModelActionBase):
     operation: Literal["atom.charge.set"]
     charge: StrictInt | None
+    automatic: StrictBool = False
 
 
 class ModelDelete(ModelActionBase):
@@ -95,6 +103,7 @@ class ModelDelete(ModelActionBase):
 
 class ModelBondSet(ModelActionBase):
     operation: Literal["bond.set"]
+    automatic: StrictBool = False
     order: StrictFloat | None = Field(
         default=1.0, json_schema_extra={"enum": [None, 1.0, 1.5, 2.0, 3.0]}
     )
@@ -217,6 +226,8 @@ def _automatic_targets(
         suppressed = set(selected) | {
             j for i in selected if old[i].element in {"H", "D", "T"} for j in previous[i]
         }
+    elif isinstance(action, ModelElement) and action.element in {"H", "D", "T"}:
+        suppressed = {j for i in selected for j in following[i]}
     elif isinstance(action, ModelAtomAdd) and action.element == "H":
         suppressed = set(selected)
     return sorted(
@@ -301,6 +312,8 @@ class DirectMolecularEditor:
         if len(pairs) != len(before.bonds):
             raise InvalidModelEdit("Duplicate bond endpoints require an explicit repair.")
         exclusions = set(modeling_metadata(before).excluded_bonds)
+        intent = chemistry_intent.read_intent(before)
+        changed_site = True
         if exclusions & pairs.keys():
             raise InvalidModelEdit("Authored bonds contradict recorded bond exclusions.")
         if isinstance(action, ModelBondRotate):
@@ -383,7 +396,7 @@ class DirectMolecularEditor:
                     raise InvalidModelEdit(str(error)) from error
                 return ModelEditResult(
                     EditResult(
-                        structure=completed,
+                        structure=prune_evidence(update_hydrogen_intent(before, completed)),
                         warnings=completion_warnings,
                         created_atom_ids=(next_atom_id,),
                         created_bond_ids=(next_bond_id,),
@@ -423,7 +436,7 @@ class DirectMolecularEditor:
             old_bond_ids = {b.id for b in before.bonds}
             return ModelEditResult(
                 EditResult(
-                    structure=completed,
+                    structure=prune_evidence(update_hydrogen_intent(before, completed)),
                     warnings=completion_warnings,
                     created_atom_ids=tuple(
                         a.id for a in completed.atoms if a.id not in old_atom_ids
@@ -541,34 +554,26 @@ class DirectMolecularEditor:
             if len(selected) != 1:
                 raise InvalidModelEdit("Select exactly one atom for element or charge assignment.")
             target = atoms[selected[0]]
-            change = (
-                {"element": action.element}
-                if isinstance(action, ModelElement)
-                else {
-                    "formal_charge": action.charge,
-                }
-            )
-            if all(getattr(target, key) == value for key, value in change.items()):
-                raise InvalidModelEdit("The atom already has the requested value.")
-            after = before.model_copy(
-                update={
-                    "atoms": [
-                        a.model_copy(
-                            update={
-                                **change,
-                                "inferred_fields": [
-                                    field
-                                    for field in a.inferred_fields
-                                    if field not in change and field != "chemistry"
-                                ],
-                            }
-                        )
-                        if a.id == target.id
-                        else a
-                        for a in before.atoms
-                    ]
-                }
-            )
+            if isinstance(action, ModelCharge):
+                try:
+                    updated = chemistry_intent.choose_charge(
+                        intent, target, action.charge, action.automatic
+                    )
+                except ValueError as error:
+                    raise InvalidModelEdit(str(error)) from error
+                changed_site = updated.formal_charge != target.formal_charge
+            else:
+                if target.element == action.element:
+                    raise InvalidModelEdit("The atom already has the requested value.")
+                updated = target.model_copy(update={
+                    "element": action.element,
+                    "inferred_fields": [
+                        f for f in target.inferred_fields if f not in {"element", "chemistry"}
+                    ],
+                })
+            after = before.model_copy(update={
+                "atoms": [updated if a.id == target.id else a for a in before.atoms]
+            })
         else:
             if len(selected) != 2:
                 raise InvalidModelEdit("Select exactly two distinct bond endpoints.")
@@ -586,49 +591,34 @@ class DirectMolecularEditor:
                     }
                 )
             else:
-                aromatic = action.order == 1.5
-                if old and old.order == action.order and old.aromatic == aromatic:
-                    raise InvalidModelEdit("The bond already has the requested order.")
                 exclusions.discard(endpoints)
-                if old:
-                    after = before.model_copy(
-                        update={
-                            "bonds": [
-                                b.model_copy(
-                                    update={
-                                        "order": action.order,
-                                        "aromatic": aromatic,
-                                        "inferred": False,
-                                        "stereo": None,
-                                    }
-                                )
-                                if b.id == old.id
-                                else b
-                                for b in before.bonds
-                            ]
-                        }
+                base_bond = old or Bond(
+                    id=next_bond_id, atom_1_id=endpoints[0], atom_2_id=endpoints[1]
+                )
+                try:
+                    authored = chemistry_intent.choose_order(
+                        intent, base_bond, action.order, action.automatic
                     )
-                else:
-                    after = before.model_copy(
-                        update={
-                            "bonds": [
-                                *before.bonds,
-                                Bond(
-                                    id=next_bond_id,
-                                    atom_1_id=endpoints[0],
-                                    atom_2_id=endpoints[1],
-                                    order=action.order,
-                                    aromatic=aromatic,
-                                    inferred=False,
-                                ),
-                            ]
-                        }
+                except ValueError as error:
+                    raise InvalidModelEdit(str(error)) from error
+                changed_site = old is None or (old.order, old.aromatic) != (
+                    authored.order, authored.aromatic
+                )
+                after = before.model_copy(update={
+                    "bonds": (
+                        [authored if b.id == old.id else b for b in before.bonds]
+                        if old else [*before.bonds, authored]
                     )
+                })
+        after = update_hydrogen_intent(
+            before, after, deletion=isinstance(action, (ModelDelete, ModelBondDelete))
+        )
+        after = chemistry_intent.prune_intent(chemistry_intent.store_intent(after, intent))
         # Local stereo labels cannot certify a changed neighborhood. Keep geometry
         # and every unaffected annotation; never invent unspecified stereo.
-        stereo_scope = set(touched)
+        stereo_scope = set(touched) if changed_site else set()
         for bond in before.bonds:
-            if touched & {bond.atom_1_id, bond.atom_2_id}:
+            if changed_site and touched & {bond.atom_1_id, bond.atom_2_id}:
                 stereo_scope.update((bond.atom_1_id, bond.atom_2_id))
         # E/Z labels depend on substituent priorities beyond the immediate edit.
         # Preserve disconnected annotations; conservatively unassign dependent
@@ -639,7 +629,7 @@ class DirectMolecularEditor:
             for bond in [*before.bonds, *after.bonds]:
                 adjacency.setdefault(bond.atom_1_id, set()).add(bond.atom_2_id)
                 adjacency.setdefault(bond.atom_2_id, set()).add(bond.atom_1_id)
-            stack = list(touched)
+            stack = list(touched) if changed_site else []
             while stack:
                 node = stack.pop()
                 if node in bond_stereo_scope:
@@ -692,6 +682,7 @@ class DirectMolecularEditor:
             excluded_bonds=sorted(exclusions),
         ).model_dump(mode="json")
         after = after.model_copy(update={"metadata": metadata})
+        after = prune_evidence(after)
         if isinstance(action, ModelElement):
             after = after.model_copy(
                 update={"annotations": authored_protection(before, after.atoms, set())}
@@ -782,6 +773,7 @@ class DirectMolecularEditor:
                 excluded_bonds=[pair for pair in exclusions if set(pair) <= retained_ids]
             ).model_dump(mode="json")
             after = after.model_copy(update={"metadata": metadata})
+        after = prune_evidence(chemistry_intent.prune_intent(after))
         if len(after.atoms) > atom_limit:
             raise InvalidModelEdit(f"The result exceeds the entry limit of {atom_limit} atoms.")
         if isinstance(action, (ModelAtomAdd, ModelFragmentAdd)):

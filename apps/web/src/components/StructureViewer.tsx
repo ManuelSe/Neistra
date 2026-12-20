@@ -1,3 +1,4 @@
+import type { ChemistryAction } from "./ChemistryDetails";
 import { ViewerToolsToggle } from "./ViewerToolsToggle";
 import { ViewerInspection } from "./ViewerInspection";
 import { ViewerMeasurements } from "./ViewerMeasurements";
@@ -91,6 +92,7 @@ interface StructureViewerProps extends MolecularEditingPorts {
   selectionToolsOpen?: boolean;
   advancedEditing?: AdvancedEditingPresentation;
   measurementSession?: MeasurementSession;
+  chemistryAction?: RefObject<ChemistryAction | null>;
   openViewerMeasurements?: RefObject<((launcher: HTMLButtonElement) => void) | null>;
   onUpdateMeasurement?: (measurement: Measurement, name: string, visible: boolean) => Promise<void>;
   onDeleteMeasurement?: (measurement: Measurement) => Promise<void>;
@@ -132,7 +134,7 @@ interface StructureViewerProps extends MolecularEditingPorts {
 
 export function StructureViewer({
   measurementSession,
-  openViewerMeasurements,
+  openViewerMeasurements, chemistryAction,
   onUpdateMeasurement,
   onDeleteMeasurement,
   project,
@@ -1023,6 +1025,18 @@ export function StructureViewer({
                     () => viewerStructures.length ? viewerRef.current?.getRenderedAtomReferences() ?? [] : [],
                   )} /> : null}
               {onEdit && !movementActive ? <MolecularEditPanel project={project} selection={selection} busy={busy}
+                chemistryAction={chemistryAction}
+                onSelectSite={atoms => onViewerSelection(canonicalSelection(atoms, "atom", "inspector"), "replace")}
+                onLocateSite={atoms => {
+                  const viewer = viewerRef.current;
+                  if (!viewer || !viewerReady || sceneLoading || !interactionViewReady || inspectionPaused)
+                    return "Wait for the current view or finish the preview before locating this site.";
+                  const rendered = viewer.getRenderedAtomReferences();
+                  if (!atoms.every(atom => rendered.some(ref => ref.structure_id === atom.structure_id && ref.atom_id === atom.atom_id)))
+                    return "Show the site in the workspace before locating it.";
+                  viewer.focusAtoms(atoms);
+                  return null;
+                }}
                 onOpen={() => {
                   measurementSession?.cancelAcquisition("Atom picking stopped for editing.");
                   const reason = minimization?.startReason();

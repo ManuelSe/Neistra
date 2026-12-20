@@ -240,7 +240,7 @@ def produce(client: ApiClient, data: Path, current: bool, root: Path) -> dict[st
     assert proposal["applicable"], proposal
     job = client.get(f"/api/v1/jobs/{job['id']}").json()
     assert job["status"] == "completed"
-    assert job["implementation_version"] == ("1.0.3" if current else "1.0.2")
+    assert job["implementation_version"] in ({"1.0.3", "1.0.4"} if current else {"1.0.2"})
     assert "quick_minimization_application" not in job["provenance"]
     assert ("effective_field" in job["result_values"]) is current
     if current:

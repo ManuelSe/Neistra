@@ -195,6 +195,10 @@ class MinimizationPlugin:
                     assembly, model, values, context, live.publish
                 )
                 proposals.extend(p.model_dump(mode="json") for p in results)
+            organics = [c.organic for c in assembly.components] if use_assembly else [value]
+            for organic in organics:
+                if organic and organic.interpretation:
+                    report.warnings.append(f"{organic.entry_id}: {organic.interpretation}")
             if live.warning:
                 report.warnings.append(live.warning)
             recovered = sum(

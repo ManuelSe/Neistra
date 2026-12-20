@@ -6,7 +6,7 @@ records survive the merge; unknown chemistry never reaches RDKit defaults.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Annotated, Any, Literal
 
 import numpy as np
@@ -15,6 +15,7 @@ from rdkit import Chem, rdBase
 from scipy.spatial import cKDTree  # type: ignore[import-untyped]
 
 from neistra_core.adapters.rdkit_common import normalized_to_mol
+from neistra_core.chemistry_intent import record_editor_choices
 from neistra_core.components import derive_component_hierarchy
 from neistra_core.editing.fragments import (
     FRAGMENT_CAP_SMILES,
@@ -23,6 +24,7 @@ from neistra_core.editing.fragments import (
     graft_fragment,
 )
 from neistra_core.editing.ligand import EditResult
+from neistra_core.editing.reconciliation import deleted_hydrogen_parents, update_hydrogen_intent
 from neistra_core.hydrogen_protection import authored_protection
 from neistra_core.modeling_metadata import (
     InvalidModelingMetadata,
@@ -417,7 +419,11 @@ class SelectionMolecularEditor:
                     replacements[atom_id] = next_atom_id
                     affected = {anchor_id, next_atom_id}
                 atom.SetAtomicNum(Chem.GetPeriodicTable().GetAtomicNumber(action.element))
-        mol = reconcile_hydrogens(mol, affected)
+        suppressed = (
+            set() if isinstance(action, HydrogenPrepare) else deleted_hydrogen_parents(structure)
+        )
+        if affected - suppressed:
+            mol = reconcile_hydrogens(mol, affected - suppressed)
         sanitized(mol)
         if isinstance(action, BondOrder) and action.order == 2:
             bond = mol.GetBondBetweenAtoms(indices(mol)[selected[0]], indices(mol)[selected[1]])
@@ -428,7 +434,7 @@ class SelectionMolecularEditor:
                 raise InvalidSelectionEdit(
                     "This edit requires an E/Z stereochemistry decision; unsupported."
                 )
-        return self._finish(
+        result = self._finish(
             structure,
             before,
             mol,
@@ -439,6 +445,23 @@ class SelectionMolecularEditor:
             next_bond_id,
             details,
         )
+
+        current = update_hydrogen_intent(structure, result.edit.structure)
+        orders = (
+            tuple(
+                b.id for b in current.bonds
+                if {b.atom_1_id, b.atom_2_id} == set(selected)
+            ) if isinstance(action, (BondCreate, BondOrder)) else ()
+        )
+        try:
+            current = record_editor_choices(
+                structure, current,
+                charges=tuple(selected) if isinstance(action, ChargeChange) else (),
+                orders=orders,
+            )
+        except ValueError as error:
+            raise InvalidSelectionEdit(str(error)) from error
+        return replace(result, edit=replace(result.edit, structure=current))
 
     def _finish(
         self,

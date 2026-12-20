@@ -13474,3 +13474,124 @@ the server rejection for intervening revisions, including rapid exclusion
 and reinclusion. On a stale-input conflict only, allow one debounced retry
 through the same session, source and exclusion checks. Cancel it on
 retirement and surface repeated conflicts for deliberate recovery.
+
+## D-292 — Preserve user intent and distinguish bound from isolated chemistry (#220)
+
+Accepted design for #221–227. Incomplete input should still support useful
+local results. An edit can invalidate a whole dictionary match while leaving
+most chemistry intact. Rank explicit choices, compatible supplied facts,
+validated retained or template evidence and supported local inference in
+that order. Disclose assumptions and conflicts by site. Preserve raw evidence
+and keep derived facts reproducible and separate from durable choices. A
+confirmed zero, an intentional unknown and automatic interpretation differ.
+Bind decisions to stable identities and prune invalid dependencies. A deleted
+edge must stay deleted.
+
+Extend D-140 for local spacing during substitutions. Extend D-269–272,
+D-285 and D-290–291 to allow a separately identifiable attached ligand
+and current interpretation after an exact match is lost. Keep real edges
+and H for bound operations. Only standalone analysis may omit external
+coordination or saturate justified covalent cuts with virtual H. Label
+the derivative and map back to real sites. A cap never belongs in history,
+selection, interactions, export or a force field. Retain independent results
+when a site remains unresolved. Require valid inputs for each strict operation.
+
+## D-293 — Fence durable chemical decisions (#222)
+
+Store typed charge and bond-order decisions with the normalized artifact.
+Keep the original supplied value and flags for reset. A choice equal to
+the displayed value can change intent without changing connectivity.
+Canonical atom and bond identities, including endpoint checks, bind the
+choice across commands. Keep validated template support separate from
+these decisions. Recheck support on edit and source replay on restore.
+
+Use migration 0020 to fence older writers and archive schema 6 for
+artifacts carrying this state, including job snapshots. Keep earlier
+archives readable. A database downgrade must also have its matching
+artifact directory. Verify the immutable normalized catalog and refuse
+unverifiable content or retained chemistry, even when no longer visible
+after undo or history truncation. This prevents silent loss on reuse.
+
+## D-294 — Separate ligand membership from calculation boundaries (#224)
+
+Permit deliberate assignment of an independently identified ligand unit
+attached to a polymer by a verified covalent link. Preserve the link and
+resolve the ligand by its own atoms. Ambiguous identities and untyped
+polymer crossings remain ineligible. Track this with resolver v5. Fence
+attached assignments and intentional H deletions in archives and downgrade
+checks as well as choices and retained evidence (D-293).
+
+For standalone calculations omit verified external coordination and account
+for justified single covalent cuts by explicit H counts on real attachment
+sites. Resolve missing internal connectivity only under verified template
+mapping, with complete identity and compatible geometry. Respect deletions.
+Record site mapping, charge, boundary and stereochemical support in the
+calculation identity. Never propagate the isolated species into bound work.
+Where a localized single/double pair joins two terminal O sites and nearby
+explicit H support an unprotonated carboxylate, use the anion unless a
+supplied decision conflicts. This avoids spuriously protonating a zwitterion.
+
+## D-295 — Bind current calculations to working evidence (#225)
+
+Keep strict identity matching separate from standalone analysis. Exact
+deposited references remain separately attributed. On loss of the exact
+match, qualify the working species against the current membership,
+boundary, stereo across conformers and hydrogen inventory. Include these
+inputs in content identity. Update raw proofs for geometry-dependent
+paths. Keep explicit graph reuse for independent coordinate updates.
+An unresolved charge need not hide a proven ring count. Record the
+topology basis explicitly and retain row checks in the browser.
+
+Append qualification source history for the model editor, ligand editor,
+model edit service and descriptor input. These now carry intent, recover
+verified evidence or project current chemistry. The original manifest,
+44 original specimens, prior reviewed hashes and explicit-graph
+descriptor controls remain unchanged. Requalify actual edits and undo
+on each fixture. No general source-drift exemption applies.
+
+## D-296 — Validate the bound model per operation (#226)
+
+Viewing, selection, assignment and drafting stay available independently of
+descriptor or force field eligibility. Use the real graph for interactions,
+preparation and export. Restrict isolated fragments and virtual caps to
+standalone ligand results. Require real hydrogen coordinates for explicit
+contacts and preserve covalent exclusions. Keep local diagnostics beside
+usable results. Limit automatic hydrogen stereo traversal to ordinary atoms
+and bounded context while retaining incident edges for valence checks.
+A metal bridge otherwise expands a ligand edit across the protein.
+
+Minimization consumes captured inputs. Require supported assignments, net
+charge and parameters for the calculation. Workers cannot assume access to
+original upload evidence. Separate caches and reject application of results
+from superseded chemistry policies while retaining inspection. Apply the
+same requirements to future docking and dynamics. Format-specific writers
+must report losses and refuse representations that require unavailable
+facts. Original downloads and native archives remain independent.
+
+## D-297 — Preserve the reading landmark across a drawing-only viewport (#227)
+
+Refine D-193 for the added Chemistry disclosure. Prefer the next readable
+landmark when only the edge of a summary remains visible. Zoom can leave
+just the ligand drawing in view. In that case keep the previously restored
+landmark only while its measured offset remains within one pixel of the
+saved offset. Replacing that position with a numeric scroll offset caused
+a 131-pixel jump on returning to 100%. Deliberate movement, retargeting
+and ordinary visible landmarks retain their existing behavior.
+
+## D-298 — Keep corrections authoritative through template and editor changes (#220)
+
+For a three-connected carbon with two short terminal C–O bonds and both
+oxygen charges confirmed neutral, avoid assigning an anion or saturating
+two competing carbonyl candidates as single bonds. Localize the carbonyl
+only when all frames support the same shorter bond in range. Treat a
+difference of 0.003 Å or less as a tie for this heuristic. Report unresolved
+orders for ambiguous frames. This is an interpretation of the supplied
+charge constraints, without predicting the preferred protonation state.
+
+Keep prepared phosphate evidence separate from explicit local choices,
+including deliberate unknowns. A reset can reuse the current prepared
+graph after a mapped deposited H moves. Admit only coordinate inference
+for that H and retain all identity, geometry, connectivity, stereo and
+protection checks. Generated H remain ineligible. Increment the prepared
+policy to separate derived results. Protein edits must also prune absent
+hydrogen parents, retain deliberate removals and clear them on replacement.

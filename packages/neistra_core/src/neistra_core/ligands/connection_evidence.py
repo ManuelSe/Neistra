@@ -87,11 +87,13 @@ def _bond_evidence(
             continue
         edge = edges[0]
         if (
-            edge.id != bond_ids[pair] or edge.inferred or edge.order is not None
+            edge.id != bond_ids[pair] or edge.inferred
             or edge.aromatic or edge.stereo not in {None, "NONE"}
         ):
             continue
-        if kinds[pair] == {"metalc"}:
+        # An assigned order refines a verified covalent link but is
+        # incompatible with treating an edge as coordination.
+        if kinds[pair] == {"metalc"} and edge.order is None:
             coordination.add(edge.id)
         if kinds[pair] <= {"covale", "disulf"}:
             covalent.add(edge.id)
@@ -210,7 +212,12 @@ def mmcif_connection_evidence(
                for code in symmetry):
             continue
         name = value("id", row)
-        if symmetry != ("1_555", "1_555"):
+        # The adapter does not preserve deposited orders on normalized
+        # connections. Never let a non-single row qualify as a single cut.
+        if (
+            symmetry != ("1_555", "1_555")
+            or value("pdbx_value_order", row).lower() not in {"", "sing"}
+        ):
             ambiguous_names.add(name)
             continue
         first, second = endpoint(row, "ptnr1"), endpoint(row, "ptnr2")

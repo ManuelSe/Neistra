@@ -3,20 +3,29 @@ from collections import Counter
 import pytest
 from neistra_core.editing.model import (
     DirectMolecularEditor,
+    ModelAction,
     ModelAtomAdd,
     ModelBondDelete,
     ModelBondSet,
     ModelCharge,
     ModelDelete,
+    ModelEditResult,
     ModelElement,
     ModelFragmentAdd,
+    ModelHydrogenComplete,
 )
 from neistra_core.molecular import Conformer, NormalizedStructureV1
 
 from tests.support.hydrogen_fixture import model
 
 
-def automatic(before, selected, action, **options):  # type: ignore[no-untyped-def]
+def automatic(
+    before: NormalizedStructureV1,
+    selected: list[int],
+    action: ModelAction,
+    *,
+    atom_limit: int = 1_000_000,
+) -> ModelEditResult:
     return DirectMolecularEditor().edit(
         before,
         selected,
@@ -24,7 +33,7 @@ def automatic(before, selected, action, **options):  # type: ignore[no-untyped-d
         next_atom_id=1000,
         next_bond_id=1000,
         hydrogen_policy="automatic",
-        **options,
+        atom_limit=atom_limit,
     )
 
 
@@ -55,6 +64,7 @@ def test_automatic_hydrogen_local_edits(action, expected):  # type: ignore[no-un
         # Unsupported C+ remains a literal draft, rather than inventing a charge rule.
         if isinstance(action, ModelCharge):
             assert hcounts(after)[parent] == 4
+            assert result.hydrogen_reconciliation_report is not None
             assert result.hydrogen_reconciliation_report.skipped_count == 1
         else:
             assert hcounts(after)[parent] == count
@@ -140,6 +150,7 @@ def test_automatic_hydrogen_new_conformers_and_empty_entry() -> None:
 def test_automatic_hydrogen_independent_unknown_and_protected_sites() -> None:
     before = model("[2H]CC")
     result = automatic(before, [2, 3], ModelBondSet(operation="bond.set", order=2.0))
+    assert result.hydrogen_reconciliation_report is not None
     assert result.hydrogen_reconciliation_report.status == "partial"
     assert "protected_identity" in result.hydrogen_reconciliation_report.reason_counts
     assert result.edit.structure.atoms[0] == before.atoms[0]
@@ -153,9 +164,10 @@ def test_automatic_hydrogen_independent_unknown_and_protected_sites() -> None:
         }
     )
     result = automatic(unknown, [1, 2], ModelBondSet(operation="bond.set", order=2.0))
-    assert result.hydrogen_reconciliation_report.status == "partial"
-    assert hcounts(result.edit.structure)[1] == 3
-    assert hcounts(result.edit.structure)[2] == 2
+    assert result.hydrogen_reconciliation_report is not None
+    assert result.hydrogen_reconciliation_report.status == "complete"
+    assert result.edit.structure.atoms[0].formal_charge is None
+    assert hcounts(result.edit.structure)[1] == hcounts(result.edit.structure)[2] == 2
 
 
 def test_automatic_hydrogen_labelled_terminal_cascades_on_explicit_parent_delete() -> None:
@@ -175,4 +187,41 @@ def test_automatic_hydrogen_failed_conformer_keeps_site_and_direct_edit() -> Non
     result = automatic(before, [1, 2], ModelBondSet(operation="bond.set", order=2.0))
     assert result.edit.structure.conformers == before.conformers
     assert result.edit.structure.bonds[0].order == 2.0
+    assert result.hydrogen_reconciliation_report is not None
     assert result.hydrogen_reconciliation_report.skipped_count == 2
+
+
+@pytest.mark.parametrize("break_bond", [True, False])
+@pytest.mark.parametrize("complete", [True, False])
+def test_deleted_h_survives_reopen_and_edits_until_replaced(
+    break_bond: bool,
+    complete: bool,
+) -> None:
+    before = model("C")
+    h = next(a.id for a in before.atoms if a.element == "H")
+    removed = (
+        automatic(before, [1, h], ModelBondDelete(operation="bond.delete"))
+        if break_bond
+        else automatic(before, [h], ModelDelete(operation="atom.delete"))
+    )
+    draft = NormalizedStructureV1.from_bytes(removed.edit.structure.to_bytes())
+    records = [r for r in draft.inferences if r.code == "model_hydrogen_deleted"]
+    assert len(records) == 1 and records[0].atom_ids == [1]
+    pinned = automatic(draft, [1], ModelCharge(operation="atom.charge.set", charge=0))
+    assert pinned.hydrogen_reconciliation_report is not None
+    assert pinned.hydrogen_reconciliation_report.reason_counts == {"explicit_hydrogen_edit": 1}
+    assert hcounts(pinned.edit.structure)[1] == 3
+    if complete:
+        restored = DirectMolecularEditor().edit(
+            pinned.edit.structure,
+            [1],
+            ModelHydrogenComplete(operation="hydrogens.complete"),
+            next_atom_id=1000,
+            next_bond_id=1000,
+        )
+    else:
+        restored = automatic(
+            pinned.edit.structure, [1], ModelAtomAdd(operation="atom.add", element="H")
+        )
+    assert hcounts(restored.edit.structure)[1] == 4
+    assert not any(r.code == "model_hydrogen_deleted" for r in restored.edit.structure.inferences)

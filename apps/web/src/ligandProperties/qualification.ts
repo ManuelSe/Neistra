@@ -126,7 +126,8 @@ export function qualifyDescriptorReport(value: unknown, registry: DescriptorRegi
     if (!cell || !definition || cell.descriptor_id !== value.coverage[index] || definition.order <= previousOrder) {
       return failure("descriptor_value_invalid");
     }
-    if (value.model_status === "unavailable" && definition.depends_on === "qualified_graph" && cell.status === "ready") {
+    const topologyOnly = definition.id === "ring_count" && value.provenance.includes("current_topology_ring_count");
+    if (value.model_status === "unavailable" && definition.depends_on === "qualified_graph" && cell.status === "ready" && !topologyOnly) {
       return failure("model_dependency_contradiction");
     }
     previousOrder = definition.order;

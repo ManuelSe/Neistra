@@ -186,6 +186,13 @@ def test_draft_export_requires_loss_acknowledgement_and_preserves_canonical_valu
     client: ApiClient,
 ) -> None:
     project, entry_id = imported(client, "water.xyz")
+    # Intentional unknowns stay unresolved even when local valence is conclusive.
+    project = edit(
+        client, project, entry_id, [1], {"operation": "atom.charge.set", "charge": None}
+    ).json()["project"]
+    project = edit(
+        client, project, entry_id, [1, 2], {"operation": "bond.set", "order": None}
+    ).json()["project"]
     before = structure(client, project["id"], entry_id)
     path = f"/api/v1/projects/{project['id']}/entries/{entry_id}"
     response = client.post(f"{path}/exports", json={"format": "sdf", "acknowledge_losses": False})

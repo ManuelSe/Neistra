@@ -823,7 +823,7 @@ def test_current_graph_policy_is_recorded_without_changing_report_schema(tmp_pat
 
     parameters, inputs = quick_capture(molecule())
     result = execute(parameters, inputs, LocalContext(tmp_path))
-    assert definition().implementation_version == "1.0.3"
+    assert definition().implementation_version == "1.0.4"
     assert result.values["graph_policy"] == GRAPH_POLICY == "current-canonical-v1"
     report = json.loads(next(a.data for a in result.artifacts if a.role == "report"))
     assert report["schema_version"] == 1
@@ -832,7 +832,7 @@ def test_current_graph_policy_is_recorded_without_changing_report_schema(tmp_pat
     with zipfile.ZipFile(io.BytesIO(model.data)) as archive:
         document = json.loads(archive.read("local-model.json"))
     assert document["graph_policy"] == GRAPH_POLICY
-    assert document["implementation_version"] == "1.0.3"
+    assert document["implementation_version"] == "1.0.4"
 
 
 def test_helper_guard_rejects_shortcut_inside_an_existing_canonical_component():
@@ -880,3 +880,27 @@ def test_sparse_legacy_protein_coverage_is_limited_without_reconstructing_edges(
     assert any("remain absent" in message for message in report.warnings)
     assert any("literal current graph" in note for note in report.assumptions)
     assert source.to_bytes() == captured
+
+
+def test_coordinated_pn0_stays_bound_during_quick_preparation() -> None:
+    from neistra_core.minimization.contracts import CalculationError
+    from neistra_core.retained_chemistry import with_evidence
+
+    path = Path(__file__).parents[1] / "fixtures/hydrogens/3tda-prepared.pdb"
+    raw = path.read_bytes()
+    source = create_default_registry().for_filename(path.name).parse(raw, path.name).structures[0]
+    # Published coordination pair by source serial, independent of internal atom order.
+    serial = {a.source_index + 1: a for a in source.atoms}
+    donor, metal = serial[7471], serial[7418]
+    assert (donor.name, metal.element) == ("N2", "Fe")
+    source = with_evidence(source, raw, [donor.id])
+    strict, _ = quick_capture(source, [donor.id], allow_repair=False)
+    with pytest.raises(CalculationError, match="Unsupported metal coordination"):
+        build_assembly({"entry": source}, strict)
+    repair, _ = quick_capture(source, [donor.id], allow_repair=True)
+    model = build_assembly({"entry": source}, repair)
+    i, j = [model.references.index(("entry", a.id)) for a in (donor, metal)]
+    assert model.modes[i] == model.modes[j] == "repair"
+    assert model.molecule.GetBondBetweenAtoms(i, j) is not None
+    group = next(group for group in Chem.GetMolFrags(model.molecule) if i in group)
+    assert all(model.references[k] is not None for k in group)

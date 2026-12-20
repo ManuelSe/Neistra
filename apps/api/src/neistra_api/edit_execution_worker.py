@@ -50,8 +50,10 @@ def run_edit_child(connection: Connection, operation_directory: str, manifest_js
             compute_model_result,
             compute_selection_result,
             needs_original_protection,
+            needs_template_evidence,
             prepare_model_publication,
             prepare_publication,
+            recover_edit_evidence,
             selection_description,
             validate_preview_action,
         )
@@ -64,7 +66,6 @@ def run_edit_child(connection: Connection, operation_directory: str, manifest_js
             stage_file,
         )
         from neistra_api.schemas import ModelEditCreate, SelectionEditCreate
-        from neistra_api.source_identity import recover_original_bytes
 
         directory = Path(operation_directory)
         manifest = FileDescriptor.model_validate_json(manifest_json)
@@ -80,20 +81,22 @@ def run_edit_child(connection: Connection, operation_directory: str, manifest_js
             if snapshot.kind == "preview":
                 validate_preview_action(payload)
             try:
-                if needs_original_protection(before, payload) and snapshot.original is not None:
+                if snapshot.original is not None and (
+                    needs_template_evidence(before, payload)
+                    or needs_original_protection(before, payload)
+                ):
                     original = snapshot.original
                     if original.size <= snapshot.max_structure_file_bytes:
-                        recovered = recover_original_bytes(
+                        before = recover_edit_evidence(
                             before,
+                            payload,
                             read_immutable_input(root, original),
                             original.artifact_id,
                             original.sha256,
                             original.size,
-                            max_file_bytes=snapshot.max_structure_file_bytes,
+                            max_bytes=snapshot.max_structure_file_bytes,
                             atom_limit=snapshot.target.atom_limit,
                         )
-                        if recovered is not None:
-                            before = recovered.structure
             except (ValueError, RuntimeError, OverflowError, OSError, LookupError):
                 # Missing/corrupt original evidence cannot certify ordinary atoms.
                 # Preserve the existing conservative best-effort recovery behavior.

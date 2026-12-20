@@ -14,6 +14,7 @@ from typing import Any, Literal
 from uuid import UUID
 
 from neistra_core.artifacts import LocalArtifactStore
+from neistra_core.chemistry_intent import validate_intent
 from neistra_core.hydrogen_protection import PROTECTION_KIND, ProtectionRecord
 from neistra_core.ligands.assignments import (
     LigandAssignmentsV2,
@@ -28,12 +29,14 @@ from neistra_core.ligands.assignments import (
 from neistra_core.ligands.candidates import resolve_candidates
 from neistra_core.ligands.models import LigandDesignationV1
 from neistra_core.molecular import MolecularWarning, NormalizedStructureV1, StructureType
+from neistra_core.retained_chemistry import retained_source_digest, validate_evidence
 from neistra_core.selection import AtomReference, SelectionGranularity, SelectionV1
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 from uuid6 import uuid7
 
 from neistra_api.import_export import (
+    NORMALIZED_MEDIA_TYPE,
     ArtifactService,
     safe_display_filename,
     safe_filename_stem,
@@ -78,8 +81,8 @@ from neistra_api.viewer_state import (
 )
 
 ARCHIVE_MEDIA_TYPE = "application/vnd.molweave.project+zip"
-ARCHIVE_SCHEMA_VERSION = 5
-APPLICATION_VERSION = "0.48.0"
+ARCHIVE_SCHEMA_VERSION = 6
+APPLICATION_VERSION = "0.49.0"
 MANIFEST_PATH = "manifest.json"
 _PENDING_MEDIA_TYPE = "application/vnd.neistra.pending-growth+json"
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -420,7 +423,13 @@ class ProjectManifestV5(_ProjectManifestWithDesignations):
     scenes: list[ManifestSceneV4]
 
 
-CurrentManifest = ProjectManifestV3 | ProjectManifestV4 | ProjectManifestV5
+class ProjectManifestV6(_ProjectManifestWithDesignations):
+    schema_version: Literal[6] = 6
+    entries: list[ManifestEntryV5]
+    scenes: list[ManifestSceneV4]
+
+
+CurrentManifest = ProjectManifestV3 | ProjectManifestV4 | ProjectManifestV5 | ProjectManifestV6
 
 
 def _has_wall_profile(manifest: CurrentManifest) -> bool:
@@ -584,7 +593,7 @@ def read_project_archive(data: bytes, limits: ArchiveLimits) -> PreparedArchive:
             )
         schema_version = raw_manifest.get("schema_version")
         if type(schema_version) is not int or schema_version not in {
-            1, 2, 3, 4, ARCHIVE_SCHEMA_VERSION,
+            1, 2, 3, 4, 5, ARCHIVE_SCHEMA_VERSION,
         }:
             raise ArchiveValidationError(
                 "unsupported_archive_schema",
@@ -596,7 +605,9 @@ def read_project_archive(data: bytes, limits: ArchiveLimits) -> PreparedArchive:
             if raw_manifest.get("schema_version") == 2:
                 raw_manifest = _upgrade_v2_manifest(raw_manifest)
             manifest: CurrentManifest
-            if schema_version == 5:
+            if schema_version == 6:
+                manifest = ProjectManifestV6.model_validate(raw_manifest)
+            elif schema_version == 5:
                 manifest = ProjectManifestV5.model_validate(raw_manifest)
             elif schema_version == 4:
                 manifest = ProjectManifestV4.model_validate(raw_manifest)
@@ -780,7 +791,7 @@ class ProjectArchiveService:
             for job in sorted(project.jobs, key=lambda item: item.id)
             if not is_owned_property_job(self.session, job)
         ]
-        new_manifest = ProjectManifestV5(
+        new_manifest = ProjectManifestV6(
             application_version=APPLICATION_VERSION,
             source_project_id=project.id,
             source_revision=project.revision,
@@ -861,7 +872,12 @@ class ProjectArchiveService:
             isinstance(entry.ligand_designation, LigandAssignmentsV2)
             for entry in new_manifest.entries
         )
-        if not needs_v5:
+        needs_v6 = _validate_manifest_relationships(new_manifest, contents)
+        if not needs_v6 and needs_v5:
+            manifest = ProjectManifestV5.model_validate({
+                **new_manifest.model_dump(mode="python"), "schema_version": 5,
+            })
+        elif not needs_v6:
             legacy = new_manifest.model_dump(
                 mode="python", exclude={"entries": {"__all__": {"current_artifact_id"}}},
             )
@@ -869,7 +885,6 @@ class ProjectArchiveService:
                 manifest = ProjectManifestV4.model_validate({**legacy, "schema_version": 4})
             else:
                 manifest = ProjectManifestV3.model_validate({**legacy, "schema_version": 3})
-        _validate_manifest_relationships(manifest, contents)
         return ArchiveBuildInput(manifest=manifest, contents=contents)
 
     def publish_export(
@@ -879,7 +894,7 @@ class ProjectArchiveService:
         prepared: bytes,
         filename_style: Literal["legacy", "neistra"] = "legacy",
         *,
-        manifest_schema_version: Literal[3, 4, 5] = 3,
+        manifest_schema_version: Literal[3, 4, 5, 6] = 3,
     ) -> ArchiveExportRead:
         suffix = "neistra" if filename_style == "neistra" else "molweave"
         filename = f"{safe_filename_stem(project_name)}.{suffix}.zip"
@@ -1292,7 +1307,8 @@ def _validate_ligands(
     entry: ManifestEntryV3 | ManifestEntryV4 | ManifestEntryV5,
     structure: NormalizedStructureV1 | None,
     original: bytes | None,
-) -> None:
+) -> bool:
+    """Return whether resolved membership depends on attached ligand support."""
     state = entry.ligand_designation
     source_file = entry.designation_source_file
     if bool(active(state).source_artifact_id) != bool(source_file):
@@ -1305,7 +1321,7 @@ def _validate_ligands(
         )
     resolved = [item for item in assigned(state) if item.status == "resolved"]
     if not resolved:
-        return
+        return False
     if structure is None:
         raise ArchiveValidationError(
             "invalid_ligand_membership", "Resolved ligand has no current structure.",
@@ -1319,6 +1335,7 @@ def _validate_ligands(
         tuple(candidate.atom_ids): candidate
         for candidate in inventory.candidates if candidate.selectable
     }
+    attached = False
     for item in resolved:
         candidate = candidates.get(tuple(item.atom_ids))
         if (
@@ -1331,12 +1348,62 @@ def _validate_ligands(
                 "invalid_ligand_membership",
                 "Resolved ligand does not match a complete current instance and its provenance.",
             )
+        if "verified_covalent_attachment" in candidate.provenance:
+            attached = True
+    return attached
 
 
 def _validate_manifest_relationships(
     manifest: CurrentManifest,
     contents: dict[str, bytes],
-) -> None:
+) -> bool:
+    """Validate referenced molecules and report whether they require schema 6."""
+    needs_v6 = False
+    checked: set[tuple[str, str | None]] = set()
+    originals = {entry.id: entry.original_file for entry in manifest.entries}
+    uploads = set(originals.values())
+
+    def check_molecule(
+        path: str, original: str | None, molecule: NormalizedStructureV1 | None = None,
+    ) -> None:
+        nonlocal needs_v6
+        if (path, original) in checked:
+            return
+        checked.add((path, original))
+        if molecule is None:
+            try:
+                molecule = NormalizedStructureV1.from_bytes(contents[path])
+            except ValueError as error:
+                raise ArchiveValidationError(
+                    "invalid_normalized_artifact", "Invalid normalized molecular snapshot.",
+                ) from error
+        if not {"neistra_chemistry", "neistra_retained"}.intersection(
+            molecule.metadata,
+        ) and not any(i.code == "model_hydrogen_deleted" for i in molecule.inferences):
+            return
+        needs_v6 = True
+        if manifest.schema_version < 6:
+            raise ArchiveValidationError(
+                "invalid_archive_manifest", "Working chemistry requires archive schema 6.",
+            )
+        try:
+            validate_intent(molecule)
+            digest = retained_source_digest(molecule)
+            if digest is not None:
+                # A translated job result can itself be the entry's original.
+                # Replay the deposited source from its input entry in that case.
+                source = f"artifacts/{digest}"
+                if original and file_by_path[original].media_type != NORMALIZED_MEDIA_TYPE:
+                    if original != source:
+                        raise ValueError("Mismatched retained source.")
+                elif source not in uploads or source not in contents:
+                    raise ValueError("Missing retained source.")
+                validate_evidence(molecule, contents[source])
+        except ValueError as error:
+            raise ArchiveValidationError(
+                "invalid_archive_chemistry", "Invalid or inconsistent molecular chemistry.",
+            ) from error
+
     _require_unique("entry", [item.id for item in manifest.entries])
     _require_unique("group", [item.id for item in manifest.groups])
     _require_unique("saved selection", [item.id for item in manifest.saved_selections])
@@ -1415,6 +1482,7 @@ def _validate_manifest_relationships(
                 "invalid_normalized_artifact",
                 f"Entry {entry.id} current artifact is not NormalizedStructureV1.",
             ) from error
+        check_molecule(entry.current_file, entry.original_file, structure)
         structures_by_entry[entry.id] = structure
         if (
             entry.atom_count != len(structure.atoms)
@@ -1451,6 +1519,7 @@ def _validate_manifest_relationships(
                     "archive_job_input_mismatch",
                     f"Job {job.id} input snapshot does not match its artifact.",
                 )
+            check_molecule(item.artifact_file, originals[item.entry_id])
             referenced_file_paths.add(item.artifact_file)
         for result in job.results:
             if result.artifact_file not in file_paths:
@@ -1471,13 +1540,18 @@ def _validate_manifest_relationships(
                 )
             if result.importable_structure:
                 try:
-                    NormalizedStructureV1.from_bytes(contents[result.artifact_file])
+                    snapshot = NormalizedStructureV1.from_bytes(contents[result.artifact_file])
                 except (KeyError, ValueError) as error:
                     raise ArchiveValidationError(
                         "invalid_archive_job_result",
                         f"Job {job.id} importable result is not normalized structure data.",
                     ) from error
+                check_molecule(result.artifact_file, None, snapshot)
             referenced_file_paths.add(result.artifact_file)
+    checked_paths = {path for path, _ in checked}
+    for record in manifest.files:
+        if record.media_type == NORMALIZED_MEDIA_TYPE and record.path not in checked_paths:
+            check_molecule(record.path, None)
     receipt_paths = {item.path for item in manifest.files if item.media_type == _PENDING_MEDIA_TYPE}
     declared_receipts = {
         entry.pending_receipt_file for entry in manifest.entries
@@ -1494,10 +1568,15 @@ def _validate_manifest_relationships(
         )
     _ordered_groups(manifest.groups)
     for entry in manifest.entries:
-        _validate_ligands(
+        if _validate_ligands(
             entry, structures_by_entry.get(entry.id),
             contents.get(entry.original_file) if entry.original_file else None,
-        )
+        ):
+            needs_v6 = True
+            if manifest.schema_version < 6:
+                raise ArchiveValidationError(
+                    "invalid_archive_manifest", "Attached ligand roles require archive schema 6.",
+                )
 
         if isinstance(entry, ManifestEntryV5):
             expected = _pending_receipt(entry.id, entry.current_file, entry.ligand_designation)
@@ -1537,6 +1616,8 @@ def _validate_manifest_relationships(
                 structures_by_entry.get(state.entry_id),
                 atom_ids_by_entry,
             )
+
+    return needs_v6
 
 
 def _validate_selection_assignments(

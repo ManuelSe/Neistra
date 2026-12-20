@@ -52,6 +52,7 @@ from neistra_api.archive_service import (
     build_project_archive,
     read_project_archive,
 )
+from neistra_api.chemistry_inspection import ChemistryRead, ChemistryRequest, inspect_chemistry
 from neistra_api.contact_service import ContactReadCoordinator, ContactReadError
 from neistra_api.coordinate_service import CoordinateService
 from neistra_api.database import Base, create_database_engine, create_session_factory
@@ -550,7 +551,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Neistra API",
-        version="0.48.0",
+        version="0.49.0",
         lifespan=lifespan,
         openapi_url="/api/v1/openapi.json",
         docs_url="/api/docs",
@@ -1358,6 +1359,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 project_id, scene_id, expected_revision
             )
         )
+
+    @router.post(
+        "/projects/{project_id}/entries/{entry_id}/chemistry", response_model=ChemistryRead,
+    )
+    def chemistry_sites(
+        project_id: str,
+        entry_id: str,
+        payload: ChemistryRequest,
+        session: Session = Depends(session_dependency),
+    ) -> ChemistryRead:
+        return _call(lambda: inspect_chemistry(
+            LigandService(session, app_settings), project_id, entry_id, payload,
+        ))
 
     @router.get(
         "/projects/{project_id}/entries/{entry_id}/ligand-candidates",

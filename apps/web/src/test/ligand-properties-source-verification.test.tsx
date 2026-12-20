@@ -20,10 +20,10 @@ const releases: (() => void)[] = [];
 afterEach(() => { cleanup(); releases.splice(0).reverse().forEach(release => release()); vi.useRealTimers(); });
 const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 function inventory(source = propertySourceIdentity(propertyTarget()), offset = 0) {
-  const key = ["ligand-candidates", "ligand-instance-v4", source.projectId, source.entryId,
+  const key = ["ligand-candidates", "ligand-instance-v5", source.projectId, source.entryId,
     source.currentArtifactId, source.originalArtifactId, "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", offset, 12, "likely"];
   const data: LigandCandidatesRead = { project_id: source.projectId, entry_id: source.entryId, artifact_id: source.currentArtifactId,
-    resolver_version: "ligand-instance-v4", designation: unresolvedLigandDesignation(), input_hash: "inventory-transport-fixture",
+    resolver_version: "ligand-instance-v5", designation: unresolvedLigandDesignation(), input_hash: "inventory-transport-fixture",
     total: 0, offset, limit: 12, view: "likely", candidates: [], selectable_candidate_keys: [], designated_candidate: null, warnings: [] };
   return { key, data };
 }
@@ -284,7 +284,7 @@ describe("verified source retirement across inventory and property authority", (
 });
 
 function depictionKey(source = propertySourceIdentity(propertyTarget())): unknown[] {
-  return ["ligand-depiction", "ligand-instance-v4", "ligand-2d-v1", "committed", source.projectId, source.entryId,
+  return ["ligand-depiction", "ligand-instance-v5", "ligand-2d-v1", "committed", source.projectId, source.entryId,
     source.currentArtifactId, source.originalArtifactId, "ligand-exact-representation-v2", "qualified-inventory", "candidate-key", 240, 180];
 }
 async function failDepiction(state: ReturnType<typeof setup>, code: string, provenance: "current" | "original" | null = null,

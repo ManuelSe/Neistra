@@ -54,6 +54,13 @@ test("qualifies explicit-H marker pixels, visibility, preview Cancel and committ
   const hydrogenDrawn = () => page.evaluate(entryId => window.interactionEngines.at(-1)!
     .getRenderedAtomReferences().some(atom => atom.structure_id === entryId && atom.atom_id === 2), project.entries[0].id);
   await expect.poll(hydrogenDrawn).toBe(true);
+  // Center the 0–3.8 Å fixture and roll the camera so the short dashed
+  // marker samples multiple pixel rows even on low-DPI displays.
+  await page.evaluate(async () => {
+    const engine = window.interactionEngines.at(-1)!;
+    engine.setCamera({ ...engine.getCamera()!, target: [1.9, 0, 0], position: [1.9, 0, 8], up: [0.6, 0.8, 0] });
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
   const shownBackground = await settledCyanBackground(page);
   const pixelCamera = (await native(page)).camera;
   await page.getByRole("button", { name: "Open viewer controls" }).click();

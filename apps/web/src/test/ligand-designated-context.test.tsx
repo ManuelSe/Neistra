@@ -32,7 +32,7 @@ function candidate(index = 20): LigandCandidate {
 function inventory(item = entry(), offset = 0): LigandCandidatesRead {
   const all = Array.from({ length: 24 }, (_, index) => candidate(index + 1));
   return { project_id: "project-1", entry_id: item.id, artifact_id: item.current_artifact_id, designation: structuredClone(item.ligand_designation),
-    resolver_version: "ligand-instance-v4", input_hash: `inventory-${item.current_artifact_id}`, offset, limit: 12, view: "likely", total: 24,
+    resolver_version: "ligand-instance-v5", input_hash: `inventory-${item.current_artifact_id}`, offset, limit: 12, view: "likely", total: 24,
     candidates: all.slice(offset, offset + 12), selectable_candidate_keys: all.slice(offset, offset + 12).map(candidate => candidate.candidate_key),
     designated_candidate: all.find(candidate => candidate.atom_ids.join() === item.ligand_designation.atom_ids.join()) ?? null, warnings: [] };
 }

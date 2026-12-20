@@ -16,7 +16,7 @@ from neistra_core.selection import SelectionV1
 
 MODEL: Literal["amber-local-v1"] = "amber-local-v1"
 JOB_TYPE = "coordinates.minimize"
-IMPLEMENTATION_VERSION = "1.1.0"
+IMPLEMENTATION_VERSION = "1.1.1"
 GRADIENT_TOLERANCE = 10.0  # kJ mol^-1 nm^-1, maximum movable component
 
 

@@ -220,3 +220,51 @@ def test_unrelated_site_does_not_block_charge_evidence(
     ctx = CcdInstanceContext(structure, data)
     assert len(structure.residues) == 2
     assert ctx.interpret_residue(1).match is not None
+
+
+@pytest.mark.parametrize("bond", [False, True])
+def test_prepared_model_respects_explicit_unknown_and_reset(
+    monkeypatch: pytest.MonkeyPatch, bond: bool,
+) -> None:
+    from neistra_core.editing.model import DirectMolecularEditor, ModelBondSet, ModelCharge
+    from neistra_core.ligand_properties.calculate import calculate_properties
+    from neistra_core.ligands.chemistry import prepare_chemistry
+
+    ctx = _context(monkeypatch, False)
+    members = list(ctx.atoms)
+    current = ctx.structure
+    for reset in (False, True):
+        action = (
+            ModelBondSet(operation="bond.set", order=None, automatic=reset)
+            if bond else ModelCharge(operation="atom.charge.set", charge=None, automatic=reset)
+        )
+        current = DirectMolecularEditor().edit(
+            current, [1, 2] if bond else [1], action, next_atom_id=100, next_bond_id=100,
+            hydrogen_policy="automatic",
+        ).edit.structure
+        model = prepare_chemistry(current, original_bytes=_source()).qualify_current(members)
+        report = calculate_properties(current, members, original_bytes=_source())
+        assert report.get_value("heavy_atom_count").value == 11
+        if reset:
+            assert model.provenance == "prepared_current:ZZ1"
+            assert report.get_value("formal_charge").value == -2
+        else:
+            assert model.status == "unavailable"
+            assert report.get_value("molecular_weight").value is None
+            if not bond:
+                assert report.get_value("formal_charge").value is None
+
+
+
+@pytest.mark.parametrize("fault", ["parent", "distance", "added", "heavy"])
+def test_reoriented_hydrogen_still_requires_complete_source_proof(
+    monkeypatch: pytest.MonkeyPatch, fault: str,
+) -> None:
+    raw_fault = fault if fault in {"parent", "distance"} else ""
+    ctx = _context(monkeypatch, False, raw_fault)
+    atoms = list(ctx.structure.atoms)
+    index = 0 if fault == "heavy" else 6
+    fields = ["coordinates", "chemistry"] if fault == "added" else ["coordinates"]
+    atoms[index] = atoms[index].model_copy(update={"inferred_fields": fields})
+    updated = ctx.structure.model_copy(update={"atoms": atoms})
+    assert CcdInstanceContext(updated, _source(raw_fault)).interpret_residue(1).match is None

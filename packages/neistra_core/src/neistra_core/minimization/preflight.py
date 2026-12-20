@@ -16,6 +16,7 @@ from neistra_core.minimization.contracts import (
     CapturedInput,
     MinimizationParameters,
 )
+from neistra_core.minimization.preparation import check_unknown_choices, prepare_organic
 from neistra_core.molecular import NormalizedStructureV1
 
 
@@ -25,6 +26,8 @@ class IsolatedInput:
     structure: NormalizedStructureV1
     molecule: Any
     movable_indices: tuple[int, ...]
+    interpretation: str | None = None
+    inferred_sites: tuple[tuple[int, ...], tuple[int, ...]] = ((), ())
 
 
 def recovered_identity(
@@ -123,11 +126,15 @@ def isolated_preflight(
             ],
         }
     )
-    return organic_preflight(item.entry_id, structure, selected)
+    return organic_preflight(item.entry_id, structure, selected, source=source)
 
 
 def organic_preflight(
-    entry_id: str, structure: NormalizedStructureV1, selected: set[int]
+    entry_id: str,
+    structure: NormalizedStructureV1,
+    selected: set[int],
+    *,
+    source: NormalizedStructureV1 | None = None,
 ) -> IsolatedInput:
     try:
         validate_coordinates_and_identity(structure)
@@ -151,11 +158,29 @@ def organic_preflight(
             "The GAFF path requires an ordinary closed-shell organic molecule containing carbon; "
             "inorganic ions are unsupported and water requires the qualified explicit-water path",
         )
-    if any(a.formal_charge is None for a in structure.atoms) or any(
-        b.order not in {1.0, 1.5, 2.0, 3.0} for b in structure.bonds
-    ):
+    members = {a.id for a in structure.atoms}
+    raw = structure if source is None else source
+    check_unknown_choices(raw, members, entry_id)
+    inferred_sites = (
+        tuple(a.id for a in structure.atoms if a.formal_charge is None),
+        tuple(b.id for b in structure.bonds if b.order is None),
+    )
+    structure, note, coordination = prepare_organic(raw, structure, members)
+    unknown = {a.id for a in structure.atoms if a.formal_charge is None}
+    for bond in structure.bonds:
+        if (
+            bond.order not in {1.0, 1.5, 2.0, 3.0}
+            or bond.aromatic != (bond.order == 1.5)
+            or bond.id in coordination
+        ):
+            unknown.update((bond.atom_1_id, bond.atom_2_id))
+    if unknown:
+        sites = tuple(sorted(unknown)[:12])
         raise CalculationError(
-            "chemistry_unknown", "Assign ligand formal charges and bond orders explicitly"
+            "chemistry_unknown",
+            f"Check ligand charge, order or coordination at atoms {sites}.",
+            entry_id=entry_id,
+            atom_ids=sites,
         )
     try:
         if any(
@@ -167,14 +192,29 @@ def organic_preflight(
             )
         molecule = normalized_to_mol(structure)
         Chem.SanitizeMol(molecule)
+        for atom, native in zip(structure.atoms, molecule.GetAtoms(), strict=True):
+            if native.GetFormalCharge() != atom.formal_charge:
+                raise CalculationError(
+                    "invalid_chemistry",
+                    f"Sanitization changed charge at atom {atom.id}. Check bond orders.",
+                    entry_id=entry_id,
+                    atom_ids=(atom.id,),
+                )
         if any(a.GetNumRadicalElectrons() for a in molecule.GetAtoms()):
             raise CalculationError(
                 "radical_unsupported", "Radicals are unsupported by this profile"
             )
-        if Chem.AddHs(molecule).GetNumAtoms() != molecule.GetNumAtoms():
+        missing = tuple(
+            a.id
+            for a, native in zip(structure.atoms, molecule.GetAtoms(), strict=True)
+            if native.GetNumImplicitHs()
+        )[:12]
+        if missing or Chem.AddHs(molecule).GetNumAtoms() != molecule.GetNumAtoms():
             raise CalculationError(
                 "hydrogens_missing",
-                "Complete explicit hydrogens in a separate action before minimization",
+                f"Complete explicit hydrogens at atoms {missing} before minimization.",
+                entry_id=entry_id,
+                atom_ids=missing,
             )
     except CalculationError:
         raise
@@ -188,6 +228,8 @@ def organic_preflight(
         structure,
         molecule,
         tuple(i for i, a in enumerate(structure.atoms) if a.id in selected),
+        note,
+        inferred_sites,
     )
 
 

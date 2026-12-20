@@ -38,7 +38,7 @@ function candidate(id: number): LigandCandidate {
 function inventory(owner: Entry, offset = 0, count = 2): LigandCandidatesRead {
   const all = Array.from({ length: count }, (_, index) => candidate(index + 1));
   return { project_id: "project-1", entry_id: owner.id, artifact_id: owner.current_artifact_id,
-    designation: owner.ligand_designation, input_hash: "exact-inventory-hash", resolver_version: "ligand-instance-v4",
+    designation: owner.ligand_designation, input_hash: "exact-inventory-hash", resolver_version: "ligand-instance-v5",
     total: count, offset, limit: 12, view: "likely", candidates: all.slice(offset, offset + 12),
     selectable_candidate_keys: all.slice(offset, offset + 12).map(item => item.candidate_key),
     designated_candidate: owner.ligand_designation.status === "resolved" ? all[0] : null, warnings: [] };
@@ -324,7 +324,7 @@ describe("entry-owned ligand designation controls", () => {
     const designation = JSON.stringify([value.status, value.instance_id, value.origin, value.selected_at,
       value.resolver_version, value.assessed_at, value.assessed_revision]);
     // A constructed historical-key control, not an actual old producer run.
-    client.setQueryData(["ligand-candidates", "ligand-instance-v4", "project-1", owner.id,
+    client.setQueryData(["ligand-candidates", "ligand-instance-v5", "project-1", owner.id,
       owner.current_artifact_id, owner.original_artifact_id, "ligand-exact-representation-v2", designation, 0, 12], old);
     await user.click(screen.getByRole("button", { name: "Choose" }));
     expect(await screen.findByText("5 matching representations in this entry")).toBeVisible();
@@ -564,7 +564,7 @@ describe("entry-owned ligand designation controls", () => {
     expect(queries.some(query => query.state.status === "success" && query.state.data !== undefined)).toBe(true);
     expect(queries.some(query => query.state.status === "error" && query.state.data === undefined)).toBe(true);
     const reassessed = { ...owner, ligand_designation: { ...owner.ligand_designation, status: "selection_required" as const,
-      resolver_version: "ligand-instance-v4", assessed_at: "2026-11-17T22:40:00Z", assessed_revision: props.project.revision + 2 } };
+      resolver_version: "ligand-instance-v5", assessed_at: "2026-11-17T22:40:00Z", assessed_revision: props.project.revision + 2 } };
     candidatesMock.mockReturnValueOnce(checked.promise);
     update({ ...props, project: { ...props.project, revision: props.project.revision + 2, entries: [reassessed] } });
     expect(screen.getByRole("dialog")).toBe(dialog);
@@ -1498,7 +1498,7 @@ describe("source failures retire earlier inventory checks", () => {
     const { getLigandInventoryOwner, inventorySourceKey } = await import("../ligands/inventoryQualification");
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); clients.push(client);
     const owner = getLigandInventoryOwner(client), item = resolvedEntry(), project = molecularProject([item]);
-    const key = (entry: Entry, projectId = project.id, offset = 0) => ["ligand-candidates", "ligand-instance-v4", projectId, entry.id,
+    const key = (entry: Entry, projectId = project.id, offset = 0) => ["ligand-candidates", "ligand-instance-v5", projectId, entry.id,
       entry.current_artifact_id, entry.original_artifact_id, "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", offset, 12, "likely"];
     const pending = deferred<LigandCandidatesRead>(), signals: AbortSignal[] = [];
     client.setQueryData(key(item), inventory(item));
@@ -1521,7 +1521,7 @@ describe("source failures retire earlier inventory checks", () => {
   it("does not infer recovery from a manual success hiding cached error history before owner creation", async () => {
     const { LigandInventoryOwner, inventorySourceKey } = await import("../ligands/inventoryQualification");
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); clients.push(client);
-    const item = resolvedEntry(), project = molecularProject([item]), key = ["ligand-candidates", "ligand-instance-v4", project.id, item.id,
+    const item = resolvedEntry(), project = molecularProject([item]), key = ["ligand-candidates", "ligand-instance-v5", project.id, item.id,
       item.current_artifact_id, item.original_artifact_id, "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", 0, 12, "likely"];
     await expect(client.fetchQuery({ queryKey: key, queryFn: () => Promise.reject(new Error("Known source failure")) })).rejects.toThrow();
     client.setQueryData(key, inventory(item)); const owner = new LigandInventoryOwner(client); owner.activate();
@@ -1557,7 +1557,7 @@ it("requires one real check after mounted qualification is evicted without start
   await act(async () => {
     for (let i = 0; i < 129; i++) {
       const other = { ...owner, id: `retained-entry-${i}` }, data = inventory(other);
-      const key = ["ligand-candidates", "ligand-instance-v4", app.props.project.id, other.id, other.current_artifact_id,
+      const key = ["ligand-candidates", "ligand-instance-v5", app.props.project.id, other.id, other.current_artifact_id,
         other.original_artifact_id, "ligand-exact-representation-v2", "ligand-occurrence-v1", "designation", 0, 12, "likely"];
       await app.client.fetchQuery({ queryKey: key, queryFn: () => Promise.resolve(data) });
     }

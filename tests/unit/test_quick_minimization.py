@@ -280,3 +280,27 @@ def test_uff_fallback_reports_omitted_electrostatics(tmp_path: Path):
     assert report.method == "UFF" and report.coverage == "approximate"
     assert report.outcome in {"converged", "improved", "unchanged"}
     assert any("electrostatic" in message for message in report.warnings)
+
+
+def test_pinned_unknown_is_never_neutralized_and_deleted_h_is_not_replaced() -> None:
+    from neistra_core.chemistry_intent import choose_charge, read_intent, store_intent
+    from neistra_core.minimization.contracts import CalculationError
+    from neistra_core.molecular import InferenceRecord
+
+    for pinned in (True, False):
+        source = molecule("CC", explicit_h=False)
+        if pinned:
+            intent = read_intent(source)
+            source.atoms[0] = choose_charge(intent, source.atoms[0], None, False)
+            source = store_intent(source,intent)
+        else:
+            source.inferences.append(InferenceRecord(
+                code="model_hydrogen_deleted",atom_ids=[1],message="Deliberate deletion."
+            ))
+        strict,_ = quick_capture(source,allow_repair=False)
+        with pytest.raises(CalculationError, match=r"[Aa]tom 1"):
+            build_assembly({"entry":source},strict)
+        repair,_ = quick_capture(source,allow_repair=True)
+        result = build_assembly({"entry":source},repair)
+        assert result.modes == ["repair","repair"]
+        assert result.references == [("entry",1),("entry",2)]

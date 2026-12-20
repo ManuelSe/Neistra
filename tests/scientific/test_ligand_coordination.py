@@ -9,6 +9,7 @@ from neistra_core.adapters.rdkit_common import mol_to_normalized
 from neistra_core.ligands.candidates import resolve_candidates
 from neistra_core.ligands.chemistry import depict_qualified, prepare_chemistry
 from neistra_core.ligands.models import LigandCandidateV1
+from neistra_core.ligands.reconcile import reconcile_designation, select_candidate
 from neistra_core.ligands.source_evidence import assess_connection_evidence
 from neistra_core.molecular import Bond, NormalizedStructureV1
 from rdkit import Chem
@@ -313,7 +314,7 @@ def test_3hs4_qualification_accounts_for_every_contributing_connection_row(
     assert _candidate(structure, changed, "AZM", 701).selectable == selectable
 
 
-def test_6oim_retains_covalent_mov_protection_and_independent_gdp_coordination() -> None:
+def test_6oim_retains_covalent_mov_membership_and_independent_gdp_coordination() -> None:
     original = (FIXTURES / "complex" / "6oim.cif").read_bytes()
     structure = MmcifAdapter().parse(original, "6oim.cif").structures[0]
     evidence = assess_connection_evidence(structure, original)
@@ -322,7 +323,24 @@ def test_6oim_retains_covalent_mov_protection_and_independent_gdp_coordination()
     assert covalent.id in evidence.covalent and covalent.id not in evidence.coordination
     assert _edge_at_serials(structure, (1337, 1340)).id in evidence.coordination
     mov = _candidate(structure, original, "MOV", 303)
-    assert not mov.selectable and "cross_boundary_link_unqualified" in mov.reason_codes
+    assert mov.selectable and not mov.automatic_eligible
+    assert "verified_covalent_attachment" in mov.provenance
+    assert mov.heavy_atom_count == 41
+    assert mov.atom_ids == list(range(1366, 1407))
+    assert not any(
+        edge.atom_1_id in mov.atom_ids and edge.atom_2_id in mov.atom_ids
+        for edge in structure.bonds
+    )
+    inventory = resolve_candidates(structure, original_bytes=original)
+    selected = select_candidate(inventory, mov.candidate_key, "before")
+    for order in (1.0, 2.0):
+        edited = structure.model_copy(update={"bonds": [
+            edge.model_copy(update={"order": order}) if edge == covalent else edge
+            for edge in structure.bonds
+        ]})
+        current = resolve_candidates(edited, original_bytes=original)
+        after = reconcile_designation(selected, structure, edited, current, "after")
+        assert after == selected.model_copy(update={"source_artifact_id": "after"})
     assert _candidate(structure, original, "GDP", 302).selectable
 
 
@@ -347,3 +365,30 @@ def test_verified_coordination_allows_a_drawing_of_complete_explicit_internal_ch
     assert (drawing.formula, drawing.molecular_weight, drawing.formal_charge) == (None,) * 3
     assert depict_qualified(drawing).status == "ready"
     assert structure.to_bytes() == frozen
+
+
+@pytest.mark.parametrize("order", [b"doub", b"trip", b"arom", b"sing"])
+def test_deposited_attachment_order_must_be_supported(order: bytes) -> None:
+    original = (FIXTURES / "complex" / "6oim.cif").read_bytes()
+    changed = original.replace(b"1.805 ? ?", b"1.805 " + order + b" ?")
+    assert changed != original
+    structure = MmcifAdapter().parse(changed, "6oim.cif").structures[0]
+    mov = _candidate(structure, changed, "MOV", 303)
+    assert mov.selectable == (order == b"sing")
+
+
+def test_pdb_explicit_polymer_attachment_respects_insertion_code() -> None:
+    data = b"""ATOM      1  SG  CYS A  12      13.000  14.000  15.000  1.00 20.00           S
+HETATM    2  C1  LIG A 303      14.800  14.000  15.000  1.00 20.00           C
+HETATM    3  C2  LIG A 303      16.300  14.000  15.000  1.00 20.00           C
+HETATM    4  C1  LIG A 303B     16.300  10.000  15.000  1.00 20.00           C
+END
+"""
+    structure = PdbAdapter().parse(data, "adduct.pdb").structures[0]
+    edge = Bond(id=1, atom_1_id=2, atom_2_id=1, order=1)
+    attached = structure.model_copy(update={"bonds": [edge]})
+    inventory = resolve_candidates(attached, original_bytes=data)
+    ligand, other = [c for c in inventory.candidates if c.selectable]
+    assert ligand.atom_ids == [2, 3] and "verified_covalent_attachment" in ligand.provenance
+    assert other.atom_ids == [4] and other.locations[0].insertion_code == "B"
+    assert inventory.automatic_candidate is None

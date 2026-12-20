@@ -13,7 +13,7 @@ export interface HydrogenReport {
   diagnostics: { atom_id: number; reason: string; message: string; conformer_ids: number[] }[];
   reason_counts: Record<string, number>; diagnostics_truncated: boolean;
 }
-export type BondAction = { operation: "bond.set"; order: number | null } | { operation: "bond.delete" };
+export type BondAction = { operation: "bond.set"; order: number | null; automatic?: true } | { operation: "bond.delete" };
 export interface BondRotationAction { operation: "bond.rotate"; moving_endpoint_id: number; angle_degrees: number }
 export interface HydrogenReconciliationReport {
   policy: "reconcile_if_possible" | "automatic";
@@ -66,7 +66,7 @@ export type SelectionEditAction =
   | { operation: "hydrogens.add_one" }
   | { operation: "atom.element"; element: string }
   | { operation: "atom.charge"; delta: -1 | 1 }
-  | { operation: "atom.charge.set"; charge: number | null }
+  | { operation: "atom.charge.set"; charge: number | null; automatic?: true }
   | { operation: "atom.delete" }
   | { operation: "hydrogens.prepare" }
   | { operation: "bond.create" }
@@ -873,7 +873,7 @@ export interface BatchExportResult {
 
 export interface ArchiveExportResult {
   artifact: Artifact;
-  manifest_schema_version: 3 | 4 | 5;
+  manifest_schema_version: 3 | 4 | 5 | 6;
   source_revision: number;
 }
 
@@ -1035,4 +1035,25 @@ export interface QuickEffectiveField {
   model: "quick-local-v1";
   components: QuickEffectiveComponent[];
   omissions: QuickFieldOmission[];
+}
+
+export interface ChemistrySite {
+  atom_ids: number[];
+  bond_id: number | null;
+  field: "formal_charge" | "order" | "hydrogen_count" | "boundary";
+  value: number | null;
+  source: string;
+  reason: string;
+  label: string;
+  overridden: boolean;
+  editable: boolean;
+}
+export interface ChemistryReport {
+  entry_id: string;
+  artifact_id: string;
+  revision: number;
+  instance_id: string | null;
+  atom_ids: number[];
+  sites: ChemistrySite[];
+  total: number;
 }

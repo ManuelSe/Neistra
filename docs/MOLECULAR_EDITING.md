@@ -1,5 +1,28 @@
 # Molecular editing
 
+## Check and correct a site
+
+In **Ligand information**, expand **Chemistry**. For larger reports,
+filter by atom name or ID. **Locate** frames a visible site without changing selection. **Edit charge**
+and **Edit order** open the corresponding editor control. You can also
+select one atom or both bond endpoints in **Edit molecule**. The ligand
+view lists up to 200 sites, prioritizing conflicts. Select individual
+atoms to inspect sites beyond the list.
+
+Enter an absolute formal charge (including zero) or choose a bond order
+to keep that assignment. Choosing unknown deliberately leaves the value
+open and may prevent a calculation. **Use automatic** releases a choice.
+Use **Undo** and **Redo** to revisit the prior decisions and geometry.
+
+For example, with prepared 3TDA, designate PN0 A503 and change H181 on
+C18 to carbon. Inspect the resulting three H and the updated drawing
+and mass in the same ligand panel. A display setting may hide explicit
+H. Local maintenance uses the available evidence and reports unsupported
+sites. Deleting an H suppresses automatic replacement at its parent.
+Add or complete H to resume maintenance. Review warnings at ambiguous
+sites before using the model for calculations.
+
+
 The compact reliability and geometry workflows follow the
 [issue #147 contract](plans/issue-147-structure-editor-reliability.md).
 The direct atom/bond workflow follows the
@@ -14,10 +37,12 @@ Select current canonical atoms in one unlocked entry; finish active movement
 before editing. Selection, camera and molecular state remain separate.
 
 Element shortcuts cover C/N/O/S/F/Cl/Br/I; **Advanced atom details** offers
-all118 recognized element symbols and absolute integer charge assignment, including
-**Set charge unknown**. Unknown source charges/orders stay unknown until explicitly
-assigned. The q± shortcuts need a known charge. Element assignment preserves the
-selected atom's identity and coordinates, including H. **Delete selected atoms**
+all 118 recognized element symbols and absolute integer charge assignment, including
+**Set charge unknown**. The source retains unknown values. The editor can
+use an inferred working charge or order. The q± shortcuts need a displayed
+charge. Element assignment keeps the selected atom's identity. Substitution
+at terminal H can move the site along its original bond direction to fit
+the new element. **Delete selected atoms**
 removes selected atoms and their incident bonds, plus terminal H whose sole
 canonical neighbor is a deleted heavy atom. Hidden H follow the same rule.
 Ambiguous bridging H and missing connectivity are not guessed. Explicit H deletion

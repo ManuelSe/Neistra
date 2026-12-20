@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 from rdkit import Chem
-from rdkit.Chem import AllChem, rdDetermineBonds
+from rdkit.Chem import AllChem
 from scipy.spatial import cKDTree  # type: ignore[import-untyped]
 
 from neistra_core.adapters.rdkit_common import normalized_to_mol
@@ -24,6 +24,7 @@ def interpret(
     members: set[int],
     protein: set[int],
     allow_repair: bool,
+    coordination: frozenset[int] = frozenset(),
 ) -> tuple[Any, str, int, list[str]]:
     mol = normalized_to_mol(projected)
     assumptions = []
@@ -40,40 +41,35 @@ def interpret(
     try:
         if cKDTree(np.asarray(projected.active_coordinates)).query_pairs(1e-6):
             raise ValueError("Coincident sites require geometric repair")
-        if any(b.order is None for b in projected.bonds):
-            if members & protein:
-                raise ValueError("Unresolved bonds in an observed protein fragment")
-            # DetermineBondOrders changes orders/charges only; connectivity is retained.
-            charge = sum(a.formal_charge or 0 for a in projected.atoms)
-            rdDetermineBonds.DetermineBondOrders(
-                mol, charge=charge, embedChiral=False, maxIterations=10000
-            )
-            for i, atom in enumerate(projected.atoms):
-                if (
-                    atom.formal_charge is not None
-                    and mol.GetAtomWithIdx(i).GetFormalCharge() != atom.formal_charge
-                ):
-                    raise ValueError("Perception conflicts with an assigned formal charge")
-            index = {a.id: i for i, a in enumerate(projected.atoms)}
-            for bond in projected.bonds:
-                perceived = mol.GetBondBetweenAtoms(index[bond.atom_1_id], index[bond.atom_2_id])
-                if bond.order is not None and perceived.GetBondTypeAsDouble() != bond.order:
-                    raise ValueError("Perception conflicts with an assigned bond order")
-            if mol.GetNumBonds() != len(projected.bonds):
-                raise ValueError("Perception changed connectivity")
-            assumptions.append(
-                "Bounded bond-order perception on unchanged connectivity; "
-                f"temporary net charge {charge} (unknown atom charges use a neutral attempt)"
-            )
-        elif any(a.formal_charge is None for a in projected.atoms):
-            assumptions.append(
-                "Unknown formal charges use temporary neutral values; no protonation enumeration"
-            )
+        for bond in projected.bonds:
+            if bond.id in coordination:
+                raise ValueError(
+                    f"Unsupported metal coordination at bond {bond.id} "
+                    f"(atoms {bond.atom_1_id}, {bond.atom_2_id})."
+                )
+        for bond in projected.bonds:
+            if bond.order not in {1.0, 1.5, 2.0, 3.0} or bond.aromatic != (bond.order == 1.5):
+                raise ValueError(
+                    f"Assign or reset order at bond {bond.id} "
+                    f"(atoms {bond.atom_1_id}, {bond.atom_2_id})"
+                )
+        for site in projected.atoms:
+            if site.formal_charge is None:
+                raise ValueError(f"Assign or reset formal charge at atom {site.id}")
         mol, cap_count = cap_boundaries(mol, source, members, protein)
         Chem.SanitizeMol(mol)
+        deleted = {
+            i for r in source.inferences if r.code == "model_hydrogen_deleted" for i in r.atom_ids
+        }
         for i, atom in enumerate(projected.atoms):
             fact = facts.get(atom.id)
             native = mol.GetAtomWithIdx(i)
+            if native.GetFormalCharge() != atom.formal_charge:
+                raise ValueError(f"Sanitization changed charge at atom {atom.id}. Check order.")
+            if atom.element == "C" and atom.formal_charge and native.GetNumImplicitHs():
+                raise ValueError(f"Complete charged carbon {atom.id} explicitly before minimizing.")
+            if atom.id in deleted and native.GetNumImplicitHs():
+                raise ValueError(f"Atom {atom.id} has deliberately removed H. Review its valence.")
             if (
                 fact
                 and fact.matches(atom)

@@ -8,6 +8,22 @@ The application must also provide a generic Python job architecture that will la
 
 Prioritize a coherent, polished, working application over a large number of incomplete scientific tools.
 
+## Working with incomplete chemistry
+
+Use the best supported current interpretation across import, building, editing
+and reopened projects. Keep explicit choices and original evidence intact.
+Distinguish inferred values, unknowns and conflicts at the affected sites.
+Let scientists inspect, correct, reset and undo decisions as they work.
+Maintain local hydrogen counts and geometry after chemistry edits where
+supported. Keep drafts editable and independent results available.
+
+Standalone ligand properties can ignore external coordination and use
+disclosed virtual hydrogen caps on justified covalent cuts. Bound operations
+use the real structure. Require only the evidence each operation needs,
+including parameter checks for simulations. Explain remaining limitations
+and format losses where they matter. Apply the same rules to future docking
+and dynamics integrations.
+
 ## Core user interface
 
 Create a desktop-style responsive interface with:

@@ -28,7 +28,7 @@ from neistra_core.ligands.ccd_catalog import (
     CCD_MATCH_POLICY,
 )
 from neistra_core.ligands.ccd_instance import CcdInstanceContext
-from neistra_core.ligands.chemistry import prepare_chemistry
+from neistra_core.ligands.chemistry import has_local_choice, prepare_chemistry
 from neistra_core.ligands.prepared_instance import PreparedMatch
 from neistra_core.molecular import Atom, Bond, InferenceRecord, NormalizedStructureV1
 
@@ -451,6 +451,25 @@ def _evidence_identity(
     }
 
 
+def _ring_count(atoms: list[Atom], bonds: list[Bond]) -> int | None:
+    """Count rings in a connected topology without assigning missing orders."""
+    positions = {a.id: i for i, a in enumerate(atoms)}
+    graph = Chem.RWMol()
+    for _ in atoms:
+        graph.AddAtom(Chem.Atom(0))
+    for bond in bonds:
+        if bond.atom_1_id in positions and bond.atom_2_id in positions:
+            graph.AddBond(
+                positions[bond.atom_1_id], positions[bond.atom_2_id], Chem.BondType.SINGLE
+            )
+    if len(Chem.GetMolFrags(graph)) != 1:
+        return None
+    try:
+        return len(Chem.GetSymmSSSR(graph))
+    except (RuntimeError, ValueError, OverflowError):
+        return None
+
+
 def prepare_descriptor_input(
     structure: NormalizedStructureV1,
     atom_ids: list[int] | tuple[int, ...],
@@ -487,12 +506,14 @@ def prepare_descriptor_input(
     representation = None
     absolute_stereo = None
     interpretation = None
+    standalone = None
     if reason is None:
-        qualified = prepare_chemistry(structure, original_bytes=original_bytes).qualify(
+        qualified = prepare_chemistry(structure, original_bytes=original_bytes).qualify_current(
             sorted(members)
         )
         provenance = (qualified.provenance,) if qualified.provenance else ()
         interpretation = qualified.interpretation
+        standalone = qualified.standalone
         if interpretation is not None:
             provenance = (
                 "prepared_fragment" if interpretation.fragment else "prepared_current",
@@ -512,9 +533,19 @@ def prepare_descriptor_input(
                 representation = _signature(molecule)
                 reason = _model_reason(molecule)
                 if reason is None:
-                    absolute_stereo = _absolute_stereo_labels(
-                        molecule, atoms, bonds, interpretation,
-                    )
+                    if standalone is None:
+                        absolute_stereo = _absolute_stereo_labels(
+                            molecule, atoms, bonds, interpretation,
+                        )
+                    elif (
+                        standalone.atom_ids != tuple(a.id for a in atoms)
+                        or [a.GetSymbol() for a in molecule.GetAtoms()]
+                        != [a.element for a in atoms]
+                    ):
+                        raise ValueError("descriptor_evidence_mapping_not_qualified")
+                    # Standalone stereochemistry is bound to the complete ordered
+                    # atom mapping, source evidence, geometry and boundary digest.
+
                     molecule = _normalize_hydrogens(molecule)
                     representation = _signature(molecule)
             except (ValueError, RuntimeError, OverflowError) as error:
@@ -583,6 +614,21 @@ def prepare_descriptor_input(
         charges = tuple(interpretation.charges[atom.id] for atom in atoms)
         known["formal_charge"] = sum(charges)
         charge_presence = any(charges)
+    if standalone is not None and reason is None:
+        charges = tuple(a.GetFormalCharge() for a in standalone.molecule.GetAtoms())
+        known["formal_charge"] = sum(charges)
+        charge_presence = any(charges)
+    if (
+        standalone is not None and reason in {
+            "formal_charge_unknown", "bond_order_or_aromaticity_unqualified",
+            "standalone_valence_unqualified", "standalone_valence_conflict",
+        }
+        and known_elements
+        and all(a.element in {"C", "N", "O", "H", "S", "F", "Cl", "Br", "I", "P"} for a in atoms)
+        and (count := _ring_count(atoms, bonds)) is not None
+    ):
+        known["ring_count"] = count
+        provenance += ("current_topology_ring_count",)
     # Resource-refused inputs do not enter potentially expensive graph
     # canonicalization. They cannot provide reusable scientific content.
     evidence = (
@@ -592,7 +638,7 @@ def prepare_descriptor_input(
             facts,
             structure.inferences,
             malformed_facts=malformed_facts,
-            normalized=reason is None,
+            normalized=reason is None and standalone is None,
             absolute_stereo=absolute_stereo,
         )
         if valid_membership
@@ -611,9 +657,17 @@ def prepare_descriptor_input(
     }
     if interpretation is not None:
         identity["prepared_evidence"] = interpretation.evidence_digest
+    if standalone is not None:
+        identity["standalone"] = standalone.input_hash
+    if valid_membership and has_local_choice(structure, atom_ids):
+        identity["intent"] = structure.metadata["neistra_chemistry"]
     ccd_reference = None
     ccd_reference_reason = None
-    if reason is not None and valid_membership and structure.source.format.lower() in CCD_FORMATS:
+    if (
+        reason is not None and valid_membership
+        and structure.source.format.lower() in CCD_FORMATS
+        and not has_local_choice(structure, atom_ids)
+    ):
         if reason == CCD_CATALOG_UNAVAILABLE:
             # Never seal an installation failure as a scientific refusal.
             ccd_reference_reason = reason

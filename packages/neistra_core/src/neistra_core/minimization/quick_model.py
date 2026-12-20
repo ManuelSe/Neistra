@@ -13,6 +13,7 @@ from rdkit import Chem
 from neistra_core.jobs import InputArtifact
 from neistra_core.minimization.assembly import project_atoms
 from neistra_core.minimization.contracts import CalculationError
+from neistra_core.minimization.preparation import prepare_organic
 from neistra_core.minimization.quick_chemistry import interpret
 from neistra_core.minimization.quick_context import (
     DiscoveryIndex,
@@ -239,10 +240,16 @@ def build_assembly(
             ]
             connectivity_limited |= bool(connectivity_diagnostics)
             warnings.extend(f"{entry}: {warning.message}" for warning in connectivity_diagnostics)
+        source, note, coordination = prepare_organic(
+            sources[entry], source, members - proteins[entry]
+        )
+        if note:
+            assumptions.append(f"{entry}: {note}")
+
         for component in discovery_index.entries[entry].induced_components(members):
             projected = project_atoms(source, component)
             mol, mode, local_caps, notes = interpret(
-                source, projected, component, proteins[entry], parameters.allow_repair
+                source, projected, component, proteins[entry], parameters.allow_repair, coordination
             )
             caps += local_caps
             assumptions.extend(

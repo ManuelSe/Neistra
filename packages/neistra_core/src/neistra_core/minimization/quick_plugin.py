@@ -22,7 +22,7 @@ from neistra_core.jobs import (
 from neistra_core.minimization.contracts import CalculationError, CoordinateProposal
 from neistra_core.minimization.quick_contracts import QUICK_JOB, QuickParameters, QuickReport
 
-IMPLEMENTATION_VERSION = "1.0.3"
+IMPLEMENTATION_VERSION = "1.0.4"
 GRAPH_POLICY = "current-canonical-v1"
 
 

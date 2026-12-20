@@ -1,13 +1,16 @@
 """Independent coordination/count controls for provisional authored aromatic C."""
 
 from collections import Counter
+from typing import TypedDict
 
 import numpy as np
 import pytest
+from neistra_core import chemistry_intent
 from neistra_core.editing import reconciliation
 from neistra_core.editing.geometry import covalent_length
 from neistra_core.editing.model import (
     DirectMolecularEditor,
+    HydrogenPolicy,
     InvalidModelEdit,
     ModelBondDelete,
     ModelBondSet,
@@ -17,6 +20,10 @@ from neistra_core.molecular import Conformer, NormalizedStructureV1
 
 from tests.support.hydrogen_fixture import model
 from tests.unit.editing.test_automatic_hydrogens import automatic, hcounts
+
+
+class _Options(TypedDict, total=False):
+    hydrogen_policy: HydrogenPolicy
 
 
 def attached(structure: NormalizedStructureV1, target: int) -> list[int]:
@@ -59,6 +66,7 @@ def test_authored_aromatic_edge_updates_local_carbon_counts(
     after = result.edit.structure
     assert {i: hcounts(after)[i] for i in expected} == expected
     report = result.hydrogen_reconciliation_report
+    assert report is not None
     assert report.status == "complete"
     assert report.removed_hydrogen_count == 2
     assert report.reason_counts["provisional_aromatic_carbon"] == 2
@@ -84,6 +92,7 @@ def test_sequential_ring_authoring_uses_one_h_per_carbon_and_not_fractional_vale
     for left, right in [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 1)]:
         result = automatic(before, [left, right], ModelBondSet(operation="bond.set", order=1.5))
         before = result.edit.structure
+        assert result.hydrogen_reconciliation_report is not None
         assert result.hydrogen_reconciliation_report.skipped_count == 0
     assert hcounts(before) == Counter({i: 1 for i in range(1, 7)})
     assert all(b.order == 1.5 and b.aromatic for b in before.bonds if b.atom_2_id <= 6)
@@ -116,6 +125,7 @@ def test_existing_aromatic_peripheral_substituted_and_fused_counts(
     )
     result = automatic(before, targets, ModelBondSet(operation="bond.set", order=1.5))
     assert {i: hcounts(result.edit.structure)[i] for i in expected} == expected
+    assert result.hydrogen_reconciliation_report is not None
     assert result.hydrogen_reconciliation_report.skipped_count == 0
     assert_fixed(before, result.edit.structure)
 
@@ -125,10 +135,11 @@ def test_aromatic_to_single_or_deleted_restores_ordinary_saturation_with_fresh_i
     authored = automatic(initial, [1, 2], ModelBondSet(operation="bond.set", order=1.5))
     before = authored.edit.structure
     assert hcounts(before)[1] == hcounts(before)[2] == 2
-    for action, expected in [
+    cases: list[tuple[ModelBondSet | ModelBondDelete, int]] = [
         (ModelBondSet(operation="bond.set", order=1.0), 3),
         (ModelBondDelete(operation="bond.delete"), 4),
-    ]:
+    ]
+    for action, expected in cases:
         result = automatic(before, [1, 2], action)
         after = result.edit.structure
         assert hcounts(after)[1] == hcounts(after)[2] == expected
@@ -193,6 +204,7 @@ def test_unsupported_or_protected_endpoint_is_retained_while_ordinary_carbon_fin
     before = model(smiles)
     result = automatic(before, targets, ModelBondSet(operation="bond.set", order=1.5))
     report = result.hydrogen_reconciliation_report
+    assert report is not None
     assert report.status == "partial"
     assert reason in report.reason_counts
     skipped = next(s.atom_id for s in report.sites if s.status == "skipped")
@@ -220,7 +232,12 @@ def test_unknown_and_charged_aromatic_carbon_keep_whole_site(
             ]
         }
     )
+    if charge is None:
+        intent = chemistry_intent.read_intent(before)
+        before.atoms[0] = chemistry_intent.choose_charge(intent, before.atoms[0], None, False)
+        before = chemistry_intent.store_intent(before, intent)
     result = automatic(before, [1, 2], ModelBondSet(operation="bond.set", order=1.5))
+    assert result.hydrogen_reconciliation_report is not None
     assert reason in result.hydrogen_reconciliation_report.reason_counts
     assert hcounts(result.edit.structure)[1] == 3
     assert hcounts(result.edit.structure)[2] == 2
@@ -250,7 +267,12 @@ def test_unknown_multiple_or_contradictory_neighbor_edges_are_not_reinterpreted(
             ]
         }
     )
+    if order is None:
+        intent = chemistry_intent.read_intent(before)
+        before.bonds[1] = chemistry_intent.choose_order(intent, before.bonds[1], None, False)
+        before = chemistry_intent.store_intent(before, intent)
     result = automatic(before, [1, 2], ModelBondSet(operation="bond.set", order=1.5))
+    assert result.hydrogen_reconciliation_report is not None
     assert reason in result.hydrogen_reconciliation_report.reason_counts
     assert hcounts(result.edit.structure)[1] == 2
     assert hcounts(result.edit.structure)[2] == 2
@@ -260,6 +282,7 @@ def test_unknown_multiple_or_contradictory_neighbor_edges_are_not_reinterpreted(
 def test_degree_four_carbon_and_incompatible_alternate_keep_h() -> None:
     before = model("CC(C)(C)C")
     result = automatic(before, [1, 2], ModelBondSet(operation="bond.set", order=1.5))
+    assert result.hydrogen_reconciliation_report is not None
     assert "aromatic_coordination_degree" in result.hydrogen_reconciliation_report.reason_counts
     assert hcounts(result.edit.structure)[1] == 2
     assert hcounts(result.edit.structure)[2] == 0
@@ -273,6 +296,7 @@ def test_degree_four_carbon_and_incompatible_alternate_keep_h() -> None:
         }
     )
     result = automatic(before, [1, 2], ModelBondSet(operation="bond.set", order=1.5))
+    assert result.hydrogen_reconciliation_report is not None
     assert "alternate_context" in result.hydrogen_reconciliation_report.reason_counts
     assert hcounts(result.edit.structure)[1] == 2
     assert hcounts(result.edit.structure)[2] == 2
@@ -298,6 +322,7 @@ def test_bad_inactive_frame_keeps_whole_aromatic_site_in_every_frame(bad: str) -
             automatic(before, [1, 2], ModelBondSet(operation="bond.set", order=1.5))
         return
     result = automatic(before, [1, 2], ModelBondSet(operation="bond.set", order=1.5))
+    assert result.hydrogen_reconciliation_report is not None
     site = next(s for s in result.hydrogen_reconciliation_report.sites if s.atom_id == 1)
     assert site.status == "skipped"
     assert "degenerate_geometry" in result.hydrogen_reconciliation_report.reason_counts
@@ -314,10 +339,10 @@ def test_bad_inactive_frame_keeps_whole_aromatic_site_in_every_frame(bad: str) -
 
 @pytest.mark.parametrize("policy", [None, "reconcile_if_possible", "complete_if_possible"])
 def test_legacy_and_additive_policies_do_not_gain_destructive_aromatic_completion(
-    policy: str | None,
+    policy: HydrogenPolicy | None,
 ) -> None:
     before = model("CC")
-    options = {} if policy is None else {"hydrogen_policy": policy}
+    options: _Options = {} if policy is None else {"hydrogen_policy": policy}
     result = DirectMolecularEditor().edit(
         before,
         [1, 2],
@@ -355,6 +380,7 @@ def test_heteroaromatic_sites_do_not_choose_hydrogen_or_protonation(
         }
     )
     result = automatic(before, targets, ModelBondSet(operation="bond.set", order=1.5))
+    assert result.hydrogen_reconciliation_report is not None
     site = next(s for s in result.hydrogen_reconciliation_report.sites if s.atom_id == 4)
     assert site.status == "skipped"
     assert attached(result.edit.structure, 4) == attached(before, 4)
@@ -379,6 +405,7 @@ def test_protected_terminal_h_and_unknown_identity_keep_whole_site() -> None:
         )
         result = automatic(before, [1, 2], ModelBondSet(operation="bond.set", order=1.5))
         reason = "protection_unknown" if unknown else "protected_hydrogen"
+        assert result.hydrogen_reconciliation_report is not None
         assert reason in result.hydrogen_reconciliation_report.reason_counts
         assert attached(result.edit.structure, 1) == attached(before, 1)
         for h in attached(before, 1):
@@ -395,6 +422,7 @@ def test_aromatic_reconciliation_respects_whole_site_work_budget(
     result = automatic(before, [1, 2], ModelBondSet(operation="bond.set", order=1.5))
     assert hcounts(result.edit.structure)[1] == 2
     assert hcounts(result.edit.structure)[2] == 3
+    assert result.hydrogen_reconciliation_report is not None
     assert "reconciliation_budget" in result.hydrogen_reconciliation_report.reason_counts
     assert result.hydrogen_reconciliation_report.status == "partial"
     for h in attached(before, 2):
@@ -408,4 +436,5 @@ def test_explicit_aromatic_h_endpoint_is_literal_and_never_recreated() -> None:
     result = automatic(before, [1, 2], ModelBondSet(operation="bond.set", order=1.5))
     assert result.edit.structure.atoms == before.atoms
     assert result.edit.structure.conformers == before.conformers
+    assert result.hydrogen_reconciliation_report is not None
     assert "explicit_hydrogen_edit" in result.hydrogen_reconciliation_report.reason_counts

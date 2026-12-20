@@ -8,8 +8,8 @@ interface Landmark {
   offset: number;
 }
 export interface ReadingPosition { top: number; width: number; height: number; landmark: Landmark | null }
-type DisclosureKey = "values-and-criteria" | "methods-and-limits";
-const disclosureKeys = new Set<DisclosureKey>(["values-and-criteria", "methods-and-limits"]);
+type DisclosureKey = "chemistry" | "values-and-criteria" | "methods-and-limits";
+const disclosureKeys = new Set<DisclosureKey>(["chemistry", "values-and-criteria", "methods-and-limits"]);
 
 /** One current presentation visit, independent of molecular or persisted state. */
 export class InspectorReadingSession {
@@ -107,12 +107,27 @@ function landmarks(owner: HTMLElement) {
 
 export function captureInspectorReadingPosition(owner: HTMLElement, preferred?: Landmark | null): ReadingPosition {
   const bounds = owner.getBoundingClientRect();
-  const visible = landmarks(owner).filter(({ node }) => {
+  const items = landmarks(owner);
+  const visible = items.filter(({ node }) => {
     const rect = node.getBoundingClientRect();
     return rect.bottom > bounds.top && rect.top < bounds.bottom;
   });
-  const anchor = (preferred && visible.find(item => item.tag === preferred.tag
-    && item.text === preferred.text && item.occurrence === preferred.occurrence)) || visible[0];
+  // A disclosure can show only its padded edge above the drawing. Prefer
+  // the next readable landmark when the summary's center has scrolled out.
+  const readable = visible.find(({ node }) => {
+    if (node.tagName !== "SUMMARY") return true;
+    const rect = node.getBoundingClientRect();
+    const center = (rect.top + rect.bottom) / 2;
+    return center >= bounds.top && center < bounds.bottom;
+  });
+  // A zoomed viewport can contain only the ligand drawing. If the previous
+  // landmark still has its exact restored offset and no visible text can
+  // replace it, preserve its identity for the return to the wider layout.
+  const previous = preferred && items.find(item => item.tag === preferred.tag
+    && item.text === preferred.text && item.occurrence === preferred.occurrence);
+  const stationary = preferred && previous && !visible.length
+    && Math.abs(previous.node.getBoundingClientRect().top - bounds.top - preferred.offset) <= 1;
+  const anchor = previous && (visible.includes(previous) || stationary) ? previous : readable || visible[0];
   return { top: owner.scrollTop, width: owner.clientWidth, height: owner.clientHeight, landmark: anchor ? {
     tag: anchor.tag, text: anchor.text, occurrence: anchor.occurrence,
     offset: anchor.node.getBoundingClientRect().top - bounds.top,

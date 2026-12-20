@@ -31,6 +31,18 @@ class Parameterized:
     provenance: dict[str, object] = field(default_factory=dict)
 
 
+def _net_charge(value: IsolatedInput) -> int:
+    charge = 0
+    for atom in value.structure.atoms:
+        if atom.formal_charge is None:
+            raise CalculationError(
+                "chemistry_unknown", f"Missing formal charge at atom {atom.id}.",
+                entry_id=value.entry_id, atom_ids=(atom.id,),
+            )
+        charge += atom.formal_charge
+    return charge
+
+
 def _atom_name(element: str, index: int) -> str:
     alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     suffix = ""
@@ -150,7 +162,7 @@ def validate_charged_graph(path: Path, value: IsolatedInput, names: tuple[str, .
                 raise ValueError(
                     "Parameterization does not preserve supplied bond-order representation"
                 )
-        charge = sum(float(a.formal_charge or 0) for a in value.structure.atoms)
+        charge = _net_charge(value)
         native_charge = sum(record[1] for record in native_atoms.values())
         if not np.isfinite(native_charge) or abs(native_charge - charge) > max(
             1e-4, len(names) * 1e-6
@@ -216,6 +228,7 @@ def parameterize_isolated(
                 "toolchain": tools.provenance,
                 "input": text,
                 "chemistry": chemistry_signature(value.structure),
+                "inferred_sites": value.inferred_sites,
             }
         )
         prepared = cache.prepare(
@@ -233,7 +246,7 @@ def parameterize_isolated(
     directory.mkdir(parents=True, exist_ok=False)
     text, names = write_calculation_mol2(value)
     (directory / "input.mol2").write_text(text)
-    charge = sum(int(a.formal_charge or 0) for a in value.structure.atoms)
+    charge = _net_charge(value)
     deadline = deadline if deadline is not None else time.monotonic() + 240
     tools.run(
         "antechamber",

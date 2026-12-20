@@ -2,6 +2,18 @@
 
 ## Current milestone
 
+[Issue #220](plans/issue-220-working-chemistry.md) covers #221–227 in one
+coordinated release. C1–C7 passed focused checks, including 44 frozen
+fixtures, bound consumers and both PN0 edit paths on desktop and mobile.
+Undo, redo and archive restore passed API checks. Ambiguous chemistry
+can limit individual operations. The first
+complete 43-step gate passed. Specialist findings on neutral oxygens,
+prepared evidence, protein deletion and search text contrast received
+focused corrections. Next requalify the corrected candidate and obtain
+all seven reviews before publication. No known external blocker.
+
+## Previous milestone
+
 [Issue #202](plans/issue-202-workspace-ligands.md) and all nine required
 children are closed. The three releases cover workspace scope, ligand
 identity, pocket inspection and current chemistry. No delivery blockers

@@ -97,9 +97,7 @@ def captured_result(parameters: dict[str, Any], children: tuple[Any, ...]) -> di
     ).values
 
 
-def test_prepared_pn0_reference_is_published_separately_from_current_values(
-    client: ApiClient,
-) -> None:
+def assigned_pn0(client: ApiClient) -> dict[str, Any]:
     path = FIXTURE.parents[1] / "hydrogens" / "3tda-prepared.pdb"
     project = client.post("/api/v1/projects", json={"name": "PN0 reference"}).json()
     root = f"/api/v1/projects/{project['id']}"
@@ -125,7 +123,14 @@ def test_prepared_pn0_reference_is_published_separately_from_current_values(
         "expected_input_hash": inventory["input_hash"],
     })
     assert selected.status_code == 200, selected.text
-    project = client.get(root).json()
+    return dict(client.get(root).json())
+
+
+def test_prepared_pn0_reference_is_published_separately_from_current_values(
+    client: ApiClient,
+) -> None:
+    project = assigned_pn0(client)
+    root = f"/api/v1/projects/{project['id']}"
     consumer = allocate(client, project)
     assert demand(client, project, consumer).status_code == 200
     assert worker(client).run_once()

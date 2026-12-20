@@ -9,6 +9,8 @@ from typing import Any
 import gemmi
 from rdkit import Chem
 
+from neistra_core.chemistry_intent import read_intent
+from neistra_core.interaction_working import BoundLigands, bound_ligands
 from neistra_core.ligands.ccd_catalog import CCD_CATALOG_UNAVAILABLE
 from neistra_core.ligands.ccd_instance import CcdInstanceContext
 from neistra_core.ligands.ccd_match import CcdMatch
@@ -60,6 +62,7 @@ class InteractionSourceEvidence:
     reference_limits: tuple[tuple[str, tuple[int, ...]], ...] = ()
     active_zero_occupancy: frozenset[int] = frozenset()
     prepared_models: tuple[PreparedMatch, ...] = ()
+    working: BoundLigands | None = None
 
 
 @dataclass(frozen=True)
@@ -348,8 +351,10 @@ def interaction_source_evidence(
     structure: NormalizedStructureV1, original: bytes | None, *, unavailable: bool = False,
 ) -> InteractionSourceEvidence:
     format_name = structure.source.format.lower()
+    intent = read_intent(structure)
+    chosen = set(intent.charges) | {i for pin in intent.orders.values() for i in pin.endpoints}
     if format_name not in {"pdb", "mmcif", "cif"}:
-        return InteractionSourceEvidence()
+        return InteractionSourceEvidence(working=bound_ligands(structure, original, set(), chosen))
     if unavailable:
         return InteractionSourceEvidence(warning="Preserved source evidence could not be verified.")
     if original is None:
@@ -367,17 +372,39 @@ def interaction_source_evidence(
     matches = []
     variants = []
     refused: dict[str, list[int]] = defaultdict(list)
+    excluded = set(context.source_refusals)
+    overridden = {
+        a.residue_id for a in structure.atoms if a.id in chosen and a.residue_id is not None
+    }
     for residue_id in sorted(context.codes):
+        if residue_id in overridden:
+            continue
         variant = context.interpret_residue(residue_id)
         if variant.match is not None:
+            excluded.add(residue_id)
             variants.append(variant.match)
             continue
         result = context.match_residue(residue_id)
         if result.match is not None:
+            excluded.add(residue_id)
             matches.append(result.match)
         elif result.reason is not None and result.reason in CCD_INTERACTION_LIMITS:
+            # The free reference is inapplicable to an adduct. Its real
+            # graph may still support sites away from the attachment.
+            if result.reason != "ccd_covalent_or_unresolved_attachment" or not all(
+                edge.id in connections.covalent or edge.id in connections.coordination
+                or (edge.order is not None and not edge.inferred)
+                for edge in context.external_bonds[residue_id]
+            ):
+                excluded.add(residue_id)
             refused[result.reason].extend(atom.id for atom in context.by_residue[residue_id])
+        elif result.reason in {
+            "ccd_observed_stereo_conflict", "ccd_observed_geometry_not_qualified",
+            "ccd_observed_hydrogen_geometry_conflict", "ccd_missing_edge_geometry_conflict",
+        }:
+            excluded.add(residue_id)
         elif variant.reason is not None:
+            excluded.add(residue_id)
             reason = variant.reason if variant.reason in CCD_INTERACTION_LIMITS else (
                 "prepared_graph_unresolved"
             )
@@ -385,15 +412,24 @@ def interaction_source_evidence(
     reference_limits = tuple(
         (reason, tuple(sorted(ids))) for reason, ids in sorted(refused.items())
     )
+    working = bound_ligands(structure, original, excluded, chosen)
+    if working or intent.orders:
+        coordination = set(connections.coordination)
+        if working:
+            coordination.update(working.interpretation.coordination)
+        connections = replace(
+            connections, coordination=frozenset(coordination - intent.orders.keys())
+        )
     evidence = InteractionSourceEvidence(
-        connections, reference_models=tuple(matches), reference_limits=reference_limits,
+        connections, working=working, reference_models=tuple(matches),
+        reference_limits=reference_limits,
         active_zero_occupancy=context.active_zero_occupancy, prepared_models=tuple(variants),
     )
     nonpolymers = inventory.nonpolymer_residues
     prepared = {
         residue.id for residue in structure.residues if residue.name == "PN0"
     } if format_name == "pdb" and connections.coordination else set()
-    candidate_residues = (set(nonpolymers) | prepared) - context.source_refusals.keys()
+    candidate_residues = (set(nonpolymers) | prepared) - context.source_refusals.keys() - overridden
     if not candidate_residues:
         return evidence
 
