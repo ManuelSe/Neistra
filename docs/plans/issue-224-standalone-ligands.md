@@ -33,7 +33,7 @@ Expected commit `feat(ligands): isolate designated ligands for calculations`. Re
 
 ## Evidence
 
-C0 at 711e1943 records scope only. Implementation and qualification pending.
+C0 at 711e1943 recorded the initial scope.
 
 C4 after 10382389 implements D-294. The 6OIM adduct retains 41 real ligand
 atoms and a cysteine link. Only the standalone derivative is capped at
@@ -45,3 +45,11 @@ from missing input. Verify the reported assumptions when reopening them.
 276 focused scientific and integration tests passed including attached
 assignment, archive, downgrade, H intent, standalone and coordination.
 The resolver change passed 307 focused web tests. C5 owns publication.
+
+## Release
+
+[Closed with verification](https://github.com/ManuelSe/Neistra/issues/224#issuecomment-7880065222)
+in [v0.49.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.49.0) through
+[PR #228](https://github.com/ManuelSe/Neistra/pull/228).
+Both 43-step runs passed. See the [integrated results](issue-220-working-chemistry.md#release-verification)
+for compatibility and limitations.

@@ -34,7 +34,7 @@ Expected commit `feat(ligands): refresh current descriptors and drawings after e
 
 ## Evidence
 
-C0 at 711e1943 records scope only. Implementation and qualification pending.
+C0 at 711e1943 recorded the initial scope.
 
 C5 after 475fc509 implements D-295. The 239 focused API, scientific and
 provenance cases passed, including all 44 frozen specimens and both PN0
@@ -44,3 +44,11 @@ archive restore. The two worker tests emitted Python fork warnings.
 and reference properties on desktop and mobile. Explicitly unknown
 charges can retain a topology-only ring count. No model-dependent field
 is assumed valid merely because another row succeeded.
+
+## Release
+
+[Closed with verification](https://github.com/ManuelSe/Neistra/issues/225#issuecomment-7880065234)
+in [v0.49.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.49.0) through
+[PR #228](https://github.com/ManuelSe/Neistra/pull/228).
+Both 43-step runs passed. See the [integrated results](issue-220-working-chemistry.md#release-verification)
+for compatibility and limitations.
