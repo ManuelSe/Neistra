@@ -1,5 +1,26 @@
 # Neistra Release Notes
 
+## 0.51.0 — Standalone installation and updates
+
+Install once from the verified application ZIP and run `neistra` from any
+folder. The command prepares the locked environment and production UI,
+migrates supported stores, opens one browser and supervises the worker.
+Use `neistra doctor`, `neistra repair` and `neistra update` for maintenance.
+Updates start with this release. Historical evidence archives cannot install
+the application. Developer checkouts continue to use Git.
+
+Use the [installation guide](STANDALONE.md) to select existing data before
+installation. Loopback is the default. Supplied HTTPS supports one user on
+a trusted network. **Anyone with access can change data.** Authentication,
+shared hosting, automatic certificate management and services are deferred.
+Browser preferences are per origin. Linux Chromium was exercised. Native
+Windows and macOS coverage is unverified.
+
+No schema or scientific method change. Retain backups together with originals,
+configuration and the previous application version. See the
+[qualification plan](plans/issue-233-standalone.md) and
+[publication guide](STANDALONE_RELEASE.md).
+
 ## 0.50.0 — Pick by keyboard and inspect a slice of the structure
 
 Click or Tab into the molecular viewport. **A**, **R**, **C** and **S**

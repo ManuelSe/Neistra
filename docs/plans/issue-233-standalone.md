@@ -66,3 +66,8 @@ remove only owned resources after evidence retention.
 
 One shared unit for C1–C6. C0 e70fbd1f verified remotely. Local C1 bc55f591, C2 82bd1ac9, C3–C4 cbf61c01 and C5 979940b1. Candidate, full checks, specialist
 verdicts, PR, merge, release, replies and cleanup pending. Next prepare the final version and run the complete gate.
+
+C6 5ef41a00 records the integrated local journeys. C7 updates the five
+version sources and release notes for 0.51.0 after checking the v0.50.0
+predecessor and absence of a v0.51.0 tag. Final qualification, specialist
+reviews, PR, merge and publication remain open.
