@@ -55,6 +55,8 @@ keep a change or `neistra config reset port` to remove it.
 
 Use true or false and absolute paths. Flags override environment variables,
 then saved values and defaults. NEISTRA_ names win over MOLWEAVE_ aliases.
+Keep databases and artifacts on local workstation storage. Install custom plugin
+packages outside the managed .venv because reconciliation removes unlisted packages.
 Existing plugin allowlists and scientific tool environment variables remain
 in effect. Relative data paths resolve against the original registration
 directory. Keep data and credentials outside web assets and installed versions.
@@ -114,7 +116,9 @@ to return to local HTTP. The worker needs no firewall opening.
 * To remove the command, stop it, remove only its shim in ~/.local/bin
   (also neistra-entry.py on Windows) and undo the PATH edit only if unused.
   Keep data, external databases, backups and preferences. Remove replaceable
-  versions only after checking for projects and recovery dependencies.
+  versions only after checking for projects and recovery dependencies. A failed
+  upgrade may leave the printed staging directory. Remove it only after repair
+  succeeds and you verify that no active or backup pointer references it.
 * Installing from a Git checkout registers that checkout. Keep it writable.
   Update manually with Git and preserve local changes. The next launch
   reconciles that source. For development use `neistra dev` or the usual

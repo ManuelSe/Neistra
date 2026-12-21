@@ -10,7 +10,7 @@ from pathlib import Path
 from . import payload
 from .config import DEFAULTS, read, save, store, version
 from .runtime import reconcile
-from .storage import activation, backup, lease, migrate, restore
+from .storage import activation, backup, initialize_probe, lease, migrate, restore
 from .supervisor import free_port, launch, network
 
 
@@ -36,8 +36,7 @@ def smoke(home: Path, target: Path, fds: tuple[int, ...]) -> None:
     with tempfile.TemporaryDirectory(dir=home) as temp:
         sandbox = Path(temp)
         data = sandbox / "data"
-        db = data / "neistra.db"
-        migrate(sandbox, target, data, db)
+        db = initialize_probe(target, data)
         settings = network(dict(DEFAULTS, port=str(free_port())))
         launch(home, target, data, db, settings, fds, probe=True)
 
@@ -52,7 +51,7 @@ def activate(home: Path, identity: dict[str, str], release: payload.Release) -> 
         directory = home / "versions"
         directory.mkdir(exist_ok=True)
         target = directory / f"{release.version}-{secrets.token_hex(6)}"
-        print(f"Preparing {release.version}…", flush=True)
+        print(f"Preparing {release.version} in {target}…", flush=True)
         payload.extract(release, target)
         reconcile(target)
         snapshot = backup(home, data, db)
@@ -79,8 +78,12 @@ def activate(home: Path, identity: dict[str, str], release: payload.Release) -> 
 def update(home: Path, identity: dict[str, str], argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="neistra update")
     parser.add_argument("--version", metavar="VERSION")
-    parser.add_argument("--check", action="store_true")
-    parser.add_argument("--yes", action="store_true")
+    parser.add_argument(
+        "--check", action="store_true", help="report availability without installing"
+    )
+    parser.add_argument(
+        "--yes", action="store_true", help="skip confirmation and keep all safety checks"
+    )
     args = parser.parse_args(argv)
     if identity["mode"] != "managed":
         raise RuntimeError("Developer checkout. Update your source with Git, then run neistra.")

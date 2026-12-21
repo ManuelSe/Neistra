@@ -71,3 +71,11 @@ C6 5ef41a00 records the integrated local journeys. C7 updates the five
 version sources and release notes for 0.51.0 after checking the v0.50.0
 predecessor and absence of a v0.51.0 tag. Final qualification, specialist
 reviews, PR, merge and publication remain open.
+
+Qualification of 0e3d9ffc stopped during Python tests after architecture
+review found a failed disposable probe could strand a recovery journal.
+Initialize the probe without journaling and keep diagnostic write failures
+from preventing rollback. Two new failure tests bring standalone coverage
+to 63 passes. The first candidate ZIP passed all four trusted browser
+cases and the controlled pair passed again with file inventory checks.
+Restart qualification and reassess all roles on the corrected candidate.

@@ -12,7 +12,9 @@ from .config import home_dir, preferences, read, store, version
 
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="neistra", description="Start Neistra locally. Use Ctrl+C to stop."
+        prog="neistra",
+        description="Start Neistra locally. Use Ctrl+C to stop.",
+        epilog="See neistra start --help for network and browser options.",
     )
     p.add_argument("--version", action="store_true")
     p.add_argument(
@@ -44,19 +46,20 @@ def dispatch(argv: list[str]) -> int:
     if a.version:
         print("Neistra", version(root))
         return 0
-    os.chdir(root)
     if a.command == "config":
         preferences(home, {}, a.args)
         print(f"Configuration: {home / 'config.json'}\nSource: {root} ({identity['mode']})")
         print("Data:", store(home, root, identity)[0])
         return 0
     if a.command == "update":
+        os.chdir(root)
         from .update import update
 
         return update(home, identity, a.args)
     if a.command != "start" and a.args:
         parser().error("Unexpected arguments")
     values = preferences(home, options(a.args))
+    os.chdir(root)
     data, db = store(home, root, identity)
     os.environ.update(NEISTRA_DATA_DIR=str(data), NEISTRA_DATABASE_URL="sqlite:///" + str(db))
     if a.command == "dev":

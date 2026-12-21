@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Iterator
-from contextlib import ExitStack, closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager, suppress
 from contextvars import ContextVar
 from pathlib import Path
 
@@ -293,6 +293,15 @@ def _upgrade(root: Path, data: Path, db: Path) -> None:
     )
 
 
+def initialize_probe(root: Path, data: Path) -> Path:
+    """Initialize only a new, disposable readiness store without a recovery journal."""
+    data.mkdir(mode=0o700)
+    db = data / "neistra.db"
+    _upgrade(root, data, db)
+    _verify(db)
+    return db
+
+
 def migrate(home: Path, root: Path, data: Path, db: Path, *, check: bool = False) -> None:
     """Run only forward migrations, recovering interrupted attempts before serving."""
     data, db = data.resolve(), db.resolve()
@@ -331,7 +340,8 @@ def migrate(home: Path, root: Path, data: Path, db: Path, *, check: bool = False
         _verify(db)
     except BaseException as error:
         if isinstance(error, subprocess.CalledProcessError) and error.output:
-            (snapshot / "migration.log").write_bytes(error.output)
+            with suppress(OSError):
+                (snapshot / "migration.log").write_bytes(error.output)
         print(f"Migration failed. Recovery snapshot: {snapshot}", file=sys.stderr)
         restore(snapshot, data, db)
         journal.unlink()
