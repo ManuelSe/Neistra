@@ -79,3 +79,9 @@ from preventing rollback. Two new failure tests bring standalone coverage
 to 63 passes. The first candidate ZIP passed all four trusted browser
 cases and the controlled pair passed again with file inventory checks.
 Restart qualification and reassess all roles on the corrected candidate.
+
+99ac889a passed all seven specialist agent assessments, controlled recovery
+and four packaged HTTPS journeys. The full Python run passed 6,133 and
+failed both legacy import orders. Add D-150 forwarding modules for standalone
+and store_paths. All eight namespace compatibility cases now pass. Repeat
+the full gate and reconfirm all seven roles.

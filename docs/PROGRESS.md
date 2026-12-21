@@ -5,7 +5,7 @@
 [Standalone release #233](plans/issue-233-standalone.md) has local C1–C6
 changes. Linux production journeys passed over HTTP and trusted HTTPS.
 63 standalone and 14 developer supervisor checks passed. Native Windows
-and macOS remain unverified. Prepared 0.51.0. Next qualify the final version, review the
+and macOS remain unverified. Prepared 0.51.0. Added two legacy module aliases after full-suite findings. Next qualify the corrected version, review the
 same candidate and verify the public application download after release.
 
 ## Previous viewer milestone
