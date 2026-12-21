@@ -13603,3 +13603,24 @@ using radius alone. Extend the pinned camera projection for an optional
 target-relative slice shared by drawing and picking. Keep D-154 logical pose
 unchanged. Reset on Fit, explicit reset or viewer retirement. Keep the letter
 shortcuts with the focused viewport so typing elsewhere remains independent.
+
+## D-300 — Separate standalone activation from scientific state (#233)
+
+Keep a user-local command independent of application dependencies. Store the
+active source, configuration, logs and recovery journal outside replaceable
+versions. Resolve D-150 legacy paths and explicit SQLite paths independently of
+launch directory. Refuse ambiguity. Coordinate installation, store and database
+ownership in fixed order including development. Preserve quiescent SQLite and
+related artifacts before migration. Recover the prior version and consistent
+store before admitting writes. Never overwrite an uncertain recovery state.
+
+Default to loopback and serve one production origin. Network exposure requires
+explicit configuration and an unauthenticated access warning. Supplied HTTPS
+protects transport only. Keep worker readiness and maintenance private.
+
+Trust the official repository and GitHub HTTPS release metadata. Starting with
+the first launcher release, publish an allowlisted application ZIP built from
+the annotated release commit separately from qualification evidence. Require
+the external asset SHA-256, matching version and commit and bounded safe
+extraction before execution. This avoids transferring historical evidence on
+every install. Retain the prior installation for recovery.

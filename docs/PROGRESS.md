@@ -2,6 +2,13 @@
 
 ## Current milestone
 
+[Standalone release #233](plans/issue-233-standalone.md) has six planned
+checkpoints. Intake verified native scope and dependencies. Implementation
+and gates pending. Windows VM coverage is best effort. Next verify C0 and
+install the user-local command.
+
+## Previous viewer milestone
+
 [Issue #230](plans/issue-230-viewer-controls.md#release-verification)
 shipped in [v0.50.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.50.0)
 and is closed. The focused viewport supports A/R/C/S picking and temporary
