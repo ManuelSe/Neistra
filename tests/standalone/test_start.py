@@ -1,4 +1,5 @@
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -12,6 +13,13 @@ from launcher import supervisor
 from launcher.cli import options
 from launcher.config import DEFAULTS, save
 from launcher.storage import lease
+
+
+@pytest.fixture(autouse=True)
+def isolate_job_object(monkeypatch: pytest.MonkeyPatch) -> None:
+    from contextlib import nullcontext
+
+    monkeypatch.setattr(supervisor, "child_job", lambda: nullcontext(lambda _: None))
 
 
 def test_defaults_and_browser_failure(
@@ -38,7 +46,7 @@ def test_delayed_readiness_and_cleanup(
         child.poll.return_value = None
     monkeypatch.setattr(subprocess, "Popen", Mock(side_effect=children))
     monkeypatch.setattr(supervisor, "open_browser", browser)
-    monkeypatch.setattr(supervisor, "ready", Mock(side_effect=[False, True]))
+    monkeypatch.setattr(supervisor, "ready", Mock(side_effect=[False, True, True]))
     monkeypatch.setattr(time, "sleep", Mock(side_effect=[None, None, KeyboardInterrupt]))
     stop = Mock()
     monkeypatch.setattr(supervisor, "stop", stop)
@@ -52,6 +60,7 @@ def test_delayed_readiness_and_cleanup(
 
 def test_failed_worker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     api, worker = Mock(), Mock()
+    monkeypatch.setattr(supervisor, "ready", Mock(return_value=True))
     api.poll.return_value = None
     worker.poll.return_value = 2
     stop = Mock()
@@ -86,3 +95,38 @@ def test_reuse_requires_matching_live_instance(
         pytest.raises(BlockingIOError),
     ):
         supervisor.run(tmp_path, root, tmp_path, tmp_path / "db", DEFAULTS, "start")
+
+
+def test_api_failure_never_starts_worker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    child = Mock()
+    child.poll.return_value = 1
+    spawn = Mock(return_value=child)
+    stop = Mock()
+    monkeypatch.setattr(subprocess, "Popen", spawn)
+    monkeypatch.setattr(supervisor, "stop", stop)
+    monkeypatch.setattr(supervisor, "ready", Mock(return_value=False))
+    with pytest.raises(RuntimeError, match="API"):
+        supervisor.launch(
+            tmp_path, tmp_path, tmp_path, tmp_path / "db", supervisor.network(DEFAULTS), ()
+        )
+    assert spawn.call_count == 1
+    stop.assert_called_once_with(child)
+
+
+def test_conflict_before_migration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    save(tmp_path / "active.json", {"root": str(tmp_path)})
+    (tmp_path / "pyproject.toml").write_text('[project]\nversion="1.0.0"')
+    migrate = Mock()
+    monkeypatch.setattr(supervisor, "migrate", migrate)
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        sock.listen()
+        settings = dict(DEFAULTS, port=str(sock.getsockname()[1]))
+        with pytest.raises(RuntimeError, match="Cannot bind"):
+            supervisor.run(
+                tmp_path, tmp_path, tmp_path / "data", tmp_path / "db", settings, "start"
+            )
+        migrate.assert_not_called()
+        assert sock.getsockname()[1] == int(settings["port"])

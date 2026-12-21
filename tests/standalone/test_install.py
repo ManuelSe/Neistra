@@ -72,3 +72,68 @@ def test_ambiguity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         (tmp_path / name).mkdir()
     with pytest.raises(ValueError, match="select"):
         store(tmp_path, tmp_path, {})
+
+
+def test_managed_staging_and_recovery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import hashlib
+    import json
+
+    from launcher import install, payload
+    from launcher.config import read
+
+    user = tmp_path / "user"
+    home = user / "app"
+    for k in list(os.environ):
+        if k.startswith(("NEISTRA_", "MOLWEAVE_")):
+            monkeypatch.delenv(k)
+    monkeypatch.setenv("HOME", str(user))
+    monkeypatch.setenv("USERPROFILE", str(user))
+    monkeypatch.setenv("NEISTRA_HOME", str(home))
+    monkeypatch.setenv("SHELL", "/bin/zsh")
+    monkeypatch.setattr(install, "check_tools", lambda: None)
+    monkeypatch.setattr(shutil, "which", lambda _: None)
+    src = tmp_path / "release"
+    hashes = {}
+    for name in payload._REQUIRED:
+        member = src / name
+        member.parent.mkdir(parents=True, exist_ok=True)
+        member.write_bytes(b'[project]\nversion="0.51.0"' if name == "pyproject.toml" else b"test")
+        hashes[name] = hashlib.sha256(member.read_bytes()).hexdigest()
+    (src / "release.json").write_text(
+        json.dumps(dict(files=hashes, version="0.51.0", commit="b" * 40))
+    )
+    (src / "launcher/extra.json").write_text("private")
+    (src / "install.sh").write_bytes(b"damaged")
+    with pytest.raises(ValueError, match="Damaged"):
+        install.install(src)
+    assert not (home / "active.json").exists()
+    assert not list((home / "versions").iterdir())
+    (src / "install.sh").write_bytes(b"test")
+    if os.name != "nt":
+        member = src / "README.md"
+        member.unlink()
+        member.symlink_to(src / "install.sh")
+        with pytest.raises(ValueError, match="Linked"):
+            install.install(src)
+        member.unlink()
+        member.write_bytes(b"test")
+    install.install(src)
+    registration = read(home / "active.json")
+    root = Path(registration["root"])
+    assert not (root / "launcher/extra.json").exists()
+    assert (root / "install.sh").read_bytes() == b"test"
+    (home / "bootstrap.py").unlink()
+    install.install(src)
+    assert read(home / "active.json") == registration
+    assert (home / "bootstrap.py").read_bytes() == b"test"
+    if os.name != "nt":
+        for profile in (".zshrc", ".zprofile"):
+            assert (user / profile).read_text().count("export PATH") == 1
+
+
+def test_missing_prerequisites(monkeypatch: pytest.MonkeyPatch) -> None:
+    from launcher.install import check_tools
+
+    monkeypatch.setattr(shutil, "which", lambda _: None)
+    with pytest.raises(ValueError, match="node"):
+        check_tools()

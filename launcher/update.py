@@ -10,13 +10,13 @@ from pathlib import Path
 from . import payload
 from .config import DEFAULTS, read, save, store, version
 from .runtime import reconcile
-from .storage import backup, lease, migrate, restore
+from .storage import activation, backup, lease, migrate, restore
 from .supervisor import free_port, launch, network
 
 
 def recover(home: Path, root: Path, data: Path, db: Path, *, check: bool = False) -> None:
     """A committed pointer must never cause rollback of subsequent user writes."""
-    journal = home / "pending.json"
+    journal = activation(home)
     if not journal.exists():
         return
     if check:
@@ -60,7 +60,12 @@ def activate(home: Path, identity: dict[str, str], release: payload.Release) -> 
         for name in ("active.json", "config.json"):
             if (home / name).exists():
                 shutil.copy2(home / name, snapshot / name)
-        save(home / "pending.json", dict(old=str(root), new=str(target), snapshot=str(snapshot)))
+        save(
+            activation(home),
+            dict(
+                old=str(root), new=str(target), snapshot=str(snapshot), data=str(data), db=str(db)
+            ),
+        )
         try:
             migrate(home, target, data, db)
             smoke(home, target, fds)

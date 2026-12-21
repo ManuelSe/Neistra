@@ -21,7 +21,7 @@ scope and run git diff --cached --check before docs(plan) commit and remote SHA 
 | C3 [#236](https://github.com/ManuelSe/Neistra/issues/236) | [standalone-start](issue-236-standalone-start.md) | #235 | C3 focused checks passed |
 | C4 [#237](https://github.com/ManuelSe/Neistra/issues/237) | [trusted-network](issue-237-trusted-network.md) | #236 | C4 focused checks passed |
 | C5 [#238](https://github.com/ManuelSe/Neistra/issues/238) | [release-updates](issue-238-release-updates.md) | #236 | C5 focused checks passed |
-| C6 [#239](https://github.com/ManuelSe/Neistra/issues/239) | [standalone-qualification](issue-239-standalone-qualification.md) | #237 and #238 | Planned |
+| C6 [#239](https://github.com/ManuelSe/Neistra/issues/239) | [standalone-qualification](issue-239-standalone-qualification.md) | #237 and #238 | C6 local journeys passed |
 
 ## Shared contracts and boundaries
 
@@ -64,5 +64,5 @@ remove only owned resources after evidence retention.
 
 ## Delivery ledger
 
-One shared unit for C1–C6. C0 intake complete. Candidate, checks, specialist
-verdicts, PR, merge, release, replies and cleanup pending. Next verify C0 then C1.
+One shared unit for C1–C6. C0 e70fbd1f verified remotely. Local C1 bc55f591, C2 82bd1ac9, C3–C4 cbf61c01 and C5 979940b1. Candidate, full checks, specialist
+verdicts, PR, merge, release, replies and cleanup pending. Next prepare the final version and run the complete gate.

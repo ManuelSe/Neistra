@@ -25,3 +25,26 @@ in isolated user state plus the parent checks. Expected commit
 ## Evidence
 
 Planned at C0. Verification pending.
+
+C6 on TUXEDO OS 24.04, Python 3.12, Node 22 and Playwright Chromium
+passed all four production browser cases over loopback HTTP and again
+over HTTPS on a separate loopback address. A dedicated NSS profile and
+Node CA bundle trusted a temporary test CA. No trust bypass. The Windows
+VM probe yielded no evidence. This is Linux browser coverage only. No
+native Windows, macOS or physical LAN claim.
+
+Run the installed command against a disposable store, then set
+NEISTRA_JOURNEY_URL to its origin and run
+`corepack pnpm exec playwright test -c tests/standalone/browser/playwright.config.ts`.
+The tests create projects and exercise real jobs, import, style changes,
+editing history, presentation, checkpointing, export and oxygen/nitrogen
+pixel and saved-pick changes. Both developer commands served Vite and API.
+A controlled pair of locally packaged 0.51.0 and 0.52.0 test versions
+preserved the SQLite dump, configuration and 17 artifact hashes across a
+forced first-start failure, rollback and successful upgrade. These are
+private test inputs. Recheck packaging after the file inventory change.
+
+61 standalone and 14 developer supervisor checks passed after adding
+cross-installation recovery guards and delaying the worker until API
+readiness. Ruff and strict type checks passed. Public payload verification
+requires publication.

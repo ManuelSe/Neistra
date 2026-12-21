@@ -67,6 +67,7 @@ _GIT_ID = re.compile("[0-9a-f]{40}")
 def _allowed(path: str) -> bool:
     if path in _REQUIRED or path in {
         "docs/STANDALONE_RELEASE.md",
+        "docs/STANDALONE.md",
         "apps/web/tsconfig.app.json",
         "apps/web/tsconfig.node.json",
         "apps/web/tsconfig.json",
@@ -202,6 +203,20 @@ def _download(release: Release, output: BinaryIO) -> None:
             output.write(block)
 
 
+def safe_member(path: str) -> bool:
+    return (
+        len(path) <= 240
+        and _allowed(path)
+        and all(
+            re.fullmatch(r"[A-Za-z0-9_@+-][A-Za-z0-9_@+.-]*", part)
+            and not part.endswith(".")
+            and part.split(".")[0].upper() not in {"CON", "AUX", "NUL", "PRN"}
+            and not re.match(r"(?i)(?:com|lpt)[0-9](?:\.|$)", part)
+            for part in path.split("/")
+        )
+    )
+
+
 def _validate(archive: zipfile.ZipFile, version: str, commit: str) -> None:
     entries = archive.infolist()
     if len(entries) > 5000 or sum(item.file_size for item in entries) > _MAX_EXPANDED:
@@ -214,22 +229,21 @@ def _validate(archive: zipfile.ZipFile, version: str, commit: str) -> None:
             or len(path) > 240
             or stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG)
             or entry.flag_bits & 1
-            or (path != _MANIFEST and not _allowed(path))
-            or any(
-                not re.fullmatch(r"[A-Za-z0-9_@+-][A-Za-z0-9_@+.-]*", part)
-                or part.endswith(".")
-                or part.split(".")[0].upper() in {"CON", "AUX", "NUL", "PRN"}
-                or re.match(r"(?i)(?:com|lpt)[0-9](?:\.|$)", part)
-                for part in path.split("/")
-            )
+            or (path != _MANIFEST and not safe_member(path))
             or path.casefold() in names
         ):
             raise ValueError("Unexpected, unsafe or duplicate application entry.")
         names.add(path.casefold())
     if not _REQUIRED.issubset(archive.namelist()):
         raise ValueError("Incomplete application payload.")
+    files = {
+        path: hashlib.sha256(archive.read(path)).hexdigest()
+        for path in archive.namelist()
+        if path != _MANIFEST
+    }
     if (
-        json.loads(archive.read(_MANIFEST)) != {"version": version, "commit": commit}
+        json.loads(archive.read(_MANIFEST))
+        != {"version": version, "commit": commit, "files": files}
         or tomllib.loads(archive.read("pyproject.toml").decode())["project"]["version"] != version
         or json.loads(archive.read("apps/web/package.json"))["version"] != version
     ):
@@ -288,6 +302,7 @@ def publish(commit: str, directory: Path) -> Path:
     output = directory / _filename(version)
     with tempfile.TemporaryFile(dir=directory) as buffer:
         with zipfile.ZipFile(buffer, "w") as archive:
+            files = {}
             for record in git("ls-tree", "-rz", commit).split(b"\0")[:-1]:
                 head, raw = record.split(b"\t", 1)
                 path = raw.decode()
@@ -299,11 +314,12 @@ def publish(commit: str, directory: Path) -> Path:
                 info = zipfile.ZipInfo(path)
                 info.create_system = 3
                 info.external_attr = int(mode, 8) << 16
-                archive.writestr(
-                    info, git("cat-file", "blob", oid), compress_type=zipfile.ZIP_DEFLATED
-                )
+                blob = git("cat-file", "blob", oid)
+                files[path] = hashlib.sha256(blob).hexdigest()
+                archive.writestr(info, blob, compress_type=zipfile.ZIP_DEFLATED)
             archive.writestr(
-                zipfile.ZipInfo(_MANIFEST), json.dumps(dict(version=version, commit=commit))
+                zipfile.ZipInfo(_MANIFEST),
+                json.dumps(dict(version=version, commit=commit, files=files)),
             )
         if buffer.tell() > _MAX_SIZE:
             raise ValueError("Application archive exceeds download policy.")

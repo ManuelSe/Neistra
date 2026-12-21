@@ -13624,3 +13624,15 @@ the annotated release commit separately from qualification evidence. Require
 the external asset SHA-256, matching version and commit and bounded safe
 extraction before execution. This avoids transferring historical evidence on
 every install. Retain the prior installation for recovery.
+
+### D-300 recovery refinement
+
+An installation-local journal alone allows a second checkout to write
+after interruption and before rollback. Check outstanding activations
+against the canonical store and database across user installations under
+the shared leases. Keep relative overrides anchored to the registration
+source. An atomic active pointer distinguishes committed activation from
+rollback. Verify the staged service on a disposable store to keep its
+worker from claiming real queued jobs. Require individual file digests
+for installation from an extracted application ZIP to exclude unrelated
+neighboring files.

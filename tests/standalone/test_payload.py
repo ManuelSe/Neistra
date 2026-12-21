@@ -122,7 +122,12 @@ def test_publish_and_verify(tmp_path: Path, artifact: Path) -> None:
     release = asset_metadata(artifact)
     payload.extract(release, target)
     assert json.loads((target / "release.json").read_text()) == dict(
-        version="0.51.0", commit=COMMIT
+        version="0.51.0",
+        commit=COMMIT,
+        files={
+            name: hashlib.sha256((target / name).read_bytes()).hexdigest()
+            for name in payload._REQUIRED
+        },
     )
     assert (target / "install.sh").read_bytes() == b"test"
     assert not (target / "docs/assets/secret.txt").exists()

@@ -87,3 +87,45 @@ def test_choices(
     monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
     with pytest.raises(SystemExit):
         update.update(tmp_path, installed, [])
+
+
+def test_interrupted_update_fences_shared_store(tmp_path: Path, installed: dict[str, str]) -> None:
+    from launcher.storage import activation, backup, lease
+
+    root = Path(installed["root"])
+    data = Path(installed["data"])
+    db = data / "neistra.db"
+    with lease(tmp_path, root, data, db):
+        snapshot = backup(tmp_path, data, db)
+        save(
+            activation(tmp_path),
+            dict(
+                old=str(root),
+                new=str(tmp_path / "new"),
+                snapshot=str(snapshot),
+                data=str(data),
+                db=str(db),
+            ),
+        )
+    for other in [(data, tmp_path / "other.db"), (tmp_path / "other", db)]:
+        with (
+            pytest.raises(RuntimeError, match="Interrupted"),
+            lease(tmp_path / "different", root, *other),
+        ):
+            pytest.fail("Writer bypassed pending recovery")
+    with lease(tmp_path, root, data, db):
+        update.recover(tmp_path, root, data, db)
+    assert not activation(tmp_path).exists()
+
+
+def test_managed_paths_are_stable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from launcher.config import store
+
+    monkeypatch.setenv("NEISTRA_DATA_DIR", "state")
+    monkeypatch.setenv("NEISTRA_DATABASE_URL", "sqlite:///external.db")
+    identity = {"source": str(tmp_path)}
+    for folder in ("old", "new"):
+        assert store(tmp_path, tmp_path / folder, identity) == (
+            tmp_path / "state",
+            tmp_path / "external.db",
+        )

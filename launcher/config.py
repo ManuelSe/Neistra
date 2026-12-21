@@ -107,8 +107,16 @@ def preferences(
 
 
 def store(home: Path, source: Path, identity: dict[str, str]) -> tuple[Path, Path]:
+    from .storage import pending_activation, pending_database
+
+    pending = pending_activation(home)
+    if pending:
+        return Path(pending["data"]), Path(pending["db"])
+    base = Path(identity.get("source", str(source)))
     configured = env("DATA_DIR")
     url = env("DATABASE_URL")
+    if configured and identity.get("data") == str((base / configured).resolve()) and url is None:
+        url = identity.get("database")
     if configured is None:
         if "data" in identity:
             configured = identity["data"]
@@ -127,8 +135,32 @@ def store(home: Path, source: Path, identity: dict[str, str]) -> tuple[Path, Pat
             configured = str(roots[0] if roots else home / "data")
     if not configured.strip():
         raise ValueError("NEISTRA_DATA_DIR must not be empty")
-    data, db_url = resolve_store(str(source / configured), url)
+    data = (base / configured).resolve()
+    interrupted = pending_database(data)
+    if interrupted:
+        if url and (not url.startswith("sqlite:///") or (base / url[10:]).resolve() != interrupted):
+            raise ValueError("Restore the original database before changing NEISTRA_DATABASE_URL.")
+        return data, interrupted
+    data, db_url = resolve_store(str(base / configured), url)
     if not db_url.startswith("sqlite:///") or not db_url[10:] or "?" in db_url:
         raise ValueError("Set NEISTRA_DATABASE_URL to sqlite:/// followed by a database path")
-    db = (source / db_url[10:]).resolve()
+    db = (base / db_url[10:]).resolve()
+    if (
+        data == Path(identity.get("data", ""))
+        and identity.get("db_path")
+        and not env("DATABASE_URL")
+    ):
+        if db != Path(identity["db_path"]) or not db.is_file():
+            raise ValueError("Registered database missing or changed. Check storage and backups.")
+    for protected in (
+        home / "versions",
+        source / ".venv",
+        source / "apps/web/dist",
+        source / "node_modules",
+        source / "apps/web/node_modules",
+    ):
+        if any(path.is_relative_to(protected.resolve()) for path in (data, db)):
+            raise ValueError(
+                "Keep project data outside the replaceable installation and build directories."
+            )
     return data, db

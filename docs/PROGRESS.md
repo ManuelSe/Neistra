@@ -2,10 +2,11 @@
 
 ## Current milestone
 
-[Standalone release #233](plans/issue-233-standalone.md) has six planned
-checkpoints. Intake verified native scope and dependencies. Implementation
-and gates pending. Windows VM coverage is best effort. Remote C0 e70fbd1f verified. C1 passed 41 checks to
-install the user-local command. C2 passed 69 focused checks and 14 supervisor tests. C3–C4 passed production startup and 19 focused tests. C5 passed 19 update checks. Next rehearse integrated delivery.
+[Standalone release #233](plans/issue-233-standalone.md) has local C1–C6
+changes. Linux production journeys passed over HTTP and trusted HTTPS.
+61 standalone and 14 developer supervisor checks passed. Native Windows
+and macOS remain unverified. Next qualify the final version, review the
+same candidate and verify the public application download after release.
 
 ## Previous viewer milestone
 

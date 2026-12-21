@@ -27,6 +27,59 @@ def _state() -> Path:
     return Path.home() / ".local" / "state" / "neistra" / "leases"
 
 
+def activation(home: Path) -> Path:
+    return _state() / (_identity(home) + ".activation")
+
+
+def pending_activation(home: Path) -> dict[str, str] | None:
+    try:
+        value: dict[str, str] = json.loads(activation(home).read_bytes())
+        return value
+    except FileNotFoundError:
+        return None
+
+
+def pending_database(data: Path) -> Path | None:
+    # Resolve the original database even if a failed migration left no valid
+    # SQLite header or temporarily moved the live database during restoration.
+    for journal in _state().glob("*.migration"):
+        try:
+            snapshot = Path(journal.read_text(encoding="utf-8"))
+            manifest = json.loads((snapshot / "manifest.json").read_bytes())
+        except FileNotFoundError:
+            if journal.exists():
+                raise RuntimeError(f"Missing recovery snapshot for {journal}.") from None
+            continue
+        if Path(manifest["data"]) == data:
+            return Path(manifest["db"])
+    return None
+
+
+def guard_recovery(home: Path, root: Path, data: Path, db: Path) -> None:
+    interrupted = pending_database(data)
+    if interrupted and interrupted != db:
+        raise RuntimeError("Interrupted migration. Restore the original database first.")
+    for journal in _state().glob("*.activation"):
+        try:
+            pending = json.loads(journal.read_bytes())
+        except FileNotFoundError:
+            continue
+        if (
+            journal == activation(home)
+            or data == Path(pending["data"])
+            or db == Path(pending["db"])
+        ):
+            if (
+                journal != activation(home)
+                or data != Path(pending["data"])
+                or db != Path(pending["db"])
+                or root not in (Path(pending["old"]), Path(pending["new"]))
+            ):
+                raise RuntimeError(
+                    "Interrupted update. Run neistra repair from the original installation."
+                )
+
+
 @contextmanager
 def lease(home: Path, root: Path, data: Path, db: Path) -> Iterator[tuple[int, ...]]:
     """Hold through child shutdown. Pass the descriptors to POSIX writer children."""
@@ -47,6 +100,7 @@ def lease(home: Path, root: Path, data: Path, db: Path) -> Iterator[tuple[int, .
             except OSError as exc:
                 raise BlockingIOError("Installation or store busy. Stop Neistra first.") from exc
             descriptors.append(fd)
+        guard_recovery(home, root, data, db)
         token = _fds.set(tuple(descriptors))
         try:
             yield _fds.get()
@@ -203,6 +257,31 @@ def _revision(db: Path) -> str | None:
 def _upgrade(root: Path, data: Path, db: Path) -> None:
     python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     env = dict(os.environ, NEISTRA_DATA_DIR=str(data), NEISTRA_DATABASE_URL=f"sqlite:///{db}")
+    if os.name == "nt":
+        from .ownership import WINDOWS_ENTRY, child_job
+
+        code = WINDOWS_ENTRY
+        with (
+            child_job() as assign,
+            subprocess.Popen(
+                [str(python), "-c", code, "alembic", "upgrade", "head"],
+                cwd=root,
+                env=env,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+            ) as process,
+        ):
+            try:
+                assign(process)
+            except BaseException:
+                process.kill()
+                raise
+            assert process.stdout
+            output = process.stdout.read()
+            if process.wait():
+                raise subprocess.CalledProcessError(process.returncode, process.args, output)
+        return
     subprocess.run(
         [str(python), "-m", "alembic", "upgrade", "head"],
         env=env,
@@ -271,6 +350,8 @@ def _dev() -> None:
         raise RuntimeError("Development requires a file-backed SQLite store.")
     db = Path(parsed.database).resolve()
     with lease(home, Path.cwd(), data, db):
+        if pending_activation(home):
+            raise RuntimeError("Interrupted update. Run neistra repair before development.")
         migrate(home, Path.cwd(), data, db)
         print("LEASED", flush=True)
         sys.stdin.buffer.read()

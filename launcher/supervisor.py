@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .config import read, save, version
+from .ownership import WINDOWS_ENTRY, child_job
 from .runtime import reconcile
 from .server import endpoint
 from .storage import lease, migrate
@@ -29,11 +30,13 @@ def free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def ready(state: dict[str, str]) -> bool:
+def ready(state: dict[str, str], *, api_only: bool = False) -> bool:
     url = urlsplit(state["url"])
     host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(state["host"], state["host"])
     conn: HTTPConnection
     for route in ("/health", "/api/v1/health", "/"):
+        if api_only and route == "/health":
+            continue
         if route == "/health":
             conn = HTTPConnection("127.0.0.1", int(state["worker"]), timeout=1)
         elif url.scheme == "https":
@@ -115,10 +118,15 @@ def launch(
     python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     with ExitStack() as stack:
         stream = stack.enter_context(log.open("ab"))
+        assign = stack.enter_context(child_job())
         services = []
+        deadline = time.monotonic() + 90
         for module in ("launcher.server", "neistra_api.worker"):
             child = subprocess.Popen(
-                [str(python), "-m", module],
+                [str(python), "-c", WINDOWS_ENTRY, module]
+                if os.name == "nt"
+                else [str(python), "-m", module],
+                stdin=subprocess.PIPE if os.name == "nt" else subprocess.DEVNULL,
                 cwd=root,
                 env=env,
                 stdout=stream,
@@ -127,8 +135,19 @@ def launch(
                 pass_fds=fds if os.name != "nt" else (),
             )
             stack.callback(stop, child)
+            assign(child)
             services.append((module, child))
-        deadline = time.monotonic() + 90
+            if module == "launcher.server":
+                # A failed API bind must never trigger abandoned-job recovery
+                # or consume queued work in the real store.
+                while not ready(state, api_only=True):
+                    if child.poll() is not None or time.monotonic() >= deadline:
+                        raise RuntimeError(
+                            f"API failed to start. Check {log} and the configured port."
+                        )
+                    time.sleep(0.25)
+                if child.poll() is not None:
+                    raise RuntimeError(f"API stopped during startup. Check {log}.")
         started = False
         while True:
             for name, service in services:
@@ -168,6 +187,25 @@ def network(values: dict[str, str]) -> dict[str, str]:
     return dict(values, url=url)
 
 
+def check_port(host: str, port: int) -> None:
+    # Catch conflicts before any migration. The live API probe independently
+    # validates service identity if another process wins the subsequent bind.
+    for family, kind, protocol, _, address in socket.getaddrinfo(
+        host, port, type=socket.SOCK_STREAM
+    ):
+        with socket.socket(family, kind, protocol) as test:
+            if sys.platform == "win32":
+                test.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            else:
+                test.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                test.bind(address)
+            except OSError as exc:
+                raise RuntimeError(
+                    f"Cannot bind {host} port {port}. Check the address or use --port."
+                ) from exc
+
+
 def run(home: Path, root: Path, data: Path, db: Path, values: dict[str, str], command: str) -> int:
     for key in ("cert-file", "key-file"):
         if values[key] and any(
@@ -184,6 +222,17 @@ def run(home: Path, root: Path, data: Path, db: Path, values: dict[str, str], co
                 str(data),
                 str(db),
                 version(root),
+                {
+                    k: v
+                    for k, v in os.environ.items()
+                    if k.startswith(("NEISTRA_", "MOLWEAVE_"))
+                    and not k.endswith(
+                        ("_OPEN_BROWSER", "_HOST", "_PORT", "_DATA_DIR", "_DATABASE_URL")
+                    )
+                },
+                hashlib.sha256(Path(values["cert-file"]).read_bytes()).hexdigest()
+                if values["cert-file"]
+                else None,
                 {k: v for k, v in settings.items() if k != "open-browser"},
             ],
             sort_keys=True,
@@ -204,6 +253,8 @@ def run(home: Path, root: Path, data: Path, db: Path, values: dict[str, str], co
             raise RuntimeError("Active installation changed. Retry neistra.")
         from .update import recover
 
+        if command == "start":
+            check_port(values["host"], int(values["port"]))
         check = command == "doctor"
         recover(home, root, data, db, check=check)
         if not check:
