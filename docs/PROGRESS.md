@@ -2,12 +2,13 @@
 
 ## Current milestone
 
-[Issue #230](plans/issue-230-viewer-controls.md) covers focused picking shortcuts
-and temporary clipping. The viewer build, static checks, 69 unit tests and
-11 browser cases passed with five existing exclusions. Version 0.50.0 is prepared.
-Extreme-distance restores now fall back to automatic depth. The compact
-toolbar passed all 12 zoom, clipping and collapse cases. Full checks
-and specialist review remain pending. No known product blockers.
+[Issue #230](plans/issue-230-viewer-controls.md#release-verification)
+shipped in [v0.50.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.50.0)
+and is closed. The focused viewport supports A/R/C/S picking and temporary
+depth clipping. Both 43-step checks and public download verification passed.
+All seven specialist agents passed the final candidate. No delivery blockers
+remain. Strict reference-host timing remains unqualified. Recheck the
+projection patch on the next viewer dependency upgrade.
 
 ## Released working chemistry
 

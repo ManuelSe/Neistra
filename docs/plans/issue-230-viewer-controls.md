@@ -94,3 +94,30 @@ at actual 200% zoom. Use compact labels through 740px to preserve canvas
 access and button sizes. Both profiles passed all 12 cases in
 measurement-accessibility, viewer-clipping and viewer-tools-collapse,
 including the unchanged actual zoom check. Repeat full qualification.
+
+## Release verification
+
+[PR #231](https://github.com/ManuelSe/Neistra/pull/231) merged the reviewed
+candidate `a347b3a13ab6cfd2d3a51d665b1604ec86b757af` into
+`eb3826e4e4d11b05300de83ea3178d9a0d96d083` with an identical tree.
+An earlier run hit three worker deadlines. All six related cases passed
+in isolation. Both final clean runs passed all 43 steps without changing
+limits. Each passed 6,072 Python tests with 481 warnings, 3,989 frontend
+tests, 14 supervisor tests and 417 desktop plus 358 mobile browser cases.
+The same 75 exclusions remained. Both cold campaigns and both reader
+directions with v0.49.0 passed, including both archive suffixes. No
+migration required. Strict reference-host timing remains unqualified.
+
+Local self-review and all seven specialist agent assessments passed on
+the final candidate. Scientific theory, scientific implementation and
+architecture verified the restored projection correction. UI and UX
+confirmed the responsive toolbar and keyboard recovery. Performance
+confirmed constant-size gesture processing. Reference review confirmed
+separate depth and thickness controls. No unresolved findings.
+
+The annotated [v0.50.0 release](https://github.com/ManuelSe/Neistra/releases/tag/v0.50.0)
+points to the qualified merge. Anonymous downloads matched all three
+assets. All 227 ZIP members verified against the manifest. ZIP SHA-256
+`dbd46fa47909787ccc4dc6d497cda6675275636a250f6468cd08ab5136f82baa`.
+[Issue #230 closed](https://github.com/ManuelSe/Neistra/issues/230#issuecomment-7901814557)
+after publication with all requested controls delivered.
