@@ -1,5 +1,23 @@
 # Neistra Release Notes
 
+## 0.50.0 — Pick by keyboard and inspect a slice of the structure
+
+Click or Tab into the molecular viewport. **A**, **R**, **C** and **S**
+choose atom, residue, chain and structure picking. Existing selections stay
+in place. These letters take precedence over native camera movement.
+
+Hold **Ctrl** and scroll up to narrow the slice or down to widen it.
+**Ctrl + right drag** up moves the slice away from you. Drag down to bring
+it closer. **Reset clipping** restores full depth without moving the camera.
+**Fit all visible** also reframes the view.
+
+The slice is temporary. Atoms outside it remain part of the model and
+calculations. Finish interactive movement before using these controls.
+See [selection gestures](SELECTION_GESTURES.md) for details.
+
+No migration is required from 0.49.0. Storage stays at 0020 and native
+archive formats are unchanged.
+
 ## 0.49.0 — Edit ligands with incomplete chemistry
 
 Change a terminal hydrogen to carbon in a supported ligand and Neistra

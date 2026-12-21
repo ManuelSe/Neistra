@@ -1,3 +1,4 @@
+import type { ClipAdjustment, Slab } from "./clipping";
 import type { SurfaceChannel } from "./surface/protocol";
 import type { SurfaceIdentity } from "./surface/objects";
 import type { InteractionDisplayOptions, InteractionDisplayState, InteractionRecord } from "../interactions/types";
@@ -130,6 +131,7 @@ export interface MolecularViewer {
   setCameraMode(mode: CameraState["mode"]): void;
   zoom(factor: number): void;
   focusAtoms(atoms: AtomReference[]): void;
+  adjustClipping?(change: ClipAdjustment): Slab | undefined;
   fitVisible(): void;
   subscribeCamera(listener: (camera: CameraState) => void): () => void;
   getHover?(): ViewerHover | null;

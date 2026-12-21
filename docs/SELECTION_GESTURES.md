@@ -17,6 +17,25 @@ change the camera, molecular data, project revision, or edit history. Save a nam
 selection or scene explicitly to retain its references; ordinary selection clears
 when changing projects or reloading.
 
+## Picking shortcuts and depth clipping
+
+Click or Tab into the molecular viewport. Press **A** for atom, **R** for
+residue, **C** for chain or **S** for structure. This changes the next pick
+and ends measurement picking just like the toolbar. Existing selections stay
+in place. Finish interactive movement before switching modes.
+
+To inspect a pocket, hold **Ctrl** and scroll up over the molecule to
+narrow the visible slice. Scroll down to widen it. Hold **Ctrl** and drag
+with the right mouse button up to move the slice away from you or down to
+bring it closer. The readout shows thickness and depth relative to the
+camera target in Å. Positive depth points away from you.
+
+**Reset clipping** beside **Fit all visible** restores full depth at the
+current zoom. Fit also reframes the visible structures. Expand the viewer
+tools first if collapsed. Clipping affects the displayed slice and which
+atoms you can pick. It does not restrict calculations or change molecular
+visibility settings. Saved scenes and projects omit the temporary slice.
+
 ## Clicks and modifiers
 
 | Input | Selection effect |

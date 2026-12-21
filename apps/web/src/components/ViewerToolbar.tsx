@@ -1,5 +1,5 @@
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { AlertTriangle, Check, CircleAlert, Eye, EyeOff, Focus, Frame, LoaderCircle, Palette, Pause, Pill, Network, Rows3, MonitorUp, Ruler, MousePointer2, BoxSelect } from "lucide-react";
+import { Layers2, AlertTriangle, Check, CircleAlert, Eye, EyeOff, Focus, Frame, LoaderCircle, Palette, Pause, Pill, Network, Rows3, MonitorUp, Ruler, MousePointer2, BoxSelect } from "lucide-react";
 import type { ReactNode } from "react";
 import type { SelectionGranularity } from "../api/types";
 import type { InteractionStatusView } from "../interactions/panelModel";
@@ -45,6 +45,8 @@ interface ViewerToolbarProps {
   focusLigandsUnavailableReason: string | null;
   selectionStyleUnavailableReason: string | null;
   selectionStyleOpen: boolean;
+  onResetClipping?: () => void;
+  clipped?: boolean;
   onFitAll: () => void;
   onFocusSelection: () => void;
   onFocusLigands: () => void;
@@ -128,6 +130,7 @@ export function ViewerToolbar({
   focusLigandsUnavailableReason,
   selectionStyleUnavailableReason,
   selectionStyleOpen,
+  onResetClipping, clipped,
   onFitAll,
   onFocusSelection,
   onFocusLigands,
@@ -152,6 +155,14 @@ export function ViewerToolbar({
           >
             <Frame size={15} />
           </ViewerActionButton>
+          {onResetClipping ? <ViewerActionButton
+            label="Reset clipping"
+            tooltip="Reset clipping · Ctrl + scroll changes thickness · Ctrl + right drag moves the slice"
+            unavailableReason={fitAllUnavailableReason ?? (clipped ? null : "Full depth · Ctrl + scroll changes thickness · Ctrl + right drag moves the slice")}
+            onClick={onResetClipping}
+          >
+            <Layers2 size={15} />
+          </ViewerActionButton> : null}
           <ViewerActionButton
             label="Focus selection"
             tooltip="Frame the current selection"
@@ -192,7 +203,7 @@ export function ViewerToolbar({
                 </Tooltip.Trigger>
                 <Tooltip.Portal>
                   <Tooltip.Content className="tooltip viewer-toolbar-tooltip" sideOffset={7}>
-                    {pickingUnavailableReason ?? mode.tooltip}
+                    {pickingUnavailableReason ?? `${mode.label[0]} · ${mode.tooltip}`}
                     <Tooltip.Arrow className="tooltip-arrow" />
                   </Tooltip.Content>
                 </Tooltip.Portal>
