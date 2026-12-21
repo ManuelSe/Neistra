@@ -4,8 +4,8 @@
 
 [Standalone release #233](plans/issue-233-standalone.md) has six planned
 checkpoints. Intake verified native scope and dependencies. Implementation
-and gates pending. Windows VM coverage is best effort. Next verify C0 and
-install the user-local command.
+and gates pending. Windows VM coverage is best effort. Remote C0 e70fbd1f verified. C1 passed 41 checks to
+install the user-local command. Next integrate maintenance.
 
 ## Previous viewer milestone
 

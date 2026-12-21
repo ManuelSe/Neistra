@@ -25,3 +25,8 @@ in isolated user state plus the parent checks. Expected commit
 ## Evidence
 
 Planned at C0. Verification pending.
+
+C1 checkout registration, launch-independent configuration and shared store
+discovery passed 41 installation and compatibility tests on Linux, including
+a Unicode home, read-only source, fresh shell and competing registration.
+Managed payload and native platform integration remain for C5–C6.
