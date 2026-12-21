@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import sqlite3
 import subprocess
 import sys
 from pathlib import Path
@@ -70,6 +71,13 @@ def main() -> int:
         return dispatch(sys.argv[1:])
     except KeyboardInterrupt:
         return 130
-    except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
+    except (
+        sqlite3.Error,
+        OSError,
+        ValueError,
+        RuntimeError,
+        KeyError,
+        subprocess.SubprocessError,
+    ) as exc:
         print(f"Neistra: {exc}", file=sys.stderr)
         return 1

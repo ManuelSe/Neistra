@@ -25,3 +25,12 @@ in isolated user state plus the parent checks. Expected commit
 ## Evidence
 
 Planned at C0. Verification pending.
+
+C2 Linux validation passed 69 installation, compatibility, runtime, recovery
+and chemistry migration tests and 14 developer supervisor tests. A full
+Corepack-only build exposed a nested pnpm shim dependency. Invoke Vite
+directly through Corepack for runtime builds and keep type checking in the
+release gate. A clean frozen bootstrap took 19.20 seconds, offline repeat
+2.61 seconds and diagnostic check 2.59 seconds in an isolated rehearsal.
+A damaged same-version camera was detected and rebuilt. POSIX orphan
+ownership passed. Windows process ownership remains to qualify.

@@ -7,7 +7,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .config import env, home_dir, path_exists, read, save, store, version
+from neistra_api.store_paths import path_exists
+
+from .config import env, home_dir, read, save, store, version
 
 
 def check_tools() -> None:

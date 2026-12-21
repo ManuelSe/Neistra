@@ -1,6 +1,7 @@
 import { environmentValue } from "./configuration.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import { accessSync, constants as fsConstants } from "node:fs";
+import { createInterface } from "node:readline";
 import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
@@ -83,7 +84,7 @@ export function buildCommands(configuration) {
     migration: {
       label: "migrate",
       command: python,
-      args: ["-m", "alembic", "upgrade", "head"],
+      args: ["-m", "launcher.storage"],
       environment: sharedEnvironment,
     },
     services: [
@@ -205,7 +206,9 @@ export function startProcess(specification, configuration, spawnProcess = spawn)
     cwd: configuration.root,
     env: specification.environment,
     detached: configuration.platform !== "win32",
-    stdio: ["ignore", "pipe", "pipe"],
+    // Keep a duplicate of the ownership pipe in every service. Even if
+    // Node is killed, the lease stays held while orphan writers exist.
+    stdio: ["ignore", "pipe", "pipe", ...(configuration.guard ? [configuration.guard.stdin] : [])],
     windowsHide: true,
   });
   prefixStream(child.stdout, process.stdout, specification.label);
@@ -325,13 +328,41 @@ export async function stopProcesses(children, platform, timeoutMs = SHUTDOWN_TIM
   await allExited;
 }
 
+export async function acquireStore(command, configuration) {
+  const guard = spawn(command.command, command.args, {
+    cwd: configuration.root,
+    env: command.environment,
+    detached: configuration.platform !== "win32",
+    stdio: ["pipe", "pipe", "inherit"],
+    windowsHide: true,
+  });
+  const lines = createInterface({ input: guard.stdout });
+  await new Promise((resolve, reject) => {
+    guard.once("error", reject);
+    guard.once("exit", () => reject(new Error("Could not acquire the store or migrate it.")));
+    lines.on("line", (line) => {
+      if (line === "LEASED") resolve();
+      else process.stdout.write(`[migrate] ${line}\n`);
+    });
+  });
+  return guard;
+}
+
 export async function main() {
   const configuration = buildConfiguration();
   const commands = buildCommands(configuration);
   checkPrerequisites(configuration);
 
   process.stdout.write("[neistra] Applying database migrations...\n");
-  await runToCompletion(commands.migration, configuration);
+  configuration.guard = await acquireStore(commands.migration, configuration);
+  try {
+    await supervise(commands, configuration);
+  } finally {
+    configuration.guard.stdin.destroy();
+  }
+}
+
+async function supervise(commands, configuration) {
 
   const children = [];
   let shuttingDown = false;
@@ -344,6 +375,10 @@ export async function main() {
   let rejectUnexpectedExit;
   const unexpectedExit = new Promise((_, reject) => {
     rejectUnexpectedExit = reject;
+  });
+
+  configuration.guard.once("exit", () => {
+    if (!shuttingDown) rejectUnexpectedExit(new Error("Lost exclusive store ownership."));
   });
 
   const shutdown = (exitCode) => {

@@ -17,7 +17,7 @@ scope and run git diff --cached --check before docs(plan) commit and remote SHA 
 | Checkpoint | Contract | Requires | Stage |
 | --- | --- | --- | --- |
 | C1 [#234](https://github.com/ManuelSe/Neistra/issues/234) | [user-installation](issue-234-user-installation.md) | none | C1 checkout verified |
-| C2 [#235](https://github.com/ManuelSe/Neistra/issues/235) | [startup-maintenance](issue-235-startup-maintenance.md) | #234 | Planned |
+| C2 [#235](https://github.com/ManuelSe/Neistra/issues/235) | [startup-maintenance](issue-235-startup-maintenance.md) | #234 | C2 focused checks passed |
 | C3 [#236](https://github.com/ManuelSe/Neistra/issues/236) | [standalone-start](issue-236-standalone-start.md) | #235 | Planned |
 | C4 [#237](https://github.com/ManuelSe/Neistra/issues/237) | [trusted-network](issue-237-trusted-network.md) | #236 | Planned |
 | C5 [#238](https://github.com/ManuelSe/Neistra/issues/238) | [release-updates](issue-238-release-updates.md) | #236 | Planned |
