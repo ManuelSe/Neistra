@@ -25,3 +25,9 @@ in isolated user state plus the parent checks. Expected commit
 ## Evidence
 
 Planned at C0. Verification pending.
+
+C5 passed 19 publisher and updater tests, plus six lifecycle cases, Ruff
+and strict type checks. Stable selection, pinned tags, no-op, cancellation,
+unsafe and corrupt payloads and simulated first-start recovery passed.
+The real application ZIP and populated rehearsal remain C6 and release gates.
+See [publication requirements](../STANDALONE_RELEASE.md).

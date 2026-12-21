@@ -1,6 +1,8 @@
 import os
 import subprocess
 import sys
+import time
+import webbrowser
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -9,6 +11,7 @@ import pytest
 from launcher import supervisor
 from launcher.cli import options
 from launcher.config import DEFAULTS, save
+from launcher.storage import lease
 
 
 def test_defaults_and_browser_failure(
@@ -19,7 +22,7 @@ def test_defaults_and_browser_failure(
     assert url == "http://127.0.0.1:9000"
     monkeypatch.setenv("DISPLAY", ":99")
     browser = Mock(side_effect=OSError())
-    monkeypatch.setattr(supervisor.webbrowser, "open", browser)
+    monkeypatch.setattr(webbrowser, "open", browser)
     supervisor.open_browser(url)
     browser.assert_called_once_with(url)
     assert url in capsys.readouterr().out
@@ -33,10 +36,10 @@ def test_delayed_readiness_and_cleanup(
     children = [Mock(), Mock()]
     for child in children:
         child.poll.return_value = None
-    monkeypatch.setattr(supervisor.subprocess, "Popen", Mock(side_effect=children))
+    monkeypatch.setattr(subprocess, "Popen", Mock(side_effect=children))
     monkeypatch.setattr(supervisor, "open_browser", browser)
     monkeypatch.setattr(supervisor, "ready", Mock(side_effect=[False, True]))
-    monkeypatch.setattr(supervisor.time, "sleep", Mock(side_effect=[None, None, KeyboardInterrupt]))
+    monkeypatch.setattr(time, "sleep", Mock(side_effect=[None, None, KeyboardInterrupt]))
     stop = Mock()
     monkeypatch.setattr(supervisor, "stop", stop)
     settings = supervisor.network(dict(DEFAULTS, **{"open-browser": open_tab}))
@@ -52,7 +55,7 @@ def test_failed_worker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     api.poll.return_value = None
     worker.poll.return_value = 2
     stop = Mock()
-    monkeypatch.setattr(supervisor.subprocess, "Popen", Mock(side_effect=[api, worker]))
+    monkeypatch.setattr(subprocess, "Popen", Mock(side_effect=[api, worker]))
     monkeypatch.setattr(supervisor, "stop", stop)
     with pytest.raises(RuntimeError, match="worker"):
         supervisor.launch(
@@ -79,7 +82,7 @@ def test_reuse_requires_matching_live_instance(
     root = tmp_path
     (root / "pyproject.toml").write_text('[project]\nversion="1.0.0"')
     with (
-        supervisor.lease(tmp_path, root, tmp_path, tmp_path / "db"),
+        lease(tmp_path, root, tmp_path, tmp_path / "db"),
         pytest.raises(BlockingIOError),
     ):
         supervisor.run(tmp_path, root, tmp_path, tmp_path / "db", DEFAULTS, "start")

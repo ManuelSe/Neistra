@@ -202,7 +202,10 @@ def run(home: Path, root: Path, data: Path, db: Path, values: dict[str, str], co
             raise
         if read(home / "active.json")["root"] != str(root):
             raise RuntimeError("Active installation changed. Retry neistra.")
+        from .update import recover
+
         check = command == "doctor"
+        recover(home, root, data, db, check=check)
         if not check:
             (home / "instance.json").unlink(missing_ok=True)
         reconcile(root, check=check)
