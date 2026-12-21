@@ -26,3 +26,8 @@ in isolated user state plus the parent checks. Expected commit
 ## Evidence
 
 Planned at C0. Verification pending.
+
+C4 passed ten server tests including real Uvicorn with a trusted client,
+expired and mismatched certificates, untrusted client, asset isolation and
+HTTP and WebSocket rejection. Three installer and six lifecycle cases also
+passed. Browser HTTPS evidence remains for C6.

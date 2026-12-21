@@ -8,6 +8,7 @@ import shutil
 import signal
 import time
 import traceback
+from collections.abc import Callable
 from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import dataclass
 from multiprocessing.connection import Connection
@@ -398,8 +399,10 @@ class JobWorker:
         self._run_claimed(job, child_inputs)
         return True
 
-    def run_forever(self) -> None:
+    def run_forever(self, ready: Callable[[], None] | None = None) -> None:
         self.recover_abandoned()
+        if ready is not None:
+            ready()
         while True:
             if not self.run_once():
                 time.sleep(self.settings.job_worker_poll_seconds)

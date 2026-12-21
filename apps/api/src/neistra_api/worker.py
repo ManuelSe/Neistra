@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from socketserver import BaseServer
@@ -16,6 +17,8 @@ class _HealthHandler(BaseHTTPRequestHandler):
             return
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
+        if "NEISTRA_INSTANCE_ID" in os.environ:
+            self.send_header("X-Neistra-Instance", os.environ["NEISTRA_INSTANCE_ID"])
         self.end_headers()
         self.wfile.write(b'{"status":"ok"}\n')
 
@@ -44,21 +47,24 @@ def main() -> None:
         configured_targets=settings.job_plugin_targets,
         discover_installed=True,
     )
-    health_server = (
-        _start_health_server(settings.job_worker_health_port)
-        if settings.job_worker_health_port is not None
-        else None
-    )
+    health_server: BaseServer | None = None
+
+    def ready() -> None:
+        nonlocal health_server
+        if settings.job_worker_health_port is not None:
+            health_server = _start_health_server(settings.job_worker_health_port)
+
     try:
         JobWorker(
             settings,
             create_session_factory(engine),
             registry,
             f"local-{uuid4()}",
-        ).run_forever()
+        ).run_forever(ready)
     finally:
         if health_server is not None:
             health_server.shutdown()
+            health_server.server_close()
         engine.dispose()
 
 

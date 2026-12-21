@@ -1,6 +1,5 @@
 """Per-user preferences and stable installation identity."""
 
-import ipaddress
 import json
 import os
 import re
@@ -9,6 +8,8 @@ import tomllib
 from pathlib import Path
 
 from neistra_api.store_paths import path_exists, resolve_store
+
+from .server import validate_host
 
 DEFAULTS = {
     "host": "127.0.0.1",
@@ -57,21 +58,7 @@ def validate(key: str, value: str) -> str:
     if key not in DEFAULTS:
         raise ValueError(f"Unknown setting. Choose from {', '.join(DEFAULTS)}")
     if key == "host":
-        try:
-            return (
-                str(ipaddress.ip_address(value.split("%")[0])) if "%" not in value else invalid(key)
-            )
-        except ValueError:
-            if (
-                len(value) > 253
-                or re.fullmatch("[0-9.]+", value)
-                or any(
-                    not re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", x)
-                    for x in value.split(".")
-                )
-            ):
-                return invalid(key)
-            return value.lower()
+        return validate_host(value)
     if key == "port" and not (re.fullmatch("[0-9]{1,5}", value) and 1 <= int(value) <= 65535):
         return invalid(key)
     if key == "open-browser" and value not in ("true", "false"):

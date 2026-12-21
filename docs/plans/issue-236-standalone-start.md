@@ -25,3 +25,9 @@ in isolated user state plus the parent checks. Expected commit
 ## Evidence
 
 Planned at C0. Verification pending.
+
+C3 Linux production launch on loopback served a real worker and frontend
+without Vite. A matching launch reused it and repair refused contention.
+Six focused cases cover readiness, browser failure, suppression, mismatched
+identity, worker failure and owned shutdown. Real import, job, export and
+rendered picks ran through production. Retain the browser suite in C6.
