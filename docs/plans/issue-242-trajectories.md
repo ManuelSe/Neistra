@@ -21,7 +21,7 @@ focused checks, reviewed diff, commit and evidence before dependent work.
 
 | Checkpoint | Contract | Requires | Stage |
 | --- | --- | --- | --- |
-| C1 [#244](https://github.com/ManuelSe/Neistra/issues/244) | [trajectory-benchmarks](issue-244-trajectory-benchmarks.md) | None | Planned |
+| C1 [#244](https://github.com/ManuelSe/Neistra/issues/244) | [trajectory-benchmarks](issue-244-trajectory-benchmarks.md) | None | Measured locally, D-302 |
 | C2 [#245](https://github.com/ManuelSe/Neistra/issues/245) | [trajectory-readers](issue-245-trajectory-readers.md) | #244 | Planned |
 | C3 [#246](https://github.com/ManuelSe/Neistra/issues/246) | [trajectory-sources](issue-246-trajectory-sources.md) | #245 | Planned |
 | C4 [#247](https://github.com/ManuelSe/Neistra/issues/247) | [trajectory-streaming](issue-247-trajectory-streaming.md) | #245, #246 | Planned |
@@ -110,4 +110,6 @@ children then parent, integrate receipts separately and clean only owned resourc
 C0 intake at abab4035. Headed Chromium 140.0.7339.16 reported ANGLE AMD Radeon
 780M via WebGL2. This establishes browser availability only. All children share
 the branch above. Candidate, review, PR, merge, tag, assets, closeout and cleanup
-remain pending. Next run the C1 predecoded baseline.
+remain pending. C0 commit 38cdd336 verified remotely. C1 measured rendering before I/O,
+then both codecs and integrated transfer. See #244 for misses. Next validate
+raw pairs in C2. Application changes remain local until the review gate.

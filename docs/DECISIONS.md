@@ -13650,3 +13650,18 @@ A link grants local access only. Keep grants out of portable files and
 require explicit relinking after transfer. Stream managed source bytes
 with integrity checks rather than materializing large archives in memory.
 A cancelled or failed replacement leaves the previous binding intact.
+
+## D-302 — Choose direct frame offsets for both simulation formats (#244)
+
+Use the low-level MDAnalysis 2.11.0 readers behind a fixed-topology
+adapter. The additional installed size is justified by direct DCD seeking
+at depth and reusable XTC offsets. The smaller measured alternative
+iterates over intervening DCD records. Neither the native reader nor an
+equal particle count proves topology order or validates the file boundary.
+Keep byte framing, source revision, units and timing evidence explicit.
+
+The predecoded measurements in PERFORMANCE rule out using the existing
+model edit path as the sole fast path. Test persistent coordinate-dependent
+geometry and bounded presentation against the exact existing route. Keep
+the latter available as the correctness comparison. Actual visual behavior
+and final timing still require integrated qualification.

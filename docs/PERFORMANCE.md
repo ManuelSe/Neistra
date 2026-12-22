@@ -912,3 +912,87 @@ remain unenforced. No speedup, strict-host, physical-device or universal-capacit
 claim follows. Parent/child RSS samples are separate, not simultaneous totals;
 complete browser/GPU peaks remain unavailable. Actual-merged qualification and
 anonymous verification of complete release evidence remain required.
+
+## Trajectory feasibility (#244)
+
+This is a development benchmark, before production playback. The
+[measurements](assets/trajectory/feasibility.json) cover Linux on a Ryzen 7
+8845HS, Radeon 780M, Mesa 26.1.6, local NVMe, AC connected, Chromium
+140.0.7339.16 with ANGLE OpenGL and a 1080×720 viewport. The desktop was
+shared. D-148 portable correctness and separate controlled timing still apply.
+
+### Rendering before decoding
+
+Replicate the 1STP fixture on a 60 Å grid. Perturb each particle's x by
+0.3 sin(0.35 frame + 0.01 particle) Å. These are synthetic nonrigid motions.
+The small and medium cases hide water and use protein cartoon and ligand
+sticks. The larger cases request lines for every particle. Rotate and zoom
+during updates. Compare the existing coordinate-edit route to direct typed
+coordinate updates reusing the mapping, both rebuilding dependent geometry.
+
+Initial run with two warmups and 12 measured draws per row. The FPS pair is
+existing / targeted. Remaining columns describe the targeted path in ms.
+
+| Total | Visible | Draws/s | Frame p50 / p95 | Cached seek p95 | Stop settlement |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 6,006 | 5,502 | 48.0 / 52.4 | 18.8 / 23.1 | 16.1 | 16.5 |
+| 60,060 | 55,020 | 9.1 / 10.4 | 95.4 / 104.7 | 96.7 | 91.9 |
+| 100,100 | 100,100 | 7.1 / 8.6 | 115.8 / 124.5 | 138.3 | 116.0 |
+| 500,500 | 500,500 | 1.6 / 2.0 | 478.0 / 561.1 | 488.3 | 470.0 |
+
+A 60-frame repeat reached 57.5/10.7/8.7 draws/s on the targeted path.
+The stress case repeated with 12 frames. A fixed-camera pixel comparison
+and real pick after seeking back passed for both small-system paths.
+Count one draw notification after each committed frame. Monitor scanout is
+unmeasured. Serial submission skips zero requested frames. Missed slots
+estimate a rate deficit at 60/30/24 Hz, with 24 only an illustrative rate
+for stress. JS heap excludes GPU memory. The five nonsequential seeks and
+12 draws use nearest-rank p95, hence the maximum. Stop settlement includes
+one in-flight draw and a queued timer. This bounds the prototype's drain
+cost. Actual input, cancellation and stale work need player tests.
+
+### Decode and seek
+
+Each fresh process opens 256 OpenMM 8.4 frames of 100,000 particles with
+a triclinic box. Measure 64 deterministic targets per pass, including
+repeat, forward and reverse. Compare to the analytic generator in Å.
+The largest component errors were 0.005034 Å XTC and 0.00000763 Å DCD.
+A separate 32-seek Linux run requested eviction of the generated file
+before each sample and verified positive process storage reads. Device
+caches remain uncontrolled. Times in ms include copying into float32 Å.
+
+| Reader | File | Open + index | Random p50 / p95 | Cold p95 | Peak RSS KiB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| MDTraj 1.11.2 | XTC | 0.414 | 1.648 / 1.706 | 3.258 | 90,824 |
+| MDTraj 1.11.2 | DCD | 0.040 | 0.229 / 0.260 | 2.743 | 82,500 |
+| MDAnalysis 2.11.0 | XTC | 0.399 | 1.746 / 1.936 | 3.591 | 150,424 |
+| MDAnalysis 2.11.0 | DCD | 0.662 | 0.380 / 0.513 | 2.046 | 147,796 |
+
+Peak RSS includes oracle work. Standalone Python lock reconciliation
+passed for each copied project under CPython 3.12.16, uv 0.12.0 and NumPy
+2.4.6. Installed RECORD sizes excluding bytecode rose by 49,345,524 bytes
+and two packages for MDTraj (LGPL-2.1-or-later) and 125,523,821 bytes and
+19 packages for MDAnalysis (LGPL-3.0-or-later). Confirm the final packaged
+application independently. A separate 250,001-frame ten-particle DCD
+exposed linear seek cost in MDTraj. Median time over ten seeks from zero
+rose from 0.008 ms at index 10 to 37.14 ms at 249,999. MDAnalysis used
+direct offsets and stayed below 0.002 ms. Prefer its low-level readers
+despite the footprint. Validate file structure and identity independently.
+
+### Transfer and integration
+
+For each size and reader, serve the 48-frame tiled motion from an isolated
+loopback process. Compare 32 distinct binary fetches, server-side decode
+and serialization, and copying a four-slot cache hit. The integrated run
+uses 24 measured frames with no application cache or prefetch. MDAnalysis
+XTC/DCD delivered 45.2/46.1, 9.3/9.6 and 7.1/7.3 draws/s for 6/60/100
+copies. All integrated seek p95 values were below 145 ms. Drain exceeded
+100 ms for 60 and 100 copies. These figures cover short local files.
+The near-100 GB workflow, long-loop memory, source
+identity and actual pause remain separate qualification.
+
+All three proposed playback rates were missed. Cached seek missed 50 ms
+above the smallest case. Preserve the targets for comparison and investigate
+persistent geometry with bounded submission before selecting a playback
+renderer. The model commit dominates even with predecoded coordinates.
+Reproduction commands are in the [benchmark plan](plans/issue-244-trajectory-benchmarks.md).

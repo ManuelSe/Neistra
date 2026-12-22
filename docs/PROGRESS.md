@@ -2,10 +2,11 @@
 
 ## Current milestone
 
-[Trajectory viewer #242](plans/issue-242-trajectories.md) is at C0.
-Checked the twelve required contracts, dependency order and accelerated
-Chromium availability. Playback and large-file qualification remain pending.
-No known intake blocker. Measure predecoded rendering first in #244.
+[Trajectory viewer #242](plans/issue-242-trajectories.md) has local C1
+[measurements](PERFORMANCE.md#trajectory-feasibility-244). Both reader
+candidates and accelerated rendering ran. Model updates missed the proposed
+rates. See D-302. Playback and large-file qualification remain pending.
+Next validate all four paired formats in #245.
 
 ## Previous standalone milestone
 

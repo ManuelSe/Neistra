@@ -26,4 +26,56 @@ corepack pnpm exec playwright test -c tests/qualification/trajectory/playwright.
 
 ## Evidence
 
-Planned at abab4035. No implementation or qualification claimed.
+C1 measured both paths on the agreed Linux workstation. See
+[results and limits](../PERFORMANCE.md#trajectory-feasibility-244) and
+[raw measurements](../assets/trajectory/feasibility.json). Eight initial
+accelerated cases, twelve integrated cases, both reader environments and
+eight Python checks passed. Ruff, mypy, web typecheck and focused ESLint
+passed. FPS hypotheses missed. Use D-302 in C2 and C5. The stop proxy does
+not establish interactive pause latency. No application release yet.
+
+### Reproduce the probes
+
+Use an empty scratch directory in DATA on local storage and the repository
+environment for generation. Run rendering before I/O. Keep the default
+software-rendered e2e profile separate.
+
+```bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+config=tests/qualification/trajectory/playwright.config.ts
+corepack pnpm exec playwright test -c "$config" --workers=1
+TRAJECTORY_FRAMES=60 TRAJECTORY_COPIES=6,60,100 corepack pnpm exec playwright test -c "$config" --workers=1
+.venv/bin/python -m tests.support.trajectory_benchmark generate "$DATA/case"
+.venv/bin/python -m tests.support.trajectory_depth "$DATA/deep.dcd" generate
+for copies in 6 60 100; do
+  for ext in xtc dcd; do
+    .venv/bin/python -m tests.support.trajectory_transfer "$DATA/$copies.$ext" --copies "$copies" --generate 48
+  done
+done
+for package in mdtraj==1.11.2 MDAnalysis==2.11.0; do
+  name=${package%%=*}
+  envdir="$DATA/$name"
+  mkdir "$envdir"
+  cp pyproject.toml uv.lock "$envdir/"
+  .venv/bin/uv add --directory "$envdir" "$package"
+  .venv/bin/uv sync --directory "$envdir" --offline --locked --check
+  python="$envdir/.venv/bin/python"
+  "$python" -m tests.support.trajectory_depth "$DATA/deep.dcd" "$name"
+  for ext in xtc dcd; do
+    "$python" -m tests.support.trajectory_benchmark probe "$name" "$DATA/case/frames.$ext" --output "$DATA/$name-$ext.json"
+    "$python" -m tests.support.trajectory_benchmark probe "$name" "$DATA/case/frames.$ext" --cold --samples 32 --output "$DATA/cold-$name-$ext.json"
+    for copies in 6 60 100; do
+      node tests/qualification/trajectory-transfer/probe.mjs "$python" "$name" "$DATA/$copies.$ext"
+    done
+  done
+done
+```
+
+For integrated playback run the following pair in separate terminals
+with the same DATA. Repeat for each reader, size and extension. Stop the
+probe after each test. The first command owns the loopback port.
+
+```bash
+"$DATA/MDAnalysis/.venv/bin/python" -m tests.support.trajectory_transfer "$DATA/6.xtc" --serve MDAnalysis --port 52443
+TRAJECTORY_URL='http://127.0.0.1:52443/{atoms}/{frame}' TRAJECTORY_PATH=targeted TRAJECTORY_FRAMES=24 TRAJECTORY_COPIES=6 corepack pnpm exec playwright test -c tests/qualification/trajectory/playwright.config.ts --workers=1
+```
