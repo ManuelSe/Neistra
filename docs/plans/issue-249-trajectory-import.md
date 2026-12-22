@@ -25,4 +25,11 @@ corepack pnpm exec playwright test tests/e2e/trajectory --workers=1
 
 ## Evidence
 
-Planned at abab4035. No implementation or qualification claimed.
+C6 follows 73c83118. See D-306 and [pairing](../FORMAT_MATRIX.md#pairing-and-locating-recordings).
+Twenty backend and 23 web tests passed, including draft cancellation,
+duplicate inputs and excluded rows. Type checking and focused lint passed.
+Desktop and mobile Chromium covered an ordinary entry, dropped mismatch,
+correction, keyboard import, frame stepping, independent targets and
+cancellation of an incompatible replacement. The correction test explicitly
+selects Copy after staging. Reopen with durable resume, time controls,
+transforms and long-run testing follow in C7–C12.

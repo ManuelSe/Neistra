@@ -26,7 +26,7 @@ focused checks, reviewed diff, commit and evidence before dependent work.
 | C3 [#246](https://github.com/ManuelSe/Neistra/issues/246) | [trajectory-sources](issue-246-trajectory-sources.md) | #245 | Sources verified locally |
 | C4 [#247](https://github.com/ManuelSe/Neistra/issues/247) | [trajectory-streaming](issue-247-trajectory-streaming.md) | #245, #246 | Streaming verified locally |
 | C5 [#248](https://github.com/ManuelSe/Neistra/issues/248) | [trajectory-rendering](issue-248-trajectory-rendering.md) | #244, #247 | Presentation verified locally |
-| C6 [#249](https://github.com/ManuelSe/Neistra/issues/249) | [trajectory-import](issue-249-trajectory-import.md) | #246, #247, #248 | Planned |
+| C6 [#249](https://github.com/ManuelSe/Neistra/issues/249) | [trajectory-import](issue-249-trajectory-import.md) | #246, #247, #248 | Pairing verified locally |
 | C7 [#250](https://github.com/ManuelSe/Neistra/issues/250) | [trajectory-player](issue-250-trajectory-player.md) | #249 | Planned |
 | C8 [#251](https://github.com/ManuelSe/Neistra/issues/251) | [trajectory-transforms](issue-251-trajectory-transforms.md) | #249 | Planned |
 | C9 [#252](https://github.com/ManuelSe/Neistra/issues/252) | [trajectory-averaging](issue-252-trajectory-averaging.md) | #250, #251 | Planned |
@@ -111,4 +111,4 @@ C0 intake at abab4035. Headed Chromium 140.0.7339.16 reported ANGLE AMD Radeon
 780M via WebGL2. This establishes browser availability only. All children share
 the branch above. Candidate, review, PR, merge, tag, assets, closeout and cleanup
 remain pending. C0 commit 38cdd336 verified remotely. C1 measured rendering before I/O,
-then both codecs and integrated transfer. See #244 for misses. C1 commit 112b9cd8. C2 validated all four pairs. C2 commit 24430790. C3 exercised relinking and portable archives. C3 commit 252cfc43. C4 verified binary seeks and cache recovery. C4 commit 3d205d28. C5 retained full styles. Next add C6 import controls. Application changes remain local until the review gate.
+then both codecs and integrated transfer. See #244 for misses. C1 commit 112b9cd8. C2 validated all four pairs. C2 commit 24430790. C3 exercised relinking and portable archives. C3 commit 252cfc43. C4 verified binary seeks and cache recovery. C4 commit 3d205d28. C5 retained full styles. C5 commit 73c83118. C6 paired independent entries. Next C7 playback controls. Application changes remain local until the review gate.

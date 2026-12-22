@@ -4,8 +4,9 @@ import { useRef } from "react";
 import type { Entry } from "../api/types";
 import { IconButton } from "./IconButton";
 
-export function EntryDetails({ entry, onClose, onReturnFocus }: {
+export function EntryDetails({ entry, onClose, onReturnFocus, onTrajectoryFiles }: {
   entry: Entry | undefined;
+  onTrajectoryFiles?: (entry: Entry) => void;
   onClose: () => void;
   onReturnFocus: () => void;
 }) {
@@ -27,14 +28,22 @@ export function EntryDetails({ entry, onClose, onReturnFocus }: {
         <dl>
           <dt>Name</dt><dd>{entry.name}</dd>
           <dt>Description</dt><dd>{entry.description || "None"}</dd>
-          <dt>Original filename</dt><dd>{entry.original_filename ?? "Not available"}</dd>
-          <dt>Format</dt><dd>{entry.source_format ?? "Not available"}</dd>
+          {entry.trajectory ? <>
+            <dt>Topology</dt><dd>{entry.trajectory.topology.name}</dd>
+            <dt>Trajectory</dt><dd>{entry.trajectory.segments.map(segment => segment.name).join(", ")}</dd>
+            <dt>Frames</dt><dd>{entry.trajectory.frame_count.toLocaleString()}</dd>
+          </> : <>
+            <dt>Original filename</dt><dd>{entry.original_filename ?? "Not available"}</dd>
+            <dt>Format</dt><dd>{entry.source_format ?? "Not available"}</dd>
+          </>}
           <dt>Structure type</dt><dd>{entry.structure_type}</dd>
           <dt>Atoms</dt><dd>{entry.atom_count}</dd>
           <dt>Status</dt><dd>{entry.dirty ? "Modified" : "Unmodified"}; {entry.locked ? "Locked" : "Unlocked"}; {entry.visible ? "Visible" : "Hidden"}</dd>
           <dt>Created</dt><dd>{entry.created_at}</dd>
           <dt>Modified</dt><dd>{entry.modified_at}</dd>
         </dl>
+        {entry.trajectory && onTrajectoryFiles ? <button type="button" className="secondary-button"
+          onClick={() => { onClose(); onTrajectoryFiles(entry); }}>Locate file</button> : null}
         <h3>Warnings ({entry.warnings.length})</h3>
         {entry.warnings.length ? <ul>{entry.warnings.map((warning, index) =>
           <li key={`${warning.code}:${index}`}>{warning.message}</li>)}</ul> : <p>No entry warnings.</p>}

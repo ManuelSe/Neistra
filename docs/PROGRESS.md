@@ -14,7 +14,8 @@ C4 verified [indexed frame access](plans/issue-247-trajectory-streaming.md)
 with 50 backend tests and four browser stream unit tests. C5 verified
 [draw acknowledgement](plans/issue-248-trajectory-rendering.md) and
 entry identity in desktop and mobile Chromium. Full-style rates still
-missed the hypotheses. Next connect C6 import and recovery controls.
+missed the hypotheses. C6 verified [pairing and recovery](plans/issue-249-trajectory-import.md)
+on desktop and mobile. Next implement C7 playback and durable resume.
 
 ## Previous standalone milestone
 

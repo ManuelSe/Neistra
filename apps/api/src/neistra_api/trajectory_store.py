@@ -275,6 +275,13 @@ class TrajectoryStore:
         )
 
     def resolve(self, source: TrajectorySource) -> Path:
+        try:
+            return self._resolve(source)
+        except ValueError as exc:
+            role = "Topology" if source.suffix in {".pdb", ".prmtop"} else "Trajectory"
+            raise ValueError(f"{role} file {source.name}. {exc}") from exc
+
+    def _resolve(self, source: TrajectorySource) -> Path:
         with _private(_MISSING):
             grant = self._directory("grants") / source.id
             try:

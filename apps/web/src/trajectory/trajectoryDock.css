@@ -1,0 +1,13 @@
+.trajectory-dock {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 3px 6px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  z-index: 1;
+}
+.trajectory-dock strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trajectory-dock [role=alert] { max-width: 65%; overflow-wrap: anywhere; }

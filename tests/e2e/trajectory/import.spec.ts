@@ -1,0 +1,119 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import type { Project } from "../../../apps/web/src/api/types";
+import { showEntries } from "../support/navigation";
+
+function recording(directory: string) {
+  execFileSync(".venv/bin/python", ["-c", [
+    "import sys",
+    "from pathlib import Path",
+    "from tests.support.trajectory_benchmark import generate",
+    "from tests.support.trajectory_topology import write_topologies",
+    "root = Path(sys.argv[1])",
+    "root.mkdir(parents=True)",
+    "write_topologies(root)",
+    "generate(root / 'first', 15, 7)",
+    "generate(root / 'other', 15, 9)",
+    "generate(root / 'mismatch', 16, 5)",
+  ].join("\n"), directory]);
+  const file = (name: string, path: string) => ({
+    name, mimeType: "application/octet-stream", buffer: readFileSync(join(directory, path)),
+  });
+  return {
+    topology: file("pair.pdb", "pair.pdb"),
+    wrong: file("wrong.xtc", "mismatch/frames.xtc"),
+    first: file("run-one.xtc", "first/frames.xtc"),
+    other: file("run-two.xtc", "other/frames.xtc"),
+  };
+}
+
+async function entries(page: Page) {
+  const browser = page.getByRole("region", { name: "Project browser", exact: true });
+  if (!await browser.isVisible()) {
+    await page.getByRole("button", { name: /^(Expand project browser|Project browser)$/ }).click();
+  }
+  await expect(browser).toBeVisible();
+  await showEntries(page);
+  return browser;
+}
+
+test("corrects a dropped recording and keeps two independent players beside a static entry", async ({
+  page, request,
+}, info) => {
+  const files = recording(info.outputPath("simulation"));
+  const name = "Trajectory pair " + Date.now();
+  const created = await request.post("/api/v1/projects", { data: { name } });
+  expect(created.status()).toBe(201);
+  const url = "/api/v1/projects/" + (await created.json()).id;
+  const readProject = async (): Promise<Project> => (await request.get(url)).json();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Projects" }).click();
+  await page.getByRole("dialog", { name: "Projects" }).getByRole("button", { name: new RegExp(name) }).click();
+  const open = page.getByRole("button", { name: "Import structures" }).first();
+  const ordinary = page.getByRole("dialog", { name: "Import structures" });
+  await open.click();
+  await ordinary.locator('input[type="file"]').setInputFiles("tests/fixtures/formats/ethanol.mol");
+  await ordinary.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(ordinary).toBeHidden();
+  await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded");
+
+  const dataTransfer = await page.evaluateHandle(payload => {
+    const data = new DataTransfer();
+    for (const file of payload) data.items.add(new File([new Uint8Array(file.data)], file.name));
+    return data;
+  }, [files.wrong, files.topology].map(file => ({ name: file.name, data: [...file.buffer] })));
+  await page.locator(".workspace-root").dispatchEvent("drop", { dataTransfer });
+  await dataTransfer.dispose();
+  const pairing = page.getByRole("dialog", { name: "Import trajectory", exact: true });
+  const validate = pairing.getByRole("button", { name: "Validate", exact: true });
+  const publish = pairing.getByRole("button", { name: "Import trajectory", exact: true });
+  await validate.click();
+  await expect(pairing).toContainText("XTC atom count");
+  expect((await readProject()).entries).toHaveLength(1);
+  await pairing.getByLabel("Trajectory storage", { exact: true }).selectOption("copy");
+  await pairing.getByLabel("Trajectory file", { exact: true }).setInputFiles(files.first);
+  await validate.click();
+  await publish.click();
+  await expect(pairing).toBeHidden();
+
+  await open.click();
+  await ordinary.getByRole("button", { name: "Import trajectory" }).press("Enter");
+  await pairing.getByLabel("Topology file", { exact: true }).setInputFiles(files.topology);
+  await pairing.getByLabel("Trajectory file", { exact: true }).setInputFiles(files.other);
+  await validate.click();
+  await publish.click();
+  await expect(pairing).toBeHidden();
+  await expect(page.locator(".viewer-status")).toContainText("3 visible / 3 loaded");
+  const dock = page.getByRole("region", { name: "Trajectory player" });
+  await expect(dock).toContainText("1 / 9");
+  await dock.getByRole("button", { name: "Next frame" }).click();
+  await expect(dock).toContainText("2 / 9");
+  const project = await readProject();
+  const one = project.entries.find(entry => entry.name === "run-one")!;
+  const two = project.entries.find(entry => entry.name === "run-two")!;
+  expect(one.trajectory?.frame_count).toBe(7);
+  expect(two.trajectory?.frame_count).toBe(9);
+  expect(one.trajectory?.segments[0].id).not.toBe(two.trajectory?.segments[0].id);
+
+  const browser = await entries(page);
+  const player = (id: string) => browser.getByRole("button", { name: "Open player for " + id, exact: true });
+  await expect(player("run-two")).toHaveAttribute("aria-pressed", "true");
+  await player("run-one").click();
+  await expect(dock).toContainText("1 / 7");
+  await entries(page);
+  await expect(player("run-one")).toHaveAttribute("aria-pressed", "true");
+  await expect(player("run-two")).toHaveAttribute("aria-pressed", "false");
+
+  await browser.getByRole("button", { name: "Actions for run-one", exact: true }).click();
+  await page.getByRole("menuitem", { name: /Trajectory files/ }).click();
+  const relink = page.getByRole("dialog", { name: "Trajectory files", exact: true });
+  await relink.getByLabel("Trajectory storage", { exact: true }).selectOption("copy");
+  await relink.getByLabel("Trajectory file", { exact: true }).setInputFiles(files.other);
+  await relink.getByRole("button", { name: "Validate", exact: true }).click();
+  await expect(relink).toContainText("Source content changed");
+  await relink.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(relink).toBeHidden();
+  expect((await readProject()).entries.find(entry => entry.id === one.id)?.trajectory).toEqual(one.trajectory);
+});

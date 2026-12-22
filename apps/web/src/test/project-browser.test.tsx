@@ -33,6 +33,44 @@ describe("project browser selection and discovery", () => {
     vi.restoreAllMocks();
   });
 
+  it.each([true, false])("keeps trajectory recovery independent of player visibility (%s)", async visible => {
+    const user = userEvent.setup();
+    const project = molecularProject();
+    const entry = project.entries[0];
+    const source = { id: "top", name: "protein.pdb", size: 219, sha256: "abc", mode: "link" as const };
+    entry.trajectory = {
+      topology: source, segments: [{ ...source, id: "run", name: "run.xtc" }], atom_count: entry.atom_count,
+      frame_count: 42, timing: "recorded", duration_ps: 4.1, warnings: [],
+    };
+    entry.locked = true;
+    entry.visible = visible;
+    const onOpenTrajectory = vi.fn(), onTrajectoryFiles = vi.fn(), onSelectEntries = vi.fn();
+    renderBrowser(<ProjectBrowser project={project} {...actions} onOpenTrajectory={onOpenTrajectory}
+      onTrajectoryFiles={onTrajectoryFiles} activeTrajectoryId={visible ? entry.id : undefined}
+      onSelectEntries={onSelectEntries} />);
+    const player = screen.getByRole("button", { name: `Open player for ${entry.name}` });
+    expect(player).toHaveAttribute("aria-pressed", String(visible));
+    expect(screen.queryByLabelText(`Unlock ${entry.name}`)).toBeNull();
+    if (!visible) {
+      expect(player).toBeDisabled();
+      expect(player).toHaveAccessibleDescription("Show the trajectory first");
+    }
+    await user.click(player);
+    if (visible) expect(onOpenTrajectory).toHaveBeenCalledWith(entry);
+    else expect(onOpenTrajectory).not.toHaveBeenCalled();
+    expect(onSelectEntries).not.toHaveBeenCalled();
+    await user.click(screen.getByLabelText(`Actions for ${entry.name}`));
+    expect(screen.queryByText("Download original")).toBeNull();
+    expect(screen.queryByText("Export")).toBeNull();
+    await user.click(screen.getByText("Trajectory files…"));
+    expect(onTrajectoryFiles).toHaveBeenCalledWith(entry);
+    await user.click(screen.getByLabelText(`Actions for ${entry.name}`));
+    await user.click(screen.getByText("Details"));
+    expect(screen.getByText("run.xtc")).toBeVisible();
+    await user.click(screen.getByText("Locate file"));
+    expect(onTrajectoryFiles).toHaveBeenCalledTimes(2);
+  });
+
   it("searches, filters, sorts, and collapses grouped entries", async () => {
     const user = userEvent.setup();
     renderBrowser(<ProjectBrowser project={molecularProject()} {...actions} />);

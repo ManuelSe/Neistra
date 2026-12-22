@@ -13707,3 +13707,12 @@ geometry probe in PERFORMANCE did not justify taking ownership of native
 visual dependency invalidation. Keep full style fidelity. Preserve camera,
 selection identity, static entries and one displayed sample per included
 trajectory across local visual rebuilds. Playback produces no edit commands.
+
+## D-306 — Give playback an explicit entry target (#249)
+
+Keep the active trajectory independent of row highlight, molecular
+selection and inspection. A successful import or explicit film action
+selects a single included entry. Stop accepting callbacks from the
+previous binding when it is replaced or excluded. Keep the shared camera
+and static workspace entries intact. Stage browser drops without starting
+a transfer until the user confirms validation.

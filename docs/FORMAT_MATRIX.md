@@ -140,3 +140,21 @@ IDs, optional ps and step, optional row-major box in Å, warnings and
 access mode. The browser retains at most 64 MiB and 256 packets, plus up
 to two transfers. Forward and reverse lookahead follows signed playback
 stride. Smoothing neighbors are consecutive samples.
+
+### Pairing and locating recordings
+
+Open **Import structures** and choose **Import trajectory**, or drop a
+topology and recording onto the workspace. A browser drop stages a copy.
+Select Link where available and enter paths relative to the authorized
+folder. Validate, check the counts and atom order, then import. After
+validation each staged file defaults to Keep. Change just the incorrect
+slot to Link or Copy to choose a replacement. Cancellation discards
+pending files and leaves any existing entry intact.
+
+The film icon in the Project Browser selects the active trajectory. Show
+an excluded entry before opening its player. Row highlighting, atom
+selection and static reference visibility remain independent. For moved
+files open **Trajectory files** in the entry menu or **Locate file** in
+Details. Verify both slots before saving. Changed content needs a new
+import. When a recording is unavailable the stored initial structure is
+still available, with a recovery action in the player.

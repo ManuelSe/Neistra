@@ -1,3 +1,5 @@
+import type { Entry } from "../api/types";
+import { TrajectoryDock } from "../trajectory/TrajectoryDock";
 import { useViewerClipping } from "./useViewerClipping";
 import { pickingShortcut } from "../viewer/pickingShortcuts";
 import type { ChemistryAction } from "./ChemistryDetails";
@@ -89,6 +91,8 @@ const VIEWER_BACKGROUND_COLORS: Record<Theme, string> = {
 };
 
 interface StructureViewerProps extends MolecularEditingPorts {
+  activeTrajectoryId?: string;
+  onTrajectoryFiles?: (entry: Entry) => void;
   onSelectionTools?: () => void;
   onShowSelectionTools?: (launcher: HTMLButtonElement) => void;
   selectionToolsOpen?: boolean;
@@ -135,6 +139,7 @@ interface StructureViewerProps extends MolecularEditingPorts {
 }
 
 export function StructureViewer({
+  activeTrajectoryId, onTrajectoryFiles,
   measurementSession,
   openViewerMeasurements, chemistryAction,
   onUpdateMeasurement,
@@ -1154,6 +1159,9 @@ export function StructureViewer({
         </div>
       ) : null}
     </div>
+    {activeTrajectoryId && <TrajectoryDock project={project} entryId={activeTrajectoryId}
+      viewer={viewerRef.current} ready={!loading && !viewerError && interactionViewReady}
+      onFiles={onTrajectoryFiles} />}
     {measurementSession && onUpdateMeasurement && onDeleteMeasurement ? <ViewerMeasurements key={project.id}
       session={measurementSession} project={project} inspection={inspectionProps} sceneAvailable={!loading && !viewerError}
       canvasHost={targetRef}

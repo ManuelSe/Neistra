@@ -1,4 +1,4 @@
-import { AlertTriangle, FileUp, LoaderCircle, X } from "lucide-react";
+import { AlertTriangle, Film, FileUp, LoaderCircle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, molecularApi, type ImportUpload } from "../api/client";
 import type { ImportResult, MolecularWarning, Project } from "../api/types";
@@ -8,6 +8,7 @@ interface ImportDialogProps {
   open: boolean;
   project: Project | undefined;
   onOpenChange: (open: boolean) => void;
+  onTrajectory?: (files: File[]) => void;
   onImported: (result: ImportResult) => void;
   assertWritable?: (projectId: string) => void;
   writeBlocked?: boolean;
@@ -39,7 +40,7 @@ export function ImportDialog({
   open,
   project,
   onOpenChange,
-  onImported,
+  onImported, onTrajectory,
   assertWritable,
   writeBlocked = false,
 }: ImportDialogProps) {
@@ -121,7 +122,16 @@ export function ImportDialog({
       title="Import structures"
       description="PDB, mmCIF, SDF, MOL, MOL2, XYZ, and SMILES"
     >
-      <div className="import-dialog">
+      <div className="import-dialog"
+        onDragOver={event => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
+        onDrop={event => {
+          event.preventDefault();
+          if (!active && project && !writeBlocked && onTrajectory) {
+            const dropped = Array.from(event.dataTransfer.files);
+            if (dropped.some(file => /\.(xtc|dcd|prmtop)$/i.test(file.name))) onTrajectory([...files, ...dropped]);
+            else setFiles(current => [...current, ...dropped]);
+          }
+        }}>
         <label className="file-picker">
           <FileUp size={22} />
           <span>{files.length > 0 ? "Add more files" : "Choose structure files"}</span>
@@ -149,6 +159,10 @@ export function ImportDialog({
           />
         </label>
 
+        {onTrajectory && <button type="button" className="secondary-button"
+          disabled={!project || active || writeBlocked} onClick={() => onTrajectory(files)}>
+          <Film size={16} /> Import trajectory
+        </button>}
         {files.length > 0 ? (
           <div className="selected-files" aria-label="Selected structure files">
             {files.map((file, index) => (
