@@ -1,0 +1,217 @@
+"""Managed sources travel in a ZIP64 envelope, local access grants never do."""
+
+import hashlib
+import json
+import zipfile
+from collections.abc import Iterator
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from neistra_api.archive_service import (
+    ArchiveLimits,
+    ArchiveValidationError,
+    ProjectArchiveService,
+    read_project_archive,
+)
+from neistra_api.models import Project, StructureEntry
+from neistra_api.trajectory_archive import is_trajectory_archive
+from neistra_api.trajectory_publication import inspect_pair, publish
+from neistra_api.trajectory_store import TrajectoryStore
+from neistra_api.trajectory_types import (
+    TrajectoryDescriptor,
+    TrajectorySource,
+    managed_path,
+    recording_receipt,
+)
+
+from tests.integration.test_archive_roundtrip import create_project, upload
+from tests.support.api_client import ApiClient
+from tests.support.trajectory_benchmark import generate
+from tests.support.trajectory_topology import write_topologies
+
+
+@pytest.fixture
+def recording(
+    client: ApiClient, tmp_path: Path
+) -> Iterator[tuple[ProjectArchiveService, str, Path]]:
+    pid = create_project(client)["id"]
+    entry_id = upload(client, pid, 0, ["protein_editing.pdb"]).json()["project"]["entries"][0]["id"]
+    with client.app.state.session_factory() as session:
+        service = ProjectArchiveService(session, client.app.state.settings)
+        entry = session.get(StructureEntry, entry_id)
+        assert not service.has_trajectories(pid)
+        payload = b"frame data" * 230_000
+        segment = TrajectorySource(
+            id=str(uuid4()),
+            name="long.dcd",
+            sha256=hashlib.sha256(payload).hexdigest(),
+            size=len(payload),
+            mode="copy",
+        )
+        location = managed_path(tmp_path, segment)
+        location.parent.mkdir(parents=True, exist_ok=True)
+        location.write_bytes(payload)
+        descriptor = TrajectoryDescriptor(
+            topology=TrajectorySource(
+                id=str(uuid4()),
+                name="structure.pdb",
+                sha256="b" * 64,
+                size=137,
+                mode="link",
+            ),
+            segments=(segment,),
+            atom_count=entry.atom_count,
+            frame_count=12,
+            timing="inferred",
+        )
+        receipt = json.dumps(recording_receipt(descriptor)).encode()
+        entry.original_artifact_id = service.artifacts.publish(
+            receipt, "recording.json", "application/vnd.neistra.trajectory+json"
+        ).id
+        entry.locked = True
+        entry.source_format = None
+        entry.trajectory = descriptor.model_dump(mode="json")
+        session.commit()
+        assert service.has_trajectories(pid)
+        yield service, pid, location
+
+
+def test_trajectory_archive_roundtrip(
+    recording: tuple[ProjectArchiveService, str, Path],
+    tmp_path: Path,
+) -> None:
+    service, pid, location = recording
+    path = tmp_path / "study.neistra.zip"
+    with pytest.raises(ArchiveValidationError, match="streamed"):
+        service.export_source(pid)
+    service.export_trajectory_archive(pid, path)
+    assert is_trajectory_archive(path)
+    with zipfile.ZipFile(path) as archive:
+        manifest = json.loads(archive.read("trajectory/manifest.json"))
+        assert manifest["schema_version"] == 7
+        assert str(tmp_path) not in json.dumps(manifest)
+        assert len(archive.namelist()) == 3
+        inner = read_project_archive(
+            archive.read("project.zip"), ArchiveLimits.from_settings(service.settings)
+        )
+        with pytest.raises(ArchiveValidationError, match="receipts"):
+            service.import_archive(inner)
+    restored = service.import_trajectory_archive(path).project
+    assert not restored.has_uncheckpointed_changes
+    assert restored.id != pid
+    entry = restored.entries[0]
+    old_id, old_descriptor = next(iter(manifest["entries"].items()))
+    assert entry.id != old_id
+    assert entry.locked and entry.trajectory
+    assert entry.trajectory.topology.mode == "link"
+    assert entry.trajectory.topology.id != old_descriptor["topology"]["id"]
+    copied = managed_path(tmp_path, entry.trajectory.segments[0])
+    assert copied != location and copied.read_bytes() == location.read_bytes()
+    service.export_trajectory_archive(restored.id, tmp_path / "again.zip")
+
+
+def test_cancel_and_bad_checksum_leave_no_files(
+    recording: tuple[ProjectArchiveService, str, Path],
+    tmp_path: Path,
+) -> None:
+    service, pid, location = recording
+    path = tmp_path / "study.zip"
+    calls = 0
+
+    def cancel() -> bool:
+        nonlocal calls
+        calls += 1
+        return calls == 3
+
+    with pytest.raises(ArchiveValidationError, match="cancelled"):
+        service.export_trajectory_archive(pid, path, cancel)
+    assert not path.exists()
+    service.export_trajectory_archive(pid, path)
+    calls = 0
+    with pytest.raises(ArchiveValidationError, match="cancelled"):
+        service.import_trajectory_archive(path, cancel)
+    with zipfile.ZipFile(path) as original, zipfile.ZipFile(tmp_path / "bad.zip", "w") as bad:
+        for name in original.namelist():
+            data = original.read(name)
+            if name.startswith("sources/"):
+                data = b"X" + data[1:]
+            bad.writestr(name, data)
+    with pytest.raises(ArchiveValidationError, match="verification"):
+        service.import_trajectory_archive(tmp_path / "bad.zip")
+    assert list(location.parent.iterdir()) == [location]
+    assert service.session.query(Project).count() == 1
+    location.write_bytes(b"changed")
+    with pytest.raises(ArchiveValidationError, match="missing or changed"):
+        service.export_trajectory_archive(pid, tmp_path / "changed.zip")
+    assert not (tmp_path / "changed.zip").exists()
+
+
+@pytest.mark.parametrize("changed", ["none", "positions", "identity", "count", "time"])
+def test_managed_restore_verifies_recording_before_publication(
+    client: ApiClient,
+    tmp_path: Path,
+    changed: str,
+) -> None:
+    pid = create_project(client)["id"]
+    settings = client.app.state.settings
+    store = TrajectoryStore(settings)
+    pdb, _ = write_topologies(tmp_path)
+    generate(tmp_path / "run", 15, 5)
+    xtc = tmp_path / "run/frames.xtc"
+    with pdb.open("rb") as stream:
+        topology = store.copy(stream, pdb.name, pdb.stat().st_size)
+    with xtc.open("rb") as stream:
+        segment = store.copy(stream, xtc.name, xtc.stat().st_size)
+    descriptor, structure = inspect_pair(store, topology, segment, lambda done, total: None)
+    if changed == "positions":
+        structure.atoms[0] = structure.atoms[0].model_copy(update={"coordinates": (9.0, 8.0, 7.0)})
+        structure.conformers[0].coordinates[0] = (9.0, 8.0, 7.0)
+    elif changed == "identity":
+        structure.atoms[0] = structure.atoms[0].model_copy(update={"name": "FAKE"})
+    elif changed == "count":
+        descriptor = descriptor.model_copy(update={"frame_count": 6})
+    elif changed == "time":
+        descriptor = descriptor.model_copy(update={"duration_ps": 25.0})
+    with client.app.state.session_factory() as session:
+        service = ProjectArchiveService(session, settings)
+        publish(session, settings, pid, 0, descriptor, structure)
+        store.publish(topology)
+        store.publish(segment)
+        path = tmp_path / "managed.neistra.zip"
+        service.export_trajectory_archive(pid, path)
+        with path.open("rb") as file:
+            file.seek(9)
+            assert is_trajectory_archive(file)
+            assert file.tell() == 9
+            if changed == "none":
+                restored = service.import_trajectory_archive(file)
+                fresh = restored.project.entries[0].trajectory
+                assert fresh and descriptor.same_recording(fresh)
+                assert set(s.id for s in descriptor.sources).isdisjoint(s.id for s in fresh.sources)
+            else:
+                with pytest.raises(ArchiveValidationError):
+                    service.import_trajectory_archive(file)
+                assert session.query(Project).count() == 1
+                assert len(list((tmp_path / "trajectories/copies").iterdir())) == 2
+            assert file.tell() == 9
+
+
+def test_manifest_cannot_change_external_recording_timing(
+    recording: tuple[ProjectArchiveService, str, Path], tmp_path: Path,
+) -> None:
+    service, pid, _ = recording
+    path = tmp_path / "recording.zip"
+    service.export_trajectory_archive(pid, path)
+    bad = tmp_path / "invalid.zip"
+    with zipfile.ZipFile(path) as original, zipfile.ZipFile(bad, "w") as output:
+        for name in original.namelist():
+            data = original.read(name)
+            if name == "trajectory/manifest.json":
+                manifest = json.loads(data)
+                next(iter(manifest["entries"].values()))["frame_count"] = 50
+                data = json.dumps(manifest).encode()
+            output.writestr(name, data)
+    with pytest.raises(ArchiveValidationError, match="receipt does not match"):
+        service.import_trajectory_archive(bad)
+    assert service.session.query(Project).count() == 1

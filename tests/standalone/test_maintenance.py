@@ -113,7 +113,7 @@ def test_migrate_once_and_resume_journal(tmp_path: Path, monkeypatch: pytest.Mon
     assert not data.exists()
     with storage.lease(tmp_path, ROOT, data, db):
         storage.migrate(tmp_path, ROOT, data, db)
-        assert storage._revision(db) == "0020"
+        assert storage._revision(db) == "0021"
         monkeypatch.setattr(storage, "_upgrade", lambda *args: pytest.fail("Unneeded migration"))
         storage.migrate(tmp_path, ROOT, data, db)
         snapshot = storage.backup(tmp_path, data, db)
@@ -124,7 +124,7 @@ def test_migrate_once_and_resume_journal(tmp_path: Path, monkeypatch: pytest.Mon
             storage.migrate(tmp_path, ROOT, data, db, check=True)
         assert db.read_bytes() == b"partial"
         storage.migrate(tmp_path, ROOT, data, db)
-        assert storage._revision(db) == "0020"
+        assert storage._revision(db) == "0021"
         assert not journal.exists()
 
 
@@ -166,3 +166,30 @@ def test_real_dev_lease_excludes_standalone(tmp_path: Path) -> None:
         finally:
             process.communicate("stop", timeout=15)
         assert process.returncode == 0
+
+
+def test_trajectory_backup_checks_space_and_discards_interrupted_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from types import SimpleNamespace
+
+    data, db = tmp_path / "store", tmp_path / "db"
+    sources = data / "trajectories/copies"
+    sources.mkdir(parents=True)
+    source = sources / "simulation.xtc"
+    source.write_bytes(b"immutable bytes")
+    with monkeypatch.context() as patch:
+        patch.setattr(storage.shutil, "disk_usage", lambda _: SimpleNamespace(free=1))
+        with pytest.raises(RuntimeError, match="backup space"):
+            storage.backup(tmp_path, data, db)
+    assert not list((tmp_path / "backups").iterdir())
+
+    def interrupt(path: Path, target: Path) -> None:
+        target.write_bytes(b"partial")
+        raise InterruptedError
+
+    monkeypatch.setattr(storage.shutil, "copy2", interrupt)
+    with pytest.raises(InterruptedError):
+        storage.backup(tmp_path, data, db)
+    assert source.read_bytes() == b"immutable bytes"
+    assert not list((tmp_path / "backups").iterdir())

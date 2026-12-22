@@ -27,6 +27,7 @@ from fastapi import (
     status,
 )
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from neistra_core.adapters import AdapterError
 from neistra_core.artifacts import LocalArtifactStore
 from neistra_core.export_policy import (
@@ -41,9 +42,11 @@ from neistra_core.ligand_profiles import PROFILE_REGISTRY
 from neistra_core.ligand_profiles.models import ProfileRegistry
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session, sessionmaker
+from starlette.concurrency import run_in_threadpool
 from uuid6 import uuid7
 
 from neistra_api.archive_service import (
+    ARCHIVE_MEDIA_TYPE,
     ArchiveBuildInput,
     ArchiveLimits,
     ArchiveValidationError,
@@ -191,6 +194,9 @@ from neistra_api.schemas import (
 from neistra_api.selection_style_service import SelectionStyleService
 from neistra_api.settings import Settings
 from neistra_api.surface_service import SurfaceService
+from neistra_api.trajectory_api import recover_sources, trajectory_router
+from neistra_api.trajectory_archive import is_trajectory_archive
+from neistra_api.trajectory_transfer import export_zip
 from neistra_api.workspace_presentation import (
     PresentationRevisionConflict,
     WorkspacePresentationUpdate,
@@ -537,13 +543,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         discover_installed=True,
     )
 
+    trajectory_routes, cleanup_drafts = trajectory_router(app_settings, factory)
+
+    async def sweep_drafts() -> None:
+        while True:
+            await asyncio.sleep(60)
+            await run_in_threadpool(cleanup_drafts, False)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         if app_settings.auto_create_schema:
             Base.metadata.create_all(engine)
+        recover_sources(app_settings, factory)
+        sweeper = asyncio.create_task(sweep_drafts())
         try:
             yield
         finally:
+            sweeper.cancel()
+            with suppress(asyncio.CancelledError):
+                await sweeper
+            cleanup_drafts(True)
             try:
                 await app.state.contact_reads.close()
             finally:
@@ -1822,6 +1841,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> ArchiveExportRead:
         service = ProjectArchiveService(session, app_settings)
         try:
+            if service.has_trajectories(project_id):
+                return await run_in_threadpool(
+                    _call, lambda: export_zip(
+                        service, project_id, payload.filename_style,
+                        lambda: payload.operation_id in app.state.cancelled_exports,
+                    )
+                )
             source = _call(lambda: service.export_source(project_id))
             prepared = cast(
                 bytes,
@@ -1851,6 +1877,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     manifest_schema_version=source.manifest.schema_version,
                 )
             )
+        except OSError as exc:
+            raise _error(507, "archive_storage", "Check permissions and space.") from exc
         finally:
             app.state.cancelled_exports.pop(payload.operation_id, None)
 
@@ -1873,6 +1901,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "unsupported_project_archive_extension",
                 "Project archives must use the .neistra.zip or .molweave.zip extension.",
             )
+        if await run_in_threadpool(is_trajectory_archive, file.file):
+            archive_service = ProjectArchiveService(session, app_settings)
+            try:
+                return await run_in_threadpool(
+                    _call, lambda: archive_service.import_trajectory_archive(
+                        file.file,
+                        lambda: import_id in app.state.cancelled_imports,
+                    )
+                )
+            except OSError as exc:
+                raise _error(507, "archive_storage", "Check permissions and space.") from exc
+            finally:
+                app.state.cancelled_imports.pop(import_id, None)
         chunks: list[bytes] = []
         archive_size = 0
         while chunk := await file.read(1024 * 1024):
@@ -1924,6 +1965,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         session: Session = Depends(session_dependency),
     ) -> Response:
         service = ImportExportService(session, app_settings)
+        if project_id is None and entry_id is None:
+            record = _call(lambda: service.artifacts.get(artifact_id))
+            if record.media_type == ARCHIVE_MEDIA_TYPE:
+                return FileResponse(
+                    service.artifacts.store._resolve(record.relative_path),
+                    media_type=record.media_type,
+                    filename=safe_display_filename(filename or record.filename),
+                )
         artifact, data = _call(
             lambda: service.artifact(artifact_id, project_id=project_id, entry_id=entry_id)
         )
@@ -1933,6 +1982,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(router)
+    app.include_router(trajectory_routes)
     app.include_router(interaction_router(app_settings, session_dependency))
     from neistra_api.quick_minimization import quick_router
 

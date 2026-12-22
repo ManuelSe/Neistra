@@ -6,11 +6,12 @@ import json
 import re
 import stat
 import zipfile
+from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import PurePosixPath
-from typing import Any, Literal
+from pathlib import Path, PurePosixPath
+from typing import IO, Any, Literal
 from uuid import UUID
 
 from neistra_core.artifacts import LocalArtifactStore
@@ -72,6 +73,7 @@ from neistra_api.schemas import (
 )
 from neistra_api.settings import Settings
 from neistra_api.surface_upgrade import upgrade_surface_settings
+from neistra_api.trajectory_types import TrajectoryDescriptor
 from neistra_api.viewer_state import (
     POLYMER_SELECTION_STYLES,
     normalize_local_channels,
@@ -659,7 +661,35 @@ class ProjectArchiveService:
         self.settings = settings
         self.artifacts = ArtifactService(session, LocalArtifactStore(settings.data_dir))
 
+    def has_trajectories(self, project_id: str) -> bool:
+        return self.session.query(StructureEntry.id).filter(
+            StructureEntry.project_id == project_id, StructureEntry.trajectory.is_not(None)
+        ).first() is not None
+
     def export_source(self, project_id: str) -> ArchiveBuildInput:
+        return self._export_source(project_id, None)
+
+    def export_trajectory_archive(
+        self, project_id: str, path: Path, cancelled: Callable[[], bool] | None = None,
+    ) -> ArchiveBuildInput:
+        from neistra_api.trajectory_archive import write_archive
+
+        descriptors: dict[str, TrajectoryDescriptor] = {}
+        source = self._export_source(project_id, descriptors)
+        write_archive(path, source, descriptors, self.settings, cancelled)
+        return source
+
+    def import_trajectory_archive(
+        self, path: Path | IO[bytes], cancelled: Callable[[], bool] | None = None,
+    ) -> ArchiveImportRead:
+        from neistra_api.trajectory_archive import restore_archive
+
+        with restore_archive(path, self.settings, cancelled) as (prepared, descriptors, committed):
+            return self._import_archive(prepared, descriptors, cancelled, committed)
+
+    def _export_source(
+        self, project_id: str, descriptors: dict[str, TrajectoryDescriptor] | None
+    ) -> ArchiveBuildInput:
         project = self.session.get(Project, project_id)
         if project is None:
             raise ProjectNotFoundError(project_id)
@@ -693,6 +723,12 @@ class ProjectArchiveService:
 
         entries = []
         for entry in sorted(project.entries, key=lambda item: item.id):
+            if entry.trajectory is not None:
+                if descriptors is None:
+                    raise ArchiveValidationError(
+                        "trajectory_archive_required", "Use streamed trajectory export."
+                    )
+                descriptors[entry.id] = TrajectoryDescriptor.model_validate(entry.trajectory)
             state = _archive_state(entry.ligand_designation)
             current_file = archive_artifact(entry.current_artifact_id)
             receipt = _pending_receipt(entry.id, current_file, state)
@@ -907,6 +943,15 @@ class ProjectArchiveService:
         )
 
     def import_archive(self, prepared: PreparedArchive) -> ArchiveImportRead:
+        return self._import_archive(prepared, {}, None, None)
+
+    def _import_archive(
+        self, prepared: PreparedArchive, descriptors: dict[str, TrajectoryDescriptor],
+        cancelled: Callable[[], bool] | None, committed: Callable[[], object] | None,
+    ) -> ArchiveImportRead:
+        from neistra_api.trajectory_archive import check_cancelled, validate_entries
+
+        validate_entries(prepared, descriptors)
         manifest = prepared.manifest
         try:
             published_by_path = {}
@@ -985,6 +1030,10 @@ class ProjectArchiveService:
                         structure_type=entry.structure_type,
                         original_filename=entry.original_filename,
                         source_format=entry.source_format,
+                        trajectory=(
+                            descriptors[entry.id].model_dump(mode="json")
+                            if entry.id in descriptors else None
+                        ),
                         normalized_data=deepcopy(entry.normalized_data),
                         atom_count=entry.atom_count,
                         atom_ids=deepcopy(entry.atom_ids),
@@ -1179,7 +1228,10 @@ class ProjectArchiveService:
             self.session.flush()
             project.checkpoint_state = project_state(project)
             project.modified_at = manifest.modified_at
+            check_cancelled(cancelled)
             self.session.commit()
+            if committed:
+                committed()
         except BaseException:
             self.session.rollback()
             raise

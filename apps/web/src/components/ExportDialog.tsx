@@ -77,6 +77,13 @@ export function ExportDialog({
             .map((entry) => entry.id) ?? [],
     [initialEntry, project?.entries, selectedEntryIds],
   );
+  const sources = project?.entries.flatMap(({ trajectory }) =>
+    trajectory ? [trajectory.topology, ...trajectory.segments] : [],
+  ) ?? [];
+  const uniqueSources = [...new Map(sources.map(source => [source.id, source])).values()];
+  const external = uniqueSources.filter(source => source.mode === "link");
+  const managed = uniqueSources.reduce((sum, source) =>
+    sum + (source.mode === "copy" ? source.size : 0), 0);
   const visibleCount = project?.entries.filter((entry) => entry.visible).length ?? 0;
   const scopeCount =
     scope === "all"
@@ -294,7 +301,23 @@ export function ExportDialog({
         ) : (
           <div>
             <ArchiveFormatHelp />
-            <details className="archive-compatibility">
+            {uniqueSources.length > 0 && (
+              <div className="archive-summary">
+                <Archive size={18} />
+                <div>
+                  <strong>Trajectory sources · Requires archive schema 7</strong>
+                  {managed > 0 && <small>Includes {(managed / 1024 ** 2).toLocaleString(undefined,
+                    { maximumFractionDigits: 1 })} MiB of managed files</small>}
+                  {external.length > 0 && (
+                    <details>
+                      <summary>Relink {external.length} external {external.length === 1 ? "file" : "files"} after import</summary>
+                      {external.map(source => <small key={source.id}>{source.name}</small>)}
+                    </details>
+                  )}
+                </div>
+              </div>
+            )}
+            {uniqueSources.length === 0 && <details className="archive-compatibility">
               <summary>Compatibility</summary>
               <label>
                 <input
@@ -308,7 +331,7 @@ export function ExportDialog({
                 />
                 <span>Use .molweave.zip for older releases</span>
               </label>
-            </details>
+            </details>}
             <div className="archive-summary">
               <Archive size={18} />
               <div>

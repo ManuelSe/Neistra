@@ -160,7 +160,21 @@ def backup(home: Path, data: Path, db: Path) -> Path:
     if parent.is_relative_to(data) or db.is_relative_to(parent):
         raise RuntimeError("Choose a project store separate from launcher backups.")
     parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    required = sum(path.stat().st_size for path in _files(data)) if data.exists() else 0
+    if db.exists() and not db.is_relative_to(data):
+        required += db.stat().st_size
+    if shutil.disk_usage(parent).free < required:
+        raise RuntimeError(f"Backup requires at least {required:,} free bytes. Check backup space.")
     snapshot = Path(tempfile.mkdtemp(dir=parent))
+    try:
+        _write_backup(snapshot, data, db)
+    except BaseException:
+        shutil.rmtree(snapshot)
+        raise
+    return snapshot
+
+
+def _write_backup(snapshot: Path, data: Path, db: Path) -> None:
     hashes: dict[str, str] = {}
     with ExitStack() as stack:
         if db.exists():
@@ -180,7 +194,6 @@ def backup(home: Path, data: Path, db: Path) -> Path:
             hashes[copy.relative_to(snapshot).as_posix()] = digest
     manifest = {"data": str(data), "db": str(db), "present": db.exists(), "hashes": hashes}
     (snapshot / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-    return snapshot
 
 
 @contextmanager

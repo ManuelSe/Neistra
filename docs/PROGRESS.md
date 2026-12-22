@@ -8,7 +8,10 @@ candidates and accelerated rendering ran. Model updates missed the proposed
 rates. See D-302. Playback and large-file qualification remain pending.
 C2 verified all four [paired readers](plans/issue-245-trajectory-readers.md)
 in 59 trajectory and compatibility tests. Unsupported particle mappings
-fail explicitly. Next add source recovery and streamed archives in #246.
+fail explicitly. C3 verified local links, managed copies, schema 0021 and streamed ZIP64
+archives. See [source recovery](plans/issue-246-trajectory-sources.md).
+Browser controls and large restores remain pending. Next add reusable
+indexes and bounded playback windows in #247.
 
 ## Previous standalone milestone
 

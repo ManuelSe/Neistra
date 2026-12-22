@@ -58,6 +58,7 @@ from neistra_api.schemas import (
     SurfaceUpdate,
     TopologyPatch,
 )
+from neistra_api.trajectory_types import TrajectoryDescriptor
 from neistra_api.viewer_state import (
     ATOMIC_SELECTION_STYLES,
     LOCAL_CHANNEL_FIELDS,
@@ -113,6 +114,13 @@ def _uuid() -> str:
     return str(uuid7())
 
 
+def _require_static(entry: StructureEntry) -> None:
+    if entry.trajectory is not None:
+        raise InvalidProjectOperationError(
+            "Trajectory entries are read-only. Extract an editable frame first."
+        )
+
+
 def _entry_state(entry: StructureEntry) -> dict[str, Any]:
     return {
         "id": entry.id,
@@ -134,6 +142,7 @@ def _entry_state(entry: StructureEntry) -> dict[str, Any]:
         "viewer_settings": deepcopy(entry.viewer_settings),
         "visible": entry.visible,
         "locked": entry.locked,
+        **({"trajectory": deepcopy(entry.trajectory)} if entry.trajectory is not None else {}),
         "user_metadata": deepcopy(entry.user_metadata),
         "ligand_designation": decode(
             entry.ligand_designation or {}
@@ -532,6 +541,38 @@ class ProjectService:
             [entry.id],
         )
 
+    def relink_trajectory(
+        self,
+        project_id: str,
+        entry_id: str,
+        expected_revision: int,
+        descriptor: TrajectoryDescriptor,
+    ) -> ProjectRead:
+        project = self._project(project_id)
+        self._check_revision(project, expected_revision)
+        entry = self._entry(project, entry_id)
+        if entry.trajectory is None:
+            raise InvalidProjectOperationError("Choose a trajectory entry to relink.")
+        previous = TrajectoryDescriptor.model_validate(entry.trajectory)
+        if not previous.same_recording(descriptor):
+            raise InvalidProjectOperationError("Source content changed. Import a new trajectory.")
+
+        def binding(value: TrajectoryDescriptor) -> dict[str, Any]:
+            return {
+                "kind": "trajectory.relink",
+                "entry_id": entry_id,
+                "trajectory": value.model_dump(mode="json"),
+            }
+
+        return self._record(
+            project,
+            "trajectory.relink",
+            f"Relink {entry.name}",
+            [binding(descriptor)],
+            [binding(previous)],
+            [entry_id],
+        )
+
     def duplicate_entry(
         self, project_id: str, entry_id: str, expected_revision: int
     ) -> ProjectRead:
@@ -632,6 +673,8 @@ class ProjectService:
         project = self._project(project_id)
         self._check_revision(project, expected_revision)
         entry = self._entry(project, entry_id)
+        if field == "locked" and not value:
+            _require_static(entry)
         verb = (
             "Show"
             if value and field == "visible"
@@ -1587,6 +1630,7 @@ class ProjectService:
         response_patches: list[CoordinatePatch] = []
         for change in changes:
             entry = require_included(self._entry(project, str(change["entry_id"])))
+            _require_static(entry)
             if entry.locked:
                 raise InvalidProjectOperationError(
                     f"Unlock {entry.name} before changing coordinates"
@@ -1694,6 +1738,7 @@ class ProjectService:
         entries = [self._entry(project, entry_id) for entry_id in ids]
         for entry in entries:
             require_included(entry)
+            _require_static(entry)
             if entry.locked:
                 raise InvalidProjectOperationError(
                     f"Unlock {entry.name} before editing its molecule"
@@ -2166,8 +2211,28 @@ class ProjectService:
             if kind == "project.update":
                 for key, value in action["values"].items():
                     setattr(project, key, value)
+            elif kind == "trajectory.relink":
+                entry = self._entry(project, action["entry_id"])
+                descriptor = TrajectoryDescriptor.model_validate(action["trajectory"])
+                if entry.trajectory is None or not descriptor.same_recording(
+                    TrajectoryDescriptor.model_validate(entry.trajectory)
+                ):
+                    raise InvalidProjectOperationError("Cannot replace a different recording.")
+                entry.trajectory = descriptor.model_dump(mode="json")
+                entry.modified_at = datetime.now(UTC)
             elif kind == "entry.update":
                 entry = self._entry(project, action["entry_id"])
+                values = action["values"]
+                if "trajectory" in values:
+                    raise InvalidProjectOperationError("Use the trajectory relink operation.")
+                if entry.trajectory is not None and (
+                    not values.get("locked", True)
+                    or values.keys() - {
+                        "visible", "viewer_settings", "locked", "name", "description",
+                        "group_id", "user_metadata",
+                    }
+                ):
+                    _require_static(entry)
                 for key, value in action["values"].items():
                     setattr(entry, key, deepcopy(value))
                 entry.modified_at = datetime.now(UTC)
@@ -2177,6 +2242,7 @@ class ProjectService:
                 entry.modified_at = datetime.now(UTC)
             elif kind == "entry.coordinates":
                 entry = self._entry(project, action["entry_id"])
+                _require_static(entry)
                 designation = action.get("ligand_designation")
                 if designation is None:
                     designation = self._next_designation(entry, action["artifact_id"])
@@ -2185,6 +2251,7 @@ class ProjectService:
                 entry.modified_at = datetime.now(UTC)
             elif kind == "entry.molecule":
                 entry = self._entry(project, action["entry_id"])
+                _require_static(entry)
                 designation = action.get("ligand_designation")
                 if designation is None:
                     designation = self._next_designation(entry, action["artifact_id"])
@@ -2202,6 +2269,11 @@ class ProjectService:
                 entry.modified_at = datetime.now(UTC)
             elif kind == "entry.create":
                 state = action["entry"]
+                trajectory = state.get("trajectory")
+                if trajectory is not None:
+                    descriptor = TrajectoryDescriptor.model_validate(trajectory)
+                    if not state["locked"] or descriptor.atom_count != state.get("atom_count"):
+                        raise InvalidProjectOperationError("Invalid read-only trajectory state.")
                 atom_floor, bond_floor = self._allocation_floor(
                     project.id,
                     state["id"],
@@ -2241,6 +2313,7 @@ class ProjectService:
                         ),
                         visible=state["visible"],
                         locked=state["locked"],
+                        trajectory=deepcopy(trajectory),
                         user_metadata=deepcopy(state["user_metadata"]),
                         ligand_designation=decode(
                             state.get("ligand_designation", {})

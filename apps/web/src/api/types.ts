@@ -114,7 +114,26 @@ export interface MolecularWarning {
   blocking: boolean;
 }
 
+export interface TrajectorySource {
+  id: string;
+  name: string;
+  size: number;
+  sha256: string;
+  mode: "link" | "copy";
+}
+
+export interface TrajectoryDescriptor {
+  topology: TrajectorySource;
+  segments: TrajectorySource[];
+  atom_count: number;
+  frame_count: number;
+  timing: "recorded" | "inferred" | "unknown";
+  duration_ps: number | null;
+  warnings: string[];
+}
+
 export interface Entry {
+  trajectory?: TrajectoryDescriptor;
   ligand_designation: LigandDesignation;
   ligand_assignments?: LigandDesignation[];
   id: string;
@@ -873,7 +892,7 @@ export interface BatchExportResult {
 
 export interface ArchiveExportResult {
   artifact: Artifact;
-  manifest_schema_version: 3 | 4 | 5 | 6;
+  manifest_schema_version: 3 | 4 | 5 | 6 | 7;
   source_revision: number;
 }
 

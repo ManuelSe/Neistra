@@ -68,19 +68,21 @@ def test_ligand_schema_fences_the_old_mapper_and_roundtrips_only_default_state(
         # silently reconstruct a checkpoint/archive that omits designation.
         with pytest.raises(OperationalError, match="no such table: projects"):
             session.get(Project, "p")
-    from neistra_api.models import StructureEntry as CurrentEntry
 
+    # Reflect the schema at 0016, before trajectory bindings were added.
     projects = Table("project_documents_v3", MetaData(), autoload_with=engine)
+    entries = Table("structure_entries", projects.metadata, autoload_with=engine)
     with create_session_factory(engine)() as session:
         current = session.execute(select(projects).where(projects.c.id == "p")).mappings().one()
-        entry = session.get(CurrentEntry, "e")
+        entry = session.execute(select(entries).where(entries.c.id == "e")).mappings().one()
         assert current and entry
         assert current["checkpoint_state"]["schema_version"] == 3
         assert current["checkpoint_state"]["entries"][0]["user_metadata"] == {
             "ligand_designation": "user value"
         }
-        assert LigandDesignationV1.model_validate(entry.ligand_designation).status == "unresolved"
-        assert entry.user_metadata == {"untouched": [1, 2, 3]}
+        designation = LigandDesignationV1.model_validate(entry["ligand_designation"])
+        assert designation.status == "unresolved"
+        assert entry["user_metadata"] == {"untouched": [1, 2, 3]}
     command.downgrade(config, "0015")
     assert snapshot(engine) == before
     command.upgrade(config, "0016")
@@ -96,20 +98,23 @@ def test_ligand_downgrade_refuses_retained_clear_before_any_row_or_schema_change
     config, engine = store(tmp_path, monkeypatch)
     command.upgrade(config, "0016")
     from neistra_api.models import CommandRecord as CurrentCommand
-    from neistra_api.models import StructureEntry as CurrentEntry
 
     cleared = LigandDesignationV1(status="cleared").model_dump(mode="json")
     projects = Table("project_documents_v3", MetaData(), autoload_with=engine)
+    entries = Table("structure_entries", projects.metadata, autoload_with=engine)
     with create_session_factory(engine)() as session:
-        entry = session.get(CurrentEntry, "e")
+        assert session.scalar(select(entries.c.id).where(entries.c.id == "e")) == "e"
         history = session.get(CurrentCommand, "c")
-        assert entry and history
+        assert history is not None
         if location == "live":
-            entry.ligand_designation = cleared
+            session.execute(
+                entries.update().where(entries.c.id == "e").values(ligand_designation=cleared)
+            )
         elif location == "checkpoint":
             state = deepcopy(session.scalar(
                 select(projects.c.checkpoint_state).where(projects.c.id == "p")
             ))
+            assert state is not None
             state["entries"][0]["ligand_designation"] = cleared
             session.execute(projects.update().where(projects.c.id == "p").values(
                 checkpoint_state=state,
@@ -174,9 +179,9 @@ def test_ligand_default_molecular_intent_is_stripped_on_lossless_downgrade(
     config, engine = store(tmp_path, monkeypatch)
     original = {"kind": kind, "entry_id": "e", "artifact_id": "artifact", "values": {}}
     with create_session_factory(engine)() as session:
-        history = session.get(CommandRecord, "c")
-        assert history is not None
-        setattr(history, field, [original])
+        legacy_history = session.get(CommandRecord, "c")
+        assert legacy_history is not None
+        setattr(legacy_history, field, [original])
         session.commit()
     before = snapshot(engine)
     command.upgrade(config, "0016")

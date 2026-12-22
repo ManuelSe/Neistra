@@ -24,6 +24,8 @@ from pydantic import (
     model_validator,
 )
 
+from neistra_api.trajectory_types import TrajectoryDescriptor
+
 
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
@@ -616,6 +618,7 @@ class EntryReadV2(_EntryReadCommon):
 
 
 class EntryRead(_EntryReadCommon):
+    trajectory: TrajectoryDescriptor | None = Field(default=None, exclude_if=lambda v: v is None)
     viewer_settings: CurrentViewerSettings
     ligand_designation: LigandDesignationV1 = Field(default_factory=LigandDesignationV1)
     ligand_assignments: list[LigandDesignationV1] = Field(default_factory=list)
@@ -1558,7 +1561,7 @@ class ArchiveExportCreate(BaseModel):
 
 class ArchiveExportRead(BaseModel):
     artifact: ArtifactRead
-    manifest_schema_version: Literal[3, 4, 5, 6] = 3
+    manifest_schema_version: Literal[3, 4, 5, 6, 7] = 3
     source_revision: int = Field(ge=0)
 
 

@@ -26,4 +26,15 @@ Planned focused commands from the repository root
 
 ## Evidence
 
-Planned at abab4035. No implementation or qualification claimed.
+C3 follows 24430790. See D-303 and [storage and recovery](../FORMAT_MATRIX.md#trajectory-storage-and-recovery).
+The API tests paired a local grant and a managed browser upload, reopened
+a ZIP64 archive with a missing link, moved one file and rejected changed
+content. Tests exercised concurrent drafts, failure after commit, stale
+revisions, interrupted copy recovery, archive cancellation, invalid checksums,
+backup cleanup, insufficient disk and downgrade refusal for retained history.
+All 49 focused tests, nine export dialog tests, Ruff, mypy, focused ESLint
+and web type checking passed. The historical migration fixture now reads
+its actual schema. Browser pairing and Locate file controls follow in C6.
+End-to-end large restores and hard interruption during standalone maintenance
+remain qualification work.
+The archive, migration and trajectory selection passed all 393 tests.

@@ -102,3 +102,23 @@ Amber NetCDF requires unit and dimension validation. Ordinary mmCIF sorting
 and multi-model PDB conformer import do not certify simulation order or a
 shared clock. All six extensions and multi-model PDB remain outside the
 verified paired reader until their identity and recovery cases pass.
+
+### Trajectory storage and recovery
+
+By default a browser file is copied into the server data directory.
+For local links, set `NEISTRA_TRAJECTORY_ROOT` to the absolute path of
+a dedicated, trusted directory before starting the API. Limit access to
+users authorized to read those files. Use relative paths under that
+directory. Keep linked files immutable. A missing or changed link requires
+locating matching content again. A different SHA-256 requires a new entry.
+Removing a link leaves the original file alone.
+
+Budget the sum of copied file sizes for import and again for each project
+archive and launcher backup, plus space for ordinary project data and
+metadata. Allow temporary upload space for an entire incoming ZIP as well
+as space for restored files. Check free space on both volumes. A 95 GB
+managed recording alone can therefore require another 190 GB during
+restore. The server retains published exports. External files travel
+separately and need explicit relinking after archive import. Keep a
+backup of those originals. A pre-0021 installation cannot edit the new
+project store. Restore its matching backup to roll back.

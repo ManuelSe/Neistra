@@ -13665,3 +13665,23 @@ model edit path as the sole fast path. Test persistent coordinate-dependent
 geometry and bounded presentation against the exact existing route. Keep
 the latter available as the correctness comparison. Actual visual behavior
 and final timing still require integrated qualification.
+
+## D-303 — Separate recording identity from local access (#246)
+
+A project records source IDs, names, sizes, SHA-256 digests and storage
+modes. Only the server stores access grants. A browser upload becomes a
+managed copy. An operator may explicitly authorize a directory for links.
+Every client with access to that deployment must be trusted to read
+eligible files in the directory. A verified move keeps molecular identity,
+settings and history. Changed content needs a separate import.
+
+Fence older project writers at schema 0021. Keep one read-only topology
+and frame-one artifact per entry. Publish only after checking the revision
+and both sources. Pending grants remain recoverable until commit. Preserve
+references reachable through undo and redo during startup recovery.
+
+A schema 7 ZIP64 envelope carries the ordinary project archive and streams
+managed sources separately. Import assigns fresh IDs and requires explicit
+relinking for external files. This bounds memory while keeping legacy
+project transport available for ordinary projects. The launcher verifies
+space before backup and retains managed data in recovery snapshots.
