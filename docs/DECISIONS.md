@@ -13685,3 +13685,14 @@ managed sources separately. Import assigns fresh IDs and requires explicit
 relinking for external files. This bounds memory while keeping legacy
 project transport available for ordinary projects. The launcher verifies
 space before backup and retains managed data in recovery snapshots.
+
+## D-304 — Keep frame access separate from project reads (#247)
+
+Bind binary responses to the entry and both grant IDs. Select only the
+recording descriptor before and after the read. Keep one serialized native
+reader per API process for the active recording and cap admission at eight
+requests. Evict after two idle minutes at the next sweep or on a switch,
+decoder error or shutdown. A discarded response cannot mutate the project.
+Bound client transfers and immutable sample storage separately from rendering.
+Use a versioned checksummed offset table keyed by verified file identity,
+format and particle count. A damaged cache can always be reconstructed.

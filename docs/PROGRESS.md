@@ -10,8 +10,9 @@ C2 verified all four [paired readers](plans/issue-245-trajectory-readers.md)
 in 59 trajectory and compatibility tests. Unsupported particle mappings
 fail explicitly. C3 verified local links, managed copies, schema 0021 and streamed ZIP64
 archives. See [source recovery](plans/issue-246-trajectory-sources.md).
-Browser controls and large restores remain pending. Next add reusable
-indexes and bounded playback windows in #247.
+C4 verified [indexed frame access](plans/issue-247-trajectory-streaming.md)
+with 50 backend tests and four browser stream unit tests. Next measure
+C5 renderer changes. Browser controls and large restores remain pending.
 
 ## Previous standalone milestone
 

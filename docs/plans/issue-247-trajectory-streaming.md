@@ -24,4 +24,12 @@ Planned focused commands from the repository root
 
 ## Evidence
 
-Planned at abab4035. No implementation or qualification claimed.
+C4 follows 252cfc43. See D-304 and [frame access](../FORMAT_MATRIX.md#frame-access).
+All 50 integration and namespace tests passed, including a sparse DCD
+with a record beyond 4 GiB, corruption recovery, aborted and concurrent
+scans, eviction, warm reopen, late binding change, decoder retry and
+truncation. Both binary formats match known coordinates and time.
+Four web tests passed including 2,000 frames, reverse seeks, abort,
+source changes and retry. Ruff, mypy, focused ESLint and web type
+checking passed. Actual player feedback and presentation follow in
+C5–C7. Large non-sparse runs and process memory measurements remain C12.

@@ -15,7 +15,11 @@ from pathlib import Path
 from typing import BinaryIO
 from uuid import UUID, uuid4
 
+from neistra_core.trajectory.reader import TrajectoryReader
+from neistra_core.trajectory.topology import read_topology
+
 from .settings import Settings
+from .trajectory_index import indexed
 from .trajectory_types import TrajectorySource, managed_path
 
 Progress = Callable[[int, int], None]
@@ -302,3 +306,13 @@ class TrajectoryStore:
                 raise ValueError(_CHANGED)
             self._record_copy(source, stamp)
             return path
+
+    def open_reader(
+        self, topology: TrajectorySource, segment: TrajectorySource, progress: Progress
+    ) -> tuple[TrajectoryReader, bool]:
+        model = read_topology(self.resolve(topology))
+        path = self.resolve(segment)
+        index, warm = indexed(self._directory("indexes"), path, segment, model.atom_count, progress)
+        self.resolve(topology)
+        self.resolve(segment)
+        return TrajectoryReader(path, model, index), warm

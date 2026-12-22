@@ -26,6 +26,7 @@ from neistra_api.schemas import ProjectRead
 from neistra_api.settings import Settings
 from neistra_api.trajectory_publication import inspect_pair, publish, validate_recording
 from neistra_api.trajectory_store import TrajectoryStore
+from neistra_api.trajectory_stream import FrameStream
 from neistra_api.trajectory_types import TrajectoryDescriptor, TrajectorySource
 
 
@@ -145,6 +146,8 @@ def trajectory_router(
     settings: Settings, factory: sessionmaker[Session]
 ) -> tuple[APIRouter, Callable[[bool], None]]:
     router = APIRouter(prefix="/api/v1/projects/{project_id}/trajectories")
+    stream = FrameStream(settings, factory)
+    stream.register(router)
     drafts: dict[str, Draft] = {}
     guard = Lock()
 
@@ -199,6 +202,7 @@ def trajectory_router(
             draft.busy.release()
 
     def cleanup(all_drafts: bool = False) -> None:
+        stream.expire(all_drafts)
         with guard:
             candidates = list(drafts.values())
         for old in candidates:

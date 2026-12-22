@@ -122,3 +122,21 @@ restore. The server retains published exports. External files travel
 separately and need explicit relinking after archive import. Keep a
 backup of those originals. A pre-0021 installation cannot edit the new
 project store. Restore its matching backup to roll back.
+
+### Frame access
+
+Initial validation hashes the sources and scans record boundaries with
+progress. Warm opens verify the grants and load offset and timing columns
+from `trajectories/indexes` in the server data directory. The cache keeps
+up to 512 MiB and 1,024 finished tables. It is safe to clear while the
+server is stopped. A cold request rebuilds missing or damaged tables.
+Larger files can take longer to index. Retry interrupted requests and
+locate the original files if the identity check fails.
+
+Frame packets contain a little-endian uint32 padded header length,
+space-padded UTF-8 JSON and interleaved little-endian float32 XYZ in Å
+ordered by source particle. The header carries zero-based index, source
+IDs, optional ps and step, optional row-major box in Å, warnings and
+access mode. The browser retains at most 64 MiB and 256 packets, plus up
+to two transfers. Forward and reverse lookahead follows signed playback
+stride. Smoothing neighbors are consecutive samples.

@@ -1,0 +1,108 @@
+import json
+import struct
+from pathlib import Path
+
+import numpy as np
+import pytest
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
+from neistra_api.main import create_app
+from neistra_api.settings import Settings
+from neistra_api.trajectory_stream import FrameStream
+from neistra_api.trajectory_types import TrajectoryDescriptor
+from neistra_core.trajectory.reader import TrajectoryReader
+
+from tests.support.trajectory_benchmark import generate, positions
+from tests.support.trajectory_topology import write_topologies
+
+
+@pytest.mark.parametrize("suffix", ["xtc", "dcd"])
+def test_binary_seeks_reopen_recovery(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, suffix: str
+) -> None:
+    root = tmp_path / "links"
+    root.mkdir()
+    pdb, _ = write_topologies(root)
+    generate(root / "run", 15, 7)
+    segment = root / f"run/frames.{suffix}"
+    settings = Settings(
+        data_dir=tmp_path / "store",
+        auto_create_schema=True,
+        trajectory_root=root,
+        database_url=f"sqlite:///{tmp_path / 'store.db'}",
+    )
+    with TestClient(create_app(settings)) as client:
+        pid = client.post("/api/v1/projects", json={"name": "Seeks"}).json()["id"]
+        base = f"/api/v1/projects/{pid}"
+        drafts = base + "/trajectories/drafts"
+        url = drafts + "/" + client.post(drafts, json={"expected_revision": 0}).json()["id"]
+        for key, path in [("topology", pdb), ("segment", segment)]:
+            assert client.post(
+                url + "/link/" + key,
+                json={
+                    "relative": path.relative_to(root).as_posix(),
+                },
+            ).is_success
+        assert client.post(url + "/validate").is_success
+        project = client.post(url + "/commit").json()
+        project = client.get(base).json()
+        entry = project["entries"][0]
+        source = entry["trajectory"]
+        query = {"topology": source["topology"]["id"], "segment": source["segments"][0]["id"]}
+        frames = base + f"/trajectories/{entry['id']}/frames/"
+        assert client.get(frames + "7", params=query).status_code == 416
+        assert client.get(frames + "0", params={**query, "segment": "stale"}).status_code == 409
+        for i, index in enumerate([6, 0, 3, 1, 2, 3, 4, 5, 6]):
+            response = client.get(frames + str(index), params=query)
+            assert response.is_success, response.text
+            assert response.headers["cache-control"] == "no-store"
+            packet = response.content
+            offset = 4 + struct.unpack_from("<I", packet)[0]
+            assert offset % 4 == 0
+            facts = json.loads(packet[4:offset])
+            assert facts["index"] == index
+            assert facts["access"] == ("active" if i else "warm")
+            assert facts["time_ps"] == pytest.approx(0.2 + index * 0.1, abs=1e-6)
+            assert facts["segment"] == query["segment"]
+            assert facts["box"][0] == pytest.approx(220)
+            xyz = np.frombuffer(packet, dtype="<f4", offset=offset).reshape(-1, 3)
+            np.testing.assert_allclose(xyz, positions(15, index) * 10, atol=0.0051)
+        assert client.get(base).json() == project
+        with monkeypatch.context() as patch:
+            original = FrameStream._binding
+            calls = 0
+
+            def relink(stream: FrameStream, project: str, entry: str) -> TrajectoryDescriptor:
+                nonlocal calls
+                value = original(stream, project, entry)
+                calls += 1
+                return value if calls == 1 else value.model_copy(update={"warnings": ("moved",)})
+
+            patch.setattr(FrameStream, "_binding", relink)
+            assert client.get(frames + "5", params=query).status_code == 409
+
+        def fail(self: TrajectoryReader, index: int) -> None:
+            raise ValueError("Decoder stopped.")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(TrajectoryReader, "read", fail)
+            assert client.get(frames + "0", params=query).status_code == 422
+        assert client.get(frames + "0", params=query).is_success
+
+    (cache,) = (settings.data_dir / "trajectories/indexes").glob("*.idx")
+    cache.write_bytes(b"bad checksum")
+    with TestClient(create_app(settings)) as client:
+        response = client.get(frames + "3", params=query)
+        assert response.is_success and b'"access":"cold"' in response.content
+        segment.write_bytes(segment.read_bytes()[:-1])
+        response = client.get(frames + "3", params=query)
+        assert response.status_code == 422 and "changed" in response.text
+
+
+def test_abort_queued_seek_before_io(tmp_path: Path) -> None:
+    settings = Settings(data_dir=tmp_path, database_url="sqlite://")
+    stream = FrameStream(settings, create_app(settings).state.session_factory)
+    with pytest.raises(HTTPException) as cancelled:
+        stream.fetch("p", "e", 1, "t", "s", lambda: True)
+    assert cancelled.value.status_code == 499
+    assert stream.reader is None

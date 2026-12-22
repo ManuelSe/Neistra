@@ -9,7 +9,6 @@ from typing import Any
 import numpy as np
 from neistra_core.artifacts import LocalArtifactStore
 from neistra_core.molecular import MolecularWarning, NormalizedStructureV1
-from neistra_core.trajectory.reader import open_trajectory
 from sqlalchemy.orm import Session
 from uuid6 import uuid7
 
@@ -28,7 +27,8 @@ def inspect_pair(
     segment: TrajectorySource,
     progress: Callable[[int, int], None],
 ) -> tuple[TrajectoryDescriptor, NormalizedStructureV1]:
-    with open_trajectory(store.resolve(topology), store.resolve(segment), progress) as reader:
+    reader, _ = store.open_reader(topology, segment, progress)
+    with reader:
         index = reader.index
         first = reader.read(0)
         last = reader.read(len(index.offsets) - 1)
