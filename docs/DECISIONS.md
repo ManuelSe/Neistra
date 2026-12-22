@@ -13636,3 +13636,17 @@ rollback. Verify the staged service on a disposable store to keep its
 worker from claiming real queued jobs. Require individual file digests
 for installation from an extracted application ZIP to exclude unrelated
 neighboring files.
+
+## D-301 — Preserve trajectory source identity and presented samples (#242)
+
+The application owns the ordered particle mapping and read-only recorded
+samples. Bind requests to entry, source revision, segment and frame, and
+invalidate derived views on display changes. Advance labels and measurements
+only after presentation. Persist settled resume choices separately from
+coordinate edits to avoid per-frame history and autosave. Keep D-154's shared
+camera. Leave production reader and rendering choices open until #244.
+
+A link grants local access only. Keep grants out of portable files and
+require explicit relinking after transfer. Stream managed source bytes
+with integrity checks rather than materializing large archives in memory.
+A cancelled or failed replacement leaves the previous binding intact.

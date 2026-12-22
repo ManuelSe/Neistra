@@ -2,6 +2,13 @@
 
 ## Current milestone
 
+[Trajectory viewer #242](plans/issue-242-trajectories.md) is at C0.
+Checked the twelve required contracts, dependency order and accelerated
+Chromium availability. Playback and large-file qualification remain pending.
+No known intake blocker. Measure predecoded rendering first in #244.
+
+## Previous standalone milestone
+
 [Standalone release #233](plans/issue-233-standalone.md#release-verification)
 and all six children shipped in [v0.51.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.51.0).
 Both 43-step gates, seven specialist agent reviews, four public downloads
