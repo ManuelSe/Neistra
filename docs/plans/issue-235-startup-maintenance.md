@@ -24,7 +24,8 @@ in isolated user state plus the parent checks. Expected commit
 
 ## Evidence
 
-Planned at C0. Verification pending.
+Delivered in [v0.51.0](issue-233-standalone.md#release-verification).
+[Verified closeout](https://github.com/ManuelSe/Neistra/issues/235#issuecomment-7937972033). The notes below record checkpoint results.
 
 C2 Linux validation passed 69 installation, compatibility, runtime, recovery
 and chemistry migration tests and 14 developer supervisor tests. A full

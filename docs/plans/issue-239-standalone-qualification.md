@@ -24,7 +24,8 @@ in isolated user state plus the parent checks. Expected commit
 
 ## Evidence
 
-Planned at C0. Verification pending.
+Delivered in [v0.51.0](issue-233-standalone.md#release-verification).
+[Verified closeout](https://github.com/ManuelSe/Neistra/issues/239#issuecomment-7937973588). The notes below record checkpoint results.
 
 C6 on TUXEDO OS 24.04, Python 3.12, Node 22 and Playwright Chromium
 passed all four production browser cases over loopback HTTP and again

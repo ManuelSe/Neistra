@@ -24,7 +24,8 @@ in isolated user state plus the parent checks. Expected commit
 
 ## Evidence
 
-Planned at C0. Verification pending.
+Delivered in [v0.51.0](issue-233-standalone.md#release-verification).
+[Verified closeout](https://github.com/ManuelSe/Neistra/issues/236#issuecomment-7937972458). The notes below record checkpoint results.
 
 C3 Linux production launch on loopback served a real worker and frontend
 without Vite. A matching launch reused it and repair refused contention.
