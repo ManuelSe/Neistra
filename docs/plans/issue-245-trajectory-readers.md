@@ -25,4 +25,13 @@ Planned focused commands from the repository root
 
 ## Evidence
 
-Planned at abab4035. No implementation or qualification claimed.
+C2 follows 112b9cd8. The [format matrix](../FORMAT_MATRIX.md#fixed-topology-trajectory-adapter-245)
+records paired support, framing limits, missing evidence and deferred
+extensions. OpenMM 8.4 generated compressed XTC and DCD with a nonzero
+start, known 1 nm distance and triclinic cell. The independent analytic
+positions and Amber topology checks passed across both pairs. All 59
+trajectory and namespace tests passed, including native decoder loss,
+non-finite positions and malformed framing. Ruff and mypy passed for
+the adapter, aliases, tests and fixtures. The locked Python environment
+reconciled without changing any existing package version. Actual project
+operations, standalone installation and large-file checks remain pending.

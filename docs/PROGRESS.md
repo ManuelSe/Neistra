@@ -6,7 +6,9 @@
 [measurements](PERFORMANCE.md#trajectory-feasibility-244). Both reader
 candidates and accelerated rendering ran. Model updates missed the proposed
 rates. See D-302. Playback and large-file qualification remain pending.
-Next validate all four paired formats in #245.
+C2 verified all four [paired readers](plans/issue-245-trajectory-readers.md)
+in 59 trajectory and compatibility tests. Unsupported particle mappings
+fail explicitly. Next add source recovery and streamed archives in #246.
 
 ## Previous standalone milestone
 

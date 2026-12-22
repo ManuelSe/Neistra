@@ -70,3 +70,35 @@ cannot distinguish assigned neutral from unknown charge and refuses field overfl
 MOL/SDF/SMILES can interpret absent H through valence defaults, including after
 explicit H deletion. Modeled output requires acknowledgement of that interpretation;
 native archives preserve the literal graph without a protonation claim.
+
+### Fixed-topology trajectory adapter (#245)
+
+These pairings describe the internal reader. Project import and playback
+require separate workspace integration. No trajectory writer is provided.
+
+| Topology | XTC | DCD | Identity and connectivity |
+| --- | --- | --- | --- |
+| Single-model ASCII PDB | Coordinates and box in nm converted to Å, recorded ps | Å, header-derived time | File order including alternate sites, explicit element columns and CONECT edges |
+| ASCII Amber PRMTOP | Same XTC conventions | Same DCD conventions | Fixed-width particle slots, atomic numbers and indexed bonds. Water H–H constraints stay separate. |
+
+Select the topology used to write the simulation. Matching counts cannot
+verify particle order. Unmapped extra particles, missing element evidence,
+changing counts and truncated records fail validation. Coordinates are
+decoded on demand. A successful record scan cannot guarantee the contents
+of every compressed frame. The adapter limits each source to 1,000,000
+particles and 4,194,304 frames. XTC supports raw small systems and bounded
+compressed records. DCD currently accepts regular little-endian CHARMM
+32-bit records with float32 positions. Fixed atoms and extra dimensions
+are unsupported. Time uses the header step convention and AKMA conversion
+where available. Verify the producer's units. Cell angles in OpenMM DCD
+use cosines. Other producers require separate cell verification before
+periodic operations. A missing or unusable cell cannot support imaging.
+
+GRO/XTC and PSF/DCD are the next candidates. GRO needs residue and serial
+rollover handling and explicit element ambiguity reporting. PSF needs
+variant-specific atom types and connectivity tests. TPR requires versioned
+binary topology coverage. TRR adds precision and optional coordinate blocks.
+Amber NetCDF requires unit and dimension validation. Ordinary mmCIF sorting
+and multi-model PDB conformer import do not certify simulation order or a
+shared clock. All six extensions and multi-model PDB remain outside the
+verified paired reader until their identity and recovery cases pass.
