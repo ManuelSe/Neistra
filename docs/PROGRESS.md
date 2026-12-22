@@ -11,8 +11,10 @@ in 59 trajectory and compatibility tests. Unsupported particle mappings
 fail explicitly. C3 verified local links, managed copies, schema 0021 and streamed ZIP64
 archives. See [source recovery](plans/issue-246-trajectory-sources.md).
 C4 verified [indexed frame access](plans/issue-247-trajectory-streaming.md)
-with 50 backend tests and four browser stream unit tests. Next measure
-C5 renderer changes. Browser controls and large restores remain pending.
+with 50 backend tests and four browser stream unit tests. C5 verified
+[draw acknowledgement](plans/issue-248-trajectory-rendering.md) and
+entry identity in desktop and mobile Chromium. Full-style rates still
+missed the hypotheses. Next connect C6 import and recovery controls.
 
 ## Previous standalone milestone
 

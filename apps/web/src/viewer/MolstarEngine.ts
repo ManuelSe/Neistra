@@ -46,6 +46,7 @@ import { Color } from "molstar/lib/mol-util/color";
 import { Task } from "molstar/lib/mol-task";
 import type { UnitIndex } from "molstar/lib/mol-model/structure/structure/element/util";
 import type { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
+import { trajectoryDraw, trajectoryFrame } from "./trajectoryDraw";
 import { NeistraViewport } from "./viewport";
 import { mountViewerPlugin } from "./mountPlugin";
 import { DefaultPluginUISpec } from "molstar/lib/mol-plugin-ui/spec";
@@ -204,6 +205,8 @@ export class MolstarEngine implements MolecularViewer {
   private plugin: PluginUIContext | undefined;
   private backgroundColor: string = THEME_TOKENS.light["viewer-background"];
   // Each caller observes its rejection; later restoration commands must still run.
+  private readonly trajectoryFrames = new Map<string, { artifactId: string; xyz: Float32Array }>();
+  private readonly drawLifetime = new AbortController();
   private syncQueue: Promise<void> = Promise.resolve();
   private generation = 0;
   private boundGeneration = 0;
@@ -764,6 +767,11 @@ export class MolstarEngine implements MolecularViewer {
     this.surfaceSyncSnapshot = snapshot;
     this.surfaceDefinitions = new Map(snapshot.entries.flatMap(entry => [...entry.surfaces].map(([surfaceId, state]) =>
       [surfaceIdentityKey({ entryId: entry.entryId, surfaceId }), state.definition] as const)));
+    for (const [id, frame] of this.trajectoryFrames) {
+      if (!structures.some(item => item.entryId === id && item.artifactId === frame.artifactId)) {
+        this.trajectoryFrames.delete(id);
+      }
+    }
     this.structures = structures;
     if (changes !== undefined) {
       for (const identity of changes) {
@@ -1791,6 +1799,8 @@ export class MolstarEngine implements MolecularViewer {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.drawLifetime.abort();
+    this.trajectoryFrames.clear();
     this.retireSavedMeasurements();
     this.retireMeasurementAcquisition("disposed");
     this.invalidateInteractionDisplay("pending");
@@ -2016,6 +2026,64 @@ export class MolstarEngine implements MolecularViewer {
     };
   }
 
+  /** Transient coordinates. The application owns playback and the immutable recording. */
+  presentTrajectoryFrame(entryId: string, artifactId: string, xyz: Float32Array): Promise<void> {
+    const generation = this.generation;
+    const current = () => !this.disposed && generation === this.generation &&
+      this.structures.some(item => item.entryId === entryId && item.artifactId === artifactId);
+    this.syncQueue = this.syncQueue.catch(() => undefined).then(async () => {
+      const loaded = this.loaded.get(entryId);
+      const plugin = this.plugin;
+      if (!loaded || !plugin || !current() || this.boundGeneration !== generation) {
+        throw new Error("Trajectory view changed. Retry after loading.");
+      }
+      if (xyz.length !== loaded.atomIds.length * 3 || xyz.some(value => !Number.isFinite(value))) {
+        throw new Error("Invalid trajectory coordinates.");
+      }
+      this.clearHover();
+      const previous = this.trajectoryFrames.get(entryId);
+      const install = async (values: Float32Array) => {
+        const frame = trajectoryFrame(values);
+        const old = loaded.structure.models[0];
+        const mapping = this.models.get(old);
+        if (!mapping) throw new Error("Trajectory mapping unavailable.");
+        const data = plugin.state.data;
+        await data.build().to(loaded.coordinateRef).update({
+          frameIndex: 0, frameCount: 1, atomicCoordinateFrame: frame,
+        }).commit({ revertOnError: true });
+        if (this.disposed) throw new Error("Trajectory viewer closed.");
+        const refreshed = data.cells.get(loaded.structureRef)?.obj?.data as Structure | undefined;
+        if (!refreshed || refreshed.models.length !== 1 || refreshed.elementCount !== loaded.atomIds.length) {
+          throw new Error("Trajectory atom mapping changed.");
+        }
+        loaded.structure = refreshed;
+        this.models.delete(old);
+        this.models.set(refreshed.models[0], mapping);
+        for (let i = 0; i < loaded.atomIds.length; i++) {
+          const point = loaded.baseCoordinates.get(loaded.atomIds[i])!;
+          point[0] = values[i * 3]; point[1] = values[i * 3 + 1]; point[2] = values[i * 3 + 2];
+        }
+        if (this.pendingSelection.length) this.applySelection();
+        if (this.measurements.length) await this.applyMeasurements();
+        this.commitScene();
+      };
+      try {
+        await install(xyz);
+        await trajectoryDraw(plugin, this.drawLifetime.signal);
+        if (!current()) throw new Error("Trajectory view changed.");
+        this.trajectoryFrames.set(entryId, { artifactId, xyz });
+      } catch (error) {
+        if (!this.disposed && this.loaded.get(entryId) === loaded) {
+          const original = this.structures.find(item => item.entryId === entryId && item.artifactId === artifactId);
+          if (original) await install(previous?.xyz
+            ?? Float32Array.from(original.normalized.atoms.flatMap(atom => atom.coordinates)));
+        }
+        throw error;
+      }
+    });
+    return this.syncQueue;
+  }
+
   private async updateCoordinates(
     loaded: LoadedStructure,
     coordinates: Map<number, Point3D>,
@@ -2068,13 +2136,14 @@ export class MolstarEngine implements MolecularViewer {
     const model = await plugin.builders.structure.createModel(trajectory);
     const modelProperties =
       await plugin.builders.structure.insertModelProperties(model);
+    const displayed = this.trajectoryFrames.get(structure.entryId)?.xyz;
     const coordinateModel = await plugin.state.data
       .build()
       .to(modelProperties)
       .apply(StateTransforms.Model.ModelWithCoordinates, {
         frameIndex: 0,
         frameCount: 1,
-        atomicCoordinateFrame: this.coordinateFrame(
+        atomicCoordinateFrame: displayed ? trajectoryFrame(displayed) : this.coordinateFrame(
           structure.normalized.atoms.map((atom) => this.coordinatePreviews.get(structure.entryId)?.get(atom.id) ?? atom.coordinates),
         ),
       })
@@ -2098,9 +2167,9 @@ export class MolstarEngine implements MolecularViewer {
       coordinateRef: coordinateModel.ref,
       structureRef: structureProperties.ref,
       baseCoordinates: new Map(
-        structure.normalized.atoms.map((atom) => [
+        structure.normalized.atoms.map((atom, i) => [
           atom.id,
-          [...atom.coordinates] as Point3D,
+          (displayed ? [displayed[i*3], displayed[i*3+1], displayed[i*3+2]] : [...atom.coordinates]) as Point3D,
         ]),
       ),
     });

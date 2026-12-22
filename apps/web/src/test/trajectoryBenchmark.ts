@@ -1,3 +1,4 @@
+import { updateTrajectoryGeometry } from "./trajectoryGeometry";
 import { Vec2 } from "molstar/lib/mol-math/linear-algebra";
 import type { Loci } from "molstar/lib/mol-model/loci";
 import type { AtomReference } from "../api/types";
@@ -11,7 +12,7 @@ import type { Point3D, MolecularComponent, NormalizedStructure } from "../api/ty
 import { proteinStructure, viewerSettings } from "./molecular-fixtures";
 
 // Synthetic load fixture only. Use mmCIF so serials and chain names remain unique.
-function fixture(pdb: string, copies: number): ViewerStructure {
+export function fixture(pdb: string, copies: number): ViewerStructure {
   const lines = pdb.split("\n").filter(line => /^(ATOM {2}|HETATM)/.test(line));
   const normalized: NormalizedStructure = { ...proteinStructure(), atoms: [], chains: [], residues: [] };
   const settings = viewerSettings(copies >= 100 ? "line" : "cartoon");
@@ -120,7 +121,7 @@ function summary(values: number[]) {
 }
 
 export async function benchmark({ pdb, copies, frames, path, url }: {
-  pdb: string; copies: number; frames: number; path: "baseline" | "targeted"; url?: string;
+  pdb: string; copies: number; frames: number; path: "baseline" | "targeted" | "geometry" | "player"; url?: string;
 }) {
   const source = fixture(pdb, copies);
   const atoms = source.atomIds.length;
@@ -189,14 +190,25 @@ export async function benchmark({ pdb, copies, frames, path, url }: {
       engine.setCamera({ ...camera, position: [camera.target[0] + dx * Math.cos(angle) + dz * Math.sin(angle),
         camera.target[1] + dy, camera.target[2] + dz * Math.cos(angle) - dx * Math.sin(angle)] });
       engine.zoom(1 + .05 * Math.cos(angle));
-      if (path === "targeted") await targeted(probe, loaded, frame);
+      if (path === "player") await engine.presentTrajectoryFrame(source.entryId, source.artifactId!, frame);
+      else if (path === "geometry") {
+        const old = loaded.structure.models[0];
+        const mapping = probe.models.get(old)!;
+        const next = await updateTrajectoryGeometry(probe.plugin, loaded, frame);
+        if (!next) throw Error("Unsupported geometry");
+        loaded.structure = next;
+        probe.models.delete(old);
+        probe.models.set(next.models[0], mapping);
+        probe.applySelection();
+        probe.commitScene();
+      } else if (path === "targeted") await targeted(probe, loaded, frame);
       else {
         const coordinates = new Map<number, Point3D>();
         for (let i = 0; i < atoms; i++) coordinates.set(i + 1, [frame[3 * i], frame[3 * i + 1], frame[3 * i + 2]]);
         await probe.updateCoordinates(loaded, coordinates);
       }
       const committed = performance.now();
-      await present();
+      if (path !== "player") await present();
       const duration = performance.now() - start;
       return { frame, duration, update: committed - received, transfer: received - start };
     };
@@ -235,7 +247,7 @@ export async function benchmark({ pdb, copies, frames, path, url }: {
     verify(probe, loaded.structure, frame);
     const raster = copies <= 10 ? await inspectRaster(probe, gl, engine, async index => {
       await render(index, true);
-      await present();
+      if (path !== "player") await present();
     }, Math.min(frames - 1, 9)) : null;
     return { raster, skippedSamples: frames - elapsed.length, predecodedFrames: inputs.length,
       gpu, copies, atoms, visible: engine.getRenderedAtomReferences().length,

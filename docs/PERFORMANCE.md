@@ -996,3 +996,26 @@ above the smallest case. Preserve the targets for comparison and investigate
 persistent geometry with bounded submission before selecting a playback
 renderer. The model commit dominates even with predecoded coordinates.
 Reproduction commands are in the [benchmark plan](plans/issue-244-trajectory-benchmarks.md).
+
+### Presentation path (#248)
+
+[Accelerated Chromium measurements](assets/trajectory/presentation.json)
+on the same plugged-in host, predecoded tiles, rotation and zoom. Run
+the #244 render command with `TRAJECTORY_PATH=geometry TRAJECTORY_FRAMES=12
+TRAJECTORY_COPIES=6,60,100` or `TRAJECTORY_PATH=player TRAJECTORY_FRAMES=24`.
+The geometry probe remaps native components, reuses visuals and updates
+their properties outside the plugin state tree. The player route includes
+draw acknowledgement in update time. Compare total frame times. The
+first run overlapped type checking, so treat small differences as noise.
+
+| Atoms | Direct geometry FPS | Player FPS | Player pending draw drain ms |
+| ---: | ---: | ---: | ---: |
+| 6,006 | 39.1 | 52.7 | 14.5 |
+| 60,060 | 8.6 | 10.2 | 95.9 |
+| 100,100 | 8.1 | 8.3 | 128.7 |
+| 500,500 | untested | 1.3 | 499.1 |
+
+Direct representation updates did not establish a speed advantage.
+Retain the targeted typed model update with the original styles. The
+three rate hypotheses remain unmet. Pending draw drain is a synthetic
+single in-flight measurement. Repeat with actual controls in #255.

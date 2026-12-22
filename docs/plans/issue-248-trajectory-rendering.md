@@ -26,4 +26,10 @@ corepack pnpm exec playwright test tests/e2e/trajectory --workers=1
 
 ## Evidence
 
-Planned at abab4035. No implementation or qualification claimed.
+C5 follows 3d205d28. See D-305 and [timings](../PERFORMANCE.md#presentation-path-248).
+Seven accelerated cases, ten unit tests, ESLint, web type checking and
+desktop and mobile Chromium identity tests passed. The latter cover native
+picking, static reference, selection, replacement, invalid frames, style
+change, interruption, disposal and remount. No requested style is dropped.
+Performance misses remain open for final qualification. The component
+lifecycle probes run separately from user-facing import and playback.

@@ -13696,3 +13696,14 @@ decoder error or shutdown. A discarded response cannot mutate the project.
 Bound client transfers and immutable sample storage separately from rendering.
 Use a versioned checksummed offset table keyed by verified file identity,
 format and particle count. A damaged cache can always be reconstructed.
+
+## D-305 — Acknowledge the presented frame (#248)
+
+One presenter owns a source revision and viewer mount. Allow one draw
+and one replaceable pending target. Pause cancels outstanding reads and
+acknowledges an already submitted draw. Disposal retires all callbacks.
+Use typed coordinate arrays and the existing model transform. The direct
+geometry probe in PERFORMANCE did not justify taking ownership of native
+visual dependency invalidation. Keep full style fidelity. Preserve camera,
+selection identity, static entries and one displayed sample per included
+trajectory across local visual rebuilds. Playback produces no edit commands.
