@@ -2,6 +2,14 @@
 
 ## Current milestone
 
+[Standalone release #233](plans/issue-233-standalone.md) has local C1–C6
+changes. Linux production journeys passed over HTTP and trusted HTTPS.
+63 standalone and 14 developer supervisor checks passed. Native Windows
+and macOS remain unverified. Prepared 0.51.0. Added two legacy module aliases after full-suite findings. Next qualify the corrected version, review the
+same candidate and verify the public application download after release.
+
+## Previous viewer milestone
+
 [Issue #230](plans/issue-230-viewer-controls.md#release-verification)
 shipped in [v0.50.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.50.0)
 and is closed. The focused viewport supports A/R/C/S picking and temporary

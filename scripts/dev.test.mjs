@@ -26,7 +26,7 @@ test("builds the default migration and three-service startup", () => {
   assert.equal(configuration.apiPort, 8000);
   assert.equal(configuration.webPort, 5173);
   assert.equal(configuration.python, "/workspace/.venv/bin/python");
-  assert.deepEqual(commands.migration.args, ["-m", "alembic", "upgrade", "head"]);
+  assert.deepEqual(commands.migration.args, ["-m", "launcher.storage"]);
   assert.deepEqual(
     commands.services.map((service) => service.label),
     ["api", "worker", "web"],

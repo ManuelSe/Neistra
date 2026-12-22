@@ -7,6 +7,21 @@
 
 Shape molecular structure.
 
+## Start Neistra
+
+Install Python 3.12 with venv, Node.js 22 with Corepack and Git. Download and
+verify the [stable application ZIP](https://github.com/ManuelSe/Neistra/releases/latest)
+from v0.51.0 onward. Extract it and run `sh install.sh` or `.\install.ps1`.
+If you already have projects, [select their store first](docs/STANDALONE.md).
+In a new terminal, run `neistra`. The first start needs internet access.
+Use Ctrl+C to stop. Run `neistra update` to upgrade.
+
+[Configuration, HTTPS and recovery](docs/STANDALONE.md) ·
+[Developer setup](docs/DEVELOPMENT.md)
+
+Keep the default loopback address for local use. **There is no authentication.**
+Anyone who can reach a network instance can read or modify its data.
+
 Neistra, formerly MolWeave, is a local, single-user molecular project workspace for importing,
 viewing, selecting, measuring, editing, converting, and organizing protein and
 small-molecule structures. It includes durable projects, undo/redo, portable
