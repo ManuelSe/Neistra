@@ -1,4 +1,5 @@
 import type { Entry } from "../api/types";
+import { pausePlayback } from "../trajectory/presented";
 import { TrajectoryDock } from "../trajectory/TrajectoryDock";
 import { useViewerClipping } from "./useViewerClipping";
 import { pickingShortcut } from "../viewer/pickingShortcuts";
@@ -446,6 +447,7 @@ export function StructureViewer({
           ? [
               {
                 entryId: visibleEntries[index].id,
+                trajectory: Boolean(visibleEntries[index].trajectory),
                 artifactId: query.data.artifact_id,
                 pockets: Object.fromEntries(visibleEntries[index].viewer_settings.surface_objects.flatMap(surface => {
                   const resolved = pockets.get(surfaceKey(visibleEntries[index].id, "pocket", surface.id));
@@ -611,11 +613,12 @@ export function StructureViewer({
   const liningInput = liningView && pockets.get(liningView.key);
   useLayoutEffect(() => {
     if (!liningView || (!inspectionPaused && liningInput && !liningInput.unavailable
-      && liningInput.dependencyKey === liningView.dependency)) return;
+      && liningInput.dependencyKey === liningView.dependency && !surfaceStatuses.some(status =>
+        status.state === "paused" && surfaceKey(status.entryId, status.channel, status.surfaceId) === liningView.key))) return;
     setLiningView(null);
     setIsolation(null);
     void viewerRef.current?.setIsolation(null);
-  }, [liningView, liningInput, inspectionPaused]);
+  }, [liningView, liningInput, inspectionPaused, surfaceStatuses]);
 
   const inspectLining = (identity: SurfaceIdentity) => {
     const viewer = viewerRef.current;
@@ -1145,9 +1148,17 @@ export function StructureViewer({
             scope?.querySelector<HTMLButtonElement>(toolsCollapsed ? ".viewer-tools-toggle" : '[aria-label="Style selection"]'))?.focus();
         }}
         onCancel={(entryId, surface) => viewerRef.current?.cancelSurface(entryId, surface.source.kind, surface.id)}
-        onRetry={(entryId, surface) => viewerRef.current?.retrySurface(entryId, surface.source.kind, surface.id)} /> : null}
-      {surfaceStatuses.some(status => ["queued", "rendering", "fallback", "cancelled"].includes(status.state)) ? <div className="surface-runtime-status">
-        <button type="button" onClick={openSurfaces}>Surfaces · {surfaceStatuses.filter(status => ["queued", "rendering"].includes(status.state)).length} calculating
+        onRetry={(entryId, surface) => {
+          const seeds = surface.source.kind === "pocket" ? surface.source.seed_atom_references : [];
+          if (visibleEntries.some(item => item.trajectory && (item.id === entryId ||
+            seeds.some(seed => seed.structure_id === item.id)))) pausePlayback(project.id);
+          viewerRef.current?.retrySurface(entryId, surface.source.kind, surface.id);
+        }} /> : null}
+      {surfaceStatuses.some(status => ["queued", "rendering", "fallback", "cancelled", "paused"].includes(status.state)) ? <div className="surface-runtime-status">
+        <button type="button" onClick={openSurfaces}>Surfaces
+          {surfaceStatuses.some(status => status.state === "paused") ? " · refresh on pause" : ""}
+          {surfaceStatuses.some(status => ["queued", "rendering"].includes(status.state))
+            ? ` · ${surfaceStatuses.filter(status => ["queued", "rendering"].includes(status.state)).length} calculating` : ""}
           {surfaceStatuses.some(status => ["fallback", "cancelled"].includes(status.state)) ? " · needs attention" : ""}</button>
       </div> : null}
       {loading ? (
@@ -1165,6 +1176,7 @@ export function StructureViewer({
     {visibleEntries.some(entry => entry.trajectory) && <TrajectoryDock project={project}
       selected={selection.atoms.filter(item => item.structure_id === activeTrajectoryId).map(item => item.atom_id)} entryId={activeTrajectoryId ?? ""}
       viewer={viewerRef.current} ready={!loading && !viewerError && interactionViewReady}
+      structure={normalizedStructures.get(activeTrajectoryId ?? "")} onSettings={onUpdateSettings}
       onFiles={onTrajectoryFiles} />}
     {measurementSession && onUpdateMeasurement && onDeleteMeasurement ? <ViewerMeasurements key={project.id}
       session={measurementSession} project={project} inspection={inspectionProps} sceneAvailable={!loading && !viewerError}

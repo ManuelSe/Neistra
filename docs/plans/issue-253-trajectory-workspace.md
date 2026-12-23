@@ -25,4 +25,4 @@ corepack pnpm exec playwright test tests/e2e/trajectory --workers=1
 
 ## Evidence
 
-Planned at abab4035. No implementation or qualification claimed.
+C10 follows 933b3d22. See D-310 and [measured solvent visibility](../PERFORMANCE.md#trajectory-solvent-visibility-253). All six Chromium cases passed on desktop and mobile including mixed native layers, displayed pocket seeds, stale geometry retirement, Show all and stepping after style refresh. The player disables input while reopening. Backend verification covered 136 regression tests, nonfinite contact rejection and 39 group and transform checks. Web type checking, scoped lint and 379 tests passed. Selection writes coalesce and reject inconsistent server acknowledgements.

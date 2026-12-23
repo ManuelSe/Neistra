@@ -5,6 +5,7 @@ import { cpus } from "node:os";
 const pdb = readFileSync("tests/fixtures/complex/1stp.pdb", "utf8");
 const frames = Number(process.env.TRAJECTORY_FRAMES ?? 12);
 const url = process.env.TRAJECTORY_URL;
+const solvent = process.env.TRAJECTORY_SOLVENT === undefined ? undefined : process.env.TRAJECTORY_SOLVENT === "1";
 if (!Number.isSafeInteger(frames) || frames < 2) throw Error("At least two measured frames required.");
 const paths = process.env.TRAJECTORY_PATH ? [process.env.TRAJECTORY_PATH] : ["baseline", "targeted"];
 const sizes = process.env.TRAJECTORY_COPIES?.split(",").map(Number) ?? [6, 60, 100, 500];
@@ -24,7 +25,7 @@ for (const copies of sizes) for (const path of paths) {
       const modulePath = "/src/test/trajectoryBenchmark.ts";
       const { benchmark } = await import(/* @vite-ignore */ modulePath);
       return benchmark(options);
-    }, { pdb, copies, path, frames, url });
+    }, { pdb, copies, path, frames, url, solvent });
     const evidence = { cpu: cpus()[0].model, browser: browser.version(), ...result };
     console.log(JSON.stringify(evidence));
     await info.attach("measurements", { body: JSON.stringify(evidence), contentType: "application/json" });

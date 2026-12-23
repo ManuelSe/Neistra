@@ -68,6 +68,7 @@ export class Player {
   }
 
   async open() {
+    this.update({ disabled: true });
     try {
       const settings = await this.writer.read(this.lifetime.signal);
       if (this.lifetime.signal.aborted) return;

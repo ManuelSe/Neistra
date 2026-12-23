@@ -1,3 +1,4 @@
+import { useRecordingSelections } from "./trajectory/selection";
 import type { ChemistryAction } from "./components/ChemistryDetails";
 import { includedEntry, workspaceEntries } from "./structures/workspace";
 import { LigandIntentOwner, type LigandOwnerContext } from "./ligands/ownership";
@@ -458,6 +459,8 @@ export default function App() {
     setSelectionProject(project?.id ?? null);
     setGroupDialog(null);
   }, [project?.id, setSelectionProject]);
+  useRecordingSelections(project, useCallback(() => setNotice({ kind: "error",
+    text: "Could not synchronize trajectory selection. Reload the project to recover saved atom IDs." }), []));
 
   useLayoutEffect(() => {
     const prune = () => {

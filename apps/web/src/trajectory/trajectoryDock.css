@@ -111,3 +111,4 @@
 }
 .trajectory-transform small { color: var(--text-soft); }
 .trajectory-transform .dialog-actions { flex-wrap: wrap; }
+.trajectory-visibility { display: inline-flex; align-items: center; gap: 4px; }

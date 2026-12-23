@@ -1,10 +1,12 @@
-import { publishFrame, retireFrame } from "./presented";
+import { Visibility } from "./Visibility";
+import type { NormalizedStructure, ViewerSettings } from "../api/types";
+import { publishFrame, registerPlayback, retireFrame } from "./presented";
 import type { PlayerState } from "./player";
 import type { PlaybackSettings } from "./playback";
 import { TransformControls } from "./TransformControls";
 import { recorded, hasDisplay } from "./display";
 import type { RecordedFrame } from "./frameStream";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Entry, Project, TrajectoryDescriptor } from "../api/types";
 import type { MolecularViewer } from "../viewer/MolecularViewer";
 import { initialPlayer, Player } from "./player";
@@ -12,6 +14,8 @@ import { PlayerControls } from "./PlayerControls";
 import "./trajectoryDock.css";
 
 interface DockProps {
+  structure?: NormalizedStructure;
+  onSettings?: (entryId: string, settings: ViewerSettings) => Promise<void>;
   selected: number[];
   project: Project;
   entryId: string;
@@ -101,7 +105,7 @@ export function TrajectoryDock(props: DockProps) {
   </>;
 }
 
-function ActiveTrajectory({ selected, project, entry, entryId, viewer, ready, artifact, source, onFiles, mark }:
+function ActiveTrajectory({ structure, onSettings, selected, project, entry, entryId, viewer, ready, artifact, source, onFiles, mark }:
   DockProps & { entry: Entry; source: TrajectoryDescriptor; artifact: string; mark: (key: string) => void }) {
   const key = binding(entry);
   const [state, setState] = useState(() => initialPlayer(source.frame_count));
@@ -111,7 +115,7 @@ function ActiveTrajectory({ selected, project, entry, entryId, viewer, ready, ar
   const [identity] = useState(entry);
   const [restore, setRestore] = useState<PlaybackSettings>();
   const projectId = project.id;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!ready || !viewer?.presentTrajectoryFrame) return;
     const player = new Player(projectId, entryId, recording,
       frame => viewer.presentTrajectoryFrame!(entryId, artifact, frame.xyz, cell(frame)),
@@ -126,10 +130,12 @@ function ActiveTrajectory({ selected, project, entry, entryId, viewer, ready, ar
     ref.current = player;
     void player.open();
     const stop = () => player.pause();
+    const unregister = registerPlayback(projectId, stop);
     const visibility = () => { if (document.hidden) stop(); };
     window.addEventListener("pagehide", stop);
     document.addEventListener("visibilitychange", visibility);
     return () => {
+      unregister();
       window.removeEventListener("pagehide", stop);
       document.removeEventListener("visibilitychange", visibility);
       ref.current = null;
@@ -138,9 +144,10 @@ function ActiveTrajectory({ selected, project, entry, entryId, viewer, ready, ar
   }, [ready, viewer, projectId, entryId, recording, artifact, retry, key, mark, identity]);
 
   return <PlayerControls {...state} name={entry.name} source={source} disabled={!ready || state.disabled}
-    tools={<TransformControls value={state.settings.display ?? recorded} count={source.frame_count}
+    tools={<><Visibility entry={entry} structure={structure} onSettings={onSettings} disabled={!ready || state.disabled}
+      pause={() => ref.current?.pause()} /><TransformControls value={state.settings.display ?? recorded} count={source.frame_count}
       current={state.settings.frame} selection={selected} disabled={!ready || state.disabled}
-      pause={() => ref.current?.pause()} apply={display => void ref.current?.transform(display)} />}
+      pause={() => ref.current?.pause()} apply={display => void ref.current?.transform(display)} /></>}
     onPlay={() => ref.current?.start()} onPause={() => ref.current?.pause()}
     onSeek={index => ref.current?.seek(index)} onStep={direction => ref.current?.step(direction)}
     onTime={ps => ref.current?.atTime(ps)} onChange={next => ref.current?.configure(next)}

@@ -146,6 +146,14 @@ test("corrects a dropped recording and keeps two independent players beside a st
   await expect(button("Play")).toBeVisible();
   await expect(button("Display transforms")).toHaveAttribute("aria-pressed", "true");
   await expect(dock).toContainText("Average of 3 frames");
+  await expect(button("Trajectory visibility")).toContainText("6 hidden");
+  await button("Trajectory visibility").click();
+  const visibility = page.getByRole("dialog", { name: "Trajectory visibility" });
+  await visibility.getByRole("button", { name: "Show all" }).click();
+  await visibility.getByRole("button", { name: "Apply visibility" }).click();
+  await expect.poll(async () => (await readProject()).entries.find(entry => entry.id === one.id)?.viewer_settings.components.solvent).toBe(true);
+  await expect(button("Trajectory visibility")).not.toContainText("hidden");
+  await expect(dock).toContainText("3 / 7");
   await button("Last frame").click();
   await expect(dock).toContainText("6 / 7");
   await entries(page);

@@ -56,9 +56,10 @@ def _appearance(structure: NormalizedStructureV1) -> dict[str, Any]:
         settings["components"].update(solvent=False, ions=False)
     if "polymer" in kinds.values():
         settings["representations"][0]["style"] = "cartoon"
-        ligand = [a.id for a in structure.atoms if a.residue_id and kinds[a.residue_id] == "ligand"]
-        if ligand:
-            settings["selection_representations"] = [{"style": "stick", "atom_ids": ligand}]
+        for kind, style in (("ligand", "stick"), ("water", "line"), ("ion", "space-filling")):
+            ids = [a.id for a in structure.atoms if a.residue_id and kinds[a.residue_id] == kind]
+            if ids:
+                settings["selection_representations"].append({"style": style, "atom_ids": ids})
     return settings
 
 

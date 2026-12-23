@@ -1019,3 +1019,16 @@ Direct representation updates did not establish a speed advantage.
 Retain the targeted typed model update with the original styles. The
 three rate hypotheses remain unmet. Pending draw drain is a synthetic
 single in-flight measurement. Repeat with actual controls in #255.
+
+### Trajectory solvent visibility (#253)
+
+On the same accelerated Radeon 780M in Chromium 140, [two predecoded
+runs](assets/trajectory/solvent.json) used 100 copies of the 1STP fixture
+with line style and 24 measured draws each. Hiding 8,400 water sites out
+of 100,100 atoms increased observed throughput from 8.53 to 8.91 FPS.
+The median fell from 116.4 to 112.1 ms and p95 from 125.0 to 115.1 ms.
+Both runs missed 24 FPS. This small difference in one pair of runs cannot
+predict performance on systems with a higher solvent fraction. Reproduce
+with the #244 rendering command using TRAJECTORY_PATH=player,
+TRAJECTORY_FRAMES=24 and TRAJECTORY_COPIES=100. Set TRAJECTORY_SOLVENT
+to 0 for hidden or 1 for visible.

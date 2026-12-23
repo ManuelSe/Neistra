@@ -77,3 +77,16 @@ export function basisLabel(display: PresentedFrames, targets: readonly (AtomRefe
   }
   return labels.length ? " · " + labels.join(" / ") : "";
 }
+
+const players = new Map<string, () => void>();
+
+export function registerPlayback(projectId: string, pause: () => void) {
+  players.set(projectId, pause);
+  return () => {
+    if (players.get(projectId) === pause) players.delete(projectId);
+  };
+}
+
+export function pausePlayback(projectId: string) {
+  players.get(projectId)?.();
+}

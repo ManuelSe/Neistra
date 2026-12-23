@@ -1,3 +1,4 @@
+import { groupAtoms } from "../trajectory/groups";
 import { componentAtomIds } from "../selection/components";
 import type { ViewerStructure } from "./MolecularViewer";
 
@@ -6,6 +7,8 @@ export type ViewerVisibilitySource = Pick<ViewerStructure, "entryId" | "normaliz
 
 export function visibleComponentAtomIds(structure: ViewerVisibilitySource): number[] {
   const { components: settings } = structure.settings;
+  const groups = groupAtoms(structure.normalized);
+  if (groups) return [...groups].flatMap(([key, ids]) => settings[key] === false ? [] : ids).sort((a, b) => a - b);
   return [
     ...new Set(
       structure.hierarchy.components

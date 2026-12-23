@@ -13764,3 +13764,24 @@ Accumulate in float64 with bounded live buffers. Display float32 positions
 and retain central time and cell. An effective window of one uses the
 ordinary display basis. Current measurements refer to presented coordinates.
 Keep the read-only recorded endpoint independent of display settings.
+
+## D-310 — Inspect the installed trajectory sample (#253)
+
+Use topology-derived, disjoint residue groups for component visibility.
+A lipid requires an exact heavy atom template match as well as a matching
+name or its PDB abbreviation. Keep molecular classification and atom IDs
+unchanged. Persist the two extra group switches only when hidden. Apply
+atomic styles to water and ions alongside polymer cartoons so enabling
+solvent actually draws them.
+
+Keep selected atom IDs with the portable presentation. Validate the sorted
+IDs against immutable simulation order. Separate revisions prevent a frame
+save from overwriting a newer selection or vice versa. Restore included
+recordings together and let subsequent user gestures take precedence.
+
+A presented frame invalidates dependent surfaces, pocket seeds and contact
+results. Regenerate costly geometry on request after pausing playback.
+Use the installed source-order positions for geometry, including averaged
+or fitted views. A contact search passes a bounded, temporary float32 sample
+to the isolated worker. It retains the existing 100,000 atom admission limit.
+Pause static interaction inspection while recordings are included.

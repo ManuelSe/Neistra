@@ -246,3 +246,13 @@ it("lets the first Escape cancel an appearance gesture before the dialog capture
   await user.keyboard("{Escape}");
   expect(props.onOpenChange).not.toHaveBeenCalled();
 });
+
+it("offers explicit frame refresh for a paused surface without changing its saved definition", async () => {
+  const { props, entry } = fixture();
+  props.statuses = [{ entryId: entry.id, surfaceId: "first", channel: "entry", label: "Surface",
+    state: "paused", message: "Hidden until refreshed on a displayed frame." }];
+  render(panel(props));
+  await userEvent.click(screen.getByRole("button", { name: "Pause and refresh surface" }));
+  expect(props.onRetry).toHaveBeenCalledWith(entry.id, entry.viewer_settings.surface_objects[0]);
+  expect(props.actions.update).not.toHaveBeenCalled();
+});

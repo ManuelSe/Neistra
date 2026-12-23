@@ -48,6 +48,29 @@ class PlaybackSettings(BaseModel):
             raise ValueError("Check the frame and inclusive range for this trajectory.")
 
 
+class SelectionRead(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    revision: int = Field(default=0, ge=0)
+    atoms: list[int] = Field(default_factory=list, max_length=1_000_000)
+
+    def validate_for(self, source: TrajectoryDescriptor) -> None:
+        if self.atoms and (
+            self.atoms != sorted(set(self.atoms))
+            or self.atoms[0] < 1
+            or self.atoms[-1] > source.atom_count
+        ):
+            raise ValueError("Select unique atom IDs from the current recording.")
+
+
+class StoredPlayback(PlaybackSettings):
+    selection: SelectionRead = Field(default_factory=SelectionRead)
+
+    def validate_for(self, source: TrajectoryDescriptor) -> None:
+        super().validate_for(source)
+        self.selection.validate_for(source)
+
+
 class PlaybackRead(BaseModel):
     revision: int
     settings: PlaybackSettings
@@ -91,7 +114,7 @@ def register_presentation(router: APIRouter, factory: sessionmaker[Session]) -> 
                 return PlaybackRead(
                     revision=0, settings=PlaybackSettings(end=source.frame_count - 1)
                 )
-            settings = PlaybackSettings.model_validate(row.settings)
+            settings = StoredPlayback.model_validate(row.settings)
             settings.validate_for(source)
             return PlaybackRead(revision=row.revision, settings=settings)
 
@@ -113,5 +136,39 @@ def register_presentation(router: APIRouter, factory: sessionmaker[Session]) -> 
                 row = TrajectoryPresentation(project_id=project_id, entry_id=entry_id)
                 session.add(row)
             row.revision = revision + 1
-            row.settings = change.settings.model_dump(mode="json")
+            selection = (row.settings or {}).get("selection", {})
+            row.settings = {**change.settings.model_dump(mode="json"), "selection": selection}
             return PlaybackRead(revision=row.revision, settings=change.settings)
+
+    @router.get("/{entry_id}/selection")
+    def selected(project_id: str, entry_id: str) -> SelectionRead:
+        with factory() as session:
+            source = _source(session, project_id, entry_id, lock=False)
+            row = session.get(TrajectoryPresentation, (project_id, entry_id))
+            result = SelectionRead.model_validate(row.settings.get("selection", {}) if row else {})
+            result.validate_for(source)
+            return result
+
+    @router.put("/{entry_id}/selection")
+    def select_atoms(project_id: str, entry_id: str, change: SelectionRead) -> SelectionRead:
+        # The entry cannot be rebound to a different topology or recording.
+        with factory.begin() as session:
+            source = _source(session, project_id, entry_id, lock=True)
+            try:
+                change.validate_for(source)
+            except ValueError as exc:
+                raise _error(422, str(exc)) from exc
+            row = session.get(TrajectoryPresentation, (project_id, entry_id))
+            if row is None:
+                row = TrajectoryPresentation(
+                    project_id=project_id,
+                    entry_id=entry_id,
+                    revision=0,
+                    settings=PlaybackSettings(end=source.frame_count - 1).model_dump(mode="json"),
+                )
+                session.add(row)
+            if row.settings.get("selection", {}).get("revision", 0) != change.revision:
+                raise _error(409, "Selection changed elsewhere. Reload before saving.")
+            result = change.model_copy(update={"revision": change.revision + 1})
+            row.settings = {**row.settings, "selection": result.model_dump()}
+            return result

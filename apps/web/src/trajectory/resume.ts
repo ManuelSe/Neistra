@@ -1,3 +1,4 @@
+import { flushSelections } from "./selection";
 import type { TrajectoryDescriptor } from "../api/types";
 import type { PlaybackSettings } from "./playback";
 
@@ -7,6 +8,7 @@ const active = new Set<ResumeWriter>();
 
 export async function flushPlayers(projectId: string, entries?: ReadonlySet<string>) {
   const prefix = root(projectId);
+  await flushSelections(projectId, entries);
   const relevant = (url: string) => url.startsWith(prefix) && (!entries || entries.has(url.slice(prefix.length)));
   await Promise.all([...active].filter(writer => relevant(writer.url)).map(writer => writer.flush()));
   while ([...writes.keys()].some(relevant)) {

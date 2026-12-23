@@ -5,8 +5,11 @@ from __future__ import annotations
 import itertools
 import math
 import re
+import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 from dataclasses import dataclass
+from functools import cache
+from importlib.resources import files
 from pathlib import Path
 
 import gemmi
@@ -54,6 +57,59 @@ class _Site:
     charge: int | None = None
 
 
+# Match the pinned, local templates only. PDB writers may keep just the
+# first three letters, which are too ambiguous to use alone.
+_LIPID_PREFIXES = {"DLP", "DMP", "DPP", "DSP", "DOP", "POP", "SDP", "DAP", "CHL"}
+_HeavyAtoms = tuple[tuple[str, str], ...]
+
+
+@cache
+def _lipid_templates() -> set[tuple[str, _HeavyAtoms]]:
+    result: set[tuple[str, _HeavyAtoms]] = set()
+    data = files("openmm.app").joinpath("data")
+    for directory, filename in [("amber14", "lipid17.xml"), ("amber19", "lipid21.xml")]:
+        root = ET.fromstring(data.joinpath(directory, filename).read_bytes())
+        elements = {t.attrib["name"]: t.attrib["element"] for t in root.findall("AtomTypes/Type")}
+        for template in root.findall("Residues/Residue"):
+            label = template.attrib["name"]
+            atoms = tuple(
+                sorted(
+                    (a.attrib["name"], elements[a.attrib["type"]])
+                    for a in template.findall("Atom")
+                    if elements[a.attrib["type"]] != "H"
+                )
+            )
+            result.update(((label, atoms), (label[:3], atoms)))
+    return result
+
+
+def _display_group(residue: Residue, sites: Iterator[_Site]) -> str:
+    if residue.component_type in ("water", "ion"):
+        return residue.component_type
+    label = residue.name.upper()
+    info = gemmi.find_tabulated_residue(label)
+    if info.is_amino_acid():
+        return "protein"
+    if info.is_nucleic_acid():
+        return "nucleic"
+    if label[:3] in _LIPID_PREFIXES:
+        atoms = tuple(
+            sorted((s.name.upper(), s.element) for s in sites if s.element not in ("H", "D"))
+        )
+        if (label, atoms) in _lipid_templates():
+            return "lipid"
+    elif re.fullmatch(r"(?:D[ACGTI]|[ACGUI])[35]", label):
+        names = {(s.name.upper().replace("*", "'"), s.element) for s in sites}
+        if {("C1'", "C"), ("C3'", "C"), ("O4'", "O"), ("C5'", "C")} <= names:
+            return "nucleic"
+    elif label in {"HID", "HIE", "HIP", "ASH", "GLH", "LYN", "CYX", "CYM"}:
+        if {("N", "N"), ("CA", "C"), ("C", "C"), ("O", "O")} <= {
+            (s.name.upper(), s.element) for s in sites
+        }:
+            return "protein"
+    return "ligand"
+
+
 @dataclass(frozen=True, slots=True)
 class TrajectoryTopology:
     filename: str
@@ -67,6 +123,12 @@ class TrajectoryTopology:
     @property
     def atom_count(self) -> int:
         return len(self.sites)
+
+    def display_residues(self) -> Iterator[tuple[int, str]]:
+        """Use the same display groups for visibility, centering and fitting."""
+        # Residues are contiguous by construction in both source formats.
+        for rid, sites in itertools.groupby(self.sites, key=lambda s: s.residue_id):
+            yield rid, _display_group(self.residues[rid - 1], sites)
 
     def structure(self, xyz: NDArray[np.float32]) -> NormalizedStructureV1:
         """Materialize one independent structure from Cartesian Å in source order."""
@@ -97,7 +159,13 @@ class TrajectoryTopology:
             )
             for i, (s, row) in enumerate(zip(self.sites, xyz, strict=True))
         ]
+        groups: dict[str, list[int]] = {
+            key: [] for key in ("protein", "nucleic", "water", "ion", "ligand", "lipid")
+        }
+        for rid, group in self.display_residues():
+            groups[group].append(rid)
         return NormalizedStructureV1(
+            metadata={"trajectory_groups": groups},
             title=Path(self.filename).stem,
             structure_type=kind,
             source=SourceFacts(

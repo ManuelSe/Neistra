@@ -400,3 +400,18 @@ it("retires a whole captured target on exclusion and requires deliberate recaptu
   expect(useInteractionStore.getState().selectionTarget?.atoms).toEqual([ref("a", 1)]);
   expect(h.result.current.panel.target.needsUpdate).toBe(false);
 });
+
+it("retires cached artifact interactions while a recording is included", () => {
+  const h = fixture();
+  h.acknowledge();
+  expect(h.result.current.displayRecords.length).toBeGreaterThan(0);
+  const topology = { id: "top", name: "p.pdb", size: 123, sha256: "", mode: "copy" as const };
+  const entries = h.props.project.entries.map(entry => ({ ...entry, trajectory: {
+    topology, segments: [{ ...topology, id: "seg" }], atom_count: 3, frame_count: 10,
+    duration_ps: 9, timing: "recorded" as const, warnings: [],
+  } }));
+  h.rerender({ ...h.props, project: { ...h.props.project, entries } });
+  expect(h.result.current.panel.status.message).toContain("Measurements");
+  expect(h.result.current.displayRecords).toEqual([]);
+  expect(h.result.current.panel.contacts).toEqual([]);
+});

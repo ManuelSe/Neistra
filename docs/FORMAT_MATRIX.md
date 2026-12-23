@@ -224,3 +224,21 @@ can prevent averaging. The time and displayed box refer to the central
 sample. Pause keeps the displayed mean. **Show recorded frame** bypasses
 averaging and transforms. **Restore display** reapplies the previous
 choices in the current player.
+
+### Inspect a trajectory
+
+Open the eye control beside the player to change component visibility.
+The count shows atoms hidden by these switches. **Show all** followed by
+**Apply visibility** includes solvent and ions. Existing local masks, hydrogen
+rules and representation choices still apply. Only recognized lipid templates
+receive a separate switch. Use selection styles for other molecules.
+Selection, styling and display settings survive reopening a trajectory project.
+
+Inspect distances, angles and torsions on the displayed coordinates.
+For expensive geometry, use **Find contacts** in Measurements or **Pause and
+refresh surface** in the surface manager. Moving a contributing entry,
+including a pocket seed, invalidates its results. Refresh after the last
+frame finishes drawing. Contacts use Cartesian distances in the current
+display, without searching neighboring periodic images. The usual contact
+limits still apply, including 100,000 input atoms. Exclude recordings from
+the workspace to resume static interaction inspection.

@@ -55,6 +55,7 @@ class ContactSnapshot(BaseModel):
     cutoff: float = Field(gt=0, le=10)
     minimum_distance: float = Field(ge=0, lt=10)
     policy: ContactPolicy
+    displayed: FileDescriptor | None = None
 
     @model_validator(mode="after")
     def input_admission(self) -> ContactSnapshot:

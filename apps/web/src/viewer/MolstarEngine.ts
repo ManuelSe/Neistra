@@ -24,6 +24,7 @@ import { createInteractionRepresentation } from "./interactionGeometry";
 import { SavedMeasurementBatch, savedMeasurementData } from "./savedMeasurementGeometry";
 import { InteractionGeometryLimitError, preflightInteractionGeometry } from "./interactionGeometryBudget";
 import { filterInteractions } from "../interactions/filter";
+import { displayedPocket, movingSurfaceSources } from "./surface/trajectory";
 import { createPocketCrop, isolatePocketSurface } from "./surface/pocket";
 import { surfaceWireframe } from "./surface/wireframe";
 import { SurfaceRuntime, type SurfaceStatus } from "./surface/runtime";
@@ -289,6 +290,8 @@ export class MolstarEngine implements MolecularViewer {
   private interactionRepresentation = createInteractionRepresentation(() => this.interactionAppearance);
   private nonpolarHydrogenIds = new Map<string, Set<number>>();
   private isolation: AtomReference[] | null = null;
+  private readonly frameSurfaces = new Map<string, SurfaceIdentity & { sources: string[]; revision: number; definition: string }>();
+  private frameSurfaceRevision = 0;
   private surfaces = new SurfaceRuntime();
   private surfaceVisuals = new SurfaceVisualRegistry();
   private surfaceSourceRevisions = new WeakMap<ViewerStructure["normalized"], number>();
@@ -773,6 +776,11 @@ export class MolstarEngine implements MolecularViewer {
       if (!structures.some(item => item.entryId === id && item.artifactId === frame.artifactId)) {
         this.trajectoryFrames.delete(id);
         this.trajectoryBoxes.remove(this.plugin?.canvas3d, id);
+      }
+    }
+    for (const [key, surface] of this.frameSurfaces) {
+      if (this.surfaceDefinitions.get(key) !== surface.definition || surface.sources.some(id => !this.trajectoryFrames.has(id))) {
+        this.frameSurfaces.delete(key);
       }
     }
     this.structures = structures;
@@ -1792,7 +1800,7 @@ export class MolstarEngine implements MolecularViewer {
     this.surfaces.remove(entryId, channel, surfaceId);
     this.syncQueue = this.syncQueue.catch(() => undefined).then(async () => {
       await this.detachSurface(entryId, surfaceId);
-      await this.prepareSurface(entryId, surfaceId);
+      await this.prepareSurface(entryId, surfaceId, true);
     });
   }
 
@@ -1805,6 +1813,7 @@ export class MolstarEngine implements MolecularViewer {
     this.disposed = true;
     this.drawLifetime.abort();
     this.trajectoryFrames.clear();
+    this.frameSurfaces.clear();
     this.trajectoryBoxes.clear(this.plugin?.canvas3d);
     this.retireSavedMeasurements();
     this.retireMeasurementAcquisition("disposed");
@@ -2046,6 +2055,8 @@ export class MolstarEngine implements MolecularViewer {
         throw new Error("Invalid trajectory coordinates.");
       }
       this.clearHover();
+      // Detach before the model changes, including pockets anchored to a moving seed in another entry.
+      await this.retireFrameSurfaces(entryId);
       const previous = this.trajectoryFrames.get(entryId);
       const install = async (values: Float32Array, box?: TrajectoryCell) => {
         const frame = trajectoryFrame(values);
@@ -2387,7 +2398,16 @@ export class MolstarEngine implements MolecularViewer {
     }
   }
 
-  private async prepareSurface(entryId: string, surfaceId: string) {
+  private async retireFrameSurfaces(entryId: string) {
+    for (const [key, item] of this.frameSurfaces) {
+      if (!item.sources.includes(entryId)) continue;
+      this.frameSurfaces.delete(key);
+      await this.detachSurface(item.entryId, item.surfaceId);
+      await this.prepareSurface(item.entryId, item.surfaceId);
+    }
+  }
+
+  private async prepareSurface(entryId: string, surfaceId: string, refresh = false) {
     const plugin = this.plugin;
     const loaded = this.loaded.get(entryId);
     const source = this.structures.find(item => item.entryId === entryId);
@@ -2396,7 +2416,7 @@ export class MolstarEngine implements MolecularViewer {
     const definition = surface.source, channel = definition.kind;
     const definitionKey = surfaceDefinitionKey(source, surface);
     this.surfaceDefinitions.set(surfaceIdentityKey({ entryId, surfaceId }), definitionKey);
-    const pocket = source.pockets?.[surfaceId];
+    let pocket = source.pockets?.[surfaceId];
     const key = surfaceKey(entryId, channel, surfaceId);
     const label = `${source.label} · ${surface.name}`;
     const hiddenStatus = (message: string, dependency = "hidden") => {
@@ -2412,6 +2432,28 @@ export class MolstarEngine implements MolecularViewer {
     if (channel === "pocket" && (this.pocketPreviewEntries.has(entryId) ||
       pocket?.seeds.some(seed => this.pocketPreviewEntries.has(seed.reference.structure_id)))) {
       hiddenStatus("Paused during coordinate preview", "preview-paused"); return;
+    }
+    const moving = movingSurfaceSources(this.structures, entryId, surface);
+    const identity = surfaceIdentityKey({ entryId, surfaceId });
+    let frameRevision = 0;
+    if (moving.length) {
+      const available = moving.every(item => {
+        const sample = this.trajectoryFrames.get(item.entryId);
+        return sample && sample.artifactId === item.artifactId;
+      });
+      if (refresh && available) {
+        this.frameSurfaces.set(identity, { entryId, surfaceId, sources: moving.map(item => item.entryId),
+          definition: definitionKey, revision: ++this.frameSurfaceRevision });
+      }
+      const requested = this.frameSurfaces.get(identity);
+      if (!available || requested?.definition !== definitionKey) {
+        this.surfaces.request(entryId, channel, label, "trajectory", null, () => {}, undefined, surfaceId);
+        this.surfaces.markHidden(entryId, channel, surfaceId,
+          refresh && !available ? "Wait for the trajectory frame to load." : "Hidden until refreshed on a displayed frame.", "paused");
+        return;
+      }
+      frameRevision = requested.revision;
+      if (pocket) pocket = displayedPocket(pocket, moving, this.trajectoryFrames);
     }
     const nonpolar = new Set<number>();
     for (const unit of loaded.structure.units) {
@@ -2432,7 +2474,7 @@ export class MolstarEngine implements MolecularViewer {
     const loci = this.lociFor(ids.map(atom_id => ({ structure_id: entryId, atom_id })));
     let revision = this.surfaceSourceRevisions.get(source.normalized);
     if (revision === undefined) { revision = ++this.nextSurfaceSourceRevision; this.surfaceSourceRevisions.set(source.normalized, revision); }
-    const dependencyKey = `${channel}:${revision}:${ids.join(",")}:${channel === "pocket" ? `${definition.profile}:${pocket?.dependencyKey}:${pocket?.radius}` : SURFACE_PROFILE.id}`;
+    const dependencyKey = `${channel}:${frameRevision}:${revision}:${ids.join(",")}:${channel === "pocket" ? `${definition.profile}:${pocket?.dependencyKey}:${pocket?.radius}` : SURFACE_PROFILE.id}`;
     const unavailable = channel === "pocket" ? pocket?.unavailable ?? (!pocket ? "Loading current pocket inputs…" : undefined) : undefined;
     if (channel === "pocket" && !source.settings.components.protein) {
       hiddenStatus("Protein hidden", dependencyKey); return;

@@ -74,7 +74,7 @@ from neistra_api.schemas import (
 )
 from neistra_api.settings import Settings
 from neistra_api.surface_upgrade import upgrade_surface_settings
-from neistra_api.trajectory_presentation import PlaybackSettings
+from neistra_api.trajectory_presentation import StoredPlayback
 from neistra_api.trajectory_types import TrajectoryDescriptor
 from neistra_api.viewer_state import (
     POLYMER_SELECTION_STYLES,
@@ -679,7 +679,7 @@ class ProjectArchiveService:
         descriptors: dict[str, TrajectoryDescriptor] = {}
         source = self._export_source(project_id, descriptors)
         presentations = {
-            row.entry_id: PlaybackSettings.model_validate(row.settings)
+            row.entry_id: StoredPlayback.model_validate(row.settings)
             for row in self.session.query(TrajectoryPresentation).filter_by(project_id=project_id)
             if row.entry_id in descriptors
         }
@@ -956,7 +956,7 @@ class ProjectArchiveService:
     def _import_archive(
         self, prepared: PreparedArchive, descriptors: dict[str, TrajectoryDescriptor],
         cancelled: Callable[[], bool] | None, committed: Callable[[], object] | None,
-        presentations: dict[str, PlaybackSettings],
+        presentations: dict[str, StoredPlayback],
     ) -> ArchiveImportRead:
         from neistra_api.trajectory_archive import check_cancelled, validate_entries
 

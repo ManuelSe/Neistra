@@ -227,6 +227,12 @@ def test_playback_preferences_are_independent_and_portable(
     entry = before["entries"][0]
     eid = entry["id"]
     endpoint = f"{project_url}/trajectories/{eid}/presentation"
+    selection = endpoint.replace("/presentation", "/selection")
+    for ids in ([1, 1], [0], [entry["trajectory"]["atom_count"] + 1], [2, 1]):
+        assert client.request("PUT", selection, json={"atoms": ids}).status_code == 422
+    chosen = {"atoms": [1, 4], "revision": 1}
+    assert client.request("PUT", selection, json={"atoms": [1, 4]}).json() == chosen
+    assert client.request("PUT", selection, json={"atoms": []}).status_code == 409
     initial = client.get(endpoint).json()
     assert initial["revision"] == 0 and initial["settings"]["end"] == 11
     settings = {
@@ -276,6 +282,7 @@ def test_playback_preferences_are_independent_and_portable(
     restored = service.import_trajectory_archive(path).project
     target = f"/api/v1/projects/{restored.id}/trajectories/{restored.entries[0].id}/presentation"
     assert client.get(target).json()["settings"] == settings
+    assert client.get(target.replace("/presentation", "/selection")).json() == chosen
     with zipfile.ZipFile(path) as archive, zipfile.ZipFile(tmp_path / "bad.zip", "w") as bad_zip:
         for name in archive.namelist():
             data = archive.read(name)

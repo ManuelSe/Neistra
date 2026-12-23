@@ -28,7 +28,7 @@ from neistra_api.archive_service import (
     read_project_archive,
 )
 from neistra_api.settings import Settings
-from neistra_api.trajectory_presentation import PlaybackSettings
+from neistra_api.trajectory_presentation import StoredPlayback
 from neistra_api.trajectory_store import TrajectoryStore
 from neistra_api.trajectory_types import TrajectoryDescriptor, TrajectorySource, recording_receipt
 
@@ -45,7 +45,7 @@ class TrajectoryManifest(ManifestModel):
     schema_version: Literal[7] = 7
     project_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     entries: Descriptors = Field(min_length=1)
-    presentations: dict[str, PlaybackSettings] = Field(default_factory=dict)
+    presentations: dict[str, StoredPlayback] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_presentations(self) -> TrajectoryManifest:
@@ -187,7 +187,7 @@ def write_archive(
     entries: Descriptors,
     settings: Settings,
     cancelled: Cancel = None,
-    presentations: dict[str, PlaybackSettings] | None = None,
+    presentations: dict[str, StoredPlayback] | None = None,
 ) -> None:
     check_cancelled(cancelled)
     validate_entries(project, entries)
@@ -260,7 +260,7 @@ def restore_archive(
     path: Path | IO[bytes],
     settings: Settings,
     cancelled: Cancel = None,
-) -> Iterator[tuple[PreparedArchive, Descriptors, dict[str, PlaybackSettings], Callable[[], None]]]:
+) -> Iterator[tuple[PreparedArchive, Descriptors, dict[str, StoredPlayback], Callable[[], None]]]:
     """Keep newly allocated copies only after the importing transaction commits."""
     limits = ArchiveLimits.from_settings(settings)
     check_cancelled(cancelled)

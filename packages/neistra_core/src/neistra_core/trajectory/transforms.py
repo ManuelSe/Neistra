@@ -5,7 +5,6 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Annotated, Literal
 
-import gemmi
 import numpy as np
 from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
@@ -131,16 +130,8 @@ class DisplayTransform:
             if np.any(groups[indices] != molecule):
                 raise ValueError("Select atoms in just one molecule for centering.")
             return np.flatnonzero(groups == molecule)
-        residues = {
-            r.id
-            for r in topology.residues
-            if (
-                r.component_type == "ligand"
-                if mode == "ligand"
-                else r.component_type == "polymer"
-                and gemmi.find_tabulated_residue(r.name.upper()).is_amino_acid()
-            )
-        }
+        target = "ligand" if mode == "ligand" else "protein"
+        residues = {rid for rid, group in topology.display_residues() if group == target}
         selected = np.fromiter(
             (
                 i

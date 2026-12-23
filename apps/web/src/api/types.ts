@@ -274,6 +274,8 @@ interface ViewerSettingsCommon {
     solvent: boolean;
     ions: boolean;
     ligands: boolean;
+    nucleic?: boolean;
+    lipids?: boolean;
     protein: boolean;
   };
   labels: {

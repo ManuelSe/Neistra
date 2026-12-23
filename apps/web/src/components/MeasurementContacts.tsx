@@ -6,8 +6,19 @@ import type { AtomReference, Contact, Project } from "../api/types";
 import type { MeasurementSession } from "../measurements/session";
 import { useWorkspaceStore } from "../store/workspace";
 import { useSelectionStore } from "../store/selection";
+import { pausePlayback, presentedFrames, usePresentedFrames, type PresentedFrames } from "../trajectory/presented";
+
+function encodeSample(xyz: Float32Array) {
+  const bytes = new Uint8Array(xyz.byteLength);
+  const view = new DataView(bytes.buffer);
+  xyz.forEach((value, i) => view.setFloat32(4 * i, value, true));
+  const chunks = [];
+  for (let i = 0; i < bytes.length; i += 16384) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 16384)));
+  return btoa(chunks.join(""));
+}
 
 interface ContactOwner {
+  sample: ReturnType<PresentedFrames["get"]>;
   controller: AbortController;
   entryId: string;
   artifactId: string;
@@ -33,12 +44,19 @@ export function MeasurementContacts({ project, session, preferredEntryId, paused
   const active = useRef<ContactOwner | null>(null);
   const mounted = useRef(true);
   const selected = project.entries.find(entry => entry.visible && entry.id === entryId && entry.current_artifact_id);
+  const sample = usePresentedFrames(project.id, selected ? [selected] : [], !!selected?.trajectory).get(entryId);
   const retirementKey = JSON.stringify([project.id, session.snapshot().session, entryId, selected?.current_artifact_id, cutoff, paused]);
   const retire = useCallback(() => {
     active.current?.controller.abort(); active.current = null;
     setResult(null); setError(null); setBusy(false); setPage(0);
   }, []);
   useLayoutEffect(() => { retire(); }, [retirementKey, retire]);
+  useLayoutEffect(() => {
+    if (active.current && active.current.sample !== sample) {
+      retire();
+      setError("Displayed frame changed. Find contacts again on the paused frame.");
+    }
+  }, [sample, retire]);
   useLayoutEffect(() => {
     if (openSignal?.aborted) retire();
     openSignal?.addEventListener("abort", retire);
@@ -52,7 +70,8 @@ export function MeasurementContacts({ project, session, preferredEntryId, paused
       || useWorkspaceStore.getState().activeProjectId !== project.id
       || useSelectionStore.getState().projectEpoch !== owner.epoch) return false;
     const current = query.getQueryData<Project>(["project", project.id]);
-    return current?.entries.some(entry => entry.visible && entry.id === owner.entryId && entry.current_artifact_id === owner.artifactId) ?? false;
+    const entry = current?.entries.find(entry => entry.visible && entry.id === owner.entryId && entry.current_artifact_id === owner.artifactId);
+    return !!entry && presentedFrames(project.id, [entry]).get(owner.entryId) === owner.sample;
   }, [project.id, query, session, openSignal]);
   useLayoutEffect(() => {
     const check = () => { if (active.current && !owns(active.current)) retire(); };
@@ -63,16 +82,21 @@ export function MeasurementContacts({ project, session, preferredEntryId, paused
   const find = () => {
     if (openSignal?.aborted || !mounted.current) return;
     retire();
-    if (!selected?.current_artifact_id || paused || !session.inspectionAvailable()) return;
+    if (sample === null || !selected?.current_artifact_id || paused || !session.inspectionAvailable()) return;
     const radius = Number(cutoff);
     if (!Number.isFinite(radius) || radius <= 0.5 || radius > 10) {
       setError("Set a cutoff greater than 0.5 and at most 10 Å."); return;
     }
-    const owner: ContactOwner = { controller: new AbortController(), entryId: selected.id,
+    if (sample && sample.frame.xyz.length > 300_000) {
+      setError("Contact search supports at most 100,000 input atoms."); return;
+    }
+    if (sample) pausePlayback(project.id);
+    const owner: ContactOwner = { sample, controller: new AbortController(), entryId: selected.id,
       artifactId: selected.current_artifact_id, session: session.snapshot().session,
       epoch: useSelectionStore.getState().projectEpoch };
     active.current = owner; setBusy(true);
     void projectApi.contacts({ id: project.id }, owner.entryId, radius, 0.5, {
+      displayed: sample ? { topology: sample.topology, segment: sample.frame.segment, xyz_f32le: encodeSample(sample.frame.xyz) } : undefined,
       expectedArtifactId: owner.artifactId, signal: owner.controller.signal,
     }).then(rows => { if (owns(owner)) setResult({ owner, rows }); })
       .catch((error: unknown) => { if (owns(owner)) setError(error instanceof Error ? error.message : "Contact search failed."); })
@@ -92,7 +116,9 @@ export function MeasurementContacts({ project, session, preferredEntryId, paused
     </select></label>
     <label>Cutoff (Å)<input type="number" min="0.6" max="10" step="0.1" value={cutoff} disabled={paused}
       onChange={event => { retire(); setCutoff(event.target.value); }} /></label></div>
-    <button type="button" disabled={!selected || busy || paused} onClick={find}>
+    {sample === null ? <p className="measurement-secondary">Waiting for a displayed frame.</p> : sample ?
+      <p className="measurement-secondary">{sample.basis} · frame {sample.frame.index + 1} · Search pauses playback.</p> : null}
+    <button type="button" disabled={!selected || sample === null || busy || paused} onClick={find}>
       {busy ? <LoaderCircle size={15} aria-hidden="true" /> : null}{busy ? "Finding contacts…" : "Find contacts"}
     </button>
     {paused ? <p className="measurement-secondary">Contacts are paused during preview.</p> : null}

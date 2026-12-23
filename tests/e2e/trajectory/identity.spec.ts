@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-test("native trajectory draws preserve static references, selection and source identity", async ({ page }) => {
+test("native trajectory draws preserve mixed layers, clipping, selection and a transparent reference", async ({ page }) => {
   const errors: Error[] = [];
   page.on("pageerror", error => errors.push(error));
   await page.route("**/src/main.tsx*", route => route.fulfill({

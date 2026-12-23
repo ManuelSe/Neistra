@@ -120,10 +120,11 @@ function summary(values: number[]) {
   return { p50: sorted[Math.ceil(values.length * .5) - 1], p95: sorted[Math.ceil(values.length * .95) - 1] };
 }
 
-export async function benchmark({ pdb, copies, frames, path, url }: {
-  pdb: string; copies: number; frames: number; path: "baseline" | "targeted" | "geometry" | "player"; url?: string;
+export async function benchmark({ pdb, copies, frames, path, url, solvent }: {
+  pdb: string; copies: number; frames: number; path: "baseline" | "targeted" | "geometry" | "player"; url?: string; solvent?: boolean;
 }) {
   const source = fixture(pdb, copies);
+  if (solvent !== undefined) source.settings.components.solvent = solvent;
   const atoms = source.atomIds.length;
   const target = document.createElement("div");
   Object.assign(target.style, { position: "fixed", inset: "0" });
@@ -250,7 +251,7 @@ export async function benchmark({ pdb, copies, frames, path, url }: {
       if (path !== "player") await present();
     }, Math.min(frames - 1, 9)) : null;
     return { raster, skippedSamples: frames - elapsed.length, predecodedFrames: inputs.length,
-      gpu, copies, atoms, visible: engine.getRenderedAtomReferences().length,
+      gpu, copies, atoms, solvent: source.settings.components.solvent, visible: engine.getRenderedAtomReferences().length,
       style: copies >= 100 ? "line" : "cartoon and ligand sticks", path,
       source: url ? "HTTP" : "predecoded", firstDrawMs, frameMs: summary(elapsed), updateMs: summary(updates),
       transferMs: summary(transfers), presentations: elapsed.length, fps: elapsed.length * 1000 / total,

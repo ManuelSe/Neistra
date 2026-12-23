@@ -240,6 +240,8 @@ class RepresentationSettings(BaseModel):
 
 
 class ComponentVisibility(BaseModel):
+    nucleic: bool = Field(default=True, exclude_if=lambda visible: visible)
+    lipids: bool = Field(default=True, exclude_if=lambda visible: visible)
     hydrogens: bool = True
     nonpolar_hydrogens: bool = True
     solvent: bool = True
@@ -1438,7 +1440,16 @@ class ProteinEditRead(BaseModel):
     report: ProteinEditReport
 
 
+class DisplayContactSample(BaseModel):
+    """Transient browser coordinates in source order, never a project write."""
+
+    topology: str = Field(min_length=1, max_length=128)
+    segment: str = Field(min_length=1, max_length=128)
+    xyz_f32le: str = Field(min_length=16, max_length=1_600_000)
+
+
 class ContactQuery(BaseModel):
+    displayed: DisplayContactSample | None = None
     entry_id: str
     expected_artifact_id: str | None = Field(default=None, min_length=1, max_length=128)
     cutoff: float = Field(default=2.0, gt=0, le=10)

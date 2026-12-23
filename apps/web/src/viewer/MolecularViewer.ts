@@ -30,6 +30,7 @@ export interface ResolvedPocket {
 }
 
 export interface ViewerStructure {
+  trajectory?: boolean;
   pockets?: Readonly<Record<string, ResolvedPocket>>;
   entryId: string;
   artifactId?: string;

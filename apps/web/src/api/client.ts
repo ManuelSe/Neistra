@@ -458,7 +458,11 @@ export const projectApi = {
     entryId: string,
     cutoff: number,
     minimumDistance: number,
-    options?: { expectedArtifactId?: string; signal?: AbortSignal },
+    options?: {
+      expectedArtifactId?: string;
+      signal?: AbortSignal;
+      displayed?: { topology: string; segment: string; xyz_f32le: string };
+    },
   ) =>
     request<Contact[]>(`/api/v1/projects/${project.id}/contacts`, {
       method: "POST",
@@ -467,6 +471,7 @@ export const projectApi = {
         entry_id: entryId,
         cutoff,
         minimum_distance: minimumDistance,
+        displayed: options?.displayed,
         expected_artifact_id: options?.expectedArtifactId,
       }),
     }),
