@@ -36,3 +36,10 @@ time jump, keyboard step and reload with an inactive entry requesting its
 saved frame. Inspected narrow dark and wide light controls. Ruff, mypy,
 focused ESLint and web type checks passed. Integrated camera load,
 200% zoom and long-run qualification remain pending.
+
+## Release verification
+
+Delivered in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0)
+through #286 and #287. The [parent receipt](issue-242-trajectories.md#release-verification)
+records final integrated checks and remaining limits.
+[Issue #250 closeout](https://github.com/ManuelSe/Neistra/issues/250#issuecomment-8010807710) was verified.

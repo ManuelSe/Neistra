@@ -38,3 +38,10 @@ its actual schema. Browser pairing and Locate file controls follow in C6.
 End-to-end large restores and hard interruption during standalone maintenance
 remain qualification work.
 The archive, migration and trajectory selection passed all 393 tests.
+
+## Release verification
+
+Delivered in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0)
+through #286 and #287. The [parent receipt](issue-242-trajectories.md#release-verification)
+records final integrated checks and remaining limits.
+[Issue #246 closeout](https://github.com/ManuelSe/Neistra/issues/246#issuecomment-8010799341) was verified.

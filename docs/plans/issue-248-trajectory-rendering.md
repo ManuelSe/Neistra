@@ -37,3 +37,10 @@ lifecycle probes run separately from user-facing import and playback.
 C21 extends this choice per D-315. Full playback remains the default.
 A session can temporarily replace active geometry with atom points.
 See the [point comparison](../PERFORMANCE.md#optional-point-playback).
+
+## Release verification
+
+Delivered in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0)
+through #286 and #287. The [parent receipt](issue-242-trajectories.md#release-verification)
+records final integrated checks and remaining limits.
+[Issue #248 closeout](https://github.com/ManuelSe/Neistra/issues/248#issuecomment-8010803562) was verified.

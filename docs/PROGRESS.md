@@ -2,25 +2,18 @@
 
 ## Current milestone
 
-[Trajectory viewer #242](plans/issue-242-trajectories.md) has local C1
-[measurements](PERFORMANCE.md#trajectory-feasibility-244). Both reader
-candidates and accelerated rendering ran. Model updates missed the proposed
-rates. See D-302. See C12 for installed playback.
-C2 verified all four [paired readers](plans/issue-245-trajectory-readers.md)
-in 59 trajectory and compatibility tests. Unsupported particle mappings
-fail explicitly. C3 verified local links, managed copies, schema 0021 and streamed ZIP64
-archives. See [source recovery](plans/issue-246-trajectory-sources.md).
-C4 verified [indexed frame access](plans/issue-247-trajectory-streaming.md)
-with 50 backend tests and four browser stream unit tests. C5 verified
-[draw acknowledgement](plans/issue-248-trajectory-rendering.md) and
-entry identity in desktop and mobile Chromium. Full-style rates still
-missed the hypotheses. C6 verified [pairing and recovery](plans/issue-249-trajectory-import.md)
-on desktop and mobile. C7 verified [playback](plans/issue-250-trajectory-player.md)
-and durable paused resume. C8 verified [display transforms](plans/issue-251-trajectory-transforms.md)
-including replay resets. C9 tested [averaging](plans/issue-252-trajectory-averaging.md) and live measurements. C10 verified [moving workspace behavior](plans/issue-253-trajectory-workspace.md). C11 verified [ordered segments and editable snapshots](plans/issue-254-trajectory-snapshots.md). C12 verified [installed playback and recovery](plans/issue-255-trajectory-qualification.md) with a linked 99.87 GB recording, managed ZIP64 roundtrip and both browser profiles. Larger scenes miss the proposed rates. C13 prepared v0.52.0. C14 corrected spatial operations, keyboard focus, relink targeting and asynchronous recovery after specialist review. See D-313. C15 requalified the protected project history source after a provenance failure. All 172 focused cases passed. C16 restored unchanged row reuse in the 1,000-entry filter test. All 4,053 frontend tests passed. C17 synchronized movement contrast checks with the panel fade. Six focused runs passed. C18 verified measurement focus after responsive layout changes in six zoom runs. C19 verified native harness readiness with all eight trajectory browser cases. Repeat reviews and full checks. C20 checked viewer toolbar focus after resize in 12 passing browser cases.
-C21 added opt-in atom points with full restoration on pause and seek. See D-315 and the [accelerated comparison](PERFORMANCE.md#optional-point-playback). All 61 focused tests and eight browser cases passed.
-C22 verified keyboard resume and recovery from failed point cleanup on desktop and mobile. Full qualification and reviews pending.
-PR #286 merged at 4f7bee13. Exact merge qualification caught a timing assumption in the inactive trajectory restore test. C23 sets and verifies the sample before switching players. Release pending corrected candidate and merge checks.
+[Trajectory viewer #242](plans/issue-242-trajectories.md#release-verification)
+and all twelve required children shipped in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0).
+The corrected candidate and exact merge passed all 43 checks. All seven
+specialist agents passed. Public asset verification, HTTPS startup and
+update from v0.51.0 passed. No release blockers remain.
+
+Full-detail rates still miss the proposed targets. Opt-in atom points
+improve throughput but reached 22.32 FPS at 100,100 atoms in predecoded
+trials. See [measurements](PERFORMANCE.md#optional-point-playback).
+Native Windows, macOS and strict reference-host timing remain unverified.
+Keep synchronized playback, movie export and analysis separate. Recheck
+updating from this release with the next published version.
 
 ## Previous standalone milestone
 
