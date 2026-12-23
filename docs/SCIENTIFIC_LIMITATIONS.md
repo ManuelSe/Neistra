@@ -10,6 +10,30 @@ import/edit summaries, and action-required movement guidance remain visible unti
 dismissed or replaced; detailed scientific warning records and panels are unchanged.
 Hiding a confirmation does not change or validate molecular data.
 
+## Simulation trajectories
+
+- A fixed particle count cannot establish atom order. Supply the simulation
+  topology in the exact order used by the writer. Check the source of the
+  time step and cell angles. Missing time and unusable cells disable the
+  corresponding controls.
+- Geometric centers weight particles equally. Fits minimize squared distances
+  on the selected IDs. Use a stable, non-collinear set. A mobile pocket can
+  change the apparent motion elsewhere.
+- Periodic reconstruction needs connectivity and meaningful cells. A jump
+  larger than the nearest-image range between stored samples can be ambiguous.
+  Unwrapping cannot reconstruct an unobserved path. Inspect a recorded frame
+  when the display changes unexpectedly.
+- Display averaging is a visual aid. The mean can distort bonds and hide
+  transient conformations. The displayed box and time refer to the central
+  sample. Distances and contacts on an averaged structure can differ from
+  the mean of separately measured values.
+- A recorded snapshot preserves the source coordinates and available
+  connectivity. Verify image placement, charges, bond orders and chemical
+  state before using the copy for modeling. Playback does not prepare a
+  structure or infer equilibrium, free energies or statistical significance.
+
+See [supported files and transforms](FORMAT_MATRIX.md#fixed-topology-trajectory-adapter-245).
+
 ## Automatic direct-edit hydrogen maintenance
 
 Automatic direct-edit hydrogen maintenance (issue #92 C1) is bounded local

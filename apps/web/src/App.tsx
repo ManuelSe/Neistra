@@ -1,3 +1,4 @@
+import { useRecordingSelections } from "./trajectory/selection";
 import type { ChemistryAction } from "./components/ChemistryDetails";
 import { includedEntry, workspaceEntries } from "./structures/workspace";
 import { LigandIntentOwner, type LigandOwnerContext } from "./ligands/ownership";
@@ -100,6 +101,7 @@ import type {
 import { LowerPanel } from "./components/LowerPanel";
 import type { LowerPanelTab } from "./components/LowerPanel";
 import { IconButton } from "./components/IconButton";
+import { TrajectoryDialog } from "./trajectory/TrajectoryDialog";
 import { ImportDialog } from "./components/ImportDialog";
 import { ArchiveImportDialog } from "./components/ArchiveImportDialog";
 import { Modal } from "./components/Modal";
@@ -195,6 +197,9 @@ export default function App() {
     setEntryDialog(current => current?.focus === ticket ? null : current);
   }, [entryDialogFocus]);
   const [newMoleculeOpen, setNewMoleculeOpen] = useState(false);
+  const importButton = useRef<HTMLButtonElement>(null);
+  const [pairing, setPairing] = useState<{ projectId: string; entry?: Entry; files?: File[] }>();
+  const [playerId, setPlayerId] = useState<string | null>();
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [archiveImportDialogOpen, setArchiveImportDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
@@ -386,6 +391,27 @@ export default function App() {
     },
   });
   const project = projectQuery.data;
+  const activeTrajectory = playerId === undefined
+    ? project?.entries.find(item => item.visible && item.trajectory)
+    : includedEntry(project, playerId);
+  const activeTrajectoryId = activeTrajectory?.trajectory ? activeTrajectory.id : undefined;
+  useEffect(() => {
+    if (playerId && project && !activeTrajectoryId) setPlayerId(null);
+  }, [activeTrajectoryId, playerId, project]);
+  const openTrajectoryFiles = useCallback((entry: Entry) => {
+    if (!project) return;
+    setMobilePanel(null);
+    setPairing({ projectId: project.id, entry });
+  }, [project, setMobilePanel]);
+  const openTrajectory = useCallback((entry: Entry) => {
+    setMobilePanel(null);
+    setPlayerId(entry.id);
+  }, [setMobilePanel]);
+  const startPairing = (files: File[]) => {
+    if (!project) return;
+    setImportDialogOpen(false);
+    setPairing({ projectId: project.id, files });
+  };
   const measurementPorts = useRef<MeasurementPorts | null>(null);
   const [measurementSession] = useState(() => new MeasurementSession({
     context: () => measurementPorts.current!.context(),
@@ -417,6 +443,8 @@ export default function App() {
   useEffect(() => setNewMoleculeOpen(false), [project?.id]);
 
   useEffect(() => {
+    setPairing(undefined);
+    setPlayerId(undefined);
     useNavigationStore.getState().setProject(activeProjectId);
     useSequenceNavigationStore.getState().setProject(activeProjectId);
     useEditingStore.getState().setProject(activeProjectId);
@@ -432,6 +460,8 @@ export default function App() {
     setSelectionProject(project?.id ?? null);
     setGroupDialog(null);
   }, [project?.id, setSelectionProject]);
+  useRecordingSelections(project, useCallback(() => setNotice({ kind: "error",
+    text: "Could not synchronize trajectory selection. Reload the project to recover saved atom IDs." }), []));
 
   useLayoutEffect(() => {
     const prune = () => {
@@ -1091,8 +1121,8 @@ export default function App() {
     },
     clearCoordinatePreview, setNotice, publication, selectionTargetContext, assertPublicationWritable);
   useEffect(() => {
-    if (projectDialogOpen || createMode || newMoleculeOpen || importDialogOpen || archiveImportDialogOpen || exportDialogOpen || entryDialog || jobDialogOpen || groupDialog) useMinimizationStore.getState().dismiss();
-  }, [projectDialogOpen, createMode, newMoleculeOpen, importDialogOpen, archiveImportDialogOpen, exportDialogOpen, entryDialog, jobDialogOpen, groupDialog]);
+    if (projectDialogOpen || createMode || newMoleculeOpen || importDialogOpen || pairing || archiveImportDialogOpen || exportDialogOpen || entryDialog || jobDialogOpen || groupDialog) useMinimizationStore.getState().dismiss();
+  }, [projectDialogOpen, createMode, newMoleculeOpen, importDialogOpen, pairing, archiveImportDialogOpen, exportDialogOpen, entryDialog, jobDialogOpen, groupDialog]);
 
   const selectEntries = useCallback((entries: Entry[], mode: SelectionMode) => {
     if (!project) return;
@@ -1503,6 +1533,10 @@ export default function App() {
     minimization,
     movement,
     onRenderedMovementAtoms: (read: () => AtomReference[]) => { renderedMovementAtoms.current = read; },
+    onExtractFrame: async (entryId: string, index: number, topology: string, segment: string) => {
+      if (!project) return;
+      await projectMutation.mutateAsync(() => projectApi.extractFrame(project, entryId, index, topology, segment));
+    },
     onUpdateSettings: async (
       entryId: string,
       settings: Entry["viewer_settings"],
@@ -1674,7 +1708,7 @@ export default function App() {
   return (
     <Tooltip.Provider delayDuration={350}>
       <div className="app-shell">
-        <TopBar
+        <TopBar importRef={importButton}
           project={project}
           theme={theme}
           busy={busy}
@@ -1744,10 +1778,18 @@ export default function App() {
           </div>
         ) : null}
 
-        <div className="workspace-root">
+        <div className="workspace-root"
+          onDragOver={event => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
+          onDrop={event => {
+            if (!event.dataTransfer.types.includes("Files")) return;
+            event.preventDefault();
+            const files = Array.from(event.dataTransfer.files);
+            if (project && !busy && !publicationBlocked && !pairing &&
+              files.some(file => /\.(xtc|dcd|prmtop)$/i.test(file.name))) startPairing(files);
+          }}>
           {compact ? (
             <>
-              <WorkspaceCanvas
+              <WorkspaceCanvas activeTrajectoryId={activeTrajectoryId} onTrajectoryFiles={openTrajectoryFiles}
                 project={project}
                 theme={theme}
                 selection={selection}
@@ -1797,7 +1839,8 @@ export default function App() {
                     }}
                   >
                     {mobilePanel === "projects" ? (
-                      <ProjectBrowser ligandActions={ligandActions}
+                      <ProjectBrowser ligandActions={ligandActions} activeTrajectoryId={activeTrajectoryId}
+                    onOpenTrajectory={openTrajectory} onTrajectoryFiles={openTrajectoryFiles}
                         filters={browserFilters}
                         busy={busy}
                         project={project}
@@ -1863,7 +1906,8 @@ export default function App() {
                     </IconButton>
                   </div>
                 ) : (
-                  <ProjectBrowser ligandActions={ligandActions}
+                  <ProjectBrowser ligandActions={ligandActions} activeTrajectoryId={activeTrajectoryId}
+                    onOpenTrajectory={openTrajectory} onTrajectoryFiles={openTrajectoryFiles}
                     filters={browserFilters}
                     busy={busy}
                     project={project}
@@ -1891,7 +1935,7 @@ export default function App() {
                   className="vertical-panels"
                 >
                   <Panel id="molecular-viewer-panel" defaultSize={verticalLayout[0]} minSize={45}>
-                    <WorkspaceCanvas
+                    <WorkspaceCanvas activeTrajectoryId={activeTrajectoryId} onTrajectoryFiles={openTrajectoryFiles}
                       project={project}
                       theme={theme}
                       selection={selection}
@@ -2107,7 +2151,20 @@ export default function App() {
 
       {project && newMoleculeOpen ? <NewMoleculeDialog key={project.id} open={newMoleculeOpen}
         onOpenChange={setNewMoleculeOpen} onCreate={createMolecule} /> : null}
+      {project && pairing?.projectId === project.id ? <TrajectoryDialog
+        project={project} entry={pairing.entry} files={pairing.files}
+        returnFocus={pairing.entry ? undefined : () => importButton.current}
+        assertWritable={assertPublicationWritable} writeBlocked={publicationBlocked}
+        onClose={() => setPairing(undefined)}
+        onImported={(next, entryId) => {
+          updateProjectCache(next);
+          if (next.id !== useWorkspaceStore.getState().activeProjectId) return;
+          setEditedThisSession(true);
+          setPairing(undefined);
+          if (!pairing.entry) setPlayerId(entryId);
+        }} /> : null}
       <ImportDialog
+        onTrajectory={startPairing}
         open={importDialogOpen}
         project={project}
         assertWritable={assertPublicationWritable}

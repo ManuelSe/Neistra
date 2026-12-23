@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import secrets
 import shutil
 import sqlite3
 import subprocess
@@ -153,14 +154,68 @@ def _snapshot_database(db: Path, destination: Path, stack: ExitStack) -> None:
     _verify(destination)
 
 
+def _recover_backup(home: Path, data: Path, db: Path, *, check: bool = False) -> Path:
+    """Retire only an unpublished copy made under this installation lease."""
+    journal = _state() / (_identity(home) + ".backup")
+    if not journal.exists():
+        return journal
+    if check:
+        raise RuntimeError("Interrupted backup. Run neistra repair.")
+    pending = json.loads(journal.read_bytes())
+    parent = (home / "backups").resolve()
+    staging = parent / pending["name"]
+    if staging.parent != parent or not staging.name.startswith(".partial-"):
+        raise RuntimeError(f"Invalid backup journal. Check {journal}.")
+    if staging.exists() or staging.is_symlink() or staging.is_junction():
+        info = staging.lstat()
+        if (
+            staging.is_symlink()
+            or staging.is_junction()
+            or pending["identity"] != f"{info.st_dev}:{info.st_ino}"
+            or data.is_relative_to(staging)
+            or staging.is_relative_to(data)
+            or db.is_relative_to(staging)
+        ):
+            raise RuntimeError(f"Interrupted backup path changed. Check {staging}.")
+        shutil.rmtree(staging)
+    # The final rename may have completed just before termination.
+    journal.unlink()
+    return journal
+
+
 def backup(home: Path, data: Path, db: Path) -> Path:
     """Create and verify an immutable recovery input. Caller holds the lease."""
     data, db = data.resolve(), db.resolve()
     parent = (home / "backups").resolve()
     if parent.is_relative_to(data) or db.is_relative_to(parent):
         raise RuntimeError("Choose a project store separate from launcher backups.")
+    journal = _recover_backup(home, data, db)
     parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    snapshot = Path(tempfile.mkdtemp(dir=parent))
+    required = sum(path.stat().st_size for path in _files(data)) if data.exists() else 0
+    if db.exists() and not db.is_relative_to(data):
+        required += db.stat().st_size
+    if shutil.disk_usage(parent).free < required:
+        raise RuntimeError(f"Backup requires at least {required:,} free bytes. Check backup space.")
+    from .config import save
+
+    journal.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    snapshot = parent / secrets.token_hex(16)
+    staging = Path(tempfile.mkdtemp(prefix=".partial-", dir=parent))
+    try:
+        info = staging.stat()
+        save(journal, {"name": staging.name, "identity": f"{info.st_dev}:{info.st_ino}"})
+        _write_backup(staging, data, db)
+        staging.rename(snapshot)
+    except BaseException:
+        if staging.exists():
+            shutil.rmtree(staging)
+        journal.unlink(missing_ok=True)
+        raise
+    journal.unlink()
+    return snapshot
+
+
+def _write_backup(snapshot: Path, data: Path, db: Path) -> None:
     hashes: dict[str, str] = {}
     with ExitStack() as stack:
         if db.exists():
@@ -180,7 +235,6 @@ def backup(home: Path, data: Path, db: Path) -> Path:
             hashes[copy.relative_to(snapshot).as_posix()] = digest
     manifest = {"data": str(data), "db": str(db), "present": db.exists(), "hashes": hashes}
     (snapshot / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-    return snapshot
 
 
 @contextmanager
@@ -305,6 +359,7 @@ def initialize_probe(root: Path, data: Path) -> Path:
 def migrate(home: Path, root: Path, data: Path, db: Path, *, check: bool = False) -> None:
     """Run only forward migrations, recovering interrupted attempts before serving."""
     data, db = data.resolve(), db.resolve()
+    _recover_backup(home, data, db, check=check)
     journal = _state() / (_identity(db) + ".migration")
     if journal.exists():
         if check:

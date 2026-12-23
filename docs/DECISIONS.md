@@ -13636,3 +13636,229 @@ rollback. Verify the staged service on a disposable store to keep its
 worker from claiming real queued jobs. Require individual file digests
 for installation from an extracted application ZIP to exclude unrelated
 neighboring files.
+
+## D-301 — Preserve trajectory source identity and presented samples (#242)
+
+The application owns the ordered particle mapping and read-only recorded
+samples. Bind requests to entry, source revision, segment and frame, and
+invalidate derived views on display changes. Advance labels and measurements
+only after presentation. Persist settled resume choices separately from
+coordinate edits to avoid per-frame history and autosave. Keep D-154's shared
+camera. Leave production reader and rendering choices open until #244.
+
+A link grants local access only. Keep grants out of portable files and
+require explicit relinking after transfer. Stream managed source bytes
+with integrity checks rather than materializing large archives in memory.
+A cancelled or failed replacement leaves the previous binding intact.
+
+## D-302 — Choose direct frame offsets for both simulation formats (#244)
+
+Use the low-level MDAnalysis 2.11.0 readers behind a fixed-topology
+adapter. The additional installed size is justified by direct DCD seeking
+at depth and reusable XTC offsets. The smaller measured alternative
+iterates over intervening DCD records. Neither the native reader nor an
+equal particle count proves topology order or validates the file boundary.
+Keep byte framing, source revision, units and timing evidence explicit.
+
+The predecoded measurements in PERFORMANCE rule out using the existing
+model edit path as the sole fast path. Test persistent coordinate-dependent
+geometry and bounded presentation against the exact existing route. Keep
+the latter available as the correctness comparison. Actual visual behavior
+and final timing still require integrated qualification.
+
+## D-303 — Separate recording identity from local access (#246)
+
+A project records source IDs, names, sizes, SHA-256 digests and storage
+modes. Only the server stores access grants. A browser upload becomes a
+managed copy. An operator may explicitly authorize a directory for links.
+Every client with access to that deployment must be trusted to read
+eligible files in the directory. A verified move keeps molecular identity,
+settings and history. Changed content needs a separate import.
+
+Fence older project writers at schema 0021. Keep one read-only topology
+and frame-one artifact per entry. Publish only after checking the revision
+and both sources. Pending grants remain recoverable until commit. Preserve
+references reachable through undo and redo during startup recovery.
+
+A schema 7 ZIP64 envelope carries the ordinary project archive and streams
+managed sources separately. Import assigns fresh IDs and requires explicit
+relinking for external files. This bounds memory while keeping legacy
+project transport available for ordinary projects. The launcher verifies
+space before backup and retains managed data in recovery snapshots.
+
+## D-304 — Keep frame access separate from project reads (#247)
+
+Bind binary responses to the entry and both grant IDs. Select only the
+recording descriptor before and after the read. Keep one serialized native
+reader per API process for the active recording and cap admission at eight
+requests. Evict after two idle minutes at the next sweep or on a switch,
+decoder error or shutdown. A discarded response cannot mutate the project.
+Bound client transfers and immutable sample storage separately from rendering.
+Use a versioned checksummed offset table keyed by verified file identity,
+format and particle count. A damaged cache can always be reconstructed.
+
+## D-305 — Acknowledge the presented frame (#248)
+
+One presenter owns a source revision and viewer mount. Allow one draw
+and one replaceable pending target. Pause cancels outstanding reads and
+acknowledges an already submitted draw. Disposal retires all callbacks.
+Use typed coordinate arrays and the existing model transform. The direct
+geometry probe in PERFORMANCE did not justify taking ownership of native
+visual dependency invalidation. Keep full style fidelity. Preserve camera,
+selection identity, static entries and one displayed sample per included
+trajectory across local visual rebuilds. Playback produces no edit commands.
+
+## D-306 — Give playback an explicit entry target (#249)
+
+Keep the active trajectory independent of row highlight, molecular
+selection and inspection. A successful import or explicit film action
+selects a single included entry. Stop accepting callbacks from the
+previous binding when it is replaced or excluded. Keep the shared camera
+and static workspace entries intact. Stage browser drops without starting
+a transfer until the user confirms validation.
+
+## D-307 — Persist paused playback separately (#250)
+
+Use an independent revision per project and entry in migration 0021.
+Keep settings through reversible deletion and verified relinks. Preserve
+them in schema 7 archives with remapped IDs. The project owns cleanup
+on deletion. Retained settings can prevent lossy downgrade. Verify grants
+and revisions on write. Persist settled choices and acknowledged frames
+on manual navigation, pause and retirement. Never persist playback intent.
+Wait for submitted draws and queued writes before archive export. Surface
+failed writes and exclude removed entries from export checks.
+
+Playback uses a wall clock and an inclusive grid anchored at Start.
+Every-frame playback waits for each presentation. Real-time playback
+can advance by elapsed slots. Simulation timestamps remain independent.
+Resolve jumps against the actual strictly increasing time column and
+prefer the earlier sample at an exact tie.
+
+## D-308 — Bind display transforms to recorded particles (#251)
+
+Use float64 Å row vectors for molecular operations. Solve nearest
+images by bounded Cartesian distance search, rejecting ambiguous
+images and inconsistent cycles. Require explicit connectivity for
+molecular imaging. Use chronological centroid increments reduced in
+the current cell, with up to 64 MiB and 256 replay anchors. Reset at
+non-increasing steps, clock restarts or explicit discontinuities and
+report the reset. Unknown timestamps alone do not establish a gap.
+
+Apply a proper unweighted least-squares fit to fixed IDs before
+centering. Rotate the cell and translate its origin with the display.
+Keep the cell passive for picking and camera bounds. Persist reversible
+choices only after successful presentation. Changing basis cancels
+pending requests and drops the old frame cache.
+
+## D-309 — Average contiguous display samples (#252)
+
+Use an odd window of 1–33 adjacent recorded samples. The maximum bounds
+decoder work per display request. Reduce the radius symmetrically at
+playback limits, known discontinuities and file ends. Never blend across
+a loop. Keep each molecular image consistent with the central whole,
+wrapped or solvent-reimaged sample. Unwrap centroid increments before
+fitting and centering each neighbor. Continuous mode follows the full
+chronological run. Reject invalid cells and mixed periodicity.
+
+Accumulate in float64 with bounded live buffers. Display float32 positions
+and retain central time and cell. An effective window of one uses the
+ordinary display basis. Current measurements refer to presented coordinates.
+Keep the read-only recorded endpoint independent of display settings.
+
+## D-310 — Inspect the installed trajectory sample (#253)
+
+Use topology-derived, disjoint residue groups for component visibility.
+A lipid requires an exact heavy atom template match as well as a matching
+name or its PDB abbreviation. Keep molecular classification and atom IDs
+unchanged. Persist the two extra group switches only when hidden. Apply
+atomic styles to water and ions alongside polymer cartoons so enabling
+solvent actually draws them.
+
+Keep selected atom IDs with the portable presentation. Validate the sorted
+IDs against immutable simulation order. Separate revisions prevent a frame
+save from overwriting a newer selection or vice versa. Restore included
+recordings together and let subsequent user gestures take precedence.
+
+A presented frame invalidates dependent surfaces, pocket seeds and contact
+results. Regenerate costly geometry on request after pausing playback.
+Use the installed source-order positions for geometry, including averaged
+or fitted views. A contact search passes a bounded, temporary float32 sample
+to the isolated worker. It retains the existing 100,000 atom admission limit.
+Pause static interaction inspection while recordings are included.
+
+## D-311 — Keep segment clocks and extract recorded coordinates (#254)
+
+Pair one fixed topology with explicitly ordered sources. Only connect
+adjacent spans for imaging and averaging when local time and step cadence
+agree across the boundary. Stop at resets, overlaps, gaps and uncertain
+cadence. Retain every sample, including repeated times. Require explicit
+confirmation of order and common particle identity. Atom counts alone
+cannot establish this. Disable global time jumps across a hard break.
+
+Record lengths, boundaries and ordered digests in the portable receipt.
+Derive request identity from the live grants and segment layout on every
+read. Recompute it when grants are replaced. Use one active decoder and
+translate between the global frame and file-local sample on seek. Keep
+validated per-file indexes and a bounded aggregate for display processing.
+
+Extract a separate static entry from the decoded source sample. Preserve
+a normalized original, recorded cell, clocks, units, segment provenance,
+warnings and lack of display adjustments. The recording stays locked.
+A copy can be edited and exported even after the source is removed.
+
+## D-312 — Recover interrupted copies by identity
+
+A backup or export can take minutes. Process termination can bypass ordinary
+cleanup. Under the installation lease, journal the staging directory identity
+before copying and publish the verified backup by same-directory rename.
+Startup, repair and retries reclaim only matching unfinished copies.
+Read-only checks report interruptions. Preserve replaced paths.
+
+Use a locked marker and same-filesystem hard link for trajectory archive
+publication. Recovery checks file identity and committed references before
+removing an unpublished artifact. Preserve verified pre-existing destinations.
+The artifact store must support hard links. Apply import limits to the inner
+project and stop an ongoing export when the requesting client disconnects.
+
+A player visit owns its pending draw. Cancel and roll it back on departure
+so measurements remain tied to the last acknowledged sample. Use each
+frame's own timing provenance across mixed segments. Send large selection
+updates through normal requests because browser keepalive has a size limit.
+Require all bindings for snapshot extraction after archive restoration.
+
+## D-313 — Bind spatial operations to the acknowledged display
+
+Pause on a distance query. Capture the current display for each included
+recording and retire the result if a sample changes before publication.
+Show that basis in Properties. A modeling calculation requires a stable
+input. Reject recordings as moving or fixed participants and refuse
+automatic context discovery while they are included. Allow explicit
+static-only calculations. Extract the required snapshot first.
+
+Opening another recording and saving file locations are separate actions.
+Preserve the player on relink. Give a new recording keyboard focus on
+import. Surface unresolved time lookups and allow cancellation. Queue
+selection reads alongside writes for export and never treat a change
+in visible entries as a selection edit. Cancel interrupted restores on
+client disconnect to avoid publishing an unwanted project.
+
+## D-314 — Requalify static fixture history with trajectory guards
+
+Project service now records trajectory bindings in history, supports
+relinking identical sources and rejects changes to protected recording
+state. The existing offline qualification pins this file, including
+changes outside its static edit path. Record the reviewed file digest
+as the current identity and retain the D-285 digest as a superseded
+negative control. Keep all generation identities, originals, library
+versions, calculation sources, value tolerances and undo checks intact.
+
+## D-315 — Offer temporary atom points during playback (#242)
+
+The user authorized reduced display detail during play after C1 and C5
+measurements. Extend D-305 with an explicit session choice. Keep full
+styles by default for continuity. Swap active molecular geometry only,
+using native point visuals on the same components and model to preserve
+atom identity, colors, visibility and live measurements. Keep the clock
+and coordinate pipeline independent of this choice. Recreate styles from
+the latest settings on exit without changing project history. A point
+preview cannot imply a bond or convey secondary structure geometry.

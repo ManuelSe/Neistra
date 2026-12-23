@@ -204,7 +204,7 @@ function QuickSetup({ workflow: w, working }: { workflow: Workflow; working: boo
         <option value="automatic">Visible surroundings</option><option value="isolated">Selected molecules only</option><option value="environment">Choose surroundings</option>
       </select></label>
       <p>{draft.mode === "automatic" ? "Visible entries supply nearby fixed context, including atoms hidden by display settings. Selected entries always participate." : draft.mode === "isolated" ? "Retain bonded context; disconnected neighbors are excluded, even inside the same entry." : "Choose participating workspace entries. Only nearby context is modeled."}</p>
-      {draft.mode === "environment" ? <div className="minimization-context">{draft.project.entries.filter(entry => entry.visible).map(entry => <label key={entry.id} className="minimization-check">
+      {draft.mode === "environment" ? <div className="minimization-context">{draft.project.entries.filter(entry => entry.visible && !entry.trajectory).map(entry => <label key={entry.id} className="minimization-check">
         <input type="checkbox" checked={selected.has(entry.id) || draft.included.has(entry.id)} disabled={selected.has(entry.id)} onChange={e => w.include(entry.id, e.target.checked)} />{entry.name}
       </label>)}</div> : null}
       <label className="minimization-check"><input type="checkbox" checked={draft.expandHydrogens} onChange={e => w.expandHydrogens(e.target.checked)} />Move attached terminal hydrogens</label>

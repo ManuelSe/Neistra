@@ -20,7 +20,9 @@ async function exercise(page: Page, source: StructureProjection, theme: "light" 
     const launcher = await ruler.boundingBox();
     return launcher ? Math.min(launcher.width, launcher.height) : 0;
   }).toBeGreaterThanOrEqual(44);
-  await ruler.focus(); await page.keyboard.press("Enter");
+  await ruler.focus();
+  await expect(ruler).toBeFocused();
+  await page.keyboard.press("Enter");
   const tool = page.getByRole("dialog", { name: "Measurements", exact: true });
   await expect(tool).toBeVisible();
   await tool.getByLabel("Measurement name", { exact: true }).fill("Retained accessible draft");
@@ -108,6 +110,9 @@ test("keeps measurement acquisition and keyboard recovery usable at actual brows
       expect(actual).toBe(factor);
       await expect.poll(() => page.evaluate(() => devicePixelRatio)).toBe(factor);
       await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1440 / factor);
+      // Wait for the React layout switch as well as the browser viewport.
+      await expect(page.getByRole("button", { name: "Project browser", exact: true }))
+        .toHaveCount(factor === 2 ? 1 : 0);
       await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded");
       observations.push({ theme, factor, actual, compact: await exercise(page, source, theme, false) });
     }

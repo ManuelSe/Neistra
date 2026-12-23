@@ -40,6 +40,7 @@ class Settings:
     edit_compute_timeout_seconds: float = 300.0
     edit_worker_max_rss_bytes: int = 4 * 1024**3
     edit_cleanup_grace_seconds: float = 2.0
+    trajectory_root: Path | None = None
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -52,7 +53,11 @@ class Settings:
         )
         if "neistra.ligand_properties" in allowlist:
             default_targets += ",neistra_api.ligand_property_plugin:plugin"
+        root = environment_string("TRAJECTORY_ROOT", "").strip()
+        if root and not Path(root).is_absolute():
+            raise ValueError("NEISTRA_TRAJECTORY_ROOT must be an absolute directory")
         return cls(
+            trajectory_root=Path(root) if root else None,
             data_dir=data_dir,
             database_url=database_url,
             auto_create_schema=boolean_setting("AUTO_CREATE_SCHEMA"),

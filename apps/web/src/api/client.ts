@@ -165,6 +165,10 @@ export const workspacePresentationApi: WorkspacePresentationApi = {
 };
 
 export const projectApi = {
+  extractFrame: (project: Project, entryId: string, index: number, topology: string, segment: string) =>
+    request<Project>(`/api/v1/projects/${project.id}/trajectories/${entryId}/snapshots`, {
+      method: "POST", body: JSON.stringify({ expected_revision: project.revision, index, topology, segment }),
+    }),
   editAttempt: (projectId: string, attemptId: string) => request<EditAttemptReceipt>(
     `/api/v1/projects/${projectId}/edit-attempts/${attemptId}`,
   ),
@@ -458,7 +462,11 @@ export const projectApi = {
     entryId: string,
     cutoff: number,
     minimumDistance: number,
-    options?: { expectedArtifactId?: string; signal?: AbortSignal },
+    options?: {
+      expectedArtifactId?: string;
+      signal?: AbortSignal;
+      displayed?: { topology: string; segment: string; xyz_f32le: string };
+    },
   ) =>
     request<Contact[]>(`/api/v1/projects/${project.id}/contacts`, {
       method: "POST",
@@ -467,6 +475,7 @@ export const projectApi = {
         entry_id: entryId,
         cutoff,
         minimum_distance: minimumDistance,
+        displayed: options?.displayed,
         expected_artifact_id: options?.expectedArtifactId,
       }),
     }),

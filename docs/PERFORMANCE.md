@@ -912,3 +912,228 @@ remain unenforced. No speedup, strict-host, physical-device or universal-capacit
 claim follows. Parent/child RSS samples are separate, not simultaneous totals;
 complete browser/GPU peaks remain unavailable. Actual-merged qualification and
 anonymous verification of complete release evidence remain required.
+
+## Trajectory feasibility (#244)
+
+This is a development benchmark, before production playback. The
+[measurements](assets/trajectory/feasibility.json) cover Linux on a Ryzen 7
+8845HS, Radeon 780M, Mesa 26.1.6, local NVMe, AC connected, Chromium
+140.0.7339.16 with ANGLE OpenGL and a 1080×720 viewport. The desktop was
+shared. D-148 portable correctness and separate controlled timing still apply.
+
+### Rendering before decoding
+
+Replicate the 1STP fixture on a 60 Å grid. Perturb each particle's x by
+0.3 sin(0.35 frame + 0.01 particle) Å. These are synthetic nonrigid motions.
+The small and medium cases hide water and use protein cartoon and ligand
+sticks. The larger cases request lines for every particle. Rotate and zoom
+during updates. Compare the existing coordinate-edit route to direct typed
+coordinate updates reusing the mapping, both rebuilding dependent geometry.
+
+Initial run with two warmups and 12 measured draws per row. The FPS pair is
+existing / targeted. Remaining columns describe the targeted path in ms.
+
+| Total | Visible | Draws/s | Frame p50 / p95 | Cached seek p95 | Stop settlement |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 6,006 | 5,502 | 48.0 / 52.4 | 18.8 / 23.1 | 16.1 | 16.5 |
+| 60,060 | 55,020 | 9.1 / 10.4 | 95.4 / 104.7 | 96.7 | 91.9 |
+| 100,100 | 100,100 | 7.1 / 8.6 | 115.8 / 124.5 | 138.3 | 116.0 |
+| 500,500 | 500,500 | 1.6 / 2.0 | 478.0 / 561.1 | 488.3 | 470.0 |
+
+A 60-frame repeat reached 57.5/10.7/8.7 draws/s on the targeted path.
+The stress case repeated with 12 frames. A fixed-camera pixel comparison
+and real pick after seeking back passed for both small-system paths.
+Count one draw notification after each committed frame. Monitor scanout is
+unmeasured. Serial submission skips zero requested frames. Missed slots
+estimate a rate deficit at 60/30/24 Hz, with 24 only an illustrative rate
+for stress. JS heap excludes GPU memory. The five nonsequential seeks and
+12 draws use nearest-rank p95, hence the maximum. Stop settlement includes
+one in-flight draw and a queued timer. This bounds the prototype's drain
+cost. Actual input, cancellation and stale work need player tests.
+
+### Decode and seek
+
+Each fresh process opens 256 OpenMM 8.4 frames of 100,000 particles with
+a triclinic box. Measure 64 deterministic targets per pass, including
+repeat, forward and reverse. Compare to the analytic generator in Å.
+The largest component errors were 0.005034 Å XTC and 0.00000763 Å DCD.
+A separate 32-seek Linux run requested eviction of the generated file
+before each sample and verified positive process storage reads. Device
+caches remain uncontrolled. Times in ms include copying into float32 Å.
+
+| Reader | File | Open + index | Random p50 / p95 | Cold p95 | Peak RSS KiB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| MDTraj 1.11.2 | XTC | 0.414 | 1.648 / 1.706 | 3.258 | 90,824 |
+| MDTraj 1.11.2 | DCD | 0.040 | 0.229 / 0.260 | 2.743 | 82,500 |
+| MDAnalysis 2.11.0 | XTC | 0.399 | 1.746 / 1.936 | 3.591 | 150,424 |
+| MDAnalysis 2.11.0 | DCD | 0.662 | 0.380 / 0.513 | 2.046 | 147,796 |
+
+Peak RSS includes oracle work. Standalone Python lock reconciliation
+passed for each copied project under CPython 3.12.16, uv 0.12.0 and NumPy
+2.4.6. Installed RECORD sizes excluding bytecode rose by 49,345,524 bytes
+and two packages for MDTraj (LGPL-2.1-or-later) and 125,523,821 bytes and
+19 packages for MDAnalysis (LGPL-3.0-or-later). Confirm the final packaged
+application independently. A separate 250,001-frame ten-particle DCD
+exposed linear seek cost in MDTraj. Median time over ten seeks from zero
+rose from 0.008 ms at index 10 to 37.14 ms at 249,999. MDAnalysis used
+direct offsets and stayed below 0.002 ms. Prefer its low-level readers
+despite the footprint. Validate file structure and identity independently.
+
+### Transfer and integration
+
+For each size and reader, serve the 48-frame tiled motion from an isolated
+loopback process. Compare 32 distinct binary fetches, server-side decode
+and serialization, and copying a four-slot cache hit. The integrated run
+uses 24 measured frames with no application cache or prefetch. MDAnalysis
+XTC/DCD delivered 45.2/46.1, 9.3/9.6 and 7.1/7.3 draws/s for 6/60/100
+copies. All integrated seek p95 values were below 145 ms. Drain exceeded
+100 ms for 60 and 100 copies. These figures cover short local files.
+The near-100 GB workflow, long-loop memory, source
+identity and actual pause remain separate qualification.
+
+All three proposed playback rates were missed. Cached seek missed 50 ms
+above the smallest case. Preserve the targets for comparison and investigate
+persistent geometry with bounded submission before selecting a playback
+renderer. The model commit dominates even with predecoded coordinates.
+Reproduction commands are in the [benchmark plan](plans/issue-244-trajectory-benchmarks.md).
+
+### Presentation path (#248)
+
+[Accelerated Chromium measurements](assets/trajectory/presentation.json)
+on the same plugged-in host, predecoded tiles, rotation and zoom. Run
+the #244 render command with `TRAJECTORY_PATH=geometry TRAJECTORY_FRAMES=12
+TRAJECTORY_COPIES=6,60,100` or `TRAJECTORY_PATH=player TRAJECTORY_FRAMES=24`.
+The geometry probe remaps native components, reuses visuals and updates
+their properties outside the plugin state tree. The player route includes
+draw acknowledgement in update time. Compare total frame times. The
+first run overlapped type checking, so treat small differences as noise.
+
+| Atoms | Direct geometry FPS | Player FPS | Player pending draw drain ms |
+| ---: | ---: | ---: | ---: |
+| 6,006 | 39.1 | 52.7 | 14.5 |
+| 60,060 | 8.6 | 10.2 | 95.9 |
+| 100,100 | 8.1 | 8.3 | 128.7 |
+| 500,500 | untested | 1.3 | 499.1 |
+
+Direct representation updates did not establish a speed advantage.
+Retain the targeted typed model update with the original styles. The
+three rate hypotheses remain unmet. Pending draw drain is a synthetic
+single in-flight measurement. Repeat with actual controls in #255.
+
+### Trajectory solvent visibility (#253)
+
+On the same accelerated Radeon 780M in Chromium 140, [two predecoded
+runs](assets/trajectory/solvent.json) used 100 copies of the 1STP fixture
+with line style and 24 measured draws each. Hiding 8,400 water sites out
+of 100,100 atoms increased observed throughput from 8.53 to 8.91 FPS.
+The median fell from 116.4 to 112.1 ms and p95 from 125.0 to 115.1 ms.
+Both runs missed 24 FPS. This small difference in one pair of runs cannot
+predict performance on systems with a higher solvent fraction. Reproduce
+with the #244 rendering command using TRAJECTORY_PATH=player,
+TRAJECTORY_FRAMES=24 and TRAJECTORY_COPIES=100. Set TRAJECTORY_SOLVENT
+to 0 for hidden or 1 for visible.
+
+## Installed trajectory qualification (#255)
+
+The installed Linux application at 7fcc7fe3 ran on the #244 workstation
+with AC power and accelerated Chromium. The [run data](assets/trajectory/installed.json)
+include hashes, seek orders, presentation intervals and process samples.
+These observations precede the subsequent recovery and player lifecycle fixes.
+
+The synthetic OpenMM DCD contained 832,000 samples of 10,001 particles
+from 1STP and 3,000 additional three-site waters moving in opposite
+directions. Its 99,869,952,276 bytes were fully allocated on local NVMe.
+This exercises large offsets and transfer with a modest scene. There is
+no periodic cell or physically meaningful dynamics in this load test.
+Independent MDTraj 1.11.2 decoding of the separate 48-frame fixtures
+agreed with the generator within 0.005 Å for XTC and 0.000001 Å for DCD.
+
+On a fresh index the server spent 99.93 s hashing the linked DCD, 175.68 s
+validating and indexing, then 63 ms publishing. The index occupied
+19,968,266 bytes. The first frame request took 480 ms with the index
+available. API seek p95 was 5.43 ms on the first pass and 3.40 ms in
+reverse order. Extraction preserved recorded coordinates at frame 351,648.
+The OS page cache was uncontrolled.
+
+In a new browser project, re-linking still hashed the recording for
+100.16 s. Cached validation took 542 ms. The player showed a sample
+2.96 s after choosing import and 2.95 s after reload. Twelve scattered
+jumps including both ends took 30.9 ms median and 236.6 ms maximum.
+Repeating the sequence took 31.6 ms median and 33.4 ms maximum.
+
+Each 90-second run at 1080 × 720 requested 24 FPS in every-frame mode
+and completed 18 wraps across samples 1–120 without an order error.
+FPS counts acknowledged frame labels. Pause took 0.9–11 ms. Rotation
+and zoom changed the camera while the playhead advanced.
+
+| View | FPS | Interval p95 / max (ms) | Browser RSS medians by third (MiB) |
+| --- | ---: | ---: | --- |
+| Protein and ligand | 24.21 | 50.2 / 65.0 | 1129 / 1163 / 1267 |
+| All particles | 24.16 | 48.8 / 76.5 | 1323 / 1328 / 1327 |
+| All in reverse | 24.19 | 48.6 / 62.0 | 1322 / 1326 / 1324 |
+| All centered, Cα fit, three-frame mean | 24.20 | 48.8 / 50.8 | 1358 / 1358 / 1357 |
+
+Browser RSS grew in the first run and plateaued within each subsequent
+mode. The sampled JS heap peaked at 178 MiB. The supervisor tree stayed
+below 765 MiB. RSS sums can include shared pages more than once and
+omit GPU allocations. Short repeated ranges exercise the warm cache.
+These observations cannot establish a memory ceiling for an entire run
+or sustained rates for larger scenes. See the #244 misses above.
+Native Windows, macOS, network disks and other GPUs remain unverified.
+
+A separate managed copy of 36,000 frames (4,321,296,276 bytes) passed
+streamed upload, ZIP64 export, download with SHA-256 comparison, restore
+to a new project and exact last-frame verification. The near-100 GB run
+used external links. Layout checks covered both themes at 1440, 841 and
+320 CSS pixels and actual 200% zoom at the widest setting.
+
+### Repeat the installed check
+
+Use a disposable installation on loopback port 18742 with an empty
+store. Reserve at least 150 GB on local storage, including temporary
+space. Set DATA to a fresh absolute directory, create it and set
+NEISTRA_TRAJECTORY_ROOT to it before launching. Set PID to the supervisor
+process ID. Use the locked development environment for the checks and
+the separate MDTraj interpreter from #244 for the oracle. Use a headed
+desktop session and run the phases serially. The layout check separately
+uses software rendering and the zoom extension.
+
+```bash
+export PYTHONPATH=packages/neistra_core/src
+.venv/bin/python -m tests.support.trajectory_qualification generate "$DATA"
+"$MDTRAJ_PYTHON" -m tests.support.trajectory_oracle "$DATA" oracle.json
+.venv/bin/python -m tests.support.trajectory_large "$DATA" > generation.json
+.venv/bin/python -m tests.support.trajectory_qualification large large-api.json
+node tests/qualification/trajectory-installed/run.mjs --large --seconds 90 --supervisor "$PID" > large-browser.json
+.venv/bin/python -m tests.support.trajectory_portable "$DATA" > portable.json
+mkdir screens
+TRAJECTORY_IMAGES=screens node tests/qualification/trajectory-installed/layout.mjs > layout.json
+.venv/bin/python -m tests.support.trajectory_qualification small small.json
+```
+
+### Optional point playback
+
+[Three runs per path](assets/trajectory/points.json) on AC using the Ryzen
+7 8845HS, Radeon 780M and Chromium 140 with accelerated ANGLE. Repeat
+the #244 rendering command with 24 frames, 6,60,100,500 copies and
+TRAJECTORY_PATH in the order points, player, player, points, points,
+player. Each trial uses two warm-up draws and 24 timed draws on predecoded
+frames with camera motion. These are renderer rates, excluding file access,
+HTTP, the player clock and side panels. The 500,500-atom trial cycles its
+bounded predecoded buffer. Medians across three trials follow.
+
+| Atoms | Full FPS | Points FPS | Switch to points (ms) | Restore styles (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 6,006 | 52.55 | 139.45 | 101.5 | 46.3 |
+| 60,060 | 10.07 | 34.06 | 70.8 | 196.8 |
+| 100,100 | 8.26 | 22.32 | 100.2 | 313.7 |
+| 500,500 | 1.99 | 5.26 | 394.8 | 1023.6 |
+
+Switch times include the acknowledged draw and are separate from steady
+playback. In the raw results, restoreMs measures the point-to-full switch.
+pauseSettledMs measures a subsequent full-style draw. The preview cleared the first two proposed rates. Both paths
+missed 24 FPS at 100,100 atoms. Counts and component visibility matched
+between paths. The probe checked native representation parameters before
+and after preview, coordinate identity, five full-style seeks and, at 6,006
+atoms, pixel changes and repeatable native picking in both modes. The
+installed 99.87 GB results above used full styles.

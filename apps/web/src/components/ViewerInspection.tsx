@@ -25,5 +25,5 @@ export function ViewerInspection({ viewer, projectId, sources, ...props }: Omit<
     && event.source.artifactId === entry.current_artifact_id
     && props.structures.get(entry.id) === event.source.normalized
     && source?.settings === event.source.settings ? event.reference : null;
-  return <ViewerInformationStrip {...props} hover={reference} />;
+  return <ViewerInformationStrip {...props} projectId={projectId} hover={reference} />;
 }

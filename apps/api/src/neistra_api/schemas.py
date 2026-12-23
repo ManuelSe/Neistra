@@ -24,6 +24,8 @@ from pydantic import (
     model_validator,
 )
 
+from neistra_api.trajectory_types import TrajectoryDescriptor
+
 
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
@@ -238,6 +240,8 @@ class RepresentationSettings(BaseModel):
 
 
 class ComponentVisibility(BaseModel):
+    nucleic: bool = Field(default=True, exclude_if=lambda visible: visible)
+    lipids: bool = Field(default=True, exclude_if=lambda visible: visible)
     hydrogens: bool = True
     nonpolar_hydrogens: bool = True
     solvent: bool = True
@@ -616,6 +620,7 @@ class EntryReadV2(_EntryReadCommon):
 
 
 class EntryRead(_EntryReadCommon):
+    trajectory: TrajectoryDescriptor | None = Field(default=None, exclude_if=lambda v: v is None)
     viewer_settings: CurrentViewerSettings
     ligand_designation: LigandDesignationV1 = Field(default_factory=LigandDesignationV1)
     ligand_assignments: list[LigandDesignationV1] = Field(default_factory=list)
@@ -1435,7 +1440,16 @@ class ProteinEditRead(BaseModel):
     report: ProteinEditReport
 
 
+class DisplayContactSample(BaseModel):
+    """Transient browser coordinates in source order, never a project write."""
+
+    topology: str = Field(min_length=1, max_length=128)
+    segment: str = Field(min_length=1, max_length=128)
+    xyz_f32le: str = Field(min_length=16, max_length=1_600_000)
+
+
 class ContactQuery(BaseModel):
+    displayed: DisplayContactSample | None = None
     entry_id: str
     expected_artifact_id: str | None = Field(default=None, min_length=1, max_length=128)
     cutoff: float = Field(default=2.0, gt=0, le=10)
@@ -1558,7 +1572,7 @@ class ArchiveExportCreate(BaseModel):
 
 class ArchiveExportRead(BaseModel):
     artifact: ArtifactRead
-    manifest_schema_version: Literal[3, 4, 5, 6] = 3
+    manifest_schema_version: Literal[3, 4, 5, 6, 7] = 3
     source_revision: int = Field(ge=0)
 
 

@@ -1,5 +1,7 @@
 import type { MinimizationRequest, Project, Selection, NormalizedStructure } from "../api/types";
 
+export const trajectoryContextError = "Exclude recordings from minimization. Extract a recorded snapshot to use a frame.";
+
 export interface CalculationSource { artifactId: string; structure: NormalizedStructure }
 
 export interface ContextComponent {
@@ -18,7 +20,7 @@ export interface ContextComponent {
 export function calculationComponents(
   project: Project, sources: ReadonlyMap<string, CalculationSource>, selection: Selection,
 ): ContextComponent[] {
-  const eligible = new Set(project.entries.filter(entry => entry.visible).map(entry => entry.id));
+  const eligible = new Set(project.entries.filter(entry => entry.visible && !entry.trajectory).map(entry => entry.id));
   if (selection.atoms.some(atom => !eligible.has(atom.structure_id))) return [];
   const selected = new Set(selection.atoms.map(a => `${a.structure_id}/${a.atom_id}`));
   const grid = new Map<string, [number, number, number][]>();
@@ -40,7 +42,7 @@ export function calculationComponents(
   };
   const result: ContextComponent[] = [];
   for (const entry of project.entries) {
-    if (!entry.visible) continue;
+    if (!eligible.has(entry.id)) continue;
     const structure = sources.get(entry.id)?.structure;
     if (!structure) continue;
     const parent = new Map(structure.atoms.map(a => [a.id, a.id]));
@@ -86,6 +88,7 @@ export function minimizationRequest(
   if (!Number.isSafeInteger(iterations) || iterations < 1 || iterations > 2000) throw new Error("Choose between 1 and 2000 iterations.");
   if (mode === "automatic") {
     if (!selection.atoms.length || selection.atoms.length > 2000) throw new Error("Select between 1 and 2000 movable atoms.");
+    if (project.entries.some(entry => entry.visible && entry.trajectory)) throw new Error(trajectoryContextError);
     for (const ref of selection.atoms) {
       const entry = project.entries.find(e => e.visible && e.id === ref.structure_id);
       const source = sources.get(ref.structure_id);
@@ -107,6 +110,7 @@ export function minimizationRequest(
   for (const entryId of byEntry.keys()) {
     const entry = project.entries.find(e => e.visible && e.id === entryId);
     if (!entry || entry.current_artifact_id !== sources.get(entryId)?.artifactId) throw new Error("A calculation source changed. Refresh setup before running.");
+    if (entry.trajectory) throw new Error(trajectoryContextError);
     if (entry.locked && selection.atoms.some(a => a.structure_id === entryId)) throw new Error(`Unlock ${entry.name} before selecting movable atoms.`);
   }
   if (selection.atoms.some(ref => !components.some(c => c.entryId === ref.structure_id && c.mandatory && c.atomIds.includes(ref.atom_id)))) throw new Error("A selected atom is unavailable. Refresh setup.");

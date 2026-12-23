@@ -166,8 +166,8 @@ export function SurfaceManager(props: Props) {
                 }}>Inspect lining</button> : null}
               {!suspended && status && ["queued", "rendering"].includes(status.state) ? <button type="button" aria-disabled={busy}
                 onClick={() => { if (!busy) props.onCancel(owner.id, object); }}>Cancel calculation</button> : null}
-              {!suspended && status && ["cancelled", "fallback"].includes(status.state) ? <button type="button" aria-disabled={busy}
-                onClick={() => { if (!busy) props.onRetry(owner.id, object); }}>Retry surface</button> : null}
+              {!suspended && status && ["cancelled", "fallback", "paused"].includes(status.state) ? <button type="button" aria-disabled={busy}
+                onClick={() => { if (!busy) props.onRetry(owner.id, object); }}>{status.state === "paused" ? "Pause and refresh surface" : "Retry surface"}</button> : null}
             </div>;
           })}
         </section>)}

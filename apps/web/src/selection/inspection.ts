@@ -1,3 +1,4 @@
+import { displayPoint, type PresentedFrames } from "../trajectory/presented";
 import type {
   AtomReference,
   MeasurementKind,
@@ -91,6 +92,7 @@ export function atomInspection(
   reference: AtomReference,
   structures: ReadonlyMap<string, NormalizedStructure>,
   entryNames: ReadonlyMap<string, string>,
+  display?: PresentedFrames,
 ): AtomInspection | null {
   const structure = structures.get(reference.structure_id);
   if (!structure) return null;
@@ -101,7 +103,7 @@ export function atomInspection(
   const chain = residue ? index.chains.get(residue.chain_id) : undefined;
   const entryName = entryNames.get(reference.structure_id) ?? reference.structure_id;
   const coordinates = !index.missingCoordinates && atom.coordinates.length === 3 && atom.coordinates.every(Number.isFinite)
-    ? atom.coordinates : null;
+    ? displayPoint(display, reference.structure_id, atom.source_index, atom.coordinates) : null;
   const label = [entryName, `${atom.element} ${atom.name}`.trim(),
     residue ? `${residue.name} ${residuePosition(residue)}`.trim() : null,
     chain?.name ? `chain ${chain.name}` : null].filter(Boolean).join(" · ");
@@ -140,13 +142,14 @@ export function inspectSelectionGeometry(
   order: readonly AtomReference[] | null,
   structures: ReadonlyMap<string, NormalizedStructure>,
   paused = false,
+  display?: PresentedFrames,
 ): SelectionGeometry {
   const kind: MeasurementKind | undefined = atoms.length === 2 ? "distance"
     : atoms.length === 3 ? "angle" : atoms.length === 4 ? "dihedral" : undefined;
   if (!kind) return { status: "summary", targets: [] };
   const targets = atoms.map(reference => ({ ...reference }));
   if (paused) return { status: "unavailable", kind, targets, reason: "Geometry unavailable during preview." };
-  const coordinates = measurementCoordinates(atoms, structures);
+  const coordinates = measurementCoordinates(atoms, structures, display);
   if (coordinates.status !== "ready") return { ...coordinates, kind, targets };
   const ordered = inspectionOrderMatches(atoms, order) ? order.map(reference => ({ ...reference })) : null;
   if (kind !== "distance" && !ordered) {
@@ -168,6 +171,7 @@ export function inspectMeasurementDraft(
   slots: readonly (AtomReference | null)[],
   structures: ReadonlyMap<string, NormalizedStructure>,
   paused = false,
+  display?: PresentedFrames,
 ): SelectionGeometry {
   const targets = slots.filter((ref): ref is AtomReference => ref !== null).map(ref => ({ ...ref }));
   if (paused) return { status: "unavailable", kind, targets, reason: "Geometry unavailable during preview." };
@@ -177,7 +181,7 @@ export function inspectMeasurementDraft(
     const label = kind === "dihedral" ? "Torsion" : kind === "angle" ? "Angle" : "Distance";
     return { status: "unavailable", kind, targets, reason: `${label}: choose target ${missing >= 0 ? missing + 1 : 1} (${targets.length}/${count}).` };
   }
-  const coordinates = measurementCoordinates(targets, structures);
+  const coordinates = measurementCoordinates(targets, structures, display);
   if (coordinates.status !== "ready") return { ...coordinates, kind, targets };
   try {
     return { status: "ready", kind, targets, value: measurePoints(kind, coordinates.points) };

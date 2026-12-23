@@ -79,8 +79,11 @@ test("viewer groups restore with keyboard, touch and pointer, retaining the acti
   await expect(draft).toHaveValue("Active scene");
   await button(page, "Close viewer controls").click();
   await page.setViewportSize(viewport);
+  // The desktop workspace replaces the compact toolbar after the viewport changes.
+  await expect(button(page, "Project browser")).toHaveCount(mobile ? 1 : 0);
   await checkControls(page);
   await button(page, "Fit all visible").focus();
+  await expect(button(page, "Fit all visible")).toBeFocused();
   await page.keyboard.press("Alt+Shift+v");
   await expect(restore(page)).toBeFocused();
   await page.keyboard.press("Alt+Shift+v");

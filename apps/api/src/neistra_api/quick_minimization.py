@@ -39,6 +39,7 @@ from neistra_api.job_service import (
     JobService,
 )
 from neistra_api.minimization_publication import (
+    TRAJECTORY_CONTEXT_ERROR,
     get_entry,
     get_project,
     lock_coordinate_publication,
@@ -132,6 +133,8 @@ class QuickService:
             raise InvalidJobOperationError("A selected/context entry is missing")
         if any(not available[entry_id].visible for entry_id in ids):
             raise InvalidJobOperationError("Include all selected and context entries first")
+        if any(available[entry_id].trajectory is not None for entry_id in ids):
+            raise InvalidJobOperationError(TRAJECTORY_CONTEXT_ERROR)
         if len(ids) > 100:
             raise InvalidJobOperationError("Quick minimization includes at most 100 entries")
         return [available[i] for i in sorted(ids)]

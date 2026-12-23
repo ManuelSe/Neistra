@@ -1,3 +1,4 @@
+import type { TrajectoryCell } from "./trajectoryBox";
 import type { ClipAdjustment, Slab } from "./clipping";
 import type { SurfaceChannel } from "./surface/protocol";
 import type { SurfaceIdentity } from "./surface/objects";
@@ -29,6 +30,7 @@ export interface ResolvedPocket {
 }
 
 export interface ViewerStructure {
+  trajectory?: boolean;
   pockets?: Readonly<Record<string, ResolvedPocket>>;
   entryId: string;
   artifactId?: string;
@@ -98,6 +100,8 @@ export interface MolecularViewer {
   mount(target: HTMLElement): Promise<void>;
   setBackgroundColor(cssColor: string): void;
   syncStructures(structures: ViewerStructure[]): Promise<void>;
+  setTrajectoryPoints?(entryId: string, artifactId: string, owner: AbortSignal, enabled: boolean): Promise<void>;
+  presentTrajectoryFrame?(entryId: string, artifactId: string, xyz: Float32Array, cell?: TrajectoryCell, signal?: AbortSignal): Promise<void>;
   replaceStructure(structure: ViewerStructure): Promise<void>;
   applyCoordinatePatch(
     patch: CoordinatePatch,
@@ -146,6 +150,7 @@ export interface MolecularViewer {
 }
 
 export interface ViewerMeasurement extends Measurement {
+  trajectoryIds?: string[];
   label: string;
 }
 

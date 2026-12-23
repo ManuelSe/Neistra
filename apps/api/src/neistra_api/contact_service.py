@@ -28,7 +28,7 @@ from neistra_api.contact_execution_data import (
     ContactSnapshot,
 )
 from neistra_api.contact_execution_worker import CONTROL_BYTES, run_contact_child
-from neistra_api.edit_execution_data import ImmutableEditInput, read_verified_file
+from neistra_api.edit_execution_data import ImmutableEditInput, read_verified_file, stage_file
 from neistra_api.job_worker import process_tree_rss
 from neistra_api.models import Artifact, Project, StructureEntry
 from neistra_api.schemas import ContactQuery
@@ -128,6 +128,7 @@ class ContactReadCoordinator:
                     StructureEntry.current_artifact_id,
                     StructureEntry.atom_count,
                     StructureEntry.visible,
+                    StructureEntry.trajectory,
                 ).where(
                     StructureEntry.id == query.entry_id, StructureEntry.project_id == project_id
                 )
@@ -136,7 +137,7 @@ class ContactReadCoordinator:
                 raise ContactReadError(
                     404, "entry_not_found", "Contact entry not found in this project."
                 )
-            artifact_id, atom_count, included = entry
+            artifact_id, atom_count, included, recording = entry
             if not included:
                 raise ContactReadError(
                     422, "entry_excluded", "Include the entry before analyzing contacts."
@@ -147,6 +148,22 @@ class ContactReadCoordinator:
                 raise ContactReadError(
                     422, "contacts_input_unavailable", "A current structure is required."
                 )
+            sample = query.displayed
+            if recording is not None:
+                if sample is None or query.expected_artifact_id is None:
+                    raise ContactReadError(
+                        422, "contacts_input_unavailable", "Supply the displayed frame."
+                    )
+                if sample.topology != recording["topology"]["id"] or not any(
+                    segment["id"] == sample.segment for segment in recording["segments"]
+                ):
+                    raise self._stale()
+                if len(sample.xyz_f32le) != 16 * atom_count:
+                    raise ContactReadError(
+                        422, "contacts_input_unavailable", "Incorrect frame size."
+                    )
+            elif sample is not None:
+                raise self._stale()
             artifact = session.execute(
                 select(Artifact.relative_path, Artifact.size, Artifact.sha256).where(
                     Artifact.id == artifact_id
@@ -243,6 +260,15 @@ class ContactReadCoordinator:
             await self._check_request(deadline, is_disconnected)
             await offload_owned_work(self._make_directory, operation)
             assert operation.directory is not None
+            if query.displayed is not None:
+                # Keep frame-sized messages off the process launch pipe.
+                descriptor = await offload_owned_work(
+                    stage_file,
+                    operation.directory,
+                    "request.json",
+                    query.displayed.model_dump_json().encode(),
+                )
+                snapshot = snapshot.model_copy(update={"displayed": descriptor})
             context = multiprocessing.get_context("spawn")
             receiver, sender = context.Pipe(duplex=False)
             operation.receiver, operation.sender = receiver, sender

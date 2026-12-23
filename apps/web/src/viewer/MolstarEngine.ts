@@ -1,3 +1,4 @@
+import { TrajectoryBoxes, type TrajectoryCell } from "./trajectoryBox";
 import { adjustSlab, type ClipAdjustment, type Slab } from "./clipping";
 import { withoutPickingKeys } from "./pickingShortcuts";
 import { DoubleClickSequence, doubleClickExpansion, gestureIndex, proteinResidueTarget } from "../selection/gestures";
@@ -23,6 +24,7 @@ import { createInteractionRepresentation } from "./interactionGeometry";
 import { SavedMeasurementBatch, savedMeasurementData } from "./savedMeasurementGeometry";
 import { InteractionGeometryLimitError, preflightInteractionGeometry } from "./interactionGeometryBudget";
 import { filterInteractions } from "../interactions/filter";
+import { displayedPocket, movingSurfaceSources } from "./surface/trajectory";
 import { createPocketCrop, isolatePocketSurface } from "./surface/pocket";
 import { surfaceWireframe } from "./surface/wireframe";
 import { SurfaceRuntime, type SurfaceStatus } from "./surface/runtime";
@@ -46,6 +48,7 @@ import { Color } from "molstar/lib/mol-util/color";
 import { Task } from "molstar/lib/mol-task";
 import type { UnitIndex } from "molstar/lib/mol-model/structure/structure/element/util";
 import type { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
+import { trajectoryDraw, trajectoryFrame } from "./trajectoryDraw";
 import { NeistraViewport } from "./viewport";
 import { mountViewerPlugin } from "./mountPlugin";
 import { DefaultPluginUISpec } from "molstar/lib/mol-plugin-ui/spec";
@@ -204,6 +207,10 @@ export class MolstarEngine implements MolecularViewer {
   private plugin: PluginUIContext | undefined;
   private backgroundColor: string = THEME_TOKENS.light["viewer-background"];
   // Each caller observes its rejection; later restoration commands must still run.
+  private readonly pointOwners = new Map<string, { owner: AbortSignal; enabled: boolean }>();
+  private readonly trajectoryBoxes = new TrajectoryBoxes();
+  private readonly trajectoryFrames = new Map<string, { artifactId: string; xyz: Float32Array; cell?: TrajectoryCell }>();
+  private readonly drawLifetime = new AbortController();
   private syncQueue: Promise<void> = Promise.resolve();
   private generation = 0;
   private boundGeneration = 0;
@@ -284,6 +291,8 @@ export class MolstarEngine implements MolecularViewer {
   private interactionRepresentation = createInteractionRepresentation(() => this.interactionAppearance);
   private nonpolarHydrogenIds = new Map<string, Set<number>>();
   private isolation: AtomReference[] | null = null;
+  private readonly frameSurfaces = new Map<string, SurfaceIdentity & { sources: string[]; revision: number; definition: string }>();
+  private frameSurfaceRevision = 0;
   private surfaces = new SurfaceRuntime();
   private surfaceVisuals = new SurfaceVisualRegistry();
   private surfaceSourceRevisions = new WeakMap<ViewerStructure["normalized"], number>();
@@ -764,6 +773,18 @@ export class MolstarEngine implements MolecularViewer {
     this.surfaceSyncSnapshot = snapshot;
     this.surfaceDefinitions = new Map(snapshot.entries.flatMap(entry => [...entry.surfaces].map(([surfaceId, state]) =>
       [surfaceIdentityKey({ entryId: entry.entryId, surfaceId }), state.definition] as const)));
+    for (const [id, frame] of this.trajectoryFrames) {
+      if (!structures.some(item => item.entryId === id && item.artifactId === frame.artifactId)) {
+        this.pointOwners.delete(id);
+        this.trajectoryFrames.delete(id);
+        this.trajectoryBoxes.remove(this.plugin?.canvas3d, id);
+      }
+    }
+    for (const [key, surface] of this.frameSurfaces) {
+      if (this.surfaceDefinitions.get(key) !== surface.definition || surface.sources.some(id => !this.trajectoryFrames.has(id))) {
+        this.frameSurfaces.delete(key);
+      }
+    }
     this.structures = structures;
     if (changes !== undefined) {
       for (const identity of changes) {
@@ -815,6 +836,7 @@ export class MolstarEngine implements MolecularViewer {
           }
           if (!current()) return;
         } else {
+          this.trajectoryBoxes.clear(plugin.canvas3d);
           await plugin.clear();
           if (!current()) return;
           this.surfaceRefs.clear();
@@ -1298,7 +1320,7 @@ export class MolstarEngine implements MolecularViewer {
     this.captureSessionCamera();
     const canvas = this.plugin?.canvas3d;
     const drawable = Boolean(canvas && canvas.getRenderObjects().some(object =>
-      !this.selectedOutline.owns(object) && !this.hoveredOutline.owns(object) && drawableRenderObject(object))
+      !this.trajectoryBoxes.owns(object) && !this.selectedOutline.owns(object) && !this.hoveredOutline.owns(object) && drawableRenderObject(object))
       && canvas.camera.viewport.width > 0 && canvas.camera.viewport.height > 0);
     if (drawable !== this.drawable) {
       this.drawable = drawable;
@@ -1308,7 +1330,7 @@ export class MolstarEngine implements MolecularViewer {
 
   private cameraRenderObjects(canvas: Canvas3D) {
     return canvas.getRenderObjects().filter(object =>
-      !this.selectedOutline.owns(object) && !this.hoveredOutline.owns(object));
+      !this.trajectoryBoxes.owns(object) && !this.selectedOutline.owns(object) && !this.hoveredOutline.owns(object));
   }
 
   setSessionCamera(value: SessionCamera): void {
@@ -1780,7 +1802,7 @@ export class MolstarEngine implements MolecularViewer {
     this.surfaces.remove(entryId, channel, surfaceId);
     this.syncQueue = this.syncQueue.catch(() => undefined).then(async () => {
       await this.detachSurface(entryId, surfaceId);
-      await this.prepareSurface(entryId, surfaceId);
+      await this.prepareSurface(entryId, surfaceId, true);
     });
   }
 
@@ -1791,6 +1813,11 @@ export class MolstarEngine implements MolecularViewer {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.drawLifetime.abort();
+    this.pointOwners.clear();
+    this.trajectoryFrames.clear();
+    this.frameSurfaces.clear();
+    this.trajectoryBoxes.clear(this.plugin?.canvas3d);
     this.retireSavedMeasurements();
     this.retireMeasurementAcquisition("disposed");
     this.invalidateInteractionDisplay("pending");
@@ -2016,6 +2043,122 @@ export class MolstarEngine implements MolecularViewer {
     };
   }
 
+  /** A visit owns its temporary visuals. A late cleanup must never change another visit. */
+  setTrajectoryPoints(entryId: string, artifactId: string, owner: AbortSignal, enabled: boolean) {
+    this.syncQueue = this.syncQueue.catch(() => undefined).then(async () => {
+      const previous = this.pointOwners.get(entryId);
+      if (enabled ? owner.aborted || (previous?.owner === owner && previous.enabled) : previous?.owner !== owner) return;
+      const source = this.structures.find(item => item.entryId === entryId && item.artifactId === artifactId);
+      const loaded = this.loaded.get(entryId);
+      if (!source || !this.plugin || !loaded || this.disposed) {
+        if (!enabled) this.pointOwners.delete(entryId);
+        if (enabled) throw new Error("Trajectory view unavailable.");
+        return;
+      }
+      this.pointOwners.set(entryId, { owner, enabled });
+      if (!enabled) return this.restoreTrajectoryStyles(source, loaded);
+      try {
+        await this.rebuildTrajectoryStyles(source, loaded);
+      } catch (error) {
+        if (!this.disposed) await this.restoreTrajectoryStyles(source, loaded);
+        throw error;
+      }
+    });
+    return this.syncQueue;
+  }
+
+  private async restoreTrajectoryStyles(source: ViewerStructure, loaded: LoadedStructure) {
+    // Failure retains the retry token, never the right to render points.
+    const visit = this.pointOwners.get(source.entryId);
+    if (!visit) return;
+    visit.enabled = false;
+    await this.rebuildTrajectoryStyles(source, loaded);
+    this.pointOwners.delete(source.entryId);
+  }
+
+  private async rebuildTrajectoryStyles(source: ViewerStructure, loaded: LoadedStructure) {
+    const plugin = this.plugin;
+    if (!plugin || this.disposed) return;
+    this.clearHover();
+    const refs = this.representationComponentRefs.get(source.entryId) ?? [];
+    const update = plugin.state.data.build();
+    for (const ref of refs) if (plugin.state.data.cells.has(ref)) update.delete(ref);
+    if (refs.length) await update.commit({ revertOnError: true });
+    if (this.disposed) return;
+    await this.addRepresentations(source, loaded.structureRef, loaded.structure);
+    this.applySelection();
+    this.commitScene();
+    await trajectoryDraw(plugin, this.drawLifetime.signal);
+  }
+
+  /** Transient coordinates. The application owns playback and the immutable recording. */
+  presentTrajectoryFrame(entryId: string, artifactId: string, xyz: Float32Array, cell?: TrajectoryCell, signal?: AbortSignal): Promise<void> {
+    const generation = this.generation;
+    const current = () => !signal?.aborted && !this.disposed && generation === this.generation &&
+      this.structures.some(item => item.entryId === entryId && item.artifactId === artifactId);
+    this.syncQueue = this.syncQueue.catch(() => undefined).then(async () => {
+      const loaded = this.loaded.get(entryId);
+      const plugin = this.plugin;
+      if (!loaded || !plugin || !current() || this.boundGeneration !== generation) {
+        throw new Error("Trajectory view changed. Retry after loading.");
+      }
+      if (xyz.length !== loaded.atomIds.length * 3 || xyz.some(value => !Number.isFinite(value))) {
+        throw new Error("Invalid trajectory coordinates.");
+      }
+      const visit = this.pointOwners.get(entryId);
+      if (visit && (!visit.enabled || visit.owner.aborted)) {
+        const source = this.structures.find(item => item.entryId === entryId)!;
+        await this.restoreTrajectoryStyles(source, loaded);
+        if (!current()) throw new Error("Trajectory view changed.");
+      }
+      this.clearHover();
+      // Detach before the model changes, including pockets anchored to a moving seed in another entry.
+      await this.retireFrameSurfaces(entryId);
+      const previous = this.trajectoryFrames.get(entryId);
+      const install = async (values: Float32Array, box?: TrajectoryCell) => {
+        const frame = trajectoryFrame(values);
+        const old = loaded.structure.models[0];
+        const mapping = this.models.get(old);
+        if (!mapping) throw new Error("Trajectory mapping unavailable.");
+        const data = plugin.state.data;
+        await data.build().to(loaded.coordinateRef).update({
+          frameIndex: 0, frameCount: 1, atomicCoordinateFrame: frame,
+        }).commit({ revertOnError: true });
+        if (this.disposed) throw new Error("Trajectory viewer closed.");
+        const refreshed = data.cells.get(loaded.structureRef)?.obj?.data as Structure | undefined;
+        if (!refreshed || refreshed.models.length !== 1 || refreshed.elementCount !== loaded.atomIds.length) {
+          throw new Error("Trajectory atom mapping changed.");
+        }
+        loaded.structure = refreshed;
+        this.models.delete(old);
+        this.models.set(refreshed.models[0], mapping);
+        for (let i = 0; i < loaded.atomIds.length; i++) {
+          const point = loaded.baseCoordinates.get(loaded.atomIds[i])!;
+          point[0] = values[i * 3]; point[1] = values[i * 3 + 1]; point[2] = values[i * 3 + 2];
+        }
+        if (plugin.canvas3d) await this.trajectoryBoxes.show(plugin.canvas3d, entryId, box);
+        if (this.pendingSelection.length) this.applySelection();
+        if (this.measurements.length) await this.applyMeasurements(undefined, values === xyz ? entryId : undefined);
+        this.commitScene();
+      };
+      try {
+        await install(xyz, cell);
+        await trajectoryDraw(plugin, this.drawLifetime.signal);
+        if (!current()) throw new Error("Trajectory view changed.");
+        this.trajectoryFrames.set(entryId, { artifactId, xyz, cell });
+      } catch (error) {
+        if (!this.disposed && this.loaded.get(entryId) === loaded) {
+          const original = this.structures.find(item => item.entryId === entryId && item.artifactId === artifactId);
+          if (original) await install(previous?.xyz
+            ?? Float32Array.from(original.normalized.atoms.flatMap(atom => atom.coordinates)), previous?.cell);
+          else this.trajectoryBoxes.remove(plugin.canvas3d, entryId);
+        }
+        throw error;
+      }
+    });
+    return this.syncQueue;
+  }
+
   private async updateCoordinates(
     loaded: LoadedStructure,
     coordinates: Map<number, Point3D>,
@@ -2068,13 +2211,14 @@ export class MolstarEngine implements MolecularViewer {
     const model = await plugin.builders.structure.createModel(trajectory);
     const modelProperties =
       await plugin.builders.structure.insertModelProperties(model);
+    const displayed = this.trajectoryFrames.get(structure.entryId)?.xyz;
     const coordinateModel = await plugin.state.data
       .build()
       .to(modelProperties)
       .apply(StateTransforms.Model.ModelWithCoordinates, {
         frameIndex: 0,
         frameCount: 1,
-        atomicCoordinateFrame: this.coordinateFrame(
+        atomicCoordinateFrame: displayed ? trajectoryFrame(displayed) : this.coordinateFrame(
           structure.normalized.atoms.map((atom) => this.coordinatePreviews.get(structure.entryId)?.get(atom.id) ?? atom.coordinates),
         ),
       })
@@ -2098,14 +2242,16 @@ export class MolstarEngine implements MolecularViewer {
       coordinateRef: coordinateModel.ref,
       structureRef: structureProperties.ref,
       baseCoordinates: new Map(
-        structure.normalized.atoms.map((atom) => [
+        structure.normalized.atoms.map((atom, i) => [
           atom.id,
-          [...atom.coordinates] as Point3D,
+          (displayed ? [displayed[i*3], displayed[i*3+1], displayed[i*3+2]] : [...atom.coordinates]) as Point3D,
         ]),
       ),
     });
     this.indexModels(structure.entryId, molstarStructure, structure.atomIds);
     await this.addRepresentations(structure, structureProperties.ref, molstarStructure);
+    const cell = this.trajectoryFrames.get(structure.entryId)?.cell;
+    if (cell && plugin.canvas3d) await this.trajectoryBoxes.show(plugin.canvas3d, structure.entryId, cell);
     await this.prepareSurfaces(structure.entryId);
   }
 
@@ -2162,7 +2308,9 @@ export class MolstarEngine implements MolecularViewer {
       if (!component) continue;
       if (layer.id === "movement-preview") this.movementCueRefs.set(structure.entryId, component.ref);
       else componentRefs.push(component.ref);
-      const profile = molstarRepresentationProfile(layer.style, {
+      const preview = this.pointOwners.get(structure.entryId);
+      const points = preview?.enabled && !preview.owner.aborted && layer.id !== "movement-preview";
+      const profile = molstarRepresentationProfile(points ? "line" : layer.style, {
         opacity: layer.opacity, hydrogenMode: localHydrogens ? "all" : hydrogenDisplayMode(structure.settings.components),
         exactTarget: layer.exactTarget || localHydrogens,
         unitGroupCount: layer.style === "line" ? component.obj?.data.unitSymmetryGroups.length : undefined,
@@ -2171,10 +2319,11 @@ export class MolstarEngine implements MolecularViewer {
       const color = nativeColorTheme(layer.colorBy);
       const colorParams = layer.colorBy === "custom" ? { value: Color.fromHexStyle(layer.customColor) } : undefined;
       const builder = plugin.builders.structure.representation;
-      const representation = layer.style === "line"
+      const representation = points || layer.style === "line"
         ? await builder.addRepresentation(component, {
             type: LineRepresentationProvider, size: LineSize,
-            typeParams: profile.typeParams,
+            typeParams: points ? { ...profile.typeParams, visuals: ["structure-element-point"], sizeFactor: 3 }
+              : profile.typeParams,
             color: plugin.representation.structure.themes.colorThemeRegistry.get(color), colorParams,
           }, options)
         : await builder.addRepresentation(component, {
@@ -2191,7 +2340,9 @@ export class MolstarEngine implements MolecularViewer {
         ...(layer.opacityGroups ? { themeStrength: { ...native.repr.state.themeStrength, transparency: -1 } } : {}),
       });
       if (layer.opacity > 0 && native.repr.renderObjects.some(object => object.values.drawCount.ref.value > 0)) {
-        if (layer.style === "cartoon") {
+        if (points) {
+          for (const id of layer.atomIds) atomDetail.add(id);
+        } else if (layer.style === "cartoon") {
           const { residueByAtom } = gestureIndex(structure);
           this.cartoonEntries.set(native.repr, structure.entryId);
           cartoonRepresentations.add(native.repr);
@@ -2309,7 +2460,16 @@ export class MolstarEngine implements MolecularViewer {
     }
   }
 
-  private async prepareSurface(entryId: string, surfaceId: string) {
+  private async retireFrameSurfaces(entryId: string) {
+    for (const [key, item] of this.frameSurfaces) {
+      if (!item.sources.includes(entryId)) continue;
+      this.frameSurfaces.delete(key);
+      await this.detachSurface(item.entryId, item.surfaceId);
+      await this.prepareSurface(item.entryId, item.surfaceId);
+    }
+  }
+
+  private async prepareSurface(entryId: string, surfaceId: string, refresh = false) {
     const plugin = this.plugin;
     const loaded = this.loaded.get(entryId);
     const source = this.structures.find(item => item.entryId === entryId);
@@ -2318,7 +2478,7 @@ export class MolstarEngine implements MolecularViewer {
     const definition = surface.source, channel = definition.kind;
     const definitionKey = surfaceDefinitionKey(source, surface);
     this.surfaceDefinitions.set(surfaceIdentityKey({ entryId, surfaceId }), definitionKey);
-    const pocket = source.pockets?.[surfaceId];
+    let pocket = source.pockets?.[surfaceId];
     const key = surfaceKey(entryId, channel, surfaceId);
     const label = `${source.label} · ${surface.name}`;
     const hiddenStatus = (message: string, dependency = "hidden") => {
@@ -2334,6 +2494,28 @@ export class MolstarEngine implements MolecularViewer {
     if (channel === "pocket" && (this.pocketPreviewEntries.has(entryId) ||
       pocket?.seeds.some(seed => this.pocketPreviewEntries.has(seed.reference.structure_id)))) {
       hiddenStatus("Paused during coordinate preview", "preview-paused"); return;
+    }
+    const moving = movingSurfaceSources(this.structures, entryId, surface);
+    const identity = surfaceIdentityKey({ entryId, surfaceId });
+    let frameRevision = 0;
+    if (moving.length) {
+      const available = moving.every(item => {
+        const sample = this.trajectoryFrames.get(item.entryId);
+        return sample && sample.artifactId === item.artifactId;
+      });
+      if (refresh && available) {
+        this.frameSurfaces.set(identity, { entryId, surfaceId, sources: moving.map(item => item.entryId),
+          definition: definitionKey, revision: ++this.frameSurfaceRevision });
+      }
+      const requested = this.frameSurfaces.get(identity);
+      if (!available || requested?.definition !== definitionKey) {
+        this.surfaces.request(entryId, channel, label, "trajectory", null, () => {}, undefined, surfaceId);
+        this.surfaces.markHidden(entryId, channel, surfaceId,
+          refresh && !available ? "Wait for the trajectory frame to load." : "Hidden until refreshed on a displayed frame.", "paused");
+        return;
+      }
+      frameRevision = requested.revision;
+      if (pocket) pocket = displayedPocket(pocket, moving, this.trajectoryFrames);
     }
     const nonpolar = new Set<number>();
     for (const unit of loaded.structure.units) {
@@ -2354,7 +2536,7 @@ export class MolstarEngine implements MolecularViewer {
     const loci = this.lociFor(ids.map(atom_id => ({ structure_id: entryId, atom_id })));
     let revision = this.surfaceSourceRevisions.get(source.normalized);
     if (revision === undefined) { revision = ++this.nextSurfaceSourceRevision; this.surfaceSourceRevisions.set(source.normalized, revision); }
-    const dependencyKey = `${channel}:${revision}:${ids.join(",")}:${channel === "pocket" ? `${definition.profile}:${pocket?.dependencyKey}:${pocket?.radius}` : SURFACE_PROFILE.id}`;
+    const dependencyKey = `${channel}:${frameRevision}:${revision}:${ids.join(",")}:${channel === "pocket" ? `${definition.profile}:${pocket?.dependencyKey}:${pocket?.radius}` : SURFACE_PROFILE.id}`;
     const unavailable = channel === "pocket" ? pocket?.unavailable ?? (!pocket ? "Loading current pocket inputs…" : undefined) : undefined;
     if (channel === "pocket" && !source.settings.components.protein) {
       hiddenStatus("Protein hidden", dependencyKey); return;
@@ -2500,9 +2682,9 @@ export class MolstarEngine implements MolecularViewer {
     for (const batch of this.stagedMeasurementBatches) batch.retire();
   }
 
-  private applyMeasurements(): Promise<void>;
+  private applyMeasurements(sourceOwner?: undefined, installing?: string): Promise<void>;
   private applyMeasurements(sourceOwner: MeasurementSourceOwner): Promise<void | (() => void)>;
-  private async applyMeasurements(sourceOwner?: MeasurementSourceOwner): Promise<void | (() => void)> {
+  private async applyMeasurements(sourceOwner?: MeasurementSourceOwner, installing?: string): Promise<void | (() => void)> {
     const plugin = this.plugin, canvas = plugin?.canvas3d;
     const epoch = this.measurementEpoch, generation = this.generation;
     const operation = this.interactionSourceOperation;
@@ -2514,8 +2696,14 @@ export class MolstarEngine implements MolecularViewer {
       && !this.modelPreview && !this.coordinatePreviews.size && !this.interactionPreviewEntries.size
       && !this.pocketPreviewEntries.size;
     if (!plugin || !canvas || !current(false)) return;
-    const data = savedMeasurementData(this.measurements, reference => this.lociFor([reference]));
-    if (!data.records.length) return;
+    const data = savedMeasurementData(this.measurements, reference => this.lociFor([reference]),
+      id => id === installing || this.trajectoryFrames.has(id));
+    if (!data.records.length) {
+      this.savedMeasurementBatch?.retire();
+      this.savedMeasurementBatch = undefined;
+      this.measurementRefs = [];
+      return;
+    }
     const batch = new SavedMeasurementBatch(data, { webgl: canvas.webgl, ...plugin.representation.structure.themes });
     this.stagedMeasurementBatches.add(batch);
     let deferredPublication = false;

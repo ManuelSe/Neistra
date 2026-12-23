@@ -92,7 +92,7 @@ class PreparedFile:
     filename: str
     data: bytes
     media_type: str
-    source_format: str
+    source_format: str | None
     structures: tuple[NormalizedStructureV1, ...]
 
 
@@ -492,6 +492,10 @@ class ImportExportService:
         return self.artifacts.read(entry.original_artifact_id)
 
     def _export_input(self, entry: StructureEntry) -> ExportInput:
+        if entry.trajectory is not None:
+            raise InvalidProjectOperationError(
+                "Select static structures or extract a recorded trajectory frame before export."
+            )
         if entry.current_artifact_id is None:
             raise StructureUnavailableError(entry.id)
         structure = self.artifacts.load_normalized(entry.current_artifact_id)

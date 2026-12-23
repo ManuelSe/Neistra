@@ -7,7 +7,7 @@ export interface SurfaceStatus {
   channel: SurfaceChannel;
   surfaceId: string;
   label: string;
-  state: "queued" | "rendering" | "ready" | "cancelled" | "fallback" | "hidden" | "empty";
+  state: "queued" | "rendering" | "ready" | "cancelled" | "fallback" | "hidden" | "paused" | "empty";
   message: string;
 }
 interface Request {
@@ -149,11 +149,11 @@ export class SurfaceRuntime {
     return true;
   }
   /** Explain an intentionally inactive request without treating it as a failure. */
-  markHidden(entryId: string, channel: SurfaceChannel, surfaceId: string, message: string): boolean {
+  markHidden(entryId: string, channel: SurfaceChannel, surfaceId: string, message: string, state: "hidden" | "paused" = "hidden"): boolean {
     const request = this.requests.get(surfaceKey(entryId, channel, surfaceId));
     if (!request || request.status.channel !== channel || request.controller.signal.aborted
       || request.geometry || request.status.state !== "hidden") return false;
-    request.status = { ...request.status, message };
+    request.status = { ...request.status, state, message };
     this.emit();
     return true;
   }

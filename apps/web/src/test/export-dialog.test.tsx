@@ -217,6 +217,24 @@ describe("export dialog", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("distinguishes linked and copied trajectory sources before export", async () => {
+    const user = userEvent.setup();
+    const project = molecularProject();
+    const source = { id: "1", name: "pair.pdb", mode: "link" as const, size: 1000, sha256: "a".repeat(64) };
+    project.entries[0].trajectory = {
+      topology: source,
+      segments: [{ ...source, id: "2", name: "run.xtc", size: 1024 ** 2, mode: "copy" }],
+      atom_count: 15, frame_count: 30, timing: "recorded", duration_ps: 100, warnings: [],
+    };
+    renderWithQuery(<ExportDialog open project={project} initialEntry={null}
+      selectedEntryIds={new Set()} onOpenChange={vi.fn()} />);
+    await user.click(screen.getByRole("tab", { name: "Project archive" }));
+    expect(screen.getByText(/Includes 1 MiB/)).toBeVisible();
+    await user.click(screen.getByText("Relink 1 external file after import"));
+    expect(screen.getByText("pair.pdb")).toBeVisible();
+    expect(screen.queryByText("Compatibility")).not.toBeInTheDocument();
+  });
+
   it.each([3, 4] as const)("generates a portable schema %i project archive from the archive tab", async (schemaVersion) => {
     const user = userEvent.setup();
     const result: ArchiveExportResult = {

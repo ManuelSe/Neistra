@@ -8,13 +8,14 @@ import { MeasurementContacts } from "../components/MeasurementContacts";
 import { MeasurementSession, type MeasurementContext } from "../measurements/session";
 import { useSelectionStore } from "../store/selection";
 import { useWorkspaceStore } from "../store/workspace";
+import { publishFrame, registerPlayback, retireFrame } from "../trajectory/presented";
 import { molecularEntry, molecularProject, proteinStructure } from "./molecular-fixtures";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 beforeEach(() => { useSelectionStore.getState().setProject(null); });
 const rows: Contact[] = [{ atom_1: { structure_id: "entry", atom_id: 1 }, atom_2: { structure_id: "entry", atom_id: 2 }, distance: 2.4 }];
-function setup(preferred: string | null = null) {
-  const project = molecularProject([{ ...molecularEntry("entry", "Protein", "protein"), visible: true, locked: true }]);
+function setup(preferred: string | null = null, trajectory?: Project["entries"][number]["trajectory"]) {
+  const project = molecularProject([{ ...molecularEntry("entry", "Protein", "protein"), visible: true, locked: true, trajectory }]);
   const query = new QueryClient(); query.setQueryData(["project", project.id], project);
   useWorkspaceStore.setState({ activeProjectId: project.id }); useSelectionStore.getState().setProject(project.id);
   let paused = false;
@@ -91,4 +92,39 @@ it("shows whole capacity refusal without an empty-success claim and bounds compl
   expect(screen.getByText("1000 contacts")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Next contact page" }));
   expect(screen.getAllByRole("button", { name: /^Atoms/ })).toHaveLength(50); expect(contacts).toHaveBeenCalledTimes(2);
+});
+
+it("captures the displayed sample on demand and drops contacts on the next draw", async () => {
+  const contacts = vi.spyOn(projectApi, "contacts").mockResolvedValue(rows);
+  const topology = { id: "top", name: "p.pdb", size: 123, sha256: "", mode: "copy" as const };
+  const { project, select } = setup("entry", {
+    topology, segments: [{ ...topology, id: "seg" }], atom_count: 2, frame_count: 10,
+    duration_ps: 9, timing: "recorded", warnings: [],
+  });
+  const pause = vi.fn();
+  const unregister = registerPlayback(project.id, pause);
+  try {
+    const button = screen.getByRole("button", { name: "Find contacts" });
+    expect(button).toBeDisabled();
+    const frame = { topology: "top", segment: "seg", index: 2, time_ps: 1, step: 2, box: null,
+      warnings: [], access: "active" as const, xyz: new Float32Array([0, 0, 0, 1.625, 0, 0]) };
+    act(() => publishFrame(project.id, project.entries[0], frame, "Average (3)"));
+    expect(screen.getByText(/Average \(3\) · frame 3/)).toBeVisible();
+    await userEvent.click(button);
+    const result = await screen.findByRole("button", { name: /Atoms/ });
+    expect(pause).toHaveBeenCalledOnce();
+    const options = contacts.mock.calls[0][4];
+    expect(options?.displayed).toEqual({ topology: "top", segment: "seg",
+      xyz_f32le: btoa(String.fromCharCode(...new Uint8Array(frame.xyz.buffer))) });
+    act(() => {
+      publishFrame(project.id, project.entries[0], { ...frame, index: 3 }, "Average (3)");
+      fireEvent.click(result);
+    });
+    expect(select).not.toHaveBeenCalled();
+    expect(options?.signal?.aborted).toBe(true);
+    expect(screen.queryByRole("button", { name: /Atoms/ })).toBeNull();
+  } finally {
+    unregister();
+    act(() => retireFrame(project.id, "entry"));
+  }
 });

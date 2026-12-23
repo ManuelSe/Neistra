@@ -20,6 +20,7 @@ import type {
 } from "../api/types";
 import { Modal } from "./Modal";
 import { ArchiveFormatHelp } from "./ArchiveFormatHelp";
+import { flushPlayers } from "../trajectory/resume";
 import { activateTabFromKeyboard } from "./tabKeyboard";
 
 interface ExportDialogProps {
@@ -77,6 +78,13 @@ export function ExportDialog({
             .map((entry) => entry.id) ?? [],
     [initialEntry, project?.entries, selectedEntryIds],
   );
+  const sources = project?.entries.flatMap(({ trajectory }) =>
+    trajectory ? [trajectory.topology, ...trajectory.segments] : [],
+  ) ?? [];
+  const uniqueSources = [...new Map(sources.map(source => [source.id, source])).values()];
+  const external = uniqueSources.filter(source => source.mode === "link");
+  const managed = uniqueSources.reduce((sum, source) =>
+    sum + (source.mode === "copy" ? source.size : 0), 0);
   const visibleCount = project?.entries.filter((entry) => entry.visible).length ?? 0;
   const scopeCount =
     scope === "all"
@@ -123,11 +131,23 @@ export function ExportDialog({
     onOpenChange(false);
   };
 
-  const run = () => {
+  const run = async () => {
     if (!project || pending || scopeCount === 0) return;
     resetResult();
     setPending(true);
     const sequence = ++operationSequence.current;
+    if (tab === "archive" && project.entries.some(entry => entry.trajectory)) {
+      try {
+        await flushPlayers(project.id, new Set(project.entries.filter(entry => entry.trajectory).map(entry => entry.id)));
+      } catch {
+        if (sequence === operationSequence.current) {
+          setPending(false);
+          setError("Player settings could not be saved. Check the player and retry.");
+        }
+        return;
+      }
+      if (sequence !== operationSequence.current) return;
+    }
     const operation =
       tab === "archive"
         ? molecularApi.exportArchive(project.id, legacyArchiveName ? "legacy" : "neistra")
@@ -294,7 +314,23 @@ export function ExportDialog({
         ) : (
           <div>
             <ArchiveFormatHelp />
-            <details className="archive-compatibility">
+            {uniqueSources.length > 0 && (
+              <div className="archive-summary">
+                <Archive size={18} />
+                <div>
+                  <strong>Trajectory sources · Requires archive schema 7</strong>
+                  {managed > 0 && <small>Includes {(managed / 1024 ** 2).toLocaleString(undefined,
+                    { maximumFractionDigits: 1 })} MiB of managed files</small>}
+                  {external.length > 0 && (
+                    <details>
+                      <summary>Relink {external.length} external {external.length === 1 ? "file" : "files"} after import</summary>
+                      {external.map(source => <small key={source.id}>{source.name}</small>)}
+                    </details>
+                  )}
+                </div>
+              </div>
+            )}
+            {uniqueSources.length === 0 && <details className="archive-compatibility">
               <summary>Compatibility</summary>
               <label>
                 <input
@@ -308,7 +344,7 @@ export function ExportDialog({
                 />
                 <span>Use .molweave.zip for older releases</span>
               </label>
-            </details>
+            </details>}
             <div className="archive-summary">
               <Archive size={18} />
               <div>
@@ -396,7 +432,7 @@ export function ExportDialog({
                         formatsQuery.isError ||
                         (blockingWarnings.length > 0 && !acknowledgeLosses)))
                   }
-                  onClick={run}
+                  onClick={() => void run()}
                 >
                   {pending ? <LoaderCircle size={15} /> : <FileOutput size={15} />}
                   {blockingWarnings.length > 0 ? "Generate anyway" : "Generate"}

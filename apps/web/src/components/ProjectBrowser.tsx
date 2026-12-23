@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   FileOutput,
+  Film,
   FolderPlus,
   FlaskConical,
   MousePointer2,
@@ -53,6 +54,9 @@ export interface ProjectBrowserFilters {
 }
 
 interface ProjectBrowserProps {
+  activeTrajectoryId?: string;
+  onOpenTrajectory?: (entry: Entry) => void;
+  onTrajectoryFiles?: (entry: Entry) => void;
   ligandActions?: LigandDesignationControlsProps;
   filters: ProjectBrowserFilters;
   project: Project | undefined;
@@ -112,6 +116,9 @@ const EntryRow = memo(function EntryRow({
   onDuplicate,
   onVisibility,
   onLock,
+  activeTrajectoryId,
+  onOpenTrajectory,
+  onTrajectoryFiles,
   onIsolate,
   onGroup,
   onMoveGroup,
@@ -187,12 +194,22 @@ const EntryRow = memo(function EntryRow({
         >
           {entry.visible ? <Eye size={15} /> : <EyeOff size={15} />}
         </IconButton>
-        <IconButton
+        {entry.trajectory ? <IconButton
+          label={`Open player for ${entry.name}`}
+          tooltip={entry.visible ? `Open player for ${entry.name}` : "Show the trajectory first"}
+          aria-description={entry.visible ? undefined : "Show the trajectory first"}
+          aria-pressed={activeTrajectoryId === entry.id}
+          disabled={!entry.visible || !onOpenTrajectory}
+          onClick={() => onOpenTrajectory?.(entry)}
+        >
+          <Film size={15} color={activeTrajectoryId === entry.id ? "var(--accent-strong)" : undefined}
+            strokeWidth={activeTrajectoryId === entry.id ? 3 : 2} />
+        </IconButton> : <IconButton
           label={entry.locked ? `Unlock ${entry.name}` : `Lock ${entry.name}`}
           onClick={() => onLock(entry)}
         >
           {entry.locked ? <Lock size={15} /> : <LockOpen size={15} />}
-        </IconButton>
+        </IconButton>}
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <IconButton className="entry-menu-trigger" label={`Actions for ${entry.name}`}>
@@ -243,10 +260,13 @@ const EntryRow = memo(function EntryRow({
                 <FolderPlus size={15} /> Add to new group
               </DropdownMenu.Item>
               <DropdownMenu.Separator className="dropdown-separator" />
-              <DropdownMenu.Item className="dropdown-item" onSelect={() => onExport(entry)}>
+              {entry.trajectory ? <DropdownMenu.Item className="dropdown-item" disabled={busy || !onTrajectoryFiles}
+                onSelect={() => { openingDetails.current = true; onTrajectoryFiles?.(entry); }}>
+                <Film size={15} /> Trajectory files…
+              </DropdownMenu.Item> : <DropdownMenu.Item className="dropdown-item" onSelect={() => onExport(entry)}>
                 <FileOutput size={15} /> Export
-              </DropdownMenu.Item>
-              {entry.original_artifact_id ? (
+              </DropdownMenu.Item>}
+              {!entry.trajectory && entry.original_artifact_id ? (
                 <DropdownMenu.Item className="dropdown-item" asChild>
                   <a href={`/api/v1/artifacts/${entry.original_artifact_id}`} download>
                     <Download size={15} /> Download original
@@ -416,6 +436,7 @@ export function ProjectBrowser({
         onInspect={inspect}
         onDetails={openDetails}
         {...actions}
+        activeTrajectoryId={actions.activeTrajectoryId === entry.id ? entry.id : undefined}
         onDragStart={onMoveMembership ? drag.start : undefined}
         onDragEnd={drag.cancel}
         scopeBasis={scopeBasis}
@@ -544,7 +565,7 @@ export function ProjectBrowser({
     "--entry-filter-editor-max-height": `${paneGeometry.editorMaximum}px`,
   } as CSSProperties;
   const chooser = useRef<ComponentChooser>(null);
-  const assignments = inspected?.visible && inspected.current_artifact_id && ligandActions?.entryId === inspected.id ? ligandActions : undefined;
+  const assignments = inspected?.visible && !inspected.trajectory && inspected.current_artifact_id && ligandActions?.entryId === inspected.id ? ligandActions : undefined;
   const components = <section className="component-pane" aria-label="Component browser">
     <div className="component-pane-header">
       <h3 ref={paneHeading} tabIndex={-1}>Components</h3>
@@ -598,7 +619,7 @@ export function ProjectBrowser({
         {componentsCollapsed ? <button type="button" className="component-restore" onClick={() => componentPanel.current?.expand()}><ChevronUp size={15} /> Components</button> : components}
       </Panel>
     </PanelGroup></div>}
-    <EntryDetails entry={project?.entries.find(entry => entry.id === detailsEntryId)} onClose={() => setDetailsEntryId(null)}
+    <EntryDetails onTrajectoryFiles={actions.busy ? undefined : actions.onTrajectoryFiles} entry={project?.entries.find(entry => entry.id === detailsEntryId)} onClose={() => setDetailsEntryId(null)}
       onReturnFocus={() => {
         const origin = detailsReturn.current;
         if (!origin || useNavigationStore.getState().projectId !== origin.projectId) return;

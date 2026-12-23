@@ -49,6 +49,9 @@ PREVIOUS_PROJECT_SERVICE_SHA256 = (
     "f416c88ad712ad58dabe7b53b6b03774d99e9de49c0a9847c7e071e31796193f"
 )
 QUALIFICATION_PROJECT_SERVICE_SHA256 = (
+    "2123dd7bfeaa313677aa28d99da6e1f96e86a2bc229f97312ae5191c092bbc9a"
+)
+ASSIGNMENT_PROJECT_SERVICE_SHA256 = (
     "2be28c521d053e05133514cbaeb9963cd057a593007e152714ee4d1ef0bdd08e"
 )
 LIST_PROJECT_SERVICE_SHA256 = (
@@ -208,8 +211,10 @@ def qualification_provenance(
             "previous_decision": "D-278 #203 workspace eligibility during fixture edits and undo",
             "list_qualification_sha256": LIST_PROJECT_SERVICE_SHA256,
             "list_decision": "D-283 #202 exact project list checkpoint comparison",
-            "scope": "Reconcile entry ligand assignments through fixture edits and undo",
-            "decision": "D-285 #206 persistent ligand assignments and active choice",
+            "assignment_qualification_sha256": ASSIGNMENT_PROJECT_SERVICE_SHA256,
+            "assignment_decision": "D-285 #206 persistent ligand assignments and active choice",
+            "scope": "Preserve static fixture editing and undo with read-only recording guards",
+            "decision": "D-314 #242 trajectory bindings and protected project history",
         },
         "qualification_driver": {"path": str(HERE), "sha256": frozen.sha(HERE.read_bytes())},
         "fixtures": artifacts,

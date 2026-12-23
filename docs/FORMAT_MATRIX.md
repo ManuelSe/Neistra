@@ -70,3 +70,215 @@ cannot distinguish assigned neutral from unknown charge and refuses field overfl
 MOL/SDF/SMILES can interpret absent H through valence defaults, including after
 explicit H deletion. Modeled output requires acknowledgement of that interpretation;
 native archives preserve the literal graph without a protonation claim.
+
+### Fixed-topology trajectory adapter (#245)
+
+These pairings support project import and playback. Extract a recorded
+frame to export a static structure. No trajectory writer is provided.
+
+| Topology | XTC | DCD | Identity and connectivity |
+| --- | --- | --- | --- |
+| Single-model ASCII PDB | Coordinates and box in nm converted to Å, recorded ps | Å, header-derived time | File order including alternate sites, explicit element columns and CONECT edges |
+| ASCII Amber PRMTOP | Same XTC conventions | Same DCD conventions | Fixed-width particle slots, atomic numbers and indexed bonds. Water H–H constraints stay separate. |
+
+Select the topology used to write the simulation. Matching counts cannot
+verify particle order. Unmapped extra particles, missing element evidence,
+changing counts and truncated records fail validation. Coordinates are
+decoded on demand. A successful record scan cannot guarantee the contents
+of every compressed frame. The adapter limits each source to 1,000,000
+particles and 4,194,304 frames. XTC supports raw small systems and bounded
+compressed records. DCD currently accepts regular little-endian CHARMM
+32-bit records with float32 positions. Fixed atoms and extra dimensions
+are unsupported. Time uses the header step convention and AKMA conversion
+where available. Verify the producer's units. Cell angles in OpenMM DCD
+use cosines. Other producers require separate cell verification before
+periodic operations. A missing or unusable cell cannot support imaging.
+
+GRO/XTC and PSF/DCD are the next candidates. GRO needs residue and serial
+rollover handling and explicit element ambiguity reporting. PSF needs
+variant-specific atom types and connectivity tests. TPR requires versioned
+binary topology coverage. TRR adds precision and optional coordinate blocks.
+Amber NetCDF requires unit and dimension validation. Ordinary mmCIF sorting
+and multi-model PDB conformer import do not certify simulation order or a
+shared clock. All six extensions and multi-model PDB remain outside the
+verified paired reader until their identity and recovery cases pass.
+
+### Trajectory storage and recovery
+
+By default a browser file is copied into the server data directory.
+For local links, set `NEISTRA_TRAJECTORY_ROOT` to the absolute path of
+a dedicated, trusted directory before starting the API. Limit access to
+users authorized to read those files. Use relative paths under that
+directory. Keep linked files immutable. A missing or changed link requires
+locating matching content again. A different SHA-256 requires a new entry.
+Removing a link leaves the original file alone.
+
+Budget the sum of copied file sizes for import and again for each project
+archive and launcher backup, plus space for ordinary project data and
+metadata. Allow temporary upload space for an entire incoming ZIP as well
+as space for restored files. Check free space on both volumes. A 95 GB
+managed recording alone can therefore require another 190 GB during
+restore. The server retains published exports. External files travel
+separately and need explicit relinking after archive import. Keep a
+backup of those originals. A pre-0021 installation cannot edit the new
+project store. Restore its matching backup to roll back.
+
+### Frame access
+
+Initial validation hashes the sources and scans record boundaries with
+progress. Warm opens verify the grants and load offset and timing columns
+from `trajectories/indexes` in the server data directory. The cache keeps
+up to 512 MiB and 1,024 finished tables. It is safe to clear while the
+server is stopped. A cold request rebuilds missing or damaged tables.
+Larger files can take longer to index. Retry interrupted requests and
+locate the original files if the identity check fails.
+
+Frame packets contain a little-endian uint32 padded header length,
+space-padded UTF-8 JSON and interleaved little-endian float32 XYZ in Å
+ordered by source particle. The header carries zero-based index, source
+IDs, optional ps and step, optional row-major box in Å, warnings and
+access mode. The browser retains at most 64 MiB and 256 packets, plus up
+to two transfers. Forward and reverse lookahead follows signed playback
+stride. Smoothing neighbors are consecutive samples.
+
+### Pairing and locating recordings
+
+Open **Import structures** and choose **Import trajectory**, or drop a
+topology and recording onto the workspace. A browser drop stages a copy.
+Select Link where available and enter paths relative to the authorized
+folder. Validate, check the counts and atom order, then import. After
+validation each staged file defaults to Keep. Change just the incorrect
+slot to Link or Copy to choose a replacement. Cancellation discards
+pending files and leaves any existing entry intact.
+
+The film icon in the Project Browser selects the active trajectory. Show
+an excluded entry before opening its player. Row highlighting, atom
+selection and static reference visibility remain independent. For moved
+files open **Trajectory files** in the entry menu or **Locate file** in
+Details. Verify every slot before saving. Changed content needs a new
+import. When a recording is unavailable the stored initial structure is
+still available, with a recovery action in the player.
+
+### Playing a trajectory
+
+Choose the film icon for an included recording. The dock shows the
+presented frame. The slider can move ahead while buffering. Choose the
+frame number to jump to an exact sample or its ns label to enter a time
+in ps. Time jumps need strictly increasing timestamps and stay within
+the recorded interval. Approximate times come from the DCD header.
+Step and FPS are independent of simulation time.
+
+Set inclusive Start and End in **Playback settings**. Frames 3 through
+10 at step 3 play 3, 6, 9. Reverse traverses that grid backwards.
+Ping-pong changes direction without repeating endpoints. Every frame
+waits for each draw. Real time may skip samples. With focus on the dock,
+Space plays or pauses, arrows step and Home and End move to the grid
+endpoints. Pause before closing the tab to save a settled sample.
+Reopening restores visible entries paused. If saving fails, reopen the
+player and check the last saved choices before exporting.
+
+Under **Playback settings → During playback**, choose **Fast · atom
+points** to temporarily draw atoms as points instead of ribbons, bonds
+or spheres. Only the playing entry changes. The dock shows **Fast · points**
+while active and **Full** when full styles return. Pause or seek to
+inspect bonds and secondary structure. Restoring styles on large scenes
+can take a second or more. **Full styles** is the default when opening a
+player. The choice lasts until the player closes or switches recordings.
+Both modes use the same samples and respect the same visibility settings.
+
+### Display transforms
+
+Pause and open **Display transforms**. Choose one periodic operation,
+optionally fit to a fixed frame, then center. These operations affect
+displayed coordinates. The recorded positions remain unchanged.
+
+- **Make whole** follows explicit covalent bonds. Incomplete PDB connectivity
+  can prevent imaging. Use matching PRMTOP data where available.
+- **Wrap molecules** places each molecular centroid inside the primary cell.
+  **Reimage solvent** places whole water and ion components near the geometric
+  centroid of the solute.
+- **Unwrap continuously** follows nearest molecular centroid displacements
+  across all intermediate samples, even with a playback step. Sparse sampling
+  can hide larger displacements. A distant seek can require substantial replay.
+- **Show cell** draws all twelve edges in the transformed coordinate system.
+  Missing, singular or excessively skewed cells can prevent these operations.
+- **Align on** uses an unweighted proper rotation and translation. Choose
+  backbone (N, Cα, C, O), Cα, protein heavy atoms or the current entry's
+  selected atom IDs. Use at least three noncollinear atoms. Capture the
+  reference by frame number. The reference stays fixed during playback.
+- **Center on** translates the selected geometric centroid to the origin
+  after fitting. Select atoms from just one component for molecular centering.
+
+Use Reset and Apply transforms to return to recorded coordinates.
+
+Repeated or decreasing recorded steps or times restart continuous
+imaging. Repeated placeholder steps also trigger this conservative
+reset, even with increasing timestamps. Missing step metadata alone
+does not force a reset.
+
+### Smoothing
+
+Set **Average frames** in Playback settings to an odd number from 1 to
+33. One disables smoothing. At each end of the selected interval or
+contiguous recording, the window shrinks equally on both sides. Exact
+jumps outside the interval use one sample. The average never wraps at
+a loop and is independent of playback Step. No interpolation is used.
+
+For periodic recordings the viewer makes molecules whole and resolves
+crossings before fitting, centering and averaging. It uses the central
+sample's molecular images even if the mean centroid falls just outside
+the cell. Widely spaced samples can hide jumps. Ambiguous nearest
+images, incomplete connectivity, invalid cells and mixed periodicity
+can prevent averaging. The time and displayed box refer to the central
+sample. Pause keeps the displayed mean. **Show recorded frame** bypasses
+averaging and transforms. **Restore display** reapplies the previous
+choices in the current player.
+
+### Inspect a trajectory
+
+Open the eye control beside the player to change component visibility.
+The count shows atoms hidden by these switches. **Show all** followed by
+**Apply visibility** includes solvent and ions. Existing local masks, hydrogen
+rules and representation choices still apply. Only recognized lipid templates
+receive a separate switch. Use selection styles for other molecules.
+Selection, styling and display settings survive reopening a trajectory project.
+
+Inspect distances, angles and torsions on the displayed coordinates.
+For expensive geometry, use **Find contacts** in Measurements or **Pause and
+refresh surface** in the surface manager. Moving a contributing entry,
+including a pocket seed, invalidates its results. Refresh after the last
+frame finishes drawing. Contacts use Cartesian distances in the current
+display, without searching neighboring periodic images. The usual contact
+limits still apply, including 100,000 input atoms. Exclude recordings from
+the workspace to resume static interaction inspection.
+
+### Consecutive segments and editable copies
+
+Use **Add segment** or drop a topology and multiple trajectory files.
+For independent simulations, import each pair separately. Review file order,
+frame counts and warnings before confirming a combined run. Remove or reorder
+files before importing, or keep all frames with the indicated breaks.
+Steps and times are checked on both sides of each boundary. A missing
+clock, insufficient precision or conflicting cadence starts a separate span.
+Use frame numbers when global time navigation is unavailable. Unwrapping
+and averaging restart within each span. Replacing a source requires matching
+content in its original slot. One recording supports up to 1,024 files of
+coordinates and 4,194,304 total frames. Switching files starts a decoder
+and can briefly interrupt playback.
+
+**Extract frame** pauses at the displayed sample. Check the recording,
+segment and frame numbers and choose **Extract recorded frame**. The new
+entry contains every particle in simulation order, including hidden solvent.
+Its coordinates come from the recorded frame even when the view is fitted,
+centered or averaged. The original stored with the editable copy is a
+normalized molecular document. Periodic molecules may be split. Check
+connectivity, charges and bond orders before modeling.
+
+### Using frames in spatial operations
+
+Distance selections pause playback. Wait for a sample on each visible
+recording. A change of frame while the query runs retires its result.
+Properties shows the displayed coordinates, including any averaging.
+Minimization requires static inputs. Extract the recorded frame, then
+exclude recordings before automatic context discovery or explicitly
+choose only static participants.

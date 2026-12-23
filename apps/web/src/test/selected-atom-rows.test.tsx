@@ -1,3 +1,5 @@
+import { present, recordingEntry } from "./trajectoryDisplayFixture";
+import { retireFrame } from "../trajectory/presented";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -194,4 +196,16 @@ it.each([false, true])("retires the last excluded properties observer even with 
   expect(screen.queryByText("Entry B")).not.toBeInTheDocument();
   await act(() => client.invalidateQueries({ queryKey: key }));
   expect(read).not.toHaveBeenCalled();
+});
+
+it("shows acknowledged coordinates and basis in Properties without falling back to frame one", () => {
+  const e = recordingEntry(entry("A"));
+  render(panel(clientFor(e, projection(e)), e, selected(["A", 7])));
+  expect(screen.getByText(/Frame unavailable/)).toBeDefined();
+  expect(screen.queryByText("1.235")).toBeNull();
+  act(() => present(e, 3));
+  expect(screen.getByText("30.000")).toBeDefined();
+  expect(screen.getByText(/Average · frame 4/)).toBeDefined();
+  act(() => retireFrame("project-1", e.id));
+  expect(screen.queryByText("30.000")).toBeNull();
 });

@@ -41,7 +41,7 @@ interface InspectionInput {
 
 /** Application-owned intent and evidence; the native receipt owns installed counts. */
 export function useInteractionInspection(input: InspectionInput) {
-  const { project, selection, inspectedEntryId, projections, structures, isolation, paused, busy, viewerReady, viewReady, viewError, retryView, viewer, native, renderFailure, onSelect } = input;
+  const { project, selection, inspectedEntryId, projections, structures, isolation, busy, viewerReady, viewReady, viewError, retryView, viewer, native, renderFailure, onSelect } = input;
   const queryClient = useQueryClient();
   const state = useInteractionStore();
   const own = state.projectId === project.id;
@@ -52,6 +52,8 @@ export function useInteractionInspection(input: InspectionInput) {
   const appearance = own ? state.appearance : DEFAULT_APPEARANCE;
   const radius = own ? state.bindingRadius : DEFAULT_BINDING_SITE_RADIUS;
   const included = useMemo(() => workspaceEntries(project.entries), [project.entries]);
+  const moving = included.some(entry => !!entry.trajectory);
+  const paused = moving || input.paused;
   const bindingEntryId = inspectedEntryId ?? state.bindingInspectedEntryId;
   useLayoutEffect(() => {
     const current = useInteractionStore.getState();
@@ -84,7 +86,7 @@ export function useInteractionInspection(input: InspectionInput) {
   const inputs = included.filter(entry => entry.current_artifact_id)
     .map(entry => ({ entry_id: entry.id, artifact_id: entry.current_artifact_id! }));
   const analysis = useInteractions(project.id, inputs, paused, targetReady);
-  const result = analysis.result;
+  const result = moving ? null : analysis.result;
   const [displayRetry, setDisplayRetry] = useState(0);
   const currentArtifacts = useMemo(() => JSON.stringify(included.map(entry => [entry.id, entry.current_artifact_id])), [included]);
 
@@ -153,7 +155,7 @@ export function useInteractionInspection(input: InspectionInput) {
     const entry = entries.get(warning.entry_id);
     return entry?.visible && entry.current_artifact_id === analyzedArtifacts.get(warning.entry_id);
   })), [result, entries, analyzedArtifacts]);
-  const actionUnavailable = paused ? "Finish the coordinate preview before inspecting current contacts."
+  const actionUnavailable = moving ? "Exclude trajectories to inspect static interactions." : paused ? "Finish the coordinate preview before inspecting current contacts."
     : busy ? "Finish the current project change before selecting interaction atoms." : null;
 
   const contactVisit = useRef({ resultIdentity, recordMap });
@@ -214,6 +216,7 @@ export function useInteractionInspection(input: InspectionInput) {
   if (!show) status = { phase: "hidden", message: "Hidden · choices retained", partial };
   else if (!choices.types.length) status = { phase: "off", message: "Choose an interaction type", partial: false };
   else if (!choices.inter && !choices.intra) status = { phase: "off", message: "Choose Inter or Intra", partial };
+  else if (moving) status = { phase: "paused", message: "Exclude trajectories for static interactions. Use Measurements for displayed contacts.", partial };
   else if (paused) status = { phase: "paused", message: "Paused during preview", partial };
   else if (viewError) status = { phase: "error", message: viewError, partial };
   else if (!targetReady) status = { phase: "target", message: targetMessage ?? "Update the interaction target.", partial };

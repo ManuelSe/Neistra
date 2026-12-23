@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import math
 import os
+import struct
 from collections.abc import Iterable
 from multiprocessing.connection import Connection
 from pathlib import Path
@@ -24,8 +26,8 @@ from neistra_api.contact_execution_data import (
     ContactResponseDescriptor,
     ContactSnapshot,
 )
-from neistra_api.edit_execution_data import read_immutable_input
-from neistra_api.schemas import ContactRead
+from neistra_api.edit_execution_data import read_immutable_input, read_verified_file
+from neistra_api.schemas import ContactRead, DisplayContactSample
 
 CONTROL_BYTES = 4096
 
@@ -102,6 +104,26 @@ def _send(connection: Connection, message: ContactCompletion | ContactRejection)
     connection.send_bytes(data)
 
 
+def _display_structure(structure: NormalizedStructureV1, payload: bytes) -> NormalizedStructureV1:
+    sample = DisplayContactSample.model_validate_json(payload)
+    raw = base64.b64decode(sample.xyz_f32le, validate=True)
+    count = len(structure.atoms)
+    if len(raw) != 12 * count or {a.source_index for a in structure.atoms} != set(range(count)):
+        raise ValueError("Frame does not match source order")
+    points = [struct.unpack_from("<fff", raw, 12 * a.source_index) for a in structure.atoms]
+    if any(not math.isfinite(value) for point in points for value in point):
+        raise ValueError("Non-finite displayed coordinates")
+    atoms = [
+        atom.model_copy(update={"coordinates": xyz})
+        for atom, xyz in zip(structure.atoms, points, strict=True)
+    ]
+    conformers = [
+        c.model_copy(update={"coordinates": points}) if c.id == structure.active_conformer_id else c
+        for c in structure.conformers
+    ]
+    return structure.model_copy(update={"atoms": atoms, "conformers": conformers})
+
+
 def run_contact_child(connection: Connection, directory: str, snapshot_json: bytes) -> None:
     """No database session, job, published artifact or project write enters this child."""
     try:
@@ -112,6 +134,10 @@ def run_contact_child(connection: Connection, directory: str, snapshot_json: byt
             del data
             if len(structure.atoms) != snapshot.declared_atom_count:
                 raise ValueError("Current structure count does not match its captured source")
+            if snapshot.displayed is not None:
+                structure = _display_structure(
+                    structure, read_verified_file(Path(directory), snapshot.displayed)
+                )
         except (OSError, ValueError):
             _send(
                 connection,

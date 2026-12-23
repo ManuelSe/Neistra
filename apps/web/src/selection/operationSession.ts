@@ -1,3 +1,4 @@
+import { pausePlayback, presentedFrames, type PresentedFrames } from "../trajectory/presented";
 import { workspaceEntries } from "../structures/workspace";
 import type { Project, Selection, SelectionGranularity, SelectionMode } from "../api/types";
 import { useSelectionStore, type OwnedSelectionPublication } from "../store/selection";
@@ -35,6 +36,7 @@ export interface SelectionOperationSource {
 }
 
 export interface SelectionOperationCapture {
+  readonly display?: PresentedFrames;
   readonly workspaceVisit?: object;
   readonly projectId: string;
   readonly expectedRevision: number;
@@ -379,7 +381,13 @@ export class SelectionOperationSession {
     for (const reference of context.selection.atoms) {
       if (!memberships.get(reference.structure_id)?.has(reference.atom_id)) throw new Error("The selected atoms are no longer current.");
     }
-    const capture = Object.freeze({ projectId: context.project.id, expectedRevision: context.project.revision,
+    let display: PresentedFrames | undefined;
+    if ((request.kind === "within" || request.kind === "expand-distance") && required.some(entry => entry.trajectory)) {
+      pausePlayback(context.project.id);
+      display = presentedFrames(context.project.id, required);
+      if ([...display.values()].includes(null)) throw new Error("Open each visible trajectory and wait for its frame before selecting by distance.");
+    }
+    const capture = Object.freeze({ ...(display ? { display } : {}), projectId: context.project.id, expectedRevision: context.project.revision,
       ...(this.tokenBound ? { workspaceVisit: this.workspaceVisit } : {}),
       projectEpoch: context.projectEpoch, visit: ticket.visit, connection: ticket.connection, intent: ticket.intent,
       generation, selection: copiedSelection(context.selection), request, scope, sources: Object.freeze(sources) });
@@ -404,6 +412,11 @@ export class SelectionOperationSession {
       || context.selection.atoms.some((reference, i) => reference.structure_id !== capture.selection.atoms[i].structure_id
         || reference.atom_id !== capture.selection.atoms[i].atom_id))) return false;
     const included = workspaceEntries(context.project.entries);
+    if (capture.display) {
+      const now = presentedFrames(context.project.id, included);
+      if (now.size !== capture.display.size) return false;
+      for (const [id, sample] of capture.display) if (now.get(id) !== sample) return false;
+    }
     if (capture.scope === "project" && included.length !== capture.sources.length) return false;
     const entries = new Map(included.map(entry => [entry.id, entry]));
     return capture.sources.every((source, index) => {

@@ -1,3 +1,5 @@
+import { present, recordingEntry } from "./trajectoryDisplayFixture";
+import { retireFrame } from "../trajectory/presented";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Project, Selection } from "../api/types";
 import { SelectionOperationSession, type SelectionOperationCapture, type SelectionOperationCompute,
@@ -387,4 +389,22 @@ describe("transient selection operation ownership", () => {
     expect(await h.session.run(h.ticket, predicate, () => Promise.resolve(selected(2)))).toEqual({ status: "applied", applied: true, count: 1 });
     expect(h.store().selection.atoms).toEqual(refs(2)); expect(h.session.snapshot().phase).toBe("succeeded");
   });
+});
+
+it("requires an acknowledged sample and retires a distance result after a seek", async () => {
+  const h = setup();
+  const e = recordingEntry(h.project.entries[0]);
+  h.setProject({ ...h.project, entries: [e, ...h.project.entries.slice(1)] });
+  const request = { kind: "expand-distance", granularity: "atom", distance: 3 } as const;
+  expect((await h.session.run(h.ticket, request, vi.fn())).status).toBe("failed");
+  present(e, 2);
+  try {
+    const seed = h.store().selection;
+    const pending = deferred<Selection>();
+    const result = h.session.run(h.ticket, request, () => pending.promise);
+    present(e, 3);
+    pending.resolve(selected(2));
+    expect((await result).status).toBe("retired");
+    expect(h.store().selection).toBe(seed);
+  } finally { retireFrame("project-1", e.id); }
 });

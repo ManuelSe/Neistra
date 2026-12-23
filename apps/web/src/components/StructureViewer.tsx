@@ -1,3 +1,6 @@
+import type { Entry } from "../api/types";
+import { pausePlayback } from "../trajectory/presented";
+import { TrajectoryDock } from "../trajectory/TrajectoryDock";
 import { useViewerClipping } from "./useViewerClipping";
 import { pickingShortcut } from "../viewer/pickingShortcuts";
 import type { ChemistryAction } from "./ChemistryDetails";
@@ -89,6 +92,9 @@ const VIEWER_BACKGROUND_COLORS: Record<Theme, string> = {
 };
 
 interface StructureViewerProps extends MolecularEditingPorts {
+  activeTrajectoryId?: string;
+  onExtractFrame?: (entryId: string, index: number, topology: string, segment: string) => Promise<void>;
+  onTrajectoryFiles?: (entry: Entry) => void;
   onSelectionTools?: () => void;
   onShowSelectionTools?: (launcher: HTMLButtonElement) => void;
   selectionToolsOpen?: boolean;
@@ -135,6 +141,7 @@ interface StructureViewerProps extends MolecularEditingPorts {
 }
 
 export function StructureViewer({
+  activeTrajectoryId, onTrajectoryFiles, onExtractFrame,
   measurementSession,
   openViewerMeasurements, chemistryAction,
   onUpdateMeasurement,
@@ -441,6 +448,7 @@ export function StructureViewer({
           ? [
               {
                 entryId: visibleEntries[index].id,
+                trajectory: Boolean(visibleEntries[index].trajectory),
                 artifactId: query.data.artifact_id,
                 pockets: Object.fromEntries(visibleEntries[index].viewer_settings.surface_objects.flatMap(surface => {
                   const resolved = pockets.get(surfaceKey(visibleEntries[index].id, "pocket", surface.id));
@@ -606,11 +614,12 @@ export function StructureViewer({
   const liningInput = liningView && pockets.get(liningView.key);
   useLayoutEffect(() => {
     if (!liningView || (!inspectionPaused && liningInput && !liningInput.unavailable
-      && liningInput.dependencyKey === liningView.dependency)) return;
+      && liningInput.dependencyKey === liningView.dependency && !surfaceStatuses.some(status =>
+        status.state === "paused" && surfaceKey(status.entryId, status.channel, status.surfaceId) === liningView.key))) return;
     setLiningView(null);
     setIsolation(null);
     void viewerRef.current?.setIsolation(null);
-  }, [liningView, liningInput, inspectionPaused]);
+  }, [liningView, liningInput, inspectionPaused, surfaceStatuses]);
 
   const inspectLining = (identity: SurfaceIdentity) => {
     const viewer = viewerRef.current;
@@ -730,6 +739,7 @@ export function StructureViewer({
 
   useEffect(() => {
     if (!viewerReady) return;
+    const moving = new Set(visibleEntries.filter(entry => entry.trajectory).map(entry => entry.id));
     const measurements = inspectionPaused ? [] : project.measurements.flatMap((measurement) => {
       const value = measurementValue(
         measurement.kind,
@@ -737,7 +747,9 @@ export function StructureViewer({
         normalizedStructures,
       );
       // Preserve the durable record but never install unavailable native geometry.
-      return measurement.visible && value !== null ? [{
+      const trajectoryIds = measurement.atom_references.map(ref => ref.structure_id).filter(id => moving.has(id));
+      return measurement.visible && (value !== null || trajectoryIds.length) ? [{
+        ...(trajectoryIds.length ? { trajectoryIds } : {}),
         ...measurement,
         label: `${measurement.name}: ${formatMeasurement(measurement.kind, value)}`,
       }] : [];
@@ -747,7 +759,7 @@ export function StructureViewer({
         error instanceof Error ? error.message : "Measurements could not be displayed.",
       );
     });
-  }, [normalizedStructures, project.measurements, syncKey, viewerReady, inspectionPaused]);
+  }, [normalizedStructures, project.measurements, syncKey, viewerReady, inspectionPaused, visibleEntries]);
 
   const loading =
     (!viewerReady && !viewerError) || structuresPending || sceneLoading;
@@ -1137,9 +1149,17 @@ export function StructureViewer({
             scope?.querySelector<HTMLButtonElement>(toolsCollapsed ? ".viewer-tools-toggle" : '[aria-label="Style selection"]'))?.focus();
         }}
         onCancel={(entryId, surface) => viewerRef.current?.cancelSurface(entryId, surface.source.kind, surface.id)}
-        onRetry={(entryId, surface) => viewerRef.current?.retrySurface(entryId, surface.source.kind, surface.id)} /> : null}
-      {surfaceStatuses.some(status => ["queued", "rendering", "fallback", "cancelled"].includes(status.state)) ? <div className="surface-runtime-status">
-        <button type="button" onClick={openSurfaces}>Surfaces · {surfaceStatuses.filter(status => ["queued", "rendering"].includes(status.state)).length} calculating
+        onRetry={(entryId, surface) => {
+          const seeds = surface.source.kind === "pocket" ? surface.source.seed_atom_references : [];
+          if (visibleEntries.some(item => item.trajectory && (item.id === entryId ||
+            seeds.some(seed => seed.structure_id === item.id)))) pausePlayback(project.id);
+          viewerRef.current?.retrySurface(entryId, surface.source.kind, surface.id);
+        }} /> : null}
+      {surfaceStatuses.some(status => ["queued", "rendering", "fallback", "cancelled", "paused"].includes(status.state)) ? <div className="surface-runtime-status">
+        <button type="button" onClick={openSurfaces}>Surfaces
+          {surfaceStatuses.some(status => status.state === "paused") ? " · refresh on pause" : ""}
+          {surfaceStatuses.some(status => ["queued", "rendering"].includes(status.state))
+            ? ` · ${surfaceStatuses.filter(status => ["queued", "rendering"].includes(status.state)).length} calculating` : ""}
           {surfaceStatuses.some(status => ["fallback", "cancelled"].includes(status.state)) ? " · needs attention" : ""}</button>
       </div> : null}
       {loading ? (
@@ -1154,6 +1174,11 @@ export function StructureViewer({
         </div>
       ) : null}
     </div>
+    {visibleEntries.some(entry => entry.trajectory) && <TrajectoryDock project={project}
+      selected={selection.atoms.filter(item => item.structure_id === activeTrajectoryId).map(item => item.atom_id)} entryId={activeTrajectoryId ?? ""}
+      viewer={viewerRef.current} ready={!loading && !viewerError && interactionViewReady}
+      structure={normalizedStructures.get(activeTrajectoryId ?? "")} onSettings={onUpdateSettings}
+      onFiles={onTrajectoryFiles} onExtractFrame={onExtractFrame} />}
     {measurementSession && onUpdateMeasurement && onDeleteMeasurement ? <ViewerMeasurements key={project.id}
       session={measurementSession} project={project} inspection={inspectionProps} sceneAvailable={!loading && !viewerError}
       canvasHost={targetRef}

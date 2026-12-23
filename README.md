@@ -28,6 +28,13 @@ small-molecule structures. It includes durable projects, undo/redo, portable
 archives, and an allowlisted background-job plugin system. Docking, PDBQT, and
 complete protein preparation are deliberately not included.
 
+To [inspect a simulation](docs/FORMAT_MATRIX.md#pairing-and-locating-recordings),
+open **Import structures → Import trajectory**. Pair a PDB or PRMTOP
+topology with one or more XTC or DCD recordings. Use the player to find
+a frame and extract an editable copy. See the [upgrade and backup
+requirements](docs/DEVELOPMENT.md#upgrading-to-trajectory-storage-0021)
+and [measured playback limits](docs/PERFORMANCE.md#installed-trajectory-qualification-255).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/neistra-workspace-dark.png">
   <img src="docs/assets/neistra-workspace-light.png" alt="Neistra molecular workspace with a streptavidin structure, component browser and inspector" width="960">

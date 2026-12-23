@@ -1,3 +1,4 @@
+import { measurePoints, formatMeasurement } from "../measurements/geometry";
 import type { AtomReference, MeasurementKind, Point3D } from "../api/types";
 import type { ViewerMeasurement } from "./MolecularViewer";
 import type { Canvas3D } from "molstar/lib/mol-canvas3d/canvas3d";
@@ -42,6 +43,7 @@ export function savedMeasurementAnchor(kind: MeasurementKind, points: readonly P
 export function savedMeasurementData(
   measurements: readonly ViewerMeasurement[],
   resolve: (reference: AtomReference) => StructureElement.Loci | null,
+  hasFrame: (id: string) => boolean = () => false,
 ): SavedMeasurementData {
   const records: SavedMeasurementRecord[] = [];
   const distance: DistanceData = { pairs: [] }, angle: AngleData = { triples: [] }, dihedral: DihedralData = { quads: [] };
@@ -59,11 +61,18 @@ export function savedMeasurementData(
       loci.push(native); points.push([sphere.center[0], sphere.center[1], sphere.center[2]]);
     }
     if (loci.length !== count) continue;
+    let label = measurement.label;
+    if (measurement.trajectoryIds?.length) {
+      if (!measurement.trajectoryIds.every(hasFrame)) continue;
+      try {
+        label = measurement.name + ": " + formatMeasurement(measurement.kind, measurePoints(measurement.kind, points)) + " · displayed";
+      } catch { continue; }
+    }
     const anchor = savedMeasurementAnchor(measurement.kind, points);
     if (!anchor.every(Number.isFinite)) continue;
     const record: SavedMeasurementRecord = { id: measurement.id, kind: measurement.kind,
       atomReferences: measurement.atom_references.map(reference => ({ ...reference })),
-      label: measurement.label, loci, anchor };
+      label, loci, anchor };
     records.push(record);
     if (measurement.kind === "distance") distance.pairs.push({ loci: [loci[0], loci[1]] });
     else if (measurement.kind === "angle") angle.triples.push({ loci: [loci[0], loci[1], loci[2]] });

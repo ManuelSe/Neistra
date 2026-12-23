@@ -92,6 +92,10 @@ test("qualifies keyboard/touch controls, focus and scoped accessibility in both 
       await expect(page.getByRole("dialog", { name: "Project browser panel", exact: true })).toBeHidden();
       await expect(banner).toBeVisible();
     }
+    // Closing the modal can remount the movement panel with its entry fade.
+    const panel = page.getByRole("dialog", { name: "More movement tools", exact: true });
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveCSS("opacity", "1");
     expect((await new AxeBuilder({ page }).include(".movement-banner").include(".movement-pointer-surface").include(".movement-panel")
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
     const sizes = await banner.locator("button").evaluateAll(nodes => nodes.map(node => ({ name: node.textContent, height: node.getBoundingClientRect().height })));

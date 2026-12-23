@@ -1,3 +1,4 @@
+import { basisLabel, displayPoint, usePresentedFrames } from "../trajectory/presented";
 import { useQueries } from "@tanstack/react-query";
 import { BriefcaseBusiness, ChevronDown, History, TableProperties } from "lucide-react";
 import { useMemo } from "react";
@@ -48,6 +49,8 @@ export function LowerPanel({
   );
   // As in StructureViewer, a disabled last slot forces the pinned observer
   // to release trailing subscriptions when the selection shrinks.
+  const display = usePresentedFrames(project?.id ?? "", project?.entries ?? [],
+    tab === "properties" && entryIds.some(id => entries.get(id)?.trajectory));
   const queries = useQueries({
     queries: [
       ...entryIds.map(id => structureQueryOptions(project?.id ?? "", id, entries.get(id)?.current_artifact_id)),
@@ -136,6 +139,7 @@ export function LowerPanel({
             </thead>
             <tbody>
               {selectedAtomRows(selection, entries, structures).map(({ reference, entry, atom, residue, chain, missingCoordinates }) => {
+                const point = displayPoint(display, entry.id, atom.source_index, atom.coordinates);
                 return (
                   <tr
                     key={`${reference.structure_id}:${reference.atom_id}`}
@@ -145,15 +149,15 @@ export function LowerPanel({
                       )
                     }
                   >
-                    <td>{entry.name}</td>
+                    <td>{entry.name}{point ? basisLabel(display, [reference]) : " · Frame unavailable"}</td>
                     <td>{atom.id}</td>
                     <td>{atom.name}</td>
                     <td>{atom.element}</td>
                     <td>{residue ? `${residue.name} ${residue.author_number ?? residue.label_number ?? residue.id}` : "-"}</td>
                     <td>{chain?.name || "-"}</td>
                     <td>{atom.formal_charge ?? "-"}</td>
-                    {atom.coordinates.map((value, index) => (
-                      <td key={index}>{missingCoordinates ? "-" : value.toFixed(3)}</td>
+                    {atom.coordinates.map((_, index) => (
+                      <td key={index}>{missingCoordinates || !point ? "-" : point[index].toFixed(3)}</td>
                     ))}
                   </tr>
                 );

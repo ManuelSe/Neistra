@@ -6,11 +6,12 @@ import json
 import re
 import stat
 import zipfile
+from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import PurePosixPath
-from typing import Any, Literal
+from pathlib import Path, PurePosixPath
+from typing import IO, Any, Literal
 from uuid import UUID
 
 from neistra_core.artifacts import LocalArtifactStore
@@ -53,6 +54,7 @@ from neistra_api.models import (
     SavedSelection,
     Scene,
     StructureEntry,
+    TrajectoryPresentation,
 )
 from neistra_api.project_service import ProjectNotFoundError, project_read, project_state
 from neistra_api.schemas import (
@@ -72,6 +74,8 @@ from neistra_api.schemas import (
 )
 from neistra_api.settings import Settings
 from neistra_api.surface_upgrade import upgrade_surface_settings
+from neistra_api.trajectory_presentation import StoredPlayback
+from neistra_api.trajectory_types import TrajectoryDescriptor
 from neistra_api.viewer_state import (
     POLYMER_SELECTION_STYLES,
     normalize_local_channels,
@@ -82,7 +86,7 @@ from neistra_api.viewer_state import (
 
 ARCHIVE_MEDIA_TYPE = "application/vnd.molweave.project+zip"
 ARCHIVE_SCHEMA_VERSION = 6
-APPLICATION_VERSION = "0.51.0"
+APPLICATION_VERSION = "0.52.0"
 MANIFEST_PATH = "manifest.json"
 _PENDING_MEDIA_TYPE = "application/vnd.neistra.pending-growth+json"
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -496,7 +500,7 @@ class PreparedArchive:
     contents: dict[str, bytes]
 
 
-def build_project_archive(build: ArchiveBuildInput) -> bytes:
+def build_project_archive(build: ArchiveBuildInput, limits: ArchiveLimits | None = None) -> bytes:
     manifest_bytes = (
         json.dumps(
             build.manifest.model_dump(mode="json"),
@@ -522,7 +526,54 @@ def build_project_archive(build: ArchiveBuildInput) -> bytes:
             info.create_system = 3
             info.external_attr = (stat.S_IFREG | 0o644) << 16
             archive.writestr(info, data)
+        if limits is not None:
+            _check_project_members(archive, limits)
     return output.getvalue()
+
+
+def _check_project_members(
+    archive: zipfile.ZipFile, limits: ArchiveLimits,
+) -> dict[str, zipfile.ZipInfo]:
+    infos = archive.infolist()
+    if not infos or len(infos) > limits.max_members:
+        raise ArchiveValidationError(
+            "archive_member_limit_exceeded",
+            f"Archive must contain between 1 and {limits.max_members} members.",
+            status_code=413,
+        )
+    names = [info.filename for info in infos]
+    if len(names) != len(set(names)):
+        raise ArchiveValidationError(
+            "duplicate_archive_path",
+            "Archive contains duplicate member paths.",
+        )
+    total_size = 0
+    for info in infos:
+        _validate_member(info, limits)
+        total_size += info.file_size
+        if total_size > limits.max_uncompressed_bytes:
+            raise ArchiveValidationError(
+                "archive_uncompressed_limit_exceeded",
+                (
+                    "Archive exceeds the uncompressed limit of "
+                    f"{limits.max_uncompressed_bytes} bytes."
+                ),
+                status_code=413,
+            )
+    info_by_name = {info.filename: info for info in infos}
+    manifest_info = info_by_name.get(MANIFEST_PATH)
+    if manifest_info is None:
+        raise ArchiveValidationError(
+            "archive_manifest_missing",
+            "Archive does not contain manifest.json.",
+        )
+    if manifest_info.file_size > limits.max_manifest_bytes:
+        raise ArchiveValidationError(
+            "archive_manifest_too_large",
+            "Archive manifest exceeds its size limit.",
+            status_code=413,
+        )
+    return info_by_name
 
 
 def read_project_archive(data: bytes, limits: ArchiveLimits) -> PreparedArchive:
@@ -540,45 +591,9 @@ def read_project_archive(data: bytes, limits: ArchiveLimits) -> PreparedArchive:
             "File is not a valid ZIP.",
         ) from error
     with archive:
-        infos = archive.infolist()
-        if not infos or len(infos) > limits.max_members:
-            raise ArchiveValidationError(
-                "archive_member_limit_exceeded",
-                f"Archive must contain between 1 and {limits.max_members} members.",
-                status_code=413,
-            )
-        names = [info.filename for info in infos]
-        if len(names) != len(set(names)):
-            raise ArchiveValidationError(
-                "duplicate_archive_path",
-                "Archive contains duplicate member paths.",
-            )
-        total_size = 0
-        for info in infos:
-            _validate_member(info, limits)
-            total_size += info.file_size
-            if total_size > limits.max_uncompressed_bytes:
-                raise ArchiveValidationError(
-                    "archive_uncompressed_limit_exceeded",
-                    (
-                        "Archive exceeds the uncompressed limit of "
-                        f"{limits.max_uncompressed_bytes} bytes."
-                    ),
-                    status_code=413,
-                )
-        info_by_name = {info.filename: info for info in infos}
-        manifest_info = info_by_name.get(MANIFEST_PATH)
-        if manifest_info is None:
-            raise ArchiveValidationError(
-                "archive_manifest_missing",
-                "Archive does not contain manifest.json.",
-            )
-        if manifest_info.file_size > limits.max_manifest_bytes:
-            raise ArchiveValidationError(
-                "archive_manifest_too_large",
-                "Archive manifest exceeds its size limit.",
-                status_code=413,
-            )
+        info_by_name = _check_project_members(archive, limits)
+        names = list(info_by_name)
+        manifest_info = info_by_name[MANIFEST_PATH]
         try:
             raw_manifest = json.loads(archive.read(manifest_info))
         except (UnicodeDecodeError, json.JSONDecodeError) as error:
@@ -659,7 +674,41 @@ class ProjectArchiveService:
         self.settings = settings
         self.artifacts = ArtifactService(session, LocalArtifactStore(settings.data_dir))
 
+    def has_trajectories(self, project_id: str) -> bool:
+        return self.session.query(StructureEntry.id).filter(
+            StructureEntry.project_id == project_id, StructureEntry.trajectory.is_not(None)
+        ).first() is not None
+
     def export_source(self, project_id: str) -> ArchiveBuildInput:
+        return self._export_source(project_id, None)
+
+    def export_trajectory_archive(
+        self, project_id: str, path: Path, cancelled: Callable[[], bool] | None = None,
+    ) -> ArchiveBuildInput:
+        from neistra_api.trajectory_archive import write_archive
+
+        descriptors: dict[str, TrajectoryDescriptor] = {}
+        source = self._export_source(project_id, descriptors)
+        presentations = {
+            row.entry_id: StoredPlayback.model_validate(row.settings)
+            for row in self.session.query(TrajectoryPresentation).filter_by(project_id=project_id)
+            if row.entry_id in descriptors
+        }
+        write_archive(path, source, descriptors, self.settings, cancelled, presentations)
+        return source
+
+    def import_trajectory_archive(
+        self, path: Path | IO[bytes], cancelled: Callable[[], bool] | None = None,
+    ) -> ArchiveImportRead:
+        from neistra_api.trajectory_archive import restore_archive
+
+        with restore_archive(path, self.settings, cancelled) as result:
+            prepared, descriptors, presentations, committed = result
+            return self._import_archive(prepared, descriptors, cancelled, committed, presentations)
+
+    def _export_source(
+        self, project_id: str, descriptors: dict[str, TrajectoryDescriptor] | None
+    ) -> ArchiveBuildInput:
         project = self.session.get(Project, project_id)
         if project is None:
             raise ProjectNotFoundError(project_id)
@@ -693,6 +742,12 @@ class ProjectArchiveService:
 
         entries = []
         for entry in sorted(project.entries, key=lambda item: item.id):
+            if entry.trajectory is not None:
+                if descriptors is None:
+                    raise ArchiveValidationError(
+                        "trajectory_archive_required", "Use streamed trajectory export."
+                    )
+                descriptors[entry.id] = TrajectoryDescriptor.model_validate(entry.trajectory)
             state = _archive_state(entry.ligand_designation)
             current_file = archive_artifact(entry.current_artifact_id)
             receipt = _pending_receipt(entry.id, current_file, state)
@@ -907,6 +962,16 @@ class ProjectArchiveService:
         )
 
     def import_archive(self, prepared: PreparedArchive) -> ArchiveImportRead:
+        return self._import_archive(prepared, {}, None, None, {})
+
+    def _import_archive(
+        self, prepared: PreparedArchive, descriptors: dict[str, TrajectoryDescriptor],
+        cancelled: Callable[[], bool] | None, committed: Callable[[], object] | None,
+        presentations: dict[str, StoredPlayback],
+    ) -> ArchiveImportRead:
+        from neistra_api.trajectory_archive import check_cancelled, validate_entries
+
+        validate_entries(prepared, descriptors)
         manifest = prepared.manifest
         try:
             published_by_path = {}
@@ -933,6 +998,11 @@ class ProjectArchiveService:
             self.session.add(project)
             self.session.flush()
             entry_ids = {item.id: str(uuid7()) for item in manifest.entries}
+            for entry_id, playback in presentations.items():
+                self.session.add(TrajectoryPresentation(
+                    project_id=project.id, entry_id=entry_ids[entry_id],
+                    settings=playback.model_dump(mode="json"), revision=1,
+                ))
             group_ids = {item.id: str(uuid7()) for item in manifest.groups}
             selection_ids = {item.id: str(uuid7()) for item in manifest.saved_selections}
             measurement_ids = {item.id: str(uuid7()) for item in manifest.measurements}
@@ -985,6 +1055,10 @@ class ProjectArchiveService:
                         structure_type=entry.structure_type,
                         original_filename=entry.original_filename,
                         source_format=entry.source_format,
+                        trajectory=(
+                            descriptors[entry.id].model_dump(mode="json")
+                            if entry.id in descriptors else None
+                        ),
                         normalized_data=deepcopy(entry.normalized_data),
                         atom_count=entry.atom_count,
                         atom_ids=deepcopy(entry.atom_ids),
@@ -1179,7 +1253,10 @@ class ProjectArchiveService:
             self.session.flush()
             project.checkpoint_state = project_state(project)
             project.modified_at = manifest.modified_at
+            check_cancelled(cancelled)
             self.session.commit()
+            if committed:
+                committed()
         except BaseException:
             self.session.rollback()
             raise

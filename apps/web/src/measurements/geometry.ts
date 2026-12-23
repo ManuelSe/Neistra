@@ -1,3 +1,4 @@
+import { displayPoint, type PresentedFrames } from "../trajectory/presented";
 import type {
   AtomReference,
   MeasurementKind,
@@ -62,6 +63,7 @@ export function measurePoints(kind: MeasurementKind, points: Point[]): number {
 export function measurementCoordinates(
   references: readonly AtomReference[],
   structures: ReadonlyMap<string, NormalizedStructure>,
+  display?: PresentedFrames,
 ): { status: "ready"; points: Point[] } | { status: "unavailable"; reason: string } {
   const keys = references.map(reference => JSON.stringify([reference.structure_id, reference.atom_id]));
   if (new Set(keys).size !== references.length) return { status: "unavailable", reason: "Choose distinct atom targets." };
@@ -73,10 +75,12 @@ export function measurementCoordinates(
     const atom = index.atoms.get(reference.atom_id);
     if (!atom) return { status: "unavailable", reason: "A selected atom is no longer available." };
     if (index.missingCoordinates) return { status: "unavailable", reason: "Source coordinates are missing." };
-    if (atom.coordinates.length !== 3 || !atom.coordinates.every(Number.isFinite)) {
+    const point = displayPoint(display, reference.structure_id, atom.source_index, atom.coordinates);
+    if (!point) return { status: "unavailable", reason: "Trajectory frame unavailable." };
+    if (point.length !== 3 || !point.every(Number.isFinite)) {
       return { status: "unavailable", reason: "Atom coordinates are not finite 3D points." };
     }
-    points.push(atom.coordinates);
+    points.push(point);
   }
   return { status: "ready", points };
 }
@@ -85,9 +89,10 @@ export function measurementValue(
   kind: MeasurementKind,
   references: readonly AtomReference[],
   structures: ReadonlyMap<string, NormalizedStructure>,
+  display?: PresentedFrames,
 ): number | null {
   if (references.length !== { distance: 2, angle: 3, dihedral: 4 }[kind]) return null;
-  const coordinates = measurementCoordinates(references, structures);
+  const coordinates = measurementCoordinates(references, structures, display);
   if (coordinates.status !== "ready") return null;
   try {
     return measurePoints(kind, coordinates.points);
