@@ -206,3 +206,20 @@ the next visit and ignore late cleanup from retired players.
 The 61 focused tests, type checking, focused lint and build passed.
 All eight browser cases passed across desktop and mobile, including
 keyboard resume without refocusing and two injected cleanup failures.
+
+### C23 — Make the inactive recording restore check deterministic
+
+PR #286 merged at 4f7bee13 after all candidate checks and reviews
+passed. Exact merge qualification stopped in the desktop browser run.
+The trace showed that a draw advanced the second recording from index
+1 to 2 before pause settled. The server saved index 2 and successfully
+served index 2 after reload. The test waited for index 1.
+
+Use fix/issue-242-trajectory-resume from the verified merge. After
+exercising play and pause, press End, assert the last displayed frame
+and independently check the persisted index. Require the same exact
+response after reload. Keep timeouts, assertions on other behavior,
+test inventory and exclusions unchanged. No application changes.
+Withhold v0.52.0 through review and qualification of the correction
+and its exact merge.
+The affected test passed three times per profile, six passes in total.
