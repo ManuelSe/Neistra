@@ -198,7 +198,8 @@ def test_managed_restore_verifies_recording_before_publication(
 
 
 def test_manifest_cannot_change_external_recording_timing(
-    recording: tuple[ProjectArchiveService, str, Path], tmp_path: Path,
+    recording: tuple[ProjectArchiveService, str, Path],
+    tmp_path: Path,
 ) -> None:
     service, pid, _ = recording
     path = tmp_path / "recording.zip"
@@ -215,3 +216,73 @@ def test_manifest_cannot_change_external_recording_timing(
     with pytest.raises(ArchiveValidationError, match="receipt does not match"):
         service.import_trajectory_archive(bad)
     assert service.session.query(Project).count() == 1
+
+
+def test_playback_preferences_are_independent_and_portable(
+    recording: tuple[ProjectArchiveService, str, Path], tmp_path: Path, client: ApiClient
+) -> None:
+    service, pid, _ = recording
+    project_url = f"/api/v1/projects/{pid}"
+    before = client.get(project_url).json()
+    entry = before["entries"][0]
+    eid = entry["id"]
+    endpoint = f"{project_url}/trajectories/{eid}/presentation"
+    initial = client.get(endpoint).json()
+    assert initial["revision"] == 0 and initial["settings"]["end"] == 11
+    settings = {
+        **initial["settings"],
+        "frame": 11,
+        "start": 2,
+        "end": 9,
+        "stride": 3,
+        "direction": -1,
+        "loop": "pingpong",
+        "diagnostics": True,
+    }
+    change = {
+        "settings": settings,
+        "expected_revision": 0,
+        "topology": entry["trajectory"]["topology"]["id"],
+        "segment": entry["trajectory"]["segments"][0]["id"],
+    }
+    for bad in ({"stride": 0}, {"frame": 12}, {"end": 1}, {"direction": True}, {"playing": True}):
+        response = client.request("PUT", endpoint, json={**change, "settings": {**settings, **bad}})
+        assert response.status_code == 422
+    assert client.request("PUT", endpoint, json=change).json() == {
+        "revision": 1,
+        "settings": settings,
+    }
+    assert client.request("PUT", endpoint, json=change).status_code == 409
+    assert client.get(project_url).json() == before
+
+    from neistra_api.project_service import ProjectService
+
+    project_service = ProjectService(service.session)
+    descriptor = TrajectoryDescriptor.model_validate(entry["trajectory"])
+    moved = descriptor.model_copy(
+        update={"topology": descriptor.topology.model_copy(update={"id": str(uuid4())})}
+    )
+    project = project_service.relink_trajectory(pid, eid, before["revision"], moved)
+    assert (
+        client.request("PUT", endpoint, json={**change, "expected_revision": 1}).status_code == 409
+    )
+    removed = project_service.delete_entry(pid, eid, project.revision)
+    assert client.get(endpoint).status_code == 404
+    project_service.undo(pid, removed.revision)
+    assert client.get(endpoint).json()["settings"] == settings
+
+    path = tmp_path / "saved.zip"
+    service.export_trajectory_archive(pid, path)
+    restored = service.import_trajectory_archive(path).project
+    target = f"/api/v1/projects/{restored.id}/trajectories/{restored.entries[0].id}/presentation"
+    assert client.get(target).json()["settings"] == settings
+    with zipfile.ZipFile(path) as archive, zipfile.ZipFile(tmp_path / "bad.zip", "w") as bad_zip:
+        for name in archive.namelist():
+            data = archive.read(name)
+            if name == "trajectory/manifest.json":
+                manifest = json.loads(data)
+                manifest["presentations"][eid]["frame"] = 12
+                data = json.dumps(manifest).encode()
+            bad_zip.writestr(name, data)
+    with pytest.raises(ArchiveValidationError, match="Invalid trajectory"):
+        service.import_trajectory_archive(tmp_path / "bad.zip")

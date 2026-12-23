@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import IO, BinaryIO, Literal, cast
 
 from neistra_core.molecular import NormalizedStructureV1
-from pydantic import Field
+from pydantic import Field, model_validator
 from uuid6 import uuid7
 
 from neistra_api.archive_service import (
@@ -28,6 +28,7 @@ from neistra_api.archive_service import (
     read_project_archive,
 )
 from neistra_api.settings import Settings
+from neistra_api.trajectory_presentation import PlaybackSettings
 from neistra_api.trajectory_store import TrajectoryStore
 from neistra_api.trajectory_types import TrajectoryDescriptor, TrajectorySource, recording_receipt
 
@@ -44,6 +45,15 @@ class TrajectoryManifest(ManifestModel):
     schema_version: Literal[7] = 7
     project_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     entries: Descriptors = Field(min_length=1)
+    presentations: dict[str, PlaybackSettings] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_presentations(self) -> TrajectoryManifest:
+        for entry, playback in self.presentations.items():
+            if entry not in self.entries:
+                raise ValueError("Unknown trajectory in playback settings")
+            playback.validate_for(self.entries[entry])
+        return self
 
 
 def _invalid(message: str) -> ArchiveValidationError:
@@ -177,6 +187,7 @@ def write_archive(
     entries: Descriptors,
     settings: Settings,
     cancelled: Cancel = None,
+    presentations: dict[str, PlaybackSettings] | None = None,
 ) -> None:
     check_cancelled(cancelled)
     validate_entries(project, entries)
@@ -191,6 +202,7 @@ def write_archive(
         TrajectoryManifest(
             project_sha256=hashlib.sha256(inner).hexdigest(),
             entries=entries,
+            presentations=presentations or {},
         )
         .model_dump_json()
         .encode()
@@ -248,7 +260,7 @@ def restore_archive(
     path: Path | IO[bytes],
     settings: Settings,
     cancelled: Cancel = None,
-) -> Iterator[tuple[PreparedArchive, Descriptors, Callable[[], None]]]:
+) -> Iterator[tuple[PreparedArchive, Descriptors, dict[str, PlaybackSettings], Callable[[], None]]]:
     """Keep newly allocated copies only after the importing transaction commits."""
     limits = ArchiveLimits.from_settings(settings)
     check_cancelled(cancelled)
@@ -325,4 +337,4 @@ def restore_archive(
             for item in copies:
                 store.publish(fresh[item.id])
 
-        yield project, entries, committed
+        yield project, entries, manifest.presentations, committed

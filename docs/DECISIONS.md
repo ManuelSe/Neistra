@@ -13716,3 +13716,20 @@ selects a single included entry. Stop accepting callbacks from the
 previous binding when it is replaced or excluded. Keep the shared camera
 and static workspace entries intact. Stage browser drops without starting
 a transfer until the user confirms validation.
+
+## D-307 — Persist paused playback separately (#250)
+
+Use an independent revision per project and entry in migration 0021.
+Keep settings through reversible deletion and verified relinks. Preserve
+them in schema 7 archives with remapped IDs. The project owns cleanup
+on deletion. Retained settings can prevent lossy downgrade. Verify grants
+and revisions on write. Persist settled choices and acknowledged frames
+on manual navigation, pause and retirement. Never persist playback intent.
+Wait for submitted draws and queued writes before archive export. Surface
+failed writes and exclude removed entries from export checks.
+
+Playback uses a wall clock and an inclusive grid anchored at Start.
+Every-frame playback waits for each presentation. Real-time playback
+can advance by elapsed slots. Simulation timestamps remain independent.
+Resolve jumps against the actual strictly increasing time column and
+prefer the earlier sample at an exact tie.

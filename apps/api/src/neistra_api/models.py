@@ -435,3 +435,16 @@ class LigandPropertyProof(Base):
         ForeignKey("ligand_property_content.input_hash", ondelete="CASCADE"), index=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class TrajectoryPresentation(Base):
+    """Resume after undo by keeping preferences independent of the live entry row."""
+
+    __tablename__ = "trajectory_presentations"
+
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("project_documents_v7.id", ondelete="CASCADE"), primary_key=True
+    )
+    entry_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    settings: Mapped[dict[str, Any]] = mapped_column(JSON)

@@ -7,8 +7,10 @@ from collections.abc import Callable
 from threading import BoundedSemaphore, Lock
 
 import anyio
+import numpy as np
 from fastapi import APIRouter, HTTPException, Request, Response
 from neistra_core.trajectory.reader import RecordedFrame, TrajectoryReader
+from numpy.typing import NDArray
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -20,6 +22,23 @@ from .trajectory_types import TrajectoryDescriptor
 
 def _error(status: int, message: str) -> HTTPException:
     return HTTPException(status, detail={"code": "trajectory_frame", "message": message})
+
+
+def nearest_time(times: NDArray[np.float64] | None, target: float) -> int:
+    """Use original timestamps. Equal distances select the earlier sample."""
+    if (
+        times is None
+        or not len(times)
+        or not np.isfinite(times).all()
+        or np.any(times[1:] <= times[:-1])
+    ):
+        raise ValueError("Time navigation requires strictly increasing timestamps.")
+    if not times[0] <= target <= times[-1]:
+        raise ValueError(f"Choose a time from {times[0]} to {times[-1]} ps.")
+    index = int(np.searchsorted(times, target))
+    if index and target - times[index - 1] <= times[index] - target:
+        return index - 1
+    return index
 
 
 def _packet(frame: RecordedFrame, topology: str, segment: str, access: str) -> bytes:
@@ -84,6 +103,7 @@ class FrameStream:
         topology: str,
         segment: str,
         disconnected: Callable[[], bool],
+        time_ps: float | None = None,
     ) -> bytes:
         if not self.slots.acquire(blocking=False):
             raise _error(429, "Trajectory busy. Retry this frame.")
@@ -124,6 +144,15 @@ class FrameStream:
                     else:
                         self.store.resolve(binding.topology)
                         self.store.resolve(source)
+                    if time_ps is not None:
+                        if binding.duration_ps is None:
+                            raise _error(422, "Time navigation is unavailable for this recording.")
+                        try:
+                            target = nearest_time(self.reader.index.times_ps, time_ps)
+                        except ValueError as exc:
+                            raise _error(422, str(exc)) from exc
+                        self.touched = time.monotonic()
+                        return json.dumps({"index": target}).encode()
                     frame = self.reader.read(index)
                     self.store.resolve(binding.topology)
                     self.store.resolve(source)
@@ -142,6 +171,28 @@ class FrameStream:
             self.slots.release()
 
     def register(self, router: APIRouter) -> None:
+        @router.get("/{entry_id}/time")
+        def at_time(
+            request: Request,
+            project_id: str,
+            entry_id: str,
+            topology: str,
+            segment: str,
+            time_ps: float,
+        ) -> Response:
+            body = self.fetch(
+                project_id,
+                entry_id,
+                0,
+                topology,
+                segment,
+                lambda: anyio.from_thread.run(request.is_disconnected),
+                time_ps,
+            )
+            return Response(
+                body, media_type="application/json", headers={"Cache-Control": "no-store"}
+            )
+
         @router.get("/{entry_id}/frames/{index}")
         def read(
             request: Request,

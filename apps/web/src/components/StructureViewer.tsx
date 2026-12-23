@@ -1159,7 +1159,7 @@ export function StructureViewer({
         </div>
       ) : null}
     </div>
-    {activeTrajectoryId && <TrajectoryDock project={project} entryId={activeTrajectoryId}
+    {visibleEntries.some(entry => entry.trajectory) && <TrajectoryDock project={project} entryId={activeTrajectoryId ?? ""}
       viewer={viewerRef.current} ready={!loading && !viewerError && interactionViewReady}
       onFiles={onTrajectoryFiles} />}
     {measurementSession && onUpdateMeasurement && onDeleteMeasurement ? <ViewerMeasurements key={project.id}

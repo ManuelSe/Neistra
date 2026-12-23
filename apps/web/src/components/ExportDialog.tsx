@@ -20,6 +20,7 @@ import type {
 } from "../api/types";
 import { Modal } from "./Modal";
 import { ArchiveFormatHelp } from "./ArchiveFormatHelp";
+import { flushPlayers } from "../trajectory/resume";
 import { activateTabFromKeyboard } from "./tabKeyboard";
 
 interface ExportDialogProps {
@@ -130,11 +131,23 @@ export function ExportDialog({
     onOpenChange(false);
   };
 
-  const run = () => {
+  const run = async () => {
     if (!project || pending || scopeCount === 0) return;
     resetResult();
     setPending(true);
     const sequence = ++operationSequence.current;
+    if (tab === "archive" && project.entries.some(entry => entry.trajectory)) {
+      try {
+        await flushPlayers(project.id, new Set(project.entries.filter(entry => entry.trajectory).map(entry => entry.id)));
+      } catch {
+        if (sequence === operationSequence.current) {
+          setPending(false);
+          setError("Player settings could not be saved. Check the player and retry.");
+        }
+        return;
+      }
+      if (sequence !== operationSequence.current) return;
+    }
     const operation =
       tab === "archive"
         ? molecularApi.exportArchive(project.id, legacyArchiveName ? "legacy" : "neistra")
@@ -419,7 +432,7 @@ export function ExportDialog({
                         formatsQuery.isError ||
                         (blockingWarnings.length > 0 && !acknowledgeLosses)))
                   }
-                  onClick={run}
+                  onClick={() => void run()}
                 >
                   {pending ? <LoaderCircle size={15} /> : <FileOutput size={15} />}
                   {blockingWarnings.length > 0 ? "Generate anyway" : "Generate"}

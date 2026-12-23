@@ -54,6 +54,7 @@ from neistra_api.models import (
     SavedSelection,
     Scene,
     StructureEntry,
+    TrajectoryPresentation,
 )
 from neistra_api.project_service import ProjectNotFoundError, project_read, project_state
 from neistra_api.schemas import (
@@ -73,6 +74,7 @@ from neistra_api.schemas import (
 )
 from neistra_api.settings import Settings
 from neistra_api.surface_upgrade import upgrade_surface_settings
+from neistra_api.trajectory_presentation import PlaybackSettings
 from neistra_api.trajectory_types import TrajectoryDescriptor
 from neistra_api.viewer_state import (
     POLYMER_SELECTION_STYLES,
@@ -676,7 +678,12 @@ class ProjectArchiveService:
 
         descriptors: dict[str, TrajectoryDescriptor] = {}
         source = self._export_source(project_id, descriptors)
-        write_archive(path, source, descriptors, self.settings, cancelled)
+        presentations = {
+            row.entry_id: PlaybackSettings.model_validate(row.settings)
+            for row in self.session.query(TrajectoryPresentation).filter_by(project_id=project_id)
+            if row.entry_id in descriptors
+        }
+        write_archive(path, source, descriptors, self.settings, cancelled, presentations)
         return source
 
     def import_trajectory_archive(
@@ -684,8 +691,9 @@ class ProjectArchiveService:
     ) -> ArchiveImportRead:
         from neistra_api.trajectory_archive import restore_archive
 
-        with restore_archive(path, self.settings, cancelled) as (prepared, descriptors, committed):
-            return self._import_archive(prepared, descriptors, cancelled, committed)
+        with restore_archive(path, self.settings, cancelled) as result:
+            prepared, descriptors, presentations, committed = result
+            return self._import_archive(prepared, descriptors, cancelled, committed, presentations)
 
     def _export_source(
         self, project_id: str, descriptors: dict[str, TrajectoryDescriptor] | None
@@ -943,11 +951,12 @@ class ProjectArchiveService:
         )
 
     def import_archive(self, prepared: PreparedArchive) -> ArchiveImportRead:
-        return self._import_archive(prepared, {}, None, None)
+        return self._import_archive(prepared, {}, None, None, {})
 
     def _import_archive(
         self, prepared: PreparedArchive, descriptors: dict[str, TrajectoryDescriptor],
         cancelled: Callable[[], bool] | None, committed: Callable[[], object] | None,
+        presentations: dict[str, PlaybackSettings],
     ) -> ArchiveImportRead:
         from neistra_api.trajectory_archive import check_cancelled, validate_entries
 
@@ -978,6 +987,11 @@ class ProjectArchiveService:
             self.session.add(project)
             self.session.flush()
             entry_ids = {item.id: str(uuid7()) for item in manifest.entries}
+            for entry_id, playback in presentations.items():
+                self.session.add(TrajectoryPresentation(
+                    project_id=project.id, entry_id=entry_ids[entry_id],
+                    settings=playback.model_dump(mode="json"), revision=1,
+                ))
             group_ids = {item.id: str(uuid7()) for item in manifest.groups}
             selection_ids = {item.id: str(uuid7()) for item in manifest.saved_selections}
             measurement_ids = {item.id: str(uuid7()) for item in manifest.measurements}

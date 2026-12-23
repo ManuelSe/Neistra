@@ -59,6 +59,8 @@ export class FramePresenter {
     this.source.cancel();
   }
 
+  settledDraw() { return this.settled; }
+
   /** Suppress late acknowledgements immediately. Await before reusing the renderer. */
   dispose(): Promise<void> {
     if (!this.closed) {

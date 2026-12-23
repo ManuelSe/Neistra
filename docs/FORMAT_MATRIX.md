@@ -158,3 +158,21 @@ files open **Trajectory files** in the entry menu or **Locate file** in
 Details. Verify both slots before saving. Changed content needs a new
 import. When a recording is unavailable the stored initial structure is
 still available, with a recovery action in the player.
+
+### Playing a trajectory
+
+Choose the film icon for an included recording. The dock shows the
+presented frame. The slider can move ahead while buffering. Choose the
+frame number to jump to an exact sample or its ns label to enter a time
+in ps. Time jumps need strictly increasing timestamps and stay within
+the recorded interval. Approximate times come from the DCD header.
+Step and FPS are independent of simulation time.
+
+Set inclusive Start and End in **Playback settings**. Frames 3 through
+10 at step 3 play 3, 6, 9. Reverse traverses that grid backwards.
+Ping-pong changes direction without repeating endpoints. Every frame
+waits for each draw. Real time may skip samples. With focus on the dock,
+Space plays or pauses, arrows step and Home and End move to the grid
+endpoints. Pause before closing the tab to save a settled sample.
+Reopening restores visible entries paused. If saving fails, reopen the
+player and check the last saved choices before exporting.

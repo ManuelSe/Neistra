@@ -120,14 +120,21 @@ def test_migration_fences_v6_and_preserves_ordinary_state(
     command.upgrade(legacy_config, "0021")
 
 
-@pytest.mark.parametrize("location", ["live", "checkpoint", "forward", "inverse", "relink"])
+@pytest.mark.parametrize(
+    "location", ["live", "checkpoint", "forward", "inverse", "relink", "presentation"]
+)
 def test_downgrade_refuses_every_reachable_binding(
     location: str, legacy_config: Config, tmp_path: Path
 ) -> None:
     command.upgrade(legacy_config, "0021")
     binding = _recording().model_dump(mode="json")
     with sqlite3.connect(tmp_path / "store.db") as db:
-        if location == "live":
+        if location == "presentation":
+            db.execute(
+                "INSERT INTO trajectory_presentations "
+                "SELECT project_id, id, 1, '{}' FROM structure_entries"
+            )
+        elif location == "live":
             db.execute("UPDATE structure_entries SET trajectory=?", (json.dumps(binding),))
         elif location == "checkpoint":
             db.execute(

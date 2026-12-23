@@ -80,6 +80,12 @@ export class FrameStream {
     this.query = new URLSearchParams({ topology: source.topology.id, segment: source.segments[0].id }).toString();
   }
 
+  buffered(index: number, stride: number, fps: number) {
+    let count = 0;
+    while (count < this.cache.size && this.cache.has(index + stride * (count + 1))) count++;
+    return count / fps;
+  }
+
   get stats() {
     return { bytes: this.bytes, frames: this.cache.size, transfers: this.active.size, queued: this.queued.length };
   }

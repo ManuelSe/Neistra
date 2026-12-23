@@ -24,6 +24,7 @@ from neistra_api.models import CommandRecord, Project, StructureEntry
 from neistra_api.project_service import ProjectService, RevisionConflictError
 from neistra_api.schemas import ProjectRead
 from neistra_api.settings import Settings
+from neistra_api.trajectory_presentation import register_presentation
 from neistra_api.trajectory_publication import inspect_pair, publish, validate_recording
 from neistra_api.trajectory_store import TrajectoryStore
 from neistra_api.trajectory_stream import FrameStream
@@ -148,6 +149,7 @@ def trajectory_router(
     router = APIRouter(prefix="/api/v1/projects/{project_id}/trajectories")
     stream = FrameStream(settings, factory)
     stream.register(router)
+    register_presentation(router, factory)
     drafts: dict[str, Draft] = {}
     guard = Lock()
 

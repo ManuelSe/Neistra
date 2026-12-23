@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from neistra_api.main import create_app
 from neistra_api.settings import Settings
-from neistra_api.trajectory_stream import FrameStream
+from neistra_api.trajectory_stream import FrameStream, nearest_time
 from neistra_api.trajectory_types import TrajectoryDescriptor
 from neistra_core.trajectory.reader import TrajectoryReader
 
@@ -67,6 +67,9 @@ def test_binary_seeks_reopen_recovery(
             assert facts["box"][0] == pytest.approx(220)
             xyz = np.frombuffer(packet, dtype="<f4", offset=offset).reshape(-1, 3)
             np.testing.assert_allclose(xyz, positions(15, index) * 10, atol=0.0051)
+        time_url = base + f"/trajectories/{entry['id']}/time"
+        assert client.get(time_url, params={**query, "time_ps": 0.387}).json() == {"index": 2}
+        assert client.get(time_url, params={**query, "time_ps": 0}).status_code == 422
         assert client.get(base).json() == project
         with monkeypatch.context() as patch:
             original = FrameStream._binding
@@ -106,3 +109,11 @@ def test_abort_queued_seek_before_io(tmp_path: Path) -> None:
         stream.fetch("p", "e", 1, "t", "s", lambda: True)
     assert cancelled.value.status_code == 499
     assert stream.reader is None
+
+
+def test_irregular_timeline() -> None:
+    times = np.array([100.0, 101.0, 110.0, 111.0])
+    assert [nearest_time(times, t) for t in (100, 103, 105.5, 110, 111)] == [0, 1, 1, 2, 3]
+    for invalid in (None, np.array([1.0, 1.0]), np.array([5.0, 4.0]), np.array([np.nan])):
+        with pytest.raises(ValueError, match="increasing"):
+            nearest_time(invalid, 1)

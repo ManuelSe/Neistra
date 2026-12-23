@@ -26,4 +26,13 @@ corepack pnpm exec playwright test tests/e2e/trajectory --workers=1
 
 ## Evidence
 
-Planned at abab4035. No implementation or qualification claimed.
+C7 follows c7c202a2. See D-307 and [player help](../FORMAT_MATRIX.md#playing-a-trajectory).
+All 53 backend and namespace tests and 43 web tests passed. The 13
+playback clock cases cover delayed presentation, real-time skipping,
+reverse, ping-pong and exact steps. Four lifecycle cases exercise failed
+writes after retirement, queued draws, save coalescing and paused restore.
+Four desktop and mobile Chromium journeys passed, including settings,
+time jump, keyboard step and reload with an inactive entry requesting its
+saved frame. Inspected narrow dark and wide light controls. Ruff, mypy,
+focused ESLint and web type checks passed. Integrated camera load,
+200% zoom and long-run qualification remain pending.

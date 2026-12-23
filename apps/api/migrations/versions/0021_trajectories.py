@@ -27,10 +27,25 @@ def _lock() -> sa.Connection:
 def upgrade() -> None:
     _lock()
     op.rename_table(OLD, NEW)
+    op.create_table(
+        "trajectory_presentations",
+        sa.Column(
+            "project_id",
+            sa.String(36),
+            sa.ForeignKey(NEW + ".id", ondelete="CASCADE"),
+            primary_key=True,
+        ),
+        sa.Column("entry_id", sa.String(36), primary_key=True),
+        sa.Column("revision", sa.Integer(), nullable=False),
+        sa.Column("settings", sa.JSON(), nullable=False),
+    )
     op.add_column("structure_entries", sa.Column("trajectory", sa.JSON(), nullable=True))
 
 
 def _has_recording(connection: sa.Connection) -> bool:
+    presentations = sa.table("trajectory_presentations", sa.column("entry_id"))
+    if connection.scalar(sa.select(presentations.c.entry_id).limit(1)) is not None:
+        return True
     entries = sa.table("structure_entries", sa.column("trajectory"))
     if connection.scalar(
         sa.select(sa.literal(1)).where(entries.c.trajectory.is_not(None)).limit(1)
@@ -58,5 +73,6 @@ def downgrade() -> None:
     connection = _lock()
     if _has_recording(connection):
         raise RuntimeError("Cannot downgrade 0021: trajectory bindings remain")
+    op.drop_table("trajectory_presentations")
     op.drop_column("structure_entries", "trajectory")
     op.rename_table(NEW, OLD)
