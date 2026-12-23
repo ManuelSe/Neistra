@@ -150,3 +150,12 @@ reported low contrast during the movement panel entry transition.
 Check visibility and full opacity before the unchanged accessibility
 audit. Both themes passed three times on each Chromium profile.
 No application styles, accessibility thresholds or exclusions changed.
+
+### C18 — Check keyboard focus on the resized toolbar
+
+The desktop suite on 225fb225 passed movement contrast and stopped at
+the measurement keyboard journey. The trace showed viewport resize
+before the toolbar finished switching. Assert the layout-specific
+launcher count and keyboard focus before pressing Enter. Keep actual
+zoom, acquisition, accessibility and focus recovery assertions. The
+journey passed three times per profile in both themes at 100% and 200%.
