@@ -141,3 +141,12 @@ publication. Stable callbacks and row-specific player state restored zero
 presentations on all four prefixes. The original assertion and all 4,053
 frontend tests passed, along with TypeScript and ESLint. Run the complete
 fresh gate and all seven assessments on this commit.
+
+### C17 — Verify movement controls after the panel opens
+
+The first full run on 14cb5f7b lost its supervisor during an external
+restart. The next passed 6,296 Python and 4,053 frontend tests, then
+reported low contrast during the movement panel entry transition.
+Check visibility and full opacity before the unchanged accessibility
+audit. Both themes passed three times on each Chromium profile.
+No application styles, accessibility thresholds or exclusions changed.
