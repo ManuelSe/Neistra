@@ -207,7 +207,7 @@ export class MolstarEngine implements MolecularViewer {
   private plugin: PluginUIContext | undefined;
   private backgroundColor: string = THEME_TOKENS.light["viewer-background"];
   // Each caller observes its rejection; later restoration commands must still run.
-  private readonly pointOwners = new Map<string, AbortSignal>();
+  private readonly pointOwners = new Map<string, { owner: AbortSignal; enabled: boolean }>();
   private readonly trajectoryBoxes = new TrajectoryBoxes();
   private readonly trajectoryFrames = new Map<string, { artifactId: string; xyz: Float32Array; cell?: TrajectoryCell }>();
   private readonly drawLifetime = new AbortController();
@@ -2043,56 +2043,55 @@ export class MolstarEngine implements MolecularViewer {
     };
   }
 
-  /** Transient coordinates. The application owns playback and the immutable recording. */
   /** A visit owns its temporary visuals. A late cleanup must never change another visit. */
   setTrajectoryPoints(entryId: string, artifactId: string, owner: AbortSignal, enabled: boolean) {
     this.syncQueue = this.syncQueue.catch(() => undefined).then(async () => {
       const previous = this.pointOwners.get(entryId);
-      if (enabled ? owner.aborted || previous === owner : previous !== owner) return;
+      if (enabled ? owner.aborted || (previous?.owner === owner && previous.enabled) : previous?.owner !== owner) return;
       const source = this.structures.find(item => item.entryId === entryId && item.artifactId === artifactId);
-      const plugin = this.plugin;
       const loaded = this.loaded.get(entryId);
-      if (!source || !plugin || !loaded || this.disposed) {
-        this.pointOwners.delete(entryId);
+      if (!source || !this.plugin || !loaded || this.disposed) {
+        if (!enabled) this.pointOwners.delete(entryId);
         if (enabled) throw new Error("Trajectory view unavailable.");
         return;
       }
-      const rebuild = async () => {
-        this.clearHover();
-        const refs = this.representationComponentRefs.get(entryId) ?? [];
-        const update = plugin.state.data.build();
-        for (const ref of refs) if (plugin.state.data.cells.has(ref)) update.delete(ref);
-        if (refs.length) await update.commit({ revertOnError: true });
-        if (this.disposed) return;
-        await this.addRepresentations(source, loaded.structureRef, loaded.structure);
-        this.applySelection();
-        this.commitScene();
-        await trajectoryDraw(plugin, this.drawLifetime.signal);
-      };
-      if (enabled) this.pointOwners.set(entryId, owner);
-      else this.pointOwners.delete(entryId);
+      this.pointOwners.set(entryId, { owner, enabled });
+      if (!enabled) return this.restoreTrajectoryStyles(source, loaded);
       try {
-        await rebuild();
+        await this.rebuildTrajectoryStyles(source, loaded);
       } catch (error) {
-        this.pointOwners.delete(entryId);
-        if (!this.disposed) {
-          // Retain ownership of a failed transition so Retry can re-create
-          // the exact styles, even after a partial component rebuild.
-          if (!enabled) this.pointOwners.set(entryId, owner);
-          else {
-            try { await rebuild(); }
-            catch (rollbackError) {
-              this.pointOwners.set(entryId, owner);
-              throw rollbackError;
-            }
-          }
-        }
+        if (!this.disposed) await this.restoreTrajectoryStyles(source, loaded);
         throw error;
       }
     });
     return this.syncQueue;
   }
 
+  private async restoreTrajectoryStyles(source: ViewerStructure, loaded: LoadedStructure) {
+    // Failure retains the retry token, never the right to render points.
+    const visit = this.pointOwners.get(source.entryId);
+    if (!visit) return;
+    visit.enabled = false;
+    await this.rebuildTrajectoryStyles(source, loaded);
+    this.pointOwners.delete(source.entryId);
+  }
+
+  private async rebuildTrajectoryStyles(source: ViewerStructure, loaded: LoadedStructure) {
+    const plugin = this.plugin;
+    if (!plugin || this.disposed) return;
+    this.clearHover();
+    const refs = this.representationComponentRefs.get(source.entryId) ?? [];
+    const update = plugin.state.data.build();
+    for (const ref of refs) if (plugin.state.data.cells.has(ref)) update.delete(ref);
+    if (refs.length) await update.commit({ revertOnError: true });
+    if (this.disposed) return;
+    await this.addRepresentations(source, loaded.structureRef, loaded.structure);
+    this.applySelection();
+    this.commitScene();
+    await trajectoryDraw(plugin, this.drawLifetime.signal);
+  }
+
+  /** Transient coordinates. The application owns playback and the immutable recording. */
   presentTrajectoryFrame(entryId: string, artifactId: string, xyz: Float32Array, cell?: TrajectoryCell, signal?: AbortSignal): Promise<void> {
     const generation = this.generation;
     const current = () => !signal?.aborted && !this.disposed && generation === this.generation &&
@@ -2105,6 +2104,12 @@ export class MolstarEngine implements MolecularViewer {
       }
       if (xyz.length !== loaded.atomIds.length * 3 || xyz.some(value => !Number.isFinite(value))) {
         throw new Error("Invalid trajectory coordinates.");
+      }
+      const visit = this.pointOwners.get(entryId);
+      if (visit && (!visit.enabled || visit.owner.aborted)) {
+        const source = this.structures.find(item => item.entryId === entryId)!;
+        await this.restoreTrajectoryStyles(source, loaded);
+        if (!current()) throw new Error("Trajectory view changed.");
       }
       this.clearHover();
       // Detach before the model changes, including pockets anchored to a moving seed in another entry.
@@ -2303,7 +2308,8 @@ export class MolstarEngine implements MolecularViewer {
       if (!component) continue;
       if (layer.id === "movement-preview") this.movementCueRefs.set(structure.entryId, component.ref);
       else componentRefs.push(component.ref);
-      const points = this.pointOwners.has(structure.entryId) && layer.id !== "movement-preview";
+      const preview = this.pointOwners.get(structure.entryId);
+      const points = preview?.enabled && !preview.owner.aborted && layer.id !== "movement-preview";
       const profile = molstarRepresentationProfile(points ? "line" : layer.style, {
         opacity: layer.opacity, hydrogenMode: localHydrogens ? "all" : hydrogenDisplayMode(structure.settings.components),
         exactTarget: layer.exactTarget || localHydrogens,

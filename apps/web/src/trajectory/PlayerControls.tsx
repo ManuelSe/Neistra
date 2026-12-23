@@ -167,7 +167,9 @@ export function PlayerControls(props: Props) {
           <IconButton label="First frame" disabled={blocked} onClick={() => navigate(() => onSeek(settings.start))}><SkipBack size={15}/></IconButton>
           <IconButton label="Previous frame" disabled={blocked} onClick={() => navigate(() => onStep(-1))}><StepBack size={16}/></IconButton>
         </>}
-        <IconButton label={props.resolving ? "Cancel time jump" : playing ? "Pause" : "Play"} className="trajectory-play" disabled={!playing && (blocked || props.points === "restoring")} onClick={toggle}>
+        <IconButton label={props.resolving ? "Cancel time jump" : playing ? "Pause" : "Play"} className="trajectory-play" disabled={!playing && blocked}
+          aria-disabled={props.points === "restoring" || undefined}
+          onClick={props.points === "restoring" ? undefined : toggle}>
           {props.resolving ? <X size={16}/> : playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" style={{ transform: settings.direction < 0 ? "scaleX(-1)" : undefined }}/>}
         </IconButton>
         {!settings.collapsed && <>

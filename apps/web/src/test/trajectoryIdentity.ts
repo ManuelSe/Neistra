@@ -7,6 +7,7 @@ import { cellEdges, type TrajectoryBoxes } from "../viewer/trajectoryBox";
 import { fixture } from "./trajectoryBenchmark";
 
 interface Probe {
+  rebuildTrajectoryStyles(): Promise<void>;
   plugin?: PluginUIContext;
   representationComponentRefs: Map<string, string[]>;
   trajectoryBoxes: TrajectoryBoxes;
@@ -128,7 +129,25 @@ export async function exerciseIdentity(pdb: string) {
       layers(probe, entryId, original.length / 3, 0xff8040, true);
       check(probe, entryId, moved, true);
       visitPoints.abort();
-      await detail(false);
+      if (entryId === "replacement") {
+        // Both retirement attempts fail before removing the points.
+        const rebuild = probe.rebuildTrajectoryStyles.bind(probe);
+        probe.rebuildTrajectoryStyles = () => Promise.reject(Error("Unavailable canvas"));
+        try {
+          await mustReject(detail(false));
+          await mustReject(detail(false));
+        } finally {
+          probe.rebuildTrajectoryStyles = rebuild;
+        }
+        // The next full-style visit must recover without a preview toggle.
+        await draw(moved);
+        layers(probe, entryId, original.length / 3, 0xff8040);
+        const next = new AbortController();
+        await engine.setTrajectoryPoints(entryId, "fixture", next.signal, true);
+        await detail(false);
+        layers(probe, entryId, original.length / 3, 0xff8040, true);
+        await engine.setTrajectoryPoints(entryId, "fixture", next.signal, false);
+      } else await detail(false);
       layers(probe, entryId, original.length / 3, 0xff8040);
       check(probe, entryId, moved, true);
       check(probe, "static", original, false);

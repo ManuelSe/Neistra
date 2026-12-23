@@ -120,11 +120,13 @@ test("corrects a dropped recording and keeps two independent players beside a st
   await page.getByLabel("Frames per second").fill("0.5");
   await page.getByRole("button", { name: "Apply", exact: true }).click();
   const indicator = dock.locator(".trajectory-points");
-  await button("Play").click();
+  await button("Play").press("Enter");
   await expect(indicator).toHaveText("Fast · points");
-  await button("Pause").click();
+  await expect(button("Pause")).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(indicator).toHaveText("Full");
-  await button("Play").click();
+  await expect(button("Play")).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(indicator).toHaveText("Fast · points");
   await button("First frame").click();
   await expect(indicator).toHaveText("Full");

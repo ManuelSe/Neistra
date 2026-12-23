@@ -1130,7 +1130,8 @@ bounded predecoded buffer. Medians across three trials follow.
 | 500,500 | 1.99 | 5.26 | 394.8 | 1023.6 |
 
 Switch times include the acknowledged draw and are separate from steady
-playback. The preview cleared the first two proposed rates. Both paths
+playback. In the raw results, restoreMs measures the point-to-full switch.
+pauseSettledMs measures a subsequent full-style draw. The preview cleared the first two proposed rates. Both paths
 missed 24 FPS at 100,100 atoms. Counts and component visibility matched
 between paths. The probe checked native representation parameters before
 and after preview, coordinate identity, five full-style seeks and, at 6,006

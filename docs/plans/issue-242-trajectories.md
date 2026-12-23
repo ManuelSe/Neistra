@@ -193,3 +193,16 @@ C21 passed 61 trajectory unit tests, eight desktop and mobile cases,
 type checking, focused lint, production build and 24 accelerated
 comparisons. [Measurements](../PERFORMANCE.md#optional-point-playback)
 include switch times and the remaining 100,100-atom miss. See D-315.
+
+### C22 — Keep keyboard focus and recover interrupted restoration
+
+UI and UX review reproduced lost keyboard focus on Pause during the
+return to full styles. Keep the control focusable but unavailable until
+the restored draw completes. Architecture review identified a stale
+preview risk if both departure cleanup attempts failed. Keep retry
+ownership separate from the rendering choice. Recover full styles on
+the next visit and ignore late cleanup from retired players.
+
+The 61 focused tests, type checking, focused lint and build passed.
+All eight browser cases passed across desktop and mobile, including
+keyboard resume without refocusing and two injected cleanup failures.
