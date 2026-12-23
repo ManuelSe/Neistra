@@ -2074,3 +2074,14 @@ Verify the documentation diff, JSON/packet/receipt integrity and unchanged sourc
 identities through its normal PR process. It creates no new runtime release or
 retag loop. Source implementation for157 still needs its own complete candidate
 and exact-merged gates plus all-seven final same-candidate assessments.
+
+## Trajectory viewer (#242)
+
+The [parent plan](plans/issue-242-trajectories.md) links the scoped
+reader, storage, playback, scientific and workspace checks. See
+[installed results](PERFORMANCE.md#installed-trajectory-qualification-255)
+for timing, reproducible inputs and observed limits. Re-run the ordinary
+desktop and mobile suites, native checks, bilateral archive readers,
+migration guards, installed journeys and standalone upgrade checks before
+release. The v0.51.0 reader must refuse trajectory archives with either
+filename suffix and fail safely on the 0021 store.

@@ -17,7 +17,7 @@ entry identity in desktop and mobile Chromium. Full-style rates still
 missed the hypotheses. C6 verified [pairing and recovery](plans/issue-249-trajectory-import.md)
 on desktop and mobile. C7 verified [playback](plans/issue-250-trajectory-player.md)
 and durable paused resume. C8 verified [display transforms](plans/issue-251-trajectory-transforms.md)
-including replay resets. C9 tested [averaging](plans/issue-252-trajectory-averaging.md) and live measurements. C10 verified [moving workspace behavior](plans/issue-253-trajectory-workspace.md). C11 verified [ordered segments and editable snapshots](plans/issue-254-trajectory-snapshots.md). C12 verified [installed playback and recovery](plans/issue-255-trajectory-qualification.md) with a linked 99.87 GB recording, managed ZIP64 roundtrip and both browser profiles. Larger scenes miss the proposed rates. Next prepare v0.52.0, run full qualification and review.
+including replay resets. C9 tested [averaging](plans/issue-252-trajectory-averaging.md) and live measurements. C10 verified [moving workspace behavior](plans/issue-253-trajectory-workspace.md). C11 verified [ordered segments and editable snapshots](plans/issue-254-trajectory-snapshots.md). C12 verified [installed playback and recovery](plans/issue-255-trajectory-qualification.md) with a linked 99.87 GB recording, managed ZIP64 roundtrip and both browser profiles. Larger scenes miss the proposed rates. C13 prepares v0.52.0. Full qualification and specialist review are next.
 
 ## Previous standalone milestone
 

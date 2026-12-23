@@ -1,9 +1,28 @@
 # Development And Troubleshooting
 
-Status: Neistra development guide; current Alembic head is 0016, project/archive schemas
-are 3, viewer schema is 2, and normalized/selection schemas remain 1. See
-[upgrade instructions](#upgrading-exact-ligand-designation-0016). Earlier issue upgrade
-sections are historical; configuration names and process commands are retained.
+The current Alembic head is 0021. Read the
+[upgrade instructions](#upgrading-to-trajectory-storage-0021) before
+opening an existing database. Earlier upgrade sections are historical.
+
+### Upgrading to trajectory storage (0021)
+
+Stop all processes that use the store. Back up the database and the data
+directory together, including artifacts, trajectory copies and private
+access grants. Keep linked originals separately. Apply the current migration
+before starting the API or worker. The project table changes from
+`project_documents_v6` to `project_documents_v7`. An older binary cannot
+write the upgraded project table. Downgrade to 0020 is refused if the store
+retains trajectory entries, history, checkpoint references or presentation
+settings. Deleting the visible entry alone can leave those references.
+For rollback, restore the complete pre-upgrade backup with its original
+application version.
+
+Archive schema 7 wraps the normal project ZIP, an ordered recording
+manifest and streamed managed sources. Local grants stay on the source
+machine. Import assigns new identities. Older readers must refuse these
+archives. Both .neistra.zip and .molweave.zip are filename conventions.
+The extension never changes the required reader. See
+[storage and recovery](FORMAT_MATRIX.md#trajectory-storage-and-recovery).
 
 The private JavaScript packages are `neistra` and `@neistra/web`. Workspace
 commands below are unchanged. Python modules, environment variables and data

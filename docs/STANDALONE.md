@@ -1,5 +1,16 @@
 # Running Neistra
 
+## Large recordings
+
+Before starting Neistra, set `NEISTRA_TRAJECTORY_ROOT` to an absolute
+directory of simulation files if you want to link them. Limit access to
+a dedicated folder. Anyone with access to the server can request files
+from this folder. Without this setting use managed copies. Keep linked
+originals separately when backing up or moving a project. Allow space
+for copies during updates. The artifact store must support hard links
+for portable trajectory exports. See [storage and recovery](FORMAT_MATRIX.md#trajectory-storage-and-recovery)
+and [migration 0021](DEVELOPMENT.md#upgrading-to-trajectory-storage-0021).
+
 ## Install once
 
 Use a single-user computer with Python 3.12 including venv and pip, Git,
@@ -35,7 +46,7 @@ Run `neistra` from any folder. The first launch builds the application and
 applies supported migrations. Healthy repeats work offline. Typical output
 
 ```text
-Neistra 0.51.0
+Neistra 0.52.0
 Ready at http://127.0.0.1:9000 — Ctrl+C to stop.
 ```
 

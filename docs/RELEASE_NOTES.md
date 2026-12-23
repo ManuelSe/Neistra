@@ -1,5 +1,32 @@
 # Neistra Release Notes
 
+## 0.52.0 — Inspect simulation trajectories
+
+Choose **Import structures → Import trajectory** or drop a topology
+and coordinate files into the workspace. Pair PDB or PRMTOP with XTC or
+DCD. Verify simulation atom order before accepting a match. Link files
+in an authorized local folder or copy them into managed storage.
+
+Use the player below the viewer to step, scrub, loop or reverse a run.
+Open a second recording alongside a static reference. Hide solvent or
+show the whole system, fit a pocket, adjust periodic images, and inspect
+measurements on the displayed sample. **Extract frame** creates an editable
+copy of the recorded coordinates, including atoms hidden from view.
+See the [format and playback guide](FORMAT_MATRIX.md#fixed-topology-trajectory-adapter-245).
+
+Upgrade with a backup of the database and file store together. Migration
+0021 prevents older writers from modifying upgraded stores. A project
+containing a recording uses archive schema 7. Managed files travel inside
+the archive. Move linked originals separately and use **Locate file** after
+import. Ordinary archives retain their existing compatibility rules.
+
+Playback preserves full styles. Large scenes can run below the requested
+rate. Real-time playback can skip samples. Choose every-frame playback
+to see each selected frame. See [workstation measurements](PERFORMANCE.md#installed-trajectory-qualification-255)
+and [scientific limits](SCIENTIFIC_LIMITATIONS.md#simulation-trajectories).
+The player operates on one recording at a time. Synchronized comparison,
+movie export and trajectory analysis are outside this release.
+
 ## 0.51.0 — Standalone installation and updates
 
 Install once from the verified application ZIP and run `neistra` from any
