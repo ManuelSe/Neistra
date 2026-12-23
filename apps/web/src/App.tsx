@@ -398,15 +398,15 @@ export default function App() {
   useEffect(() => {
     if (playerId && project && !activeTrajectoryId) setPlayerId(null);
   }, [activeTrajectoryId, playerId, project]);
-  const openTrajectoryFiles = (entry: Entry) => {
+  const openTrajectoryFiles = useCallback((entry: Entry) => {
     if (!project) return;
     setMobilePanel(null);
     setPairing({ projectId: project.id, entry });
-  };
-  const openTrajectory = (entry: Entry) => {
+  }, [project, setMobilePanel]);
+  const openTrajectory = useCallback((entry: Entry) => {
     setMobilePanel(null);
     setPlayerId(entry.id);
-  };
+  }, [setMobilePanel]);
   const startPairing = (files: File[]) => {
     if (!project) return;
     setImportDialogOpen(false);

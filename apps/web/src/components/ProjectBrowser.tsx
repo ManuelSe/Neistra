@@ -436,6 +436,7 @@ export function ProjectBrowser({
         onInspect={inspect}
         onDetails={openDetails}
         {...actions}
+        activeTrajectoryId={actions.activeTrajectoryId === entry.id ? entry.id : undefined}
         onDragStart={onMoveMembership ? drag.start : undefined}
         onDragEnd={drag.cancel}
         scopeBasis={scopeBasis}

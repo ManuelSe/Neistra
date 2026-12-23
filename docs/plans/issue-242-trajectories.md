@@ -132,3 +132,12 @@ digest. D-314 records the reviewed transition. The 172 focused fixture,
 provenance and release recipe tests passed, including every original
 and rejection of the previous service digest. Reconfirm all reviews
 and run a fresh gate before publication.
+
+### C16 — Preserve Project Browser row reuse
+
+The complete frontend suite reproduced 1,000 unchanged row presentations
+per matching filter prefix on e0e49006. The gate was interrupted before
+publication. Stable callbacks and row-specific player state restored zero
+presentations on all four prefixes. The original assertion and all 4,053
+frontend tests passed, along with TypeScript and ESLint. Run the complete
+fresh gate and all seven assessments on this commit.
