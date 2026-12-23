@@ -107,6 +107,13 @@ test("corrects a dropped recording and keeps two independent players beside a st
   expect(two.trajectory?.frame_count).toBe(9);
   expect(one.trajectory?.segments[0].id).not.toBe(two.trajectory?.segments[0].id);
 
+  // A draw submitted before Pause may still land. Pin an exact inactive
+  // sample and verify its persistence before changing players.
+  await dock.press("End");
+  await expect(dock).toContainText("9 / 9");
+  await expect.poll(async () =>
+    (await (await request.get(url + "/trajectories/" + two.id + "/presentation")).json()).settings.frame
+  ).toBe(8);
   const browser = await entries(page);
   const player = (id: string) => browser.getByRole("button", { name: "Open player for " + id, exact: true });
   await expect(player("run-two")).toHaveAttribute("aria-pressed", "true");
@@ -169,7 +176,7 @@ test("corrects a dropped recording and keeps two independent players beside a st
   await expect(button("Display transforms")).toHaveAttribute("aria-pressed", "true");
   await expect.poll(async () => (await (await request.get(settings)).json()).settings.display.center).toBe("system");
   expect((await readProject()).revision).toBe(project.revision);
-  const inactive = page.waitForResponse(response => response.url().includes(`/trajectories/${two.id}/frames/1?`) && response.ok());
+  const inactive = page.waitForResponse(response => response.url().includes(`/trajectories/${two.id}/frames/8?`) && response.ok());
   await page.reload();
   await inactive;
   await expect(dock).toContainText("3 / 7");
