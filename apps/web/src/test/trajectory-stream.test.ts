@@ -1,3 +1,4 @@
+import { recorded } from "../trajectory/display";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { TrajectoryDescriptor } from "../api/types";
 import { FrameStream } from "../trajectory/frameStream";
@@ -100,4 +101,17 @@ describe("recorded frame window", () => {
     }
     expect((await stream.seek(0, { ahead: 0 })).index).toBe(0);
   });
+});
+
+test("changing display invalidates recorded and derived buffers independently", async () => {
+  const requests = vi.fn<(url: string, options: RequestInit) => Promise<Response>>(() => Promise.resolve(reply(1)));
+  vi.stubGlobal("fetch", requests);
+  const stream = new FrameStream("p", "e", source);
+  await stream.seek(1, { ahead: 0 });
+  stream.setDisplay({ ...recorded, center: "system" });
+  await stream.seek(1, { ahead: 0 });
+  stream.setDisplay(recorded);
+  await stream.seek(1, { ahead: 0 });
+  expect(requests.mock.calls.map(([, init]) => init.method ?? "GET")).toEqual(["GET", "POST", "GET"]);
+  expect(requests.mock.calls[1][0]).toContain("/frames/1/display?");
 });

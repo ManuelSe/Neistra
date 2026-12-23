@@ -1,3 +1,5 @@
+import type { DisplaySettings } from "./display";
+
 /** Zero-based recorded frame indices. FPS counts selected samples per wall second. */
 export interface PlaybackSettings {
   frame: number;
@@ -10,6 +12,7 @@ export interface PlaybackSettings {
   mode: "realtime" | "every";
   diagnostics: boolean;
   collapsed: boolean;
+  display?: DisplaySettings;
 }
 
 function lastOrdinal({ start, end, stride }: PlaybackSettings) {

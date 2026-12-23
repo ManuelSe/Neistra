@@ -176,3 +176,33 @@ Space plays or pauses, arrows step and Home and End move to the grid
 endpoints. Pause before closing the tab to save a settled sample.
 Reopening restores visible entries paused. If saving fails, reopen the
 player and check the last saved choices before exporting.
+
+### Display transforms
+
+Pause and open **Display transforms**. Choose one periodic operation,
+optionally fit to a fixed frame, then center. These operations affect
+displayed coordinates. The recorded positions remain unchanged.
+
+- **Make whole** follows explicit covalent bonds. Incomplete PDB connectivity
+  can prevent imaging. Use matching PRMTOP data where available.
+- **Wrap molecules** places each molecular centroid inside the primary cell.
+  **Reimage solvent** places whole water and ion components near the geometric
+  centroid of the solute.
+- **Unwrap continuously** follows nearest molecular centroid displacements
+  across all intermediate samples, even with a playback step. Sparse sampling
+  can hide larger displacements. A distant seek can require substantial replay.
+- **Show cell** draws all twelve edges in the transformed coordinate system.
+  Missing, singular or excessively skewed cells can prevent these operations.
+- **Align on** uses an unweighted proper rotation and translation. Choose
+  backbone (N, Cα, C, O), Cα, protein heavy atoms or the current entry's
+  selected atom IDs. Use at least three noncollinear atoms. Capture the
+  reference by frame number. The reference stays fixed during playback.
+- **Center on** translates the selected geometric centroid to the origin
+  after fitting. Select atoms from just one component for molecular centering.
+
+Use Reset and Apply transforms to return to recorded coordinates.
+
+Repeated or decreasing recorded steps or times restart continuous
+imaging. Repeated placeholder steps also trigger this conservative
+reset, even with increasing timestamps. Missing step metadata alone
+does not force a reset.

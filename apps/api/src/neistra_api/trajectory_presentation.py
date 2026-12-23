@@ -3,6 +3,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
+from neistra_core.trajectory.transforms import DisplaySettings
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
@@ -24,6 +25,7 @@ class PlaybackSettings(BaseModel):
     mode: Literal["realtime", "every"] = "realtime"
     diagnostics: bool = False
     collapsed: bool = False
+    display: DisplaySettings = Field(default_factory=DisplaySettings)
 
     @field_validator("direction", mode="before")
     @classmethod
@@ -33,6 +35,7 @@ class PlaybackSettings(BaseModel):
         return value
 
     def validate_for(self, source: TrajectoryDescriptor) -> None:
+        self.display.validate_for(source.atom_count, source.frame_count)
         if self.frame >= source.frame_count or not self.start <= self.end < source.frame_count:
             raise ValueError("Check the frame and inclusive range for this trajectory.")
 

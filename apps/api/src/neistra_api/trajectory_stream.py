@@ -10,6 +10,7 @@ import anyio
 import numpy as np
 from fastapi import APIRouter, HTTPException, Request, Response
 from neistra_core.trajectory.reader import RecordedFrame, TrajectoryReader
+from neistra_core.trajectory.transforms import DisplaySettings, DisplayTransform
 from numpy.typing import NDArray
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
@@ -41,10 +42,17 @@ def nearest_time(times: NDArray[np.float64] | None, target: float) -> int:
     return index
 
 
-def _packet(frame: RecordedFrame, topology: str, segment: str, access: str) -> bytes:
+def _packet(
+    frame: RecordedFrame,
+    topology: str,
+    segment: str,
+    access: str,
+    origin: NDArray[np.float64] | None = None,
+) -> bytes:
     info = json.dumps(
         dict(
             index=frame.index,
+            origin=None if origin is None else origin.tolist(),
             topology=topology,
             segment=segment,
             access=access,
@@ -64,6 +72,7 @@ class FrameStream:
     def __init__(self, settings: Settings, factory: sessionmaker[Session]) -> None:
         self.store = TrajectoryStore(settings)
         self.factory = factory
+        self.transform: DisplayTransform | None = None
         self.reader: TrajectoryReader | None = None
         self.active: TrajectoryDescriptor | None = None
         self.touched = 0.0
@@ -73,7 +82,7 @@ class FrameStream:
     def _reset(self) -> None:
         if self.reader:
             self.reader.close()
-        self.reader = self.active = None
+        self.reader = self.active = self.transform = None
 
     def expire(self, shutdown: bool) -> None:
         if self.lock.acquire(blocking=shutdown):
@@ -104,6 +113,7 @@ class FrameStream:
         segment: str,
         disconnected: Callable[[], bool],
         time_ps: float | None = None,
+        display: DisplaySettings | None = None,
     ) -> bytes:
         if not self.slots.acquire(blocking=False):
             raise _error(429, "Trajectory busy. Retry this frame.")
@@ -153,13 +163,22 @@ class FrameStream:
                             raise _error(422, str(exc)) from exc
                         self.touched = time.monotonic()
                         return json.dumps({"index": target}).encode()
-                    frame = self.reader.read(index)
+                    origin = None
+                    if display is None:
+                        frame = self.reader.read(index)
+                    else:
+                        display.validate_for(binding.atom_count, binding.frame_count)
+                        if self.transform is None:
+                            self.transform = DisplayTransform(self.reader)
+                        frame, origin = self.transform.sample(
+                            index, display, lambda: progress(0, 1)
+                        )
                     self.store.resolve(binding.topology)
                     self.store.resolve(source)
                     if self._binding(project, entry) != binding:
                         raise _error(409, "Recording changed. Refresh the project.")
                     self.touched = time.monotonic()
-                    return _packet(frame, topology, segment, access)
+                    return _packet(frame, topology, segment, access, origin)
                 except BaseException:
                     self._reset()
                     raise
@@ -191,6 +210,29 @@ class FrameStream:
             )
             return Response(
                 body, media_type="application/json", headers={"Cache-Control": "no-store"}
+            )
+
+        @router.post("/{entry_id}/frames/{index}/display")
+        def transformed(
+            request: Request,
+            project_id: str,
+            entry_id: str,
+            index: int,
+            topology: str,
+            segment: str,
+            display: DisplaySettings,
+        ) -> Response:
+            body = self.fetch(
+                project_id,
+                entry_id,
+                index,
+                topology,
+                segment,
+                lambda: anyio.from_thread.run(request.is_disconnected),
+                display=display,
+            )
+            return Response(
+                body, media_type="application/octet-stream", headers={"Cache-Control": "no-store"}
             )
 
         @router.get("/{entry_id}/frames/{index}")

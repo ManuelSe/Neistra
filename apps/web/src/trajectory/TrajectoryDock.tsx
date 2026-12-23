@@ -1,3 +1,6 @@
+import { TransformControls } from "./TransformControls";
+import { recorded, hasDisplay } from "./display";
+import type { RecordedFrame } from "./frameStream";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Entry, Project, TrajectoryDescriptor } from "../api/types";
 import type { MolecularViewer } from "../viewer/MolecularViewer";
@@ -6,11 +9,16 @@ import { PlayerControls } from "./PlayerControls";
 import "./trajectoryDock.css";
 
 interface DockProps {
+  selected: number[];
   project: Project;
   entryId: string;
   viewer: MolecularViewer | undefined;
   ready: boolean;
   onFiles?: (entry: Entry) => void;
+}
+
+function cell(frame: RecordedFrame) {
+  return frame.box && frame.origin ? { box: frame.box, origin: frame.origin } : undefined;
 }
 
 function binding(entry: Entry) {
@@ -42,7 +50,7 @@ export function TrajectoryDock(props: DockProps) {
         if (item.id === entryId || restored.current.has(key) || !artifact || !item.trajectory) continue;
         let success = false;
         restoring = new Player(project.id, item.id, item.trajectory,
-          frame => target.presentTrajectoryFrame!(item.id, artifact, frame.xyz),
+          frame => target.presentTrajectoryFrame!(item.id, artifact, frame.xyz, cell(frame)),
           next => { success = !!next.frame && !next.error; });
         await restoring.open();
         restoring.close();
@@ -65,7 +73,7 @@ export function TrajectoryDock(props: DockProps) {
   </>;
 }
 
-function ActiveTrajectory({ project, entry, entryId, viewer, ready, artifact, source, onFiles, mark }:
+function ActiveTrajectory({ selected, project, entry, entryId, viewer, ready, artifact, source, onFiles, mark }:
   DockProps & { entry: Entry; source: TrajectoryDescriptor; artifact: string; mark: (key: string) => void }) {
   const key = binding(entry);
   const [state, setState] = useState(() => initialPlayer(source.frame_count));
@@ -76,7 +84,7 @@ function ActiveTrajectory({ project, entry, entryId, viewer, ready, artifact, so
   useEffect(() => {
     if (!ready || !viewer?.presentTrajectoryFrame) return;
     const player = new Player(projectId, entryId, recording,
-      frame => viewer.presentTrajectoryFrame!(entryId, artifact, frame.xyz),
+      frame => viewer.presentTrajectoryFrame!(entryId, artifact, frame.xyz, cell(frame)),
       next => {
         if (ref.current !== player) return;
         if (next.frame) mark(key);
@@ -97,9 +105,16 @@ function ActiveTrajectory({ project, entry, entryId, viewer, ready, artifact, so
   }, [ready, viewer, projectId, entryId, recording, artifact, retry, key, mark]);
 
   return <PlayerControls {...state} name={entry.name} source={source} disabled={!ready || state.disabled}
+    tools={<TransformControls value={state.settings.display ?? recorded} count={source.frame_count}
+      current={state.settings.frame} selection={selected} disabled={!ready || state.disabled}
+      pause={() => ref.current?.pause()} apply={display => void ref.current?.transform(display)} />}
     onPlay={() => ref.current?.start()} onPause={() => ref.current?.pause()}
     onSeek={index => ref.current?.seek(index)} onStep={direction => ref.current?.step(direction)}
     onTime={ps => ref.current?.atTime(ps)} onChange={next => ref.current?.configure(next)}
     onRetry={() => setRetry(n => n + 1)}
-    onFiles={() => { ref.current?.pause(); onFiles?.(entry); }} />;
+    onFiles={() => { ref.current?.pause(); onFiles?.(entry); }}>
+    {state.frame?.warnings.map(warning => <div className="trajectory-info" key={warning}>{warning}</div>)}
+    {state.error && hasDisplay(state.settings.display) &&
+      <button className="secondary-button" onClick={() => void ref.current?.transform(recorded)}>Show recorded frame</button>}
+  </PlayerControls>;
 }

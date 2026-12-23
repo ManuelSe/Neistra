@@ -16,7 +16,8 @@ with 50 backend tests and four browser stream unit tests. C5 verified
 entry identity in desktop and mobile Chromium. Full-style rates still
 missed the hypotheses. C6 verified [pairing and recovery](plans/issue-249-trajectory-import.md)
 on desktop and mobile. C7 verified [playback](plans/issue-250-trajectory-player.md)
-and durable paused resume. Next add reversible transforms in #251.
+and durable paused resume. C8 verified [display transforms](plans/issue-251-trajectory-transforms.md)
+including replay resets. Next add centered temporal averaging in #252.
 
 ## Previous standalone milestone
 

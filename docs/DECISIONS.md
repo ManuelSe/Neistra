@@ -13733,3 +13733,19 @@ Every-frame playback waits for each presentation. Real-time playback
 can advance by elapsed slots. Simulation timestamps remain independent.
 Resolve jumps against the actual strictly increasing time column and
 prefer the earlier sample at an exact tie.
+
+## D-308 — Bind display transforms to recorded particles (#251)
+
+Use float64 Å row vectors for molecular operations. Solve nearest
+images by bounded Cartesian distance search, rejecting ambiguous
+images and inconsistent cycles. Require explicit connectivity for
+molecular imaging. Use chronological centroid increments reduced in
+the current cell, with up to 64 MiB and 256 replay anchors. Reset at
+non-increasing steps, clock restarts or explicit discontinuities and
+report the reset. Unknown timestamps alone do not establish a gap.
+
+Apply a proper unweighted least-squares fit to fixed IDs before
+centering. Rotate the cell and translate its origin with the display.
+Keep the cell passive for picking and camera bounds. Persist reversible
+choices only after successful presentation. Changing basis cancels
+pending requests and drops the old frame cache.

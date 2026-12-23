@@ -67,6 +67,38 @@ def test_binary_seeks_reopen_recovery(
             assert facts["box"][0] == pytest.approx(220)
             xyz = np.frombuffer(packet, dtype="<f4", offset=offset).reshape(-1, 3)
             np.testing.assert_allclose(xyz, positions(15, index) * 10, atol=0.0051)
+        display = frames + "3/display"
+        transformed = client.post(
+            display,
+            params=query,
+            json={
+                "pbc": "whole",
+                "center": "system",
+                "show_box": True,
+            },
+        )
+        assert transformed.is_success, transformed.text
+        body = transformed.content
+        start = 4 + struct.unpack_from("<I", body)[0]
+        metadata = json.loads(body[4:start])
+        centered = np.frombuffer(body, dtype="<f4", offset=start).reshape(-1, 3)
+        np.testing.assert_allclose(centered.mean(axis=0), np.zeros(3), atol=1e-6)
+        np.testing.assert_allclose(
+            centered - metadata["origin"], positions(15, 3) * 10, atol=0.0051
+        )
+        recorded = client.get(frames + "3", params=query).content
+        offset = 4 + struct.unpack_from("<I", recorded)[0]
+        np.testing.assert_allclose(
+            np.frombuffer(recorded, dtype="<f4", offset=offset).reshape(-1, 3),
+            positions(15, 3) * 10,
+            atol=0.0051,
+        )
+        assert (
+            client.post(
+                display, params=query, json={"fit": "selection", "fit_ids": [1, 2, 16]}
+            ).status_code
+            == 422
+        )
         time_url = base + f"/trajectories/{entry['id']}/time"
         assert client.get(time_url, params={**query, "time_ps": 0.387}).json() == {"index": 2}
         assert client.get(time_url, params={**query, "time_ps": 0}).status_code == 422

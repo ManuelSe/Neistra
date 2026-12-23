@@ -1,3 +1,4 @@
+import type { DisplaySettings } from "./display";
 import type { TrajectoryDescriptor } from "../api/types";
 import { FrameStream, type RecordedFrame } from "./frameStream";
 import { play, stepFrame, type PlaybackSettings } from "./playback";
@@ -35,6 +36,7 @@ export class Player {
   private draws: number[] = [];
   private serial = 0;
   private saveError = "";
+  private applying?: PlaybackSettings;
 
   constructor(projectId: string, entryId: string, source: TrajectoryDescriptor,
     render: (frame: RecordedFrame) => Promise<void>, private readonly publish: (state: PlayerState) => void) {
@@ -48,7 +50,7 @@ export class Player {
     });
     this.stream = new FrameStream(projectId, entryId, source);
     this.presenter = new FramePresenter(this.stream, render, frame => {
-      const settings = { ...this.state.settings, frame: frame.index };
+      const settings = { ...(this.applying ?? this.state.settings), frame: frame.index };
       const now = performance.now();
       this.draws = [...this.draws.filter(t => t > now - 1000), now];
       const span = now - this.draws[0];
@@ -69,6 +71,7 @@ export class Player {
     try {
       const settings = await this.writer.read(this.lifetime.signal);
       if (this.lifetime.signal.aborted) return;
+      this.stream.setDisplay(settings.display);
       this.update({ settings });
       if (!await this.draw(settings.frame, settings.direction)) return;
       this.update({ disabled: false });
@@ -125,6 +128,26 @@ export class Player {
     }).catch(reason => {
       if (!request.signal.aborted) this.update({ error: message(reason) });
     });
+  }
+
+  async transform(display: DisplaySettings) {
+    if (this.applying) return;
+    this.pause();
+    this.update({ disabled: true });
+    await this.presenter.settledDraw();
+    if (this.lifetime.signal.aborted) return;
+    const previous = this.state.settings;
+    this.applying = { ...previous, display };
+    this.stream.setDisplay(display);
+    try {
+      if (!await this.draw(previous.frame, previous.direction)) this.stream.setDisplay(previous.display);
+    } catch (error) {
+      this.stream.setDisplay(previous.display);
+      this.update({ error: message(error) });
+    } finally {
+      this.applying = undefined;
+      this.update({ disabled: !this.state.frame });
+    }
   }
 
   configure(next: PlaybackSettings) {

@@ -27,4 +27,13 @@ corepack pnpm exec playwright test tests/e2e/trajectory --workers=1
 
 ## Evidence
 
-Planned at abab4035. No implementation or qualification claimed.
+C8 follows 57765930. See D-308 and [display operations](../FORMAT_MATRIX.md#display-transforms).
+The 115 backend, scientific and namespace cases passed. An additional
+four restart and segment-boundary tests address a scientific review
+finding about continuous replay. Tests cover exhaustive skew-cell images,
+split molecules, invalid cells, proper rotations, fixed references,
+centering, cache invalidation and preservation of raw coordinates.
+The 44 web tests plus the pocket selection test passed. Both desktop
+and mobile native and project workflows passed, including cell display
+and restoration. Ruff, mypy, focused ESLint and web type checking passed.
+External compatible references remain deferred.

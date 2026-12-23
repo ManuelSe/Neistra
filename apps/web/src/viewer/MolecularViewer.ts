@@ -1,3 +1,4 @@
+import type { TrajectoryCell } from "./trajectoryBox";
 import type { ClipAdjustment, Slab } from "./clipping";
 import type { SurfaceChannel } from "./surface/protocol";
 import type { SurfaceIdentity } from "./surface/objects";
@@ -98,7 +99,7 @@ export interface MolecularViewer {
   mount(target: HTMLElement): Promise<void>;
   setBackgroundColor(cssColor: string): void;
   syncStructures(structures: ViewerStructure[]): Promise<void>;
-  presentTrajectoryFrame?(entryId: string, artifactId: string, xyz: Float32Array): Promise<void>;
+  presentTrajectoryFrame?(entryId: string, artifactId: string, xyz: Float32Array, cell?: TrajectoryCell): Promise<void>;
   replaceStructure(structure: ViewerStructure): Promise<void>;
   applyCoordinatePatch(
     patch: CoordinatePatch,

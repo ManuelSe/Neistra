@@ -1,3 +1,4 @@
+import { hasDisplay, type DisplaySettings } from "./display";
 import type { TrajectoryDescriptor } from "../api/types";
 
 /** Borrowed immutable coordinates in original atom order (Å). Copy before transforming. */
@@ -8,6 +9,7 @@ export interface RecordedFrame {
   readonly time_ps: number | null;
   readonly step: number | null;
   readonly box: readonly number[] | null;
+  readonly origin?: readonly number[] | null;
   readonly warnings: readonly string[];
   readonly access: "cold" | "warm" | "active";
   readonly xyz: Float32Array;
@@ -48,6 +50,8 @@ function decode(data: ArrayBuffer, index: number, source: TrajectoryDescriptor):
     !(header.step === null || Number.isSafeInteger(header.step)) ||
     !(header.box === null || (Array.isArray(header.box) && header.box.length === 9 &&
       header.box.every(Number.isFinite))) ||
+    !(header.origin == null || (header.box && Array.isArray(header.origin) &&
+      header.origin.length === 3 && header.origin.every(Number.isFinite))) ||
     !Array.isArray(header.warnings) || !header.warnings.every((item: unknown) => typeof item === "string") ||
     !["cold", "warm", "active"].includes(header.access)) throw invalid();
 
@@ -71,6 +75,7 @@ export class FrameStream {
   private queued: number[] = [];
   private demand?: Demand;
   private closed = false;
+  private display?: string;
 
   constructor(projectId: string, entryId: string, private readonly source: TrajectoryDescriptor,
     private readonly options: Options = {}) {
@@ -78,6 +83,15 @@ export class FrameStream {
     if (!Number.isSafeInteger(this.limit) || this.limit < 0) throw new RangeError("Invalid frame cache size");
     this.url = `/api/v1/projects/${encodeURIComponent(projectId)}/trajectories/${encodeURIComponent(entryId)}/frames/`;
     this.query = new URLSearchParams({ topology: source.topology.id, segment: source.segments[0].id }).toString();
+  }
+
+  setDisplay(settings?: DisplaySettings) {
+    const next = hasDisplay(settings) ? JSON.stringify(settings) : undefined;
+    if (this.display === next) return;
+    this.cancel();
+    this.cache.clear();
+    this.bytes = 0;
+    this.display = next;
   }
 
   buffered(index: number, stride: number, fps: number) {
@@ -156,7 +170,10 @@ export class FrameStream {
 
   private async transfer(index: number, signal: AbortSignal) {
     try {
-      const response = await fetch(`${this.url}${index}?${this.query}`, { signal, cache: "no-store" });
+      const url = this.url + index + (this.display ? "/display" : "") + "?" + this.query;
+      const response = await fetch(url, { signal, cache: "no-store",
+        ...(this.display ? { method: "POST", headers: { "Content-Type": "application/json" }, body: this.display } : {}),
+      });
       if (!response.ok) {
         const error = await response.json().catch(() => null) as { detail?: { message?: string } } | null;
         throw new Error(error?.detail?.message ?? "Cannot load frame. Retry or locate the source.");

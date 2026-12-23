@@ -1,3 +1,4 @@
+import type { TrajectoryCell } from "./trajectoryBox";
 import type { ClipAdjustment } from "./clipping";
 import type { SurfaceChannel } from "./surface/protocol";
 import type { SurfaceIdentity } from "./surface/objects";
@@ -121,10 +122,10 @@ class LazyMolstarViewer implements MolecularViewer {
     await Promise.all(previews.map(({ identity, appearance }) => engine.previewSurfaceAppearance(identity, appearance)));
   }
 
-  async presentTrajectoryFrame(entryId: string, artifactId: string, xyz: Float32Array): Promise<void> {
+  async presentTrajectoryFrame(entryId: string, artifactId: string, xyz: Float32Array, cell?: TrajectoryCell): Promise<void> {
     const engine = this.engine;
     if (!engine?.presentTrajectoryFrame || this.disposed) throw new Error("Viewer unavailable.");
-    await engine.presentTrajectoryFrame(entryId, artifactId, xyz);
+    await engine.presentTrajectoryFrame(entryId, artifactId, xyz, cell);
   }
 
   replaceStructure(structure: ViewerStructure): Promise<void> {

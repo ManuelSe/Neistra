@@ -1,3 +1,4 @@
+import { TrajectoryBoxes, type TrajectoryCell } from "./trajectoryBox";
 import { adjustSlab, type ClipAdjustment, type Slab } from "./clipping";
 import { withoutPickingKeys } from "./pickingShortcuts";
 import { DoubleClickSequence, doubleClickExpansion, gestureIndex, proteinResidueTarget } from "../selection/gestures";
@@ -205,7 +206,8 @@ export class MolstarEngine implements MolecularViewer {
   private plugin: PluginUIContext | undefined;
   private backgroundColor: string = THEME_TOKENS.light["viewer-background"];
   // Each caller observes its rejection; later restoration commands must still run.
-  private readonly trajectoryFrames = new Map<string, { artifactId: string; xyz: Float32Array }>();
+  private readonly trajectoryBoxes = new TrajectoryBoxes();
+  private readonly trajectoryFrames = new Map<string, { artifactId: string; xyz: Float32Array; cell?: TrajectoryCell }>();
   private readonly drawLifetime = new AbortController();
   private syncQueue: Promise<void> = Promise.resolve();
   private generation = 0;
@@ -770,6 +772,7 @@ export class MolstarEngine implements MolecularViewer {
     for (const [id, frame] of this.trajectoryFrames) {
       if (!structures.some(item => item.entryId === id && item.artifactId === frame.artifactId)) {
         this.trajectoryFrames.delete(id);
+        this.trajectoryBoxes.remove(this.plugin?.canvas3d, id);
       }
     }
     this.structures = structures;
@@ -823,6 +826,7 @@ export class MolstarEngine implements MolecularViewer {
           }
           if (!current()) return;
         } else {
+          this.trajectoryBoxes.clear(plugin.canvas3d);
           await plugin.clear();
           if (!current()) return;
           this.surfaceRefs.clear();
@@ -1306,7 +1310,7 @@ export class MolstarEngine implements MolecularViewer {
     this.captureSessionCamera();
     const canvas = this.plugin?.canvas3d;
     const drawable = Boolean(canvas && canvas.getRenderObjects().some(object =>
-      !this.selectedOutline.owns(object) && !this.hoveredOutline.owns(object) && drawableRenderObject(object))
+      !this.trajectoryBoxes.owns(object) && !this.selectedOutline.owns(object) && !this.hoveredOutline.owns(object) && drawableRenderObject(object))
       && canvas.camera.viewport.width > 0 && canvas.camera.viewport.height > 0);
     if (drawable !== this.drawable) {
       this.drawable = drawable;
@@ -1316,7 +1320,7 @@ export class MolstarEngine implements MolecularViewer {
 
   private cameraRenderObjects(canvas: Canvas3D) {
     return canvas.getRenderObjects().filter(object =>
-      !this.selectedOutline.owns(object) && !this.hoveredOutline.owns(object));
+      !this.trajectoryBoxes.owns(object) && !this.selectedOutline.owns(object) && !this.hoveredOutline.owns(object));
   }
 
   setSessionCamera(value: SessionCamera): void {
@@ -1801,6 +1805,7 @@ export class MolstarEngine implements MolecularViewer {
     this.disposed = true;
     this.drawLifetime.abort();
     this.trajectoryFrames.clear();
+    this.trajectoryBoxes.clear(this.plugin?.canvas3d);
     this.retireSavedMeasurements();
     this.retireMeasurementAcquisition("disposed");
     this.invalidateInteractionDisplay("pending");
@@ -2027,7 +2032,7 @@ export class MolstarEngine implements MolecularViewer {
   }
 
   /** Transient coordinates. The application owns playback and the immutable recording. */
-  presentTrajectoryFrame(entryId: string, artifactId: string, xyz: Float32Array): Promise<void> {
+  presentTrajectoryFrame(entryId: string, artifactId: string, xyz: Float32Array, cell?: TrajectoryCell): Promise<void> {
     const generation = this.generation;
     const current = () => !this.disposed && generation === this.generation &&
       this.structures.some(item => item.entryId === entryId && item.artifactId === artifactId);
@@ -2042,7 +2047,7 @@ export class MolstarEngine implements MolecularViewer {
       }
       this.clearHover();
       const previous = this.trajectoryFrames.get(entryId);
-      const install = async (values: Float32Array) => {
+      const install = async (values: Float32Array, box?: TrajectoryCell) => {
         const frame = trajectoryFrame(values);
         const old = loaded.structure.models[0];
         const mapping = this.models.get(old);
@@ -2063,20 +2068,22 @@ export class MolstarEngine implements MolecularViewer {
           const point = loaded.baseCoordinates.get(loaded.atomIds[i])!;
           point[0] = values[i * 3]; point[1] = values[i * 3 + 1]; point[2] = values[i * 3 + 2];
         }
+        if (plugin.canvas3d) await this.trajectoryBoxes.show(plugin.canvas3d, entryId, box);
         if (this.pendingSelection.length) this.applySelection();
         if (this.measurements.length) await this.applyMeasurements();
         this.commitScene();
       };
       try {
-        await install(xyz);
+        await install(xyz, cell);
         await trajectoryDraw(plugin, this.drawLifetime.signal);
         if (!current()) throw new Error("Trajectory view changed.");
-        this.trajectoryFrames.set(entryId, { artifactId, xyz });
+        this.trajectoryFrames.set(entryId, { artifactId, xyz, cell });
       } catch (error) {
         if (!this.disposed && this.loaded.get(entryId) === loaded) {
           const original = this.structures.find(item => item.entryId === entryId && item.artifactId === artifactId);
           if (original) await install(previous?.xyz
-            ?? Float32Array.from(original.normalized.atoms.flatMap(atom => atom.coordinates)));
+            ?? Float32Array.from(original.normalized.atoms.flatMap(atom => atom.coordinates)), previous?.cell);
+          else this.trajectoryBoxes.remove(plugin.canvas3d, entryId);
         }
         throw error;
       }
@@ -2175,6 +2182,8 @@ export class MolstarEngine implements MolecularViewer {
     });
     this.indexModels(structure.entryId, molstarStructure, structure.atomIds);
     await this.addRepresentations(structure, structureProperties.ref, molstarStructure);
+    const cell = this.trajectoryFrames.get(structure.entryId)?.cell;
+    if (cell && plugin.canvas3d) await this.trajectoryBoxes.show(plugin.canvas3d, structure.entryId, cell);
     await this.prepareSurfaces(structure.entryId);
   }
 

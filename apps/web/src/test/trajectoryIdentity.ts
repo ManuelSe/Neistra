@@ -3,10 +3,12 @@ import { StructureElement, type Structure } from "molstar/lib/mol-model/structur
 import type { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
 import type { AtomReference } from "../api/types";
 import { MolstarEngine } from "../viewer/MolstarEngine";
+import { cellEdges, type TrajectoryBoxes } from "../viewer/trajectoryBox";
 import { fixture } from "./trajectoryBenchmark";
 
 interface Probe {
   plugin?: PluginUIContext;
+  trajectoryBoxes: TrajectoryBoxes;
   models: Map<unknown, unknown>;
   loaded: Map<string, { structure: Structure }>;
   rawAtomPick(loci: StructureElement.Loci): { reference: AtomReference } | null;
@@ -59,6 +61,23 @@ export async function exerciseIdentity(pdb: string) {
         check(probe, "static", original, false);
         if (probe.models.size !== 2) throw Error("Stale model mapping");
       }
+      const cell = { origin: [1, 2, 3], box: [10, 0, 0, 4, 10, 0, 1, 2, 12] };
+      const edges = cellEdges(cell);
+      if (edges.length !== 12 || edges.filter(([, end]) => end.join() === "16,14,15").length !== 3) {
+        throw Error("Incorrect triclinic corner or edge count");
+      }
+      const objects = () => probe.plugin!.canvas3d!.getRenderObjects().filter(o => probe.trajectoryBoxes.owns(o));
+      const camera = JSON.stringify(engine.getCamera());
+      await engine.presentTrajectoryFrame(entryId, "fixture", moved, cell);
+      if (objects().length !== 1 || objects()[0].state.pickable || camera !== JSON.stringify(engine.getCamera())) {
+        throw Error("Periodic box altered camera, picking or layer count");
+      }
+      await draw(original);
+      if (objects().length) throw Error("Periodic box remained visible");
+      await engine.presentTrajectoryFrame(entryId, "fixture", moved, cell);
+      await mustReject(engine.presentTrajectoryFrame(entryId, "fixture", original, { ...cell, origin: [] }));
+      check(probe, entryId, moved, true);
+      if (objects().length !== 1) throw Error("Periodic box rollback failed");
       await mustReject(draw(moved.slice(3)));
       const invalid = moved.slice();
       invalid[0] = NaN;
@@ -69,7 +88,9 @@ export async function exerciseIdentity(pdb: string) {
       await engine.syncStructures([reference, styled]);
       check(probe, entryId, moved, true);
       check(probe, "static", original, false);
+      if (objects().length !== 1) throw Error("Style change lost periodic box");
       await engine.syncStructures([reference]);
+      if (objects().length) throw Error("Stale periodic box after removing recording");
       await mustReject(draw(original));
       if (probe.models.size !== 1 || probe.loaded.has(entryId)) throw Error("Retired source is still live");
       await engine.syncStructures([reference, item]);

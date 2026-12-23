@@ -26,6 +26,7 @@ interface Props {
   onChange: (next: PlaybackSettings) => void;
   onRetry: () => void;
   onFiles: () => void;
+  tools?: ReactNode;
   children?: ReactNode;
 }
 
@@ -165,6 +166,7 @@ export function PlayerControls(props: Props) {
         onClick={event => open("time", event.currentTarget)}>
         {source.timing === "inferred" && "≈"}{Number((ps / 1000).toPrecision(6))} ns
       </button>}
+      {!settings.collapsed && props.tools}
       <IconButton label={error ? "Locate file" : "Trajectory files"} onClick={() => navigate(props.onFiles)}>
         <FolderSearch size={16}/>
       </IconButton>
