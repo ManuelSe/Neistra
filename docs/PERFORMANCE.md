@@ -1032,3 +1032,81 @@ predict performance on systems with a higher solvent fraction. Reproduce
 with the #244 rendering command using TRAJECTORY_PATH=player,
 TRAJECTORY_FRAMES=24 and TRAJECTORY_COPIES=100. Set TRAJECTORY_SOLVENT
 to 0 for hidden or 1 for visible.
+
+## Installed trajectory qualification (#255)
+
+The installed Linux application at 7fcc7fe3 ran on the #244 workstation
+with AC power and accelerated Chromium. The [run data](assets/trajectory/installed.json)
+include hashes, seek orders, presentation intervals and process samples.
+These observations precede the subsequent recovery and player lifecycle fixes.
+
+The synthetic OpenMM DCD contained 832,000 samples of 10,001 particles
+from 1STP and 3,000 additional three-site waters moving in opposite
+directions. Its 99,869,952,276 bytes were fully allocated on local NVMe.
+This exercises large offsets and transfer with a modest scene. There is
+no periodic cell or physically meaningful dynamics in this load test.
+Independent MDTraj 1.11.2 decoding of the separate 48-frame fixtures
+agreed with the generator within 0.005 Å for XTC and 0.000001 Å for DCD.
+
+On a fresh index the server spent 99.93 s hashing the linked DCD, 175.68 s
+validating and indexing, then 63 ms publishing. The index occupied
+19,968,266 bytes. The first frame request took 480 ms with the index
+available. API seek p95 was 5.43 ms on the first pass and 3.40 ms in
+reverse order. Extraction preserved recorded coordinates at frame 351,648.
+The OS page cache was uncontrolled.
+
+In a new browser project, re-linking still hashed the recording for
+100.16 s. Cached validation took 542 ms. The player showed a sample
+2.96 s after choosing import and 2.95 s after reload. Twelve scattered
+jumps including both ends took 30.9 ms median and 236.6 ms maximum.
+Repeating the sequence took 31.6 ms median and 33.4 ms maximum.
+
+Each 90-second run at 1080 × 720 requested 24 FPS in every-frame mode
+and completed 18 wraps across samples 1–120 without an order error.
+FPS counts acknowledged frame labels. Pause took 0.9–11 ms. Rotation
+and zoom changed the camera while the playhead advanced.
+
+| View | FPS | Interval p95 / max (ms) | Browser RSS medians by third (MiB) |
+| --- | ---: | ---: | --- |
+| Protein and ligand | 24.21 | 50.2 / 65.0 | 1129 / 1163 / 1267 |
+| All particles | 24.16 | 48.8 / 76.5 | 1323 / 1328 / 1327 |
+| All in reverse | 24.19 | 48.6 / 62.0 | 1322 / 1326 / 1324 |
+| All centered, Cα fit, three-frame mean | 24.20 | 48.8 / 50.8 | 1358 / 1358 / 1357 |
+
+Browser RSS grew in the first run and plateaued within each subsequent
+mode. The sampled JS heap peaked at 178 MiB. The supervisor tree stayed
+below 765 MiB. RSS sums can include shared pages more than once and
+omit GPU allocations. Short repeated ranges exercise the warm cache.
+These observations cannot establish a memory ceiling for an entire run
+or sustained rates for larger scenes. See the #244 misses above.
+Native Windows, macOS, network disks and other GPUs remain unverified.
+
+A separate managed copy of 36,000 frames (4,321,296,276 bytes) passed
+streamed upload, ZIP64 export, download with SHA-256 comparison, restore
+to a new project and exact last-frame verification. The near-100 GB run
+used external links. Layout checks covered both themes at 1440, 841 and
+320 CSS pixels and actual 200% zoom at the widest setting.
+
+### Repeat the installed check
+
+Use a disposable installation on loopback port 18742 with an empty
+store. Reserve at least 150 GB on local storage, including temporary
+space. Set DATA to a fresh absolute directory, create it and set
+NEISTRA_TRAJECTORY_ROOT to it before launching. Set PID to the supervisor
+process ID. Use the locked development environment for the checks and
+the separate MDTraj interpreter from #244 for the oracle. Use a headed
+desktop session and run the phases serially. The layout check separately
+uses software rendering and the zoom extension.
+
+```bash
+export PYTHONPATH=packages/neistra_core/src
+.venv/bin/python -m tests.support.trajectory_qualification generate "$DATA"
+"$MDTRAJ_PYTHON" -m tests.support.trajectory_oracle "$DATA" oracle.json
+.venv/bin/python -m tests.support.trajectory_large "$DATA" > generation.json
+.venv/bin/python -m tests.support.trajectory_qualification large large-api.json
+node tests/qualification/trajectory-installed/run.mjs --large --seconds 90 --supervisor "$PID" > large-browser.json
+.venv/bin/python -m tests.support.trajectory_portable "$DATA" > portable.json
+mkdir screens
+TRAJECTORY_IMAGES=screens node tests/qualification/trajectory-installed/layout.mjs > layout.json
+.venv/bin/python -m tests.support.trajectory_qualification small small.json
+```

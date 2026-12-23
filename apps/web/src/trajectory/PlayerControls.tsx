@@ -168,7 +168,7 @@ export function PlayerControls(props: Props) {
       {!settings.collapsed && timed && <button type="button" className="trajectory-readout trajectory-time"
         disabled={blocked || source.duration_ps === null} title={titles.time} aria-label={titles.time} aria-haspopup="dialog"
         onClick={event => open("time", event.currentTarget)}>
-        {source.timing === "inferred" && "≈"}{Number((ps / 1000).toPrecision(6))} ns
+        {(frame?.timing ?? source.timing) === "inferred" && "≈"}{Number((ps / 1000).toPrecision(6))} ns
       </button>}
       {!settings.collapsed && props.tools}
       <IconButton label={error ? "Locate file" : "Trajectory files"} onClick={() => navigate(props.onFiles)}>

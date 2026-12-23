@@ -80,3 +80,12 @@ it("keeps recovery available with no valid frame", () => {
   expect(props.onRetry).toHaveBeenCalledOnce();
   expect(props.onFiles).toHaveBeenCalledOnce();
 });
+
+it("labels inferred samples on a mixed timeline and disables global time jumps", () => {
+  const { source, frame } = setup();
+  cleanup();
+  setup({ source: { ...source, timing: "unknown", duration_ps: null }, frame: { ...frame!, timing: "inferred" } });
+  const time = screen.getByRole("button", { name: "Jump to time" });
+  expect(time).toHaveTextContent("≈1.4 ns");
+  expect(time).toBeDisabled();
+});

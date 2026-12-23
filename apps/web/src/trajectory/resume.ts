@@ -87,9 +87,10 @@ export class ResumeWriter {
       const settings = this.pending;
       this.pending = undefined;
       if (JSON.stringify(settings) === JSON.stringify(this.saved.settings)) continue;
+      const body = JSON.stringify({ expected_revision: this.saved.revision, ...this.ids, settings });
       this.saved = await receive<Snapshot>(this.url + "/presentation", {
-        method: "PUT", keepalive: true, headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expected_revision: this.saved.revision, ...this.ids, settings }),
+        method: "PUT", keepalive: body.length < 48000, headers: { "Content-Type": "application/json" },
+        body,
       });
     }
   }

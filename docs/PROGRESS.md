@@ -5,7 +5,7 @@
 [Trajectory viewer #242](plans/issue-242-trajectories.md) has local C1
 [measurements](PERFORMANCE.md#trajectory-feasibility-244). Both reader
 candidates and accelerated rendering ran. Model updates missed the proposed
-rates. See D-302. Playback and large-file qualification remain pending.
+rates. See D-302. See C12 for installed playback.
 C2 verified all four [paired readers](plans/issue-245-trajectory-readers.md)
 in 59 trajectory and compatibility tests. Unsupported particle mappings
 fail explicitly. C3 verified local links, managed copies, schema 0021 and streamed ZIP64
@@ -17,7 +17,7 @@ entry identity in desktop and mobile Chromium. Full-style rates still
 missed the hypotheses. C6 verified [pairing and recovery](plans/issue-249-trajectory-import.md)
 on desktop and mobile. C7 verified [playback](plans/issue-250-trajectory-player.md)
 and durable paused resume. C8 verified [display transforms](plans/issue-251-trajectory-transforms.md)
-including replay resets. C9 tested [averaging](plans/issue-252-trajectory-averaging.md) and live measurements. C10 verified [moving workspace behavior](plans/issue-253-trajectory-workspace.md). C11 verified [ordered segments and editable snapshots](plans/issue-254-trajectory-snapshots.md). Next run installed large-file qualification in #255.
+including replay resets. C9 tested [averaging](plans/issue-252-trajectory-averaging.md) and live measurements. C10 verified [moving workspace behavior](plans/issue-253-trajectory-workspace.md). C11 verified [ordered segments and editable snapshots](plans/issue-254-trajectory-snapshots.md). C12 verified [installed playback and recovery](plans/issue-255-trajectory-qualification.md) with a linked 99.87 GB recording, managed ZIP64 roundtrip and both browser profiles. Larger scenes miss the proposed rates. Next prepare v0.52.0, run full qualification and review.
 
 ## Previous standalone milestone
 

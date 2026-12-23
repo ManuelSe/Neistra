@@ -39,7 +39,7 @@ export class Player {
   private applying?: PlaybackSettings;
 
   constructor(projectId: string, entryId: string, source: TrajectoryDescriptor,
-    render: (frame: RecordedFrame) => Promise<void>, private readonly publish: (state: PlayerState) => void) {
+    render: (frame: RecordedFrame, signal: AbortSignal) => Promise<void>, private readonly publish: (state: PlayerState) => void) {
     this.state = initialPlayer(source.frame_count);
     this.writer = new ResumeWriter(projectId, entryId, source, reason => {
       this.saveError = "Player settings unsaved. " + message(reason);
@@ -49,7 +49,7 @@ export class Player {
       await this.presenter.settledDraw();
     });
     this.stream = new FrameStream(projectId, entryId, source);
-    this.presenter = new FramePresenter(this.stream, render, frame => {
+    this.presenter = new FramePresenter(this.stream, frame => render(frame, this.lifetime.signal), frame => {
       const settings = { ...(this.applying ?? this.state.settings), frame: frame.index };
       const now = performance.now();
       this.draws = [...this.draws.filter(t => t > now - 1000), now];

@@ -11,6 +11,7 @@ import numpy as np
 from fastapi import APIRouter, HTTPException, Request, Response
 from neistra_core.trajectory.averaging import averaged
 from neistra_core.trajectory.reader import FrameReader, RecordedFrame
+from neistra_core.trajectory.timeline import TimelineReader
 from neistra_core.trajectory.transforms import DisplaySettings, DisplayTransform
 from numpy.typing import NDArray
 from pydantic import Field
@@ -58,11 +59,13 @@ def _packet(
     origin: NDArray[np.float64] | None = None,
     effective: int = 1,
     local: int | None = None,
+    timing: str = "unknown",
 ) -> bytes:
     info = json.dumps(
         dict(
             index=frame.index,
             local=local,
+            timing=timing,
             effective=effective,
             origin=None if origin is None else origin.tolist(),
             topology=topology,
@@ -221,7 +224,14 @@ class FrameStream:
                     if self._binding(project, entry) != binding:
                         raise _error(409, "Recording changed. Refresh the project.")
                     self.touched = time.monotonic()
-                    return _packet(frame, topology, source.id, access, origin, effective, local)
+                    clock = (
+                        self.reader.indices[ordinal]
+                        if isinstance(self.reader, TimelineReader)
+                        else self.reader.index
+                    )
+                    return _packet(
+                        frame, topology, source.id, access, origin, effective, local, clock.timing
+                    )
                 except BaseException:
                     self._reset()
                     raise

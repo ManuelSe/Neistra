@@ -293,3 +293,143 @@ def test_playback_preferences_are_independent_and_portable(
             bad_zip.writestr(name, data)
     with pytest.raises(ArchiveValidationError, match="Invalid trajectory"):
         service.import_trajectory_archive(tmp_path / "bad.zip")
+
+
+@pytest.mark.parametrize("committed", [False, True])
+def test_export_process_death_recovery(
+    recording: tuple[ProjectArchiveService, str, Path], committed: bool
+) -> None:
+    import os
+    import subprocess
+    import sys
+
+    from neistra_api.trajectory_transfer import recover_exports
+
+    service, pid, _ = recording
+    store = service.artifacts.store
+    service.session.rollback()
+    child = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import os, sys
+from pathlib import Path
+from neistra_api.settings import Settings
+from neistra_api.database import create_database_engine, create_session_factory
+from neistra_api.archive_service import ProjectArchiveService
+from neistra_api.trajectory_transfer import export_zip
+
+settings = Settings(data_dir=Path(sys.argv[1]), database_url=sys.argv[2])
+session = create_session_factory(create_database_engine(settings.database_url))()
+commit = session.commit
+def die():
+    if sys.argv[4] == 'True':
+        commit()
+    os._exit(42)
+session.commit = die
+export_zip(ProjectArchiveService(session, settings), sys.argv[3], "neistra", lambda: False)
+""",
+            str(store.root),
+            service.settings.database_url,
+            pid,
+            str(committed),
+        ],
+        env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)},
+        timeout=45,
+        check=False,
+    )
+    assert child.returncode == 42
+    (marker,) = store.work_root.glob("trajectory-*.pending")
+    digest = marker.read_text()
+    target = store.artifact_root / digest[:2] / digest
+    assert target.samefile(marker.with_suffix(".zip"))
+    recover_exports(service)
+    assert not marker.exists() and not marker.with_suffix(".zip").exists()
+    assert target.exists() == committed
+    recover_exports(service)
+    assert target.exists() == committed
+
+
+def test_failed_export_keeps_active_staging_and_existing_content(
+    recording: tuple[ProjectArchiveService, str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import os
+    import shutil
+
+    from neistra_api.trajectory_transfer import export_zip, recover_exports
+
+    service, pid, _ = recording
+    store = service.artifacts.store
+    targets: list[Path] = []
+
+    def already_there(src: Path, dst: Path) -> None:
+        recover_exports(service)
+        assert src.exists()
+        shutil.copyfile(src, dst)
+        targets.append(dst)
+        raise FileExistsError
+
+    def fail() -> None:
+        raise RuntimeError("No commit")
+
+    monkeypatch.setattr(os, "link", already_there)
+    monkeypatch.setattr(service.session, "commit", fail)
+    with pytest.raises(RuntimeError, match="No commit"):
+        export_zip(service, pid, "legacy", lambda: False)
+    assert targets[0].is_file()
+    assert not list(store.work_root.glob("trajectory-*"))
+
+
+@pytest.mark.parametrize("field", ["max_manifest_bytes", "max_uncompressed_bytes", "max_members"])
+def test_export_refuses_unreadable_inner_archive(
+    recording: tuple[ProjectArchiveService, str, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    field: str,
+) -> None:
+    from dataclasses import replace
+
+    service, pid, _ = recording
+    limits = replace(ArchiveLimits.from_settings(service.settings), **{field: 1})
+    monkeypatch.setattr(ArchiveLimits, "from_settings", lambda settings: limits)
+    output = tmp_path / "over-limit.zip"
+    with pytest.raises(ArchiveValidationError):
+        service.export_trajectory_archive(pid, output)
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("failure", ["disconnected", "space", "commit"])
+def test_failed_api_export_cleans_staging_and_publication(
+    recording: tuple[ProjectArchiveService, str, Path],
+    client: ApiClient,
+    monkeypatch: pytest.MonkeyPatch,
+    failure: str,
+) -> None:
+    import errno
+    import os
+
+    from fastapi import Request
+    from sqlalchemy.orm import Session
+
+    service, pid, _ = recording
+    store = service.artifacts.store
+    before = {p for p in store.artifact_root.rglob("*") if p.is_file()}
+
+    async def disconnected(request: Request) -> bool:
+        return True
+
+    def no_space(*args: object) -> None:
+        raise OSError(errno.ENOSPC, "private file location")
+
+    if failure == "disconnected":
+        monkeypatch.setattr(Request, "is_disconnected", disconnected)
+    elif failure == "space":
+        monkeypatch.setattr(os, "link", no_space)
+    else:
+        monkeypatch.setattr(Session, "commit", no_space)
+    response = client.post(f"/api/v1/projects/{pid}/archive", json={"operation_id": "failure"})
+    assert response.status_code == (499 if failure == "disconnected" else 507), response.text
+    assert "private file location" not in response.text
+    assert not list(store.work_root.glob("trajectory-*"))
+    assert {p for p in store.artifact_root.rglob("*") if p.is_file()} == before

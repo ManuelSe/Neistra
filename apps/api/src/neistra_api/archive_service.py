@@ -500,7 +500,7 @@ class PreparedArchive:
     contents: dict[str, bytes]
 
 
-def build_project_archive(build: ArchiveBuildInput) -> bytes:
+def build_project_archive(build: ArchiveBuildInput, limits: ArchiveLimits | None = None) -> bytes:
     manifest_bytes = (
         json.dumps(
             build.manifest.model_dump(mode="json"),
@@ -526,7 +526,54 @@ def build_project_archive(build: ArchiveBuildInput) -> bytes:
             info.create_system = 3
             info.external_attr = (stat.S_IFREG | 0o644) << 16
             archive.writestr(info, data)
+        if limits is not None:
+            _check_project_members(archive, limits)
     return output.getvalue()
+
+
+def _check_project_members(
+    archive: zipfile.ZipFile, limits: ArchiveLimits,
+) -> dict[str, zipfile.ZipInfo]:
+    infos = archive.infolist()
+    if not infos or len(infos) > limits.max_members:
+        raise ArchiveValidationError(
+            "archive_member_limit_exceeded",
+            f"Archive must contain between 1 and {limits.max_members} members.",
+            status_code=413,
+        )
+    names = [info.filename for info in infos]
+    if len(names) != len(set(names)):
+        raise ArchiveValidationError(
+            "duplicate_archive_path",
+            "Archive contains duplicate member paths.",
+        )
+    total_size = 0
+    for info in infos:
+        _validate_member(info, limits)
+        total_size += info.file_size
+        if total_size > limits.max_uncompressed_bytes:
+            raise ArchiveValidationError(
+                "archive_uncompressed_limit_exceeded",
+                (
+                    "Archive exceeds the uncompressed limit of "
+                    f"{limits.max_uncompressed_bytes} bytes."
+                ),
+                status_code=413,
+            )
+    info_by_name = {info.filename: info for info in infos}
+    manifest_info = info_by_name.get(MANIFEST_PATH)
+    if manifest_info is None:
+        raise ArchiveValidationError(
+            "archive_manifest_missing",
+            "Archive does not contain manifest.json.",
+        )
+    if manifest_info.file_size > limits.max_manifest_bytes:
+        raise ArchiveValidationError(
+            "archive_manifest_too_large",
+            "Archive manifest exceeds its size limit.",
+            status_code=413,
+        )
+    return info_by_name
 
 
 def read_project_archive(data: bytes, limits: ArchiveLimits) -> PreparedArchive:
@@ -544,45 +591,9 @@ def read_project_archive(data: bytes, limits: ArchiveLimits) -> PreparedArchive:
             "File is not a valid ZIP.",
         ) from error
     with archive:
-        infos = archive.infolist()
-        if not infos or len(infos) > limits.max_members:
-            raise ArchiveValidationError(
-                "archive_member_limit_exceeded",
-                f"Archive must contain between 1 and {limits.max_members} members.",
-                status_code=413,
-            )
-        names = [info.filename for info in infos]
-        if len(names) != len(set(names)):
-            raise ArchiveValidationError(
-                "duplicate_archive_path",
-                "Archive contains duplicate member paths.",
-            )
-        total_size = 0
-        for info in infos:
-            _validate_member(info, limits)
-            total_size += info.file_size
-            if total_size > limits.max_uncompressed_bytes:
-                raise ArchiveValidationError(
-                    "archive_uncompressed_limit_exceeded",
-                    (
-                        "Archive exceeds the uncompressed limit of "
-                        f"{limits.max_uncompressed_bytes} bytes."
-                    ),
-                    status_code=413,
-                )
-        info_by_name = {info.filename: info for info in infos}
-        manifest_info = info_by_name.get(MANIFEST_PATH)
-        if manifest_info is None:
-            raise ArchiveValidationError(
-                "archive_manifest_missing",
-                "Archive does not contain manifest.json.",
-            )
-        if manifest_info.file_size > limits.max_manifest_bytes:
-            raise ArchiveValidationError(
-                "archive_manifest_too_large",
-                "Archive manifest exceeds its size limit.",
-                status_code=413,
-            )
+        info_by_name = _check_project_members(archive, limits)
+        names = list(info_by_name)
+        manifest_info = info_by_name[MANIFEST_PATH]
         try:
             raw_manifest = json.loads(archive.read(manifest_info))
         except (UnicodeDecodeError, json.JSONDecodeError) as error:

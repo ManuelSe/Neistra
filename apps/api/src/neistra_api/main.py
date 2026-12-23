@@ -10,6 +10,7 @@ from typing import Any, Literal, NoReturn, cast
 from urllib.parse import quote
 from uuid import UUID
 
+from anyio import from_thread
 from fastapi import (
     APIRouter,
     Depends,
@@ -196,7 +197,7 @@ from neistra_api.settings import Settings
 from neistra_api.surface_service import SurfaceService
 from neistra_api.trajectory_api import recover_sources, trajectory_router
 from neistra_api.trajectory_archive import is_trajectory_archive
-from neistra_api.trajectory_transfer import export_zip
+from neistra_api.trajectory_transfer import export_zip, recover_exports
 from neistra_api.workspace_presentation import (
     PresentationRevisionConflict,
     WorkspacePresentationUpdate,
@@ -555,6 +556,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if app_settings.auto_create_schema:
             Base.metadata.create_all(engine)
         recover_sources(app_settings, factory)
+        with factory() as session:
+            recover_exports(ProjectArchiveService(session, app_settings))
         sweeper = asyncio.create_task(sweep_drafts())
         try:
             yield
@@ -1842,11 +1845,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         service = ProjectArchiveService(session, app_settings)
         try:
             if service.has_trajectories(project_id):
-                return await run_in_threadpool(
-                    _call, lambda: export_zip(
-                        service, project_id, payload.filename_style,
-                        lambda: payload.operation_id in app.state.cancelled_exports,
+                def cancelled() -> bool:
+                    return (
+                        payload.operation_id in app.state.cancelled_exports
+                        or from_thread.run(request.is_disconnected)
                     )
+
+                return await run_in_threadpool(
+                    _call,
+                    lambda: export_zip(service, project_id, payload.filename_style, cancelled),
                 )
             source = _call(lambda: service.export_source(project_id))
             prepared = cast(

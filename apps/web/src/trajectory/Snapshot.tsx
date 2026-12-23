@@ -41,7 +41,7 @@ export function Snapshot({ source, state: { frame, pending }, basis, disabled, p
       onOpenChange={value => { if (!busy) setOpen(value); }}>
       <div className="trajectory-transform">
         <strong>Recorded frame {frame.index + 1} · {frame.time_ps === null ? "Time unknown" :
-          (source.timing === "inferred" ? "≈" : "") + Number(frame.time_ps.toPrecision(8)) + " ps"}</strong>
+          ((frame?.timing ?? source.timing) === "inferred" ? "≈" : "") + Number(frame.time_ps.toPrecision(8)) + " ps"}</strong>
         <span>Segment {ordinal + 1} · {source.segments[ordinal]?.name} · Frame {(frame.local ?? frame.index) + 1}</span>
         <span>Displayed · {basis}</span>
         <span>The copy includes all atoms without averaging, fitting, centering or periodic corrections.</span>

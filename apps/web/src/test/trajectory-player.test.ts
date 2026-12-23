@@ -2,7 +2,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import type { TrajectoryDescriptor } from "../api/types";
 import type { PlaybackSettings } from "../trajectory/playback";
 import { initialPlayer, Player } from "../trajectory/player";
-import { flushPlayers } from "../trajectory/resume";
+import { recorded } from "../trajectory/display";
+import { ResumeWriter, flushPlayers } from "../trajectory/resume";
 
 const file = { id: "segment", name: "run.xtc", sha256: "00", mode: "copy" as const, size: 1024 };
 const source: TrajectoryDescriptor = {
@@ -142,4 +143,16 @@ test("coalesces later settings behind one outstanding revision", async () => {
   expect(f.writes.map(w => [w.expected_revision, w.settings.fps])).toEqual([[4, 10], [5, 20]]);
   expect(f.snapshot).toMatchObject({ revision: 6, settings: { fps: 20 } });
   f.player.close();
+});
+
+test("large fit selections persist beyond the browser keepalive body limit", async () => {
+  const settings = initialPlayer(9).settings;
+  const fetcher = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() => Promise.resolve(Response.json({ revision: 1, settings })));
+  vi.stubGlobal("fetch", fetcher);
+  const writer = new ResumeWriter("fit", "entry", source, vi.fn(), () => Promise.resolve());
+  await writer.read(new AbortController().signal);
+  writer.save({ ...settings, display: { ...recorded, fit: "selection", fit_ids: Array.from({ length: 15000 }, (_, i) => i + 1) } });
+  await flushPlayers("fit");
+  expect(fetcher.mock.calls[1][1].keepalive).toBe(false);
+  writer.close();
 });

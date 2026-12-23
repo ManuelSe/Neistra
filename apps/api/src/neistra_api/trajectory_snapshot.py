@@ -29,6 +29,9 @@ def _snapshot(
     store: TrajectoryStore, source: TrajectoryDescriptor, index: int, name: str
 ) -> PreparedFile:
     ordinal, local = source.locate(index)
+    # A mixed archive cannot verify its normalized first frame until relink.
+    for item in source.sources:
+        store.resolve(item)
     segment = source.segments[ordinal]
     reader, _ = store.open_reader(source.topology, segment, lambda done, total: None)
     with reader:
@@ -36,8 +39,8 @@ def _snapshot(
         if reader.topology.atom_count != source.atom_count or len(reader.index.offsets) != count:
             raise ValueError("Recording size changed. Locate the original files.")
         frame = reader.read(local)
-        store.resolve(source.topology)
-        store.resolve(segment)
+        for item in source.sources:
+            store.resolve(item)
         structure = reader.topology.structure(frame.xyz)
         timing = reader.index.timing
     provenance: dict[str, object] = {

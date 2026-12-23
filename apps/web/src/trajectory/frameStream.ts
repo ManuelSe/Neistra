@@ -7,6 +7,7 @@ export interface RecordedFrame {
   readonly local?: number;
   readonly topology: string;
   readonly segment: string;
+  readonly timing?: TrajectoryDescriptor["timing"];
   readonly time_ps: number | null;
   readonly step: number | null;
   readonly box: readonly number[] | null;

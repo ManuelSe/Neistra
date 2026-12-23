@@ -2041,9 +2041,9 @@ export class MolstarEngine implements MolecularViewer {
   }
 
   /** Transient coordinates. The application owns playback and the immutable recording. */
-  presentTrajectoryFrame(entryId: string, artifactId: string, xyz: Float32Array, cell?: TrajectoryCell): Promise<void> {
+  presentTrajectoryFrame(entryId: string, artifactId: string, xyz: Float32Array, cell?: TrajectoryCell, signal?: AbortSignal): Promise<void> {
     const generation = this.generation;
-    const current = () => !this.disposed && generation === this.generation &&
+    const current = () => !signal?.aborted && !this.disposed && generation === this.generation &&
       this.structures.some(item => item.entryId === entryId && item.artifactId === artifactId);
     this.syncQueue = this.syncQueue.catch(() => undefined).then(async () => {
       const loaded = this.loaded.get(entryId);

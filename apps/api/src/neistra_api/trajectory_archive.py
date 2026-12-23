@@ -193,7 +193,7 @@ def write_archive(
     copies = [s for s in _sources(entries).values() if s.mode == "copy"]
     if len(copies) + 2 > limits.max_members:
         raise _invalid("Too many managed source members.")
-    inner = build_project_archive(project)
+    inner = build_project_archive(project, limits)
     if len(inner) > limits.max_archive_bytes:
         raise _invalid("The ordinary project data exceeds the project archive limit.")
     envelope = (

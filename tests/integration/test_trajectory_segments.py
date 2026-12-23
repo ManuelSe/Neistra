@@ -5,6 +5,7 @@ import struct
 from pathlib import Path
 
 import numpy as np
+import pytest
 from fastapi.testclient import TestClient
 from neistra_api.archive_service import ProjectArchiveService
 from neistra_api.main import create_app
@@ -14,12 +15,13 @@ from tests.support.trajectory_benchmark import generate, positions
 from tests.support.trajectory_topology import write_topologies
 
 
-def test_joined_recording(tmp_path: Path) -> None:
+@pytest.mark.parametrize(("suffix", "seam"), [("xtc", "restart"), ("dcd", "uncertain")])
+def test_joined_recording(tmp_path: Path, suffix: str, seam: str) -> None:
     pdb, _ = write_topologies(tmp_path)
     generate(tmp_path / "run", 15, 4)
     generate(tmp_path / "restart", 15, 6)
     first = tmp_path / "run/frames.xtc"
-    second = tmp_path / "restart/frames.xtc"
+    second = tmp_path / f"restart/frames.{suffix}"
     settings = Settings(
         data_dir=tmp_path / "store",
         auto_create_schema=True,
@@ -49,7 +51,7 @@ def test_joined_recording(tmp_path: Path) -> None:
         response = client.post(url + "/validate", json=order)
         assert response.is_success, response.text
         preview = response.json()["preview"]
-        assert preview["seams"] == ["restart"]
+        assert preview["seams"] == [seam]
         assert preview["segment_frames"] == [4, 6] and preview["duration_ps"] is None
         assert client.post(url + "/commit").status_code == 422
         confirm = {"confirm_order": True}
@@ -68,6 +70,7 @@ def test_joined_recording(tmp_path: Path) -> None:
             assert header["effective"] == 1 and header["index"] == frame
             assert header["segment"] == preview["segments"][part]["id"]
             assert header["local"] == local
+            assert header["timing"] == ("inferred" if part == 1 and suffix == "dcd" else "recorded")
             xyz = np.frombuffer(body, dtype="<f4", offset=start).reshape(-1, 3)
             np.testing.assert_allclose(xyz, positions(15, local) * 10, atol=0.0051)
         with app.state.session_factory() as session:

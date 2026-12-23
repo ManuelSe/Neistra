@@ -135,6 +135,14 @@ export async function exerciseIdentity(pdb: string) {
       await mustReject(engine.presentTrajectoryFrame(entryId, "fixture", original, { ...cell, origin: [] }));
       check(probe, entryId, moved, true);
       if (objects().length !== 1) throw Error("Periodic box rollback failed");
+      // A player switch while the old entry is still visible must roll back
+      // an unacknowledged native update, including its box.
+      const visit = new AbortController();
+      const changing = engine.presentTrajectoryFrame(entryId, "fixture", original, undefined, visit.signal);
+      const update = probe.plugin!.state.data.events.object.updated.subscribe(() => visit.abort());
+      try { await mustReject(changing); } finally { update.unsubscribe(); }
+      check(probe, entryId, moved, true);
+      if (objects().length !== 1) throw Error("Interrupted switch lost the last cell");
       await mustReject(draw(moved.slice(3)));
       const invalid = moved.slice();
       invalid[0] = NaN;

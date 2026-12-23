@@ -124,6 +124,11 @@ def test_snapshot_across_restart_is_raw_independent_and_editable(tmp_path: Path)
         (root / "b/frames.dcd").unlink()
         unavailable = client.post(path + "/snapshots", json={**payload, "expected_revision": 4})
         assert unavailable.status_code == 422
+        # The first part still exists, but validation requires the entire binding.
+        first = client.post(
+            path + "/snapshots", json={**payload, "expected_revision": 4, "index": 0}
+        )
+        assert first.status_code == 422
         assert client.delete(
             base + "/entries/" + original["id"], params={"expected_revision": 4}
         ).is_success

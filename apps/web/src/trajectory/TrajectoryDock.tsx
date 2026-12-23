@@ -81,7 +81,7 @@ export function TrajectoryDock(props: DockProps) {
         if (item.id === entryId || restored.current.has(key) || !artifact || !item.trajectory) continue;
         let success = false;
         restoring = new Player(project.id, item.id, item.trajectory,
-          frame => target.presentTrajectoryFrame!(item.id, artifact, frame.xyz, cell(frame)),
+          (frame, signal) => target.presentTrajectoryFrame!(item.id, artifact, frame.xyz, cell(frame), signal),
           next => {
             success = !!next.frame && !next.error;
             if (!closed && next.frame) publishFrame(project.id, item, next.frame, label(next));
@@ -120,7 +120,7 @@ function ActiveTrajectory({ onExtractFrame, structure, onSettings, selected, pro
   useLayoutEffect(() => {
     if (!ready || !viewer?.presentTrajectoryFrame) return;
     const player = new Player(projectId, entryId, recording,
-      frame => viewer.presentTrajectoryFrame!(entryId, artifact, frame.xyz, cell(frame)),
+      (frame, signal) => viewer.presentTrajectoryFrame!(entryId, artifact, frame.xyz, cell(frame), signal),
       next => {
         if (ref.current !== player) return;
         if (next.frame) {

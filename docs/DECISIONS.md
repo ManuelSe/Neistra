@@ -13805,3 +13805,23 @@ Extract a separate static entry from the decoded source sample. Preserve
 a normalized original, recorded cell, clocks, units, segment provenance,
 warnings and lack of display adjustments. The recording stays locked.
 A copy can be edited and exported even after the source is removed.
+
+## D-312 — Recover interrupted copies by identity
+
+A backup or export can take minutes. Process termination can bypass ordinary
+cleanup. Under the installation lease, journal the staging directory identity
+before copying and publish the verified backup by same-directory rename.
+Startup, repair and retries reclaim only matching unfinished copies.
+Read-only checks report interruptions. Preserve replaced paths.
+
+Use a locked marker and same-filesystem hard link for trajectory archive
+publication. Recovery checks file identity and committed references before
+removing an unpublished artifact. Preserve verified pre-existing destinations.
+The artifact store must support hard links. Apply import limits to the inner
+project and stop an ongoing export when the requesting client disconnects.
+
+A player visit owns its pending draw. Cancel and roll it back on departure
+so measurements remain tied to the last acknowledged sample. Use each
+frame's own timing provenance across mixed segments. Send large selection
+updates through normal requests because browser keepalive has a size limit.
+Require all bindings for snapshot extraction after archive restoration.
