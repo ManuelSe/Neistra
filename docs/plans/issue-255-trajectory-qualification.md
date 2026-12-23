@@ -41,3 +41,10 @@ switching players mid-draw. Ruff lint, mypy, 164 backend, 18 standalone
 maintenance and upgrade tests, TypeScript, ESLint and 384 web tests passed.
 All eight desktop and mobile scenarios passed. The runner terminated
 after seven results. The remaining mobile surface case passed separately.
+
+## Release verification
+
+Delivered in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0)
+through #286 and #287. The [parent receipt](issue-242-trajectories.md#release-verification)
+records final integrated checks and remaining limits.
+[Issue #255 closeout](https://github.com/ManuelSe/Neistra/issues/255#issuecomment-8010817818) was verified.

@@ -27,3 +27,10 @@ corepack pnpm exec playwright test tests/e2e/trajectory --workers=1
 ## Evidence
 
 C9 passed 132 backend tests plus the solvent image regression (14 averaging tests total), Ruff, mypy, web type checking, focused lint, 45 player and export tests and 186 readout and measurement tests. Four desktop and mobile browser cases passed including boundary reduction and returning to the recorded frame. See D-309. Snapshot extraction is covered in C11.
+
+## Release verification
+
+Delivered in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0)
+through #286 and #287. The [parent receipt](issue-242-trajectories.md#release-verification)
+records final integrated checks and remaining limits.
+[Issue #252 closeout](https://github.com/ManuelSe/Neistra/issues/252#issuecomment-8010811762) was verified.

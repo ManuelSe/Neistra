@@ -33,3 +33,10 @@ Four web tests passed including 2,000 frames, reverse seeks, abort,
 source changes and retry. Ruff, mypy, focused ESLint and web type
 checking passed. Actual player feedback and presentation follow in
 C5–C7. Large non-sparse runs and process memory measurements remain C12.
+
+## Release verification
+
+Delivered in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0)
+through #286 and #287. The [parent receipt](issue-242-trajectories.md#release-verification)
+records final integrated checks and remaining limits.
+[Issue #247 closeout](https://github.com/ManuelSe/Neistra/issues/247#issuecomment-8010801260) was verified.

@@ -33,3 +33,10 @@ correction, keyboard import, frame stepping, independent targets and
 cancellation of an incompatible replacement. The correction test explicitly
 selects Copy after staging. Reopen with durable resume, time controls,
 transforms and long-run testing follow in C7–C12.
+
+## Release verification
+
+Delivered in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0)
+through #286 and #287. The [parent receipt](issue-242-trajectories.md#release-verification)
+records final integrated checks and remaining limits.
+[Issue #249 closeout](https://github.com/ManuelSe/Neistra/issues/249#issuecomment-8010805660) was verified.

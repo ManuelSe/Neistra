@@ -26,3 +26,10 @@ corepack pnpm exec playwright test tests/e2e/trajectory --workers=1
 ## Evidence
 
 C10 follows 933b3d22. See D-310 and [measured solvent visibility](../PERFORMANCE.md#trajectory-solvent-visibility-253). All six Chromium cases passed on desktop and mobile including mixed native layers, displayed pocket seeds, stale geometry retirement, Show all and stepping after style refresh. The player disables input while reopening. Backend verification covered 136 regression tests, nonfinite contact rejection and 39 group and transform checks. Web type checking, scoped lint and 379 tests passed. Selection writes coalesce and reject inconsistent server acknowledgements.
+
+## Release verification
+
+Delivered in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0)
+through #286 and #287. The [parent receipt](issue-242-trajectories.md#release-verification)
+records final integrated checks and remaining limits.
+[Issue #253 closeout](https://github.com/ManuelSe/Neistra/issues/253#issuecomment-8010813753) was verified.

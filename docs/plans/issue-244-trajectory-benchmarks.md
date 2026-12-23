@@ -79,3 +79,10 @@ probe after each test. The first command owns the loopback port.
 "$DATA/MDAnalysis/.venv/bin/python" -m tests.support.trajectory_transfer "$DATA/6.xtc" --serve MDAnalysis --port 52443
 TRAJECTORY_URL='http://127.0.0.1:52443/{atoms}/{frame}' TRAJECTORY_PATH=targeted TRAJECTORY_FRAMES=24 TRAJECTORY_COPIES=6 corepack pnpm exec playwright test -c tests/qualification/trajectory/playwright.config.ts --workers=1
 ```
+
+## Release verification
+
+Delivered in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0)
+through #286 and #287. The [parent receipt](issue-242-trajectories.md#release-verification)
+records final integrated checks and remaining limits.
+[Issue #244 closeout](https://github.com/ManuelSe/Neistra/issues/244#issuecomment-8010795459) was verified.

@@ -105,7 +105,10 @@ Publish setup, recovery, limits and evidence. Verify application ZIP, qualificat
 ZIP, checksum, package manifest and public update. Verify replies and close
 children then parent, integrate receipts separately and clean only owned resources.
 
-## Evidence
+## Checkpoint history
+
+The following notes record status at each checkpoint. See the
+[release verification](#release-verification) for the final results.
 
 C0 intake at abab4035. Headed Chromium 140.0.7339.16 reported ANGLE AMD Radeon
 780M via WebGL2. This establishes browser availability only. All children share
@@ -223,3 +226,48 @@ test inventory and exclusions unchanged. No application changes.
 Withhold v0.52.0 through review and qualification of the correction
 and its exact merge.
 The affected test passed three times per profile, six passes in total.
+
+## Release verification
+
+[Issue #242 closeout](https://github.com/ManuelSe/Neistra/issues/242#issuecomment-8010819808) and the twelve required child replies were verified. All thirteen issues closed with
+[v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0).
+[PR #286](https://github.com/ManuelSe/Neistra/pull/286) delivered the viewer.
+[PR #287](https://github.com/ManuelSe/Neistra/pull/287) corrected the
+inactive restore test after the first merged run. Both received GitHub
+Codex review without findings. Annotated tag object
+`5a509be9d9f13401f32f019ef7b8266dc2465035` resolves to exact qualified
+merge `0431eb175c28c78b9d168d600eb3c57fbe8b5d84`.
+
+Corrected candidate aa85df43 and its merge passed all 43 steps. Each
+had 6,296 Python and 4,061 frontend passes. Desktop Chromium passed
+421 and mobile passed 362, preserving the 75 existing exclusions.
+Both portable cold campaigns passed. The gate included migration
+roundtrip, predecessor readers and refusal checks, archive compatibility,
+native science, build, lint and types. Strict host timing remains
+unqualified.
+
+All seven specialist agents passed the integrated correction.
+Scientific theory and implementation reviewed the display basis and
+particle mapping. Architecture checked restoration ownership. Performance
+checked the measured limitations. UI and UX verified keyboard recovery
+after pause. Modeling reference checked the navigation workflow.
+These assessments supplement the full diff and remote reviews.
+
+The installed upgrade rehearsal covered injected failure rollback.
+Public pinned and latest discovery agreed. Fresh installation passed
+four HTTPS browser journeys. Updating an installed v0.51.0 store through
+the public channel and retrieving five originals offline passed on Linux.
+All four downloads matched GitHub digests and all 229 qualification
+members verified.
+
+| Download | SHA-256 |
+| --- | --- |
+| [neistra-v0.52.0-application.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.52.0/neistra-v0.52.0-application.zip) | `13f956579b61217b7c3b70ae5dba30d50b09518388d9cee04d6e58e1d0b0627f` |
+| [neistra-v0.52.0-qualification-packages.json](https://github.com/ManuelSe/Neistra/releases/download/v0.52.0/neistra-v0.52.0-qualification-packages.json) | `dd7a19f121e01d9c0304448d6a5b26b9fae3018bd2b394f080d96fd8be07b7a2` |
+| [neistra-v0.52.0-qualification.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.52.0/neistra-v0.52.0-qualification.zip) | `42915ec953de209dac25684c6f46ea8eb574c5af234ccddf09ef311cb1186f9c` |
+| [neistra-v0.52.0-qualification.zip.sha256](https://github.com/ManuelSe/Neistra/releases/download/v0.52.0/neistra-v0.52.0-qualification.zip.sha256) | `29f7b09a74ca4693aa14469f6c0e9eb6d5b8508e281ca9d1790290dc3b48a092` |
+
+See [measured rates](../PERFORMANCE.md#optional-point-playback) and
+[scientific limits](../SCIENTIFIC_LIMITATIONS.md#simulation-trajectories).
+Larger scenes missed proposed rates. Native Windows and macOS remain
+unverified. Optional #256 and #257 and separate analysis #243 remain open.

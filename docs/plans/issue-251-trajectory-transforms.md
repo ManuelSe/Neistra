@@ -37,3 +37,10 @@ The 44 web tests plus the pocket selection test passed. Both desktop
 and mobile native and project workflows passed, including cell display
 and restoration. Ruff, mypy, focused ESLint and web type checking passed.
 External compatible references remain deferred.
+
+## Release verification
+
+Delivered in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0)
+through #286 and #287. The [parent receipt](issue-242-trajectories.md#release-verification)
+records final integrated checks and remaining limits.
+[Issue #251 closeout](https://github.com/ManuelSe/Neistra/issues/251#issuecomment-8010809809) was verified.

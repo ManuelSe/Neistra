@@ -35,3 +35,10 @@ non-finite positions and malformed framing. Ruff and mypy passed for
 the adapter, aliases, tests and fixtures. The locked Python environment
 reconciled without changing any existing package version. Actual project
 operations, standalone installation and large-file checks remain pending.
+
+## Release verification
+
+Delivered in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0)
+through #286 and #287. The [parent receipt](issue-242-trajectories.md#release-verification)
+records final integrated checks and remaining limits.
+[Issue #245 closeout](https://github.com/ManuelSe/Neistra/issues/245#issuecomment-8010797380) was verified.
