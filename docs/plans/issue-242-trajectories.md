@@ -168,3 +168,12 @@ module loading. Import the identity and surface harnesses at page
 startup and require readiness before evaluating each probe once.
 Keep page error and molecular assertions intact. All eight trajectory
 cases passed with a fresh dependency cache across both profiles.
+
+### C20 — Verify the active toolbar before keyboard recovery
+
+The desktop run on 71bb167a passed the trajectory cases, then failed
+the viewer shortcut focus check. The trace showed focus starting 13 ms
+after the viewport changed from 720 to 1280 pixels. Wait for the
+responsive workspace to match the restored viewport and verify initial
+focus before collapsing. Keep both shortcut recovery assertions.
+All 12 focused desktop and mobile cases passed over three runs.
