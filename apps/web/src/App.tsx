@@ -1532,6 +1532,10 @@ export default function App() {
     minimization,
     movement,
     onRenderedMovementAtoms: (read: () => AtomReference[]) => { renderedMovementAtoms.current = read; },
+    onExtractFrame: async (entryId: string, index: number, topology: string, segment: string) => {
+      if (!project) return;
+      await projectMutation.mutateAsync(() => projectApi.extractFrame(project, entryId, index, topology, segment));
+    },
     onUpdateSettings: async (
       entryId: string,
       settings: Entry["viewer_settings"],

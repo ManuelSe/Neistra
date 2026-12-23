@@ -13785,3 +13785,23 @@ Use the installed source-order positions for geometry, including averaged
 or fitted views. A contact search passes a bounded, temporary float32 sample
 to the isolated worker. It retains the existing 100,000 atom admission limit.
 Pause static interaction inspection while recordings are included.
+
+## D-311 — Keep segment clocks and extract recorded coordinates (#254)
+
+Pair one fixed topology with explicitly ordered sources. Only connect
+adjacent spans for imaging and averaging when local time and step cadence
+agree across the boundary. Stop at resets, overlaps, gaps and uncertain
+cadence. Retain every sample, including repeated times. Require explicit
+confirmation of order and common particle identity. Atom counts alone
+cannot establish this. Disable global time jumps across a hard break.
+
+Record lengths, boundaries and ordered digests in the portable receipt.
+Derive request identity from the live grants and segment layout on every
+read. Recompute it when grants are replaced. Use one active decoder and
+translate between the global frame and file-local sample on seek. Keep
+validated per-file indexes and a bounded aggregate for display processing.
+
+Extract a separate static entry from the decoded source sample. Preserve
+a normalized original, recorded cell, clocks, units, segment provenance,
+warnings and lack of display adjustments. The recording stays locked.
+A copy can be edited and exported even after the source is removed.

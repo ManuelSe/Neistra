@@ -63,6 +63,45 @@ def _appearance(structure: NormalizedStructureV1) -> dict[str, Any]:
     return settings
 
 
+def inspect_segments(
+    store: TrajectoryStore,
+    topology: TrajectorySource,
+    segments: tuple[TrajectorySource, ...],
+    progress: Callable[[int, int], None],
+) -> tuple[TrajectoryDescriptor, NormalizedStructureV1]:
+    if len(segments) == 1:
+        return inspect_pair(store, topology, segments[0], progress)
+    reader, _ = store.open_timeline(topology, segments, progress)
+    with reader:
+        first = reader.read(0)
+        structure = reader.topology.structure(first.xyz)
+        warnings = dict.fromkeys(reader.warnings)
+        times = reader.index.times_ps
+        duration = None
+        if times is not None and not reader.boundaries and np.all(np.diff(times) > 0):
+            duration = float(times[-1] - times[0])
+        for i, seam in enumerate(reader.seams, 2):
+            if seam != "continuous":
+                warnings[f"Segment {i} starts a new span ({seam}). All frames retained."] = None
+        offset = 0
+        for length in reader.segment_frames:
+            for index in {offset, offset + length - 1}:
+                progress(index, len(reader.index.offsets))
+                warnings.update(dict.fromkeys(reader.read(index).warnings))
+            offset += length
+        return TrajectoryDescriptor(
+            topology=topology,
+            segments=segments,
+            segment_frames=reader.segment_frames,
+            seams=reader.seams,
+            atom_count=len(structure.atoms),
+            frame_count=offset,
+            timing=reader.index.timing,
+            duration_ps=duration,
+            warnings=tuple(warnings),
+        ), structure
+
+
 def publish(
     session: Session,
     settings: Settings,

@@ -1,3 +1,4 @@
+import { Snapshot } from "./Snapshot";
 import { Visibility } from "./Visibility";
 import type { NormalizedStructure, ViewerSettings } from "../api/types";
 import { publishFrame, registerPlayback, retireFrame } from "./presented";
@@ -14,6 +15,7 @@ import { PlayerControls } from "./PlayerControls";
 import "./trajectoryDock.css";
 
 interface DockProps {
+  onExtractFrame?: (entryId: string, index: number, topology: string, segment: string) => Promise<void>;
   structure?: NormalizedStructure;
   onSettings?: (entryId: string, settings: ViewerSettings) => Promise<void>;
   selected: number[];
@@ -105,7 +107,7 @@ export function TrajectoryDock(props: DockProps) {
   </>;
 }
 
-function ActiveTrajectory({ structure, onSettings, selected, project, entry, entryId, viewer, ready, artifact, source, onFiles, mark }:
+function ActiveTrajectory({ onExtractFrame, structure, onSettings, selected, project, entry, entryId, viewer, ready, artifact, source, onFiles, mark }:
   DockProps & { entry: Entry; source: TrajectoryDescriptor; artifact: string; mark: (key: string) => void }) {
   const key = binding(entry);
   const [state, setState] = useState(() => initialPlayer(source.frame_count));
@@ -144,7 +146,11 @@ function ActiveTrajectory({ structure, onSettings, selected, project, entry, ent
   }, [ready, viewer, projectId, entryId, recording, artifact, retry, key, mark, identity]);
 
   return <PlayerControls {...state} name={entry.name} source={source} disabled={!ready || state.disabled}
-    tools={<><Visibility entry={entry} structure={structure} onSettings={onSettings} disabled={!ready || state.disabled}
+    tools={<>
+      {onExtractFrame && <Snapshot source={source} state={state} basis={label(state)}
+        disabled={!ready || state.disabled} pause={() => ref.current?.pause()}
+        extract={index => onExtractFrame(entryId, index, source.topology.id, source.binding || source.segments[0].id)} />}
+      <Visibility entry={entry} structure={structure} onSettings={onSettings} disabled={!ready || state.disabled}
       pause={() => ref.current?.pause()} /><TransformControls value={state.settings.display ?? recorded} count={source.frame_count}
       current={state.settings.frame} selection={selected} disabled={!ready || state.disabled}
       pause={() => ref.current?.pause()} apply={display => void ref.current?.transform(display)} /></>}
@@ -167,6 +173,10 @@ function ActiveTrajectory({ structure, onSettings, selected, project, entry, ent
             setRestore(undefined);
           }}>Restore display</button>}
       </div>}
+    {state.frame && source.segments.length > 1 && <div className="trajectory-info">
+      Segment {source.segments.findIndex(s => s.id === state.frame?.segment) + 1} · {source.segments.find(s => s.id === state.frame?.segment)?.name}
+      {" · "}Frame {(state.frame.local ?? state.frame.index) + 1}
+    </div>}
     {state.frame?.warnings.map(warning => <div className="trajectory-info" key={warning}>{warning}</div>)}
     {state.error && !state.frame && (hasDisplay(state.settings.display) || (state.settings.window ?? 1) > 1) &&
       <button className="secondary-button" onClick={() => ref.current?.configure({ ...state.settings, window: 1, display: recorded })}>Show recorded frame</button>}

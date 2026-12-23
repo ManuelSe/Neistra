@@ -1,10 +1,11 @@
 """Portable trajectory facts. Only the private store can grant file access."""
 
+import hashlib
 from pathlib import Path
 from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 
 
 class TrajectorySource(BaseModel):
@@ -40,6 +41,8 @@ class TrajectoryDescriptor(BaseModel):
 
     topology: TrajectorySource
     segments: tuple[TrajectorySource, ...] = Field(min_length=1, max_length=1024)
+    segment_frames: tuple[int, ...] = ()
+    seams: tuple[Literal["continuous", "gap", "overlap", "restart", "uncertain"], ...] = ()
     atom_count: int = Field(ge=1, le=1_000_000)
     frame_count: int = Field(ge=1, le=4_194_304)
     timing: Literal["recorded", "inferred", "unknown"]
@@ -58,13 +61,60 @@ class TrajectoryDescriptor(BaseModel):
             raise ValueError("Expected XTC or DCD segment files")
         if len({s.id for s in self.sources}) != len(self.sources):
             raise ValueError("Duplicate source identifier")
+        if len(self.seams) != len(self.segments) - 1:
+            raise ValueError("Missing segment boundary information")
+        if self.segment_frames or len(self.segments) > 1:
+            if (
+                len(self.segment_frames) != len(self.segments)
+                or min(self.segment_frames) < 1
+                or sum(self.segment_frames) != self.frame_count
+            ):
+                raise ValueError("Inconsistent segment lengths")
+        if self.duration_ps is not None and any(reason != "continuous" for reason in self.seams):
+            raise ValueError("Discontinuous timelines have no global time navigation")
         if self.timing == "unknown" and self.duration_ps is not None:
             raise ValueError("Duration requires known timing")
         return self
 
+    @model_validator(mode="before")
+    @classmethod
+    def discard_binding(cls, raw: object) -> object:
+        if isinstance(raw, dict) and "binding" in raw:
+            return {key: value for key, value in raw.items() if key != "binding"}
+        return raw
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def binding(self) -> str:
+        # Recompute from the live grants after a move or portable restore.
+        if not self.seams:
+            return self.segments[0].id
+        identity = [*(s.id for s in self.sources), *map(str, self.segment_frames), *self.seams]
+        return hashlib.sha256("|".join(identity).encode()).hexdigest()
+
+    def locate(self, index: int) -> tuple[int, int]:
+        if 0 <= index < self.frame_count:
+            for ordinal, length in enumerate(self.segment_frames or (self.frame_count,)):
+                if index < length:
+                    return ordinal, index
+                index -= length
+        raise ValueError("Frame outside recorded range.")
+
+    @property
+    def boundaries(self) -> tuple[int, ...]:
+        starts = []
+        total = 0
+        for length, seam in zip(self.segment_frames[:-1], self.seams, strict=True):
+            total += length
+            if seam != "continuous":
+                starts.append(total)
+        return tuple(starts)
+
     def same_recording(self, other: Self) -> bool:
         return (
             self.atom_count == other.atom_count
+            and self.segment_frames == other.segment_frames
+            and self.seams == other.seams
             and self.frame_count == other.frame_count
             and self.timing == other.timing
             and self.duration_ps == other.duration_ps
@@ -83,6 +133,11 @@ def recording_receipt(descriptor: TrajectoryDescriptor) -> dict[str, object]:
     """Bind immutable recording facts without encoding grants or storage choices."""
     return {
         "trajectory": 1,
+        **(
+            {"segment_frames": list(descriptor.segment_frames), "seams": list(descriptor.seams)}
+            if descriptor.seams
+            else {}
+        ),
         "sources": [
             {"format": s.suffix, "sha256": s.sha256, "size": s.size} for s in descriptor.sources
         ],

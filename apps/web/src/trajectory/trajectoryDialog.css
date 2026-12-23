@@ -14,3 +14,13 @@
 .trajectory-pair small svg { vertical-align: middle; }
 .trajectory-pair p { margin: 4px 0 8px; }
 .trajectory-pair .dialog-actions { flex-wrap: wrap; }
+.trajectory-pair fieldset:has(.trajectory-order) legend { float: left; padding-block: 7px; }
+.trajectory-order { display: flex; justify-content: flex-end; gap: 2px; margin-bottom: 4px; }
+.trajectory-source { clear: both; }
+.trajectory-add { justify-self: start; }
+.trajectory-review { padding-left: 1.7em; margin: 8px 0; }
+.trajectory-review li + li { margin-top: 6px; }
+.trajectory-break { color: var(--text); font-weight: 600; }
+.trajectory-break svg { vertical-align: middle; margin-right: 4px; }
+.trajectory-confirm { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.trajectory-confirm input { flex: none; width: 16px; height: 16px; margin: 1px 0; accent-color: var(--accent); }

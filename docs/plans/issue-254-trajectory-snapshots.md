@@ -26,4 +26,4 @@ corepack pnpm exec playwright test tests/e2e/trajectory --workers=1
 
 ## Evidence
 
-Planned at abab4035. No implementation or qualification claimed.
+C11 follows 72606c42. See D-311 and the format matrix. Ruff, mypy, 152 backend cases, 382 web cases, scoped lint, web type checking and eight Chromium cases passed. Joined XTC tested reverse stepping, replacement of just the second source, stale identity and archive restore. PRMTOP and DCD verified exact recorded extraction during a fitted five-sample average, XYZ export, edit, undo and source removal. Explicit order confirmation is necessary because coordinates alone cannot identify particles. One decoder is active, so switching parts can stall a draw.

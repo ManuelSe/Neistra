@@ -73,8 +73,8 @@ native archives preserve the literal graph without a protonation claim.
 
 ### Fixed-topology trajectory adapter (#245)
 
-These pairings describe the internal reader. Project import and playback
-require separate workspace integration. No trajectory writer is provided.
+These pairings support project import and playback. Extract a recorded
+frame to export a static structure. No trajectory writer is provided.
 
 | Topology | XTC | DCD | Identity and connectivity |
 | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ The film icon in the Project Browser selects the active trajectory. Show
 an excluded entry before opening its player. Row highlighting, atom
 selection and static reference visibility remain independent. For moved
 files open **Trajectory files** in the entry menu or **Locate file** in
-Details. Verify both slots before saving. Changed content needs a new
+Details. Verify every slot before saving. Changed content needs a new
 import. When a recording is unavailable the stored initial structure is
 still available, with a recovery action in the player.
 
@@ -242,3 +242,25 @@ frame finishes drawing. Contacts use Cartesian distances in the current
 display, without searching neighboring periodic images. The usual contact
 limits still apply, including 100,000 input atoms. Exclude recordings from
 the workspace to resume static interaction inspection.
+
+### Consecutive segments and editable copies
+
+Use **Add segment** or drop a topology and multiple trajectory files.
+For independent simulations, import each pair separately. Review file order,
+frame counts and warnings before confirming a combined run. Remove or reorder
+files before importing, or keep all frames with the indicated breaks.
+Steps and times are checked on both sides of each boundary. A missing
+clock, insufficient precision or conflicting cadence starts a separate span.
+Use frame numbers when global time navigation is unavailable. Unwrapping
+and averaging restart within each span. Replacing a source requires matching
+content in its original slot. One recording supports up to 1,024 files of
+coordinates and 4,194,304 total frames. Switching files starts a decoder
+and can briefly interrupt playback.
+
+**Extract frame** pauses at the displayed sample. Check the recording,
+segment and frame numbers and choose **Extract recorded frame**. The new
+entry contains every particle in simulation order, including hidden solvent.
+Its coordinates come from the recorded frame even when the view is fitted,
+centered or averaged. The original stored with the editable copy is a
+normalized molecular document. Periodic molecules may be split. Check
+connectivity, charges and bond orders before modeling.

@@ -171,3 +171,56 @@ test("corrects a dropped recording and keeps two independent players beside a st
   await expect(relink).toBeHidden();
   expect((await readProject()).entries.find(entry => entry.id === one.id)?.trajectory).toEqual(one.trajectory);
 });
+
+test("joins a restart, steps through the seam and extracts the recorded frame under averaging", async ({
+  page, request,
+}, info) => {
+  const files = recording(info.outputPath("segments"));
+  const name = "Joined run " + Date.now();
+  const created = await request.post("/api/v1/projects", { data: { name } });
+  const url = "/api/v1/projects/" + (await created.json()).id;
+  await page.goto("/");
+  await page.getByRole("button", { name: "Projects" }).click();
+  await page.getByRole("dialog", { name: "Projects" }).getByRole("button", { name: new RegExp(name) }).click();
+  await page.getByRole("button", { name: "Import structures" }).first().click();
+  await page.getByRole("dialog", { name: "Import structures" }).getByRole("button", { name: "Import trajectory" }).press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Import trajectory", exact: true });
+  await dialog.getByLabel("Topology file", { exact: true }).setInputFiles(files.topology);
+  await dialog.getByRole("button", { name: "Add segment" }).click();
+  await dialog.getByLabel("Segment 1 file", { exact: true }).setInputFiles(files.first);
+  await dialog.getByLabel("Segment 2 file", { exact: true }).setInputFiles(files.other);
+  await dialog.getByRole("button", { name: "Validate", exact: true }).click();
+  await expect(dialog).toContainText("Break before segment 2");
+  const commit = dialog.getByRole("button", { name: "Import trajectory", exact: true });
+  await expect(commit).toBeDisabled();
+  await dialog.getByRole("checkbox", { name: /Same simulation and particle order/ }).check();
+  await commit.click();
+  await expect(dialog).toBeHidden();
+  const dock = page.getByRole("region", { name: "Trajectory player" });
+  const button = (name: string) => dock.getByRole("button", { name, exact: true });
+  await expect(dock).toContainText("1 / 16");
+  await button("Jump to frame").click();
+  await page.getByLabel("Frame number").fill("7");
+  await page.getByRole("button", { name: "Go", exact: true }).click();
+  await expect(dock).toContainText("7 / 16");
+  await button("Next frame").click();
+  await expect(dock).toContainText("Segment 2 · run-two.xtc · Frame 1");
+  await button("Previous frame").click();
+  await expect(dock).toContainText("Segment 1 · run-one.xtc · Frame 7");
+  await button("Playback settings").click();
+  await page.getByRole("spinbutton", { name: /Average frames/ }).fill("3");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect(dock).toContainText("Window reduced");
+  await button("Previous frame").click();
+  await expect(dock).toContainText("Average of 3 frames");
+  await button("Extract frame").click();
+  const extract = page.getByRole("dialog", { name: "Extract frame" });
+  await expect(extract).toContainText("Recorded frame 6");
+  await expect(extract).toContainText("Average of 3 frames");
+  await extract.getByRole("button", { name: "Extract recorded frame" }).click();
+  await expect(extract).toBeHidden();
+  const project = await (await request.get(url)).json() as Project;
+  expect(project.entries).toHaveLength(2);
+  expect(project.entries.find(item => !item.trajectory)?.locked).toBe(false);
+  await expect(dock).toContainText("6 / 16");
+});

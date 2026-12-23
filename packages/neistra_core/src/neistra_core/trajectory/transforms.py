@@ -10,7 +10,8 @@ from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from .periodic import ImageState, Periodic, checked_box
-from .reader import RecordedFrame, TrajectoryReader
+from .reader import FrameReader, RecordedFrame
+from .timeline import TimelineReader
 
 Array = NDArray[np.float64]
 Indices = NDArray[np.int64]
@@ -77,7 +78,7 @@ def rigid_fit(moving: Array, target: Array) -> tuple[Array, Array]:
 class DisplayTransform:
     """One serialized reader, with replay anchors independent of fit and center choices."""
 
-    def __init__(self, reader: TrajectoryReader, boundaries: tuple[int, ...] = ()):
+    def __init__(self, reader: FrameReader, boundaries: tuple[int, ...] = ()):
         self.reader = reader
         self._boundaries = boundaries
         self._starts: Indices | None = None
@@ -98,13 +99,23 @@ class DisplayTransform:
         if self._starts is None:
             starts = np.zeros(count + 1, dtype=np.bool_)
             starts[0] = starts[count] = True
+            if isinstance(self.reader, TimelineReader):
+                # A missing clock in one segment must not mask a reset in another.
+                tables = self.reader.indices
+                starts[list(self.reader.boundaries)] = True
+            else:
+                tables = (table,)
             for boundary in self._boundaries:
                 if not 0 <= boundary < count:
                     raise ValueError("Invalid segment boundary.")
                 starts[boundary] = True
-            for values in (table.times_ps, table.steps):
-                if values is not None:
-                    starts[1:count] |= values[1:] <= values[:-1]
+            offset = 0
+            for part in tables:
+                end = offset + len(part.offsets)
+                for values in (part.times_ps, part.steps):
+                    if values is not None:
+                        starts[offset + 1 : end] |= values[1:] <= values[:-1]
+                offset = end
             self._starts = np.flatnonzero(starts)
         right = int(np.searchsorted(self._starts, index, side="right"))
         return int(self._starts[right - 1]), int(self._starts[right]) - 1

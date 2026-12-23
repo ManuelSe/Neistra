@@ -10,7 +10,7 @@ import anyio
 import numpy as np
 from fastapi import APIRouter, HTTPException, Request, Response
 from neistra_core.trajectory.averaging import averaged
-from neistra_core.trajectory.reader import RecordedFrame, TrajectoryReader
+from neistra_core.trajectory.reader import FrameReader, RecordedFrame
 from neistra_core.trajectory.transforms import DisplaySettings, DisplayTransform
 from numpy.typing import NDArray
 from pydantic import Field
@@ -57,10 +57,12 @@ def _packet(
     access: str,
     origin: NDArray[np.float64] | None = None,
     effective: int = 1,
+    local: int | None = None,
 ) -> bytes:
     info = json.dumps(
         dict(
             index=frame.index,
+            local=local,
             effective=effective,
             origin=None if origin is None else origin.tolist(),
             topology=topology,
@@ -83,7 +85,7 @@ class FrameStream:
         self.store = TrajectoryStore(settings)
         self.factory = factory
         self.transform: DisplayTransform | None = None
-        self.reader: TrajectoryReader | None = None
+        self.reader: FrameReader | None = None
         self.active: TrajectoryDescriptor | None = None
         self.touched = 0.0
         self.lock = Lock()
@@ -142,18 +144,34 @@ class FrameStream:
             with self.lock:
                 progress(0, 1)
                 binding = self._binding(project, entry)
-                source = binding.segments[0]
-                if topology != binding.topology.id or segment != source.id:
+                if topology != binding.topology.id or segment != binding.binding:
                     raise _error(409, "Recording changed. Refresh the project.")
                 if not 0 <= index < binding.frame_count:
                     raise _error(416, "Frame outside recorded range.")
                 try:
+                    ordinal, local = binding.locate(index)
+                    source = binding.segments[ordinal]
+                    # A fit reference, mean or replay anchor can involve other files.
+                    inputs = binding.segments if display or time_ps is not None else (source,)
                     access = "active"
                     if self.active != binding or not self.reader:
                         self._reset()
-                        self.reader, warm = self.store.open_reader(
-                            binding.topology, source, progress
-                        )
+                        if binding.seams:
+                            timeline, warm = self.store.open_timeline(
+                                binding.topology, binding.segments, progress
+                            )
+                            self.reader = timeline
+                            if (
+                                timeline.seams != binding.seams
+                                or timeline.segment_frames != binding.segment_frames
+                            ):
+                                raise ValueError(
+                                    "Segment boundaries changed. Verify the recording."
+                                )
+                        else:
+                            self.reader, warm = self.store.open_reader(
+                                binding.topology, source, progress
+                            )
                         if (
                             len(self.reader.index.offsets) != binding.frame_count
                             or self.reader.topology.atom_count != binding.atom_count
@@ -163,7 +181,8 @@ class FrameStream:
                         access = "warm" if warm else "cold"
                     else:
                         self.store.resolve(binding.topology)
-                        self.store.resolve(source)
+                        for item in inputs:
+                            self.store.resolve(item)
                     if time_ps is not None:
                         if binding.duration_ps is None:
                             raise _error(422, "Time navigation is unavailable for this recording.")
@@ -180,7 +199,7 @@ class FrameStream:
                     else:
                         display.validate_for(binding.atom_count, binding.frame_count)
                         if self.transform is None:
-                            self.transform = DisplayTransform(self.reader)
+                            self.transform = DisplayTransform(self.reader, binding.boundaries)
                         end = binding.frame_count - 1 if display.end is None else display.end
                         if (
                             display.window % 2 == 0
@@ -197,11 +216,12 @@ class FrameStream:
                             lambda: progress(0, 1),
                         )
                     self.store.resolve(binding.topology)
-                    self.store.resolve(source)
+                    for item in inputs:
+                        self.store.resolve(item)
                     if self._binding(project, entry) != binding:
                         raise _error(409, "Recording changed. Refresh the project.")
                     self.touched = time.monotonic()
-                    return _packet(frame, topology, segment, access, origin, effective)
+                    return _packet(frame, topology, source.id, access, origin, effective, local)
                 except BaseException:
                     self._reset()
                     raise

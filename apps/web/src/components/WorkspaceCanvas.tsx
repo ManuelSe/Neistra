@@ -37,6 +37,7 @@ import type { MolecularEditingBindings, MolecularEditingPorts } from "../editing
 
 interface WorkspaceCanvasProps extends MolecularEditingPorts {
   activeTrajectoryId?: string;
+  onExtractFrame?: (entryId: string, index: number, topology: string, segment: string) => Promise<void>;
   onTrajectoryFiles?: (entry: Entry) => void;
   onSelectionTools?: () => void;
   onShowSelectionTools?: (launcher: HTMLButtonElement) => void;
@@ -87,7 +88,7 @@ interface WorkspaceCanvasProps extends MolecularEditingPorts {
 }
 
 export function WorkspaceCanvas({
-  activeTrajectoryId, onTrajectoryFiles,
+  activeTrajectoryId, onTrajectoryFiles, onExtractFrame,
   advancedEditing,
   measurementSession,
   chemistryAction,
@@ -179,7 +180,7 @@ export function WorkspaceCanvas({
           </button>
         </div>
       ) : (
-        <StructureViewer activeTrajectoryId={activeTrajectoryId} onTrajectoryFiles={onTrajectoryFiles}
+        <StructureViewer activeTrajectoryId={activeTrajectoryId} onTrajectoryFiles={onTrajectoryFiles} onExtractFrame={onExtractFrame}
           onSelectionTools={onSelectionTools} selectionToolsOpen={selectionToolsOpen}
           onShowSelectionTools={onShowSelectionTools}
           advancedEditing={advancedEditing}

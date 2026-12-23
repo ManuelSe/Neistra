@@ -165,6 +165,10 @@ export const workspacePresentationApi: WorkspacePresentationApi = {
 };
 
 export const projectApi = {
+  extractFrame: (project: Project, entryId: string, index: number, topology: string, segment: string) =>
+    request<Project>(`/api/v1/projects/${project.id}/trajectories/${entryId}/snapshots`, {
+      method: "POST", body: JSON.stringify({ expected_revision: project.revision, index, topology, segment }),
+    }),
   editAttempt: (projectId: string, attemptId: string) => request<EditAttemptReceipt>(
     `/api/v1/projects/${projectId}/edit-attempts/${attemptId}`,
   ),

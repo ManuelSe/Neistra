@@ -1,27 +1,41 @@
 import type { Project, TrajectoryDescriptor, TrajectorySource } from "../api/types";
 
 export const roles = ["topology", "segment"] as const;
-export type Role = typeof roles[number];
+export type SegmentRole = "segment" | `segment${number}`;
+export type Role = "topology" | SegmentRole;
+export const maxSegments = 1024;
+export function segmentRole(index: number): SegmentRole {
+  return index === 0 ? "segment" : `segment${index + 1}`;
+}
 export const titles = { topology: "Topology", segment: "Trajectory" };
 export const formats = { topology: ".pdb,.prmtop", segment: ".xtc,.dcd" };
 export type Input = { mode: "copy"; file?: File } | { mode: "link"; path: string };
 export type Choices = Partial<Record<Role, Input>>;
 
-export function pairFiles(files: File[]): { inputs: Choices; error: string } {
+export function pairFiles(files: File[]) {
+  const segments: SegmentRole[] = [];
   const inputs: Choices = {};
   const errors = [];
   let matches = 0;
   for (const role of roles) {
     const found = files.filter(file => formats[role].split(",").some(ext => file.name.toLowerCase().endsWith(ext)));
     matches += found.length;
+    if (role === "segment" && found.length <= maxSegments) {
+      found.forEach((file, index) => {
+        const key = segmentRole(index);
+        segments.push(key);
+        inputs[key] = { mode: "copy", file };
+      });
+      continue;
+    }
     if (found.length === 1) inputs[role] = { mode: "copy", file: found[0] };
     if (found.length > 1) {
       inputs[role] = { mode: "copy" };
-      errors.push(`Choose one ${titles[role].toLowerCase()} file.`);
+      errors.push(role === "segment" ? `Choose up to ${maxSegments} segments.` : `Choose one ${titles[role].toLowerCase()} file.`);
     }
   }
   if (matches < files.length) errors.push("Only PDB, PRMTOP, XTC and DCD files can be paired.");
-  return { inputs, error: errors.join(" ") };
+  return { segments, inputs, error: errors.join(" ") };
 }
 
 export interface Draft {
@@ -75,17 +89,17 @@ export class Pairing {
   }
 
   status() { return this.run("", { cache: "no-store" }); }
-  validate() { return this.run("/validate", post()); }
+  validate(segments: SegmentRole[]) { return this.run("/validate", post({ segments })); }
   replace(role: Role, input: Input) {
     if (input.mode === "link") return this.run("/link/" + role, post({ relative: input.path }));
     if (!input.file) throw Error("Choose a file.");
     return this.run(`/copy/${role}?name=${encodeURIComponent(input.file.name)}`, { method: "PUT", body: input.file });
   }
 
-  async commit() {
+  async commit(confirmed: boolean) {
     this.committing = true;
     try {
-      const project = await request<Project>(this.url + "/commit", post());
+      const project = await request<Project>(this.url + "/commit", post({ confirm_order: confirmed }));
       this.published = true;
       return project;
     } finally {

@@ -16,24 +16,30 @@ const files = [new File(["test"], topology.name), new File(["test"], segment.nam
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-function setup(options: { relink?: boolean; files?: File[]; hold?: boolean } = {}) {
-  const sources = options.relink ? { topology, segment } : {};
+function setup(options: { relink?: boolean; files?: File[]; hold?: boolean; multi?: boolean } = {}) {
+  const segment2 = { ...segment, id: "two", name: "later.dcd" };
+  const sources = options.relink ? { topology, segment, ...(options.multi && { segment2 }) } : {};
+  const recording = options.multi ? { ...preview, segments: [segment, segment2],
+    segment_frames: [11, 5], frame_count: 16, seams: ["overlap"] } : preview;
+  const bodies: Record<string, unknown> = {};
   const draft = { id: "draft", link_available: true, sources };
   const requests: string[] = [];
   const imported = vi.fn();
   const close = vi.fn();
   vi.stubGlobal("fetch", vi.fn((url: string, init: RequestInit) => {
     const action = url.split("/drafts")[1] || "/start";
+    if (typeof init.body === "string") bodies[action] = JSON.parse(init.body) as unknown;
     requests.push(init.method + " " + action);
     if (action === "/draft/validate" && options.hold) return new Promise<Response>(() => undefined);
     if (action === "/draft/commit") return Promise.resolve(Response.json({ ...project, entries: [entry] }));
     if (action.includes("topology")) Object.assign(sources, { topology });
-    if (action.includes("segment")) Object.assign(sources, { segment });
-    return Promise.resolve(Response.json({ ...draft, preview: action === "/draft/validate" ? preview : null }));
+    if (action.includes("segment2")) Object.assign(sources, { segment2 });
+    else if (action.includes("segment")) Object.assign(sources, { segment });
+    return Promise.resolve(Response.json({ ...draft, preview: action === "/draft/validate" ? recording : null }));
   }));
-  render(<Tooltip.Provider><TrajectoryDialog project={project} files={options.files} entry={options.relink ? entry : undefined}
+  render(<Tooltip.Provider><TrajectoryDialog project={project} files={options.files} entry={options.relink ? { ...entry, trajectory: recording } : undefined}
     onImported={imported} onClose={close} assertWritable={vi.fn()} writeBlocked={false} /></Tooltip.Provider>);
-  return { requests, imported, close, user: userEvent.setup() };
+  return { requests, bodies, imported, close, user: userEvent.setup() };
 }
 
 it("requires explicit correction of duplicate files before uploading and reviewing", async () => {
@@ -80,4 +86,50 @@ it("accepts drops and cancels validation on Escape", async () => {
   await user.keyboard("{Escape}");
   expect(close).toHaveBeenCalledOnce();
   expect(requests.at(-1)).toBe("DELETE /draft");
+});
+
+it("stages files once, revalidates a new order and explicitly keeps both sides of a restart", async () => {
+  const { user, bodies, requests } = setup({ files, multi: true });
+  const add = screen.getByRole("button", { name: "Add segment" });
+  await waitFor(() => expect(add).toBeEnabled());
+  await user.click(add);
+  await user.type(screen.getByLabelText("Segment 2 path"), "run/later.dcd");
+  const validate = () => screen.getByRole("button", { name: "Validate" });
+  const publish = () => screen.getByRole("button", { name: "Import trajectory" });
+  await user.click(validate());
+  expect(await screen.findByText(/Break before segment 2 · overlap/)).toBeVisible();
+  expect(publish()).toBeDisabled();
+  await user.click(screen.getByRole("checkbox"));
+  expect(publish()).toBeEnabled();
+  await user.click(screen.getByRole("button", { name: "Move segment 2 up" }));
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  await user.click(validate());
+  expect(bodies["/draft/validate"]).toEqual({ segments: ["segment2", "segment"] });
+  expect(publish()).toBeDisabled();
+  await user.click(screen.getByRole("checkbox"));
+  await user.click(publish());
+  expect(bodies["/draft/commit"]).toEqual({ confirm_order: true });
+  expect(requests.filter(url => url.includes("link/segment2"))).toHaveLength(1);
+});
+
+it("keeps the original sequence when replacing a later file", async () => {
+  const { user, requests } = setup({ relink: true, multi: true });
+  await screen.findByText(/later.dcd/);
+  expect(screen.queryByRole("button", { name: /Move segment|Remove segment|Add segment/ })).toBeNull();
+  await user.selectOptions(screen.getByLabelText("Segment 2 storage"), "link");
+  await user.type(screen.getByLabelText("Segment 2 path"), "run/later.dcd");
+  await user.click(screen.getByRole("button", { name: "Validate" }));
+  expect(requests).toEqual(["POST /start", "POST /draft/link/segment2", "POST /draft/validate"]);
+  expect(await screen.findByRole("button", { name: "Save links" })).toBeDisabled();
+});
+
+it("keeps a remaining source after removing the first of multiple dropped files", async () => {
+  const later = new File(["data"], "later.dcd");
+  const { user, bodies, requests } = setup({ files: [...files, later] });
+  const remove = screen.getByRole("button", { name: "Remove segment 1" });
+  await waitFor(() => expect(remove).toBeEnabled());
+  await user.click(remove);
+  await user.click(screen.getByRole("button", { name: "Validate" }));
+  expect(requests).toContain("PUT /draft/copy/segment2?name=later.dcd");
+  expect(bodies["/draft/validate"]).toEqual({ segments: ["segment2"] });
 });

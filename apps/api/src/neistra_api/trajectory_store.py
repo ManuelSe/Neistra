@@ -15,7 +15,9 @@ from pathlib import Path
 from typing import BinaryIO
 from uuid import UUID, uuid4
 
+from neistra_core.trajectory.framing import MAX_FRAMES, FrameIndex
 from neistra_core.trajectory.reader import TrajectoryReader
+from neistra_core.trajectory.timeline import TimelineReader
 from neistra_core.trajectory.topology import read_topology
 
 from .settings import Settings
@@ -313,6 +315,28 @@ class TrajectoryStore:
                 raise ValueError(_CHANGED)
             self._record_copy(source, stamp)
             return path
+
+    def open_timeline(
+        self, topology: TrajectorySource, segments: tuple[TrajectorySource, ...], progress: Progress
+    ) -> tuple[TimelineReader, bool]:
+        model = read_topology(self.resolve(topology))
+        parts: list[tuple[Path, FrameIndex]] = []
+        frames = 0
+        warm = True
+        for source in segments:
+            progress(0, source.size)
+            path = self.resolve(source)
+            index, hit = indexed(
+                self._directory("indexes"), path, source, model.atom_count, progress
+            )
+            frames += len(index.offsets)
+            if frames > MAX_FRAMES:
+                raise ValueError(f"Combined trajectory exceeds {MAX_FRAMES} frames.")
+            self.resolve(source)
+            parts.append((path, index))
+            warm = warm and hit
+        self.resolve(topology)
+        return TimelineReader(model, parts), warm
 
     def open_reader(
         self, topology: TrajectorySource, segment: TrajectorySource, progress: Progress

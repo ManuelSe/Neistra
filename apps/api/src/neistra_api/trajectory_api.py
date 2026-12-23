@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from threading import Event, Lock
-from typing import BinaryIO, Literal, cast
+from typing import BinaryIO, cast
 
 import anyio
 from fastapi import APIRouter, HTTPException, Request
@@ -25,7 +26,8 @@ from neistra_api.project_service import ProjectService, RevisionConflictError
 from neistra_api.schemas import ProjectRead
 from neistra_api.settings import Settings
 from neistra_api.trajectory_presentation import register_presentation
-from neistra_api.trajectory_publication import inspect_pair, publish, validate_recording
+from neistra_api.trajectory_publication import inspect_segments, publish, validate_recording
+from neistra_api.trajectory_snapshot import register_snapshot
 from neistra_api.trajectory_store import TrajectoryStore
 from neistra_api.trajectory_stream import FrameStream
 from neistra_api.trajectory_types import TrajectoryDescriptor, TrajectorySource
@@ -67,6 +69,27 @@ class PairRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expected_revision: int = Field(ge=0)
     entry_id: str | None = None
+
+
+class SegmentOrder(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    segments: list[str] = Field(min_length=1, max_length=1024)
+
+
+class Confirmation(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    confirm_order: bool
+
+
+def segment_role(index: int) -> str:
+    return "segment" if not index else f"segment{index + 1}"
+
+
+def check_role(role: str) -> None:
+    if role in ("topology", "segment"):
+        return
+    if not re.fullmatch(r"segment[1-9][0-9]{0,3}", role) or not 2 <= int(role[7:]) <= 1024:
+        raise _error(422, "Invalid segment slot.")
 
 
 class LinkRequest(BaseModel):
@@ -150,6 +173,7 @@ def trajectory_router(
     stream = FrameStream(settings, factory)
     stream.register(router)
     register_presentation(router, factory)
+    register_snapshot(router, factory, settings)
     drafts: dict[str, Draft] = {}
     guard = Lock()
 
@@ -175,7 +199,9 @@ def trajectory_router(
             if drafts.pop(draft.id, None) is None:
                 return
         for source in draft.sources.values():
-            draft.release(source, committed)
+            draft.release(
+                source, committed and draft.preview is not None and source in draft.preview.sources
+            )
 
     @contextmanager
     def working(project_id: str, draft_id: str) -> Iterator[Draft]:
@@ -231,7 +257,10 @@ def trajectory_router(
                 if not entry or entry.project_id != project_id or not entry.trajectory:
                     raise _error(404, "Trajectory unavailable.")
                 previous = TrajectoryDescriptor.model_validate(entry.trajectory)
-                sources = {"topology": previous.topology, "segment": previous.segments[0]}
+                sources = {
+                    "topology": previous.topology,
+                    **{segment_role(i): source for i, source in enumerate(previous.segments)},
+                }
         draft = Draft(project_id, payload, TrajectoryStore(settings), previous, sources)
         cleanup()
         with guard:
@@ -259,10 +288,9 @@ def trajectory_router(
         return {"cancelled": True}
 
     @router.post("/drafts/{draft_id}/link/{role}")
-    def link(
-        project_id: str, draft_id: str, role: Literal["topology", "segment"], payload: LinkRequest
-    ) -> DraftRead:
+    def link(project_id: str, draft_id: str, role: str, payload: LinkRequest) -> DraftRead:
         with working(project_id, draft_id) as draft:
+            check_role(role)
             draft.replace(role, draft.store.link(payload.relative, draft.report))
             return view(draft)
 
@@ -270,24 +298,41 @@ def trajectory_router(
     def copy(
         project_id: str,
         draft_id: str,
-        role: Literal["topology", "segment"],
+        role: str,
         name: str,
         request: Request,
     ) -> DraftRead:
         with working(project_id, draft_id) as draft:
+            check_role(role)
             size = int(request.headers.get("content-length", "0"))
             stream = _RequestStream(request.stream())
             draft.replace(role, draft.store.copy(cast(BinaryIO, stream), name, size, draft.report))
             return view(draft)
 
     @router.post("/drafts/{draft_id}/validate")
-    def validate(project_id: str, draft_id: str) -> DraftRead:
+    def validate(project_id: str, draft_id: str, order: SegmentOrder | None = None) -> DraftRead:
         with working(project_id, draft_id) as draft:
             draft.preview = draft.structure = None
-            if not {"topology", "segment"} <= draft.sources.keys():
-                raise _error(422, "Choose both a topology and a trajectory.")
-            descriptor, structure = inspect_pair(
-                draft.store, draft.sources["topology"], draft.sources["segment"], draft.report
+            roles = (
+                order.segments
+                if order
+                else (
+                    [segment_role(i) for i in range(len(draft.previous.segments))]
+                    if draft.previous
+                    else ["segment"]
+                )
+            )
+            if (
+                len(set(roles)) != len(roles)
+                or "topology" in roles
+                or not {"topology", *roles} <= draft.sources.keys()
+            ):
+                raise _error(422, "Choose a topology and an ordered list of trajectory files.")
+            descriptor, structure = inspect_segments(
+                draft.store,
+                draft.sources["topology"],
+                tuple(draft.sources[r] for r in roles),
+                draft.report,
             )
             if draft.previous and not draft.previous.same_recording(descriptor):
                 raise _error(422, "Source content changed. Import as a new trajectory.")
@@ -296,10 +341,14 @@ def trajectory_router(
             return view(draft)
 
     @router.post("/drafts/{draft_id}/commit")
-    def commit(project_id: str, draft_id: str) -> ProjectRead:
+    def commit(
+        project_id: str, draft_id: str, confirmation: Confirmation | None = None
+    ) -> ProjectRead:
         with working(project_id, draft_id) as draft, factory() as session:
             if draft.preview is None or draft.structure is None:
                 raise _error(422, "Validate this file pair before importing.")
+            if draft.preview.seams and not (confirmation and confirmation.confirm_order):
+                raise _error(422, "Confirm the simulation, particle order and segment boundaries.")
             for source in draft.preview.sources:
                 draft.store.resolve(source)
             with guard:

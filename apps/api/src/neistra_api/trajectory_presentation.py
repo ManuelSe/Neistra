@@ -122,7 +122,7 @@ def register_presentation(router: APIRouter, factory: sessionmaker[Session]) -> 
     def write(project_id: str, entry_id: str, change: PlaybackWrite) -> PlaybackRead:
         with factory.begin() as session:
             source = _source(session, project_id, entry_id, lock=True)
-            if (source.topology.id, source.segments[0].id) != (change.topology, change.segment):
+            if (source.topology.id, source.binding) != (change.topology, change.segment):
                 raise _error(409, "Recording changed. Refresh the project.")
             try:
                 change.settings.validate_for(source)

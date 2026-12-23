@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from importlib import import_module
 from multiprocessing.connection import Connection
 from pathlib import Path
-from typing import Self
+from typing import Protocol, Self
 
 import numpy as np
 from numpy.typing import NDArray
@@ -99,6 +99,24 @@ def _decode(
                     channel.send_bytes(coords.tobytes())
         except (OSError, ValueError, EOFError, StopIteration, RuntimeError):
             return
+
+
+class FrameReader(Protocol):
+    """A serialized source of simulation samples in topology order."""
+
+    topology: TrajectoryTopology
+    index: FrameIndex
+
+    @property
+    def warnings(self) -> tuple[str, ...]: ...
+
+    def read(self, frame: int) -> RecordedFrame: ...
+
+    def close(self) -> None: ...
+
+    def __enter__(self) -> Self: ...
+
+    def __exit__(self, *args: object) -> None: ...
 
 
 class TrajectoryReader:

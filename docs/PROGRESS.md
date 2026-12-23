@@ -17,7 +17,7 @@ entry identity in desktop and mobile Chromium. Full-style rates still
 missed the hypotheses. C6 verified [pairing and recovery](plans/issue-249-trajectory-import.md)
 on desktop and mobile. C7 verified [playback](plans/issue-250-trajectory-player.md)
 and durable paused resume. C8 verified [display transforms](plans/issue-251-trajectory-transforms.md)
-including replay resets. C9 tested [averaging](plans/issue-252-trajectory-averaging.md) and live measurements. C10 verified [moving workspace behavior](plans/issue-253-trajectory-workspace.md). Next implement ordered segments and editable snapshots in #254.
+including replay resets. C9 tested [averaging](plans/issue-252-trajectory-averaging.md) and live measurements. C10 verified [moving workspace behavior](plans/issue-253-trajectory-workspace.md). C11 verified [ordered segments and editable snapshots](plans/issue-254-trajectory-snapshots.md). Next run installed large-file qualification in #255.
 
 ## Previous standalone milestone
 

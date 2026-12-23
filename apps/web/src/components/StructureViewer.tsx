@@ -93,6 +93,7 @@ const VIEWER_BACKGROUND_COLORS: Record<Theme, string> = {
 
 interface StructureViewerProps extends MolecularEditingPorts {
   activeTrajectoryId?: string;
+  onExtractFrame?: (entryId: string, index: number, topology: string, segment: string) => Promise<void>;
   onTrajectoryFiles?: (entry: Entry) => void;
   onSelectionTools?: () => void;
   onShowSelectionTools?: (launcher: HTMLButtonElement) => void;
@@ -140,7 +141,7 @@ interface StructureViewerProps extends MolecularEditingPorts {
 }
 
 export function StructureViewer({
-  activeTrajectoryId, onTrajectoryFiles,
+  activeTrajectoryId, onTrajectoryFiles, onExtractFrame,
   measurementSession,
   openViewerMeasurements, chemistryAction,
   onUpdateMeasurement,
@@ -1177,7 +1178,7 @@ export function StructureViewer({
       selected={selection.atoms.filter(item => item.structure_id === activeTrajectoryId).map(item => item.atom_id)} entryId={activeTrajectoryId ?? ""}
       viewer={viewerRef.current} ready={!loading && !viewerError && interactionViewReady}
       structure={normalizedStructures.get(activeTrajectoryId ?? "")} onSettings={onUpdateSettings}
-      onFiles={onTrajectoryFiles} />}
+      onFiles={onTrajectoryFiles} onExtractFrame={onExtractFrame} />}
     {measurementSession && onUpdateMeasurement && onDeleteMeasurement ? <ViewerMeasurements key={project.id}
       session={measurementSession} project={project} inspection={inspectionProps} sceneAvailable={!loading && !viewerError}
       canvasHost={targetRef}

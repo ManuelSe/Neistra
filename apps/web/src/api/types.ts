@@ -123,6 +123,9 @@ export interface TrajectorySource {
 }
 
 export interface TrajectoryDescriptor {
+  segment_frames?: number[];
+  seams?: string[];
+  binding?: string;
   topology: TrajectorySource;
   segments: TrajectorySource[];
   atom_count: number;

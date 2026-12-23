@@ -123,23 +123,21 @@ def _validate_copies(
     store: TrajectoryStore,
     cancelled: Cancel,
 ) -> None:
-    from neistra_api.trajectory_publication import inspect_pair, validate_recording
+    from neistra_api.trajectory_publication import inspect_segments, validate_recording
 
     for entry in project.manifest.entries:
         descriptor = entries.get(entry.id)
         if descriptor is None:
             continue
-        if len(descriptor.segments) != 1:
-            raise _invalid("Multiple segments require a validated timeline.")
         if any(source.mode == "link" for source in descriptor.sources):
             # No grant survives transport. Verify against the first frame on relink.
             continue
         if not entry.current_file:
             raise _invalid("Missing trajectory reference frame.")
-        observed, structure = inspect_pair(
+        observed, structure = inspect_segments(
             store,
             descriptor.topology,
-            descriptor.segments[0],
+            descriptor.segments,
             lambda done, total: check_cancelled(cancelled),
         )
         if not descriptor.same_recording(observed):

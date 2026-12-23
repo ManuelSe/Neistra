@@ -4,6 +4,7 @@ import type { TrajectoryDescriptor } from "../api/types";
 /** Borrowed immutable coordinates in original atom order (Å). Copy before transforming. */
 export interface RecordedFrame {
   readonly index: number;
+  readonly local?: number;
   readonly topology: string;
   readonly segment: string;
   readonly time_ps: number | null;
@@ -45,8 +46,16 @@ function decode(data: ArrayBuffer, index: number, source: TrajectoryDescriptor):
     throw invalid();
   }
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, length))) as Omit<RecordedFrame, "xyz">;
+  let ordinal = 0;
+  let local = index;
+  for (const count of source.segment_frames ?? []) {
+    if (local < count) break;
+    local -= count;
+    ordinal++;
+  }
   if (!header || header.index !== index || header.topology !== source.topology.id ||
-    header.segment !== source.segments[0].id ||
+    header.segment !== source.segments[ordinal]?.id ||
+    (source.segments.length > 1 && header.local !== local) ||
     !(header.time_ps === null || Number.isFinite(header.time_ps)) ||
     !(header.step === null || Number.isSafeInteger(header.step)) ||
     !(header.box === null || (Array.isArray(header.box) && header.box.length === 9 &&
@@ -85,7 +94,7 @@ export class FrameStream {
     this.limit = options.maxBytes ?? 64 * 1024 ** 2;
     if (!Number.isSafeInteger(this.limit) || this.limit < 0) throw new RangeError("Invalid frame cache size");
     this.url = `/api/v1/projects/${encodeURIComponent(projectId)}/trajectories/${encodeURIComponent(entryId)}/frames/`;
-    this.query = new URLSearchParams({ topology: source.topology.id, segment: source.segments[0].id }).toString();
+    this.query = new URLSearchParams({ topology: source.topology.id, segment: source.binding || source.segments[0].id }).toString();
   }
 
   setDisplay(settings?: DisplaySettings, window = 1, start = 0, end = this.source.frame_count - 1) {

@@ -43,7 +43,7 @@ export class ResumeWriter {
   constructor(readonly projectId: string, entry: string, source: TrajectoryDescriptor,
     private readonly report: (reason: unknown) => void, readonly flush: () => Promise<void>) {
     this.url = root(projectId) + entry;
-    this.ids = { topology: source.topology.id, segment: source.segments[0].id };
+    this.ids = { topology: source.topology.id, segment: source.binding || source.segments[0].id };
   }
 
   async read(signal: AbortSignal) {

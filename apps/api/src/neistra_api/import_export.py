@@ -92,7 +92,7 @@ class PreparedFile:
     filename: str
     data: bytes
     media_type: str
-    source_format: str
+    source_format: str | None
     structures: tuple[NormalizedStructureV1, ...]
 
 
