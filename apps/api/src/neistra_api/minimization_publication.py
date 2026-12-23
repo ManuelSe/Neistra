@@ -19,6 +19,10 @@ from neistra_api.project_service import (
     require_included,
 )
 
+TRAJECTORY_CONTEXT_ERROR = (
+    "Exclude recordings from minimization. Extract a recorded snapshot to use a frame."
+)
+
 
 def get_project(session: Session, project_id: str, expected_revision: int | None = None) -> Project:
     project = session.get(Project, project_id)

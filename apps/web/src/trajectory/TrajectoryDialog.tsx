@@ -7,6 +7,7 @@ import { formats, maxSegments, pairFiles, Pairing, segmentRole, titles, type Seg
 import "./trajectoryDialog.css";
 
 interface Props {
+  returnFocus?: () => HTMLElement | null;
   project: Project;
   entry?: Entry;
   files?: File[];
@@ -20,12 +21,14 @@ const size = (bytes: number) => bytes < 1024 ? `${bytes} B` : bytes < 1024 ** 2
   ? `${(bytes / 1024).toFixed(1)} KiB` : `${(bytes / 1024 ** 2).toLocaleString(undefined, { maximumFractionDigits: 1 })} MiB`;
 const message = (error: unknown) => error instanceof Error ? error.message : "Could not pair files.";
 
-export function TrajectoryDialog({ project, entry, files, assertWritable, writeBlocked, onClose, onImported }: Props) {
+export function TrajectoryDialog({ returnFocus, project, entry, files, assertWritable, writeBlocked, onClose, onImported }: Props) {
   const [initial] = useState(() => pairFiles(files ?? []));
   const [inputs, setInputs] = useState<Choices>(initial.inputs);
   const [segments, setSegments] = useState<SegmentRole[]>(() =>
     entry?.trajectory ? entry.trajectory.segments.map((_, i) => segmentRole(i))
       : initial.segments.length ? initial.segments : ["segment"]);
+  const imported = useRef<string | null>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
   const focusRow = useRef<SegmentRole | null>(null);
   const rows = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -41,6 +44,12 @@ export function TrajectoryDialog({ project, entry, files, assertWritable, writeB
     multi ? `Segment ${segments.indexOf(role) + 1}` : titles.segment;
   const [error, setError] = useState(initial.error);
   const [draft, setDraft] = useState<Draft>();
+  const draftReady = !!draft;
+  useEffect(() => {
+    if (draftReady && document.activeElement === cancelButton.current) {
+      rows.current?.querySelector<HTMLSelectElement>("fieldset select")?.focus();
+    }
+  }, [draftReady]);
   const [phase, setPhase] = useState("");
   const [progress, setProgress] = useState<number>();
   const [attempt, setAttempt] = useState(0);
@@ -131,6 +140,7 @@ export function TrajectoryDialog({ project, entry, files, assertWritable, writeB
         if (active.closed) return;
         const id = entry?.id ?? result.entries.find(row => row.trajectory?.topology.id === preview.topology.id)?.id;
         if (!id) throw Error("Refresh the project to see the imported trajectory.");
+        if (!entry) imported.current = id;
         onImported(result, id);
         return;
       }
@@ -164,7 +174,11 @@ export function TrajectoryDialog({ project, entry, files, assertWritable, writeB
     onClose();
   }
 
-  return <Modal open title={entry ? "Trajectory files" : "Import trajectory"}
+  return <Modal open returnFocus={() => {
+      const player = document.querySelector<HTMLElement>(".trajectory-dock");
+      if (imported.current && player?.dataset.entry === imported.current) return player;
+      return returnFocus?.() ?? null;
+    }} title={entry ? "Trajectory files" : "Import trajectory"}
     description={entry ? "Locate matching originals or change a storage location." : "Drop a PDB or PRMTOP with XTC or DCD files from one simulation."}
     onOpenChange={open => { if (!open) close(); }}>
     <div ref={rows} className="trajectory-pair" onDragOver={event => { event.preventDefault(); event.stopPropagation(); }}
@@ -256,7 +270,7 @@ export function TrajectoryDialog({ project, entry, files, assertWritable, writeB
       {(error || stale) && <div className="dialog-error" role="alert">
         {stale ? "Project changed. Close and reopen this dialog." : error}</div>}
       <div className="dialog-actions">
-        <button className="secondary-button" disabled={saving} onClick={close}>Cancel</button>
+        <button ref={cancelButton} className="secondary-button" disabled={saving} onClick={close}>Cancel</button>
         {startFailed ? <button className="primary-button" onClick={() => { setError(""); setStartFailed(false); setAttempt(n => n + 1); }}>Retry</button> :
           <button className="primary-button" disabled={disabled || !ready || !draft || needsOrder} onClick={() => void submit()}>
             {preview ? <><Film size={15} />{entry ? "Save links" : "Import trajectory"}</> : <><Check size={15} />Validate</>}

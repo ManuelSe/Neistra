@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { jobApi, minimizationApi, quickMinimizationApi } from "../api/client";
 import type { Job, MinimizationProposal, Project, Selection, QuickMinimizationProposal, QuickMinimizationRequest } from "../api/types";
 import { useWorkspaceStore } from "../store/workspace";
-import { calculationComponents, minimizationRequest, type CalculationSource } from "./context";
+import { calculationComponents, minimizationRequest, trajectoryContextError, type CalculationSource } from "./context";
 import { type MinimizationDraft, type MinimizationProfile, useMinimizationStore } from "./store";
 import type { QuickPublicationAttempt, QuickPublicationController } from "./publication";
 import { quickSelectionError } from "./presentation";
@@ -18,6 +18,10 @@ export function quickRequest(snapshot: Project, draft: MinimizationDraft): Quick
     if (snapshot.id !== draft.project.id || snapshot.revision !== draft.project.revision) throw new Error("Project changed. Use current selection to refresh this setup.");
     const selectionError = quickSelectionError(snapshot, draft.selection);
     if (selectionError) throw new Error(selectionError);
+    if (snapshot.entries.some(entry => entry.visible && entry.trajectory &&
+      (draft.mode === "automatic" || (draft.mode === "environment" && draft.included.has(entry.id))))) {
+      throw new Error(trajectoryContextError);
+    }
     if (draft.mode === "environment" && [...draft.included].some(id => !snapshot.entries.some(entry => entry.id === id && entry.visible))) {
       throw new Error("Include the selected environment entries before minimizing.");
     }
@@ -153,7 +157,7 @@ export function useMinimization(project: Project | undefined, selection: Selecti
     state.patch(generation, { draft: { ...draft, mode }, error: null, loading: mode === "environment" && !draft.loadedAll });
     if (mode !== "environment" || draft.loadedAll || state.profile === "quick") { state.patch(generation, { loading: false }); return; }
     try {
-      const sources = await load(draft.project, draft.project.entries.filter(entry => entry.visible).map(e => e.id));
+      const sources = await load(draft.project, draft.project.entries.filter(entry => entry.visible && !entry.trajectory).map(e => e.id));
       if (!owner(project.id, generation)) return;
       const current = useMinimizationStore.getState().draft;
       if (current) state.patch(generation, { draft: { ...current, sources, loadedAll: true }, loading: false });

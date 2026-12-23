@@ -36,3 +36,7 @@ pages and exclude graphics memory. JS heap sampling does not force GC.
 Compare successive windows after warmup and report observed variation.
 The smoke option reduces the loop range and defaults to four seconds
 per mode. Keep short diagnostics separate from sustained measurements.
+
+For sustained cache turnover, pass `--range 480` with `--large`. This
+extends each loop beyond the 256-packet limit. Check actual wrap counts
+and record the range alongside the timing results.

@@ -9,7 +9,7 @@ import { chromium, expect } from "@playwright/test";
 const { values } = parseArgs({ options: {
   url: { type: "string", default: "http://127.0.0.1:18742" },
   supervisor: { type: "string" }, large: { type: "boolean" }, smoke: { type: "boolean" },
-  seconds: { type: "string" }, frames: { type: "string" },
+  seconds: { type: "string" }, range: { type: "string" }, frames: { type: "string" },
   topology: { type: "string" }, segment: { type: "string" },
 } });
 const { large, smoke, url } = values;
@@ -187,7 +187,8 @@ async function sample() {
 }
 
 async function run(name, direction, average = 1) {
-  const end = Math.min(frames, smoke ? 12 : 120);
+  const end = Number(values.range ?? Math.min(frames, smoke ? 12 : 120));
+  assert(Number.isInteger(end) && end >= 4 && end <= frames);
   if (parseInt(await readout.innerText(), 10) !== (direction === 1 ? 2 : end-1)) await seek(direction === 1 ? 2 : end-1);
   await button("Playback settings").click();
   const panel = dialog("Playback settings");

@@ -38,6 +38,7 @@ from neistra_api.job_service import (
     JobService,
 )
 from neistra_api.minimization_publication import (
+    TRAJECTORY_CONTEXT_ERROR,
     get_entry,
     get_project,
     lock_coordinate_publication,
@@ -94,6 +95,8 @@ class MinimizationService:
         captures: list[CapturedInput] = []
         for entry_id, members in sorted(seeds.items()):
             entry = get_entry(project, entry_id)
+            if entry.trajectory is not None:
+                raise InvalidJobOperationError(TRAJECTORY_CONTEXT_ERROR)
             if entry_id in moving and entry.locked:
                 raise InvalidProjectOperationError(
                     f"Unlock {entry.name} before selecting movable atoms"
@@ -174,6 +177,8 @@ class MinimizationService:
             _, data = read_verified_artifact(self.artifacts, entry.current_artifact_id)
             return parse_calculation_source(data)
 
+        if any(entry.visible and entry.trajectory is not None for entry in project.entries):
+            raise CalculationError("context_unavailable", TRAJECTORY_CONTEXT_ERROR)
         selected = {ref.structure_id for ref in selection.atoms}
         sources = {entry_id: load(get_entry(project, entry_id)) for entry_id in selected}
         return discover_context(
@@ -274,6 +279,9 @@ class MinimizationService:
                 entry = current.get(capture.entry_id)
                 if entry is None or entry.current_artifact_id != capture.artifact_id:
                     reason = "Selected or fixed context changed; rerun minimization"
+                    break
+                if entry.trajectory is not None:
+                    reason = TRAJECTORY_CONTEXT_ERROR
                     break
                 if not entry.visible:
                     reason = f"Include {entry.name} before applying this calculation"

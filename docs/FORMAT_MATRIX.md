@@ -264,3 +264,12 @@ Its coordinates come from the recorded frame even when the view is fitted,
 centered or averaged. The original stored with the editable copy is a
 normalized molecular document. Periodic molecules may be split. Check
 connectivity, charges and bond orders before modeling.
+
+### Using frames in spatial operations
+
+Distance selections pause playback. Wait for a sample on each visible
+recording. A change of frame while the query runs retires its result.
+Properties shows the displayed coordinates, including any averaging.
+Minimization requires static inputs. Extract the recorded frame, then
+exclude recordings before automatic context discovery or explicitly
+choose only static participants.

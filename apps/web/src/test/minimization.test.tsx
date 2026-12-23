@@ -8,7 +8,7 @@ import type { Job, MinimizationProposal, Selection, Project, QuickMinimizationPr
 import { calculationComponents, minimizationRequest } from "../minimization/context";
 import { coordinatePatches } from "../minimization/preview";
 import { useMinimizationStore } from "../minimization/store";
-import { useMinimization } from "../minimization/useMinimization";
+import { quickRequest, useMinimization } from "../minimization/useMinimization";
 import { useMinimizationShortcut } from "../minimization/useMinimizationShortcut";
 import { useWorkspaceStore } from "../store/workspace";
 import { molecularEntry, molecularProject, proteinStructure } from "./molecular-fixtures";
@@ -748,4 +748,25 @@ it.each(["pending", "loaded"])("retires %s AMBER environment on exclusion even a
   expect(useMinimizationStore.getState()).toMatchObject({ draft: null, loading: false, open: false, preview: false });
   expect(source).toHaveBeenCalledTimes(2);
   w.client.clear();
+});
+
+it("requires a snapshot for recorded surroundings and keeps static scopes available", () => {
+  const p = project(), inputs = sources();
+  const ligand = { ...selection, atoms: [{ structure_id: "ligand", atom_id: 1 }] };
+  p.entries[1].locked = false;
+  const captured = calculationComponents(p, inputs, ligand);
+  const topology = { id: "top", name: "p.pdb", size: 123, sha256: "", mode: "copy" as const };
+  p.entries[0].locked = true;
+  p.entries[0].trajectory = { topology, segments: [{ ...topology, id: "seg" }], atom_count: 3,
+    frame_count: 2, duration_ps: 1, timing: "recorded", warnings: [] };
+  const components = calculationComponents(p, inputs, ligand);
+  expect(components.map(c => c.entryId)).toEqual(["ligand"]);
+  expect(() => minimizationRequest(p, ligand, inputs, components, new Set(), "automatic", 500)).toThrow("snapshot");
+  expect(() => minimizationRequest(p, ligand, inputs, captured, new Set([captured[0].key]), "environment", 500)).toThrow("snapshot");
+  expect(minimizationRequest(p, ligand, inputs, components, new Set(), "isolated", 500).conformers).toEqual({ ligand: 1 });
+  useMinimizationStore.getState().begin(p, ligand, "quick");
+  const draft = useMinimizationStore.getState().draft!;
+  expect(() => quickRequest(p, draft)).toThrow("snapshot");
+  expect(() => quickRequest(p, { ...draft, mode: "environment", included: new Set(["protein"]) })).toThrow("snapshot");
+  expect(quickRequest(p, { ...draft, mode: "isolated" }).context_entry_ids).toEqual([]);
 });

@@ -197,6 +197,7 @@ export default function App() {
     setEntryDialog(current => current?.focus === ticket ? null : current);
   }, [entryDialogFocus]);
   const [newMoleculeOpen, setNewMoleculeOpen] = useState(false);
+  const importButton = useRef<HTMLButtonElement>(null);
   const [pairing, setPairing] = useState<{ projectId: string; entry?: Entry; files?: File[] }>();
   const [playerId, setPlayerId] = useState<string | null>();
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -1707,7 +1708,7 @@ export default function App() {
   return (
     <Tooltip.Provider delayDuration={350}>
       <div className="app-shell">
-        <TopBar
+        <TopBar importRef={importButton}
           project={project}
           theme={theme}
           busy={busy}
@@ -2152,6 +2153,7 @@ export default function App() {
         onOpenChange={setNewMoleculeOpen} onCreate={createMolecule} /> : null}
       {project && pairing?.projectId === project.id ? <TrajectoryDialog
         project={project} entry={pairing.entry} files={pairing.files}
+        returnFocus={pairing.entry ? undefined : () => importButton.current}
         assertWritable={assertPublicationWritable} writeBlocked={publicationBlocked}
         onClose={() => setPairing(undefined)}
         onImported={(next, entryId) => {
@@ -2159,7 +2161,7 @@ export default function App() {
           if (next.id !== useWorkspaceStore.getState().activeProjectId) return;
           setEditedThisSession(true);
           setPairing(undefined);
-          setPlayerId(entryId);
+          if (!pairing.entry) setPlayerId(entryId);
         }} /> : null}
       <ImportDialog
         onTrajectory={startPairing}

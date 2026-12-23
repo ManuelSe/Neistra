@@ -1,5 +1,7 @@
 import type { AtomReference, Project, QuickFieldOmission, QuickMinimizationReport, Selection } from "../api/types";
 
+import { trajectoryContextError } from "./context";
+
 export function quickSelectionError(project: Project, selection: Selection): string | null {
   if (!selection.atoms.length) return "Select atoms before minimizing.";
   if (selection.atoms.length > 2000) return "Select at most 2000 atoms before minimizing.";
@@ -8,6 +10,7 @@ export function quickSelectionError(project: Project, selection: Selection): str
   for (const atom of selection.atoms) {
     const entry = entries.get(atom.structure_id);
     if (!entry?.visible) return "The current selection contains an unavailable entry.";
+    if (entry.trajectory) return trajectoryContextError;
     if (entry.locked) return "Unlock selected entries before minimizing.";
     let ids = memberships.get(entry.id);
     if (!ids) { ids = new Set(entry.atom_ids); memberships.set(entry.id, ids); }

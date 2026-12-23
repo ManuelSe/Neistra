@@ -189,3 +189,15 @@ describe("complete captured selection computation", () => {
     expect(spatialSelectionInWorker).not.toHaveBeenCalled();
   });
 });
+
+it.each(["within", "expand-distance"] as const)("uses displayed source indices for %s against a static seed", async kind => {
+  const h = setup({ kind, distance: 4, granularity: "atom", mode: "replace" });
+  const xyz = new Float32Array(36);
+  xyz[0] = 20;
+  xyz[33] = 1;
+  const display = new Map([["B", { artifact: "artifact-B", topology: "top", segments: ["seg"], basis: "Average",
+    frame: { index: 4, topology: "top", segment: "seg", step: 4, time_ps: null, box: null, warnings: [], access: "active" as const, xyz } }]]);
+  const result = await h.compute({ ...h.capture, display }, new AbortController().signal, progress);
+  expect(ids(result)).toContain("B:11");
+  expect(ids(result)).not.toContain("B:0");
+});

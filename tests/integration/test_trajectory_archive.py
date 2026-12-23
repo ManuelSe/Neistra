@@ -433,3 +433,30 @@ def test_failed_api_export_cleans_staging_and_publication(
     assert "private file location" not in response.text
     assert not list(store.work_root.glob("trajectory-*"))
     assert {p for p in store.artifact_root.rglob("*") if p.is_file()} == before
+
+
+def test_disconnect_during_restore_reclaims_copies(
+    recording: tuple[ProjectArchiveService, str, Path],
+    client: ApiClient,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    from fastapi import Request
+
+    service, pid, location = recording
+    path = tmp_path / "study.neistra.zip"
+    service.export_trajectory_archive(pid, path)
+    checks = 0
+
+    async def disconnected(request: Request) -> bool:
+        nonlocal checks
+        checks += 1
+        return checks >= 3
+
+    monkeypatch.setattr(Request, "is_disconnected", disconnected)
+    response = client.post(
+        "/api/v1/projects/import-archive", files={"file": (path.name, path.read_bytes())}
+    )
+    assert response.status_code == 499, response.text
+    assert list(location.parent.iterdir()) == [location]
+    assert [p["id"] for p in client.get("/api/v1/projects").json()] == [pid]

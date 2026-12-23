@@ -8,11 +8,13 @@ import { lastFrame, type PlaybackSettings } from "./playback";
 import "./trajectoryDock.css";
 
 interface Props {
+  entryId?: string;
   name: string;
   source: TrajectoryDescriptor;
   settings: PlaybackSettings;
   frame: RecordedFrame | null;
   pending: number | null;
+  resolving?: boolean;
   playing: boolean;
   error: string;
   disabled: boolean;
@@ -118,7 +120,7 @@ export function PlayerControls(props: Props) {
   const ps = frame?.time_ps;
   const timed = ps !== null && ps !== undefined;
   const blocked = disabled || index === undefined;
-  const toggle = playing ? onPause : props.onPlay;
+  const toggle = playing || props.resolving ? onPause : props.onPlay;
   const open = (panel: Panel, anchor: HTMLElement) => {
     onPause();
     setPopup(current => current?.panel === panel ? undefined : { panel, anchor });
@@ -138,7 +140,7 @@ export function PlayerControls(props: Props) {
     const action = actions[event.key];
     if (action) { event.preventDefault(); event.stopPropagation(); action(); }
   }
-  return <section className="trajectory-dock" aria-label="Trajectory player" onKeyDown={keys} tabIndex={0}>
+  return <section className="trajectory-dock" data-entry={props.entryId} aria-label="Trajectory player" onKeyDown={keys} tabIndex={0}>
     <div className="trajectory-bar">
       <IconButton label={settings.collapsed ? "Expand player" : "Collapse player"}
         onClick={() => onChange({ ...settings, collapsed: !settings.collapsed })}>
@@ -150,8 +152,8 @@ export function PlayerControls(props: Props) {
           <IconButton label="First frame" disabled={blocked} onClick={() => navigate(() => onSeek(settings.start))}><SkipBack size={15}/></IconButton>
           <IconButton label="Previous frame" disabled={blocked} onClick={() => navigate(() => onStep(-1))}><StepBack size={16}/></IconButton>
         </>}
-        <IconButton label={playing ? "Pause" : "Play"} className="trajectory-play" disabled={!playing && blocked} onClick={toggle}>
-          {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" style={{ transform: settings.direction < 0 ? "scaleX(-1)" : undefined }}/>}
+        <IconButton label={props.resolving ? "Cancel time jump" : playing ? "Pause" : "Play"} className="trajectory-play" disabled={!playing && blocked} onClick={toggle}>
+          {props.resolving ? <X size={16}/> : playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" style={{ transform: settings.direction < 0 ? "scaleX(-1)" : undefined }}/>}
         </IconButton>
         {!settings.collapsed && <>
           <IconButton label="Next frame" disabled={blocked} onClick={() => navigate(() => onStep(1))}><StepForward size={16}/></IconButton>
@@ -179,6 +181,7 @@ export function PlayerControls(props: Props) {
     </div>
     {error ? <div className="trajectory-info"><span role="alert">{error}</span>
       <IconButton label="Retry frame" onClick={props.onRetry}><RefreshCw size={16}/></IconButton></div>
+      : props.resolving ? <div className="trajectory-buffer">Finding frame…</div>
       : pending !== null && <div className="trajectory-buffer">Buffering frame {pending + 1}</div>}
     {settings.diagnostics && !settings.collapsed && <div className="trajectory-info">
       {props.delivered.toFixed(1)} FPS · {source.atom_count.toLocaleString()} atoms · {props.buffered.toFixed(1)} s buffered

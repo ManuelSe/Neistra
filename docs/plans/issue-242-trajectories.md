@@ -112,3 +112,14 @@ C0 intake at abab4035. Headed Chromium 140.0.7339.16 reported ANGLE AMD Radeon
 the branch above. Candidate, review, PR, merge, tag, assets, closeout and cleanup
 remain pending. C0 commit 38cdd336 verified remotely. C1 measured rendering before I/O,
 then both codecs and integrated transfer. See #244 for misses. C1 commit 112b9cd8. C2 validated all four pairs. C2 commit 24430790. C3 exercised relinking and portable archives. C3 commit 252cfc43. C4 verified binary seeks and cache recovery. C4 commit 3d205d28. C5 retained full styles. C5 commit 73c83118. C6 paired independent entries. C6 commit c7c202a2. C7 verified playback. C7 commit 57765930. C8 verified display transforms. C8 commit fd83620e. C9 verified temporal averaging and live readouts. C9 commit 933b3d22. C10 verified workspace inspection. C10 commit 72606c42. C11 verified joined recordings and extraction. C11 commit 7fcc7fe3. C12 measured installed playback and recovery. C12 commit eec22249. C13 prepares v0.52.0. Full checks and reviews pending. Application changes remain local until the review gate.
+
+### C14 — Review corrections
+
+C13 commit 2cec6a68 was superseded during the Python gate after initial
+specialist review. See D-313. Tests now cover spatial queries across
+moving samples, Properties, minimization inputs, selection synchronization,
+disconnected restore, keyboard import, active and inactive relinks and
+delayed time jumps. The focused checks passed 67 backend and 238 frontend
+cases, Ruff, mypy, TypeScript, ESLint and both Chromium profiles for the
+extended import journey. Repeat specialist assessments and restart the
+complete release gate on the corrected candidate.

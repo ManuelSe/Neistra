@@ -26,6 +26,7 @@ interface TopBarProps {
   onSave: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  importRef?: React.Ref<HTMLButtonElement>;
   onImport: () => void;
   onExport: () => void;
   onJobs: () => void;
@@ -43,6 +44,7 @@ export function TopBar({
   onSave,
   onUndo,
   onRedo,
+  importRef,
   onImport,
   onExport,
   onJobs,
@@ -77,7 +79,7 @@ export function TopBar({
             </IconButton>
           </>
         ) : null}
-        <IconButton label="Import structures" disabled={!project || busy} onClick={onImport}>
+        <IconButton ref={importRef} label="Import structures" disabled={!project || busy} onClick={onImport}>
           <Upload size={18} />
         </IconButton>
         <IconButton

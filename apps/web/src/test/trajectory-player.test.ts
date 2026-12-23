@@ -36,11 +36,13 @@ function fixture(projectId: string) {
   let snapshot = { revision: 4, settings: { ...state.settings, frame: 3 } };
   const writes: Change[] = [];
   const hooks = {
+    time: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     fetchFrame: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     draw: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     save: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
   };
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url.includes("/time?")) { await hooks.time(); return Response.json({ index: 8 }); }
     if (url.endsWith("/presentation")) {
       if (init.method === "PUT") {
         if (typeof init.body !== "string") throw Error("Expected JSON settings");
@@ -155,4 +157,23 @@ test("large fit selections persist beyond the browser keepalive body limit", asy
   await flushPlayers("fit");
   expect(fetcher.mock.calls[1][1].keepalive).toBe(false);
   writer.close();
+});
+
+test.each([true, false])("a cancelled time lookup cannot supersede a newer step, error=%s", async error => {
+  const f = fixture("time-" + error);
+  await f.player.open();
+  const lookup = gate();
+  f.time.mockImplementationOnce(async () => {
+    await lookup.wait;
+    if (error) throw Error("Obsolete time lookup");
+  });
+  f.player.atTime(8);
+  f.player.start();
+  expect(f.state).toMatchObject({ resolving: true, playing: false });
+  f.player.step(1);
+  await vi.waitFor(() => expect(f.state.frame?.index).toBe(4));
+  lookup.release();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(f.state).toMatchObject({ resolving: false, frame: { index: 4 }, error: "" });
+  f.player.close();
 });

@@ -13825,3 +13825,19 @@ so measurements remain tied to the last acknowledged sample. Use each
 frame's own timing provenance across mixed segments. Send large selection
 updates through normal requests because browser keepalive has a size limit.
 Require all bindings for snapshot extraction after archive restoration.
+
+## D-313 — Bind spatial operations to the acknowledged display
+
+Pause on a distance query. Capture the current display for each included
+recording and retire the result if a sample changes before publication.
+Show that basis in Properties. A modeling calculation requires a stable
+input. Reject recordings as moving or fixed participants and refuse
+automatic context discovery while they are included. Allow explicit
+static-only calculations. Extract the required snapshot first.
+
+Opening another recording and saving file locations are separate actions.
+Preserve the player on relink. Give a new recording keyboard focus on
+import. Surface unresolved time lookups and allow cancellation. Queue
+selection reads alongside writes for export and never treat a change
+in visible entries as a selection edit. Cancel interrupted restores on
+client disconnect to avoid publishing an unwanted project.

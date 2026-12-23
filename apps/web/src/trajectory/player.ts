@@ -9,6 +9,7 @@ export interface PlayerState {
   settings: PlaybackSettings;
   frame: RecordedFrame | null;
   pending: number | null;
+  resolving?: boolean;
   playing: boolean;
   delivered: number;
   buffered: number;
@@ -94,7 +95,7 @@ export class Player {
   }
 
   start() {
-    if (this.state.disabled || this.state.playing || this.state.pending !== null) return;
+    if (this.state.disabled || this.state.resolving || this.state.playing || this.state.pending !== null) return;
     this.draws = [];
     this.update({ playing: true });
     this.stop = play(this.state.settings, (index, direction) => this.draw(index, direction), reason => {
@@ -108,7 +109,7 @@ export class Player {
     this.stop = undefined;
     this.timeRequest?.abort();
     if (!this.state.disabled) this.presenter.pause();
-    this.update({ playing: false, pending: this.presenter.pending });
+    this.update({ playing: false, resolving: false, pending: this.presenter.pending });
     if (this.state.frame) this.writer.save(this.state.settings);
   }
 
@@ -124,10 +125,11 @@ export class Player {
   atTime(ps: number) {
     this.pause();
     const request = this.timeRequest = new AbortController();
+    this.update({ resolving: true, error: "" });
     void this.writer.time(ps, request.signal).then(index => {
       if (!request.signal.aborted) this.seek(index);
     }).catch(reason => {
-      if (!request.signal.aborted) this.update({ error: message(reason) });
+      if (!request.signal.aborted) this.update({ resolving: false, error: message(reason) });
     });
   }
 

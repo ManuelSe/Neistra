@@ -70,8 +70,9 @@ export function createSelectionOperationCompute(client: QueryClient): SelectionO
         structureId, atomId: atom.id, residueId: atom.residue_id, coordinates: atom.coordinates,
       });
       const references = atoms.map(atom => ({ structure_id: atom.structureId, atom_id: atom.atomId }));
-      const coordinates = measurementCoordinates(references, structures);
+      const coordinates = measurementCoordinates(references, structures, capture.display);
       if (coordinates.status !== "ready") throw new Error(coordinates.reason);
+      if (capture.display) atoms.forEach((atom, i) => { atom.coordinates = coordinates.points[i]; });
       assertSpatialNumericalDomain(atoms, request.distance);
       report("preparing", preparationTotal, preparationTotal);
       report("computing", 0, 1);

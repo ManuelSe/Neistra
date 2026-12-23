@@ -1912,10 +1912,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             archive_service = ProjectArchiveService(session, app_settings)
             try:
                 return await run_in_threadpool(
-                    _call, lambda: archive_service.import_trajectory_archive(
+                    _call,
+                    lambda: archive_service.import_trajectory_archive(
                         file.file,
-                        lambda: import_id in app.state.cancelled_imports,
-                    )
+                        lambda: import_id in app.state.cancelled_imports
+                        or from_thread.run(request.is_disconnected),
+                    ),
                 )
             except OSError as exc:
                 raise _error(507, "archive_storage", "Check permissions and space.") from exc

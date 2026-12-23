@@ -80,6 +80,11 @@ test("corrects a dropped recording and keeps two independent players beside a st
 
   await open.click();
   await ordinary.getByRole("button", { name: "Import trajectory" }).press("Enter");
+  await expect(pairing.getByLabel("Topology storage")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await open.press("Enter");
+  await ordinary.getByRole("button", { name: "Import trajectory" }).press("Enter");
   await pairing.getByLabel("Topology file", { exact: true }).setInputFiles(files.topology);
   await pairing.getByLabel("Trajectory file", { exact: true }).setInputFiles(files.other);
   await validate.click();
@@ -88,8 +93,13 @@ test("corrects a dropped recording and keeps two independent players beside a st
   await expect(page.locator(".viewer-status")).toContainText("3 visible / 3 loaded");
   const dock = page.getByRole("region", { name: "Trajectory player" });
   await expect(dock).toContainText("1 / 9");
-  await dock.getByRole("button", { name: "Next frame" }).click();
+  await expect(dock).toBeFocused();
+  await page.keyboard.press("ArrowRight");
   await expect(dock).toContainText("2 / 9");
+  await page.keyboard.press("Space");
+  await expect(dock.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(dock.getByRole("button", { name: "Play", exact: true })).toBeVisible();
   const project = await readProject();
   const one = project.entries.find(entry => entry.name === "run-one")!;
   const two = project.entries.find(entry => entry.name === "run-two")!;
@@ -170,6 +180,20 @@ test("corrects a dropped recording and keeps two independent players beside a st
   await relink.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(relink).toBeHidden();
   expect((await readProject()).entries.find(entry => entry.id === one.id)?.trajectory).toEqual(one.trajectory);
+  for (const [target, file] of [[two, files.other], [one, files.first]] as const) {
+    await entries(page);
+    await browser.getByRole("button", { name: "Actions for " + target.name, exact: true }).click();
+    await page.getByRole("menuitem", { name: /Trajectory files/ }).click();
+    await relink.getByLabel("Trajectory storage", { exact: true }).selectOption("copy");
+    await relink.getByLabel("Trajectory file", { exact: true }).setInputFiles(file);
+    await relink.getByRole("button", { name: "Validate", exact: true }).click();
+    await relink.getByRole("button", { name: "Save links", exact: true }).click();
+    await expect(relink).toBeHidden();
+    await expect(dock).toHaveAttribute("data-entry", one.id);
+    await expect(button("Play")).toBeEnabled();
+  }
+  await button("Previous frame").click();
+  await expect(dock).toContainText("4 / 7");
 });
 
 test("joins a restart, steps through the seam and extracts the recorded frame under averaging", async ({

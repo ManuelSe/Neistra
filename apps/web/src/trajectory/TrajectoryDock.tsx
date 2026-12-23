@@ -145,7 +145,7 @@ function ActiveTrajectory({ onExtractFrame, structure, onSettings, selected, pro
     };
   }, [ready, viewer, projectId, entryId, recording, artifact, retry, key, mark, identity]);
 
-  return <PlayerControls {...state} name={entry.name} source={source} disabled={!ready || state.disabled}
+  return <PlayerControls {...state} entryId={entryId} name={entry.name} source={source} disabled={!ready || state.disabled}
     tools={<>
       {onExtractFrame && <Snapshot source={source} state={state} basis={label(state)}
         disabled={!ready || state.disabled} pause={() => ref.current?.pause()}
