@@ -13841,3 +13841,13 @@ import. Surface unresolved time lookups and allow cancellation. Queue
 selection reads alongside writes for export and never treat a change
 in visible entries as a selection edit. Cancel interrupted restores on
 client disconnect to avoid publishing an unwanted project.
+
+## D-314 — Requalify static fixture history with trajectory guards
+
+Project service now records trajectory bindings in history, supports
+relinking identical sources and rejects changes to protected recording
+state. The existing offline qualification pins this file, including
+changes outside its static edit path. Record the reviewed file digest
+as the current identity and retain the D-285 digest as a superseded
+negative control. Keep all generation identities, originals, library
+versions, calculation sources, value tolerances and undo checks intact.

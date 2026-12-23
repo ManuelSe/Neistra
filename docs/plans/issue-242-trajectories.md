@@ -123,3 +123,12 @@ delayed time jumps. The focused checks passed 67 backend and 238 frontend
 cases, Ruff, mypy, TypeScript, ESLint and both Chromium profiles for the
 extended import journey. Repeat specialist assessments and restart the
 complete release gate on the corrected candidate.
+
+### C15 — Qualify project history
+
+All seven specialist agents passed 78bd3676. The full gate stopped at
+Python with 6,231 passes and 65 failures from the prior project-service
+digest. D-314 records the reviewed transition. The 172 focused fixture,
+provenance and release recipe tests passed, including every original
+and rejection of the previous service digest. Reconfirm all reviews
+and run a fresh gate before publication.
