@@ -13851,3 +13851,14 @@ changes outside its static edit path. Record the reviewed file digest
 as the current identity and retain the D-285 digest as a superseded
 negative control. Keep all generation identities, originals, library
 versions, calculation sources, value tolerances and undo checks intact.
+
+## D-315 — Offer temporary atom points during playback (#242)
+
+The user authorized reduced display detail during play after C1 and C5
+measurements. Extend D-305 with an explicit session choice. Keep full
+styles by default for continuity. Swap active molecular geometry only,
+using native point visuals on the same components and model to preserve
+atom identity, colors, visibility and live measurements. Keep the clock
+and coordinate pipeline independent of this choice. Recreate styles from
+the latest settings on exit without changing project history. A point
+preview cannot imply a bond or convey secondary structure geometry.

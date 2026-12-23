@@ -68,7 +68,7 @@ HETATM 1004 NA    NA A 451      12.000   5.000  -8.000  1.00 20.00          NA
   return source;
 }
 
-function layers(probe: Probe, entry: string, count: number, color: number) {
+function layers(probe: Probe, entry: string, count: number, color: number, points = false) {
   const state = probe.plugin!.state.data;
   const layer = (id: string, style: string, size?: number) => {
     const ref = probe.representationComponentRefs.get(id)?.find(r => state.cells.get(r)?.obj?.label === "1stp tiles " + style);
@@ -76,8 +76,10 @@ function layers(probe: Probe, entry: string, count: number, color: number) {
     const structure = state.cells.get(ref)!.obj!.data as Structure;
     if (size !== undefined && structure.elementCount !== size) throw Error("Wrong " + style + " membership");
     const repr = state.tree.children.get(ref).first()!;
-    const native = state.cells.get(repr)!.obj!.data as { repr: { props: { alpha: number };
+    const native = state.cells.get(repr)!.obj!.data as { repr: { props: { alpha: number; visuals: string[] };
       state: { overpaint: { layers: { color: number }[] } } } };
+    const pointOnly = native.repr.props.visuals?.join() === "structure-element-point";
+    if (pointOnly !== (points && id === entry)) throw Error("Incorrect playback detail for " + id);
     return native.repr;
   };
   layer(entry, "cartoon", count - 1);
@@ -118,6 +120,18 @@ export async function exerciseIdentity(pdb: string) {
         check(probe, "static", original, false);
         if (probe.models.size !== 2) throw Error("Stale model mapping");
       }
+      const visitPoints = new AbortController();
+      const detail = (enabled: boolean) => engine.setTrajectoryPoints(entryId, "fixture", visitPoints.signal, enabled);
+      await detail(true);
+      await draw(moved);
+      await engine.setTrajectoryPoints(entryId, "fixture", new AbortController().signal, false);
+      layers(probe, entryId, original.length / 3, 0xff8040, true);
+      check(probe, entryId, moved, true);
+      visitPoints.abort();
+      await detail(false);
+      layers(probe, entryId, original.length / 3, 0xff8040);
+      check(probe, entryId, moved, true);
+      check(probe, "static", original, false);
       const cell = { origin: [1, 2, 3], box: [10, 0, 0, 4, 10, 0, 1, 2, 12] };
       const edges = cellEdges(cell);
       if (edges.length !== 12 || edges.filter(([, end]) => end.join() === "16,14,15").length !== 3) {

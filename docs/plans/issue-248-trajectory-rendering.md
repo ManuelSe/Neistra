@@ -33,3 +33,7 @@ picking, static reference, selection, replacement, invalid frames, style
 change, interruption, disposal and remount. No requested style is dropped.
 Performance misses remain open for final qualification. The component
 lifecycle probes run separately from user-facing import and playback.
+
+C21 extends this choice per D-315. Full playback remains the default.
+A session can temporarily replace active geometry with atom points.
+See the [point comparison](../PERFORMANCE.md#optional-point-playback).

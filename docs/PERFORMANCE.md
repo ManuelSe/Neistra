@@ -1110,3 +1110,29 @@ mkdir screens
 TRAJECTORY_IMAGES=screens node tests/qualification/trajectory-installed/layout.mjs > layout.json
 .venv/bin/python -m tests.support.trajectory_qualification small small.json
 ```
+
+### Optional point playback
+
+[Three runs per path](assets/trajectory/points.json) on AC using the Ryzen
+7 8845HS, Radeon 780M and Chromium 140 with accelerated ANGLE. Repeat
+the #244 rendering command with 24 frames, 6,60,100,500 copies and
+TRAJECTORY_PATH in the order points, player, player, points, points,
+player. Each trial uses two warm-up draws and 24 timed draws on predecoded
+frames with camera motion. These are renderer rates, excluding file access,
+HTTP, the player clock and side panels. The 500,500-atom trial cycles its
+bounded predecoded buffer. Medians across three trials follow.
+
+| Atoms | Full FPS | Points FPS | Switch to points (ms) | Restore styles (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 6,006 | 52.55 | 139.45 | 101.5 | 46.3 |
+| 60,060 | 10.07 | 34.06 | 70.8 | 196.8 |
+| 100,100 | 8.26 | 22.32 | 100.2 | 313.7 |
+| 500,500 | 1.99 | 5.26 | 394.8 | 1023.6 |
+
+Switch times include the acknowledged draw and are separate from steady
+playback. The preview cleared the first two proposed rates. Both paths
+missed 24 FPS at 100,100 atoms. Counts and component visibility matched
+between paths. The probe checked native representation parameters before
+and after preview, coordinate identity, five full-style seeks and, at 6,006
+atoms, pixel changes and repeatable native picking in both modes. The
+installed 99.87 GB results above used full styles.

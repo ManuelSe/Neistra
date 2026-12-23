@@ -1,4 +1,5 @@
 import { updateTrajectoryGeometry } from "./trajectoryGeometry";
+import { PluginStateObject } from "molstar/lib/mol-plugin-state/objects";
 import { Vec2 } from "molstar/lib/mol-math/linear-algebra";
 import type { Loci } from "molstar/lib/mol-model/loci";
 import type { AtomReference } from "../api/types";
@@ -121,7 +122,7 @@ function summary(values: number[]) {
 }
 
 export async function benchmark({ pdb, copies, frames, path, url, solvent }: {
-  pdb: string; copies: number; frames: number; path: "baseline" | "targeted" | "geometry" | "player"; url?: string; solvent?: boolean;
+  pdb: string; copies: number; frames: number; path: "baseline" | "targeted" | "geometry" | "player" | "points"; url?: string; solvent?: boolean;
 }) {
   const source = fixture(pdb, copies);
   if (solvent !== undefined) source.settings.components.solvent = solvent;
@@ -191,7 +192,7 @@ export async function benchmark({ pdb, copies, frames, path, url, solvent }: {
       engine.setCamera({ ...camera, position: [camera.target[0] + dx * Math.cos(angle) + dz * Math.sin(angle),
         camera.target[1] + dy, camera.target[2] + dz * Math.cos(angle) - dx * Math.sin(angle)] });
       engine.zoom(1 + .05 * Math.cos(angle));
-      if (path === "player") await engine.presentTrajectoryFrame(source.entryId, source.artifactId!, frame);
+      if (path === "player" || path === "points") await engine.presentTrajectoryFrame(source.entryId, source.artifactId!, frame);
       else if (path === "geometry") {
         const old = loaded.structure.models[0];
         const mapping = probe.models.get(old)!;
@@ -209,10 +210,23 @@ export async function benchmark({ pdb, copies, frames, path, url, solvent }: {
         await probe.updateCoordinates(loaded, coordinates);
       }
       const committed = performance.now();
-      if (path !== "player") await present();
+      if (path !== "player" && path !== "points") await present();
       const duration = performance.now() - start;
       return { frame, duration, update: committed - received, transfer: received - start };
     };
+    const visuals = () => [...probe.plugin.state.data.cells.values()].flatMap(cell =>
+      PluginStateObject.Molecule.Structure.Representation3D.is(cell.obj)
+        ? [JSON.stringify(cell.transform.params)] : []).sort();
+    const initialStyles = visuals();
+    const owner = new AbortController();
+    const switchDetail = async (enable: boolean) => {
+      const start = performance.now();
+      await engine.setTrajectoryPoints(source.entryId, source.artifactId!, owner.signal, enable);
+      return performance.now() - start;
+    };
+    const activationMs = path === "points" ? await switchDetail(true) : undefined;
+    if (path === "points" && (!initialStyles.length || visuals().length !== initialStyles.length ||
+        visuals().some(value => !value.includes("structure-element-point")))) throw Error("Point display unavailable");
     let playbackStarted = 0, total = 0;
     for (let step = -2; step < frames; step++) {
       const index = step < 0 ? step + 2 : step;
@@ -232,6 +246,13 @@ export async function benchmark({ pdb, copies, frames, path, url, solvent }: {
         }
       }
     }
+    const preview = path === "points" && copies <= 10 ? await inspectRaster(probe, gl, engine, async index => {
+      await render(index, true);
+    }, Math.min(frames - 1, 9)) : undefined;
+    const restoreMs = path === "points" ? await switchDetail(false) : undefined;
+    if (path === "points" && JSON.stringify(visuals()) !== JSON.stringify(initialStyles)) {
+      throw Error("Full representation parameters changed after playback");
+    }
     // Issue nonsequential manual targets outside the playback throughput sample.
     const seeks: number[] = [];
     for (const fraction of [.27, .92, .1, .68, .42]) {
@@ -248,9 +269,9 @@ export async function benchmark({ pdb, copies, frames, path, url, solvent }: {
     verify(probe, loaded.structure, frame);
     const raster = copies <= 10 ? await inspectRaster(probe, gl, engine, async index => {
       await render(index, true);
-      if (path !== "player") await present();
+      if (path !== "player" && path !== "points") await present();
     }, Math.min(frames - 1, 9)) : null;
-    return { raster, skippedSamples: frames - elapsed.length, predecodedFrames: inputs.length,
+    return { raster, preview, activationMs, restoreMs, skippedSamples: frames - elapsed.length, predecodedFrames: inputs.length,
       gpu, copies, atoms, solvent: source.settings.components.solvent, visible: engine.getRenderedAtomReferences().length,
       style: copies >= 100 ? "line" : "cartoon and ligand sticks", path,
       source: url ? "HTTP" : "predecoded", firstDrawMs, frameMs: summary(elapsed), updateMs: summary(updates),

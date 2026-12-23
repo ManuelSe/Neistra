@@ -11,6 +11,7 @@ export interface PlayerState {
   pending: number | null;
   resolving?: boolean;
   playing: boolean;
+  points?: "starting" | "active" | "restoring" | "failed";
   delivered: number;
   buffered: number;
   error: string;
@@ -36,17 +37,22 @@ export class Player {
   private stop?: () => void;
   private draws: number[] = [];
   private serial = 0;
+  private intent = 0;
+  private restoring?: Promise<boolean>;
   private saveError = "";
   private applying?: PlaybackSettings;
 
   constructor(projectId: string, entryId: string, source: TrajectoryDescriptor,
-    render: (frame: RecordedFrame, signal: AbortSignal) => Promise<void>, private readonly publish: (state: PlayerState) => void) {
+    render: (frame: RecordedFrame, signal: AbortSignal) => Promise<void>,
+    private readonly publish: (state: PlayerState) => void,
+    private readonly setPoints?: (owner: AbortSignal, enabled: boolean) => Promise<void>) {
     this.state = initialPlayer(source.frame_count);
     this.writer = new ResumeWriter(projectId, entryId, source, reason => {
       this.saveError = "Player settings unsaved. " + message(reason);
       this.pause();
     }, async () => {
       this.pause();
+      if (this.restoring && !await this.restoring) throw Error("Could not restore full trajectory styles.");
       await this.presenter.settledDraw();
     });
     this.stream = new FrameStream(projectId, entryId, source);
@@ -94,10 +100,29 @@ export class Player {
     }
   }
 
-  start() {
-    if (this.state.disabled || this.state.resolving || this.state.playing || this.state.pending !== null) return;
+  start(fast = false) {
+    if (this.state.disabled || this.state.resolving || this.state.playing || this.state.points ||
+        this.state.pending !== null || this.lifetime.signal.aborted) return;
+    const intent = ++this.intent;
+    if (fast && this.setPoints) {
+      this.update({ playing: true, points: "starting", error: "" });
+      void this.setPoints(this.lifetime.signal, true).then(() => {
+        if (intent !== this.intent) return;
+        this.update({ points: "active" });
+        this.run();
+      }, reason => {
+        if (intent !== this.intent) return;
+        this.pause();
+        this.update({ error: "Fast display unavailable. Choose Full styles. " + message(reason) });
+      });
+    } else {
+      this.update({ playing: true, error: "" });
+      this.run();
+    }
+  }
+
+  private run() {
     this.draws = [];
-    this.update({ playing: true });
     this.stop = play(this.state.settings, (index, direction) => this.draw(index, direction), reason => {
       this.pause();
       if (reason) this.update({ error: message(reason) });
@@ -105,17 +130,39 @@ export class Player {
   }
 
   pause() {
+    ++this.intent;
     this.stop?.();
     this.stop = undefined;
     this.timeRequest?.abort();
     if (!this.state.disabled) this.presenter.pause();
     this.update({ playing: false, resolving: false, pending: this.presenter.pending });
+    // Queue behind an already submitted draw or point switch. Never re-fetch
+    // or count the restoration of the installed sample as another frame.
+    if (this.state.points && this.setPoints && !this.restoring) {
+      const retry = this.state.points === "failed";
+      this.update({ points: "restoring", ...(retry && { error: "" }) });
+      this.restoring = this.setPoints(this.lifetime.signal, false).then(() => {
+        this.restoring = undefined;
+        this.update({ points: undefined });
+        return true;
+      }, reason => {
+        this.restoring = undefined;
+        this.update({ points: "failed", error: "Could not restore full styles. " + message(reason) });
+        return false;
+      });
+    }
     if (this.state.frame) this.writer.save(this.state.settings);
   }
 
   seek(index: number) {
     this.pause();
-    void this.draw(index, this.state.settings.direction).catch(reason => this.update({ error: message(reason) }));
+    const intent = this.intent;
+    const submit = () => this.draw(index, this.state.settings.direction).catch(reason => this.update({ error: message(reason) }));
+    if (this.restoring) {
+      void this.restoring.then(restored => {
+        if (restored && intent === this.intent) void submit();
+      });
+    } else void submit();
   }
 
   step(direction: 1 | -1) {
@@ -145,6 +192,10 @@ export class Player {
     if (this.applying || this.state.pending !== null && this.state.disabled) return;
     this.pause();
     this.update({ disabled: true });
+    if (this.restoring && !await this.restoring) {
+      this.update({ disabled: !this.state.frame });
+      return;
+    }
     await this.presenter.settledDraw();
     if (this.lifetime.signal.aborted) return;
     const previous = this.state.settings;
@@ -177,6 +228,12 @@ export class Player {
   close() {
     this.pause();
     this.lifetime.abort();
+    // If a transient draw failure outlives this dock there is no retry button.
+    // Retry once under this visit's owner so a replacement player is untouched.
+    if (this.restoring) void this.restoring.then(async restored => {
+      if (!restored) await this.setPoints?.(this.lifetime.signal, false)
+        .catch(reason => console.warn("Could not restore full trajectory styles.", reason));
+    });
     this.writer.close();
     void this.presenter.dispose();
   }

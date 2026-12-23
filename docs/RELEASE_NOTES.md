@@ -20,7 +20,9 @@ containing a recording uses archive schema 7. Managed files travel inside
 the archive. Move linked originals separately and use **Locate file** after
 import. Ordinary archives retain their existing compatibility rules.
 
-Playback preserves full styles. Large scenes can run below the requested
+Full styles are the default. For faster playback, choose **Fast · atom
+points** in Playback settings. Pause or seek to restore full styles.
+Large scenes can run below the requested
 rate. Real-time playback can skip samples. Choose every-frame playback
 to see each selected frame. See [workstation measurements](PERFORMANCE.md#installed-trajectory-qualification-255)
 and [scientific limits](SCIENTIFIC_LIMITATIONS.md#simulation-trajectories).

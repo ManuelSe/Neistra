@@ -22,6 +22,16 @@
   text-overflow: ellipsis;
   overflow: hidden;
 }
+.trajectory-points {
+  flex: none;
+  min-width: 7em;
+  text-align: center;
+  white-space: nowrap;
+  padding: 2px 5px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-radius: var(--radius-sm);
+}
 .trajectory-play.icon-button { background: var(--accent-soft); color: var(--accent-strong); border-radius: 50%; }
 .trajectory-timeline { flex: 4 1 96px; width: auto; padding: 0; margin: 0 6px; min-width: 60px; height: 28px; accent-color: var(--accent); cursor: pointer; }
 .trajectory-readout {

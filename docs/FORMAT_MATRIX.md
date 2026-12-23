@@ -177,6 +177,15 @@ endpoints. Pause before closing the tab to save a settled sample.
 Reopening restores visible entries paused. If saving fails, reopen the
 player and check the last saved choices before exporting.
 
+Under **Playback settings → During playback**, choose **Fast · atom
+points** to temporarily draw atoms as points instead of ribbons, bonds
+or spheres. Only the playing entry changes. The dock shows **Fast · points**
+while active and **Full** when full styles return. Pause or seek to
+inspect bonds and secondary structure. Restoring styles on large scenes
+can take a second or more. **Full styles** is the default when opening a
+player. The choice lasts until the player closes or switches recordings.
+Both modes use the same samples and respect the same visibility settings.
+
 ### Display transforms
 
 Pause and open **Display transforms**. Choose one periodic operation,

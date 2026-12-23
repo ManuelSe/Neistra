@@ -112,6 +112,7 @@ function ActiveTrajectory({ onExtractFrame, structure, onSettings, selected, pro
   const key = binding(entry);
   const [state, setState] = useState(() => initialPlayer(source.frame_count));
   const [retry, setRetry] = useState(0);
+  const [fast, setFast] = useState(false);
   const ref = useRef<Player | null>(null);
   const [recording] = useState(source);
   const [identity] = useState(entry);
@@ -128,7 +129,9 @@ function ActiveTrajectory({ onExtractFrame, structure, onSettings, selected, pro
           publishFrame(projectId, identity, next.frame, label(next));
         }
         setState(next);
-      });
+      }, viewer.setTrajectoryPoints
+        ? (owner, enabled) => viewer.setTrajectoryPoints!(entryId, artifact, owner, enabled)
+        : undefined);
     ref.current = player;
     void player.open();
     const stop = () => player.pause();
@@ -145,30 +148,32 @@ function ActiveTrajectory({ onExtractFrame, structure, onSettings, selected, pro
     };
   }, [ready, viewer, projectId, entryId, recording, artifact, retry, key, mark, identity]);
 
-  return <PlayerControls {...state} entryId={entryId} name={entry.name} source={source} disabled={!ready || state.disabled}
+  const disabled = !ready || state.disabled || state.points === "failed";
+  return <PlayerControls {...state} entryId={entryId} name={entry.name} source={source} disabled={disabled}
     tools={<>
       {onExtractFrame && <Snapshot source={source} state={state} basis={label(state)}
-        disabled={!ready || state.disabled} pause={() => ref.current?.pause()}
+        disabled={disabled} pause={() => ref.current?.pause()}
         extract={index => onExtractFrame(entryId, index, source.topology.id, source.binding || source.segments[0].id)} />}
-      <Visibility entry={entry} structure={structure} onSettings={onSettings} disabled={!ready || state.disabled}
+      <Visibility entry={entry} structure={structure} onSettings={onSettings} disabled={disabled}
       pause={() => ref.current?.pause()} /><TransformControls value={state.settings.display ?? recorded} count={source.frame_count}
-      current={state.settings.frame} selection={selected} disabled={!ready || state.disabled}
+      current={state.settings.frame} selection={selected} disabled={disabled}
       pause={() => ref.current?.pause()} apply={display => void ref.current?.transform(display)} /></>}
-    onPlay={() => ref.current?.start()} onPause={() => ref.current?.pause()}
+    fast={fast} onFastChange={viewer?.setTrajectoryPoints ? setFast : undefined}
+    onPlay={() => ref.current?.start(fast)} onPause={() => ref.current?.pause()}
     onSeek={index => ref.current?.seek(index)} onStep={direction => ref.current?.step(direction)}
     onTime={ps => ref.current?.atTime(ps)} onChange={next => ref.current?.configure(next)}
-    onRetry={() => setRetry(n => n + 1)}
+    onRetry={() => state.points === "failed" ? ref.current?.pause() : setRetry(n => n + 1)}
     onFiles={() => { ref.current?.pause(); onFiles?.(entry); }}>
     {state.frame && ((state.settings.window ?? 1) > 1 || hasDisplay(state.settings.display) || restore) &&
       <div className="trajectory-info">
         <strong>{label(state)}</strong>
         {(state.settings.window ?? 1) > (state.frame.effective ?? 1) && <span>Window reduced at boundary</span>}
         {(state.settings.window ?? 1) > 1 || hasDisplay(state.settings.display)
-          ? <button className="secondary-button" disabled={state.disabled} onClick={() => {
+          ? <button className="secondary-button" disabled={disabled} onClick={() => {
             setRestore(state.settings);
             ref.current?.configure({ ...state.settings, window: 1, display: recorded });
           }}>Show recorded frame</button>
-          : restore && <button className="secondary-button" disabled={state.disabled} onClick={() => {
+          : restore && <button className="secondary-button" disabled={disabled} onClick={() => {
             ref.current?.configure({ ...state.settings, window: restore.window, display: restore.display });
             setRestore(undefined);
           }}>Restore display</button>}

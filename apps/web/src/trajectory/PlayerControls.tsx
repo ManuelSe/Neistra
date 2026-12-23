@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, FolderSearch, Pause, Play, RefreshCw, Settings2
 import { useLayoutEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { TrajectoryDescriptor } from "../api/types";
 import { IconButton } from "../components/IconButton";
+import type { PlayerState } from "./player";
 import type { RecordedFrame } from "./frameStream";
 import { lastFrame, type PlaybackSettings } from "./playback";
 import "./trajectoryDock.css";
@@ -16,6 +17,9 @@ interface Props {
   pending: number | null;
   resolving?: boolean;
   playing: boolean;
+  points?: PlayerState["points"];
+  fast?: boolean;
+  onFastChange?: (fast: boolean) => void;
   error: string;
   disabled: boolean;
   delivered: number;
@@ -64,6 +68,7 @@ function PlayerPanel({ panel, anchor, close, player }: {
         setProblem("End frame must be at least the start frame.");
         return;
       }
+      player.onFastChange?.(data.get("detail") === "points");
       player.onChange({ ...settings, start, end, stride: Number(data.get("stride")), fps: Number(data.get("fps")),
         direction: data.get("direction") === "1" ? 1 : -1,
         loop: data.get("loop") as PlaybackSettings["loop"], mode: data.get("mode") as PlaybackSettings["mode"],
@@ -98,6 +103,12 @@ function PlayerPanel({ panel, anchor, close, player }: {
           <label className="trajectory-wide">Playback mode<select name="mode" defaultValue={settings.mode}>
             <option value="realtime">Real time · allow skipped frames</option><option value="every">Every frame</option>
           </select></label>
+          {player.onFastChange && <label className="trajectory-wide">During playback
+            <select aria-label="During playback" name="detail" defaultValue={player.fast ? "points" : "full"}>
+              <option value="full">Full styles</option><option value="points">Fast · atom points</option>
+            </select>
+            <small>Pause or seek to restore full styles.</small>
+          </label>}
           <label className="trajectory-wide">Average frames
             <input name="window" type="number" step={2} min={1} max={33} required defaultValue={settings.window ?? 1} />
             <small>Odd window, 1 turns smoothing off. Uses neighboring samples regardless of step.</small>
@@ -147,12 +158,16 @@ export function PlayerControls(props: Props) {
         {settings.collapsed ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
       </IconButton>
       <strong title={props.name}>{props.name}</strong>
+      {(props.fast || props.points) && <span className="trajectory-points" role="status">
+        {props.points === "starting" ? "Starting…" : props.points === "active" ? "Fast · points"
+          : props.points === "failed" ? "Check style" : props.points === "restoring" ? "Restoring…" : "Full"}
+      </span>}
       <div className="trajectory-transport">
         {!settings.collapsed && <>
           <IconButton label="First frame" disabled={blocked} onClick={() => navigate(() => onSeek(settings.start))}><SkipBack size={15}/></IconButton>
           <IconButton label="Previous frame" disabled={blocked} onClick={() => navigate(() => onStep(-1))}><StepBack size={16}/></IconButton>
         </>}
-        <IconButton label={props.resolving ? "Cancel time jump" : playing ? "Pause" : "Play"} className="trajectory-play" disabled={!playing && blocked} onClick={toggle}>
+        <IconButton label={props.resolving ? "Cancel time jump" : playing ? "Pause" : "Play"} className="trajectory-play" disabled={!playing && (blocked || props.points === "restoring")} onClick={toggle}>
           {props.resolving ? <X size={16}/> : playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" style={{ transform: settings.direction < 0 ? "scaleX(-1)" : undefined }}/>}
         </IconButton>
         {!settings.collapsed && <>
@@ -180,7 +195,7 @@ export function PlayerControls(props: Props) {
         disabled={disabled} onClick={event => open("settings", event.currentTarget)}><Settings2 size={16}/></IconButton>
     </div>
     {error ? <div className="trajectory-info"><span role="alert">{error}</span>
-      <IconButton label="Retry frame" onClick={props.onRetry}><RefreshCw size={16}/></IconButton></div>
+      <IconButton label={props.points === "failed" ? "Retry full styles" : "Retry frame"} onClick={props.onRetry}><RefreshCw size={16}/></IconButton></div>
       : props.resolving ? <div className="trajectory-buffer">Finding frame…</div>
       : pending !== null && <div className="trajectory-buffer">Buffering frame {pending + 1}</div>}
     {settings.diagnostics && !settings.collapsed && <div className="trajectory-info">

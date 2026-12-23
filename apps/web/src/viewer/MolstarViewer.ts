@@ -122,6 +122,12 @@ class LazyMolstarViewer implements MolecularViewer {
     await Promise.all(previews.map(({ identity, appearance }) => engine.previewSurfaceAppearance(identity, appearance)));
   }
 
+  async setTrajectoryPoints(entryId: string, artifactId: string, owner: AbortSignal, enabled: boolean) {
+    const engine = this.engine;
+    if (!engine?.setTrajectoryPoints || this.disposed) throw new Error("Viewer unavailable.");
+    await engine.setTrajectoryPoints(entryId, artifactId, owner, enabled);
+  }
+
   async presentTrajectoryFrame(entryId: string, artifactId: string, xyz: Float32Array, cell?: TrajectoryCell, signal?: AbortSignal): Promise<void> {
     const engine = this.engine;
     if (!engine?.presentTrajectoryFrame || this.disposed) throw new Error("Viewer unavailable.");

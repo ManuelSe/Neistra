@@ -207,6 +207,7 @@ export class MolstarEngine implements MolecularViewer {
   private plugin: PluginUIContext | undefined;
   private backgroundColor: string = THEME_TOKENS.light["viewer-background"];
   // Each caller observes its rejection; later restoration commands must still run.
+  private readonly pointOwners = new Map<string, AbortSignal>();
   private readonly trajectoryBoxes = new TrajectoryBoxes();
   private readonly trajectoryFrames = new Map<string, { artifactId: string; xyz: Float32Array; cell?: TrajectoryCell }>();
   private readonly drawLifetime = new AbortController();
@@ -774,6 +775,7 @@ export class MolstarEngine implements MolecularViewer {
       [surfaceIdentityKey({ entryId: entry.entryId, surfaceId }), state.definition] as const)));
     for (const [id, frame] of this.trajectoryFrames) {
       if (!structures.some(item => item.entryId === id && item.artifactId === frame.artifactId)) {
+        this.pointOwners.delete(id);
         this.trajectoryFrames.delete(id);
         this.trajectoryBoxes.remove(this.plugin?.canvas3d, id);
       }
@@ -1812,6 +1814,7 @@ export class MolstarEngine implements MolecularViewer {
     if (this.disposed) return;
     this.disposed = true;
     this.drawLifetime.abort();
+    this.pointOwners.clear();
     this.trajectoryFrames.clear();
     this.frameSurfaces.clear();
     this.trajectoryBoxes.clear(this.plugin?.canvas3d);
@@ -2041,6 +2044,55 @@ export class MolstarEngine implements MolecularViewer {
   }
 
   /** Transient coordinates. The application owns playback and the immutable recording. */
+  /** A visit owns its temporary visuals. A late cleanup must never change another visit. */
+  setTrajectoryPoints(entryId: string, artifactId: string, owner: AbortSignal, enabled: boolean) {
+    this.syncQueue = this.syncQueue.catch(() => undefined).then(async () => {
+      const previous = this.pointOwners.get(entryId);
+      if (enabled ? owner.aborted || previous === owner : previous !== owner) return;
+      const source = this.structures.find(item => item.entryId === entryId && item.artifactId === artifactId);
+      const plugin = this.plugin;
+      const loaded = this.loaded.get(entryId);
+      if (!source || !plugin || !loaded || this.disposed) {
+        this.pointOwners.delete(entryId);
+        if (enabled) throw new Error("Trajectory view unavailable.");
+        return;
+      }
+      const rebuild = async () => {
+        this.clearHover();
+        const refs = this.representationComponentRefs.get(entryId) ?? [];
+        const update = plugin.state.data.build();
+        for (const ref of refs) if (plugin.state.data.cells.has(ref)) update.delete(ref);
+        if (refs.length) await update.commit({ revertOnError: true });
+        if (this.disposed) return;
+        await this.addRepresentations(source, loaded.structureRef, loaded.structure);
+        this.applySelection();
+        this.commitScene();
+        await trajectoryDraw(plugin, this.drawLifetime.signal);
+      };
+      if (enabled) this.pointOwners.set(entryId, owner);
+      else this.pointOwners.delete(entryId);
+      try {
+        await rebuild();
+      } catch (error) {
+        this.pointOwners.delete(entryId);
+        if (!this.disposed) {
+          // Retain ownership of a failed transition so Retry can re-create
+          // the exact styles, even after a partial component rebuild.
+          if (!enabled) this.pointOwners.set(entryId, owner);
+          else {
+            try { await rebuild(); }
+            catch (rollbackError) {
+              this.pointOwners.set(entryId, owner);
+              throw rollbackError;
+            }
+          }
+        }
+        throw error;
+      }
+    });
+    return this.syncQueue;
+  }
+
   presentTrajectoryFrame(entryId: string, artifactId: string, xyz: Float32Array, cell?: TrajectoryCell, signal?: AbortSignal): Promise<void> {
     const generation = this.generation;
     const current = () => !signal?.aborted && !this.disposed && generation === this.generation &&
@@ -2251,7 +2303,8 @@ export class MolstarEngine implements MolecularViewer {
       if (!component) continue;
       if (layer.id === "movement-preview") this.movementCueRefs.set(structure.entryId, component.ref);
       else componentRefs.push(component.ref);
-      const profile = molstarRepresentationProfile(layer.style, {
+      const points = this.pointOwners.has(structure.entryId) && layer.id !== "movement-preview";
+      const profile = molstarRepresentationProfile(points ? "line" : layer.style, {
         opacity: layer.opacity, hydrogenMode: localHydrogens ? "all" : hydrogenDisplayMode(structure.settings.components),
         exactTarget: layer.exactTarget || localHydrogens,
         unitGroupCount: layer.style === "line" ? component.obj?.data.unitSymmetryGroups.length : undefined,
@@ -2260,10 +2313,11 @@ export class MolstarEngine implements MolecularViewer {
       const color = nativeColorTheme(layer.colorBy);
       const colorParams = layer.colorBy === "custom" ? { value: Color.fromHexStyle(layer.customColor) } : undefined;
       const builder = plugin.builders.structure.representation;
-      const representation = layer.style === "line"
+      const representation = points || layer.style === "line"
         ? await builder.addRepresentation(component, {
             type: LineRepresentationProvider, size: LineSize,
-            typeParams: profile.typeParams,
+            typeParams: points ? { ...profile.typeParams, visuals: ["structure-element-point"], sizeFactor: 3 }
+              : profile.typeParams,
             color: plugin.representation.structure.themes.colorThemeRegistry.get(color), colorParams,
           }, options)
         : await builder.addRepresentation(component, {
@@ -2280,7 +2334,9 @@ export class MolstarEngine implements MolecularViewer {
         ...(layer.opacityGroups ? { themeStrength: { ...native.repr.state.themeStrength, transparency: -1 } } : {}),
       });
       if (layer.opacity > 0 && native.repr.renderObjects.some(object => object.values.drawCount.ref.value > 0)) {
-        if (layer.style === "cartoon") {
+        if (points) {
+          for (const id of layer.atomIds) atomDetail.add(id);
+        } else if (layer.style === "cartoon") {
           const { residueByAtom } = gestureIndex(structure);
           this.cartoonEntries.set(native.repr, structure.entryId);
           cartoonRepresentations.add(native.repr);

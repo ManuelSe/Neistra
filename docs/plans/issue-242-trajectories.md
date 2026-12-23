@@ -177,3 +177,19 @@ after the viewport changed from 720 to 1280 pixels. Wait for the
 responsive workspace to match the restored viewport and verify initial
 focus before collapsing. Keep both shortcut recovery assertions.
 All 12 focused desktop and mobile cases passed over three runs.
+
+### C21 — Optional point playback
+
+The user authorized an explicitly marked faster display during playback
+after the full-style measurements missed the proposed rates. Extend
+C5 and C6 with a session choice in playback settings. Retain full styles
+by default. Limit point rendering to the active recording. Preserve
+visibility, coordinates, timing, measurements, picks and camera. Restore
+the latest full styles on pause, manual navigation, error, completion
+and teardown. Measure throughput and restoration separately. Verify
+the control in both browser profiles and rerun release qualification.
+
+C21 passed 61 trajectory unit tests, eight desktop and mobile cases,
+type checking, focused lint, production build and 24 accelerated
+comparisons. [Measurements](../PERFORMANCE.md#optional-point-playback)
+include switch times and the remaining 100,100-atom miss. See D-315.

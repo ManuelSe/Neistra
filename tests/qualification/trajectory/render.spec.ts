@@ -11,7 +11,7 @@ const paths = process.env.TRAJECTORY_PATH ? [process.env.TRAJECTORY_PATH] : ["ba
 const sizes = process.env.TRAJECTORY_COPIES?.split(",").map(Number) ?? [6, 60, 100, 500];
 for (const copies of sizes) for (const path of paths) {
   if (!Number.isSafeInteger(copies) || copies < 1 || copies > 500) throw Error("Invalid copy count");
-  if (path !== "baseline" && path !== "targeted" && path !== "geometry" && path !== "player") throw Error("Unknown rendering path");
+  if (path !== "baseline" && path !== "targeted" && path !== "geometry" && path !== "player" && path !== "points") throw Error("Unknown rendering path");
   test(`${copies} copies, ${path}`, async ({ page, browser }, info) => {
     const errors: Error[] = [];
     page.on("pageerror", error => errors.push(error));
@@ -33,6 +33,7 @@ for (const copies of sizes) for (const path of paths) {
     expect(result.presentations).toBe(frames);
     expect(result.skippedSamples).toBe(0);
     if (copies <= 10) expect(result.raster.changedPixels).toBeGreaterThan(0);
+    if (path === "points" && copies <= 10) expect(result.preview.changedPixels).toBeGreaterThan(0);
     expect(result.fps).toBeGreaterThan(0);
     expect(result.atoms).toBe(copies * 1001);
     expect(result.visible).toBeGreaterThan(0);
