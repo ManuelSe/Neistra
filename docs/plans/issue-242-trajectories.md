@@ -159,3 +159,12 @@ before the toolbar finished switching. Assert the layout-specific
 launcher count and keyboard focus before pressing Enter. Keep actual
 zoom, acquisition, accessibility and focus recovery assertions. The
 journey passed three times per profile in both themes at 100% and 200%.
+
+### C19 — Load the native viewer probes before exercising them
+
+The desktop run on 802d99a3 passed zoom and reached the trajectory
+identity case. The browser trace recorded a second navigation during
+module loading. Import the identity and surface harnesses at page
+startup and require readiness before evaluating each probe once.
+Keep page error and molecular assertions intact. All eight trajectory
+cases passed with a fresh dependency cache across both profiles.

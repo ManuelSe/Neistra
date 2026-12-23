@@ -6,14 +6,20 @@ test("native trajectory draws preserve mixed layers, clipping, selection and a t
   page.on("pageerror", error => errors.push(error));
   await page.route("**/src/main.tsx*", route => route.fulfill({
     contentType: "application/javascript",
-    body: 'import "/node_modules/molstar/build/viewer/molstar.css"; import "/src/styles.css";',
+    body: `
+      import "/node_modules/molstar/build/viewer/molstar.css";
+      import "/src/styles.css";
+      import { exerciseIdentity } from "/src/test/trajectoryIdentity.ts";
+      window.exerciseIdentity = exerciseIdentity;
+    `,
   }));
+  // Vite can reload during dependency discovery. Start the exercise only
+  // once the page owns the fully loaded harness.
   await page.goto("/");
-  const results = await page.evaluate(async pdb => {
-    const path = "/src/test/trajectoryIdentity.ts";
-    const { exerciseIdentity } = await import(/* @vite-ignore */ path);
-    return exerciseIdentity(pdb);
-  }, readFileSync("tests/fixtures/complex/1stp.pdb", "utf8"));
+  await page.waitForFunction(() => "exerciseIdentity" in window);
+  const results = await page.evaluate((pdb: string) =>
+    (window as Window & typeof globalThis & { exerciseIdentity(pdb: string): Promise<string[]> }).exerciseIdentity(pdb),
+    readFileSync("tests/fixtures/complex/1stp.pdb", "utf8"));
   expect(results).toEqual(["tiles", "replacement"]);
   expect(errors).toEqual([]);
 });
