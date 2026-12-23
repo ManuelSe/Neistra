@@ -206,3 +206,21 @@ Repeated or decreasing recorded steps or times restart continuous
 imaging. Repeated placeholder steps also trigger this conservative
 reset, even with increasing timestamps. Missing step metadata alone
 does not force a reset.
+
+### Smoothing
+
+Set **Average frames** in Playback settings to an odd number from 1 to
+33. One disables smoothing. At each end of the selected interval or
+contiguous recording, the window shrinks equally on both sides. Exact
+jumps outside the interval use one sample. The average never wraps at
+a loop and is independent of playback Step. No interpolation is used.
+
+For periodic recordings the viewer makes molecules whole and resolves
+crossings before fitting, centering and averaging. It uses the central
+sample's molecular images even if the mean centroid falls just outside
+the cell. Widely spaced samples can hide jumps. Ambiguous nearest
+images, incomplete connectivity, invalid cells and mixed periodicity
+can prevent averaging. The time and displayed box refer to the central
+sample. Pause keeps the displayed mean. **Show recorded frame** bypasses
+averaging and transforms. **Restore display** reapplies the previous
+choices in the current player.

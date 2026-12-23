@@ -148,6 +148,7 @@ export interface MolecularViewer {
 }
 
 export interface ViewerMeasurement extends Measurement {
+  trajectoryIds?: string[];
   label: string;
 }
 

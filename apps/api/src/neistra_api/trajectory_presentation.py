@@ -25,7 +25,15 @@ class PlaybackSettings(BaseModel):
     mode: Literal["realtime", "every"] = "realtime"
     diagnostics: bool = False
     collapsed: bool = False
+    window: int = Field(default=1, ge=1, le=33)
     display: DisplaySettings = Field(default_factory=DisplaySettings)
+
+    @field_validator("window")
+    @classmethod
+    def _odd(cls, value: int) -> int:
+        if value % 2 == 0:
+            raise ValueError("Use an odd smoothing window.")
+        return value
 
     @field_validator("direction", mode="before")
     @classmethod

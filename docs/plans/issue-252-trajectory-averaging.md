@@ -26,4 +26,4 @@ corepack pnpm exec playwright test tests/e2e/trajectory --workers=1
 
 ## Evidence
 
-Planned at abab4035. No implementation or qualification claimed.
+C9 passed 132 backend tests plus the solvent image regression (14 averaging tests total), Ruff, mypy, web type checking, focused lint, 45 player and export tests and 186 readout and measurement tests. Four desktop and mobile browser cases passed including boundary reduction and returning to the recorded frame. See D-309. Snapshot extraction is covered in C11.

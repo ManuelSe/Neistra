@@ -121,6 +121,15 @@ test("corrects a dropped recording and keeps two independent players beside a st
   await expect(dock).toContainText("3 / 7");
   const settings = url + "/trajectories/" + one.id + "/presentation";
   await expect.poll(async () => (await (await request.get(settings)).json()).settings.frame).toBe(2);
+  await button("Playback settings").click();
+  await page.getByRole("spinbutton", { name: /Average frames/ }).fill("5");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  // Frame 3 is one sample from Start (2), so a 5-sample window becomes 3.
+  await expect(dock).toContainText("Average of 3 frames");
+  await button("Show recorded frame").click();
+  await expect(button("Restore display")).toBeVisible();
+  await button("Restore display").click();
+  await expect(dock).toContainText("Average of 3 frames");
   await button("Display transforms").click();
   const transforms = page.getByRole("dialog", { name: "Display transforms" });
   await transforms.getByRole("combobox", { name: "Center on" }).selectOption("system");
@@ -136,6 +145,7 @@ test("corrects a dropped recording and keeps two independent players beside a st
   await expect(dock).toContainText("3 / 7");
   await expect(button("Play")).toBeVisible();
   await expect(button("Display transforms")).toHaveAttribute("aria-pressed", "true");
+  await expect(dock).toContainText("Average of 3 frames");
   await button("Last frame").click();
   await expect(dock).toContainText("6 / 7");
   await entries(page);

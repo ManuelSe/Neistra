@@ -13749,3 +13749,18 @@ centering. Rotate the cell and translate its origin with the display.
 Keep the cell passive for picking and camera bounds. Persist reversible
 choices only after successful presentation. Changing basis cancels
 pending requests and drops the old frame cache.
+
+## D-309 — Average contiguous display samples (#252)
+
+Use an odd window of 1–33 adjacent recorded samples. The maximum bounds
+decoder work per display request. Reduce the radius symmetrically at
+playback limits, known discontinuities and file ends. Never blend across
+a loop. Keep each molecular image consistent with the central whole,
+wrapped or solvent-reimaged sample. Unwrap centroid increments before
+fitting and centering each neighbor. Continuous mode follows the full
+chronological run. Reject invalid cells and mixed periodicity.
+
+Accumulate in float64 with bounded live buffers. Display float32 positions
+and retain central time and cell. An effective window of one uses the
+ordinary display basis. Current measurements refer to presented coordinates.
+Keep the read-only recorded endpoint independent of display settings.

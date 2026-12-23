@@ -1,3 +1,4 @@
+import { usePresentedFrames, basisLabel, type PresentedFrames } from "../trajectory/presented";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowDownUp, ChevronLeft, ChevronRight, Info, ListOrdered, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -8,6 +9,7 @@ import type { ViewerResidueReference } from "../viewer/MolecularViewer";
 import "./viewer-information.css";
 
 export interface ViewerInformationStripProps {
+  projectId?: string;
   measurementBasis?: { kind: MeasurementKind; slots: readonly (AtomReference | null)[]; structures?: ReadonlyMap<string, NormalizedStructure> };
   selection: Selection;
   order: AtomReference[] | null;
@@ -30,16 +32,17 @@ function targetLabel(reference: AtomReference, structures: ReadonlyMap<string, N
 }
 
 /** Passive viewer feedback; the disclosures never change molecular selection. */
-export function ViewerInformationStrip({ selection, order, structures, entries, hover, paused, onOrder, onLoadEntry, onInspectEntry, measurementBasis }: ViewerInformationStripProps) {
+export function ViewerInformationStrip({ projectId = "", selection, order, structures, entries, hover, paused, onOrder, onLoadEntry, onInspectEntry, measurementBasis }: ViewerInformationStripProps) {
   const targetNames = useMemo(() => {
     const counts = new Map<string, number>();
     for (const entry of entries) counts.set(entry.name, (counts.get(entry.name) ?? 0) + 1);
     return new Map(entries.map(entry => [entry.id, counts.get(entry.name)! > 1 ? `${entry.name} (${entry.id})` : entry.name]));
   }, [entries]);
   const entryArtifacts = useMemo(() => new Map(entries.map(entry => [entry.id, entry.current_artifact_id])), [entries]);
+  const display = usePresentedFrames(projectId, entries, !!measurementBasis || selection.atoms.length > 0);
   const geometry = useMemo(() => measurementBasis
-    ? inspectMeasurementDraft(measurementBasis.kind, measurementBasis.slots, measurementBasis.structures ?? structures, paused)
-    : inspectSelectionGeometry(selection.atoms, order, structures, paused), [selection.atoms, order, structures, paused, measurementBasis]);
+    ? inspectMeasurementDraft(measurementBasis.kind, measurementBasis.slots, measurementBasis.structures ?? structures, paused, display)
+    : inspectSelectionGeometry(selection.atoms, order, structures, paused, display), [display, selection.atoms, order, structures, paused, measurementBasis]);
   const subjectKey = useMemo(() => JSON.stringify(selection.atoms.map(reference => [reference.structure_id, reference.atom_id, entryArtifacts.get(reference.structure_id)])), [selection.atoms, entryArtifacts]);
   const contextKey = `${subjectKey}:${paused}:${JSON.stringify(measurementBasis ? [measurementBasis.kind, measurementBasis.slots] : null)}`;
   const currentContext = useRef(contextKey);
@@ -62,7 +65,7 @@ export function ViewerInformationStrip({ selection, order, structures, entries, 
   const selectedInfo = selection.atoms.length === 1 ? atomInspection(selection.atoms[0], structures, targetNames) : null;
   const identity = hoverLabel ?? selectedInfo?.label;
   const readout = geometry.status === "ready" && geometry.kind && geometry.value !== undefined
-    ? `${geometry.kind === "dihedral" ? "Torsion" : geometry.kind === "angle" ? "Angle" : "Distance"} ${formatMeasurement(geometry.kind, geometry.value)}`
+    ? `${geometry.kind === "dihedral" ? "Torsion" : geometry.kind === "angle" ? "Angle" : "Distance"} ${formatMeasurement(geometry.kind, geometry.value)}${basisLabel(display, geometry.targets)}`
     : geometry.status === "ordering_required" ? "Order targets"
       : geometry.status === "unavailable" ? geometry.reason ?? "Geometry unavailable"
         : `${selection.atoms.length} ${selection.atoms.length === 1 ? "atom" : "atoms"} selected`;
@@ -149,13 +152,14 @@ export function ViewerInformationStrip({ selection, order, structures, entries, 
             if (currentContext.current !== contextKey) return;
             onOrder(targets);
             setDialog(null);
-          }} /> : <AtomDetails key={subjectKey} atoms={selection.atoms} structures={structures} entryNames={targetNames} paused={paused} active={open && dialog?.kind === "details"} onLoadEntry={onLoadEntry} onInspectEntry={onInspectEntry} />}
+          }} /> : <AtomDetails display={display} key={subjectKey} atoms={selection.atoms} structures={structures} entryNames={targetNames} paused={paused} active={open && dialog?.kind === "details"} onLoadEntry={onLoadEntry} onInspectEntry={onInspectEntry} />}
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>
   </div>;
 }
 
-function AtomDetails({ atoms, structures, entryNames, paused, active, onLoadEntry, onInspectEntry }: {
+function AtomDetails({ display, atoms, structures, entryNames, paused, active, onLoadEntry, onInspectEntry }: {
+  display: PresentedFrames;
   atoms: readonly AtomReference[];
   structures: ReadonlyMap<string, NormalizedStructure>;
   entryNames: ReadonlyMap<string, string>;
@@ -167,7 +171,7 @@ function AtomDetails({ atoms, structures, entryNames, paused, active, onLoadEntr
   const [chosen, setChosen] = useState(atoms.length === 1 ? referenceKey(atoms[0]) : "");
   const [page, setPage] = useState(0);
   const reference = useMemo(() => atoms.find(atom => referenceKey(atom) === chosen), [atoms, chosen]);
-  const info = reference ? atomInspection(reference, structures, entryNames) : null;
+  const info = reference ? atomInspection(reference, structures, entryNames, display) : null;
   const [loads, setLoads] = useState<Record<string, { status: "loading" | "finished" | "failed"; error?: string }>>({});
   const startedLoads = useRef(new Set<string>());
   const mounted = useRef(true);
@@ -214,7 +218,7 @@ function AtomDetails({ atoms, structures, entryNames, paused, active, onLoadEntr
       <div><dt>Entry</dt><dd>{info.entryName}</dd></div>
       <div><dt>Atom</dt><dd>{info.name || "Unknown"}</dd></div>
       <div><dt>Element</dt><dd>{info.element || "Unknown"}</dd></div>
-      <div><dt>Coordinates (Å)</dt><dd>{paused ? "Unavailable during preview" : info.coordinates ? info.coordinates.map(value => value.toFixed(3)).join(", ") : "Unavailable"}</dd></div>
+      <div><dt>Coordinates (Å){basisLabel(display, [reference ?? null])}</dt><dd>{paused ? "Unavailable during preview" : info.coordinates ? info.coordinates.map(value => value.toFixed(3)).join(", ") : "Unavailable"}</dd></div>
       <div><dt>Formal charge</dt><dd>{info.formalCharge ?? "Unknown"}</dd></div>
       <div><dt>Atom ID</dt><dd>{info.reference.atom_id}</dd></div>
       <div><dt>Source index</dt><dd>{info.sourceIndex}</dd></div>

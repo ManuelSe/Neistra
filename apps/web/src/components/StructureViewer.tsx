@@ -735,6 +735,7 @@ export function StructureViewer({
 
   useEffect(() => {
     if (!viewerReady) return;
+    const moving = new Set(visibleEntries.filter(entry => entry.trajectory).map(entry => entry.id));
     const measurements = inspectionPaused ? [] : project.measurements.flatMap((measurement) => {
       const value = measurementValue(
         measurement.kind,
@@ -742,7 +743,9 @@ export function StructureViewer({
         normalizedStructures,
       );
       // Preserve the durable record but never install unavailable native geometry.
-      return measurement.visible && value !== null ? [{
+      const trajectoryIds = measurement.atom_references.map(ref => ref.structure_id).filter(id => moving.has(id));
+      return measurement.visible && (value !== null || trajectoryIds.length) ? [{
+        ...(trajectoryIds.length ? { trajectoryIds } : {}),
         ...measurement,
         label: `${measurement.name}: ${formatMeasurement(measurement.kind, value)}`,
       }] : [];
@@ -752,7 +755,7 @@ export function StructureViewer({
         error instanceof Error ? error.message : "Measurements could not be displayed.",
       );
     });
-  }, [normalizedStructures, project.measurements, syncKey, viewerReady, inspectionPaused]);
+  }, [normalizedStructures, project.measurements, syncKey, viewerReady, inspectionPaused, visibleEntries]);
 
   const loading =
     (!viewerReady && !viewerError) || structuresPending || sceneLoading;

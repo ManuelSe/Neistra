@@ -1,3 +1,4 @@
+import { usePresentedFrames, basisLabel } from "../trajectory/presented";
 import { workspaceEntries } from "../structures/workspace";
 import { useQueries, useQueryClient, type Query } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from "react";
@@ -42,6 +43,7 @@ export interface ViewerMeasurementsProps {
 export function ViewerMeasurements({ session, project, inspection, sceneAvailable, canvasHost, busy, onUpdate, onDelete, onSelect, onReturnFocus, onShowSelectionTools }: ViewerMeasurementsProps) {
   const draft = useSyncExternalStore(session.subscribe, session.snapshot);
   const scope = draft.session;
+  const display = usePresentedFrames(project.id, project.entries, draft.open);
   const workspaceVisit = useWorkspaceStore(state => state.projectVisit);
   const closeFocus = useRef<{ session: number; workspaceVisit: typeof workspaceVisit } | null>(null);
   const canvasPress = useRef<{
@@ -104,7 +106,7 @@ export function ViewerMeasurements({ session, project, inspection, sceneAvailabl
   const basis = draft.open && draft.acquiring ? { kind: draft.kind, slots: draft.slots, structures: basisStructures } : undefined;
   const markerInputs = useRef({ basis, basisStructures });
   markerInputs.current = { basis, basisStructures };
-  const geometry = inspectMeasurementDraft(draft.kind, draft.slots, basisStructures, inspection.paused);
+  const geometry = inspectMeasurementDraft(draft.kind, draft.slots, basisStructures, inspection.paused, display);
   const value = geometry.status === "ready" ? geometry.value ?? null : null;
   const latest = useRef({ inspection, project, sceneAvailable });
   latest.current = { inspection, project, sceneAvailable };
@@ -212,10 +214,10 @@ export function ViewerMeasurements({ session, project, inspection, sceneAvailabl
     return new Set(sceneAvailable && !inspection.paused ? viewer?.getRenderedAtomReferences()
       .filter(ref => visible.has(ref.structure_id)).map(ref => JSON.stringify([ref.structure_id, ref.atom_id])) : []);
   }, [viewer, sceneAvailable, inspection.paused, inspection.sources]);
-  const canFocus = (measurement: Measurement) => !inspection.paused && measurementValue(measurement.kind, measurement.atom_references, structures) !== null
+  const canFocus = (measurement: Measurement) => !inspection.paused && measurementValue(measurement.kind, measurement.atom_references, structures, display) !== null
     && measurement.atom_references.every(ref => drawable.has(JSON.stringify([ref.structure_id, ref.atom_id])));
   let expandedInspection = scopedExpanded
-    ? inspectMeasurementDraft(scopedExpanded.kind, scopedExpanded.atom_references, structures, inspection.paused) : null;
+    ? inspectMeasurementDraft(scopedExpanded.kind, scopedExpanded.atom_references, structures, inspection.paused, display) : null;
   if (scopedExpanded && expandedInspection?.status !== "ready" && !inspection.paused) {
     const missingEntries = scopedExpanded.atom_references.some(ref => !entries.has(ref.structure_id));
     const missingArtifact = scopedExpanded.atom_references.some(ref => !entries.get(ref.structure_id)?.current_artifact_id);
@@ -231,7 +233,7 @@ export function ViewerMeasurements({ session, project, inspection, sceneAvailabl
     if (reason) expandedInspection = { status: "unavailable", kind: scopedExpanded.kind,
       targets: scopedExpanded.atom_references.map(reference => ({ ...reference })), reason };
   }
-  const savedValues = new Map(project.measurements.map(measurement => [measurement.id, inspection.paused ? null : measurementValue(measurement.kind, measurement.atom_references, structures)]));
+  const savedValues = new Map(project.measurements.map(measurement => [measurement.id, inspection.paused ? null : measurementValue(measurement.kind, measurement.atom_references, structures, display)]));
   if (scopedExpanded && expandedInspection) savedValues.set(scopedExpanded.id,
     expandedInspection.status === "ready" ? expandedInspection.value ?? null : null);
   const chooserChanged = useCallback((id: string | null) => { if (session.ownsSession(scope)) updateChooser({ session: scope, id }); }, [scope, session]);
@@ -245,7 +247,7 @@ export function ViewerMeasurements({ session, project, inspection, sceneAvailabl
   };
   return <>
     <ViewerInspection {...inspection} structures={structures} measurementBasis={basis} />
-    <MeasurementTool draft={draft} entries={eligible} structures={structures} selection={inspection.selection} inspectionOrder={inspection.order}
+    <MeasurementTool coordinateBasis={refs => basisLabel(display, refs)} draft={draft} entries={eligible} structures={structures} selection={inspection.selection} inspectionOrder={inspection.order}
       paused={inspection.paused} busy={busy} value={value} unavailableReason={geometry.reason ?? null}
       onClose={() => {
         if (!session.ownsSession(scope) || useWorkspaceStore.getState().projectVisit !== workspaceVisit) return;

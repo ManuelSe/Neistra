@@ -43,6 +43,7 @@ export interface MeasurementToolProps {
   onPickInViewer?: () => void;
   onReviewTargets?: () => void;
   measurements: readonly Measurement[];
+  coordinateBasis?: (refs: readonly (AtomReference | null)[]) => string;
   savedValues: ReadonlyMap<string, number | null>;
   expandedInspection: SelectionGeometry | null;
   expandedId: string | null;
@@ -122,7 +123,7 @@ function ToolContent(props: MeasurementToolProps) {
   const progress = exactTargets ? "Targets ready" : draft.acquiring && nextSlot >= 0
     ? `Target ${nextSlot + 1} of ${kind.count}` : `Picking stopped · ${filled.length} of ${kind.count} targets`;
   const notice = [draft.notice ?? (props.paused ? "Measurements paused during preview." : ""), draft.saving ? "Save may finish after closing." : ""].filter(Boolean).join(" ");
-  const readout = ready ? `${kind.label} ${formatMeasurement(draft.kind, props.value)}`
+  const readout = ready ? `${kind.label} ${formatMeasurement(draft.kind, props.value)}${props.coordinateBasis?.(draft.slots) ?? ""}`
     : filled.length !== kind.count ? `${kind.label} · ${filled.length} of ${kind.count} targets`
       : `${kind.label} · Unavailable`;
 
@@ -421,7 +422,7 @@ function SavedMeasurements(props: MeasurementToolProps) {
       return <li key={measurement.id} className="measurement-saved-row">
         <div className="measurement-saved-summary">
           <button type="button" aria-label={`Inspect measurement ${label}`} aria-expanded={expanded} onClick={() => props.onExpand(expanded ? null : measurement.id)}>
-            <strong>{measurement.name}</strong><small>{KINDS.find(item => item.kind === measurement.kind)?.label} · {formatMeasurement(measurement.kind, props.paused ? null : props.savedValues.get(measurement.id) ?? null)}</small>
+            <strong>{measurement.name}</strong><small>{KINDS.find(item => item.kind === measurement.kind)?.label} · {formatMeasurement(measurement.kind, props.paused ? null : props.savedValues.get(measurement.id) ?? null)}{props.coordinateBasis?.(measurement.atom_references)}</small>
           </button>
           <button type="button" className="measurement-icon" aria-label={`${measurement.visible ? "Hide" : "Show"} ${label}`} title={`${measurement.visible ? "Hide" : "Show"} ${label}`} disabled={props.busy || props.draft.saving || props.paused}
             onClick={() => props.onUpdate(measurement, measurement.name, !measurement.visible)}>{measurement.visible ? <Eye size={17} aria-hidden="true" /> : <EyeOff size={17} aria-hidden="true" />}</button>

@@ -1,3 +1,4 @@
+import { presentedFrames } from "../trajectory/presented";
 import type { AtomReference, Entry, MeasurementKind, NormalizedStructure, Project } from "../api/types";
 import type { ProjectCommandContext } from "../coordinates/projectCommand";
 import { measurementValue } from "./geometry";
@@ -210,7 +211,8 @@ export class MeasurementSession {
     const context = this.ports.context();
     if (!this.current(context) || context.paused || this.state.slots.some((ref, index) => !ref || !this.validTarget(ref, this.state.artifacts[index], context))) return null;
     const refs = this.state.slots as readonly AtomReference[];
-    return measurementValue(this.state.kind, refs, this.ports.structures(refs));
+    return measurementValue(this.state.kind, refs, this.ports.structures(refs),
+      context.project && presentedFrames(context.project.id, context.project.entries));
   }
   ownsAcquisition(session: number, generation: number): boolean {
     return this.current() && this.state.acquiring && this.state.session === session && this.state.generation === generation
@@ -233,7 +235,8 @@ export class MeasurementSession {
   private assertDispatchable(capture: MeasurementSave): void {
     const context = this.ports.context();
     if (!this.owns(capture) || context.paused || context.project?.revision !== capture.project.revision
-      || measurementValue(capture.kind, capture.references, this.ports.structures(capture.references)) === null) {
+      || measurementValue(capture.kind, capture.references, this.ports.structures(capture.references),
+        presentedFrames(context.project.id, context.project.entries)) === null) {
       throw new Error("Measurement inputs changed. Review the targets and save again.");
     }
   }

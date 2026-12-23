@@ -29,7 +29,7 @@ focused checks, reviewed diff, commit and evidence before dependent work.
 | C6 [#249](https://github.com/ManuelSe/Neistra/issues/249) | [trajectory-import](issue-249-trajectory-import.md) | #246, #247, #248 | Pairing verified locally |
 | C7 [#250](https://github.com/ManuelSe/Neistra/issues/250) | [trajectory-player](issue-250-trajectory-player.md) | #249 | Playback verified locally |
 | C8 [#251](https://github.com/ManuelSe/Neistra/issues/251) | [trajectory-transforms](issue-251-trajectory-transforms.md) | #249 | Transforms verified locally |
-| C9 [#252](https://github.com/ManuelSe/Neistra/issues/252) | [trajectory-averaging](issue-252-trajectory-averaging.md) | #250, #251 | Planned |
+| C9 [#252](https://github.com/ManuelSe/Neistra/issues/252) | [trajectory-averaging](issue-252-trajectory-averaging.md) | #250, #251 | Locally verified |
 | C10 [#253](https://github.com/ManuelSe/Neistra/issues/253) | [trajectory-workspace](issue-253-trajectory-workspace.md) | #250, #251 | Planned |
 | C11 [#254](https://github.com/ManuelSe/Neistra/issues/254) | [trajectory-snapshots](issue-254-trajectory-snapshots.md) | #250, #251, #252 | Planned |
 | C12 [#255](https://github.com/ManuelSe/Neistra/issues/255) | [trajectory-qualification](issue-255-trajectory-qualification.md) | #252, #253, #254 | Planned |
@@ -111,4 +111,4 @@ C0 intake at abab4035. Headed Chromium 140.0.7339.16 reported ANGLE AMD Radeon
 780M via WebGL2. This establishes browser availability only. All children share
 the branch above. Candidate, review, PR, merge, tag, assets, closeout and cleanup
 remain pending. C0 commit 38cdd336 verified remotely. C1 measured rendering before I/O,
-then both codecs and integrated transfer. See #244 for misses. C1 commit 112b9cd8. C2 validated all four pairs. C2 commit 24430790. C3 exercised relinking and portable archives. C3 commit 252cfc43. C4 verified binary seeks and cache recovery. C4 commit 3d205d28. C5 retained full styles. C5 commit 73c83118. C6 paired independent entries. C6 commit c7c202a2. C7 verified playback. C7 commit 57765930. C8 verified display transforms. Next C9 averaging. Application changes remain local until the review gate.
+then both codecs and integrated transfer. See #244 for misses. C1 commit 112b9cd8. C2 validated all four pairs. C2 commit 24430790. C3 exercised relinking and portable archives. C3 commit 252cfc43. C4 verified binary seeks and cache recovery. C4 commit 3d205d28. C5 retained full styles. C5 commit 73c83118. C6 paired independent entries. C6 commit c7c202a2. C7 verified playback. C7 commit 57765930. C8 verified display transforms. C8 commit fd83620e. C9 verified temporal averaging and live readouts. Next C10 inspection. Application changes remain local until the review gate.

@@ -99,6 +99,16 @@ def test_binary_seeks_reopen_recovery(
             ).status_code
             == 422
         )
+        averaged = client.post(display, params=query, json={"window": 3})
+        assert averaged.is_success, averaged.text
+        offset = 4 + struct.unpack_from("<I", averaged.content)[0]
+        assert json.loads(averaged.content[4:offset])["effective"] == 3
+        np.testing.assert_allclose(
+            np.frombuffer(averaged.content, dtype="<f4", offset=offset).reshape(-1, 3),
+            np.mean([positions(15, i) * 10 for i in (2, 3, 4)], axis=0),
+            atol=0.0051,
+        )
+        assert client.post(display, params=query, json={"window": 4}).status_code == 422
         time_url = base + f"/trajectories/{entry['id']}/time"
         assert client.get(time_url, params={**query, "time_ps": 0.387}).json() == {"index": 2}
         assert client.get(time_url, params={**query, "time_ps": 0}).status_code == 422

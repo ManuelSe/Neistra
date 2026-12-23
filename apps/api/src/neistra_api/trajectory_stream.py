@@ -9,9 +9,11 @@ from threading import BoundedSemaphore, Lock
 import anyio
 import numpy as np
 from fastapi import APIRouter, HTTPException, Request, Response
+from neistra_core.trajectory.averaging import averaged
 from neistra_core.trajectory.reader import RecordedFrame, TrajectoryReader
 from neistra_core.trajectory.transforms import DisplaySettings, DisplayTransform
 from numpy.typing import NDArray
+from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -19,6 +21,12 @@ from .models import StructureEntry
 from .settings import Settings
 from .trajectory_store import TrajectoryStore
 from .trajectory_types import TrajectoryDescriptor
+
+
+class DisplayRequest(DisplaySettings):
+    window: int = Field(default=1, ge=1, le=33, strict=True)
+    start: int = Field(default=0, ge=0, strict=True)
+    end: int | None = Field(default=None, ge=0, strict=True)
 
 
 def _error(status: int, message: str) -> HTTPException:
@@ -48,10 +56,12 @@ def _packet(
     segment: str,
     access: str,
     origin: NDArray[np.float64] | None = None,
+    effective: int = 1,
 ) -> bytes:
     info = json.dumps(
         dict(
             index=frame.index,
+            effective=effective,
             origin=None if origin is None else origin.tolist(),
             topology=topology,
             segment=segment,
@@ -113,7 +123,7 @@ class FrameStream:
         segment: str,
         disconnected: Callable[[], bool],
         time_ps: float | None = None,
-        display: DisplaySettings | None = None,
+        display: DisplayRequest | None = None,
     ) -> bytes:
         if not self.slots.acquire(blocking=False):
             raise _error(429, "Trajectory busy. Retry this frame.")
@@ -164,21 +174,34 @@ class FrameStream:
                         self.touched = time.monotonic()
                         return json.dumps({"index": target}).encode()
                     origin = None
+                    effective = 1
                     if display is None:
                         frame = self.reader.read(index)
                     else:
                         display.validate_for(binding.atom_count, binding.frame_count)
                         if self.transform is None:
                             self.transform = DisplayTransform(self.reader)
-                        frame, origin = self.transform.sample(
-                            index, display, lambda: progress(0, 1)
+                        end = binding.frame_count - 1 if display.end is None else display.end
+                        if (
+                            display.window % 2 == 0
+                            or not display.start <= end < binding.frame_count
+                        ):
+                            raise ValueError("Check the odd window and playback bounds.")
+                        frame, origin, effective = averaged(
+                            self.transform,
+                            index,
+                            display,
+                            display.window,
+                            display.start,
+                            end,
+                            lambda: progress(0, 1),
                         )
                     self.store.resolve(binding.topology)
                     self.store.resolve(source)
                     if self._binding(project, entry) != binding:
                         raise _error(409, "Recording changed. Refresh the project.")
                     self.touched = time.monotonic()
-                    return _packet(frame, topology, segment, access, origin)
+                    return _packet(frame, topology, segment, access, origin, effective)
                 except BaseException:
                     self._reset()
                     raise
@@ -220,7 +243,7 @@ class FrameStream:
             index: int,
             topology: str,
             segment: str,
-            display: DisplaySettings,
+            display: DisplayRequest,
         ) -> Response:
             body = self.fetch(
                 project_id,

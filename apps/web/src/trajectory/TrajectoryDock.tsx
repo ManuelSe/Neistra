@@ -1,3 +1,6 @@
+import { publishFrame, retireFrame } from "./presented";
+import type { PlayerState } from "./player";
+import type { PlaybackSettings } from "./playback";
 import { TransformControls } from "./TransformControls";
 import { recorded, hasDisplay } from "./display";
 import type { RecordedFrame } from "./frameStream";
@@ -21,6 +24,13 @@ function cell(frame: RecordedFrame) {
   return frame.box && frame.origin ? { box: frame.box, origin: frame.origin } : undefined;
 }
 
+function label(state: PlayerState) {
+  const effective = state.frame?.effective ?? 1;
+  if (effective > 1) return `Average of ${effective} frames`;
+  const view = state.settings.display;
+  return view && (view.center !== "off" || view.pbc !== "off" || view.fit !== "off") ? "Transformed" : "Recorded";
+}
+
 function binding(entry: Entry) {
   return [entry.id, entry.current_artifact_id, entry.trajectory?.topology.id,
     ...entry.trajectory?.segments.map(item => item.id) ?? []].join("/");
@@ -29,6 +39,14 @@ function binding(entry: Entry) {
 export function TrajectoryDock(props: DockProps) {
   const { project, viewer, ready, entryId } = props;
   const entry = project.entries.find(item => item.id === entryId && item.visible);
+  const registrations = useRef(new Map<string, string>());
+  useEffect(() => {
+    const live = registrations.current;
+    return () => {
+      for (const id of live.keys()) retireFrame(project.id, id);
+      live.clear();
+    };
+  }, [project.id, viewer]);
   const restored = useRef(new Set<string>());
   const [failures, setFailures] = useState<Entry[]>([]);
   const mark = useCallback((key: string) => restored.current.add(key), []);
@@ -36,6 +54,13 @@ export function TrajectoryDock(props: DockProps) {
   useEffect(() => {
     const visible = project.entries.filter(item => item.trajectory && item.visible);
     const keys = new Set(visible.map(binding));
+    for (const [id, key] of registrations.current) {
+      if (!keys.has(key)) {
+        retireFrame(project.id, id);
+        registrations.current.delete(id);
+      }
+    }
+    for (const item of visible) registrations.current.set(item.id, binding(item));
     for (const key of restored.current) if (!keys.has(key)) restored.current.delete(key);
     if (!ready || !viewer?.presentTrajectoryFrame) return;
 
@@ -51,7 +76,10 @@ export function TrajectoryDock(props: DockProps) {
         let success = false;
         restoring = new Player(project.id, item.id, item.trajectory,
           frame => target.presentTrajectoryFrame!(item.id, artifact, frame.xyz, cell(frame)),
-          next => { success = !!next.frame && !next.error; });
+          next => {
+            success = !!next.frame && !next.error;
+            if (!closed && next.frame) publishFrame(project.id, item, next.frame, label(next));
+          });
         await restoring.open();
         restoring.close();
         if (closed) return;
@@ -80,6 +108,8 @@ function ActiveTrajectory({ selected, project, entry, entryId, viewer, ready, ar
   const [retry, setRetry] = useState(0);
   const ref = useRef<Player | null>(null);
   const [recording] = useState(source);
+  const [identity] = useState(entry);
+  const [restore, setRestore] = useState<PlaybackSettings>();
   const projectId = project.id;
   useEffect(() => {
     if (!ready || !viewer?.presentTrajectoryFrame) return;
@@ -87,7 +117,10 @@ function ActiveTrajectory({ selected, project, entry, entryId, viewer, ready, ar
       frame => viewer.presentTrajectoryFrame!(entryId, artifact, frame.xyz, cell(frame)),
       next => {
         if (ref.current !== player) return;
-        if (next.frame) mark(key);
+        if (next.frame) {
+          mark(key);
+          publishFrame(projectId, identity, next.frame, label(next));
+        }
         setState(next);
       });
     ref.current = player;
@@ -102,7 +135,7 @@ function ActiveTrajectory({ selected, project, entry, entryId, viewer, ready, ar
       ref.current = null;
       player.close();
     };
-  }, [ready, viewer, projectId, entryId, recording, artifact, retry, key, mark]);
+  }, [ready, viewer, projectId, entryId, recording, artifact, retry, key, mark, identity]);
 
   return <PlayerControls {...state} name={entry.name} source={source} disabled={!ready || state.disabled}
     tools={<TransformControls value={state.settings.display ?? recorded} count={source.frame_count}
@@ -113,8 +146,22 @@ function ActiveTrajectory({ selected, project, entry, entryId, viewer, ready, ar
     onTime={ps => ref.current?.atTime(ps)} onChange={next => ref.current?.configure(next)}
     onRetry={() => setRetry(n => n + 1)}
     onFiles={() => { ref.current?.pause(); onFiles?.(entry); }}>
+    {state.frame && ((state.settings.window ?? 1) > 1 || hasDisplay(state.settings.display) || restore) &&
+      <div className="trajectory-info">
+        <strong>{label(state)}</strong>
+        {(state.settings.window ?? 1) > (state.frame.effective ?? 1) && <span>Window reduced at boundary</span>}
+        {(state.settings.window ?? 1) > 1 || hasDisplay(state.settings.display)
+          ? <button className="secondary-button" disabled={state.disabled} onClick={() => {
+            setRestore(state.settings);
+            ref.current?.configure({ ...state.settings, window: 1, display: recorded });
+          }}>Show recorded frame</button>
+          : restore && <button className="secondary-button" disabled={state.disabled} onClick={() => {
+            ref.current?.configure({ ...state.settings, window: restore.window, display: restore.display });
+            setRestore(undefined);
+          }}>Restore display</button>}
+      </div>}
     {state.frame?.warnings.map(warning => <div className="trajectory-info" key={warning}>{warning}</div>)}
-    {state.error && hasDisplay(state.settings.display) &&
-      <button className="secondary-button" onClick={() => void ref.current?.transform(recorded)}>Show recorded frame</button>}
+    {state.error && !state.frame && (hasDisplay(state.settings.display) || (state.settings.window ?? 1) > 1) &&
+      <button className="secondary-button" onClick={() => ref.current?.configure({ ...state.settings, window: 1, display: recorded })}>Show recorded frame</button>}
   </PlayerControls>;
 }

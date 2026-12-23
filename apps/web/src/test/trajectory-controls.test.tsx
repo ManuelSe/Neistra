@@ -54,7 +54,7 @@ it("checks inclusive bounds, changes loop mode and returns keyboard focus", asyn
   fireEvent.change(end, {target:{value: "7"}});
   await user.selectOptions(screen.getByLabelText("Repeat"), "pingpong");
   await user.click(screen.getByText("Apply"));
-  expect(props.onChange).toHaveBeenCalledWith({...props.settings, end: 6, loop: "pingpong"});
+  expect(props.onChange).toHaveBeenCalledWith({...props.settings, end: 6, loop: "pingpong", window: 1});
   await waitFor(() => expect(trigger).toHaveFocus());
 });
 

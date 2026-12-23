@@ -2070,7 +2070,7 @@ export class MolstarEngine implements MolecularViewer {
         }
         if (plugin.canvas3d) await this.trajectoryBoxes.show(plugin.canvas3d, entryId, box);
         if (this.pendingSelection.length) this.applySelection();
-        if (this.measurements.length) await this.applyMeasurements();
+        if (this.measurements.length) await this.applyMeasurements(undefined, values === xyz ? entryId : undefined);
         this.commitScene();
       };
       try {
@@ -2578,9 +2578,9 @@ export class MolstarEngine implements MolecularViewer {
     for (const batch of this.stagedMeasurementBatches) batch.retire();
   }
 
-  private applyMeasurements(): Promise<void>;
+  private applyMeasurements(sourceOwner?: undefined, installing?: string): Promise<void>;
   private applyMeasurements(sourceOwner: MeasurementSourceOwner): Promise<void | (() => void)>;
-  private async applyMeasurements(sourceOwner?: MeasurementSourceOwner): Promise<void | (() => void)> {
+  private async applyMeasurements(sourceOwner?: MeasurementSourceOwner, installing?: string): Promise<void | (() => void)> {
     const plugin = this.plugin, canvas = plugin?.canvas3d;
     const epoch = this.measurementEpoch, generation = this.generation;
     const operation = this.interactionSourceOperation;
@@ -2592,8 +2592,14 @@ export class MolstarEngine implements MolecularViewer {
       && !this.modelPreview && !this.coordinatePreviews.size && !this.interactionPreviewEntries.size
       && !this.pocketPreviewEntries.size;
     if (!plugin || !canvas || !current(false)) return;
-    const data = savedMeasurementData(this.measurements, reference => this.lociFor([reference]));
-    if (!data.records.length) return;
+    const data = savedMeasurementData(this.measurements, reference => this.lociFor([reference]),
+      id => id === installing || this.trajectoryFrames.has(id));
+    if (!data.records.length) {
+      this.savedMeasurementBatch?.retire();
+      this.savedMeasurementBatch = undefined;
+      this.measurementRefs = [];
+      return;
+    }
     const batch = new SavedMeasurementBatch(data, { webgl: canvas.webgl, ...plugin.representation.structure.themes });
     this.stagedMeasurementBatches.add(batch);
     let deferredPublication = false;

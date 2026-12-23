@@ -71,7 +71,7 @@ export class Player {
     try {
       const settings = await this.writer.read(this.lifetime.signal);
       if (this.lifetime.signal.aborted) return;
-      this.stream.setDisplay(settings.display);
+      this.basis(settings);
       this.update({ settings });
       if (!await this.draw(settings.frame, settings.direction)) return;
       this.update({ disabled: false });
@@ -130,19 +130,27 @@ export class Player {
     });
   }
 
-  async transform(display: DisplaySettings) {
-    if (this.applying) return;
+  private basis(settings: PlaybackSettings) {
+    this.stream.setDisplay(settings.display, settings.window, settings.start, settings.end);
+  }
+
+  transform(display: DisplaySettings) {
+    return this.apply({ ...this.state.settings, display });
+  }
+
+  private async apply(next: PlaybackSettings) {
+    if (this.applying || this.state.pending !== null && this.state.disabled) return;
     this.pause();
     this.update({ disabled: true });
     await this.presenter.settledDraw();
     if (this.lifetime.signal.aborted) return;
     const previous = this.state.settings;
-    this.applying = { ...previous, display };
-    this.stream.setDisplay(display);
+    this.applying = { ...next, frame: previous.frame };
+    this.basis(this.applying);
     try {
-      if (!await this.draw(previous.frame, previous.direction)) this.stream.setDisplay(previous.display);
+      if (!await this.draw(previous.frame, previous.direction)) this.basis(previous);
     } catch (error) {
-      this.stream.setDisplay(previous.display);
+      this.basis(previous);
       this.update({ error: message(error) });
     } finally {
       this.applying = undefined;
@@ -151,6 +159,12 @@ export class Player {
   }
 
   configure(next: PlaybackSettings) {
+    const old = this.state.settings;
+    if (old.display !== next.display || (old.window ?? 1) !== (next.window ?? 1) ||
+        ((next.window ?? 1) > 1 && (old.start !== next.start || old.end !== next.end))) {
+      void this.apply(next);
+      return;
+    }
     this.pause();
     const settings = { ...next, frame: this.state.settings.frame };
     this.update({ settings });

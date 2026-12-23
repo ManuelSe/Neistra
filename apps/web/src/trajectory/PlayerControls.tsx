@@ -65,7 +65,7 @@ function PlayerPanel({ panel, anchor, close, player }: {
       player.onChange({ ...settings, start, end, stride: Number(data.get("stride")), fps: Number(data.get("fps")),
         direction: data.get("direction") === "1" ? 1 : -1,
         loop: data.get("loop") as PlaybackSettings["loop"], mode: data.get("mode") as PlaybackSettings["mode"],
-        diagnostics: data.has("diagnostics") });
+        window: Number(data.get("window")), diagnostics: data.has("diagnostics") });
     }
     close();
   }
@@ -96,6 +96,10 @@ function PlayerPanel({ panel, anchor, close, player }: {
           <label className="trajectory-wide">Playback mode<select name="mode" defaultValue={settings.mode}>
             <option value="realtime">Real time · allow skipped frames</option><option value="every">Every frame</option>
           </select></label>
+          <label className="trajectory-wide">Average frames
+            <input name="window" type="number" step={2} min={1} max={33} required defaultValue={settings.window ?? 1} />
+            <small>Odd window, 1 turns smoothing off. Uses neighboring samples regardless of step.</small>
+          </label>
           <label className="trajectory-wide"><input type="checkbox" name="diagnostics" defaultChecked={settings.diagnostics} /> Show performance</label>
         </> : panel === "frame"
           ? <label className="trajectory-wide">Frame number<input type="number" name="frame" min={1} max={source.frame_count} required defaultValue={(frame?.index ?? settings.frame) + 1} /></label>

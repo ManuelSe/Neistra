@@ -191,7 +191,12 @@ class DisplayTransform:
         return frame, xyz
 
     def coordinates(
-        self, index: int, settings: DisplaySettings, check: Callable[[], None]
+        self,
+        index: int,
+        settings: DisplaySettings,
+        check: Callable[[], None],
+        *,
+        imaged: tuple[RecordedFrame, Array] | None = None,
     ) -> tuple[RecordedFrame, Array, Array | None, Array | None, tuple[str, ...]]:
         if self._selection != settings:
             settings.validate_for(self.reader.topology.atom_count, len(self.reader.index.offsets))
@@ -203,7 +208,7 @@ class DisplayTransform:
                 target = reference[fit]
             self._fit, self._center, self._target = fit, center, target
             self._selection = settings
-        frame, xyz = self._image(index, settings.pbc, check)
+        frame, xyz = imaged if imaged is not None else self._image(index, settings.pbc, check)
         box = checked_box(frame.box) if settings.show_box else frame.box
         origin = np.zeros(3, dtype=np.float64)
         if self._fit is not None and self._target is not None:

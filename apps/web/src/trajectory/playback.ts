@@ -13,6 +13,7 @@ export interface PlaybackSettings {
   diagnostics: boolean;
   collapsed: boolean;
   display?: DisplaySettings;
+  window?: number;
 }
 
 function lastOrdinal({ start, end, stride }: PlaybackSettings) {

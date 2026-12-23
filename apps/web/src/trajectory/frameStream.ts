@@ -9,6 +9,7 @@ export interface RecordedFrame {
   readonly time_ps: number | null;
   readonly step: number | null;
   readonly box: readonly number[] | null;
+  readonly effective?: number;
   readonly origin?: readonly number[] | null;
   readonly warnings: readonly string[];
   readonly access: "cold" | "warm" | "active";
@@ -50,6 +51,8 @@ function decode(data: ArrayBuffer, index: number, source: TrajectoryDescriptor):
     !(header.step === null || Number.isSafeInteger(header.step)) ||
     !(header.box === null || (Array.isArray(header.box) && header.box.length === 9 &&
       header.box.every(Number.isFinite))) ||
+    !(header.effective === undefined || (Number.isInteger(header.effective) && header.effective > 0 &&
+      header.effective <= 33 && header.effective % 2 === 1)) ||
     !(header.origin == null || (header.box && Array.isArray(header.origin) &&
       header.origin.length === 3 && header.origin.every(Number.isFinite))) ||
     !Array.isArray(header.warnings) || !header.warnings.every((item: unknown) => typeof item === "string") ||
@@ -85,8 +88,9 @@ export class FrameStream {
     this.query = new URLSearchParams({ topology: source.topology.id, segment: source.segments[0].id }).toString();
   }
 
-  setDisplay(settings?: DisplaySettings) {
-    const next = hasDisplay(settings) ? JSON.stringify(settings) : undefined;
+  setDisplay(settings?: DisplaySettings, window = 1, start = 0, end = this.source.frame_count - 1) {
+    const next = window > 1 ? JSON.stringify({ ...settings, window, start, end })
+      : hasDisplay(settings) ? JSON.stringify(settings) : undefined;
     if (this.display === next) return;
     this.cancel();
     this.cache.clear();
