@@ -18,7 +18,7 @@ Candidate, reviews, PR, merge, tag, assets, replies and cleanup are pending.
 | Checkpoint | Child contract | Requires | Stage |
 | --- | --- | --- | --- |
 | C1 [#273](https://github.com/ManuelSe/Neistra/issues/273) | [Match observed protein residues](issue-273-sequence-correspondence.md) | None | Focused checks passed |
-| C2 [#274](https://github.com/ManuelSe/Neistra/issues/274) | [Match folds and fit rigid complexes](issue-274-structural-correspondence.md) | #273 | Planned |
+| C2 [#274](https://github.com/ManuelSe/Neistra/issues/274) | [Match folds and fit rigid complexes](issue-274-structural-correspondence.md) | #273 | Focused checks passed |
 | C3 [#272](https://github.com/ManuelSe/Neistra/issues/272) | [Publish one reversible alignment batch](issue-272-alignment-batches.md) | #273, #274 | Planned |
 | C4 [#271](https://github.com/ManuelSe/Neistra/issues/271) | [Choose the workspace reference](issue-271-alignment-reference.md) | None | Planned |
 | C5 [#275](https://github.com/ManuelSe/Neistra/issues/275) | [Align all included proteins in one action](issue-275-quick-align.md) | #271, #272, #273, #274 | Planned |

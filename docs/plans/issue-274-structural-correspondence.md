@@ -18,3 +18,23 @@ Use independent known rotations and translation, planar triples, collinear and r
 Run `uv run pytest tests/unit/test_alignment_structure.py tests/unit/test_superposition.py` in the isolated environment.
 Record results here before `feat(core): match folds and fit rigid complexes`.
 No separate release or migration planned. Revert dependent checkpoints together.
+
+C2 uses the externally installed Biopython 1.89 CE extension under its
+distributed license terms. The existing installer resolves wheels through
+uv. No source is vendored. This supports C-alpha traces with only NumPy.
+Biotite's structural alphabet requires additional backbone atoms and more
+dependencies. The alternative tmtools wrapper has GPLv3 distribution terms.
+CE took about 8 ms for a 121-residue self comparison here, excluding startup.
+This is a local observation only.
+
+Use eight-residue fragments and gaps up to 30. Require 16 mapped positions
+and half of both traces. Sum 1/(1+(distance/3 Å)^2) over pairs and require
+45% of the longer trace in effective support. These conservative heuristic
+filters can miss distant or partial matches. They do not establish homology.
+The final fit uses float64 and discards unstable or reflected solutions.
+After trimming, recover pairs brought inside the cutoff by the refined fit.
+
+Eight focused and strict legacy tests passed with Ruff and mypy. The
+sequence-substituted 1stp trace recovered at least 115 correct pairs, the
+unrelated 2reg control was rejected, and the known displaced six-point
+domain left exactly the 24 prescribed anchors.
