@@ -409,7 +409,9 @@ alignment with affine gaps. Missing coordinates remain missing. The automatic
 path first tries at least 30% identity among paired columns and at least 50%
 mapping coverage on each side. For weak support or a failed fit it can try
 Biopython combinatorial extension on C-alpha traces. Similar folds and
-repeated sequences can support multiple placements. Inspect correspondence
+repeated sequences can support multiple placements. For gapped sequence
+alignments, forward and reverse traceback sample competing placements.
+Other equally scoring paths may go undetected. Inspect correspondence
 and use explicit pairs when needed. A good fit alone cannot establish
 homology, ligand affinity or a preferred biological assembly.
 

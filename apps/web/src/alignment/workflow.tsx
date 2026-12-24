@@ -43,6 +43,7 @@ export function useProteinAlignment(project: Project | undefined, visit: Workspa
   undo: () => void, blocked: boolean, onReserve: (reserved: boolean) => void) {
   const [session, set] = useState<Session | null>(null);
   const [phase, setPhase] = useState<"preview" | "apply" | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const pending = useRef<AbortController | null>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -73,7 +74,8 @@ export function useProteinAlignment(project: Project | undefined, visit: Workspa
   useLayoutEffect(() => {
     if (state?.advanced && (state.result || state.message) && !phase) {
       feedback.current?.focus();
-      feedback.current?.scrollIntoView({ block: "center" });
+      feedback.current?.scrollIntoView({ block: "start" });
+      if (feedback.current) feedback.current.scrollTop = 0;
     }
   }, [state, phase]);
 
@@ -92,6 +94,7 @@ export function useProteinAlignment(project: Project | undefined, visit: Workspa
       const result = apply ? current.result : await request();
       if (!owns() || !result) return;
       if (Object.keys(result.errors).length || (!apply && current.advanced)) {
+        setExpanded(false);
         set({ ...current, result, message: undefined });
         return;
       }
@@ -145,7 +148,7 @@ export function useProteinAlignment(project: Project | undefined, visit: Workspa
         ? "Cancel Protein Alignment before starting another fit." : controls.unavailable,
       onQuick: () => start(false), onAdvanced: () => start(true) },
     preview,
-    panel: state && <aside className="alignment-panel" aria-label="Protein alignment results"
+    panel: state && <aside className="alignment-panel" data-preview={preview ? expanded ? "expanded" : "compact" : undefined} aria-label="Protein alignment results"
       tabIndex={-1} ref={panel} onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); close(); } }}>
       <header>
         <strong role="status">{phase === "apply" ? "Applying alignment…" : phase ? "Aligning…" :
@@ -156,7 +159,7 @@ export function useProteinAlignment(project: Project | undefined, visit: Workspa
       </header>
       {state.advanced && <Advanced value={state.draft} controls={controls} disabled={!!phase}
         onChange={draft => set({ ...state, draft, message: undefined, result: undefined })}/>}
-      {(state.message || state.result) && <div ref={feedback} tabIndex={-1}>
+      {(state.message || state.result) && <div className="alignment-feedback" ref={feedback} tabIndex={-1}>
       {state.message && <div role="alert">{state.message}</div>}
       {state.result && <>
         {Object.entries(state.result.errors).map(([id, text]) => <div role="alert" key={id}>{state.labels.get(id)} · {text}</div>)}
@@ -169,7 +172,11 @@ export function useProteinAlignment(project: Project | undefined, visit: Workspa
           <button disabled={blocked} onClick={() => { close(); undo(); }}>Undo</button>}
         {!!failed && !state.advanced && <button onClick={() => set({ ...state, advanced: true })}>Review</button>}
         {state.advanced && <>
-          <button disabled={!!phase || blocked || !state.draft.mobile_ids.length} onClick={() => void run(state)}>Preview</button>
+          {preview && <button className="alignment-expand" disabled={!!phase} aria-expanded={expanded}
+            onClick={() => { setExpanded(!expanded); if (panel.current) panel.current.scrollTop = 0; }}>
+            {expanded ? "Show fit" : "Fit settings"}
+          </button>}
+          <button className="alignment-refresh" disabled={!!phase || blocked || !state.draft.mobile_ids.length} onClick={() => void run(state)}>Preview</button>
           <button disabled={!!phase || blocked || !preview} onClick={() => void run(state, true)}>Apply</button>
         </>}
         {(state.advanced || phase) && <button disabled={phase === "apply"} onClick={close}>Cancel</button>}

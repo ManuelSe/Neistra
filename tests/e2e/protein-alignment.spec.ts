@@ -116,6 +116,16 @@ test("aligns two whole complexes to a pin while a standalone ligand is selected,
   }
   await button(page, "Undo").click();
   await expect.poll(async () => artifacts(await current(request, p.id))).toEqual(artifacts(p));
+  await button(page, "Alignment options").press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Quick Align" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitem", { name: "Protein Alignment…" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("complementary", { name: "Protein alignment results" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("combobox", { name: "Reference", exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(align).toBeFocused();
   await page.getByRole("button", { name: /^Redo: Align 2 to Beta/ }).click();
   await expect.poll(async () => artifacts(await current(request, p.id))).toEqual(artifacts(aligned));
   await button(page, "Save checkpoint").click();
@@ -177,6 +187,22 @@ test("cancels ordered manual pairs and fits a mobile without a ligand to a refer
   await button(page, "Move pair 2 up").click();
   await button(page, "Preview").click();
   await expect(button(page, "Apply")).toBeEnabled({ timeout: 30000 });
+  if (page.viewportSize()!.width < 760) {
+    const size = page.viewportSize()!;
+    const panel = page.getByRole("complementary", { name: "Protein alignment results" });
+    for (const width of [size.width, 320]) {
+      await page.setViewportSize({ width, height: size.height });
+      await expect(button(page, "Fit settings")).toBeInViewport();
+      await expect(button(page, "Apply")).toBeInViewport();
+      await expect(button(page, "Cancel")).toBeInViewport();
+      expect((await panel.boundingBox())!.y).toBeGreaterThan(size.height * 0.6);
+      await button(page, "Fit settings").click();
+      await expect(page.getByRole("combobox", { name: "Fit region", exact: true })).toHaveValue("manual-residues");
+      await button(page, "Show fit").click();
+      await expect(button(page, "Apply")).toBeEnabled();
+    }
+    await page.setViewportSize(size);
+  }
   await button(page, "Cancel").click();
   expect(artifacts(await current(request, p.id))).toEqual(artifacts(p));
   await advanced(page);

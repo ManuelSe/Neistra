@@ -1,11 +1,12 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { ChevronDown, Combine, X } from "lucide-react";
-import { useContext } from "react";
+import { useContext, useRef } from "react";
 import { IconButton } from "../components/IconButton";
 import { AlignmentContext } from "./reference";
 import "./alignment.css";
 
 export function AlignButton({ blocked }: { blocked: string | null }) {
+  const openingPanel = useRef(false);
   const alignment = useContext(AlignmentContext);
   if (!alignment) return null;
   const { reference, labels, mobileIds, pinned, fallback, dismissFallback, onQuick, onAdvanced } = alignment;
@@ -31,7 +32,13 @@ export function AlignButton({ blocked }: { blocked: string | null }) {
           </IconButton>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
-          <DropdownMenu.Content className="dropdown-content alignment-menu" align="end" sideOffset={5} collisionPadding={8}>
+          <DropdownMenu.Content className="dropdown-content alignment-menu" align="end" sideOffset={5} collisionPadding={8}
+            onCloseAutoFocus={event => {
+              if (!openingPanel.current) return;
+              openingPanel.current = false;
+              event.preventDefault();
+              onAdvanced?.();
+            }}>
             <DropdownMenu.Item className="dropdown-item" aria-label="Quick Align" aria-description={help}
               disabled={Boolean(reason || !onQuick)} onSelect={quick}>
               Quick Align
@@ -39,7 +46,7 @@ export function AlignButton({ blocked }: { blocked: string | null }) {
             </DropdownMenu.Item>
             <DropdownMenu.Separator className="dropdown-separator" />
             <DropdownMenu.Item className="dropdown-item" aria-label="Protein Alignment…" disabled={Boolean(reason || !onAdvanced)}
-              aria-description="Choose proteins, regions or atom pairs and preview the fit." onSelect={onAdvanced}>
+              aria-description="Choose proteins, regions or atom pairs and preview the fit." onSelect={() => { openingPanel.current = true; }}>
               Protein Alignment…
               <small>Choose proteins, regions or atom pairs and preview the fit.</small>
             </DropdownMenu.Item>

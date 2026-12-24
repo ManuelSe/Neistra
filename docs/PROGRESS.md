@@ -3,9 +3,15 @@
 ## Current milestone
 
 [Protein alignment #268](plans/issue-268-protein-alignment.md) covers #271–276.
-C0 defines one integrated delivery. Five existing strict-fit tests passed.
-Sequence correspondence passed five tests. Structural and legacy fitting passed eight tests. Reference controls passed 137 tests. Batch publication and API tests passed. Scientific and resource corrections passed 38 tests. Six desktop and mobile journeys passed. Lost-response recovery passed both profiles. Review corrections and coordinate the final base.
-Coordinate full qualification and publication after #289.
+Sequence and structural correspondence, reference controls, one reversible
+batch, Quick Align and advanced regional previews are implemented locally.
+The focused scientific, publication and recovery tests passed. The web
+suite passed 4,071 tests before the latest UI changes. All eight desktop
+and mobile alignment journeys and 27 focused web tests passed after
+correcting keyboard focus and keeping the preview visible at 320 CSS pixels.
+Repeated protein sequences can still have untested alternative placements.
+Recheck specialist findings and coordinate full qualification and publication
+after #289. The application changes remain local pending these gates.
 
 ## Previous trajectory milestone
 

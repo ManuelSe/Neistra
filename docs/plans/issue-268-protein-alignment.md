@@ -87,4 +87,7 @@ and remove only verified delivered owned resources.
 ## Evidence
 
 C0 intake found five passing historical superposition tests on the base.
-All six browser journeys passed locally. Final release checks and reviews are pending.
+Eight desktop and mobile browser cases passed locally, including recovery
+after a lost Apply response, keyboard focus, and switching between a compact
+preview and settings at 320 CSS pixels. Final release checks and reviews
+are pending.
