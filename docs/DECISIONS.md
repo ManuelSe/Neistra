@@ -13878,3 +13878,18 @@ versioned evidence with the normalized structure. Never infer chemical orders.
 Use the reviewed graph for playback and extraction, retaining the original
 explicit interpretation for legacy recordings. A connected graph alone cannot
 resolve uncertain chemistry.
+
+## D-318 — Keep installation preferences and graph evidence separate (#289)
+
+A direct local launcher checks the configured loopback authority, peer and
+request origin. The development server additionally requires private local
+proof because a proxy may obscure the peer. Managed configuration overrides
+the private registry. Retain the same folder identity for existing grants.
+
+Store adjacency and versioned recovery evidence in the normalized frame.
+Recompute and compare them on managed archive import and linked-source
+revalidation. Key live transforms by project, entry and recording because
+multiple entries can share source bytes. Keep schema 7 and database head
+0021. Existing explicit archives remain readable. Older applications lack
+the recovery method and may use raw adjacency if opened against the live
+store. Require matched-backup rollback and document the reader boundary.

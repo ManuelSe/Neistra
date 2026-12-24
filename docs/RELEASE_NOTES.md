@@ -1,5 +1,32 @@
 # Neistra Release Notes
 
+## 0.53.0 — Configure trajectory storage and recover missing bonds
+
+Use the **Settings** gear or **Configure storage** in Import trajectory.
+Add dedicated folders from the local launcher and browse them without
+restarting. Choose Copy or Link per source and check the total copy size.
+Uploads always copy. Anyone using the installation can read eligible files
+under authorized folders. Network launches keep settings read-only.
+Existing administrator-managed folder configuration takes precedence.
+
+PDB imports can now recover missing bonds. Review inferred and unresolved
+counts, add a mapped ligand reference or choose explicit bonds only.
+Geometry-based assignments are provisional. Verify particle order and
+connectivity before interpreting molecular images. No bond orders are
+assigned. Original files and existing recordings remain unchanged.
+Reimport an older pair to use recovery. See the
+[connectivity guide](FORMAT_MATRIX.md#reviewing-trajectory-connectivity).
+
+The player explains unavailable operations and keeps independent controls
+usable. A periodic average needs intact molecules even with imaging turned
+off. Visibility shows only populated components with compact checkboxes.
+
+Back up the database and data directory together. Keep linked sources
+separately. Database head 0021 and archive schema 7 remain unchanged.
+Use this release for recovered recordings. Version 0.52.0 cannot restore
+or relink recordings with newly inferred edges. Roll back using a matching
+backup. See [upgrade guidance](DEVELOPMENT.md#trajectory-settings-and-recovered-graphs-0530).
+
 ## 0.52.0 — Inspect simulation trajectories
 
 Choose **Import structures → Import trajectory** or drop a topology
