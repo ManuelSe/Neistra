@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from neistra_api.coordinate_service import CoordinateService
 from neistra_api.edit_artifacts import StagedArtifact, publish_staged_artifact
+from neistra_api.edit_attempts import EditAttempt
+from neistra_api.edit_execution import EditExecutionController
 from neistra_api.import_export import ArtifactService, safe_filename_stem
 from neistra_api.models import Project, StructureEntry
 from neistra_api.project_service import (
@@ -72,6 +74,7 @@ def publish_alignment(
     mobiles: Sequence[PreparedMobile],
     copies: bool,
     selection: SelectionV1 | None = None,
+    attempt: EditAttempt | None = None,
 ) -> ProjectRead:
     """Use a fresh, locked transaction after all computation and cancellation checks."""
     ids = {item.entry_id for item in mobiles}
@@ -149,6 +152,16 @@ def publish_alignment(
                 }
             )
 
+        if not copies and not changes:
+            if attempt is not None:
+                attempt.reason = "no_change"
+                attempt.phase = "finishing"
+            return service.get_project(project_id)
+        if attempt is not None:
+            # The reference identity is fixed even when mobile copies receive new IDs.
+            EditExecutionController._observe_commit(session, attempt, project, reference)
+            attempt.publication_started = True
+            attempt.phase = "finishing"
         if copies:
             forward: list[dict[str, Any]] = [
                 {"kind": "entry.create", "entry": state} for state in duplicates
@@ -163,8 +176,6 @@ def publish_alignment(
                 [d["id"] for d in duplicates],
                 selection_snapshot=snapshot,
             )
-        if not changes:
-            return service.get_project(project_id)
         return service.record_coordinate_change(
             project_id,
             expected_revision,

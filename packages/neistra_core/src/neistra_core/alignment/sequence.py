@@ -118,11 +118,30 @@ def _align(reference: Chain, mobile: Chain) -> gemmi.AlignmentResult:
     )
 
 
+def _columns(chain: Chain, other: Chain, result: gemmi.AlignmentResult) -> list[Column]:
+    left = result.add_gaps("x" * len(chain), 1)
+    right = result.add_gaps("x" * len(other), 2)
+    ref_iter, mob_iter = iter(chain), iter(other)
+    return [
+        (next(ref_iter) if x != "-" else None, next(mob_iter) if y != "-" else None)
+        for x, y in zip(left, right, strict=True)
+    ]
+
+
 def sequence_correspondence(
     reference: NormalizedStructureV1,
     mobile: NormalizedStructureV1,
     overrides: Mapping[str, str] | None = None,
 ) -> Correspondence:
+    """Canonical forward traceback for inspection. Check alternatives before fitting."""
+    return sequence_candidates(reference, mobile, overrides)[0]
+
+
+def sequence_candidates(
+    reference: NormalizedStructureV1,
+    mobile: NormalizedStructureV1,
+    overrides: Mapping[str, str] | None = None,
+) -> tuple[Correspondence, ...]:
     """Global BLOSUM62 alignment with affine gaps (open 10, extend 1).
 
     Coverage denominators include every observed protein residue on each
@@ -142,22 +161,37 @@ def sequence_correspondence(
     mapping = dict(chain_pairs)
     matched = set(mapping.values())
     columns: list[Column] = []
+    reverse: list[Column] = []
     for key, chain in refs.items():
         if key not in mapping:
             columns.extend((residue, None) for residue in chain)
+            reverse.extend((residue, None) for residue in chain)
             continue
         other = mobs[mapping[key]]
         result = _align(chain, other)
-        left = result.add_gaps("x" * len(chain), 1)
-        right = result.add_gaps("x" * len(other), 2)
-        ref_iter, mob_iter = iter(chain), iter(other)
-        for x, y in zip(left, right, strict=True):
-            columns.append(
-                (next(ref_iter) if x != "-" else None, next(mob_iter) if y != "-" else None)
-            )
+        forward = _columns(chain, other, result)
+        columns.extend(forward)
+        # Probe the opposite traceback preference on gapped alignments. This
+        # exposes terminal and internal repeats without enumerating all optima.
+        if len(forward) > min(len(chain), len(other)):
+            backward = _align(chain[::-1], other[::-1])
+            if backward.score == result.score:
+                reverse.extend(reversed(_columns(chain[::-1], other[::-1], backward)))
+                continue
+        reverse.extend(forward)
     for key, chain in mobs.items():
         if key not in matched:
             columns.extend((None, residue) for residue in chain)
+            reverse.extend((None, residue) for residue in chain)
+    first = _correspondence(columns, chain_pairs, nref, nmob)
+    if reverse == columns:
+        return (first,)
+    return first, _correspondence(reverse, chain_pairs, nref, nmob)
+
+
+def _correspondence(
+    columns: list[Column], chain_pairs: tuple[ChainPair, ...], nref: int, nmob: int
+) -> Correspondence:
     paired = [(a, b) for a, b in columns if a is not None and b is not None]
     identical = sum(
         a.name.strip().upper() == b.name.strip().upper() in PROTEIN_NAMES for a, b in paired

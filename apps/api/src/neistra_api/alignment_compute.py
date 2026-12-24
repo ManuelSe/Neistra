@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from typing import Literal, Self
+from uuid import UUID
 
 from neistra_core.alignment.protein import Options, Report, align
 from neistra_core.molecular import NormalizedStructureV1
@@ -26,15 +27,26 @@ class AlignmentRequest(BaseModel):
     options: Options = Field(default_factory=Options)
     selection: SelectionV1 = Field(default_factory=SelectionV1)
     preview_digest: str | None = None
+    attempt_id: UUID | None = None
 
     @model_validator(mode="after")
     def distinct(self) -> Self:
+        if self.attempt_id is not None and self.preview_digest is None:
+            raise ValueError("Only an alignment Apply accepts an attempt ID.")
         if (
             len(set(self.mobile_ids)) != len(self.mobile_ids)
             or self.reference_id in self.mobile_ids
         ):
             raise ValueError("Choose distinct mobile entries and a fixed reference.")
         return self
+
+
+class AlignmentAttemptInput(BaseModel):
+    """Bind the user request to its server-owned reference for outcome tracking."""
+
+    expected_revision: int
+    expected_artifact_id: str
+    payload: AlignmentRequest
 
 
 class Snapshot(BaseModel):

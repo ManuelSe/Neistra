@@ -197,3 +197,39 @@ test("cancels ordered manual pairs and fits a mobile without a ligand to a refer
   const span = (s: NormalizedStructure) => Math.hypot(...s.atoms[0].coordinates.map((x, i) => x - s.atoms.at(-1)!.coordinates[i]));
   expect(span(local)).toBeCloseTo(span(source), 8);
 });
+
+test("recovers an aligned copy after a lost Apply response without replay", async ({ page, request }, info) => {
+  test.setTimeout(120000);
+  const p = await open(page, request, { Alpha: fixture(0), Beta: fixture(6) });
+  await select(page, [{ structure_id: entry(p, "Beta").id, atom_id: 1 }], info.project.name === "mobile-chromium");
+  await button(page, "Transform selection").click();
+  await expect(button(page, "Apply movement")).toBeVisible();
+  await expect(button(page, "Align")).toBeDisabled();
+  await button(page, "Cancel movement").click();
+  await advanced(page);
+  await expect(button(page, "Align")).toHaveAttribute("aria-disabled", "true");
+  await page.getByRole("checkbox", { name: "Create aligned copies" }).check();
+  await button(page, "Preview").click();
+  await expect(button(page, "Apply")).toBeEnabled({ timeout: 30000 });
+  await expect(button(page, "Transform selection")).toBeDisabled();
+  await expect(page.getByText(/Mapping coverage/)).toBeVisible();
+  let submissions = 0;
+  await page.route("**/alignments", async route => {
+    const body = route.request().postDataJSON();
+    expect(body.attempt_id).toBeTruthy();
+    submissions++;
+    const result = await route.fetch();
+    expect(result.status()).toBe(200);
+    await route.abort("failed");
+  });
+  const receipt = page.waitForResponse(r => r.url().includes("/edit-attempts/") && r.status() === 200);
+  await button(page, "Apply").click();
+  expect((await (await receipt).json()).outcome).toBe("saved");
+  await expect(page.getByRole("complementary", { name: "Alignment recovery" })).toHaveCount(0);
+  await expect(page.getByText("No changes", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Undo: Align 1 copies to Alpha/ })).toBeEnabled();
+  await page.reload();
+  await expect(button(page, "Align")).toHaveAccessibleDescription("Align 2 proteins to Alpha (automatic)");
+  expect((await current(request, p.id)).entries).toHaveLength(3);
+  expect(submissions).toBe(1);
+});

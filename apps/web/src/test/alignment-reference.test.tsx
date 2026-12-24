@@ -127,6 +127,8 @@ describe("workspace alignment reference", () => {
     update([next, b, c]);
     const align = screen.getByLabelText("Align");
     expect(align).toHaveAttribute("aria-disabled", "true");
+    expect(align).toHaveAccessibleDescription("Checking included proteins…");
+    expect(screen.queryByLabelText("Pin Beta as alignment reference")).toBeNull();
     await user.click(align);
     expect(quick).not.toHaveBeenCalled();
     seed(next, true);

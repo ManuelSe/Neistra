@@ -115,3 +115,27 @@ it("preserves the current marker and newer owner when an earlier acknowledged re
   releaseNew({ ...result, project: { ...result.project, id: "one", revision: 4 } }); await newer;
   const retained = journal.read(); expect(retained.kind === "ready" && retained.uncertainty?.id).toBe(marker);
 });
+
+it("holds a submitted alignment through navigation and an unchanged refresh until its own receipt arrives", async () => {
+  const journal = createEditAttemptJournal(storage());
+  const submitting = new EditAttemptController(journal, () => "alignment-attempt");
+  const send = vi.fn(() => Promise.reject(new Error("Response lost")));
+  await expect(submitting.submitTracked({ ...identity, kind: "alignment", operation: "coordinates.align" }, send)).rejects.toThrow("Response lost");
+  const returned = new EditAttemptController(journal);
+  expect(editAttemptBlocksWrites(returned.snapshot("two"))).toBe(false);
+  expect(editAttemptBlocksWrites(returned.snapshot("one"))).toBe(true);
+  const receipt: EditAttemptReceipt = {
+    server_instance_id: "server", attempt_id: "alignment-attempt", project_id: "one", entry_id: "ligand",
+    kind: "alignment", expected_revision: 2, expected_artifact_id: "a", phase: "pending", outcome: null,
+    committed_revision: null, committed_artifact_id: null, reason: null,
+  };
+  const refresh = vi.fn(async () => {});
+  await returned.check("one", () => Promise.resolve(receipt), refresh);
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(() => returned.assertWritable("one")).toThrow();
+  await returned.check("one", () => Promise.resolve({ ...receipt, phase: "finished", outcome: "saved",
+    committed_revision: 3, committed_artifact_id: "a" }), refresh);
+  expect(returned.snapshot("one")).toMatchObject({ phase: "saved", committedRevision: 3 });
+  expect(() => returned.assertWritable("one")).not.toThrow();
+  expect(send).toHaveBeenCalledOnce();
+});

@@ -1,5 +1,6 @@
 import { createContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { definitelyUnapplied, type EditAttemptController } from "../editing/attempt";
 import { apiRequest } from "../api/client";
 import type { CoordinatePatch, Project, Selection } from "../api/types";
 import { useWorkspaceStore, type WorkspaceProjectVisit } from "../store/workspace";
@@ -38,7 +39,8 @@ function renderDetails({ result, labels }: { result: Outcome; labels: Map<string
 
 export function useProteinAlignment(project: Project | undefined, visit: WorkspaceProjectVisit,
   controls: AlignmentControls, selection: Selection, mutate: (run: () => Promise<Project>) => Promise<Project>,
-  refresh: () => void, undo: () => void, blocked: boolean) {
+  attempts: EditAttemptController, check: (owner: string) => Promise<void>,
+  undo: () => void, blocked: boolean, onReserve: (reserved: boolean) => void) {
   const [session, set] = useState<Session | null>(null);
   const [phase, setPhase] = useState<"preview" | "apply" | null>(null);
   const pending = useRef<AbortController | null>(null);
@@ -47,6 +49,8 @@ export function useProteinAlignment(project: Project | undefined, visit: Workspa
   const active = session?.visit === visit ? session : null;
   const stale = active && active.revision !== project?.revision && active.committed === undefined;
   const state = active && !stale ? active : null;
+  const reserved = !!state && (phase !== null || !!state.result?.patches.length);
+  useLayoutEffect(() => { onReserve(reserved); }, [onReserve, reserved]);
   const close = () => {
     if (phase === "apply") return;
     pending.current?.abort();
@@ -78,9 +82,9 @@ export function useProteinAlignment(project: Project | undefined, visit: Workspa
     const controller = new AbortController();
     pending.current = controller;
     const owns = () => pending.current === controller && useWorkspaceStore.getState().projectVisit === current.visit;
-    const request = (digest?: string) => apiRequest<Outcome>(`/api/v1/projects/${project.id}/alignments`, {
-      method: "POST", signal: controller.signal,
-      body: JSON.stringify({ ...current.draft, include_preview: current.advanced, selection, expected_revision: current.revision, preview_digest: digest }),
+    const request = (digest?: string, attemptId?: string) => apiRequest<Outcome>(`/api/v1/projects/${project.id}/alignments`, {
+      method: "POST", signal: attemptId ? undefined : controller.signal,
+      body: JSON.stringify({ ...current.draft, include_preview: current.advanced, selection, expected_revision: current.revision, preview_digest: digest, attempt_id: attemptId }),
     });
     let submitting = false;
     try {
@@ -95,17 +99,29 @@ export function useProteinAlignment(project: Project | undefined, visit: Workspa
       setPhase("apply");
       const next = await mutate(async () => {
         if (!owns()) throw new Error("Alignment cancelled.");
-        const committed = await request(result.digest);
-        if (!committed.project) throw new Error("No changes. Check the inputs.");
-        return committed.project;
+        const entryId = current.draft.reference_id;
+        const artifactId = project.entries.find(e => e.id === entryId)?.current_artifact_id;
+        if (!artifactId) throw new Error("Reference unavailable.");
+        const submitted = await attempts.submitTracked({
+          projectId: project.id, entryId, artifactId, expectedRevision: current.revision,
+          kind: "alignment", operation: "coordinates.align",
+          targetLabel: "Align to " + current.labels.get(entryId),
+        }, async attemptId => {
+          const committed = await request(result.digest, attemptId);
+          if (!committed.project) throw new Error("Missing alignment confirmation.");
+          return { project: committed.project, warnings: [], applied: committed.project.revision !== current.revision };
+        });
+        return submitted.project;
       });
       if (owns()) set({ ...current, result: { ...result, patches: [] }, advanced: false,
         committed: next.revision, message: undefined });
     } catch (error) {
-      if (submitting) refresh();
-      if (owns()) set({ ...current, result: undefined,
-        message: submitting ? "Could not confirm application. Check the project history before retrying."
-          : error instanceof Error ? error.message : "Unable to preview the alignment." });
+      if (submitting && !definitelyUnapplied(error)) {
+        if (owns()) set(null);
+        await check(project.id);
+      } else if (owns()) {
+        set({ ...current, result: undefined, message: error instanceof Error ? error.message : "Unable to preview the alignment." });
+      }
     } finally {
       if (pending.current === controller) { pending.current = null; setPhase(null); }
     }

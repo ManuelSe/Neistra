@@ -5,7 +5,7 @@ function isIdentity(value: unknown): value is EditAttemptIdentity {
   if (!value || typeof value !== "object") return false;
   const row = value as Record<string, unknown>;
   return ["id", "projectId", "entryId", "artifactId", "targetLabel", "operation"].every(field => typeof row[field] === "string" && row[field].length > 0 && row[field].length < 500)
-    && typeof row.expectedRevision === "number" && Number.isSafeInteger(row.expectedRevision) && row.expectedRevision >= 0 && (row.kind === "model" || row.kind === "selection");
+    && typeof row.expectedRevision === "number" && Number.isSafeInteger(row.expectedRevision) && row.expectedRevision >= 0 && (row.kind === "model" || row.kind === "selection" || row.kind === "alignment");
 }
 function persistedReview(value: unknown): PersistedEditReview | null {
   if (!value || typeof value !== "object") return null;

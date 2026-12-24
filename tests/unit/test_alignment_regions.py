@@ -182,3 +182,53 @@ def test_retained_region_counts_residues_or_atoms_by_mode() -> None:
     region = align(ref, ref, "M", Options(region="residues", ids=[first], anchors="backbone"))
     assert region.retained_region_count == region.region_count == 1
     assert len(region.fit.retained) == 4
+
+
+@pytest.mark.parametrize(("n", "m"), [(16, 32), (17, 18)])
+def test_tied_helical_sequence_register_requires_manual_resolution(n: int, m: int) -> None:
+    ref, mob = _helix(n, "ALA"), _helix(m, "ALA")
+    for options in (Options(), Options(method="sequence")):
+        with pytest.raises(ValueError, match="Ambiguous sequence register"):
+            align(ref, mob, "M", options)
+    pairs = [(k, k) for k in range(1, n + 1)]
+    report = align(ref, mob, "M", Options(region="manual-residues", pairs={"M": pairs}))
+    assert report.mapping == pairs
+    np.testing.assert_allclose(report.fit.translation, [0, 0, 0], atol=1e-10)
+
+
+def test_geometry_resolves_tied_terminal_indel() -> None:
+    mob = _model(mobile=True)
+    # Removing the final observed alanine leaves two tied sequence tracebacks.
+    ref = mob.model_copy(
+        update={
+            "residues": mob.residues[:-1],
+            "atoms": mob.atoms[:-1],
+            "conformers": [
+                Conformer(id=1, name="Observed", coordinates=mob.active_coordinates[:-1])
+            ],
+        }
+    )
+    result = align(ref, mob, "M", Options())
+    assert result.method == "sequence"
+    assert result.mapping == [(k, k) for k in range(1, 12)]
+    assert result.fit.rmsd < 1e-10
+
+
+@pytest.mark.parametrize("offset", [13.0, float("inf")])
+def test_active_coordinates_must_be_consistent_and_finite(offset: float) -> None:
+    ref = _model(mobile=False)
+    active = list(ref.active_coordinates)
+    # Ligand coordinates also influence the region, even outside the fit anchors.
+    x, y, z = active[-2]
+    active[-2] = (x + offset, y, z)
+    altered = ref.model_copy(
+        update={"conformers": [Conformer(id=1, name="Changed", coordinates=active)]}
+    )
+    if not np.isfinite(offset):
+        atoms = list(altered.atoms)
+        atoms[-2] = atoms[-2].model_copy(update={"coordinates": active[-2]})
+        altered = altered.model_copy(update={"atoms": atoms})
+    with pytest.raises(ValueError, match="active conformer"):
+        align(altered, ref, "M", Options(region="pocket"))
+    with pytest.raises(ValueError, match="active conformer"):
+        align(ref, altered, "M", Options())

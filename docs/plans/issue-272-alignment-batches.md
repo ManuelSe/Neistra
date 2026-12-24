@@ -36,3 +36,12 @@ normalized input bytes, counting repeated artifacts. Twelve entries using
 the same source tested rejection before staging. Check cancellation between
 mobiles. The one-click path omits transient coordinate spans in the response.
 Both API tests passed after correcting the cancellation context.
+
+Use the existing attempt journal and server registry for Apply. Keep
+the reference artifact as the stable attempt identity, with selection
+recorded for history separately from the fit digest. The pending attempt
+survives navigation. A refreshed project alone cannot prove an outcome.
+Check the receipt before another edit. Apply never replays automatically.
+Desktop and mobile browser tests dropped a successful copy response and
+verified recovery with one submission. All 18 journal tests passed,
+including pending receipt followed by a late commit after navigation.

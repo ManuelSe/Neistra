@@ -95,7 +95,7 @@ export interface EditAttemptReceipt {
   attempt_id: string;
   project_id: string;
   entry_id: string | null;
-  kind: "model" | "selection" | null;
+  kind: "model" | "selection" | "alignment" | null;
   expected_revision: number | null;
   expected_artifact_id: string | null;
   phase: "pending" | "finishing" | "finished" | "unknown";

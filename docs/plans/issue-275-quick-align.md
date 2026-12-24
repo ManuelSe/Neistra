@@ -25,3 +25,9 @@ save, reload and export. Both also passed the mixed-batch journey with
 explicit narrowing. First diagnostic stopped on an inaccessible test locator.
 The rerun used the combobox role and verified all six integrated cases.
 Local Ruff, mypy, web lint, typecheck and 19 focused web tests passed.
+
+The integrated review added workspace reservation during computation
+and preview to pause competing coordinate changes, measurements and
+ligand-derived values. A 4,070-case web run exposed an extra render during
+partial structure reads. Hold membership pending until all included
+structures resolve. Focused cache ownership regressions passed.

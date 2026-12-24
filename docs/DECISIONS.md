@@ -13896,3 +13896,13 @@ then compare both total count and set equality across components. Self-fit
 report bytes were identical on 3fwa and 1stp. Median local times over three
 trials fell from 744 to 87 ms and 26.8 to 11.6 ms respectively. These
 observations under concurrent load do not establish reference-host timings.
+
+### D-268-ALIGN — Retain alignment Apply identity across navigation
+
+A missing response cannot establish that no batch was committed. Reuse
+the editing journal and bounded server registry with an alignment action,
+reference artifact and revision. Keep pending submissions separate from
+the cancellable preview. A change to unrelated atom selection affects
+the history snapshot only. Explicit region IDs stay in the fit digest.
+Reserve the workspace preview while computing or presenting alignment so
+another operation cannot replace the displayed pose before Apply.

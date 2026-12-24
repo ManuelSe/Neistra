@@ -24,3 +24,11 @@ and mypy. Gemmi takes three-letter names. Identity counts exact canonical
 matches per paired column. Coverage divides paired columns by observed
 protein residues on each side. Refuse alternatives within 2% of displaced
 support and cap the input at 64 million cells and 16,384 candidate edges.
+
+Review exposed competing sequence registers even in a single chain.
+Compare optimal forward and reverse tracebacks using geometric support.
+The two equal-sequence helix regressions now require user input, and a
+geometrically resolved indel remains usable. This samples alternatives
+without exhaustively enumerating all possible alignments. Also reject
+nonfinite or inconsistent active-conformer coordinates before matching.
+A mixed API fixture with a 13 Å discrepancy returns no batch preview.

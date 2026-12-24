@@ -9,7 +9,7 @@ export class EditApplyError extends Error {
 }
 export interface EditAttemptIdentity {
   id: string; projectId: string; entryId: string; expectedRevision: number; artifactId: string;
-  kind: "model" | "selection"; targetLabel: string; operation: string;
+  kind: "model" | "selection" | "alignment"; targetLabel: string; operation: string;
 }
 export interface EditAttemptFeedback {
   warnings: MolecularWarning[]; report?: HydrogenReport | null; reconciliation?: HydrogenReconciliationReport | null;
@@ -164,7 +164,10 @@ export class EditAttemptController {
     for (const row of rows) if (row.identity.projectId === projectId && row.acknowledged) { const value = this.records.get(row.identity.id); if (value) this.records.set(row.identity.id, { ...value, acknowledged: row.acknowledged }); }
     this.uncertainty = uncertainty; this.journalState = "ready"; this.reviews.delete(projectId); this.notify(); return true;
   }
-  async submit(identity: Omit<EditAttemptIdentity, "id">, send: (attemptId: string) => Promise<SelectionEditResult>): Promise<SelectionEditResult> {
+  submit(identity: Omit<EditAttemptIdentity, "id">, send: (attemptId: string) => Promise<SelectionEditResult>) {
+    return this.submitTracked(identity, send);
+  }
+  async submitTracked<T extends Pick<SelectionEditResult, "project" | "applied" | "warnings" | "hydrogen_report" | "hydrogen_reconciliation_report">>(identity: Omit<EditAttemptIdentity, "id">, send: (attemptId: string) => Promise<T>): Promise<T> {
     this.assertWritable(identity.projectId);
     const captured = Object.freeze({ ...identity, id: this.uuid() });
     this.current.set(identity.projectId, captured.id);

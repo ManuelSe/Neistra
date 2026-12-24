@@ -8,19 +8,26 @@ from pathlib import Path
 from fastapi import Request
 from neistra_core.transforms import apply_rigid_transform
 from pydantic import Field
+from sqlalchemy import select
 
-from neistra_api.alignment_compute import AlignmentRequest, Results, Snapshot, read_model
+from neistra_api.alignment_compute import (
+    AlignmentAttemptInput,
+    AlignmentRequest,
+    Results,
+    Snapshot,
+    read_model,
+)
 from neistra_api.alignment_publication import PreparedMobile, publish_alignment
 from neistra_api.async_work import offload_owned_work
 from neistra_api.edit_artifacts import StagedArtifact
-from neistra_api.edit_execution import EditExecutionController, EditKind
+from neistra_api.edit_execution import EditExecutionController, EditExecutionError, EditKind
 from neistra_api.edit_execution_data import (
     FileDescriptor,
     ImmutableEditInput,
     read_verified_file,
     stage_file,
 )
-from neistra_api.models import Artifact
+from neistra_api.models import Artifact, StructureEntry
 from neistra_api.project_service import (
     InvalidProjectOperationError,
     ProjectService,
@@ -84,7 +91,10 @@ async def prepare(
     results = await offload_owned_work(Results.model_validate_json, raw)
     p = snapshot.payload
     digest = hashlib.sha256(
-        snapshot.model_dump_json(exclude={"payload": {"preview_digest"}}).encode() + raw
+        snapshot.model_dump_json(
+            exclude={"payload": {"preview_digest", "selection", "attempt_id"}}
+        ).encode()
+        + raw
     ).hexdigest()
     response = AlignmentResponse(reports=results.reports, errors=results.errors, digest=digest)
     if p.preview_digest is not None and digest != p.preview_digest:
@@ -143,12 +153,43 @@ async def execute_alignment(
     payload: AlignmentRequest,
 ) -> bytes:
     kind: EditKind = "preview" if payload.preview_digest is None else "model"
-    await controller._admit(kind, request)
+    attempt = None
+    if payload.attempt_id is not None:
+        # Reserve before admission so a duplicate cannot dispatch while the first
+        # request computes or finishes. Never take an artifact ID from the client.
+        with controller.factory() as session:
+            artifact_id = session.scalar(
+                select(StructureEntry.current_artifact_id).where(
+                    StructureEntry.project_id == project_id,
+                    StructureEntry.id == payload.reference_id,
+                )
+            )
+        if not artifact_id:
+            raise InvalidProjectOperationError("Missing alignment reference. Preview again.")
+        attempt = await controller._register_attempt(
+            str(payload.attempt_id),
+            "alignment",
+            project_id,
+            payload.reference_id,
+            AlignmentAttemptInput(
+                expected_revision=payload.expected_revision,
+                expected_artifact_id=artifact_id,
+                payload=payload,
+            ),
+        )
     directory = None
+    admitted = False
     try:
+        await controller._admit(kind, request)
+        admitted = True
         controller.work_root.mkdir(parents=True, exist_ok=True)
         directory = Path(tempfile.mkdtemp(prefix="align-", dir=controller.work_root))
         snapshot = await offload_owned_work(capture, controller, project_id, payload)
+        if (
+            attempt
+            and attempt.expected_artifact_id != snapshot.inputs[payload.reference_id].artifact_id
+        ):
+            raise InvalidProjectOperationError("Alignment reference changed. Preview again.")
         manifest = stage_file(directory, "request.json", snapshot.model_dump_json().encode())
         output = await controller._run_child(directory, manifest, request, kind, {})
         response, mobiles = await prepare(controller, request, directory, snapshot, output.envelope)
@@ -164,11 +205,34 @@ async def execute_alignment(
                 mobiles=mobiles,
                 copies=payload.copies,
                 selection=payload.selection,
+                attempt=attempt,
             )
         elif capture(controller, project_id, payload) != snapshot:
             raise InvalidProjectOperationError("Inputs changed. Preview again.")
-        return (await offload_owned_work(response.model_dump_json)).encode()
+        try:
+            return (await offload_owned_work(response.model_dump_json)).encode()
+        except Exception as error:
+            raise EditExecutionError(
+                500,
+                "edit_response_failed",
+                "Alignment response unavailable. Check the outcome before retrying.",
+            ) from error
+    except Exception as error:
+        # A response projection error after commit must not look like an input
+        # rejection to the client. The receipt is authoritative in this window.
+        if attempt is not None and attempt.publication_started:
+            raise EditExecutionError(
+                500,
+                "alignment_confirmation_failed",
+                "Alignment confirmation failed. Check the outcome before retrying.",
+            ) from error
+        raise
     finally:
-        controller.active = False
-        if directory is not None:
-            await offload_owned_work(shutil.rmtree, directory, True)
+        try:
+            if directory is not None:
+                await offload_owned_work(shutil.rmtree, directory, True)
+        finally:
+            if admitted:
+                controller.active = False
+            if attempt is not None:
+                controller.attempts.finish(attempt)

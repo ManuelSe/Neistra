@@ -5,6 +5,7 @@ from neistra_core.alignment.sequence import (
     AmbiguousChains,
     assign_chains,
     protein_chains,
+    sequence_candidates,
     sequence_correspondence,
 )
 from neistra_core.molecular import (
@@ -144,3 +145,13 @@ def test_nonproteins_and_unrelated_sequences_do_not_supply_matches() -> None:
     assert not protein_chains(ligand)
     with pytest.raises(ValueError, match="observed protein"):
         sequence_correspondence(ref, ligand)
+
+
+def test_reverse_traceback_keeps_source_order_and_distinct_terminal_gaps() -> None:
+    ref = _protein({"A": "ALA " * 17})
+    mob = _protein({"B": "ALA " * 18}, start=100)
+    forward, reverse = sequence_candidates(ref, mob)
+    assert forward.gaps == ((None, mob.residues[0]),)
+    assert reverse.gaps == ((None, mob.residues[-1]),)
+    assert reverse.pairs == tuple((1 + 3 * k, 101 + 3 * k) for k in range(17))
+    assert len(sequence_candidates(ref, ref)) == 1

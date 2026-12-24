@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from math import isfinite
 from typing import Literal
 
-from neistra_core.alignment.sequence import AmbiguousChains, protein_chains, sequence_correspondence
+import numpy as np
+from neistra_core.alignment.sequence import AmbiguousChains, protein_chains, sequence_candidates
 from neistra_core.alignment.structure import Fit, Pair, anchors, rigid_fit, structural_pairs
 from neistra_core.components import component_atom_ids, derive_component_hierarchy
 from neistra_core.molecular import NormalizedStructureV1, Residue
@@ -44,6 +46,9 @@ class Report(BaseModel):
 
 class _Protein:
     def __init__(self, model: NormalizedStructureV1) -> None:
+        for atom, active in zip(model.atoms, model.active_coordinates, strict=True):
+            if atom.coordinates != active or not all(map(isfinite, active)):
+                raise ValueError("Atom coordinates must be finite and match the active conformer.")
         self.model = model
         chains = protein_chains(model)
         self.chain = {r.id: key for key, residues in chains.items() for r in residues}
@@ -210,6 +215,53 @@ def _fit(
     )
 
 
+class _RequiresReview(ValueError):
+    """Do not silently settle a sequence tie or replace an invalid local selection."""
+
+
+def _sequence_fit(a: _Protein, b: _Protein, o: Options, overrides: dict[str, str]) -> Report:
+    reports: list[Report] = []
+    failure: ValueError | None = None
+    for seq in sequence_candidates(a.model, b.model, overrides):
+        if seq.identity < 0.3 or min(seq.reference_coverage, seq.mobile_coverage) < 0.5:
+            continue
+        try:
+            reports.append(
+                _fit(a, b, o, "sequence", f"{seq.identity:.0%} sequence identity.", list(seq.pairs))
+            )
+        except ValueError as exc:
+            failure = exc
+    if not reports:
+        if failure is not None:
+            if o.region != "whole":
+                raise _RequiresReview(str(failure)) from failure
+            raise failure
+        raise ValueError("Low sequence identity or coverage.")
+    if len(reports) == 1:
+        return reports[0]
+
+    # Rank tied tracebacks by effective close-anchor count, including rejected
+    # pairs, using the same 3 Å scale as structural correspondence.
+    def support(report: Report) -> float:
+        x = np.asarray([a.atoms[i].coordinates for i, _ in report.atom_pairs])
+        y = np.asarray([b.atoms[j].coordinates for _, j in report.atom_pairs])
+        delta = y @ np.asarray(report.fit.rotation).T + report.fit.translation - x
+        return float(np.sum(1 / (1 + np.sum(delta**2, axis=1) / 9)))
+
+    first, second = reports
+    left, right = support(first), support(second)
+    if min(left, right) >= 0.98 * max(left, right):
+        # Displacements on the same mobile protein are origin-independent.
+        xyz = np.asarray([atom.coordinates for atom in b.atoms.values()])
+        delta = xyz @ (np.asarray(first.fit.rotation) - second.fit.rotation).T
+        delta += np.asarray(first.fit.translation) - second.fit.translation
+        if np.mean(np.sum(delta**2, axis=1)) >= 1.0:
+            raise _RequiresReview(
+                "Ambiguous sequence register. Choose explicit residue or atom pairs."
+            )
+    return first if left >= right else second
+
+
 def align(
     ref: NormalizedStructureV1, mob: NormalizedStructureV1, mobile_id: str, o: Options
 ) -> Report:
@@ -235,23 +287,12 @@ def align(
     reason = "Structure matching requested."
     if o.method in {"auto", "sequence"}:
         try:
-            seq = sequence_correspondence(ref, mob, overrides)
-            if seq.identity < 0.3 or min(seq.reference_coverage, seq.mobile_coverage) < 0.5:
-                raise ValueError("Low sequence identity or coverage.")
-            if o.region == "whole":
-                return _fit(
-                    a, b, o, "sequence", f"{seq.identity:.0%} sequence identity.", list(seq.pairs)
-                )
-        except AmbiguousChains:
+            return _sequence_fit(a, b, o, overrides)
+        except (AmbiguousChains, _RequiresReview):
             raise
         except ValueError as error:
             if o.method == "sequence":
                 raise
             reason = f"{error} Used structural correspondence."
-        else:
-            # A bad local selection needs correction, not a different correspondence.
-            return _fit(
-                a, b, o, "sequence", f"{seq.identity:.0%} sequence identity.", list(seq.pairs)
-            )
     mapping, _ = structural_pairs(ref, mob, overrides)
     return _fit(a, b, o, "structure", reason, mapping)

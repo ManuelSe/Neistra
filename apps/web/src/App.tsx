@@ -641,9 +641,11 @@ export default function App() {
     return { activeProjectId: active, selectionProjectId: current.projectId, projectEpoch: current.projectEpoch,
       project: queryClient.getQueryData<Project>(["project", active]), selection: current.selection };
   };
+  const [alignmentReserved, reserveAlignment] = useState(false);
   const { session: movementSession, workflow: movement } = useMovementSession({
     targetContext: selectionTargetContext,
     beforeStart: () => {
+      if (alignmentReserved) throw new Error("Finish the alignment before moving a selection.");
       const reason = minimization.startReason();
       if (reason) throw new Error(reason);
       if (project) assertPublicationWritable(project.id);
@@ -784,13 +786,14 @@ export default function App() {
   const editingPending = useEditingStore(state => state.pending);
   const minimizationApplying = useMinimizationStore(state => state.applying);
   const editBlocked = editAttemptBlocksWrites(editAttempt);
-  const busy = projectMutation.isPending || createMutation.isPending || movementBlocked || editingPending || minimizationApplying || publicationBlocked || editBlocked || legacyEdit.blocked || legacyEdit.pending;
-  const readBusy = projectMutation.isPending || createMutation.isPending || movementBlocked || editingPending || legacyEdit.pending || (minimizationApplying && !publicationBlocked);
+  const otherBusy = projectMutation.isPending || createMutation.isPending || movementBlocked || editingPending || minimizationApplying || publicationBlocked || editBlocked || legacyEdit.blocked || legacyEdit.pending;
+  const busy = otherBusy || alignmentReserved;
+  const readBusy = alignmentReserved || projectMutation.isPending || createMutation.isPending || movementBlocked || editingPending || legacyEdit.pending || (minimizationApplying && !publicationBlocked);
   const inspectedId = useNavigationStore(state => state.projectId === activeProjectId ? state.inspectedEntryId : null);
   const ligandEntryId = includedEntry(project, inspectedId)?.id ?? null;
   const ligandEditingPreview = useEditingStore(state => !!state.placement?.result || !!state.rotationDraft);
   const ligandMinimizationPreview = useMinimizationStore(state => state.preview);
-  const ligandPausedReason = coordinatePreview || ligandEditingPreview || ligandMinimizationPreview
+  const ligandPausedReason = alignmentReserved || coordinatePreview || ligandEditingPreview || ligandMinimizationPreview
     || movement.state.phase !== "idle" ? "Preview — values unavailable. Finish the current preview to change the ligand choice."
     : publicationBlocked || editBlocked ? "Reconcile the pending molecular change before choosing a ligand." : null;
   ligandOwnerPorts.current = () => {
@@ -800,7 +803,7 @@ export default function App() {
     return { activeProjectId: active, project: queryClient.getQueryData<Project>(["project", active]),
       inspectedEntryId: navigation.projectId === active ? navigation.inspectedEntryId : null,
       blocked: edit.pending || minimize.applying,
-      paused: Boolean(coordinatePreviewRef.current)
+      paused: alignmentReserved || Boolean(coordinatePreviewRef.current)
         || Boolean(edit.projectId === active && (edit.placement?.result || edit.rotationDraft))
         || Boolean(minimize.projectId === active && (minimize.preview || minimize.applying))
         || Boolean(move.capture?.project.id === active && move.phase !== "idle")
@@ -838,7 +841,7 @@ export default function App() {
       inputKey: propertyInputKey(active, entry, registry?.status === "success" ? registry.data : undefined,
         preferences?.status === "success" ? preferences.data : undefined,
         profileSelection.dependencies(registry?.status === "success" ? registry.data : undefined)),
-      paused: Boolean(coordinatePreviewRef.current)
+      paused: alignmentReserved || Boolean(coordinatePreviewRef.current)
         || Boolean(edit.projectId === active && (edit.placement?.result || edit.rotationDraft))
         || Boolean(minimize.projectId === active && (minimize.preview || minimize.applying))
         || Boolean(move.capture?.project.id === active && move.phase !== "idle")
@@ -864,9 +867,14 @@ export default function App() {
     committedBasis: !!ligandPausedReason });
   const alignment = useAlignmentReference(project, workspaceVisit, browserFilters.controls.criteria.sort);
   const proteinAlignment = useProteinAlignment(project, workspaceVisit, alignment, selection,
-    mutateProjectAsync, () => { void projectQuery.refetch(); },
-    () => { if (project) projectMutation.mutate(() => projectApi.undo(project)); }, busy);
+    mutateProjectAsync, editAttempts, owner => checkEdit(owner),
+    () => { if (project) projectMutation.mutate(() => projectApi.undo(project)); },
+    otherBusy || !!coordinatePreview || movement.state.phase !== "idle" || ligandEditingPreview || ligandMinimizationPreview, reserveAlignment);
 
+  useLayoutEffect(() => {
+    ligandOwner.observe();
+    propertyOwner.observe();
+  }, [alignmentReserved, ligandOwner, propertyOwner]);
   const propertyState = useLigandProperties({ project, entryId: ligandEntryId, pausedReason: ligandPausedReason,
     session: propertySession, owner: propertyOwner, profileSelection });
   const designatedContext = useDesignatedLigandContext({ project, entryId: ligandEntryId,
@@ -985,7 +993,7 @@ export default function App() {
         activeProjectId: active, selectionProjectId: selectionState.projectId, projectEpoch: selectionState.projectEpoch,
         paused: measurementPreviewPaused({
           movement: Boolean(move.capture?.project.id === active && move.phase !== "idle"),
-          coordinates: Boolean(coordinatePreviewRef.current),
+          coordinates: alignmentReserved || Boolean(coordinatePreviewRef.current),
           placement: Boolean(edit.projectId === active && edit.open && edit.placement),
           minimization: Boolean(minimize.projectId === active && (minimize.preview || minimize.applying)),
         }),
@@ -1788,6 +1796,13 @@ export default function App() {
         <AlignmentContext value={proteinAlignment.controls}>
         <AlignmentPreview value={proteinAlignment.preview}>
         {proteinAlignment.panel}
+        {editAttempt.identity?.kind === "alignment" && editBlocked && !proteinAlignment.panel && (
+          <aside className="alignment-panel" aria-label="Alignment recovery">
+            <strong role="status">{editAttempt.phase === "unknown" ? "Alignment status unknown" : "Confirming alignment…"}</strong>
+            <span>Check the outcome before another edit. Open Edit molecule to review unresolved changes.</span>
+            <button disabled={editAttempt.phase === "reconciling"} onClick={() => void checkEdit(editAttempt.identity!.projectId)}>Check alignment status</button>
+          </aside>
+        )}
         <div className="workspace-root"
           onDragOver={event => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
           onDrop={event => {

@@ -69,3 +69,43 @@ def test_batch_admission_counts_repeated_artifacts(client: ApiClient) -> None:
     with pytest.raises(InvalidProjectOperationError, match="batch memory"):
         capture(limited, project["id"], request)
     assert _artifact_command_counts(client) == before
+
+
+def test_mismatched_active_conformer_blocks_whole_batch(client: ApiClient) -> None:
+    from neistra_api.coordinate_service import CoordinateService
+    from neistra_api.models import StructureEntry
+
+    project = _project(client)
+    url = f"/api/v1/projects/{project['id']}"
+    data = (FIXTURES.parent / "complex/1stp.pdb").read_bytes()
+    imported = client.post(
+        url + "/imports",
+        data={"expected_revision": 0},
+        files=[
+            ("files", (name, data, "application/octet-stream"))
+            for name in ("ref.pdb", "good.pdb", "mismatch.pdb")
+        ],
+    )
+    ref, good, bad = imported.json()["imported_entry_ids"]
+    with client.app.state.session_factory() as session:
+        service = CoordinateService(session, client.app.state.settings)
+        entry = session.get(StructureEntry, bad)
+        assert entry is not None
+        model = service._structure(entry)
+        model.active_coordinates[0] = (13, 0, 0)
+        entry.current_artifact_id = service._publish(entry, model)
+        session.commit()
+    before = _artifact_command_counts(client)
+    preview = client.post(
+        url + "/alignments",
+        json={
+            "expected_revision": 1,
+            "reference_id": ref,
+            "mobile_ids": [good, bad],
+        },
+    )
+    assert preview.status_code == 200
+    result = preview.json()
+    assert good in result["reports"] and "active conformer" in result["errors"][bad]
+    assert not result["patches"] and result["project"] is None
+    assert _artifact_command_counts(client) == before

@@ -42,8 +42,14 @@ export function useAlignmentReference(project: Project | undefined, visit: Works
   ], [candidates, project]);
   const membership = useQueries({
     queries,
-    combine: results => results.slice(0, candidates.length).map(result =>
-      result.isError ? "failed" : result.data === undefined ? "pending" : result.data ? "protein" : "other"),
+    combine: results => {
+      // A partial list cannot establish a safe reference or mobile count.
+      // Keep cache progress below the workspace until all inputs are known.
+      const sources = results.slice(0, candidates.length);
+      if (sources.some(result => result.isError)) return ["failed"];
+      if (sources.some(result => result.data === undefined)) return ["pending"];
+      return sources.map(result => result.data ? "protein" : "other");
+    },
   });
   const entries = useMemo(() => candidates.filter((_, i) => membership[i] === "protein"), [candidates, membership]);
   const labels = useMemo(() => entryLabels(entries), [entries]);

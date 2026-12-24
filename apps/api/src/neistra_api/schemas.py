@@ -1297,7 +1297,7 @@ class EditAttemptRead(BaseModel):
     attempt_id: str
     project_id: str
     entry_id: str | None = None
-    kind: Literal["model", "selection"] | None = None
+    kind: Literal["model", "selection", "alignment"] | None = None
     expected_revision: int | None = None
     expected_artifact_id: str | None = None
     phase: Literal["pending", "finishing", "finished", "unknown"]

@@ -24,6 +24,7 @@ from neistra_api.async_work import settle_owned_task as _settle
 from neistra_api.edit_artifacts import StagedArtifact
 from neistra_api.edit_attempts import (
     ApplyKind,
+    AttemptPayload,
     EditAttempt,
     EditAttemptRegistry,
     EditAttemptReservationError,
@@ -253,8 +254,9 @@ class EditExecutionController:
             )
         return service, entry
 
+    @staticmethod
     def _observe_commit(
-        self, session: Session, attempt: EditAttempt, project: Project, entry: StructureEntry
+        session: Session, attempt: EditAttempt, project: Project, entry: StructureEntry
     ) -> None:
         receipt: tuple[int, str] | None = None
 
@@ -468,7 +470,7 @@ class EditExecutionController:
         kind: ApplyKind,
         project_id: str,
         entry_id: str,
-        payload: ModelEditCreate | SelectionEditCreate,
+        payload: AttemptPayload,
     ) -> EditAttempt:
         try:
             record, created = self.attempts.reserve(attempt_id, project_id, entry_id, kind, payload)
