@@ -1,0 +1,20 @@
+# Issue 273 — Match observed protein residues
+
+Authorized within agreed scope; not individually reviewed.
+[Required child](https://github.com/ManuelSe/Neistra/issues/273) of [#268](issue-268-protein-alignment.md).
+The parent invocation, shared branch, compatibility, release and rollback
+contract apply to this checkpoint at docs/plans/issue-273-sequence-correspondence.md.
+
+## C1 — Essential outcome
+
+Prerequisites — None.
+
+Build typed, reusable ordered pair and gap records from assigned protein components in source order. Use Gemmi sequence alignment and global one-to-one assignment with an unmatched option. Keep stable IDs on both sides, author and label numbering, insertion codes and chain identity. Allow explicit overrides and refuse unresolved equivalent chains. Report unmatched regions, confidence and coverage of each input independently.
+
+## Acceptance and evidence
+
+Compare with hand-labelled substitutions, missing loops and unequal chains with renamed or reordered chains, incomplete backbones, ambiguous assemblies and an explicit override. Missing anchors must not shift residue pairs.
+
+Run `uv run pytest tests/unit/test_alignment_sequence.py` in the isolated environment.
+Record results here before `feat(core): match observed protein residues`.
+No separate release or migration planned. Revert dependent checkpoints together.

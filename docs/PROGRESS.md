@@ -2,6 +2,13 @@
 
 ## Current milestone
 
+[Protein alignment #268](plans/issue-268-protein-alignment.md) covers #271–276.
+C0 defines one integrated delivery. Five existing strict-fit tests passed.
+New behavior remains unverified. Start with sequence correspondence.
+Coordinate full qualification and publication after #289.
+
+## Previous trajectory milestone
+
 [Trajectory viewer #242](plans/issue-242-trajectories.md#release-verification)
 and all twelve required children shipped in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0).
 The corrected candidate and exact merge passed all 43 checks. All seven

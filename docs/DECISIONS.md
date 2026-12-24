@@ -13862,3 +13862,16 @@ atom identity, colors, visibility and live measurements. Keep the clock
 and coordinate pipeline independent of this choice. Recreate styles from
 the latest settings on exit without changing project history. A point
 preview cannot imply a bond or convey secondary structure geometry.
+
+## D-268-ALIGN — Separate protein correspondence from coordinate publication
+
+Keep strict D-026 matching intact for historical callers. Derive workspace
+targets from included static protein components in full grouped sort order.
+A project-visit pin overrides automatic ordering without becoming molecular
+state. A failed or ambiguous mobile blocks the batch because silently dropping
+it would make comparison misleading. Require explicit narrowing or correction.
+
+Fit active anchors and apply a single proper transform per entire mobile.
+Use revision-bound transient previews and fresh locked publication under
+D-160. Reuse reversible artifact actions with local mapping and fit receipts
+to preserve all conformers and copy identities without changing archive history.
