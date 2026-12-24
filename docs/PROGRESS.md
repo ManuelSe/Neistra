@@ -9,6 +9,8 @@ The focused scientific, publication and recovery tests passed. The web
 suite passed 4,071 tests before the latest UI changes. All eight desktop
 and mobile alignment journeys and 27 focused web tests passed after
 correcting keyboard focus and keeping the preview visible at 320 CSS pixels.
+Legacy and current Python import paths now share the same modules. All 39
+focused compatibility and alignment checks passed in both suites combined.
 Repeated protein sequences can still have untested alternative placements.
 Recheck specialist findings and coordinate full qualification and publication
 after #289. The application changes remain local pending these gates.

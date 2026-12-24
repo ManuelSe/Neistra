@@ -12,9 +12,10 @@ from math import fsum, isfinite
 
 import gemmi
 import numpy as np
+from scipy.optimize import linear_sum_assignment  # type: ignore[import-untyped]
+
 from neistra_core.components import PROTEIN_NAMES, derive_component_hierarchy
 from neistra_core.molecular import NormalizedStructureV1, Residue
-from scipy.optimize import linear_sum_assignment  # type: ignore[import-untyped]
 
 type ChainPair = tuple[str, str]
 type Chain = tuple[Residue, ...]

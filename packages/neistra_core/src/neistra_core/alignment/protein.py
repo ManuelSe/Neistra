@@ -6,12 +6,13 @@ from math import isfinite
 from typing import Literal
 
 import numpy as np
+from pydantic import BaseModel, ConfigDict, Field
+from scipy.spatial import cKDTree  # type: ignore[import-untyped]
+
 from neistra_core.alignment.sequence import AmbiguousChains, protein_chains, sequence_candidates
 from neistra_core.alignment.structure import Fit, Pair, anchors, rigid_fit, structural_pairs
 from neistra_core.components import component_atom_ids, derive_component_hierarchy
 from neistra_core.molecular import NormalizedStructureV1, Residue
-from pydantic import BaseModel, ConfigDict, Field
-from scipy.spatial import cKDTree  # type: ignore[import-untyped]
 
 
 class Options(BaseModel):

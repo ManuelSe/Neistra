@@ -7,10 +7,11 @@ from typing import Literal, NamedTuple
 
 import numpy as np
 from Bio.PDB.ccealign import run_cealign  # type: ignore[import-not-found]
+from pydantic import BaseModel
+
 from neistra_core.alignment.sequence import assign_chains, protein_chains
 from neistra_core.molecular import Atom, NormalizedStructureV1
 from neistra_core.transforms import Point3D
-from pydantic import BaseModel
 
 Pair = tuple[int, int]
 
