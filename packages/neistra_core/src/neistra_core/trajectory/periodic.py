@@ -82,9 +82,11 @@ class ImageState:
 
 
 class Periodic:
-    """Use explicit covalent components, without inferring additional bonds."""
+    """Use fixed components reviewed during import."""
 
     def __init__(self, topology: TrajectoryTopology) -> None:
+        if topology.unresolved:
+            raise ValueError("Unresolved connectivity. Reimport with a bonded topology.")
         n = topology.atom_count
         pairs = np.asarray(topology.edges, dtype=np.int64).reshape(-1, 2) - 1
         self.a, self.b = pairs.T

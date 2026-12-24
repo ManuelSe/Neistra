@@ -117,14 +117,14 @@ it("stages files once, revalidates a new order and explicitly keeps both sides o
   await user.click(validate());
   expect(await screen.findByText(/Break before segment 2 · overlap/)).toBeVisible();
   expect(publish()).toBeDisabled();
-  await user.click(screen.getByRole("checkbox"));
+  await user.click(screen.getByRole("checkbox", { name: /Same simulation/ }));
   expect(publish()).toBeEnabled();
   await user.click(screen.getByRole("button", { name: "Move segment 2 up" }));
-  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.queryByRole("checkbox", { name: /Same simulation/ })).not.toBeInTheDocument();
   await user.click(validate());
-  expect(bodies["/draft/validate"]).toEqual({ segments: ["segment2", "segment"] });
+  expect(bodies["/draft/validate"]).toEqual({ segments: ["segment2", "segment"], connectivity: { infer: true, references: [] } });
   expect(publish()).toBeDisabled();
-  await user.click(screen.getByRole("checkbox"));
+  await user.click(screen.getByRole("checkbox", { name: /Same simulation/ }));
   await user.click(publish());
   expect(bodies["/draft/commit"]).toEqual({ confirm_order: true });
   expect(requests.filter(url => url.includes("link/segment2"))).toHaveLength(1);
@@ -150,7 +150,7 @@ it("keeps a remaining source after removing the first of multiple dropped files"
   await user.click(remove);
   await user.click(screen.getByRole("button", { name: "Validate" }));
   expect(requests).toContain("PUT /draft/copy/segment2?name=later.dcd");
-  expect(bodies["/draft/validate"]).toEqual({ segments: ["segment2"] });
+  expect(bodies["/draft/validate"]).toEqual({ segments: ["segment2"], connectivity: { infer: true, references: [] } });
 });
 
 it("keeps staged choices through settings, then requires reselection after removing a grant", async () => {
@@ -176,4 +176,25 @@ it("keeps staged choices through settings, then requires reselection after remov
   await user.click(screen.getByRole("button", { name: "Validate" }));
   expect(await screen.findByText("Unknown order")).toBeVisible();
   expect(requests.filter(url => url.includes("copy/topology"))).toHaveLength(1);
+});
+
+it("invalidates reviewed connectivity without transferring files again", async () => {
+  const { user, bodies, requests } = setup({ files });
+  const validate = () => screen.getByRole("button", { name: "Validate" });
+  await waitFor(() => expect(validate()).toBeEnabled());
+  await user.click(validate());
+  await screen.findByRole("button", { name: "Import trajectory" });
+  await user.click(screen.getByText(/Connectivity ·/));
+  const infer = screen.getByLabelText("Recover missing bonds");
+  await user.click(infer);
+  await user.click(validate());
+  expect(bodies["/draft/validate"]).toMatchObject({ connectivity: { infer: false, references: [] } });
+  await user.click(infer);
+  await user.click(screen.getByRole("button", { name: "Add ligand reference" }));
+  await user.type(screen.getByLabelText("Reference text 1"), "CCO");
+  await user.type(screen.getByLabelText("Particle numbers"), "2, 3, 1");
+  await user.click(validate());
+  expect(bodies["/draft/validate"]).toMatchObject({ connectivity: { infer: true,
+    references: [{ format: "smiles", text: "CCO", atom_ids: [2, 3, 1] }] } });
+  expect(requests.filter(call => call.startsWith("PUT"))).toHaveLength(2);
 });

@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from .models import StructureEntry
 from .settings import Settings
+from .trajectory_connectivity import reviewed_graph, saved_frame
 from .trajectory_store import TrajectoryStore
 from .trajectory_types import TrajectoryDescriptor
 
@@ -85,11 +86,12 @@ def _packet(
 
 class FrameStream:
     def __init__(self, settings: Settings, factory: sessionmaker[Session]) -> None:
+        self.settings = settings
         self.store = TrajectoryStore(settings)
         self.factory = factory
         self.transform: DisplayTransform | None = None
         self.reader: FrameReader | None = None
-        self.active: TrajectoryDescriptor | None = None
+        self.active: tuple[str, str, TrajectoryDescriptor] | None = None
         self.touched = 0.0
         self.lock = Lock()
         self.slots = BoundedSemaphore(8)
@@ -157,7 +159,10 @@ class FrameStream:
                     # A fit reference, mean or replay anchor can involve other files.
                     inputs = binding.segments if display or time_ps is not None else (source,)
                     access = "active"
-                    if self.active != binding or not self.reader:
+                    # An archive can share source IDs across entries whose reviewed
+                    # graphs differ. A transform belongs to just one of those entries.
+                    owner = (project, entry, binding)
+                    if self.active != owner or not self.reader:
                         self._reset()
                         if binding.seams:
                             timeline, warm = self.store.open_timeline(
@@ -180,7 +185,7 @@ class FrameStream:
                             or self.reader.topology.atom_count != binding.atom_count
                         ):
                             raise ValueError("Recording size changed. Locate the original files.")
-                        self.active = binding
+                        self.active = owner
                         access = "warm" if warm else "cold"
                     else:
                         self.store.resolve(binding.topology)
@@ -202,6 +207,11 @@ class FrameStream:
                     else:
                         display.validate_for(binding.atom_count, binding.frame_count)
                         if self.transform is None:
+                            if binding.topology.suffix == ".pdb":
+                                self.reader.topology = reviewed_graph(
+                                    self.reader.topology,
+                                    saved_frame(self.factory, self.settings, project, entry),
+                                )
                             self.transform = DisplayTransform(self.reader, binding.boundaries)
                         end = binding.frame_count - 1 if display.end is None else display.end
                         if (

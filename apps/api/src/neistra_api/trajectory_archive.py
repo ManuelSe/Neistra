@@ -123,6 +123,7 @@ def _validate_copies(
     store: TrajectoryStore,
     cancelled: Cancel,
 ) -> None:
+    from neistra_api.trajectory_connectivity import saved_options
     from neistra_api.trajectory_publication import inspect_segments, validate_recording
 
     for entry in project.manifest.entries:
@@ -134,15 +135,16 @@ def _validate_copies(
             continue
         if not entry.current_file:
             raise _invalid("Missing trajectory reference frame.")
+        existing = NormalizedStructureV1.from_bytes(project.contents[entry.current_file])
         observed, structure = inspect_segments(
             store,
             descriptor.topology,
             descriptor.segments,
             lambda done, total: check_cancelled(cancelled),
+            saved_options(existing),
         )
         if not descriptor.same_recording(observed):
             raise _invalid("Recording metadata differs from managed sources.")
-        existing = NormalizedStructureV1.from_bytes(project.contents[entry.current_file])
         validate_recording(existing, structure)
 
 

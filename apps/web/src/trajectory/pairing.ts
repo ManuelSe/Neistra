@@ -1,3 +1,4 @@
+import type { Evidence, mappedReferences } from "./connectivityOptions";
 import type { Project, TrajectoryDescriptor, TrajectorySource } from "../api/types";
 
 export const roles = ["topology", "segment"] as const;
@@ -50,6 +51,7 @@ export interface Draft {
   link_available: boolean;
   sources: Partial<Record<Role, TrajectorySource>>;
   preview: TrajectoryDescriptor | null;
+  connectivity?: Evidence | null;
   done: number;
   total: number;
 }
@@ -96,7 +98,9 @@ export class Pairing {
   }
 
   status() { return this.run("", { cache: "no-store" }); }
-  validate(segments: SegmentRole[]) { return this.run("/validate", post({ segments })); }
+  validate(segments: SegmentRole[], connectivity?: { infer: boolean; references: ReturnType<typeof mappedReferences> }) {
+    return this.run("/validate", post({ segments, connectivity }));
+  }
   replace(role: Role, input: Input) {
     if ("root" in input) {
       const { root, relative, mode } = input;

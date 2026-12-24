@@ -1,3 +1,5 @@
+import { Connectivity } from "./Connectivity";
+import { mappedReferences, type Reference } from "./connectivityOptions";
 import { AlertTriangle, ArrowDown, ArrowUp, Check, Film, FileUp, FolderOpen, Plus, Settings, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Entry, Project } from "../api/types";
@@ -25,7 +27,11 @@ const message = (error: unknown) => error instanceof Error ? error.message : "Co
 export function TrajectoryDialog({ returnFocus, project, entry, files, assertWritable, writeBlocked, onClose, onImported }: Props) {
   const [initial] = useState(() => pairFiles(files ?? []));
   const [storage, setStorage] = useState<StorageSettings>();
+  const [recovery, setRecovery] = useState<boolean>();
+  const [references, setReferences] = useState<Reference[]>([]);
   const [storageError, setStorageError] = useState("");
+  const infer = recovery ?? storage?.infer ?? !storageError;
+
   const [configuring, setConfiguring] = useState(false);
   const [browsing, setBrowsing] = useState<Role>();
   const [location, setLocation] = useState<FolderLocation>();
@@ -107,6 +113,10 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
   }
 
   function change(changes: Choices, warning = "") {
+    if ("topology" in changes && references.length) {
+      setReferences([]);
+      warning ||= "Topology changed. Map ligand references again for the new particle order.";
+    }
     setConfirmed(false);
     setInputs(previous => ({ ...previous, ...changes }));
     setDraft(previous => previous && { ...previous, preview: null });
@@ -155,6 +165,9 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
     if (value?.mode !== "copy") return sum;
     return sum + ("size" in value ? value.size : value.file?.size ?? 0);
   }, 0);
+  const topology = choice("topology");
+  const filename = topology ? "root" in topology ? topology.relative : topology.file?.name : draft?.sources.topology?.name;
+  const pdb = !entry && filename?.toLowerCase().endsWith(".pdb");
   const preview = draft?.preview;
   const disabled = !!phase || writeBlocked || stale;
   const needsOrder = !!preview && multi && !confirmed;
@@ -175,6 +188,7 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
         onImported(result, id);
         return;
       }
+      const options = pdb ? { infer, references: infer ? mappedReferences(references) : [] } : undefined;
       for (const role of roles) {
         const input = choice(role);
         if (!input) continue;
@@ -188,7 +202,7 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
       }
       setPhase("Validating and indexing");
       setProgress(undefined);
-      const result = await active.validate(segments);
+      const result = await active.validate(segments, options);
       if (!active.closed) setDraft(result);
     } catch (reason) {
       if (!active.closed) {
@@ -298,6 +312,9 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
         </button>
       </div>
       {bytes > 0 && <small>Copy {size(bytes)} into project storage</small>}
+      {pdb && <Connectivity disabled={disabled || !draft} infer={infer} references={references}
+        evidence={preview ? draft?.connectivity : undefined}
+        change={(enabled, refs) => { setRecovery(enabled); setReferences(refs); change({}); }} />}
       {phase && <div className="import-progress" role="status">{phase}
         <progress aria-label={phase} max={1} value={progress} /></div>}
       {preview && <div><strong role="status">{preview.atom_count.toLocaleString()} atoms · {preview.frame_count.toLocaleString()} frames</strong>
@@ -311,7 +328,7 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
               {file.name} · {preview.segment_frames?.[i]?.toLocaleString()} frames
             </li>;
           })}
-        </ol> : <p>Check that both files use the same atom order.</p>}
+        </ol> : null}
         {preview.warnings.length > 0 && <div className="warning-list">
           {preview.warnings.map(warning => <div key={warning}><AlertTriangle size={15} />{warning}</div>)}</div>}
       </div>}
@@ -337,7 +354,8 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
   {configuring && <StorageSettingsDialog returnFocus={() => launcher.current}
     onClose={result => {
       if (result) {
-        if (storage?.folders.some(folder => !result.folders.some(next => next.id === folder.id && next.available))) {
+        if ((pdb && recovery === undefined && infer !== result.infer) ||
+          storage?.folders.some(folder => !result.folders.some(next => next.id === folder.id && next.available))) {
           change({});
         }
         setStorage(result);
