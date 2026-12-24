@@ -6,7 +6,9 @@
 is in implementation on an isolated branch. Baseline reproduction and independent
 protein reference are available. C1 storage and standalone checks passed (141).
 C2 settings and browsing passed 62 web tests and 10 browser cases.
-C3 recovery, restore and relink checks passed. Next verify playback controls.
+C3 recovery, restore and relink checks passed. C4 passed 65 web tests
+and 12 desktop and mobile browser cases including periodic averaging. Next
+qualify the integrated version.
 
 [Trajectory viewer #242](plans/issue-242-trajectories.md#release-verification)
 and all twelve required children shipped in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0).

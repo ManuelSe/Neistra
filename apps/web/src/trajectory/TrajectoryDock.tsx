@@ -1,4 +1,5 @@
 import { Snapshot } from "./Snapshot";
+import { availability, inspectTopology } from "./availability";
 import { Visibility } from "./Visibility";
 import type { NormalizedStructure, ViewerSettings } from "../api/types";
 import { publishFrame, registerPlayback, retireFrame } from "./presented";
@@ -7,7 +8,7 @@ import type { PlaybackSettings } from "./playback";
 import { TransformControls } from "./TransformControls";
 import { recorded, hasDisplay } from "./display";
 import type { RecordedFrame } from "./frameStream";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Entry, Project, TrajectoryDescriptor } from "../api/types";
 import type { MolecularViewer } from "../viewer/MolecularViewer";
 import { initialPlayer, Player } from "./player";
@@ -149,13 +150,16 @@ function ActiveTrajectory({ onExtractFrame, structure, onSettings, selected, pro
   }, [ready, viewer, projectId, entryId, recording, artifact, retry, key, mark, identity]);
 
   const disabled = !ready || state.disabled || state.points === "failed";
-  return <PlayerControls {...state} entryId={entryId} name={entry.name} source={source} disabled={disabled}
+  const pdb = source.topology.name.toLowerCase().endsWith(".pdb");
+  const facts = useMemo(() => structure && inspectTopology(structure, pdb), [structure, pdb]);
+  const limits = availability(facts, state.frame);
+  return <PlayerControls {...state} averageProblem={limits.average} entryId={entryId} name={entry.name} source={source} disabled={disabled}
     tools={<>
       {onExtractFrame && <Snapshot source={source} state={state} basis={label(state)}
         disabled={disabled} pause={() => ref.current?.pause()}
         extract={index => onExtractFrame(entryId, index, source.topology.id, source.binding || source.segments[0].id)} />}
       <Visibility entry={entry} structure={structure} onSettings={onSettings} disabled={disabled}
-      pause={() => ref.current?.pause()} /><TransformControls value={state.settings.display ?? recorded} count={source.frame_count}
+      pause={() => ref.current?.pause()} /><TransformControls limits={limits} value={state.settings.display ?? recorded} count={source.frame_count}
       current={state.settings.frame} selection={selected} disabled={disabled}
       pause={() => ref.current?.pause()} apply={display => void ref.current?.transform(display)} /></>}
     fast={fast} onFastChange={viewer?.setTrajectoryPoints ? setFast : undefined}

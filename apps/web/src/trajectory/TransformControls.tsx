@@ -2,9 +2,11 @@ import { Axis3D, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { IconButton } from "../components/IconButton";
 import { Modal } from "../components/Modal";
+import type { Availability } from "./availability";
 import { hasDisplay, recorded, type DisplaySettings } from "./display";
 
 interface Props {
+  limits?: Availability;
   value: DisplaySettings;
   count: number;
   current: number;
@@ -16,7 +18,7 @@ interface Props {
 
 const help: Record<DisplaySettings["pbc"], string> = {
   off: "Keep the recorded periodic images.",
-  whole: "Rejoin molecules split across cell boundaries using recorded bonds.",
+  whole: "Rejoin molecules split across cell boundaries using topology bonds.",
   wrap: "Make molecules whole and move each centroid into the cell.",
   solvent: "Make molecules whole and place water and ions near the solute centroid.",
   continuous: "Track whole molecules from the first frame. Large jumps between saved frames can be ambiguous.",
@@ -34,12 +36,20 @@ export function TransformControls(props: Props) {
   </>;
 }
 
-function TransformDialog({ value, count, current, selection, close, apply }: Props & { close: () => void }) {
+function TransformDialog({ limits, value, count, current, selection, close, apply }: Props & { close: () => void }) {
   const [draft, set] = useState(value);
   const needsCenter = draft.center === "selection" || draft.center === "molecule";
   const needsFit = draft.fit === "selection";
   const update = (fields: Partial<DisplaySettings>) => set(d => ({ ...d, ...fields }));
-  const valid = (!needsCenter || draft.center_ids.length > 0) && (!needsFit || draft.fit_ids.length >= 3);
+  const fit = limits?.fit;
+  const blockedFit = (mode: keyof NonNullable<typeof fit>) => !!fit && fit[mode] < 3;
+  const mixed = draft.center === "molecule" && limits?.oneMolecule && !limits.oneMolecule(draft.center_ids);
+  const blocked = (draft.pbc !== "off" && limits?.periodic) ||
+    (draft.pbc === "solvent" && limits?.solvent) || (draft.show_box && limits?.cell) ||
+    (draft.center === "molecule" && (limits?.graph || mixed)) ||
+    (draft.center === "protein" && limits?.protein === 0) || (draft.center === "ligand" && limits?.ligand === 0) ||
+    (draft.fit !== "off" && draft.fit !== "selection" && blockedFit(draft.fit));
+  const valid = !blocked && (!needsCenter || draft.center_ids.length > 0) && (!needsFit || draft.fit_ids.length >= 3);
   return <Modal open title="Display transforms" onOpenChange={visible => { if (!visible) close(); }}
     description="Adjust the view without changing the recording.">
     <form className="trajectory-transform" onSubmit={event => {
@@ -51,19 +61,22 @@ function TransformDialog({ value, count, current, selection, close, apply }: Pro
     }}>
       <label>Periodic boundaries<select value={draft.pbc} aria-describedby="trajectory-periodic-help"
         onChange={event => update({ pbc: event.target.value as DisplaySettings["pbc"] })}>
-        <option value="off">Off</option><option value="whole">Make whole</option>
-        <option value="wrap">Wrap molecules</option><option value="solvent">Reimage solvent</option>
-        <option value="continuous">Unwrap continuously</option>
+        <option value="off">Off</option><option value="whole" disabled={!!limits?.periodic}>Make whole</option>
+        <option value="wrap" disabled={!!limits?.periodic}>Wrap molecules</option><option value="solvent" disabled={!!limits?.periodic || !!limits?.solvent}>Reimage solvent</option>
+        <option value="continuous" disabled={!!limits?.periodic}>Unwrap continuously</option>
       </select></label>
-      <small id="trajectory-periodic-help">{help[draft.pbc]}</small>
-      <label>Show cell<input type="checkbox" checked={draft.show_box}
-        onChange={event => update({ show_box: event.target.checked })} /></label>
+      <small id="trajectory-periodic-help">{limits?.periodic || help[draft.pbc]}
+        {!limits?.periodic && limits?.solvent && " " + limits.solvent}</small>
+      <label><input type="checkbox" disabled={!!limits?.cell && !draft.show_box} checked={draft.show_box}
+        onChange={event => update({ show_box: event.target.checked })} />Show cell</label>
       <label>Align on<select value={draft.fit}
         onChange={event => update({ fit: event.target.value as DisplaySettings["fit"] })}>
-        <option value="off">Off</option><option value="backbone">Protein backbone</option>
-        <option value="ca">Cα</option><option value="heavy">Protein heavy atoms</option>
+        <option value="off">Off</option><option value="backbone" disabled={blockedFit("backbone")}>Protein backbone</option>
+        <option value="ca" disabled={blockedFit("ca")}>Cα</option><option value="heavy" disabled={blockedFit("heavy")}>Protein heavy atoms</option>
         <option value="selection">Selection or pocket</option>
       </select></label>
+      {(blockedFit("ca") || blockedFit("backbone") || blockedFit("heavy") || needsFit) &&
+        <small>Alignment needs at least three matching, noncollinear atoms.</small>}
       {needsFit && <>
         <button className="secondary-button" type="button" disabled={selection.length < 3}
           onClick={() => update({ fit_ids: selection })}>Use selection for alignment ({selection.length})</button>
@@ -81,9 +94,14 @@ function TransformDialog({ value, count, current, selection, close, apply }: Pro
       <label>Center on<select value={draft.center}
         onChange={event => update({ center: event.target.value as DisplaySettings["center"] })}>
         <option value="off">Off</option><option value="system">Entire system</option>
-        <option value="protein">Protein</option><option value="ligand">Ligand</option>
-        <option value="molecule">Selected molecule</option><option value="selection">Selected atoms</option>
+        <option value="protein" disabled={limits?.protein === 0}>Protein</option><option value="ligand" disabled={limits?.ligand === 0}>Ligand</option>
+        <option value="molecule" disabled={!!limits?.graph}>Selected molecule</option><option value="selection">Selected atoms</option>
       </select></label>
+      {limits?.graph && limits.cell && <small>{limits.graph}</small>}
+      {mixed && <small>Choose atoms from a single molecule.</small>}
+      {(limits?.protein === 0 || limits?.ligand === 0) && <small>
+        {limits.protein === 0 && "No protein atoms. "}{limits.ligand === 0 && "No ligand atoms."}
+      </small>}
       {needsCenter && <>
         <button type="button" className="secondary-button" disabled={!selection.length}
           onClick={() => update({ center_ids: selection })}>Use selection for centering ({selection.length})</button>

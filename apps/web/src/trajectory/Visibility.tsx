@@ -25,19 +25,21 @@ export function Visibility({ entry, structure, onSettings, disabled, pause }: Pr
     </button>
     {draft && <Modal open title="Trajectory visibility" description={entry.name + " · Atoms by component"}
       onOpenChange={open => { if (!open) set(undefined); }}>
-      <form className="trajectory-transform" onSubmit={event => {
+      <form className="trajectory-transform trajectory-components" onSubmit={event => {
         event.preventDefault();
         void onSettings(entry.id, { ...entry.viewer_settings, components: draft }).catch(() => undefined);
         set(undefined);
       }}>
         {groups.map(([, key, title]) => {
           const count = members.get(key)!.length;
-          return <label key={key}>{title} · {count.toLocaleString()}
-            <input type="checkbox" aria-label={title} disabled={!count} checked={!!count && draft[key] !== false}
+          if (!count) return null;
+          return <label key={key}>
+            <input type="checkbox" aria-label={title} checked={draft[key] !== false}
               onChange={event => set({ ...draft, [key]: event.target.checked })} />
+            {title}<span className="trajectory-count">{count.toLocaleString()}</span>
           </label>;
         })}
-        <small>Local styles and atom masks still apply. Unrecognized lipids remain with ligands.</small>
+        <small>Local styles and atom masks still apply.{!!members.get("ligands")?.length && " Unrecognized lipids remain with ligands."}</small>
         <div className="dialog-actions">
           <button type="button" className="secondary-button" onClick={() =>
             set({ ...draft, protein: true, ligands: true, nucleic: true, lipids: true, solvent: true, ions: true })}>Show all</button>

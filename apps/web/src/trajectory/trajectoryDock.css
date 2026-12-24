@@ -122,3 +122,36 @@
 .trajectory-transform small { color: var(--text-soft); }
 .trajectory-transform .dialog-actions { flex-wrap: wrap; }
 .trajectory-visibility { display: inline-flex; align-items: center; gap: 4px; }
+.trajectory-transform label:has(input[type="checkbox"]) {
+  min-height: 36px;
+  gap: 10px;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  cursor: pointer;
+}
+.trajectory-transform label input[type="checkbox"] {
+  flex: none;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  accent-color: var(--accent);
+}
+.trajectory-transform label:has(input[type="checkbox"]:disabled) {
+  color: var(--text-soft);
+  cursor: default;
+}
+.trajectory-transform .trajectory-count {
+  margin-inline-start: auto;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+.trajectory-transform.trajectory-components { gap: 2px; }
+.trajectory-components > small { margin-block: 8px; }
+@media (max-width: 430px) {
+  .trajectory-transform label:has(select, input[type="number"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trajectory-transform label :is(select, input[type="number"]) { width: 100%; }
+}

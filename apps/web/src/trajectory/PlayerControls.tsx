@@ -10,6 +10,7 @@ import "./trajectoryDock.css";
 
 interface Props {
   entryId?: string;
+  averageProblem?: string;
   name: string;
   source: TrajectoryDescriptor;
   settings: PlaybackSettings;
@@ -72,7 +73,7 @@ function PlayerPanel({ panel, anchor, close, player }: {
       player.onChange({ ...settings, start, end, stride: Number(data.get("stride")), fps: Number(data.get("fps")),
         direction: data.get("direction") === "1" ? 1 : -1,
         loop: data.get("loop") as PlaybackSettings["loop"], mode: data.get("mode") as PlaybackSettings["mode"],
-        window: Number(data.get("window")), diagnostics: data.has("diagnostics") });
+        window: Number(data.get("window") ?? 1), diagnostics: data.has("diagnostics") });
     }
     close();
   }
@@ -110,8 +111,11 @@ function PlayerPanel({ panel, anchor, close, player }: {
             <small>Pause or seek to restore full styles.</small>
           </label>}
           <label className="trajectory-wide">Average frames
-            <input name="window" type="number" step={2} min={1} max={33} required defaultValue={settings.window ?? 1} />
-            <small>Odd window, 1 turns smoothing off. Uses neighboring samples regardless of step.</small>
+            <input name="window" type="number" disabled={!!player.averageProblem} step={2} min={1} max={33} required defaultValue={player.averageProblem ? 1 : settings.window ?? 1} />
+            <small>{player.averageProblem
+              ? "Averaging unavailable. " + player.averageProblem
+              : "Use an odd window. 1 turns smoothing off. The window shrinks at boundaries."}</small>
+            {frame?.box && <small>Periodic averages make molecules whole even with periodic display off.</small>}
           </label>
           <label className="trajectory-wide"><input type="checkbox" name="diagnostics" defaultChecked={settings.diagnostics} /> Show performance</label>
         </> : panel === "frame"
