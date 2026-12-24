@@ -143,6 +143,13 @@ def test_invalid_roots_and_corruption(config: Settings, tmp_path: Path) -> None:
         for bad in [tmp_path, config.data_dir, tmp_path / "missing", Path("relative"), file, alias]:
             result = client.put(URL, json=_add(bad), headers=HEADERS)
             assert result.status_code == 422 and str(tmp_path) not in result.text
+        if os.name == "posix":
+            child = config.data_dir / "nested"
+            child.mkdir(parents=True)
+            for target in (config.data_dir, config.data_dir.parent, child):
+                ambiguous = Path("/" + str(target))
+                assert ambiguous.anchor == "//"
+                assert client.put(URL, json=_add(ambiguous), headers=HEADERS).status_code == 422
         duplicate = {**_add(root), "add": [str(root), str(root)]}
         assert client.put(URL, json=duplicate, headers=HEADERS).status_code == 422
         state = client.put(URL, json=_add(root), headers=HEADERS).json()

@@ -1,5 +1,5 @@
 import { Eye } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Entry, NormalizedStructure, ViewerSettings } from "../api/types";
 import { Modal } from "../components/Modal";
 import { groupAtoms, groups } from "./groups";
@@ -13,6 +13,7 @@ interface Props {
 }
 
 export function Visibility({ entry, structure, onSettings, disabled, pause }: Props) {
+  const target = useRef<HTMLElement | null>(null);
   const [draft, set] = useState<ViewerSettings["components"]>();
   const members = structure && groupAtoms(structure);
   if (!members || !onSettings) return null;
@@ -20,13 +21,15 @@ export function Visibility({ entry, structure, onSettings, disabled, pause }: Pr
   const hidden = [...members].reduce((total, [key, ids]) => total + (current[key] === false ? ids.length : 0), 0);
   return <>
     <button type="button" className="trajectory-readout trajectory-visibility" aria-label="Trajectory visibility"
-      title="Trajectory visibility" disabled={disabled} onClick={() => { pause(); set(current); }}>
+      title="Trajectory visibility" disabled={disabled} onClick={event => { target.current = event.currentTarget; pause(); set(current); }}>
       <Eye size={16}/>{hidden > 0 && <span>{hidden.toLocaleString()} hidden</span>}
     </button>
     {draft && <Modal open title="Trajectory visibility" description={entry.name + " · Atoms by component"}
+      returnFocus={() => target.current}
       onOpenChange={open => { if (!open) set(undefined); }}>
       <form className="trajectory-transform trajectory-components" onSubmit={event => {
         event.preventDefault();
+        target.current = target.current?.closest(".trajectory-dock") ?? null;
         void onSettings(entry.id, { ...entry.viewer_settings, components: draft }).catch(() => undefined);
         set(undefined);
       }}>

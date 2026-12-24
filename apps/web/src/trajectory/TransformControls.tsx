@@ -1,5 +1,5 @@
 import { Axis3D, Undo2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { IconButton } from "../components/IconButton";
 import { Modal } from "../components/Modal";
 import type { Availability } from "./availability";
@@ -25,18 +25,22 @@ const help: Record<DisplaySettings["pbc"], string> = {
 };
 
 export function TransformControls(props: Props) {
+  const target = useRef<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
   const active = hasDisplay(props.value);
   return <>
     <IconButton label="Display transforms" aria-pressed={active} disabled={props.disabled}
-      onClick={() => { props.pause(); setOpen(true); }}>
+      onClick={event => { target.current = event.currentTarget; props.pause(); setOpen(true); }}>
       <Axis3D size={16} color={active ? "var(--accent-strong)" : undefined} />
     </IconButton>
-    {open && <TransformDialog {...props} close={() => setOpen(false)} />}
+    {open && <TransformDialog {...props} returnFocus={() => target.current} apply={settings => {
+      target.current = target.current?.closest(".trajectory-dock") ?? null;
+      props.apply(settings);
+    }} close={() => setOpen(false)} />}
   </>;
 }
 
-function TransformDialog({ limits, value, count, current, selection, close, apply }: Props & { close: () => void }) {
+function TransformDialog({ limits, value, count, current, selection, close, apply, returnFocus }: Props & { close: () => void; returnFocus: () => HTMLElement | null }) {
   const [draft, set] = useState(value);
   const needsCenter = draft.center === "selection" || draft.center === "molecule";
   const needsFit = draft.fit === "selection";
@@ -50,7 +54,7 @@ function TransformDialog({ limits, value, count, current, selection, close, appl
     (draft.center === "protein" && limits?.protein === 0) || (draft.center === "ligand" && limits?.ligand === 0) ||
     (draft.fit !== "off" && draft.fit !== "selection" && blockedFit(draft.fit));
   const valid = !blocked && (!needsCenter || draft.center_ids.length > 0) && (!needsFit || draft.fit_ids.length >= 3);
-  return <Modal open title="Display transforms" onOpenChange={visible => { if (!visible) close(); }}
+  return <Modal open title="Display transforms" returnFocus={returnFocus} onOpenChange={visible => { if (!visible) close(); }}
     description="Adjust the view without changing the recording.">
     <form className="trajectory-transform" onSubmit={event => {
       event.preventDefault();

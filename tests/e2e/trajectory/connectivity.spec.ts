@@ -60,8 +60,15 @@ test("recovers a split molecule and preflights frame controls", async ({ page, r
   await transforms.getByLabel("Periodic boundaries").selectOption("whole");
   await transforms.getByRole("button", { name: "Apply transforms" }).click();
   await expect(tool("Show recorded frame")).toBeVisible();
+  await expect(dock).toBeFocused();
   await tool("Playback settings").click();
   await page.getByRole("spinbutton", { name: /Average frames/ }).fill("5");
   await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(dock).toContainText("Average of 5 frames");
+  await expect(dock).toBeFocused();
+  await tool("Trajectory visibility").click();
+  await water.press("Space");
+  await visibility.getByRole("button", { name: "Apply visibility" }).press("Enter");
+  await expect(tool("Trajectory visibility")).toContainText("3 hidden");
+  await expect(dock).toBeFocused();
 });

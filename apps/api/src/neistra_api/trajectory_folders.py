@@ -110,6 +110,7 @@ def _new_folder(value: str, settings: Settings) -> Folder:
     path = Path(value)
     if (
         not value.isprintable()
+        or path.anchor == "//"
         or not path.is_absolute()
         or not path.name
         or ".." in path.parts

@@ -281,6 +281,13 @@ def test_reference_cannot_override_invalid_mapping(
         _run(top, _line(2.95, 0, 1.52), options)
 
 
+def test_mapped_dative_is_not_a_covalent_edge(tmp_path: Path) -> None:
+    top = _pdb(tmp_path, [(1, "LIG", "N1 P2")])
+    reference = ConnectivityReference(format="smiles", text="N->P", atom_ids=(1, 2))
+    with pytest.raises(ValueError, match="connected ligand"):
+        _run(top, _line(0, 1.65), ConnectivityOptions(references=(reference,)))
+
+
 def test_reference_conflicts_and_bounds(tmp_path: Path) -> None:
     ref = ConnectivityReference(format="smiles", text="CCO", atom_ids=(1, 2, 3))
     xyz = _line(0, 1.52, 2.95)

@@ -91,12 +91,20 @@ def reference_edges(
             molecule = _parse(reference)
     except (ValueError, RuntimeError, OverflowError):
         molecule = None
+    # RDKit also reports 1.0 for dative bonds. Coordination cannot stand
+    # in for covalent adjacency during molecular reconstruction.
+    covalent = {
+        Chem.BondType.SINGLE,
+        Chem.BondType.DOUBLE,
+        Chem.BondType.TRIPLE,
+        Chem.BondType.AROMATIC,
+    }
     if (
         molecule is None
         or molecule.GetNumAtoms() != len(ids)
         or molecule.HasQuery()
         or len(Chem.GetMolFrags(molecule)) != 1
-        or any(b.GetBondTypeAsDouble() not in {1, 1.5, 2, 3} for b in molecule.GetBonds())
+        or any(b.GetBondType() not in covalent for b in molecule.GetBonds())
     ):
         raise ValueError("Provide one connected ligand and map every explicit reference atom.")
     for atom, particle in zip(molecule.GetAtoms(), ids, strict=True):
