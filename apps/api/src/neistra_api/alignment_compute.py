@@ -22,6 +22,7 @@ class AlignmentRequest(BaseModel):
     reference_id: str
     mobile_ids: list[str] = Field(min_length=1)
     copies: bool = False
+    include_preview: bool = True
     options: Options = Field(default_factory=Options)
     selection: SelectionV1 = Field(default_factory=SelectionV1)
     preview_digest: str | None = None

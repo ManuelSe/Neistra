@@ -30,3 +30,9 @@ D-314 history qualification repeated all 44 offline trials against
 ProjectService 0aebc4d977bab18111c5cc9091e2af5463ad178345fb94bb0f95aaac871e8a45.
 The receipt SHA-256 is 586a916e5012ed1fa310db2786b72de452dd00cf042f5150288af763b3555a9b.
 The receipt covers fixture behavior only. No timing claim.
+
+The API now admits at most one sixteenth of the worker memory budget in
+normalized input bytes, counting repeated artifacts. Twelve entries using
+the same source tested rejection before staging. Check cancellation between
+mobiles. The one-click path omits transient coordinate spans in the response.
+Both API tests passed after correcting the cancellation context.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Literal
+from typing import Literal, NamedTuple
 
 import numpy as np
 from Bio.PDB.ccealign import run_cealign  # type: ignore[import-not-found]
@@ -98,10 +98,16 @@ def _traces(model: NormalizedStructureV1) -> dict[str, list[Atom]]:
     }
 
 
-def _path(ref: list[Atom], mob: list[Atom]) -> tuple[float, list[Pair]]:
+class _Path(NamedTuple):
+    support: float
+    pairs: list[Pair]
+    ambiguous: bool
+
+
+def _path(ref: list[Atom], mob: list[Atom]) -> _Path:
     n, m = len(ref), len(mob)
     if min(n, m) < 16:
-        return 0, []
+        return _Path(0, [], False)
     if n * n + m * m + n * m > 32_000_000:
         raise ValueError("Structural comparison too large. Narrow the chains or use sequence.")
     x = [a.coordinates for a in ref]
@@ -110,8 +116,10 @@ def _path(ref: list[Atom], mob: list[Atom]) -> tuple[float, list[Pair]]:
         raise ValueError("Nonfinite C-alpha coordinates.")
     # CE uses eight-residue fragments with a maximum inter-fragment gap of 30.
     paths = run_cealign([list(p) for p in x], [list(p) for p in y], 8, 30)
+    candidates: list[tuple[float, Fit]] = []
     best = 0.0
     pairs: list[Pair] = []
+    winner: Fit | None = None
     for path in paths:
         i, j = path.path
         if len(i) < max(16, 0.5 * max(n, m)):
@@ -123,13 +131,31 @@ def _path(ref: list[Atom], mob: list[Atom]) -> tuple[float, list[Pair]]:
         delta = np.asarray(y)[j] @ np.asarray(fit.rotation).T + fit.translation - np.asarray(x)[i]
         # Rank paths by the effective number of close anchors at a 3 Å scale.
         support = float(np.sum(1 / (1 + np.sum(delta**2, axis=1) / 9)))
-        if support >= 0.45 * max(n, m) and support > best:
+        if not np.isfinite(support) or support < 0.45 * max(n, m):
+            continue
+        candidates.append((support, fit))
+        if support > best:
             best = support
             pairs = [
                 (int(ref[a].residue_id or 0), int(mob[b].residue_id or 0))
                 for a, b in zip(i, j, strict=True)
             ]
-    return best, pairs
+            winner = fit
+    if winner is None:
+        return _Path(0, [], False)
+
+    # Compare transformed copies of the same trace, independent of the coordinate
+    # origin. Fragment endpoints may differ while giving the same placement.
+    trace = np.asarray(y)
+    placed = trace @ np.asarray(winner.rotation).T + winner.translation
+    for score, alternative in candidates:
+        if score < 0.98 * best or alternative is winner:
+            continue
+        other = trace @ np.asarray(alternative.rotation).T + alternative.translation
+        # A near-tie shifting the mobile by at least 1 Å RMS needs manual resolution.
+        if np.mean(np.sum((other - placed) ** 2, axis=1)) >= 1.0:
+            return _Path(best, pairs, True)
+    return _Path(best, pairs, False)
 
 
 def structural_pairs(
@@ -142,7 +168,9 @@ def structural_pairs(
         for j, y in b.items()
         if i not in overrides or overrides[i] == j
     }
-    chains = assign_chains({k: v[0] for k, v in paths.items() if v[0] > 0}, overrides)
+    chains = assign_chains({k: v.support for k, v in paths.items() if v.support > 0}, overrides)
     if not chains:
         raise ValueError("No supported fold match. Check coverage or choose explicit pairs.")
-    return [pair for key in chains for pair in paths[key][1]], list(chains)
+    if any(paths[key].ambiguous for key in chains):
+        raise ValueError("Ambiguous structural register. Choose explicit residue or atom pairs.")
+    return [pair for key in chains for pair in paths[key].pairs], list(chains)

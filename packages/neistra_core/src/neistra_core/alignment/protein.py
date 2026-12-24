@@ -37,6 +37,7 @@ class Report(BaseModel):
     reference_coverage: float
     mobile_coverage: float
     region_count: int
+    retained_region_count: int
     warnings: list[str]
     fit: Fit
 
@@ -178,6 +179,7 @@ def _fit(
         o.cutoff,
     )
     retained = {a.atoms[atom_pairs[k][0]].residue_id for k in fit.retained}
+    available = len(fit.retained) if o.region in {"atoms", "manual-atoms"} else len(retained)
     if o.region == "whole":
         if len(fit.retained) * 2 < len(atom_pairs):
             raise ValueError("Too many rejected atom pairs. Check the correspondence.")
@@ -187,7 +189,6 @@ def _fit(
                 "Insufficient whole-protein fit support. Review chains or select a region."
             )
     else:
-        available = len(fit.retained) if o.region in {"atoms", "manual-atoms"} else len(retained)
         if available < count:
             warnings.append(f"Only {available} of {count} reference targets retained in the fit.")
         if len(retained) < 8 or fit.rmsd > 5:
@@ -203,6 +204,7 @@ def _fit(
         reference_coverage=len({i for i, _ in mapping}) / len(a.chain),
         mobile_coverage=len({j for _, j in mapping}) / len(b.chain),
         region_count=count,
+        retained_region_count=available,
         warnings=warnings,
         fit=fit,
     )

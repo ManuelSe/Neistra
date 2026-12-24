@@ -68,7 +68,8 @@ def test_pocket_boundary_ligand_free_mobile_and_rigid_domain_motion() -> None:
     full = align(ref, mob, "M", Options())
     local = align(ref, mob, "M", Options(region="pocket", ligand_id=ligand, radius=1))
     assert full.method == local.method == "sequence"
-    assert local.region_count == 4 and local.warnings
+    assert local.retained_region_count == local.region_count == 4 and local.warnings
+    assert full.retained_region_count == full.region_count == 12
     assert local.atom_pairs == [(101, 101), (102, 102), (103, 103), (104, 104)]
     expected = np.array(ref.active_coordinates[:4])
     original = np.array(mob.active_coordinates)
@@ -125,3 +126,59 @@ def test_low_identity_automatic_structural_fallback() -> None:
     assert result.fit.rmsd < 1e-9
     with pytest.raises(ValueError, match="sequence"):
         align(ref, mob, "M", Options(method="sequence"))
+
+
+def _helix(length: int, name: str) -> NormalizedStructureV1:
+    atoms = []
+    residues = []
+    for k in range(length):
+        angle = np.deg2rad(100 * k)
+        xyz = (2.3 * np.cos(angle), 2.3 * np.sin(angle), 1.5 * k)
+        atoms.append(
+            Atom(
+                id=k + 1, name="CA", element="C", residue_id=k + 1, coordinates=xyz, source_index=k
+            )
+        )
+        residues.append(
+            Residue(id=k + 1, chain_id=1, name=name, author_number=k + 1, component_type="polymer")
+        )
+    return NormalizedStructureV1(
+        title="Helix",
+        source=SourceFacts(filename="helix.pdb", format="pdb"),
+        structure_type="protein",
+        chains=[Chain(id=1, name="A")],
+        atoms=atoms,
+        residues=residues,
+        conformers=[Conformer(id=1, name="Original", coordinates=[a.coordinates for a in atoms])],
+    )
+
+
+def test_helical_register_requires_explicit_pairs() -> None:
+    ref, mob = _helix(16, "ALA"), _helix(32, "LEU")
+    for options in (Options(), Options(method="structure")):
+        with pytest.raises(ValueError, match="Ambiguous structural register"):
+            align(ref, mob, "M", options)
+    pairs = [(k, k + 4) for k in range(1, 17)]
+    result = align(ref, mob, "M", Options(region="manual-residues", pairs={"M": pairs}))
+    assert result.mapping == pairs
+    assert result.retained_region_count == result.region_count == 16
+    assert result.fit.rmsd < 1e-10
+    # Four residues advance the mobile by 6 Å and 400 degrees.
+    np.testing.assert_allclose(result.fit.translation, [0, 0, -6], atol=1e-10)
+    assert result.fit.rotation[1][0] == pytest.approx(-np.sin(np.deg2rad(40)))
+
+
+def test_retained_region_counts_residues_or_atoms_by_mode() -> None:
+    path = Path(__file__).parents[1] / "fixtures/complex/1stp.pdb"
+    ref = PdbAdapter().parse(path.read_bytes(), path.name).structures[0]
+    first = ref.atoms[0].residue_id
+    assert first is not None
+    backbone = [
+        a.id for a in ref.atoms if a.residue_id == first and a.name in {"N", "CA", "C", "O"}
+    ]
+    assert len(backbone) == 4
+    selected = align(ref, ref, "M", Options(region="atoms", ids=backbone))
+    assert selected.retained_region_count == selected.region_count == 4
+    region = align(ref, ref, "M", Options(region="residues", ids=[first], anchors="backbone"))
+    assert region.retained_region_count == region.region_count == 1
+    assert len(region.fit.retained) == 4

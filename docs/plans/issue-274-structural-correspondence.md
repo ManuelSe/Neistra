@@ -38,3 +38,9 @@ Eight focused and strict legacy tests passed with Ruff and mypy. The
 sequence-substituted 1stp trace recovered at least 115 correct pairs, the
 unrelated 2reg control was rejected, and the known displaced six-point
 domain left exactly the 24 prescribed anchors.
+
+An ideal repeating helix exposed a register ambiguity in the first adapter.
+Block CE paths within 2% of the top support when the transformed mobile
+positions differ by at least 1 Å RMS. The adversarial helix now requires
+manual pairs. Explicit recovery and an unrelated length-matched 121-residue
+control pass. Details distinguish global mapping from local retained support.

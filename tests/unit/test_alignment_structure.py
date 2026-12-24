@@ -34,8 +34,18 @@ def test_fold_mapping_independent_of_sequence() -> None:
 
 
 def test_unrelated_fold() -> None:
+    # Equal trace lengths force the geometric control past the coverage gate.
+    path = Path(__file__).parents[1] / "fixtures/interactions/2reg-original.pdb"
+    trace = [
+        line
+        for line in path.read_bytes().splitlines()
+        if line.startswith(b"ATOM  ") and line[12:16].strip() == b"CA"
+    ][:121]
+    unrelated = PdbAdapter().parse(b"\n".join([*trace, b"END", b""]), path.name).structures[0]
+    ref = model()
+    assert len(unrelated.atoms) == sum(a.name == "CA" for a in ref.atoms) == 121
     with pytest.raises(ValueError, match="No supported fold"):
-        structural_pairs(model(), model("interactions/2reg-original.pdb"), {})
+        structural_pairs(ref, unrelated, {})
 
 
 def test_fit_and_domain_rejection() -> None:

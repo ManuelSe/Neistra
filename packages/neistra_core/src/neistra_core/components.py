@@ -533,11 +533,20 @@ def _validate_complete_membership(
     structure: NormalizedStructureV1,
     hierarchy: ComponentHierarchyV1,
 ) -> None:
-    memberships = [
-        atom_id
-        for component in hierarchy.components
-        for atom_id in component_atom_ids(structure, component)
-    ]
-    expected = sorted(atom.id for atom in structure.atoms)
-    if sorted(memberships) != expected:
+    # Index once to avoid scanning every atom for each solvent component.
+    by_residue: dict[int, set[int]] = defaultdict(set)
+    atom_ids: set[int] = set()
+    for atom in structure.atoms:
+        atom_ids.add(atom.id)
+        if atom.residue_id is not None:
+            by_residue[atom.residue_id].add(atom.id)
+
+    memberships: list[int] = []
+    for component in hierarchy.components:
+        ids = atom_ids.intersection(component.atom_ids)
+        for residue_id in component.residue_ids:
+            ids.update(by_residue.get(residue_id, ()))
+        memberships.extend(ids)
+
+    if len(memberships) != len(structure.atoms) or set(memberships) != atom_ids:
         raise ValueError("Every atom must belong to exactly one component")

@@ -42,3 +42,30 @@ def test_alignment_preview_replay_and_mixed_failure(client: ApiClient) -> None:
     assert applied.status_code == 200, applied.text
     assert len(applied.json()["project"]["entries"]) == 4
     assert client.post(endpoint, json=params).status_code == 409
+
+
+def test_batch_admission_counts_repeated_artifacts(client: ApiClient) -> None:
+    from dataclasses import replace
+
+    import pytest
+    from neistra_api.alignment_api import capture
+    from neistra_api.alignment_compute import AlignmentRequest
+    from neistra_api.edit_execution import EditExecutionController
+    from neistra_api.project_service import InvalidProjectOperationError
+
+    from tests.integration.test_coordinate_commands import _import
+
+    app = client.app.state
+    project = _project(client)
+    batch = _import(client, project["id"], 0, *(["protein_editing.pdb"] * 12))
+    ids = batch["imported_entry_ids"]
+    request = AlignmentRequest(expected_revision=1, reference_id=ids[0], mobile_ids=ids[1:])
+    snapshot = capture(app.edit_execution, project["id"], request)
+    total = sum(a.size for a in snapshot.inputs.values())
+    limited = EditExecutionController(
+        app.session_factory, replace(app.settings, edit_worker_max_rss_bytes=(total - 1) * 16)
+    )
+    before = _artifact_command_counts(client)
+    with pytest.raises(InvalidProjectOperationError, match="batch memory"):
+        capture(limited, project["id"], request)
+    assert _artifact_command_counts(client) == before

@@ -44,6 +44,9 @@ def capture(
         project = service._project(project_id)
         service._check_revision(project, payload.expected_revision)
         inputs = {}
+        # Both decoded models and all conformers survive until the atomic commit.
+        # Reserve 16x the serialized input for models, coordinate spans and staging.
+        remaining = controller.settings.edit_worker_max_rss_bytes // 16
         for key in [payload.reference_id, *payload.mobile_ids]:
             entry = require_included(service._entry(project, key))
             _require_static(entry)
@@ -56,6 +59,11 @@ def capture(
             )
             if not artifact:
                 raise InvalidProjectOperationError(f"Missing coordinates for {entry.name}.")
+            remaining -= artifact.size
+            if remaining < 0:
+                raise InvalidProjectOperationError(
+                    "Alignment exceeds the batch memory budget. Choose fewer mobile proteins."
+                )
             inputs[key] = ImmutableEditInput(
                 artifact_id=artifact.id,
                 relative_path=artifact.relative_path,
@@ -65,39 +73,43 @@ def capture(
         return Snapshot(root=controller.settings.data_dir.resolve(), inputs=inputs, payload=payload)
 
 
-def prepare(
-    directory: Path, snapshot: Snapshot, file: FileDescriptor
+async def prepare(
+    controller: EditExecutionController,
+    request: Request,
+    directory: Path,
+    snapshot: Snapshot,
+    file: FileDescriptor,
 ) -> tuple[AlignmentResponse, list[PreparedMobile]]:
-    raw = read_verified_file(directory, file)
-    results = Results.model_validate_json(raw)
+    raw = await offload_owned_work(read_verified_file, directory, file)
+    results = await offload_owned_work(Results.model_validate_json, raw)
     p = snapshot.payload
     digest = hashlib.sha256(
         snapshot.model_dump_json(exclude={"payload": {"preview_digest"}}).encode() + raw
     ).hexdigest()
-    response = AlignmentResponse(**results.model_dump(), digest=digest)
+    response = AlignmentResponse(reports=results.reports, errors=results.errors, digest=digest)
     if p.preview_digest is not None and digest != p.preview_digest:
         raise InvalidProjectOperationError("The alignment changed. Preview again.")
     if results.errors:
         return response, []
     if set(p.mobile_ids) != results.reports.keys():
         raise InvalidProjectOperationError("Incomplete batch. No changes applied.")
-    mobiles = []
-    for index, key in enumerate(p.mobile_ids):
-        report = results.reports[key]
+    if not p.include_preview and p.preview_digest is None:
+        return response, []
+
+    def transform(index: int, key: str) -> PreparedMobile | CoordinatePatch:
+        report = response.reports[key]
         before = read_model(snapshot, key)
         ids = [a.id for a in before.atoms]
         after = apply_rigid_transform(before, ids, report.fit.rotation, report.fit.translation)
         artifact_id = snapshot.inputs[key].artifact_id
         if p.preview_digest is None:
-            response.patches.append(
-                CoordinatePatch(
-                    entry_id=key,
-                    artifact_id=artifact_id,
-                    atom_ids=ids,
-                    coordinates=after.active_coordinates,
-                )
+            return CoordinatePatch(
+                entry_id=key,
+                artifact_id=artifact_id,
+                atom_ids=ids,
+                coordinates=after.active_coordinates,
             )
-            continue
+
         folder = directory / str(index)
         folder.mkdir()
         desc = stage_file(folder, "normalized.json", after.to_bytes())
@@ -109,9 +121,18 @@ def prepare(
         staged = StagedArtifact(
             folder / desc.filename, destination, relative.as_posix(), desc.size, desc.sha256
         )
-        mobiles.append(
-            PreparedMobile(key, artifact_id, before, after, staged, report.model_dump(mode="json"))
+        return PreparedMobile(
+            key, artifact_id, before, after, staged, report.model_dump(mode="json")
         )
+
+    mobiles = []
+    for index, key in enumerate(p.mobile_ids):
+        await controller._check_disconnect(request)
+        item = await offload_owned_work(transform, index, key)
+        if isinstance(item, CoordinatePatch):
+            response.patches.append(item)
+        else:
+            mobiles.append(item)
     return response, mobiles
 
 
@@ -130,7 +151,7 @@ async def execute_alignment(
         snapshot = await offload_owned_work(capture, controller, project_id, payload)
         manifest = stage_file(directory, "request.json", snapshot.model_dump_json().encode())
         output = await controller._run_child(directory, manifest, request, kind, {})
-        response, mobiles = await offload_owned_work(prepare, directory, snapshot, output.envelope)
+        response, mobiles = await prepare(controller, request, directory, snapshot, output.envelope)
         await controller._check_disconnect(request)
         if mobiles:
             response.project = publish_alignment(

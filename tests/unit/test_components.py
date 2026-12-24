@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from collections import Counter
 
+import pytest
 from neistra_core.components import (
+    ComponentHierarchyV1,
+    _validate_complete_membership,
     category_atom_ids,
     component_atom_ids,
     derive_component_hierarchy,
@@ -234,3 +237,59 @@ def test_legacy_normalized_documents_use_conservative_fallback_without_rewrite()
     assert category_atom_ids(legacy, hierarchy, "ion") == [8]
     assert category_atom_ids(legacy, hierarchy, "other_heterogen") == [9]
     assert category_atom_ids(legacy, hierarchy, "unclassified") == [10, 11]
+
+
+@pytest.mark.parametrize(
+    ("explicit", "second", "orphan", "valid"),
+    [
+        ([], [2], [11], True),
+        ([1], [2], [11], True),
+        ([1, 1, 999], [2], [11, 11], True),
+        ([], [2], [], False),
+        ([2], [2], [11], False),
+        ([2], [2], [], False),
+        ([], [], [11], False),
+    ],
+    ids=[
+        "complete",
+        "overlap",
+        "duplicate-explicit",
+        "missing-orphan",
+        "multiple-owners",
+        "duplicate-and-missing",
+        "missing-residue",
+    ],
+)
+def test_indexed_membership_matches_component_expansion(
+    explicit: list[int], second: list[int], orphan: list[int], valid: bool
+) -> None:
+    structure = _structure()
+    template = derive_component_hierarchy(structure).components[0]
+    hierarchy = ComponentHierarchyV1(
+        components=[
+            template.model_copy(update={"id": name, "residue_ids": residues, "atom_ids": atoms})
+            for name, residues, atoms in [
+                ("first", [1, *range(3, 11)], explicit),
+                ("second", second, []),
+                ("orphan", [], orphan),
+            ]
+        ]
+    )
+    expanded = sorted(
+        atom_id for c in hierarchy.components for atom_id in component_atom_ids(structure, c)
+    )
+    assert (expanded == [atom.id for atom in structure.atoms]) is valid
+    if valid:
+        _validate_complete_membership(structure, hierarchy)
+    else:
+        with pytest.raises(ValueError, match="exactly one component"):
+            _validate_complete_membership(structure, hierarchy)
+
+
+def test_indexed_membership_all_atoms_attached_to_residues() -> None:
+    structure = _structure()
+    atoms = [*structure.atoms[:-1], structure.atoms[-1].model_copy(update={"residue_id": 1})]
+    structure = structure.model_copy(update={"atoms": atoms})
+    hierarchy = derive_component_hierarchy(structure)
+    assert all(not c.atom_ids for c in hierarchy.components)
+    assert category_atom_ids(structure, hierarchy, "protein") == [1, 11]
