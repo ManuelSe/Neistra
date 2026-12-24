@@ -18,3 +18,8 @@ Exercise keyboard and pointer in both themes, narrow layouts, duplicate names, s
 Run `corepack pnpm --dir apps/web exec vitest run alignment project-browser` in the isolated environment.
 Record results here before `feat(web): choose the workspace reference`.
 No separate release or migration planned. Revert dependent checkpoints together.
+
+Reference and split controls passed 16 focused tests plus 121 related
+application, toolbar and loading tests, including the 1,000-row regression.
+Scoped lint and web typecheck passed. Browser appearance, both themes and
+live workflow callbacks remain for integration.

@@ -1,3 +1,4 @@
+import { AlignmentContext, useAlignmentReference } from "./alignment/reference";
 import { useRecordingSelections } from "./trajectory/selection";
 import type { ChemistryAction } from "./components/ChemistryDetails";
 import { includedEntry, workspaceEntries } from "./structures/workspace";
@@ -860,6 +861,7 @@ export default function App() {
   const profileState = useLigandProfiles(!!project, profileSelection, propertyOwner);
   const browserFilters = useEntryFilters({ project, inventory: ligandInventoryOwner, profiles: profileState,
     committedBasis: !!ligandPausedReason });
+  const alignment = useAlignmentReference(project, workspaceVisit, browserFilters.controls.criteria.sort);
   const propertyState = useLigandProperties({ project, entryId: ligandEntryId, pausedReason: ligandPausedReason,
     session: propertySession, owner: propertyOwner, profileSelection });
   const designatedContext = useDesignatedLigandContext({ project, entryId: ligandEntryId,
@@ -1778,6 +1780,7 @@ export default function App() {
           </div>
         ) : null}
 
+        <AlignmentContext value={alignment}>
         <div className="workspace-root"
           onDragOver={event => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
           onDrop={event => {
@@ -2042,6 +2045,7 @@ export default function App() {
             </PanelGroup>
           )}
         </div>
+        </AlignmentContext>
       </div>
 
       <Modal

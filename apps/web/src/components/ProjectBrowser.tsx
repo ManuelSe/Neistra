@@ -1,3 +1,4 @@
+import { AlignmentContext } from "../alignment/reference";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
   AlertTriangle,
@@ -22,9 +23,11 @@ import {
   Lock,
   LockOpen,
   Pencil,
+  Pin,
+  PinOff,
   Trash2,
 } from "lucide-react";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type {
   Entry,
   Project,
@@ -109,6 +112,9 @@ interface RowScopeBasis {
 
 const EntryRow = memo(function EntryRow({
   entry,
+  alignmentName,
+  referenceMode,
+  pin,
   selected,
   moleculeSelected,
   onSelectEntries,
@@ -138,6 +144,9 @@ const EntryRow = memo(function EntryRow({
   onDetails,
 }: BrowserActions & {
   entry: Entry;
+  alignmentName?: string;
+  referenceMode?: "automatic" | "pinned";
+  pin?: (id: string | null) => void;
   selected: boolean;
   moleculeSelected: boolean;
   inspected: boolean;
@@ -151,6 +160,11 @@ const EntryRow = memo(function EntryRow({
   onDragEnd?: () => void;
   onSelectEntries?: (entries: Entry[], mode: SelectionMode) => void;
 }) {
+  const pinAction = referenceMode === "pinned" ? "Use automatic alignment reference" : "Pin as alignment reference";
+  const pinLabel = referenceMode
+    ? `${alignmentName} is the current alignment reference (${referenceMode}). ${pinAction}`
+    : `Pin ${alignmentName} as alignment reference`;
+  const togglePin = () => pin?.(referenceMode === "pinned" ? null : entry.id);
   const membershipMenuScope = useRef<GroupScope | null>(null);
   const openingDetails = useRef(false);
   const entryIds = inCanonicalSelection ? scopeBasis.selectedEntryIds : [entry.id];
@@ -188,6 +202,10 @@ const EntryRow = memo(function EntryRow({
         {entry.dirty ? <span className="entry-dirty"><span className="sr-only">Modified</span></span> : null}
       </button>
       <div className="entry-actions">
+        {alignmentName && pin ? <IconButton className="alignment-pin" label={pinLabel} tooltipClassName="viewer-toolbar-tooltip"
+          aria-pressed={Boolean(referenceMode)} onClick={togglePin}>
+          <Pin size={14} fill={referenceMode === "pinned" ? "currentColor" : "none"} />
+        </IconButton> : null}
         <IconButton
           label={entry.visible ? `Hide ${entry.name}` : `Show ${entry.name}`}
           onClick={() => onVisibility(entry)}
@@ -241,6 +259,9 @@ const EntryRow = memo(function EntryRow({
               <DropdownMenu.Item className="dropdown-item" onSelect={() => onDuplicate(entry)}>
                 <Copy size={15} /> Duplicate
               </DropdownMenu.Item>
+              {alignmentName && pin ? <DropdownMenu.Item className="dropdown-item" onSelect={togglePin}>
+                {referenceMode === "pinned" ? <PinOff size={15} /> : <Pin size={15} />} {pinAction}
+              </DropdownMenu.Item> : null}
               <DropdownMenu.Item className="dropdown-item" onSelect={() => onIsolate(entry)}>
                 <Focus size={15} /> Isolate
               </DropdownMenu.Item>
@@ -302,6 +323,7 @@ export function ProjectBrowser({
   onMoveMembership,
   ...actions
 }: ProjectBrowserProps) {
+  const alignment = useContext(AlignmentContext);
   const compact = useMediaQuery("(max-width: 840px)");
   const coarse = useMediaQuery("(any-pointer: coarse), (max-width: 840px)");
   const browserRoot = useRef<HTMLElement>(null);
@@ -429,6 +451,9 @@ export function ProjectBrowser({
     <div className="entry-node" key={entry.id}>
       {scopeBasis ? <EntryRow
         entry={entry}
+        alignmentName={alignment?.labels.get(entry.id)}
+        referenceMode={alignment?.reference?.id === entry.id ? alignment.pinned ? "pinned" : "automatic" : undefined}
+        pin={alignment?.pin}
         selected={selectedEntryIds.has(entry.id)}
         moleculeSelected={molecularIds.has(entry.id)}
         inspected={inspected?.id === entry.id}

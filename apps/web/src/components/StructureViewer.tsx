@@ -1,3 +1,4 @@
+import { AlignButton } from "../alignment/AlignButton";
 import type { Entry } from "../api/types";
 import { pausePlayback } from "../trajectory/presented";
 import { TrajectoryDock } from "../trajectory/TrajectoryDock";
@@ -1083,6 +1084,9 @@ export function StructureViewer({
                 } : undefined} /> : null}
               {minimization ? <MinimizationPanel workflow={{ ...minimization, ...minimizationPreview, error: minimizationPreview.error ?? minimizationPreview.previewError }}
                 unavailable={minimizationUnavailable} onOpen={openMinimization} /> : null}
+              <AlignButton blocked={movementActive ? "Finish moving the selection before aligning."
+                : coordinatePreview || minimizationPreview.patches.length ? "Finish the current preview before aligning."
+                  : busy ? "Finish the current change before aligning." : null} />
             </div>
           </ViewerToolbar>
         </div>
