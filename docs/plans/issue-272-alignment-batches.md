@@ -18,3 +18,15 @@ Test preview and cancel with no writes, stale requests, interrupted second mobil
 Run `uv run pytest tests/integration/test_alignment_batches.py tests/integration/test_coordinate_commands.py tests/integration/test_archive_roundtrip.py tests/unit/test_transforms.py` in the isolated environment.
 Record results here before `feat(api): publish one reversible alignment batch`.
 No separate release or migration planned. Revert dependent checkpoints together.
+
+C3 verified local publication and the spawned preview/apply path. Six
+batch tests and the broader 164-test run covered locked sources, copy
+names, archive export, rollback, deduplication and replay. The API journey
+separately verified mixed rejection, a no-write preview, changed options,
+aligned copy creation and stale replay. Ruff and mypy passed. Archive
+tests still emit existing multiprocessing deprecation warnings.
+
+D-314 history qualification repeated all 44 offline trials against
+ProjectService 0aebc4d977bab18111c5cc9091e2af5463ad178345fb94bb0f95aaac871e8a45.
+The receipt SHA-256 is 586a916e5012ed1fa310db2786b72de452dd00cf042f5150288af763b3555a9b.
+The receipt covers fixture behavior only. No timing claim.

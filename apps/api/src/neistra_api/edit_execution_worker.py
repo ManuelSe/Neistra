@@ -71,7 +71,17 @@ def run_edit_child(connection: Connection, operation_directory: str, manifest_js
         manifest = FileDescriptor.model_validate_json(manifest_json)
         if manifest.filename != "request.json":
             raise ValueError("Invalid editing input descriptor")
-        snapshot = EditSnapshot.model_validate_json(read_verified_file(directory, manifest))
+        data = read_verified_file(directory, manifest)
+        if json.loads(data).get("kind") == "alignment":
+            from neistra_api.alignment_compute import compute_alignment
+
+            output = compute_alignment(directory, data)
+            connection.send_bytes(
+                _control_bytes({"kind": "result", "output": output.model_dump(mode="json")})
+            )
+            connection.close()
+            return
+        snapshot = EditSnapshot.model_validate_json(data)
         root = Path(snapshot.data_root)
         before = NormalizedStructureV1.from_bytes(read_immutable_input(root, snapshot.normalized))
         normalized_descriptor = None

@@ -127,7 +127,8 @@ def test_receipt_binds_only_the_reviewed_current_project_service() -> None:
     original = "fdc799f27504f6c1ed497080ecb3cee8725b9fc32b36d34172e504f3e160fefd"
     appearance = "ebc244bd65cac2de04482183ec70a0aac45a8613ceab14564ac8ad775429c86d"
     previous = "f416c88ad712ad58dabe7b53b6b03774d99e9de49c0a9847c7e071e31796193f"
-    changed = "2123dd7bfeaa313677aa28d99da6e1f96e86a2bc229f97312ae5191c092bbc9a"
+    changed = "0aebc4d977bab18111c5cc9091e2af5463ad178345fb94bb0f95aaac871e8a45"
+    trajectory = "2123dd7bfeaa313677aa28d99da6e1f96e86a2bc229f97312ae5191c092bbc9a"
     assignment = "2be28c521d053e05133514cbaeb9963cd057a593007e152714ee4d1ef0bdd08e"
     project_list = "db4dcb52cc409d373453616de30e7401b7888902be9c57f6391ec88e0705370e"
     assert evolution["path"] == path
@@ -141,12 +142,14 @@ def test_receipt_binds_only_the_reviewed_current_project_service() -> None:
     assert evolution["list_decision"].startswith("D-283 #202 ")
     assert evolution["assignment_qualification_sha256"] == assignment
     assert evolution["assignment_decision"].startswith("D-285 #206 ")
-    assert evolution["decision"].startswith("D-314 #242 ")
+    assert evolution["trajectory_qualification_sha256"] == trajectory
+    assert evolution["trajectory_decision"].startswith("D-314 #242 ")
+    assert evolution["decision"].startswith("D-268-ALIGN #272 ")
     assert provenance["generation_source_identities"]["repository_sources"][path] == original
     qualified = provenance["current_qualification_source_identities"]["repository_sources"]
     assert qualified[path] == changed
 
-    for superseded in (original, appearance, previous, project_list, assignment):
+    for superseded in (original, appearance, previous, project_list, assignment, trajectory):
         stale = current.current_source_identities()
         stale["repository_sources"][path] = superseded
         with pytest.raises(AssertionError, match="Unapproved scientific, observer or library"):

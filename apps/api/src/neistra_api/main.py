@@ -46,6 +46,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from starlette.concurrency import run_in_threadpool
 from uuid6 import uuid7
 
+from neistra_api.alignment_api import AlignmentResponse, execute_alignment
+from neistra_api.alignment_compute import AlignmentRequest
 from neistra_api.archive_service import (
     ARCHIVE_MEDIA_TYPE,
     ArchiveBuildInput,
@@ -1619,6 +1621,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> ProteinEditRead:
         return _call(
             lambda: ProteinEditService(session, app_settings).edit(project_id, entry_id, payload)
+        )
+
+    @router.post("/projects/{project_id}/alignments", response_model=AlignmentResponse)
+    async def protein_alignment(
+        project_id: str, payload: AlignmentRequest, request: Request
+    ) -> Response:
+        return await _edit_response(
+            execute_alignment(app.state.edit_execution, request, project_id, payload)
         )
 
     @router.post(
