@@ -24,9 +24,23 @@ function setup(options: { relink?: boolean; files?: File[]; hold?: boolean; mult
   const bodies: Record<string, unknown> = {};
   const draft = { id: "draft", link_available: true, sources };
   const requests: string[] = [];
+  const storage = { revision: "v1", editable: true, managed: false, proof_required: false, reason: null,
+    folders: [{ id: "root", name: "simulation", path: null, available: true }],
+    topology: "copy", segments: "link", infer: true };
   const imported = vi.fn();
   const close = vi.fn();
   vi.stubGlobal("fetch", vi.fn((url: string, init: RequestInit) => {
+    if (url.startsWith("/api/v1/settings/trajectories/browse")) {
+      const name = url.includes("kind=topology") ? topology.name : segment2.name;
+      return Promise.resolve(Response.json({ entries: [{ name, directory: false, size: 4 }], next: null }));
+    }
+    if (url === "/api/v1/settings/trajectories") {
+      if (init.method === "PUT") {
+        const update = JSON.parse(init.body as string) as { keep: string[] };
+        storage.folders = storage.folders.filter(folder => update.keep.includes(folder.id));
+      }
+      return Promise.resolve(Response.json(storage));
+    }
     const action = url.split("/drafts")[1] || "/start";
     if (typeof init.body === "string") bodies[action] = JSON.parse(init.body) as unknown;
     requests.push(init.method + " " + action);
@@ -68,9 +82,11 @@ it("replaces just one binding and invalidates its preview after correction", asy
   const { requests, user } = setup({ relink: true });
   await user.click(await screen.findByRole("button", { name: "Validate" }));
   await screen.findByRole("button", { name: "Save links" });
+  await user.click(screen.getByRole("button", { name: "Browse topology" }));
+  await user.click(await screen.findByRole("button", { name: "Choose model.pdb" }));
+  expect(screen.getByLabelText("Topology storage")).toHaveValue("copy");
   await user.selectOptions(screen.getByLabelText("Topology storage"), "link");
   expect(screen.queryByRole("button", { name: "Save links" })).toBeNull();
-  await user.type(screen.getByLabelText("Topology path"), "new/model.pdb");
   await user.click(screen.getByRole("button", { name: "Validate" }));
   await user.click(await screen.findByRole("button", { name: "Save links" }));
   expect(requests).toEqual(["POST /start", "POST /draft/validate", "POST /draft/link/topology",
@@ -79,7 +95,7 @@ it("replaces just one binding and invalidates its preview after correction", asy
 
 it("accepts drops and cancels validation on Escape", async () => {
   const { requests, close, user } = setup({ hold: true });
-  const path = await screen.findByLabelText("Trajectory path");
+  const path = await screen.findByRole("button", { name: "Browse trajectory" });
   fireEvent.drop(path, { dataTransfer: { files } });
   await user.click(screen.getByRole("button", { name: "Validate" }));
   await screen.findByText("Validating and indexing");
@@ -93,7 +109,9 @@ it("stages files once, revalidates a new order and explicitly keeps both sides o
   const add = screen.getByRole("button", { name: "Add segment" });
   await waitFor(() => expect(add).toBeEnabled());
   await user.click(add);
-  await user.type(screen.getByLabelText("Segment 2 path"), "run/later.dcd");
+  await user.click(screen.getByRole("button", { name: "Browse segment 2" }));
+  await user.click(await screen.findByRole("button", { name: "Choose later.dcd" }));
+  expect(screen.getByLabelText("Segment 2 storage")).toHaveValue("link");
   const validate = () => screen.getByRole("button", { name: "Validate" });
   const publish = () => screen.getByRole("button", { name: "Import trajectory" });
   await user.click(validate());
@@ -116,8 +134,9 @@ it("keeps the original sequence when replacing a later file", async () => {
   const { user, requests } = setup({ relink: true, multi: true });
   await screen.findByText(/later.dcd/);
   expect(screen.queryByRole("button", { name: /Move segment|Remove segment|Add segment/ })).toBeNull();
-  await user.selectOptions(screen.getByLabelText("Segment 2 storage"), "link");
-  await user.type(screen.getByLabelText("Segment 2 path"), "run/later.dcd");
+  await user.click(screen.getByRole("button", { name: "Browse segment 2" }));
+  await user.click(await screen.findByRole("button", { name: "Choose later.dcd" }));
+  expect(screen.getByLabelText("Segment 2 storage")).toHaveValue("link");
   await user.click(screen.getByRole("button", { name: "Validate" }));
   expect(requests).toEqual(["POST /start", "POST /draft/link/segment2", "POST /draft/validate"]);
   expect(await screen.findByRole("button", { name: "Save links" })).toBeDisabled();
@@ -132,4 +151,29 @@ it("keeps a remaining source after removing the first of multiple dropped files"
   await user.click(screen.getByRole("button", { name: "Validate" }));
   expect(requests).toContain("PUT /draft/copy/segment2?name=later.dcd");
   expect(bodies["/draft/validate"]).toEqual({ segments: ["segment2"] });
+});
+
+it("keeps staged choices through settings, then requires reselection after removing a grant", async () => {
+  const { user, requests, bodies } = setup({ files });
+  const configure = screen.getByRole("button", { name: "Configure storage" });
+  await user.click(await screen.findByRole("button", { name: "Browse trajectory" }));
+  await user.click(await screen.findByRole("button", { name: "Choose later.dcd" }));
+  expect(screen.getByText("Copy 4 B into project storage")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Validate" }));
+  expect(await screen.findByText("Unknown order")).toBeVisible();
+  expect(bodies["/draft/link/segment"]).toEqual({ root: "root", relative: "later.dcd", mode: "link" });
+  await user.click(configure);
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(configure).toHaveFocus());
+  expect(screen.getByText("Unknown order")).toBeVisible();
+  await user.click(configure);
+  await user.click(await screen.findByRole("button", { name: "Remove simulation" }));
+  await user.click(screen.getByRole("button", { name: "Save settings" }));
+  expect(await screen.findByText(/Folder unavailable/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Validate" })).toBeDisabled();
+  expect(screen.queryByRole("combobox")).toBeNull();
+  await user.upload(screen.getByLabelText("Trajectory file"), files[1]);
+  await user.click(screen.getByRole("button", { name: "Validate" }));
+  expect(await screen.findByText("Unknown order")).toBeVisible();
+  expect(requests.filter(url => url.includes("copy/topology"))).toHaveLength(1);
 });
