@@ -1,0 +1,152 @@
+# Issue 289 — Configure storage and recover trajectory connectivity
+
+## Status and identity
+
+**Authorized within agreed scope; not individually reviewed** under the owner's
+request to implement the discussed changes using neistra-issue-delivery, including
+publication through verified release, closeout and owned cleanup for
+[ManuelSe/Neistra #289](https://github.com/ManuelSe/Neistra/issues/289).
+Isolated branch `feat/issue-289-trajectory-settings` from master
+`5ad28655b69e327572a0c51dd04ff40336398015`.
+Plan at `docs/plans/issue-289-trajectory-settings.md`. Intake on 2026-12-24
+found no issue comments or unresolved product decisions. Recheck the release
+base against concurrent delivery. Leave #268 and #243 separate.
+
+## Problem, accepted outcome, and authority
+
+In v0.52.0 a protein PDB without CONECT loads with 51 periodic XTC frames,
+but molecular reconstruction and interior smoothing fail. A lone Copy
+choice hides storage configuration and checkbox sizing obscures visibility.
+Support local configuration and explicit source choices, recover defensible
+adjacency once, explain residual limits before applying operations and preserve
+originals. Follow repository guidance and D-316–317. Engineering details and
+conservative rejection thresholds are delegated within these bounds.
+
+## Assumptions and exclusions
+
+Installation preferences belong to the local operator. Eligible files under
+authorized roots are available to trusted clients. No remote directory grants,
+arbitrary server exploration, chemical preparation, speculative bond orders,
+new trajectory analysis or automatic rewriting of existing projects. Repair
+saved entries by corrected reimport. A material change in authority, scientific
+scope or data compatibility requires reconsideration.
+
+## Requirement disposition
+
+| Requirement | Classification | Treatment and evidence | Follow-up |
+| --- | --- | --- | --- |
+| Settings and storage | Essential | Gear and in-context access, local grants, multiple folders and persistent defaults. Preserve managed configuration and old links | None |
+| File selection | Essential | Browse authorized folders, mix Copy and Link, report costs, retain drafts and focus, explain missing options | None |
+| Source portability | Already satisfied, protect | Managed bytes travel in streaming archives, links require explicit relink | None |
+| Connectivity | Essential | Explicit edges first, templates and bundled components, mapped references, conservative multi-frame organic geometry, opt-out, provenance and correction | None |
+| Transformations and averages | Essential | Operation-specific readiness and recovery, real periodic protein and negative controls | None |
+| Compact controls | Essential | Visibility counts, cell toggle, keyboard and narrow view | None |
+| Large inputs and upgrades | Supporting | Bound extra sampling, preserve cancellation and exercise released readers | None |
+| Implicit remote grants or uncertain chemical orders | Rejected | Would widen access or misstate evidence | None |
+
+## Milestones and independently verifiable checkpoints
+
+### C0 — Plan persistence
+
+Verify isolated checkout, scope, links and whitespace with git status and
+git diff --cached --check. Commit planning documents only, push and compare
+remote SHA. Continue immediately.
+
+### C1 — Installation storage
+
+`feat(storage): authorize and browse trajectory folders`. Persist versioned
+private settings atomically, pin folder identities, validate local operator
+access, restrict listings and support server-side copies and links. Test restart,
+stale settings, invalid roots, remote and proxy denial, traversal, revocation,
+cleanup and managed override. Run
+`.venv/bin/python -m pytest tests/integration/test_trajectory*.py tests/standalone`.
+Removal leaves files intact and blocks new reads until access is restored.
+
+### C2 — Import workflow
+
+`feat(trajectory): configure storage without leaving import`. Start with a
+dropped pair or file picker. Show upload cost and a direct route to Settings
+when linking is unavailable. Return to the same draft and focus, browse
+eligible files and independently choose copy or link. Default to copying
+topology and linking eligible segments. Never silently change uploads.
+Verify cancellation and no retransmission with
+`corepack pnpm --dir apps/web exec vitest run trajectory` and
+`corepack pnpm exec playwright test tests/e2e/trajectory --workers=1`.
+No grant information enters project history.
+
+### C3 — Reviewed graph
+
+`feat(trajectory): recover and preserve validated molecular adjacency`.
+Validate once before import, disclose added and unresolved connectivity with
+details, permit explicit-only mode and mapped SDF, MOL2 or SMILES references.
+Keep raw identity and supplied edges. Guard TER, alternate sites, elemental
+identity, mapping ambiguity, valence, coordination and periodic distances in Å.
+Reject uncertain groups as units. Verify synthetic wrapped and negative cases,
+and compare 2,529 sorted one-based edges of 1AM7 against an independent
+ff14SB residue-pair reconstruction including 157 peptide links.
+Test archive, relink, stream and extraction with C1 and C2 commands plus
+`.venv/bin/python -m pytest tests/scientific/test_trajectory*.py tests/scientific/test_ccd*.py`.
+Keep legacy graphs unchanged and require explicit recovery on incompatible data.
+
+### C4 — Playback and visibility
+
+`fix(trajectory): explain playback limits and compact component controls`.
+Exercise Make whole, frame 26 window 5 and windows 3/5/33 against float64
+means within 1e-5 Å on the whole protein. Check periodic crossing and reduced
+endpoints, absent solvent, missing cells, insufficient fit selections and
+unresolved molecules. Keep compatible operations available and recover raw
+frames after runtime failure. Run C2 and relevant scientific tests. Check
+16px controls, one row per visible category, counts, Apply and Cancel, focus,
+both themes, 320 CSS pixels and zoom. Preserve existing presentation data.
+
+### C5 — Integration and release
+
+`chore(release): prepare trajectory settings release`. Document storage trust,
+recovery, inference limits and release changes. Run full gates below. Rollback
+uses a matching pre-upgrade database and artifact backup. Verify old-reader
+behavior before deciding if a format fence is required.
+
+## Cross-cutting implications and decisions
+
+Keep one versioned graph in the normalized artifact, outside hot descriptors.
+Revalidate against source evidence at trust boundaries. Bound extra sample
+reads independently of frame count and avoid per-frame graph perception.
+Check cancellation and stale requests. Record durable changes in DECISIONS.
+
+## Verification and review contract
+
+Baseline reproduction is distinct from candidate evidence. Use frozen uv and
+pnpm installs, Ruff, mypy, pytest, pnpm test:dev, lint, typecheck, test, build
+and e2e at the integrated milestone. Apply the complete current DEVELOPMENT
+and VERIFICATION requirements on clean final version and again on exact merged
+master, including migration roundtrip, actual previous-reader bilateral checks,
+archive controls, native science, standalone install and upgrade, D-148 portable
+cold campaigns and desktop/mobile inventory with documented exclusions only.
+Require full-diff self-review, seven independent specialist agent assessments
+of the same candidate including rendered primary task, corrections and updated
+verdicts before application push. Keep strict timing claims separate.
+
+## Version and release plan
+
+At intake annotated v0.52.0 targets 0431eb17. Provisional v0.53.0 adds
+user-facing capabilities. Recheck actual compatibility, upstream tags and
+collisions. Update pyproject.toml, uv.lock, apps/web/package.json,
+apps/api/src/neistra_api/main.py and archive_service.py. Explain changes,
+upgrade, scientific limitations and validation. Verify application and
+qualification ZIPs, checksums and package inventory.
+
+## PR, merge, issue response, and cleanup
+
+Open “feat(trajectory): configure storage and recover molecular connectivity”
+against master with scope dispositions and evidence. Request review, resolve
+findings and respect all protections, checks and conversations. Merge preserving
+commits only on verified head. Block publication on failed gates or collisions.
+Verify annotated tag, release and downloaded assets against exact qualified
+merge. Reply and close #289 after publication, integrate documentation receipt
+and remove only verified owned branches and temporary resources.
+
+## Progress, evidence, and completion log
+
+| Stage | Changes and decisions | Evidence | Limitations and next action |
+| --- | --- | --- | --- |
+| Intake 5ad28655 | D-316, D-317 | v0.52.0 reproduction, independent graph reference, isolated frozen installs | C0 then storage |

@@ -2,6 +2,10 @@
 
 ## Current milestone
 
+[Trajectory settings and connectivity #289](plans/issue-289-trajectory-settings.md)
+is in planning on an isolated branch. Baseline reproduction and independent
+protein reference are available. Next verify installation storage.
+
 [Trajectory viewer #242](plans/issue-242-trajectories.md#release-verification)
 and all twelve required children shipped in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0).
 The corrected candidate and exact merge passed all 43 checks. All seven

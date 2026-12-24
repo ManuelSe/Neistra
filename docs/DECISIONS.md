@@ -13862,3 +13862,19 @@ atom identity, colors, visibility and live measurements. Keep the clock
 and coordinate pipeline independent of this choice. Recreate styles from
 the latest settings on exit without changing project history. A point
 preview cannot imply a bond or convey secondary structure geometry.
+
+## D-316 — Keep trajectory folders under installation authority (#289)
+
+Extend D-303 with an installation-local folder registry. Bind each grant to
+the authorized directory identity and recheck on access. Keep managed root
+precedence and require local authority for changes. A project, archive or
+remote client cannot authorize a host path. Browser uploads remain copies.
+
+## D-317 — Freeze reviewed trajectory connectivity (#289)
+
+Extend D-308 to permit validated recovered adjacency for molecular imaging.
+Preserve explicit edges and ordered particles. Mark inferred edges and retain
+versioned evidence with the normalized structure. Never infer chemical orders.
+Use the reviewed graph for playback and extraction, retaining the original
+explicit interpretation for legacy recordings. A connected graph alone cannot
+resolve uncertain chemistry.
