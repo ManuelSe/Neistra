@@ -18,3 +18,11 @@ Test an independently defined moving domain. A local fit improves pocket overlap
 Run `uv run pytest tests/unit/test_alignment_regions.py && corepack pnpm exec playwright test tests/e2e/protein-alignment.spec.ts --workers=1` in the isolated environment.
 Record results here before `feat(alignment): preview regional and manual fits`.
 No separate release or migration planned. Revert dependent checkpoints together.
+
+C6 manual order, cancel, reference pocket and ligand-free mobile copy
+passed desktop and mobile Chromium. The independent 6 Å region improved
+over global fitting while the measured whole-entry span was preserved.
+Three form tests cover changing reference, narrowing, chain mapping,
+domains, selected atoms and residues, copies and pair editing. Preview
+feedback receives focus and starting another alignment is blocked until
+the draft closes. Integrated release gates and final reviews remain open.

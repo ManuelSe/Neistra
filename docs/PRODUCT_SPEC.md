@@ -51,8 +51,8 @@ after the retained tools have passed native qualification.
 These are explicit supersessions of the earlier general-Inspector interface:
 saved-selection controls and the standalone generic numerical-transform widget
 are removed, while their models, APIs, history and archive compatibility remain.
-Protein-superposition UI is deferred to #164, and existing-project Name/Description
-editing UI to #165. Project creation retains its name/description form. The
+Issue #268 supplies the workspace protein alignment entry point discussed in
+#164. Existing-project Name/Description editing UI remains deferred to #165. Project creation retains its name/description form. The
 historical global implementation plan remains unchanged; these bounded changes do
 not reduce the retained scientific, source-preservation or reversible-edit contracts.
 
@@ -164,7 +164,7 @@ Support:
 * Translate selected atoms.
 * Rotate selected atoms around a configurable pivot.
 * Numerical translation and rotation through the retained transform model and API. Keep the existing movement step/angle controls; omit the standalone generic numerical-transform widget.
-* Protein superposition using selected atoms or backbone atoms through the retained model and API. Its replacement interface is deferred to #164.
+* Protein superposition using selected atoms or backbone atoms through the retained model and API. Quick Align and Protein Alignment add automatic and explicit regional fitting for included static proteins under #268.
 * Undo and redo for all coordinate-changing operations.
 
 ## Measurements and inspection

@@ -18,3 +18,10 @@ Run the parent browser scenario with proteins alone and with complexes. Check de
 Run `corepack pnpm exec playwright test tests/e2e/protein-alignment.spec.ts --workers=1` in the isolated environment.
 Record results here before `feat(web): align all included proteins in one action`.
 No separate release or migration planned. Revert dependent checkpoints together.
+
+C5 desktop and mobile Chromium both passed pinned alignment with a selected
+standalone ligand, an excluded protein, two complete mobiles, Undo/Redo,
+save, reload and export. Both also passed the mixed-batch journey with
+explicit narrowing. First diagnostic stopped on an inaccessible test locator.
+The rerun used the combobox role and verified all six integrated cases.
+Local Ruff, mypy, web lint, typecheck and 19 focused web tests passed.

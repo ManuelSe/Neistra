@@ -20,9 +20,9 @@ Candidate, reviews, PR, merge, tag, assets, replies and cleanup are pending.
 | C1 [#273](https://github.com/ManuelSe/Neistra/issues/273) | [Match observed protein residues](issue-273-sequence-correspondence.md) | None | Focused checks passed |
 | C2 [#274](https://github.com/ManuelSe/Neistra/issues/274) | [Match folds and fit rigid complexes](issue-274-structural-correspondence.md) | #273 | Focused checks passed |
 | C3 [#272](https://github.com/ManuelSe/Neistra/issues/272) | [Publish one reversible alignment batch](issue-272-alignment-batches.md) | #273, #274 | Local publication and API passed |
-| C4 [#271](https://github.com/ManuelSe/Neistra/issues/271) | [Choose the workspace reference](issue-271-alignment-reference.md) | None | Controls tested, integration pending |
-| C5 [#275](https://github.com/ManuelSe/Neistra/issues/275) | [Align all included proteins in one action](issue-275-quick-align.md) | #271, #272, #273, #274 | Planned |
-| C6 [#276](https://github.com/ManuelSe/Neistra/issues/276) | [Preview regional and manual fits](issue-276-regional-alignment.md) | #275 | Planned |
+| C4 [#271](https://github.com/ManuelSe/Neistra/issues/271) | [Choose the workspace reference](issue-271-alignment-reference.md) | None | Controls and browser integration passed |
+| C5 [#275](https://github.com/ManuelSe/Neistra/issues/275) | [Align all included proteins in one action](issue-275-quick-align.md) | #271, #272, #273, #274 | Desktop and mobile passed |
+| C6 [#276](https://github.com/ManuelSe/Neistra/issues/276) | [Preview regional and manual fits](issue-276-regional-alignment.md) | #275 | Desktop and mobile passed |
 
 ## Integrated acceptance
 
@@ -87,4 +87,4 @@ and remove only verified delivered owned resources.
 ## Evidence
 
 C0 intake found five passing historical superposition tests on the base.
-No new behavior qualified yet. Next run C1.
+All six browser journeys passed locally. Final release checks and reviews are pending.

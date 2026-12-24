@@ -262,6 +262,25 @@ imports, `MOLWEAVE_*` settings and existing stores remain supported. See [releas
 The [pocket feature plan](docs/plans/issue-36-pocket-surfaces.md) records scope,
 scientific boundaries and qualification evidence.
 
+### Align included proteins
+
+Include two or more static protein structures or complexes. The pin in the
+Entry List marks the fixed reference. By default this is the first eligible
+entry in the current group and sort order, even when filters hide its row.
+Focus or hover another entry to pin it for this project visit.
+
+Choose **Align** in the modeling toolbar. Quick Align ignores row and atom
+selections. Each mobile complex moves as a unit, including bound molecules
+and water. Separate ligand entries stay in place. Use **Details** to inspect
+coverage, matches and RMSD in Å. **Undo** reverses the complete operation.
+
+If a match needs clarification, no structures move. Choose **Review** to
+assign chains, change the reference or narrow the mobiles. Open **Alignment
+options → Protein Alignment** for explicit pairs, a domain, a selection or
+a binding site around a reference ligand. Inspect **Preview**, then **Apply**
+in place or create aligned copies. **Cancel** discards the preview. See
+[fit limitations](docs/SCIENTIFIC_LIMITATIONS.md#workspace-protein-alignment).
+
 ## Shared view
 
 One camera is shared across molecules and projects and restored when Neistra

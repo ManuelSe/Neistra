@@ -1,3 +1,4 @@
+import { AlignmentPreview, useProteinAlignment } from "./alignment/workflow";
 import { AlignmentContext, useAlignmentReference } from "./alignment/reference";
 import { useRecordingSelections } from "./trajectory/selection";
 import type { ChemistryAction } from "./components/ChemistryDetails";
@@ -862,6 +863,10 @@ export default function App() {
   const browserFilters = useEntryFilters({ project, inventory: ligandInventoryOwner, profiles: profileState,
     committedBasis: !!ligandPausedReason });
   const alignment = useAlignmentReference(project, workspaceVisit, browserFilters.controls.criteria.sort);
+  const proteinAlignment = useProteinAlignment(project, workspaceVisit, alignment, selection,
+    mutateProjectAsync, () => { void projectQuery.refetch(); },
+    () => { if (project) projectMutation.mutate(() => projectApi.undo(project)); }, busy);
+
   const propertyState = useLigandProperties({ project, entryId: ligandEntryId, pausedReason: ligandPausedReason,
     session: propertySession, owner: propertyOwner, profileSelection });
   const designatedContext = useDesignatedLigandContext({ project, entryId: ligandEntryId,
@@ -1780,7 +1785,9 @@ export default function App() {
           </div>
         ) : null}
 
-        <AlignmentContext value={alignment}>
+        <AlignmentContext value={proteinAlignment.controls}>
+        <AlignmentPreview value={proteinAlignment.preview}>
+        {proteinAlignment.panel}
         <div className="workspace-root"
           onDragOver={event => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
           onDrop={event => {
@@ -2045,6 +2052,7 @@ export default function App() {
             </PanelGroup>
           )}
         </div>
+        </AlignmentPreview>
         </AlignmentContext>
       </div>
 

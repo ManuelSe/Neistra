@@ -22,12 +22,12 @@ export function AlignButton({ blocked }: { blocked: string | null }) {
     <div className="alignment-split" role="group" aria-label="Protein alignment">
       <IconButton className="viewer-modeling-action" label="Align" tooltip={help} tooltipClassName="viewer-toolbar-tooltip"
         aria-description={help} aria-disabled={Boolean(reason || !onQuick)} onClick={quick}>
-        <Combine size={17} aria-hidden="true" />
+        <Combine size={16} aria-hidden="true" />
       </IconButton>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <IconButton className="viewer-modeling-action alignment-options" label="Alignment options">
-            <ChevronDown size={15} aria-hidden="true" />
+            <ChevronDown size={16} aria-hidden="true" />
           </IconButton>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
