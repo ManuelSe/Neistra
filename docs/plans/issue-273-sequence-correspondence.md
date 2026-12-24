@@ -18,3 +18,9 @@ Compare with hand-labelled substitutions, missing loops and unequal chains with 
 Run `uv run pytest tests/unit/test_alignment_sequence.py` in the isolated environment.
 Record results here before `feat(core): match observed protein residues`.
 No separate release or migration planned. Revert dependent checkpoints together.
+
+C1 passed all five correspondence tests and five historical tests, Ruff
+and mypy. Gemmi takes three-letter names. Identity counts exact canonical
+matches per paired column. Coverage divides paired columns by observed
+protein residues on each side. Refuse alternatives within 2% of displaced
+support and cap the input at 64 million cells and 16,384 candidate edges.

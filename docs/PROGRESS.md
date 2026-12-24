@@ -4,7 +4,7 @@
 
 [Protein alignment #268](plans/issue-268-protein-alignment.md) covers #271–276.
 C0 defines one integrated delivery. Five existing strict-fit tests passed.
-New behavior remains unverified. Start with sequence correspondence.
+Sequence correspondence passed five tests. Next verify structural fitting.
 Coordinate full qualification and publication after #289.
 
 ## Previous trajectory milestone
