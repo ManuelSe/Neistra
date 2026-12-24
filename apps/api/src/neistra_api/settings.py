@@ -41,6 +41,9 @@ class Settings:
     edit_worker_max_rss_bytes: int = 4 * 1024**3
     edit_cleanup_grace_seconds: float = 2.0
     trajectory_root: Path | None = None
+    # Assigned by the launcher only. Generic ASGI deployments need operator proof.
+    standalone_origin: str | None = None
+    local_settings: bool = False
 
     @classmethod
     def from_env(cls) -> Settings:

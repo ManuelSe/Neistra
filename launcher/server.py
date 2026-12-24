@@ -135,7 +135,7 @@ def serve() -> None:
         if credential and Path(credential).resolve().is_relative_to(dist.resolve()):
             raise ValueError("Keep TLS files outside the public frontend directory.")
     uvicorn.run(
-        application(dist, origin),
+        application(dist, origin, local_settings=host in {"127.0.0.1", "::1", "localhost"}),
         host=host,
         port=port,
         ssl_context_factory=(lambda *_: context) if context is not None else None,
