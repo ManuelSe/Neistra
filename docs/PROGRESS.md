@@ -9,7 +9,8 @@ C2 settings and browsing passed 62 web tests and 10 browser cases.
 C3 recovery, restore and relink checks passed. C4 passed 65 web tests
 and 12 desktop and mobile browser cases including periodic averaging. Next
 qualify v0.53.0 with the review fixes and seven module aliases. All eight
-namespace tests pass after correcting two import-order failures. Older
+namespace tests pass after correcting two import-order failures. The 360px
+toolbar regression is fixed and the breakpoint check passed. Older
 readers cannot replay recovered graphs. Use a matched backup for rollback.
 
 [Trajectory viewer #242](plans/issue-242-trajectories.md#release-verification)
