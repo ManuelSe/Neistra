@@ -74,3 +74,20 @@ ionizable groups, and individual hydrophobic sites. Feature positions use
 the definition's weighted atom centers. One atom can contribute to multiple
 families. No new protonation or tautomer state is generated. Check hydrogen
 state, formal charge, valence and aromaticity before interpreting the result.
+
+## Automatic selection
+
+Choose a method separately for each mobile, in this order.
+
+1. Use Identical for matching stereochemical graphs.
+2. Otherwise choose a Common scaffold if a proper fit covers at least
+   four heavy atoms and at least half of each ligand.
+3. Otherwise try Shape + features when at least three same-family site
+   pairs are possible and chemical overlap can be scored on both sides.
+4. Use Shape if feature support is limited. Stereo and isotope differences
+   on an otherwise matching graph rule out a chemical mapping.
+
+An incomplete chemical input or a search timeout requires review. Automatic
+does not silently substitute geometry in those cases. See Details for the
+reason, mappings and method-specific scores. Choose another method explicitly
+to test an alternative. This policy never ranks unlike scores against each other.

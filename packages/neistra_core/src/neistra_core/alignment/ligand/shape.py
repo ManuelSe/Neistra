@@ -219,8 +219,16 @@ def pharmacophore(ref: Graph, mob: Graph) -> Pose:
 @dataclass(frozen=True)
 class Overlap:
     method: FeatureMethod
+    reason: str | None = None
 
     def fit(self, ref: Graph, mob: Graph) -> Pose:
         if self.method == "pharmacophore":
             return pharmacophore(ref, mob)
-        return volume(ref, mob, self.method == "combined")
+        pose = volume(ref, mob, self.method == "combined")
+        if self.reason:
+            pose.report.reason = self.reason
+            if "Stereo or isotope" in self.reason:
+                pose.report.warnings.append(
+                    "Stereo or isotope mismatch. No chemical mapping was applied."
+                )
+        return pose

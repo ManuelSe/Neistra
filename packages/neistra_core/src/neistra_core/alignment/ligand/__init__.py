@@ -3,12 +3,13 @@
 from neistra_core.molecular import NormalizedStructureV1
 from neistra_core.transforms import apply_rigid_transform
 
+from .automatic import automatic
 from .graph import heavy, reference_graph, standalone, stereo_frames
 from .mapping import Mappings, identical, manual, scaffold
 from .model import Graph, LigandOptions, LigandReport, Progress
 from .shape import Overlap
 
-__all__ = ["LigandOptions", "LigandReport", "align_ligand"]
+__all__ = ["LigandOptions", "LigandReport", "align_ligand", "prepare_reference"]
 
 
 def _strategy(ref: Graph, mob: Graph, key: str, options: LigandOptions) -> Mappings | Overlap:
@@ -21,8 +22,23 @@ def _strategy(ref: Graph, mob: Graph, key: str, options: LigandOptions) -> Mappi
     if options.method == "scaffold":
         return scaffold(ref, mob)
     if options.method == "automatic":
-        raise ValueError("Automatic is unavailable.")
+        return automatic(ref, mob)
     return Overlap(options.method)
+
+
+def prepare_reference(
+    reference: NormalizedStructureV1,
+    options: LigandOptions,
+    reference_atom_ids: list[int] | None = None,
+    reference_original: bytes | None = None,
+) -> Graph:
+    """Prepare once per immutable batch. Never retain across changes to inputs or options."""
+    try:
+        return reference_graph(
+            reference, reference_atom_ids, reference_original, options.method == "manual"
+        )
+    except (RuntimeError, OverflowError) as error:
+        raise ValueError("Reference graph or coordinates are unsupported.") from error
 
 
 def align_ligand(
@@ -33,12 +49,14 @@ def align_ligand(
     reference_atom_ids: list[int] | None = None,
     progress: Progress | None = None,
     reference_original: bytes | None = None,
+    *,
+    prepared_reference: Graph | None = None,
 ) -> tuple[LigandReport, NormalizedStructureV1]:
     if options.flexible:
         raise ValueError("Flexible alignment is unavailable for this method.")
     try:
-        ref = reference_graph(
-            reference, reference_atom_ids, reference_original, options.method == "manual"
+        ref = prepared_reference or prepare_reference(
+            reference, options, reference_atom_ids, reference_original
         )
         mol = standalone(mobile)
         mob = heavy(mol)
