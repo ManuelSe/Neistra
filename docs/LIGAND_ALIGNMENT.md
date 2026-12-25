@@ -23,7 +23,9 @@ observed sites directly without interpreting the embedded chemistry.
 Rigid fitting uses active conformations and applies one proper rotation and
 translation to all mobile conformers. The graph and original files stay
 unchanged. Supplied tetrahedral and E/Z intent is checked against geometry
-in every frame. Reflections and underdetermined fits are refused.
+in every frame. Underdetermined fits are refused. A mapping that favors a reflection
+is fitted by the best proper rotation instead. Inspect the remaining
+displacement, particularly when comparing different torsional states.
 
 ## Atom mappings
 

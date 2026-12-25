@@ -24,7 +24,11 @@ class Fit(BaseModel):
 
 
 def rigid_fit(
-    reference: Sequence[Point3D], mobile: Sequence[Point3D], cutoff: float | None = None
+    reference: Sequence[Point3D],
+    mobile: Sequence[Point3D],
+    cutoff: float | None = None,
+    *,
+    reject_improper_optimum: bool = True,
 ) -> Fit:
     """Indices refer to the original pair array, including after iterative trimming."""
     x, y = np.asarray(mobile, dtype=float), np.asarray(reference, dtype=float)
@@ -44,7 +48,7 @@ def rigid_fit(
             raise ValueError("Fit geometry is underdetermined. Choose noncollinear pairs.")
         rotation = right.T @ left.T
         if np.linalg.det(rotation) < 0:
-            if values[2] > tolerance:
+            if reject_improper_optimum and values[2] > tolerance:
                 raise ValueError("The correspondence requires a reflection. Check the pairs.")
             right[-1] *= -1
             rotation = right.T @ left.T

@@ -75,3 +75,10 @@ def test_feature_match_is_spatial_and_does_not_use_an_atom_rmsd():
     r, result = align_ligand(ref, mob, "B", LigandOptions(kind="ligand", method="pharmacophore"))
     assert r.feature_score == 1 and r.rmsd is None
     np.testing.assert_allclose(result.active_coordinates, ref.active_coordinates, atol=1e-6)
+
+
+def test_repeated_feature_family_does_not_consume_budget_on_duplicate_sites():
+    ref = model("C" * 23)
+    report, _ = align_ligand(ref, ref, "B", LigandOptions(kind="ligand", method="pharmacophore"))
+    assert report.feature_score == pytest.approx(1.0)
+    assert any("truncated" in warning for warning in report.warnings)

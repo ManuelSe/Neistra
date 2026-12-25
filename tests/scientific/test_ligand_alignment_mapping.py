@@ -142,3 +142,44 @@ def test_embedded_btn_uses_only_observed_sites():
     unknown = reference_graph(model_, selected, None, manual=True)
     assert unknown.mol is None and "positions only" in unknown.warnings[0]
     assert model_.to_bytes() == original
+
+
+@pytest.mark.parametrize("method", ["identical", "automatic", "manual"])
+def test_opposite_rotamers_get_the_best_proper_rotation(method):
+    from rdkit.Chem import rdMolTransforms
+    from scipy.spatial.transform import Rotation
+
+    molecule = Chem.AddHs(Chem.MolFromSmiles("CCCO"))
+    assert AllChem.EmbedMolecule(molecule, randomSeed=269) == 0
+    molecule = Chem.RemoveHs(molecule)
+
+    def rotamer(degrees):
+        rdMolTransforms.SetDihedralDeg(molecule.GetConformer(), 0, 1, 2, 3, degrees)
+        return mol_to_normalized(molecule, filename="rotamer.sdf", format_name="sdf")
+
+    ref, mob = rotamer(60), rotamer(-60)
+    a, b = np.asarray(ref.active_coordinates), np.asarray(mob.active_coordinates)
+    # The unconstrained minimum is a reflection. A real rotation must leave residual.
+    fit, rss = Rotation.align_vectors(a - a.mean(axis=0), b - b.mean(axis=0))
+    assert rss > 0.1
+    options = LigandOptions(
+        kind="ligand", method=method, pairs={"B": [(i, i) for i in range(1, 5)]}
+    )
+    report, after = align_ligand(ref, mob, "B", options)
+    assert report.rmsd == pytest.approx(rss / 2, abs=1e-8)
+    np.testing.assert_allclose(
+        after.active_coordinates, fit.apply(b - b.mean(axis=0)) + a.mean(axis=0), atol=1e-8
+    )
+
+
+@pytest.mark.parametrize("method", ["scaffold", "automatic"])
+def test_alkene_scaffold_keeps_the_full_matching_e_double_bond(method):
+    report, _ = align_ligand(
+        model("F/C=C/CC"), model("F/C=C/CCC"), "B", LigandOptions(kind="ligand", method=method)
+    )
+    assert report.method == "scaffold" and len(report.atom_pairs) == 5
+
+
+def test_alkene_scaffold_checks_the_relative_sides_of_mapped_substituents():
+    with pytest.raises(ValueError):
+        align_ligand(model("Cl/C(F)=C/F"), model("Cl/C(Br)=C\\F"), "B", COMMON)

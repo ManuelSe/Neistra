@@ -159,14 +159,21 @@ def pharmacophore(ref: Graph, mob: Graph) -> Pose:
     x, y = np.asarray(left.points), np.asarray(right.points)
     dx = np.linalg.norm(x[:, None] - x, axis=2)
     dy = np.linalg.norm(y[:, None] - y, axis=2)
-    matches = [
-        (i, j)
-        for i, j in product(range(len(x)), range(len(y)))
-        if left.families[i] == right.families[j]
-    ]
+    # Enumerate distinct sites before spending the fit budget. Otherwise one
+    # repeated family can exhaust the search without a single valid triplet.
+    compatible = {
+        i: [j for j, family in enumerate(right.families) if family == label]
+        for i, label in enumerate(left.families)
+    }
+    triplets = (
+        tuple(zip(indices, partners, strict=True))
+        for indices in combinations(compatible, 3)
+        for partners in product(*(compatible[i] for i in indices))
+        if len(set(partners)) == 3
+    )
     trials: list[tuple[int, float, Fit]] = []
     truncated = False
-    for index, triplet in enumerate(islice(combinations(matches, 3), MAX_TRIPLETS + 1)):
+    for index, triplet in enumerate(islice(triplets, MAX_TRIPLETS + 1)):
         if index == MAX_TRIPLETS or len(trials) == MAX_FITS:
             truncated = True
             break
@@ -185,6 +192,8 @@ def pharmacophore(ref: Graph, mob: Graph) -> Pose:
         if count >= 3:
             trials.append((count, residual, fit))
     if not trials:
+        if truncated:
+            raise ValueError("Feature search truncated before finding a supported triplet.")
         raise ValueError("No supported noncollinear feature triplet in the bounded search.")
     trials.sort(key=lambda trial: (-trial[0], trial[1]))
     count, residual, best = trials[0]

@@ -13952,3 +13952,13 @@ a new preview before atomic publication. Preserve all conformers under one
 rigid transform. Flexible sampling changes only the active mobile frame,
 with explicit disclosure. Keep transient progress outside fit identity so
 deterministic recomputation can protect Apply.
+
+### D-269-ALIGN — Fit rotamers using the best proper rotation
+
+Opposite torsions can favor an improper unconstrained optimum even in an
+achiral compound. For ligand mappings use the determinant-corrected rotation
+and report the residual. Preserve the stricter refusal for protein fits.
+Check tetrahedral geometry and the relative sides of corresponding alkene
+substituents. E/Z priority can change across analogues. Restrict the atom
+chirality search flag to graphs containing chiral atoms because applying
+it unconditionally lost a matching alkene in the pinned toolkit.

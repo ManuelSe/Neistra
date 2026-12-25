@@ -32,8 +32,12 @@ class Mappings:
         problem = "No admissible mapping."
         for pairs in self.alternatives:
             try:
+                # Opposite rotamers can have an improper unconstrained optimum.
+                # Fit the best proper rotation, keeping its nonzero residual.
                 fit = rigid_fit(
-                    [ref.points[i] for i, _ in pairs], [mob.points[j] for _, j in pairs]
+                    [ref.points[i] for i, _ in pairs],
+                    [mob.points[j] for _, j in pairs],
+                    reject_improper_optimum=False,
                 )
             except ValueError as error:
                 problem = str(error)
@@ -91,6 +95,35 @@ def identical(ref: Graph, mob: Graph) -> Mappings | None:
     )
 
 
+def _same_double_bond_side(a: Any, b: Any, indexes: dict[int, int]) -> bool:
+    # E/Z uses priority substituents. An analogue can reverse that priority
+    # while retaining the relative sides of the two mapped substituents.
+    left, right = list(a.GetStereoAtoms()), list(b.GetStereoAtoms())
+    if not left and not right:
+        return bool(a.GetStereo() == b.GetStereo())
+    if len(left) != 2 or len(right) != 2:
+        return False
+    if indexes[a.GetBeginAtomIdx()] != b.GetBeginAtomIdx():
+        right.reverse()
+    inverted = False
+    for end, opposite, first, second in (
+        (a.GetBeginAtom(), a.GetEndAtomIdx(), left[0], right[0]),
+        (a.GetEndAtom(), a.GetBeginAtomIdx(), left[1], right[1]),
+    ):
+        site = next(
+            (
+                n.GetIdx()
+                for n in end.GetNeighbors()
+                if n.GetIdx() != opposite and n.GetIdx() in indexes
+            ),
+            None,
+        )
+        if site is None:
+            return False
+        inverted ^= (site == first) != (indexes[site] == second)
+    return bool((a.GetStereo() != b.GetStereo()) == inverted)
+
+
 def _consistent(ref: Graph, mob: Graph, mapping: tuple[Pair, ...]) -> bool:
     # A generated SMARTS can relax charge, stereo and isotope. Check each embedding.
     indexes = dict(mapping)
@@ -111,7 +144,7 @@ def _consistent(ref: Graph, mob: Graph, mapping: tuple[Pair, ...]) -> bool:
             other = mob.mol.GetBondBetweenAtoms(j, indexes[k])
             if other is None or other.GetBondType() != bond.GetBondType():
                 return False
-            if bond.GetStereo() != other.GetStereo():
+            if not _same_double_bond_side(bond, other, indexes):
                 return False
             neighbors.append(k)
         if a.GetChiralTag() or b.GetChiralTag():
@@ -134,7 +167,11 @@ def scaffold(ref: Graph, mob: Graph) -> Mappings:
     params.MaximizeBonds = False
     params.BondTyper = rdFMCS.BondCompare.CompareOrderExact
     params.AtomCompareParameters.MatchFormalCharge = True
-    params.AtomCompareParameters.MatchChiralTag = True
+    # In RDKit 2026.03 the atom chirality constraint can discard a
+    # matching E/Z bond even when neither graph has tetrahedral sites.
+    params.AtomCompareParameters.MatchChiralTag = any(
+        a.GetChiralTag() for graph in (ref, mob) for a in graph.mol.GetAtoms()
+    )
     params.BondCompareParameters.MatchStereo = True
     for constraints in (params.AtomCompareParameters, params.BondCompareParameters):
         constraints.CompleteRingsOnly = True
