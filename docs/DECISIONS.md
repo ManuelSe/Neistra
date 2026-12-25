@@ -13937,3 +13937,18 @@ the cancellable preview. A change to unrelated atom selection affects
 the history snapshot only. Explicit region IDs stay in the fit digest.
 Reserve the workspace preview while computing or presenting alignment so
 another operation cannot replace the displayed pose before Apply.
+
+## D-269-ALIGN — Keep the reference complex fixed
+
+Only included static standalone small molecules can move. Permit a specific
+embedded ligand as a fixed reference. Bind its candidate key, resolver input
+hash, artifact and membership to server evidence independently of protein
+pins and durable roles. Never move a complex or substitute a capped species
+for the observed ligand. This preserves the physical boundary while allowing
+a direct comparison against a bound pose.
+
+Keep mixed previews reviewable. Require explicit narrowing or correction and
+a new preview before atomic publication. Preserve all conformers under one
+rigid transform. Flexible sampling changes only the active mobile frame,
+with explicit disclosure. Keep transient progress outside fit identity so
+deterministic recomputation can protect Apply.

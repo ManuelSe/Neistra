@@ -2,6 +2,13 @@
 
 ## Current milestone
 
+[Ligand superposition #269](plans/issue-269-ligand-alignment.md) includes
+#277–282. Planning established standalone mobiles and fixed standalone or
+embedded references. Existing alignment and web baselines passed. No current
+blocker. Next verify rigid mapping and stereo before adding other methods.
+
+## Previous protein alignment milestone
+
 [Protein alignment #268](plans/issue-268-protein-alignment.md#release-verification)
 and all six children (#271–276) shipped in [v0.54.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.54.0).
 Both the reviewed candidate and the exact merge passed 43 checks. Public
