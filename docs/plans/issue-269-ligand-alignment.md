@@ -106,3 +106,7 @@ The 68 scientific, editing and stereo checks passed. Requalified all 44 unmodifi
 ## C4a — #278
 
 Interim scientific review reproduced three opposite-rotamer failures, truncated alkene matches, a changed-priority false match and repeated-site search starvation. Enumerate distinct sites before counting triplets. All seven regressions now pass among 58 ligand and protein checks. Ruff and mypy passed.
+
+## C5a — #277
+
+The 73 alignment API, batch, attempt and archive checks passed after the scientific corrections. Verified embedded membership, immutable references, dual outputs, exact undo and redo across restart, archive restoration, SDF geometry, progress and cancellation. See PERFORMANCE for local capacity observations.

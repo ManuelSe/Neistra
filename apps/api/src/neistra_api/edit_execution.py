@@ -13,12 +13,14 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, cast
+from uuid import UUID
 
 from fastapi import Request
 from neistra_core.molecular import NormalizedStructureV1
 from sqlalchemy import event
 from sqlalchemy.orm import Session, sessionmaker
 
+from neistra_api.alignment_compute import AlignmentProgress
 from neistra_api.async_work import offload_owned_work as _off_loop
 from neistra_api.async_work import settle_owned_task as _settle
 from neistra_api.edit_artifacts import StagedArtifact
@@ -70,6 +72,7 @@ class EditExecutionController:
         self.factory = factory
         self.settings = settings
         self.work_root = settings.data_dir / "work" / "edits"
+        self.alignment_progress: dict[tuple[str, UUID], AlignmentProgress] = {}
         self.active = False
         self.preview_waiter: object | None = None
         self.last_metrics: dict[str, float | str | int] = {}
@@ -319,6 +322,7 @@ class EditExecutionController:
         request: Request,
         kind: EditKind,
         metrics: dict[str, float | str | int],
+        progress_key: tuple[str, UUID] | None = None,
     ) -> EditOutput:
         context = multiprocessing.get_context("spawn")
         receiver, sender = context.Pipe(duplex=False)
@@ -395,6 +399,12 @@ class EditExecutionController:
                             # before native imports. Retain this proof even if the
                             # root exits before a later getpgid could inspect it.
                             owned_group = process.pid
+                    elif message.get("kind") == "alignment_progress":
+                        if progress_key is not None:
+                            update = AlignmentProgress.model_validate(
+                                message["value"]
+                            )
+                            self.alignment_progress[progress_key] = update
                     elif message.get("kind") == "result":
                         try:
                             return EditOutput.model_validate(message["output"])

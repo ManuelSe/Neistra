@@ -1391,3 +1391,47 @@ operation budget, also capped at 64 MiB per artifact. Reading fewer entries can 
 that per-row `unavailable` aggregate byte refusal, which can accompany HTTP 200.
 This transport bound does not enlarge the calculation kernel's 1,024-atom/4,096-bond supported domain. Worker batching/cache/resource bounds
 and unsupported-model behavior are documented separately in the property guide.
+
+## Ligand superposition (#269)
+
+Use `POST /api/v1/projects/{project_id}/alignments` with
+`expected_revision`, `reference_id`, distinct nonempty `mobile_ids`,
+`copies` (default false), optional history `selection` and the following
+`options`. Omitting options retains the protein alignment operation.
+
+```json
+{
+  "kind": "ligand",
+  "method": "automatic",
+  "flexible": false,
+  "samples": 8,
+  "pairs": {}
+}
+```
+
+Choose `automatic`, `identical`, `scaffold`, `shape`, `combined`,
+`pharmacophore` or `manual`. For manual correspondence key `pairs` by
+mobile entry ID. Each list contains up to 128 ordered pairs of reference
+and mobile heavy atom IDs. For a reference inside a protein or complex
+include both `candidate_key` and `input_hash` from the current entry's
+ligand-candidates response in options. The server resolves membership from
+immutable sources. A standalone reference needs neither field. Use only
+included static entries. Choose up to 64 standalone mobiles, 1–16 samples
+per mobile and at most 128 requested samples across a flexible batch.
+Worker deadlines and memory limits can require smaller batches.
+
+Preview with `include_preview` true and no digest. Read `reports` and
+`errors` by mobile ID. Successful `patches` are provisional. Review the
+[method-specific evidence](LIGAND_ALIGNMENT.md), correct any failure or
+remove that mobile and preview again. For Apply repeat the reviewed request
+with the returned `digest` in `preview_digest` and a fresh `attempt_id`
+UUID. The server recomputes the entire batch before one revision-checked
+transaction. It accepts no client coordinates. After a lost Apply response
+check the edit attempt before retrying. One Undo restores the batch.
+
+Optionally send a new top-level `progress_id` UUID per request. Poll
+`GET /api/v1/projects/{project_id}/alignments/progress/{progress_id}`.
+The latest worker update contains one-based `mobile`, `total`, `sample` and
+`samples` (zero before sampling or for rigid fits). Null means no current
+update. The progress endpoint cannot confirm publication. Disconnect a
+pending preview to stop work. Apply retains its normal tracked lifecycle.
