@@ -114,3 +114,11 @@ The 73 alignment API, batch, attempt and archive checks passed after the scienti
 ## C5–6 — #277
 
 The shared panel and #280 pair lifecycle landed together so settings and viewer ownership can be exercised end to end. Web lint, typecheck and 53 focused tests passed. All 18 desktop and mobile cases in both alignment suites passed after the scientific and footer corrections, including independent pins, simultaneous mobiles, stale previews, touch picking and lost responses.
+
+## C7 — Prepare the additive minor
+
+All five authorities move from 0.54.0 to 0.55.0. No dependency, database,
+normalized model or archive format change. Preflight verified the released
+0.54.0 predecessor and ten additional browser registrations, bringing the
+inventory to 880 with the same 75 exclusions. Full candidate and merged
+qualification and same-candidate reviews remain release gates.
