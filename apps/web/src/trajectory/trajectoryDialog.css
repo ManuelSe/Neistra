@@ -1,13 +1,20 @@
 .trajectory-pair { display: grid; grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 12px; overflow-wrap: anywhere; }
 .trajectory-pair fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .trajectory-pair legend { font-weight: 600; padding: 0 0 5px; }
-.trajectory-source { display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
-.trajectory-source :is(select, input, .trajectory-choose) {
+.trajectory-source, .trajectory-choice, .trajectory-storage {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.trajectory-choice { margin-top: 6px; }
+.trajectory-choice span, .trajectory-storage small { flex: 1 1 130px; }
+.trajectory-storage { padding-top: 10px; border-top: 1px solid var(--border); }
+.trajectory-choice select,
+.trajectory-source .trajectory-choose {
   min-height: 34px; min-width: 0; padding: 5px 8px; border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit;
 }
-.trajectory-choose { display: flex; gap: 6px; align-items: center; position: relative; overflow: hidden; }
-.trajectory-choose span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trajectory-choose { display: flex; font-weight: 600; gap: 6px; align-items: center; position: relative; overflow: hidden; }
+.trajectory-source .trajectory-choose { font-size: var(--text-sm); cursor: pointer; }
+.trajectory-choose:hover { background: var(--surface-hover); }
 .trajectory-choose:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .trajectory-source .trajectory-choose input { cursor: pointer; opacity: 0; position: absolute; inset: 0; width: 100%; }
 .trajectory-pair small { color: var(--text-soft); font-size: var(--text-sm); }

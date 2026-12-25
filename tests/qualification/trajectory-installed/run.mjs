@@ -65,8 +65,17 @@ async function open() {
   await button("Import structures", page).first().click();
   await button("Import trajectory", dialog("Import structures")).click();
   const pair = dialog("Import trajectory");
-  await pair.getByLabel("Topology path").fill(topology);
-  await pair.getByLabel("Trajectory path").fill(segment);
+  for (const [role, path] of [["Topology", topology], ["Trajectory", segment]]) {
+    const title = "Browse " + role.toLowerCase();
+    await button(title, pair).click();
+    const files = dialog(title);
+    while (await button("Parent folder", files).isEnabled()) await button("Parent folder", files).click();
+    const parts = path.split("/");
+    const file = parts.pop();
+    for (const part of parts) await button("Open " + part, files).click();
+    await button("Choose " + file, files).click();
+    await pair.getByLabel(role + " storage").selectOption("link");
+  }
   let t = now();
   await button("Validate", pair).click();
   const commit = button("Import trajectory", pair);

@@ -1,0 +1,79 @@
+/* Layer secondary dialogs over the still-mounted import. */
+.dialog-content:has(.trajectory-pair) ~ .dialog-overlay { z-index: 91; }
+.trajectory-settings, .trajectory-browser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.trajectory-settings fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.trajectory-settings legend { padding: 0 0 6px; font-weight: 650; }
+.trajectory-settings p, .trajectory-proof span, .trajectory-listing small {
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+.trajectory-settings fieldset label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.trajectory-settings :is(select, input:not([type=checkbox])), .trajectory-browser select {
+  padding: 5px 8px;
+  min-height: 34px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  min-width: 0;
+  max-width: 100%;
+  color: inherit;
+  font: inherit;
+}
+.trajectory-settings input[type=checkbox] {
+  width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--accent);
+}
+.trajectory-settings select { width: 6em; }
+.trajectory-add-folder, .trajectory-directory, .trajectory-folder, .trajectory-removal {
+  display: flex; align-items: center; gap: 8px;
+}
+.trajectory-removal { color: var(--warning); flex-wrap: wrap; }
+.trajectory-add-folder { flex-wrap: wrap; }
+.trajectory-add-folder input { flex: 1 1 160px; }
+.trajectory-folder svg { flex: none; }
+.trajectory-folder span { flex: 1; }
+.trajectory-proof { display: grid; gap: 4px; }
+.trajectory-listing {
+  max-height: min(360px, 46vh);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.trajectory-listing button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.trajectory-listing button:hover { background: var(--surface-hover); }
+.trajectory-listing button:focus-visible { outline-offset: -2px; }
+:is(.trajectory-settings, .trajectory-browser) .dialog-actions { flex-wrap: wrap; align-items: center; }

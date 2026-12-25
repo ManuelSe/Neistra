@@ -6,11 +6,14 @@ import {
   PanelRight,
   Redo2,
   Save,
+  Settings,
   Sun,
   Undo2,
   Upload,
   BriefcaseBusiness,
 } from "lucide-react";
+import { useRef, useState } from "react";
+import { StorageSettingsDialog } from "../trajectory/StorageSettingsDialog";
 import type { Project } from "../api/types";
 import type { Theme } from "../store/workspace";
 import { IconButton } from "./IconButton";
@@ -51,6 +54,8 @@ export function TopBar({
   onTheme,
   onMobilePanel,
 }: TopBarProps) {
+  const [settings, setSettings] = useState(false);
+  const gear = useRef<HTMLButtonElement>(null);
   return (
     <header className="topbar">
       <button type="button" className="brand" onClick={onProjects} aria-label="Projects">
@@ -115,6 +120,10 @@ export function TopBar({
           <Save size={18} />
         </IconButton>
         <span className="toolbar-separator" />
+        <IconButton ref={gear} label="Settings" onClick={() => setSettings(true)}>
+          <Settings size={18} />
+        </IconButton>
+        {settings && <StorageSettingsDialog onClose={() => setSettings(false)} returnFocus={() => gear.current} />}
         <IconButton
           label={theme === "light" ? "Use dark theme" : "Use light theme"}
           onClick={onTheme}

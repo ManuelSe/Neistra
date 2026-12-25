@@ -7,8 +7,6 @@ import json
 import os
 import shutil
 import stat
-import sys
-import tempfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -21,6 +19,9 @@ from neistra_core.trajectory.timeline import TimelineReader
 from neistra_core.trajectory.topology import read_topology
 
 from .settings import Settings
+from .trajectory_files import _check_path, _write_json
+from .trajectory_files import _lock as _lock
+from .trajectory_folders import authorized_path, directory
 from .trajectory_index import indexed
 from .trajectory_types import TrajectorySource, managed_path
 
@@ -48,16 +49,6 @@ def _stamp(info: os.stat_result) -> list[int]:
     return [info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
 
 
-def _check_path(path: Path) -> os.stat_result:
-    info = path.lstat()
-    if (
-        stat.S_ISLNK(info.st_mode)
-        or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
-    ):
-        raise ValueError("File links and directory redirects are unsupported.")
-    return info
-
-
 def _digest(
     stream: BinaryIO, size: int, progress: Progress | None, output: BinaryIO | None = None
 ) -> str:
@@ -80,17 +71,6 @@ def _digest(
     return digest.hexdigest()
 
 
-def _lock(stream: BinaryIO) -> None:
-    if sys.platform == "win32":
-        import msvcrt
-
-        msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
-    else:
-        import fcntl
-
-        fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-
-
 def _check_name(name: str, size: int) -> None:
     if (
         not name.isprintable()
@@ -103,58 +83,18 @@ def _check_name(name: str, size: int) -> None:
         raise ValueError("Choose a nonempty file of at most 256 GiB.")
 
 
-def _write_json(path: Path, data: dict[str, object]) -> None:
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, delete_on_close=False) as out:
-        tmp = Path(out.name)
-        try:
-            out.write(json.dumps(data).encode())
-            out.flush()
-            os.fsync(out.fileno())
-            out.close()
-            os.replace(tmp, path)
-        finally:
-            tmp.unlink(missing_ok=True)
-
-
 class TrajectoryStore:
     """Keep one writer per pending import. Resolvers can be recreated on demand."""
 
     def __init__(self, settings: Settings):
         self._settings = settings
-        self._base = settings.data_dir / "trajectories"
         self._pending: dict[str, BinaryIO] = {}
 
     def _directory(self, name: str) -> Path:
-        folder = self._base / name
-        self._base.mkdir(parents=True, exist_ok=True, mode=0o700)
-        _check_path(self._base)
+        folder = directory(self._settings) / name
         folder.mkdir(exist_ok=True, mode=0o700)
         _check_path(folder)
         return folder
-
-    def _linked(self, relative: str) -> tuple[Path, str]:
-        root = self._settings.trajectory_root
-        if root is None:
-            raise ValueError("Host linking is disabled. Use a managed copy.")
-        parts = relative.split("/")
-        if (
-            not relative.isprintable()
-            or len(relative) > 4096
-            or ":" in relative
-            or "\\" in relative
-            or any(not p or p in {".", ".."} or p.endswith((" ", ".")) for p in parts)
-        ):
-            raise ValueError("Select a relative path inside the authorized folder.")
-        root = root.absolute()
-        info = _check_path(root)
-        identity = hashlib.sha256(os.fsencode(root) + f":{info.st_dev}:{info.st_ino}".encode())
-        path = root
-        for part in parts:
-            path /= part
-            _check_path(path)
-        if not path.resolve(strict=True).is_relative_to(root.resolve(strict=True)):
-            raise ValueError("Source outside the authorized folder.")
-        return path, identity.hexdigest()
 
     def _begin(self, identity: str) -> None:
         marker = self._directory("pending") / identity
@@ -218,18 +158,44 @@ class TrajectoryStore:
             except (FileNotFoundError, PermissionError, BlockingIOError):
                 continue
 
-    def link(self, relative: str, progress: Progress | None = None) -> TrajectorySource:
+    @contextmanager
+    def _authorized(
+        self, relative: str, root_id: str | None
+    ) -> Iterator[tuple[Path, str, list[int], BinaryIO]]:
         with _private(_MISSING):
-            path, root = self._linked(relative)
+            path, root = authorized_path(self._settings, root_id, relative)
             stamp = _stamp(_check_path(path))
             size = stamp[2]
             _check_name(path.name, size)
             with path.open("rb") as stream:
                 if _stamp(os.fstat(stream.fileno())) != stamp:
                     raise ValueError(_CHANGED)
-                digest = _digest(stream, size, progress)
-            if (path, root) != self._linked(relative) or stamp != _stamp(_check_path(path)):
+                yield path, root, stamp, stream
+            if (path, root) != authorized_path(self._settings, root, relative) or stamp != _stamp(
+                _check_path(path)
+            ):
                 raise ValueError(_CHANGED)
+
+    def copy_local(
+        self, relative: str, progress: Progress | None = None, *, root_id: str | None = None
+    ) -> TrajectorySource:
+        source = None
+        try:
+            with self._authorized(relative, root_id) as (path, _, stamp, stream):
+                source = self.copy(stream, path.name, stamp[2], progress)
+            return source
+        except BaseException:
+            if source is not None:
+                self.discard(source)
+            raise
+
+    def link(
+        self, relative: str, progress: Progress | None = None, *, root_id: str | None = None
+    ) -> TrajectorySource:
+        with self._authorized(relative, root_id) as (path, root, stamp, stream):
+            size = stamp[2]
+            digest = _digest(stream, size, progress)
+        with _private(_MISSING):
             source = TrajectorySource(
                 id=str(uuid4()), name=path.name, mode="link", size=size, sha256=digest
             )
@@ -293,10 +259,11 @@ class TrajectoryStore:
                 facts = {}
             if source.mode == "link":
                 relative = facts.get("relative")
-                if not isinstance(relative, str):
+                root = facts.get("root")
+                if not isinstance(relative, str) or not isinstance(root, str):
                     raise ValueError(_MISSING)
-                path, root = self._linked(relative)
-                if root != facts.get("root") or source.name != path.name:
+                path, _ = authorized_path(self._settings, root, relative)
+                if source.name != path.name:
                     raise ValueError(_MISSING)
             else:
                 self._directory("copies")

@@ -3,7 +3,7 @@
 from threading import Lock
 
 from fastapi import APIRouter, HTTPException
-from neistra_core.molecular import MolecularWarning
+from neistra_core.molecular import MolecularWarning, NormalizedStructureV1
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -12,6 +12,7 @@ from .models import Project, StructureEntry
 from .project_service import RevisionConflictError
 from .schemas import ProjectRead
 from .settings import Settings
+from .trajectory_connectivity import KEY, reviewed_graph, saved_frame
 from .trajectory_store import TrajectoryStore
 from .trajectory_types import TrajectoryDescriptor, recording_receipt
 
@@ -26,7 +27,11 @@ class SnapshotRequest(BaseModel):
 
 
 def _snapshot(
-    store: TrajectoryStore, source: TrajectoryDescriptor, index: int, name: str
+    store: TrajectoryStore,
+    source: TrajectoryDescriptor,
+    index: int,
+    name: str,
+    saved: NormalizedStructureV1 | None = None,
 ) -> PreparedFile:
     ordinal, local = source.locate(index)
     # A mixed archive cannot verify its normalized first frame until relink.
@@ -41,7 +46,8 @@ def _snapshot(
         frame = reader.read(local)
         for item in source.sources:
             store.resolve(item)
-        structure = reader.topology.structure(frame.xyz)
+        graph = reviewed_graph(reader.topology, saved) if saved else reader.topology
+        structure = graph.structure(frame.xyz)
         timing = reader.index.timing
     provenance: dict[str, object] = {
         "version": 1,
@@ -62,9 +68,12 @@ def _snapshot(
         "transformations": [],
         "averaging_window": 1,
     }
+    if KEY in structure.metadata:
+        provenance["connectivity"] = structure.metadata[KEY]
     warnings = dict.fromkeys(
         (
-            *reader.warnings,
+            *graph.warnings,
+            *reader.index.warnings,
             *frame.warnings,
             "Recorded coordinates may split molecules across periodic boundaries. "
             "Check missing bond orders and charges before modeling.",
@@ -116,7 +125,12 @@ def register_snapshot(
         if not active.acquire(blocking=False):
             raise _error(429, "Another extraction is running. Retry shortly.")
         try:
-            prepared = _snapshot(TrajectoryStore(settings), source, payload.index, name)
+            saved = (
+                saved_frame(factory, settings, project_id, entry_id)
+                if source.topology.suffix == ".pdb"
+                else None
+            )
+            prepared = _snapshot(TrajectoryStore(settings), source, payload.index, name, saved)
             # Recheck the project revision after reading, including any relink or deletion.
             with factory() as session:
                 return (

@@ -2,6 +2,19 @@
 
 ## Current milestone
 
+[Trajectory settings and connectivity #289](plans/issue-289-trajectory-settings.md)
+is in implementation on an isolated branch. Baseline reproduction and independent
+protein reference are available. C1 storage and standalone checks passed (141).
+C2 settings and browsing passed 62 web tests and 10 browser cases.
+C3 recovery, restore and relink checks passed. C4 passed 65 web tests
+and 12 desktop and mobile browser cases including periodic averaging. Next
+qualify v0.53.0 with the review fixes and seven module aliases. All eight
+namespace tests pass after correcting two import-order failures. The 360px
+toolbar regression is fixed and the breakpoint check passed. All 787 scheduled
+browser cases passed, but worker order differed from inventory. The isolated
+storage test now sorts last and passed both focused profiles. Older
+readers cannot replay recovered graphs. Use a matched backup for rollback.
+
 [Trajectory viewer #242](plans/issue-242-trajectories.md#release-verification)
 and all twelve required children shipped in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0).
 The corrected candidate and exact merge passed all 43 checks. All seven

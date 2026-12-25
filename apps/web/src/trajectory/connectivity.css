@@ -1,0 +1,23 @@
+.trajectory-connectivity summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.trajectory-connectivity > fieldset {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+}
+.trajectory-connectivity fieldset label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.trajectory-connectivity fieldset input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.trajectory-connectivity small { color: var(--text-soft); }
+.trajectory-connectivity ul { max-height: 112px; overflow-y: auto; padding-inline-start: 20px; margin: 0; }
+.trajectory-reference { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.trajectory-reference textarea, .trajectory-reference label:last-child { grid-column: 1 / -1; }
+.trajectory-reference textarea { width: 100%; resize: vertical; min-height: 48px; }
+.trajectory-reference label input { min-width: 0; flex: 1 1 140px; }

@@ -78,7 +78,7 @@ frame to export a static structure. No trajectory writer is provided.
 
 | Topology | XTC | DCD | Identity and connectivity |
 | --- | --- | --- | --- |
-| Single-model ASCII PDB | Coordinates and box in nm converted to Å, recorded ps | Å, header-derived time | File order including alternate sites, explicit element columns and CONECT edges |
+| Single-model ASCII PDB | Coordinates and box in nm converted to Å, recorded ps | Å, header-derived time | File order including alternate sites, explicit element columns and CONECT edges, optional reviewed adjacency |
 | ASCII Amber PRMTOP | Same XTC conventions | Same DCD conventions | Fixed-width particle slots, atomic numbers and indexed bonds. Water H–H constraints stay separate. |
 
 Select the topology used to write the simulation. Matching counts cannot
@@ -105,13 +105,23 @@ verified paired reader until their identity and recovery cases pass.
 
 ### Trajectory storage and recovery
 
-By default a browser file is copied into the server data directory.
-For local links, set `NEISTRA_TRAJECTORY_ROOT` to the absolute path of
-a dedicated, trusted directory before starting the API. Limit access to
-users authorized to read those files. Use relative paths under that
-directory. Keep linked files immutable. A missing or changed link requires
-locating matching content again. A different SHA-256 requires a new entry.
-Removing a link leaves the original file alone.
+Browser uploads and drops are copied into server storage. Open the **Settings**
+gear or **Configure storage** in the importer to add up to 32 absolute
+folder paths outside the application data tree. Choose dedicated folders.
+All users with access to this installation can browse those folders and read
+eligible files. Save to return to the import without losing selected files.
+The local standalone launcher needs no shell changes. Network installations
+require local operator configuration. An existing `NEISTRA_TRAJECTORY_ROOT`
+takes precedence over the saved registry and makes settings read-only.
+
+Use **Browse** to choose an authorized folder and file. Each source can be
+copied or linked independently. Defaults are Copy for topology and Link for
+recordings. The dialog shows the total size of managed copies. A linked
+file stays external. Keep it immutable. Removing a folder blocks linked reads
+without removing files. Restore the same folder or explicitly locate a
+matching source. A different SHA-256 requires a new entry. Redirects such
+as symlinks are unsupported. The browser pages through up to 100,000
+directory entries. Use smaller directories for larger collections.
 
 Budget the sum of copied file sizes for import and again for each project
 archive and launcher backup, plus space for ordinary project data and
@@ -145,10 +155,10 @@ stride. Smoothing neighbors are consecutive samples.
 
 Open **Import structures** and choose **Import trajectory**, or drop a
 topology and recording onto the workspace. A browser drop stages a copy.
-Select Link where available and enter paths relative to the authorized
-folder. Validate, check the counts and atom order, then import. After
-validation each staged file defaults to Keep. Change just the incorrect
-slot to Link or Copy to choose a replacement. Cancellation discards
+Choose **Browse** for server files. Validate, check counts, connectivity
+and atom order, then import. Equal counts do not prove matching order.
+Change just the incorrect file to choose a replacement. Revalidation
+retains previously staged files. Cancellation discards
 pending files and leaves any existing entry intact.
 
 The film icon in the Project Browser selects the active trajectory. Show
@@ -158,6 +168,42 @@ files open **Trajectory files** in the entry menu or **Locate file** in
 Details. Verify every slot before saving. Changed content needs a new
 import. When a recording is unavailable the stored initial structure is
 still available, with a recovery action in the player.
+
+### Reviewing trajectory connectivity
+
+Open **Connectivity** while importing a PDB. Disable recovery to use only
+supplied CONECT edges. PRMTOP always uses supplied topology. In automatic
+mode check the supplied and inferred counts and unresolved residues after
+validation. To correct a ligand, use **Add ligand reference**. Paste a
+single SDF, MOL2 or SMILES and list one particle number per reference atom
+in reference order. Count from 1 in simulation order, including explicit
+hydrogens. The map must cover one whole residue with compatible elements
+and supplied edges. Reference text and mappings are saved with the project.
+The limits are 16 references, 256 particles each and 64 KiB total ASCII
+text, with a 2,048-character limit per SMILES.
+
+Recovery retains explicit edges, tries local residue templates and bundled
+component definitions, checks supplied mappings, then considers geometric
+evidence for small unknown organic residues. It never assigns chemical
+bond orders. Templates require matching atom identities and sampled lengths.
+Polymer links require chain continuity and compatible distances. Unresolved
+crosslinks, ambiguous mappings and unsupported coordination can prevent
+molecular imaging. Use a matching bonded topology when available.
+
+Distances use Å and minimum images for available periodic cells. Check the
+first, middle and last frames of up to eight evenly distributed segments.
+Template lengths must lie within 0.73–1.23 times the sum of covalent radii.
+Peptide and phosphodiester links require 1.15–1.55 and 1.40–1.85 Å respectively.
+Geometric inference considers at most 128 particles per residue and 262,144
+candidate pairs overall. It requires at least two sampled frames. Candidate
+bonds must stay within 0.75–1.14 times the radius sum, vary by at most
+0.25 Å and respect coordination limits. Other contacts must exceed both
+1 Å and 1.30 times the radius sum. These conservative heuristics can miss
+bonds or mistake persistent contacts for bonds. Verify provisional results.
+
+The graph remains fixed through playback, extraction, relink and archive
+restore. Original files are unchanged. Existing recordings retain their
+original connectivity. To repair one, import the pair as a new entry.
 
 ### Playing a trajectory
 
@@ -192,7 +238,7 @@ Pause and open **Display transforms**. Choose one periodic operation,
 optionally fit to a fixed frame, then center. These operations affect
 displayed coordinates. The recorded positions remain unchanged.
 
-- **Make whole** follows explicit covalent bonds. Incomplete PDB connectivity
+- **Make whole** follows the reviewed molecular graph. Incomplete PDB connectivity
   can prevent imaging. Use matching PRMTOP data where available.
 - **Wrap molecules** places each molecular centroid inside the primary cell.
   **Reimage solvent** places whole water and ion components near the geometric

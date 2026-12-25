@@ -2,11 +2,21 @@
 
 ## Large recordings
 
-Before starting Neistra, set `NEISTRA_TRAJECTORY_ROOT` to an absolute
-directory of simulation files if you want to link them. Limit access to
-a dedicated folder. Anyone with access to the server can request files
-from this folder. Without this setting use managed copies. Keep linked
-originals separately when backing up or moving a project. Allow space
+On a single-user machine, open the **Settings** gear or **Configure storage**
+in trajectory import. Add a dedicated simulation folder by its absolute
+path and save. Use **Browse** in the importer to choose files. Keep folder
+contents private to the intended users. Anyone with access to this server
+can browse authorized folders and read eligible files.
+
+Only the directly connected loopback launcher allows local configuration
+without an additional key. Network launches expose read-only preferences.
+Use network mode for a reverse proxy. Never publish the trusted local
+listener behind a proxy that can disguise remote requests as local ones.
+To restrict linking to one administrator-managed folder, set
+`NEISTRA_TRAJECTORY_ROOT` to its absolute path before launch. This takes
+precedence over saved folders. Without any folders, uploads still work.
+
+Keep linked originals separately when backing up or moving a project. Allow space
 for copies during updates. The artifact store must support hard links
 for portable trajectory exports. See [storage and recovery](FORMAT_MATRIX.md#trajectory-storage-and-recovery)
 and [migration 0021](DEVELOPMENT.md#upgrading-to-trajectory-storage-0021).

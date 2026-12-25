@@ -7,10 +7,11 @@ import math
 import re
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from importlib.resources import files
 from pathlib import Path
+from typing import Any
 
 import gemmi
 import numpy as np
@@ -33,6 +34,7 @@ from neistra_core.molecular import (
 _MAX_ATOMS = 1_000_000
 _MAX_BYTES = 512 * 1024**2
 _ORDER = "Matching particle counts cannot confirm order. Verify the simulation topology."
+_EXPLICIT = "Only explicit PDB CONECT bonds are available. Periodic imaging may be limited."
 _BONDS = "Connectivity may be incomplete. Simulation bonds do not establish bond orders."
 
 
@@ -119,6 +121,14 @@ class TrajectoryTopology:
     edges: tuple[tuple[int, int], ...]
     warnings: tuple[str, ...]
     water_constraints: tuple[tuple[int, int], ...] = ()
+    annotation_gaps: tuple[int, ...] = ()
+    connectivity: dict[str, Any] | None = None
+
+    @property
+    def unresolved(self) -> bool:
+        return bool(self.annotation_gaps) or (
+            self.connectivity is not None and bool(self.connectivity["unresolved"])
+        )
 
     @property
     def atom_count(self) -> int:
@@ -164,8 +174,15 @@ class TrajectoryTopology:
         }
         for rid, group in self.display_residues():
             groups[group].append(rid)
+        metadata: dict[str, Any] = {"trajectory_groups": groups}
+        if self.annotation_gaps:
+            metadata["trajectory_annotation_gaps"] = len(self.annotation_gaps)
+        explicit = len(self.edges)
+        if self.connectivity is not None:
+            metadata["trajectory_connectivity"] = self.connectivity
+            explicit = self.connectivity["counts"]["explicit"]
         return NormalizedStructureV1(
-            metadata={"trajectory_groups": groups},
+            metadata=metadata,
             title=Path(self.filename).stem,
             structure_type=kind,
             source=SourceFacts(
@@ -182,7 +199,10 @@ class TrajectoryTopology:
             conformers=[
                 Conformer(id=1, name="Recorded frame", coordinates=[a.coordinates for a in atoms])
             ],
-            bonds=[Bond(id=i, atom_1_id=a, atom_2_id=b) for i, (a, b) in enumerate(self.edges, 1)],
+            bonds=[
+                Bond(id=i, atom_1_id=a, atom_2_id=b, inferred=i > explicit)
+                for i, (a, b) in enumerate(self.edges, 1)
+            ],
             warnings=[
                 MolecularWarning(
                     code="trajectory_topology", message=message, operation="trajectory.import"
@@ -230,6 +250,71 @@ def _optional_number(value: str) -> float | None:
     return result
 
 
+def _annotation_gaps(
+    records: list[str],
+    sites: list[_Site],
+    chains: list[Chain],
+    residues: list[Residue],
+    pairs: set[tuple[int, int]],
+) -> tuple[int, ...]:
+    """A LINK/SSBOND is a caution, never itself a source of inferred bonds."""
+    if not records:
+        return ()
+    # PDB v3.3 connectivity fields. Only a unique, direct CONECT match clears
+    # the caution. Symmetry mates and unlocatable sites need a supplied topology.
+    targets = []
+    for line in records:
+        if line.startswith("SSBOND"):
+            keys = tuple(
+                (
+                    "SG",
+                    "",
+                    line[i : i + 3].strip(),
+                    line[i + 4 : i + 5].strip(),
+                    line[i + 6 : i + 10].strip(),
+                    line[i + 10 : i + 11].strip(),
+                )
+                for i in (11, 25)
+            )
+        else:
+            keys = tuple(
+                (
+                    line[i : i + 4].strip(),
+                    line[i + 4 : i + 5].strip(),
+                    line[i + 5 : i + 8].strip(),
+                    line[i + 9 : i + 10].strip(),
+                    line[i + 10 : i + 14].strip(),
+                    line[i + 14 : i + 15].strip(),
+                )
+                for i in (12, 42)
+            )
+        identity = all(line[i : i + 6].strip() in {"", "1555"} for i in (59, 66))
+        targets.append((keys, identity))
+
+    wanted = {key for keys, _ in targets for key in keys}
+    mapped: dict[tuple[str, ...], int | None] = {}
+    for i, site in enumerate(sites, 1):
+        r = residues[site.residue_id - 1]
+        key = (
+            site.name,
+            site.alternate or "",
+            r.name,
+            chains[r.chain_id - 1].name,
+            str(r.author_number),
+            r.insertion_code or "",
+        )
+        if key in wanted:
+            mapped[key] = None if key in mapped else i
+    missing: set[int] = set()
+    for keys, identity in targets:
+        a, b = (mapped.get(key) for key in keys)
+        if not a or not b:
+            return tuple(range(1, len(residues) + 1))
+        if not identity or (min(a, b), max(a, b)) not in pairs:
+            missing.update((sites[a - 1].residue_id, sites[b - 1].residue_id))
+    return tuple(sorted(missing))
+
+
 def _pdb(path: Path) -> TrajectoryTopology:
     sites: list[_Site] = []
     chains: list[Chain] = []
@@ -238,13 +323,15 @@ def _pdb(path: Path) -> TrajectoryTopology:
     links: set[tuple[str, str]] = set()
     last_key = None
     last_chain = None
-    model = ended = openmm = links_omitted = False
+    annotations: list[str] = []
+    model = ended = openmm = False
     for line in _lines(path):
         record = line[:6].strip()
         if line.startswith("REMARK   1 CREATED WITH OPENMM "):
             openmm = True
         elif record in {"SSBOND", "LINK"}:
-            links_omitted = True
+            if len(annotations) <= 4096:
+                annotations.append(line[:72])
         elif record == "MODEL":
             if model or sites or ended:
                 raise ValueError("Use a single-model PDB topology.")
@@ -319,9 +406,9 @@ def _pdb(path: Path) -> TrajectoryTopology:
     warnings = [
         _ORDER,
         _BONDS,
-        "Only explicit PDB CONECT bonds are available. Periodic imaging may be limited.",
+        _EXPLICIT,
     ]
-    if links_omitted:
+    if annotations:
         warnings.append("LINK and SSBOND annotations were not converted to bonds.")
     if any(s.alternate for s in sites):
         warnings.append("Alternate locations are separate particles in file order.")
@@ -334,6 +421,11 @@ def _pdb(path: Path) -> TrajectoryTopology:
         tuple(residues),
         tuple(sorted(pairs)),
         tuple(warnings),
+        annotation_gaps=(
+            _annotation_gaps(annotations, sites, chains, residues, pairs)
+            if len(annotations) <= 4096
+            else tuple(range(1, len(residues) + 1))
+        ),
     )
 
 
@@ -477,13 +569,50 @@ def _amber(path: Path) -> TrajectoryTopology:
     )
 
 
+def _check_annotations(topology: TrajectoryTopology) -> TrajectoryTopology:
+    """Require source evidence for cystine bridges even in explicit-only mode."""
+    gaps = set(topology.annotation_gaps)
+    warnings = list(topology.warnings)
+    if gaps:
+        warnings.append("Unresolved LINK or SSBOND. Supply matching CONECT records or PRMTOP.")
+    cystines = {r.id for r in topology.residues if r.name.upper() in {"CYX", "NCYX", "CCYX"}}
+    if cystines:
+        sulfurs: dict[int, list[int]] = {rid: [] for rid in cystines}
+        for i, site in enumerate(topology.sites, 1):
+            if (
+                site.residue_id in cystines
+                and site.element == "S"
+                and site.name.upper() in {"SG", "SG1"}
+                and not site.alternate
+            ):
+                sulfurs[site.residue_id].append(i)
+        # Only the supplied graph can name a partner, regardless of distance.
+        partners: dict[int, int] = {}
+        for a, b in topology.edges:
+            left, right = topology.sites[a - 1], topology.sites[b - 1]
+            if left.residue_id != right.residue_id and left.element == right.element == "S":
+                partners[a] = partners.get(a, 0) + 1
+                partners[b] = partners.get(b, 0) + 1
+        missing = {
+            rid for rid, ids in sulfurs.items() if len(ids) != 1 or partners.get(ids[0]) != 1
+        }
+        if missing:
+            gaps.update(missing)
+            warnings.append(
+                "Unresolved CYX disulfide. Supply an explicit SG bond between residues."
+            )
+    if not gaps:
+        return topology
+    return replace(topology, annotation_gaps=tuple(sorted(gaps)), warnings=tuple(warnings))
+
+
 def read_topology(path: Path) -> TrajectoryTopology:
     suffix = path.suffix.lower()
     try:
         if suffix == ".pdb":
-            return _pdb(path)
+            return _check_annotations(_pdb(path))
         if suffix == ".prmtop":
-            return _amber(path)
+            return _check_annotations(_amber(path))
     except ValueError as error:
         raise ValueError(f"Invalid {suffix[1:].upper()} topology: {error}") from error
     raise ValueError("Choose a PDB or PRMTOP topology.")

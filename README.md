@@ -30,7 +30,11 @@ complete protein preparation are deliberately not included.
 
 To [inspect a simulation](docs/FORMAT_MATRIX.md#pairing-and-locating-recordings),
 open **Import structures → Import trajectory**. Pair a PDB or PRMTOP
-topology with one or more XTC or DCD recordings. Use the player to find
+topology with one or more XTC or DCD recordings. Uploads copy the files.
+To link a large recording, use **Configure storage** to authorize a folder
+on the local installation, then **Browse**. Check the atom order and
+[connectivity](docs/FORMAT_MATRIX.md#reviewing-trajectory-connectivity).
+Use the player to find
 a frame and extract an editable copy. See the [upgrade and backup
 requirements](docs/DEVELOPMENT.md#upgrading-to-trajectory-storage-0021)
 and [measured playback limits](docs/PERFORMANCE.md#installed-trajectory-qualification-255).

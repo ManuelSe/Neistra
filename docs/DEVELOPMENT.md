@@ -4,6 +4,24 @@ The current Alembic head is 0021. Read the
 [upgrade instructions](#upgrading-to-trajectory-storage-0021) before
 opening an existing database. Earlier upgrade sections are historical.
 
+### Trajectory settings and recovered graphs (0.53.0)
+
+A direct loopback standalone launch enables local storage administration.
+The development frontend uses a same-origin proxy and requires the private
+key from `trajectories/settings.key` under the API data directory. A local
+settings request creates the key. Keep that directory private and outside
+publicly served paths. Do not expose the development server to the network.
+Settings and access grants never travel in a project archive.
+
+Database head 0021 and archive schema 7 remain unchanged. New PDB imports
+can carry reviewed adjacency and versioned evidence in the normalized frame.
+Use the current reader for those projects. The 0.52.0 reader rejects managed
+archives when recovered bonds differ from the raw topology. Linked archives
+can open offline there but relinking fails in that case. Never open an
+upgraded live store with an older binary. It could display or extract raw
+topology without the reviewed graph. Roll back with the complete database
+and data directory saved together before upgrade.
+
 ### Upgrading to trajectory storage (0021)
 
 Stop all processes that use the store. Back up the database and the data

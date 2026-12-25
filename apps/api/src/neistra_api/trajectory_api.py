@@ -8,12 +8,13 @@ from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from threading import Event, Lock
-from typing import BinaryIO, cast
+from typing import BinaryIO, Literal, cast
 
 import anyio
 from fastapi import APIRouter, HTTPException, Request
 from neistra_core.artifacts import LocalArtifactStore
 from neistra_core.molecular import NormalizedStructureV1
+from neistra_core.trajectory.connectivity import ConnectivityOptions
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -25,6 +26,8 @@ from neistra_api.models import CommandRecord, Project, StructureEntry
 from neistra_api.project_service import ProjectService, RevisionConflictError
 from neistra_api.schemas import ProjectRead
 from neistra_api.settings import Settings
+from neistra_api.trajectory_connectivity import preview, saved_frame, saved_options
+from neistra_api.trajectory_folders import link_available, registry
 from neistra_api.trajectory_presentation import register_presentation
 from neistra_api.trajectory_publication import inspect_segments, publish, validate_recording
 from neistra_api.trajectory_snapshot import register_snapshot
@@ -73,6 +76,7 @@ class PairRequest(BaseModel):
 
 class SegmentOrder(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    connectivity: ConnectivityOptions | None = None
     segments: list[str] = Field(min_length=1, max_length=1024)
 
 
@@ -93,6 +97,9 @@ def check_role(role: str) -> None:
 
 
 class LinkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    root: str | None = Field(default=None, pattern="^[a-f0-9]{64}$")
+    mode: Literal["link", "copy"] = "link"
     relative: str = Field(min_length=1, max_length=4096)
 
 
@@ -103,6 +110,7 @@ class DraftRead(BaseModel):
     done: int
     total: int
     preview: TrajectoryDescriptor | None
+    connectivity: dict[str, object] | None
 
 
 @dataclass
@@ -181,11 +189,12 @@ def trajectory_router(
         done, total = draft.progress
         return DraftRead(
             id=draft.id,
-            link_available=settings.trajectory_root is not None,
+            link_available=link_available(settings),
             sources=draft.sources.copy(),
             done=done,
             total=total,
             preview=draft.preview,
+            connectivity=preview(draft.structure),
         )
 
     def lookup(project_id: str, draft_id: str) -> Draft:
@@ -291,7 +300,8 @@ def trajectory_router(
     def link(project_id: str, draft_id: str, role: str, payload: LinkRequest) -> DraftRead:
         with working(project_id, draft_id) as draft:
             check_role(role)
-            draft.replace(role, draft.store.link(payload.relative, draft.report))
+            stage = draft.store.link if payload.mode == "link" else draft.store.copy_local
+            draft.replace(role, stage(payload.relative, draft.report, root_id=payload.root))
             return view(draft)
 
     @router.put("/drafts/{draft_id}/copy/{role}")
@@ -328,11 +338,23 @@ def trajectory_router(
                 or not {"topology", *roles} <= draft.sources.keys()
             ):
                 raise _error(422, "Choose a topology and an ordered list of trajectory files.")
+            options = order.connectivity if order else None
+            if draft.request.entry_id:
+                options = saved_options(
+                    saved_frame(factory, settings, project_id, draft.request.entry_id)
+                )
+            elif options is None:
+                try:
+                    options = ConnectivityOptions(infer=registry(settings).infer)
+                except ValueError:
+                    # Preserve uploads if installation preferences need repair.
+                    options = ConnectivityOptions(infer=False)
             descriptor, structure = inspect_segments(
                 draft.store,
                 draft.sources["topology"],
                 tuple(draft.sources[r] for r in roles),
                 draft.report,
+                options,
             )
             if draft.previous and not draft.previous.same_recording(descriptor):
                 raise _error(422, "Source content changed. Import as a new trajectory.")
