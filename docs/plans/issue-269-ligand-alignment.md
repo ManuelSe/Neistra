@@ -98,3 +98,7 @@ Sixteen mapping and overlap tests passed alongside Ruff and mypy. Combined overl
 ## C3 — #281
 
 Nineteen scientific tests, Ruff and mypy passed. The initial API trial showed three provisional successes and one failure. Applying the mixture or reusing its digest for a subset failed without any writes.
+
+## C4 — #282
+
+The 68 scientific, editing and stereo checks passed. Requalified all 44 unmodified benchmark originals and 52 provenance checks after exposing the shared chemistry projection. Ruff, mypy and all eight namespace tests passed after adding the flexible module alias. Five integrated API tests passed, including both outputs, repeated cancellation, exact recovery and export.

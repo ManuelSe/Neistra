@@ -91,3 +91,37 @@ An incomplete chemical input or a search timeout requires review. Automatic
 does not silently substitute geometry in those cases. See Details for the
 reason, mappings and method-specific scores. Choose another method explicitly
 to test an alternative. This policy never ranks unlike scores against each other.
+
+## Flexible fitting
+
+Flexible mode replaces only the active mobile conformation. Other conformers
+remain in their previous positions. Review the change before applying. The
+internal change is the RMSD in Å between corresponding heavy atoms of the
+input and proposed conformations after removing rigid motion, without any
+symmetry reassignment. An alternative conformation need not improve the
+original rigid score. Undo restores the previous stored coordinates.
+
+All methods accept Flexible for supported molecules. Choose 1–16 samples
+(default 8). Require 1–12 strict RDKit rotatable bonds, at most 64 heavy
+atoms, no perceived rings of nine or more atoms, resolved stereo and
+complete MMFF94 parameters. Do not reintroduce intentionally removed
+hydrogens. Ordinary implicit hydrogens are added only on a disposable copy
+for sampling. Keep the assigned method and admissible atom correspondences
+fixed across the search. Manual pairs remain constraints on the final fit,
+not fixed positions during energy minimization.
+
+Each attempt uses single-thread ETKDGv3 with chirality enforcement, at most
+100 embedding iterations and seed 269 plus the zero-based sample index.
+MMFF94 minimization must converge within 300 iterations. Reject changed
+stereo, unchanged internal geometry (below 0.0001 Å RMSD), unsupported
+fits and poses above the lowest converged sample by more than 10 kcal/mol.
+Select the lowest mapped RMSD or highest applicable overlap score, using
+equal shape and feature weights for the combined method. Break ties by
+lower sampled energy. Repeated conformers may occur. Details reports the
+RDKit version, seed, counts and any rejections. No usable conformation
+means a failure. No rigid result is substituted.
+
+These are bounded exploratory samples in isolation. Relative energies
+screen grossly strained poses within this search. They are not binding
+energies or equilibrium populations. Results may vary across library
+versions. Cancel an in-progress preview to stop the batch.

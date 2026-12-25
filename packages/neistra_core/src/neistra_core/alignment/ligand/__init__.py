@@ -4,6 +4,7 @@ from neistra_core.molecular import NormalizedStructureV1
 from neistra_core.transforms import apply_rigid_transform
 
 from .automatic import automatic
+from .flexible import sample
 from .graph import heavy, reference_graph, standalone, stereo_frames
 from .mapping import Mappings, identical, manual, scaffold
 from .model import Graph, LigandOptions, LigandReport, Progress
@@ -52,8 +53,6 @@ def align_ligand(
     *,
     prepared_reference: Graph | None = None,
 ) -> tuple[LigandReport, NormalizedStructureV1]:
-    if options.flexible:
-        raise ValueError("Flexible alignment is unavailable for this method.")
     try:
         ref = prepared_reference or prepare_reference(
             reference, options, reference_atom_ids, reference_original
@@ -61,13 +60,17 @@ def align_ligand(
         mol = standalone(mobile)
         mob = heavy(mol)
         strategy = _strategy(ref, mob, mobile_id, options)
-        pose = strategy.fit(ref, mob)
-        result = apply_rigid_transform(
-            mobile, [a.id for a in mobile.atoms], pose.fit.rotation, pose.fit.translation
-        )
+        if options.flexible:
+            report, result = sample(ref, mob, mobile, mol, strategy, options.samples, progress)
+        else:
+            pose = strategy.fit(ref, mob)
+            report = pose.report
+            result = apply_rigid_transform(
+                mobile, [a.id for a in mobile.atoms], pose.fit.rotation, pose.fit.translation
+            )
         if stereo_frames(result, mol) != stereo_frames(mobile, mol):
             raise ValueError("This pose changed stereochemistry.")
-        pose.report.warnings.extend(dict.fromkeys((*ref.warnings, *mob.warnings)))
-        return pose.report, result
+        report.warnings.extend(dict.fromkeys((*ref.warnings, *mob.warnings)))
+        return report, result
     except (RuntimeError, OverflowError) as error:
         raise ValueError("The molecular graph or geometry is unsupported.") from error

@@ -9,6 +9,7 @@ from neistra_core.editing.ligand import RdkitLigandEditor, has_observed_coordina
 from neistra_core.ligands.ccd_instance import CcdInstanceContext
 from neistra_core.ligands.chemistry import has_local_choice
 from neistra_core.minimization.geometry import geometry_stereo, stereo_intent_issue
+from neistra_core.modeling_metadata import modeling_metadata, project_modeling_metadata
 from neistra_core.molecular import NormalizedStructureV1
 
 from .model import Graph
@@ -40,6 +41,13 @@ def stereo_frames(model: NormalizedStructureV1, mol: Any) -> list[tuple[str, ...
     return frames
 
 
+def _suppressed(model: NormalizedStructureV1) -> set[int]:
+    removed = {
+        k for row in model.inferences if row.code == "model_hydrogen_deleted" for k in row.atom_ids
+    }
+    return removed | {k for pair in modeling_metadata(model).excluded_bonds for k in pair}
+
+
 def standalone(model: NormalizedStructureV1) -> Any:
     if model.structure_type != "ligand" or any(
         r.component_type == "polymer" for r in model.residues
@@ -47,6 +55,11 @@ def standalone(model: NormalizedStructureV1) -> Any:
         raise ValueError("Choose a standalone small molecule.")
     check_coordinates(model, {a.id for a in model.atoms})
     mol = RdkitLigandEditor.qualified_chemistry_mol(model, "Ligand alignment")
+    blocked = _suppressed(model)
+    if any(
+        a.GetIntProp("_NeistraAtomId") in blocked and a.GetNumImplicitHs() for a in mol.GetAtoms()
+    ):
+        raise ValueError("An implicit hydrogen would override an explicit removal.")
     if len(Chem.GetMolFrags(mol)) != 1:
         raise ValueError("Choose one connected small molecule without separate fragments.")
     if any(
@@ -64,6 +77,9 @@ def standalone(model: NormalizedStructureV1) -> Any:
 
 def active_molecule(mol: Any, coordinates: list[tuple[float, float, float]]) -> Any:
     copy = Chem.Mol(mol)
+    # Neither imported feature fields nor stale molecular properties may supply sites.
+    for key in copy.GetPropNames(includePrivate=True, includeComputed=False):
+        copy.ClearProp(key)
     copy.RemoveAllConformers()
     frame = Chem.Conformer(len(coordinates))
     frame.Set3D(True)
@@ -132,6 +148,7 @@ def reference_graph(
     if (
         incomplete
         and not has_local_choice(model, ids)
+        and members.isdisjoint(_suppressed(model))
         and original is not None
         and model.source.format.lower() in {"pdb", "mmcif", "cif"}
     ):
@@ -151,16 +168,14 @@ def reference_graph(
                 ),
             )
     # An explicit, independent component can also have a complete current graph.
+    residues = {model.atoms[i].residue_id for i in positions.values()}
     fragment = model.model_copy(
         update={
             "structure_type": "ligand",
+            "metadata": project_modeling_metadata(model, members),
             "atoms": [model.atoms[i] for i in positions.values()],
             "bonds": [b for b in model.bonds if b.atom_1_id in members],
-            "residues": [
-                r
-                for r in model.residues
-                if r.id in {model.atoms[i].residue_id for i in positions.values()}
-            ],
+            "residues": [r for r in model.residues if r.id in residues],
             "conformers": [
                 c.model_copy(update={"coordinates": [c.coordinates[i] for i in positions.values()]})
                 for c in model.conformers

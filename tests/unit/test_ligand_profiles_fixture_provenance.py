@@ -51,9 +51,11 @@ def test_current_receipt_separates_generation_and_qualification_without_repinnin
     assert provenance["qualification_coordinate_availability_source"] == {
         "path": current.LIGAND_EDITOR,
         "sha256": qualified[current.LIGAND_EDITOR],
-        "previous_sha256": "d3624c8a36f7d5c2cf69e8876ccbd902cc75966ef5ef379d04e73e014785ccd6",
-        "previous_decision": "D-265 #163 coordinate availability",
-        "decision": "D-295 #225 retain chemical choices and H intent",
+        "coordinate_sha256": "d3624c8a36f7d5c2cf69e8876ccbd902cc75966ef5ef379d04e73e014785ccd6",
+        "coordinate_decision": "D-265 #163 coordinate availability",
+        "previous_sha256": "253b293c81363dd4ae88f9d9c1ea63209d779d6e8073972d4de4c6828234990d",
+        "previous_decision": "D-295 #225 retain chemical choices and H intent",
+        "decision": "D-269-ALIGN #278 share the qualified graph projection",
     }
     assert provenance["fixture_count"] == len(provenance["fixtures"]) == 44
     assert provenance["qualification_driver"]["sha256"] == frozen.sha(current.HERE.read_bytes())
