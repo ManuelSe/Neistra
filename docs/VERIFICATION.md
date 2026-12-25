@@ -2085,3 +2085,10 @@ desktop and mobile suites, native checks, bilateral archive readers,
 migration guards, installed journeys and standalone upgrade checks before
 release. The v0.51.0 reader must refuse trajectory archives with either
 filename suffix and fail safely on the 0021 store.
+
+## Issue #289 — trajectory storage and connectivity
+
+[Release verification](plans/issue-289-trajectory-settings.md#release-verification)
+covers [v0.53.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.53.0) at `b7de0bbe81fe640397b294ab64f3f3b6bd0ed342`.
+It includes installation access boundaries, PDB recovery, periodic averaging,
+archive and previous-reader behavior, portable checks and public update results.

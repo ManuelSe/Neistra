@@ -1,9 +1,14 @@
-import { AlertTriangle, ArrowDown, ArrowUp, Check, Film, FileUp, Link2, Plus, Trash2 } from "lucide-react";
+import { Connectivity } from "./Connectivity";
+import { mappedReferences, type Reference } from "./connectivityOptions";
+import { AlertTriangle, ArrowDown, ArrowUp, Check, Film, FileUp, FolderOpen, Plus, Settings, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Entry, Project } from "../api/types";
 import { IconButton } from "../components/IconButton";
 import { Modal } from "../components/Modal";
-import { formats, maxSegments, pairFiles, Pairing, segmentRole, titles, type SegmentRole, type Choices, type Draft, type Input, type Role } from "./pairing";
+import { formats, maxSegments, pairFiles, Pairing, segmentRole, titles, type SegmentRole, type Choices, type Draft, type FolderFile, type Input, type Mode, type Role } from "./pairing";
+import { FolderBrowser } from "./FolderBrowser";
+import { loadStorage, size, type FolderLocation, type StorageSettings } from "./storage";
+import { StorageSettingsDialog } from "./StorageSettingsDialog";
 import "./trajectoryDialog.css";
 
 interface Props {
@@ -17,12 +22,22 @@ interface Props {
   onImported: (project: Project, entryId: string) => void;
 }
 
-const size = (bytes: number) => bytes < 1024 ? `${bytes} B` : bytes < 1024 ** 2
-  ? `${(bytes / 1024).toFixed(1)} KiB` : `${(bytes / 1024 ** 2).toLocaleString(undefined, { maximumFractionDigits: 1 })} MiB`;
 const message = (error: unknown) => error instanceof Error ? error.message : "Could not pair files.";
 
 export function TrajectoryDialog({ returnFocus, project, entry, files, assertWritable, writeBlocked, onClose, onImported }: Props) {
   const [initial] = useState(() => pairFiles(files ?? []));
+  const [storage, setStorage] = useState<StorageSettings>();
+  const [recovery, setRecovery] = useState<boolean>();
+  const [references, setReferences] = useState<Reference[]>([]);
+  const [storageError, setStorageError] = useState("");
+  const infer = recovery ?? storage?.infer ?? !storageError;
+
+  const [configuring, setConfiguring] = useState(false);
+  const [browsing, setBrowsing] = useState<Role>();
+  const [location, setLocation] = useState<FolderLocation>();
+  const [staged, setStaged] = useState<Partial<Record<Role, FolderFile>>>({});
+  const launcher = useRef<HTMLButtonElement>(null);
+  const folders = storage?.folders.filter(folder => folder.available) ?? [];
   const [inputs, setInputs] = useState<Choices>(initial.inputs);
   const [segments, setSegments] = useState<SegmentRole[]>(() =>
     entry?.trajectory ? entry.trajectory.segments.map((_, i) => segmentRole(i))
@@ -33,7 +48,7 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
   const rows = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (focusRow.current) {
-      rows.current?.querySelector<HTMLSelectElement>(`[data-source="${focusRow.current}"] select`)?.focus();
+      rows.current?.querySelector<HTMLInputElement>(`[data-source="${focusRow.current}"] input[type=file]`)?.focus();
       focusRow.current = null;
     }
   }, [segments]);
@@ -47,7 +62,7 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
   const draftReady = !!draft;
   useEffect(() => {
     if (draftReady && document.activeElement === cancelButton.current) {
-      rows.current?.querySelector<HTMLSelectElement>("fieldset select")?.focus();
+      rows.current?.querySelector<HTMLInputElement>("fieldset input[type=file]")?.focus();
     }
   }, [draftReady]);
   const [phase, setPhase] = useState("");
@@ -63,10 +78,18 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
   useEffect(() => {
     const active = new Pairing();
     session.current = active;
-    void active.start(project.id, revision, entry?.id).then(result => {
+    const controller = new AbortController();
+    void Promise.all([
+      active.start(project.id, revision, entry?.id),
+      loadStorage(controller.signal).then(result => {
+        if (!active.closed) { setStorage(result); setStorageError(""); }
+      }).catch(() => {
+        if (!active.closed) setStorageError("Could not load authorized folders. Uploads still work.");
+      }),
+    ]).then(([result]) => {
       if (!active.closed) setDraft(result);
     }).catch(reason => { if (!active.closed) { setError(message(reason)); setStartFailed(true); } });
-    return () => active.close();
+    return () => { active.close(); controller.abort(); };
   }, [project.id, revision, entry?.id, attempt]);
 
   useEffect(() => {
@@ -86,11 +109,14 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
   }, [phase, validating]);
 
   function choice(role: Role): Input | undefined {
-    return inputs[role] ?? (draft?.sources[role] ? undefined : draft?.link_available
-      ? { mode: "link", path: "" } : { mode: "copy" });
+    return inputs[role] ?? (draft?.sources[role] ? undefined : { mode: "copy" });
   }
 
   function change(changes: Choices, warning = "") {
+    if ("topology" in changes && references.length) {
+      setReferences([]);
+      warning ||= "Topology changed. Map ligand references again for the new particle order.";
+    }
     setConfirmed(false);
     setInputs(previous => ({ ...previous, ...changes }));
     setDraft(previous => previous && { ...previous, preview: null });
@@ -116,14 +142,32 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
     const role = segmentRole(index);
     focusRow.current = role;
     setSegments([...segments, role]);
-    changeInput(role, draft?.link_available ? { mode: "link", path: "" } : { mode: "copy" });
+    changeInput(role, { mode: "copy" });
+  }
+
+  function folderFile(role: Role) {
+    const input = choice(role);
+    return input ? ("root" in input ? input : undefined) : staged[role];
+  }
+
+  function unavailable(role: Role) {
+    const file = folderFile(role);
+    return file && (file.mode === "link" || !!inputs[role]) && !folders.some(folder => folder.id === file.root);
   }
 
   const ready = roles.every(role => {
     const value = choice(role);
-    return value?.mode === "copy" ? !!value.file : value?.mode === "link" ? !!value.path.trim() : !!draft?.sources[role];
+    if (unavailable(role)) return false;
+    return value ? ("root" in value || !!value.file) : !!draft?.sources[role];
   });
-  const bytes = roles.map(role => inputs[role]).reduce((sum, input) => sum + (input?.mode === "copy" ? input.file?.size ?? 0 : 0), 0);
+  const bytes = roles.reduce((sum, role) => {
+    const value = choice(role) ?? draft?.sources[role];
+    if (value?.mode !== "copy") return sum;
+    return sum + ("size" in value ? value.size : value.file?.size ?? 0);
+  }, 0);
+  const topology = choice("topology");
+  const filename = topology ? "root" in topology ? topology.relative : topology.file?.name : draft?.sources.topology?.name;
+  const pdb = !entry && filename?.toLowerCase().endsWith(".pdb");
   const preview = draft?.preview;
   const disabled = !!phase || writeBlocked || stale;
   const needsOrder = !!preview && multi && !confirmed;
@@ -144,6 +188,7 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
         onImported(result, id);
         return;
       }
+      const options = pdb ? { infer, references: infer ? mappedReferences(references) : [] } : undefined;
       for (const role of roles) {
         const input = choice(role);
         if (!input) continue;
@@ -152,11 +197,12 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
         const next = await active.replace(role, input);
         if (active.closed) return;
         setDraft(next);
+        setStaged(previous => ({ ...previous, [role]: "root" in input ? input : undefined }));
         setInputs(previous => ({ ...previous, [role]: undefined }));
       }
       setPhase("Validating and indexing");
       setProgress(undefined);
-      const result = await active.validate(segments);
+      const result = await active.validate(segments, options);
       if (!active.closed) setDraft(result);
     } catch (reason) {
       if (!active.closed) {
@@ -174,7 +220,8 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
     onClose();
   }
 
-  return <Modal open returnFocus={() => {
+  return <>
+  <Modal open returnFocus={() => {
       const player = document.querySelector<HTMLElement>(".trajectory-dock");
       if (imported.current && player?.dataset.entry === imported.current) return player;
       return returnFocus?.() ?? null;
@@ -200,6 +247,11 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
         const index = role === "topology" ? -1 : segments.indexOf(role);
         const input = choice(role);
         const saved = draft?.sources[role];
+        const server = folderFile(role);
+        const folder = folders.find(folder => folder.id === server?.root);
+        const upload = input && "file" in input ? input.file : undefined;
+        const display = server && folder ? folder.name + "/" + server.relative : upload?.name ?? (!input ? saved?.name : undefined);
+        const value = input ?? saved;
         return <fieldset key={role} data-source={role} disabled={disabled || !draft}>
           <legend>{title}</legend>
           {index >= 0 && multi && !entry && <div className="trajectory-order">
@@ -214,34 +266,55 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
             </IconButton>
           </div>}
           <div className="trajectory-source">
-            <select aria-label={title + " storage"} value={input?.mode ?? "keep"}
-              onChange={event => changeInput(role, event.target.value === "keep" ? undefined :
-                event.target.value === "copy" ? { mode: "copy" } : { mode: "link", path: "" })}>
-              {saved && <option value="keep">Keep</option>}
-              {draft?.link_available && <option value="link">Link</option>}
-              <option value="copy">Copy</option>
-            </select>
-            {input?.mode === "link" ? <input aria-label={title + " path"} placeholder={role !== "topology" ? "run/frames.xtc" : "run/model.pdb"}
-              value={input.path} onChange={event => changeInput(role, { mode: "link", path: event.target.value })} />
-              : input?.mode === "copy" ? <label className="trajectory-choose">
-                <FileUp size={15} /><span>{input.file ? input.file.name : "Choose file"}</span>
-                <input type="file" accept={role === "topology" ? formats.topology : formats.segment} aria-label={title + " file"}
-                  onChange={event => {
-                    const file = event.target.files?.[0];
-                    if (file) changeInput(role, { mode: "copy", file });
-                    event.target.value = "";
-                  }} />
-              </label> : saved && <span>{saved.name} · {saved.mode === "link" ? "Linked" : "Copied"} · {size(saved.size)}</span>}
+            <label className="trajectory-choose">
+              <FileUp size={15} /><span>{display ? "Replace" : "Choose file"}</span>
+              <input type="file" accept={role === "topology" ? formats.topology : formats.segment} aria-label={title + " file"}
+                onChange={event => {
+                  const file = event.target.files?.[0];
+                  if (file) changeInput(role, { mode: "copy", file });
+                  event.target.value = "";
+                }} />
+            </label>
+            {folders.length > 0 && <button className="secondary-button" aria-label={"Browse " + title.toLowerCase()}
+              onClick={event => { launcher.current = event.currentTarget; setBrowsing(role); }}>
+              <FolderOpen size={15} />Browse
+            </button>}
+            {input && saved && <button className="secondary-button" onClick={() => changeInput(role)}>Keep previous</button>}
           </div>
+          {display && value && <div className="trajectory-choice">
+            {server && folder ? <select aria-label={title + " storage"} value={server.mode}
+              onChange={event => {
+                const mode = event.target.value as Mode;
+                const previous = staged[role];
+                const reuse = previous?.mode === mode && previous.root === server.root && previous.relative === server.relative;
+                changeInput(role, reuse ? undefined : { ...server, mode });
+              }}>
+              <option value="copy">Copy</option>
+              <option value="link">Link</option>
+            </select> : <strong>{value.mode === "copy" ? "Copy" : "Link"}</strong>}
+            <span>{display} · {size("size" in value ? value.size : upload?.size ?? 0)}</span>
+          </div>}
+          {unavailable(role) && <div className="dialog-error" role="alert">Folder unavailable. Choose {server?.relative} again.</div>}
         </fieldset>;
       })}
       {!entry && <button type="button" className="secondary-button trajectory-add"
         disabled={!draft || disabled || segments.length >= maxSegments} onClick={addSegment}>
         <Plus size={15} />Add segment
       </button>}
-      {roles.some(role => choice(role)?.mode === "link") &&
-        <small><Link2 size={14} /> Paths are relative to the server’s trajectory folder.</small>}
+      <div className="trajectory-storage">
+        <small>{storageError || (folders.length
+          ? "Uploads are copied. Browse to copy or link. Linked files stay external and need relinking after transfer."
+          : storage?.editable ? "Uploads are copied. To link files, add an available trajectory folder."
+            : storage?.reason || "Uploads are copied. Linking requires an authorized trajectory folder.")}</small>
+        <button className="secondary-button" disabled={!draft || disabled}
+          onClick={event => { launcher.current = event.currentTarget; setConfiguring(true); }}>
+          <Settings size={15} />Configure storage
+        </button>
+      </div>
       {bytes > 0 && <small>Copy {size(bytes)} into project storage</small>}
+      {pdb && <Connectivity disabled={disabled || !draft} infer={infer} references={references}
+        evidence={preview ? draft?.connectivity : undefined}
+        change={(enabled, refs) => { setRecovery(enabled); setReferences(refs); change({}); }} />}
       {phase && <div className="import-progress" role="status">{phase}
         <progress aria-label={phase} max={1} value={progress} /></div>}
       {preview && <div><strong role="status">{preview.atom_count.toLocaleString()} atoms · {preview.frame_count.toLocaleString()} frames</strong>
@@ -255,7 +328,7 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
               {file.name} · {preview.segment_frames?.[i]?.toLocaleString()} frames
             </li>;
           })}
-        </ol> : <p>Check that both files use the same atom order.</p>}
+        </ol> : null}
         {preview.warnings.length > 0 && <div className="warning-list">
           {preview.warnings.map(warning => <div key={warning}><AlertTriangle size={15} />{warning}</div>)}</div>}
       </div>}
@@ -277,5 +350,27 @@ export function TrajectoryDialog({ returnFocus, project, entry, files, assertWri
           </button>}
       </div>
     </div>
-  </Modal>;
+  </Modal>
+  {configuring && <StorageSettingsDialog returnFocus={() => launcher.current}
+    onClose={result => {
+      if (result) {
+        if ((pdb && recovery === undefined && infer !== result.infer) ||
+          storage?.folders.some(folder => !result.folders.some(next => next.id === folder.id && next.available))) {
+          change({});
+        }
+        setStorage(result);
+        setStorageError("");
+      }
+      setConfiguring(false);
+    }} />}
+  {browsing && storage && <FolderBrowser role={browsing} title={titleFor(browsing)} settings={storage}
+    initial={location} returnFocus={() => launcher.current}
+    onClose={(selection, directory) => {
+      if (selection) {
+        setLocation(directory);
+        changeInput(browsing, selection);
+      }
+      setBrowsing(undefined);
+    }} />}
+  </>;
 }

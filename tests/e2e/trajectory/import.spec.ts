@@ -1,33 +1,8 @@
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import type { Project } from "../../../apps/web/src/api/types";
 import { showEntries } from "../support/navigation";
 
-function recording(directory: string) {
-  execFileSync(".venv/bin/python", ["-c", [
-    "import sys",
-    "from pathlib import Path",
-    "from tests.support.trajectory_benchmark import generate",
-    "from tests.support.trajectory_topology import write_topologies",
-    "root = Path(sys.argv[1])",
-    "root.mkdir(parents=True)",
-    "write_topologies(root)",
-    "generate(root / 'first', 15, 7)",
-    "generate(root / 'other', 15, 9)",
-    "generate(root / 'mismatch', 16, 5)",
-  ].join("\n"), directory]);
-  const file = (name: string, path: string) => ({
-    name, mimeType: "application/octet-stream", buffer: readFileSync(join(directory, path)),
-  });
-  return {
-    topology: file("pair.pdb", "pair.pdb"),
-    wrong: file("wrong.xtc", "mismatch/frames.xtc"),
-    first: file("run-one.xtc", "first/frames.xtc"),
-    other: file("run-two.xtc", "other/frames.xtc"),
-  };
-}
+import { recording } from "./recording";
 
 async function entries(page: Page) {
   const browser = page.getByRole("region", { name: "Project browser", exact: true });
@@ -72,7 +47,6 @@ test("corrects a dropped recording and keeps two independent players beside a st
   await validate.click();
   await expect(pairing).toContainText("XTC atom count");
   expect((await readProject()).entries).toHaveLength(1);
-  await pairing.getByLabel("Trajectory storage", { exact: true }).selectOption("copy");
   await pairing.getByLabel("Trajectory file", { exact: true }).setInputFiles(files.first);
   await validate.click();
   await publish.click();
@@ -80,7 +54,7 @@ test("corrects a dropped recording and keeps two independent players beside a st
 
   await open.click();
   await ordinary.getByRole("button", { name: "Import trajectory" }).press("Enter");
-  await expect(pairing.getByLabel("Topology storage")).toBeFocused();
+  await expect(pairing.getByLabel("Topology file")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(open).toBeFocused();
   await open.press("Enter");
@@ -200,7 +174,6 @@ test("corrects a dropped recording and keeps two independent players beside a st
   await browser.getByRole("button", { name: "Actions for run-one", exact: true }).click();
   await page.getByRole("menuitem", { name: /Trajectory files/ }).click();
   const relink = page.getByRole("dialog", { name: "Trajectory files", exact: true });
-  await relink.getByLabel("Trajectory storage", { exact: true }).selectOption("copy");
   await relink.getByLabel("Trajectory file", { exact: true }).setInputFiles(files.other);
   await relink.getByRole("button", { name: "Validate", exact: true }).click();
   await expect(relink).toContainText("Source content changed");
@@ -211,7 +184,6 @@ test("corrects a dropped recording and keeps two independent players beside a st
     await entries(page);
     await browser.getByRole("button", { name: "Actions for " + target.name, exact: true }).click();
     await page.getByRole("menuitem", { name: /Trajectory files/ }).click();
-    await relink.getByLabel("Trajectory storage", { exact: true }).selectOption("copy");
     await relink.getByLabel("Trajectory file", { exact: true }).setInputFiles(file);
     await relink.getByRole("button", { name: "Validate", exact: true }).click();
     await relink.getByRole("button", { name: "Save links", exact: true }).click();

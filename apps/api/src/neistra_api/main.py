@@ -199,6 +199,7 @@ from neistra_api.settings import Settings
 from neistra_api.surface_service import SurfaceService
 from neistra_api.trajectory_api import recover_sources, trajectory_router
 from neistra_api.trajectory_archive import is_trajectory_archive
+from neistra_api.trajectory_settings import settings_router
 from neistra_api.trajectory_transfer import export_zip, recover_exports
 from neistra_api.workspace_presentation import (
     PresentationRevisionConflict,
@@ -575,7 +576,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Neistra API",
-        version="0.52.0",
+        version="0.53.0",
         lifespan=lifespan,
         openapi_url="/api/v1/openapi.json",
         docs_url="/api/docs",
@@ -2002,6 +2003,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(router)
     app.include_router(trajectory_routes)
+    app.include_router(settings_router(app_settings))
     app.include_router(interaction_router(app_settings, session_dependency))
     from neistra_api.quick_minimization import quick_router
 

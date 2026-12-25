@@ -58,9 +58,14 @@ _PUBLIC = re.compile(
 )
 
 
-def application(dist: Path, origin: str) -> FastAPI:
+def application(dist: Path, origin: str, *, local_settings: bool = False) -> FastAPI:
     settings = replace(
-        Settings.from_env(), auto_create_schema=False, enable_test_routes=False, cors_origins=()
+        Settings.from_env(),
+        auto_create_schema=False,
+        enable_test_routes=False,
+        cors_origins=(),
+        standalone_origin=origin,
+        local_settings=local_settings,
     )
     app = create_app(settings)
     app.add_middleware(SameOrigin, origin=origin)

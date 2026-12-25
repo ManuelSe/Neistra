@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, ChevronUp, FolderSearch, Pause, Play, RefreshCw, Settings2, SkipBack, SkipForward, StepBack, StepForward, X } from "lucide-react";
-import { useLayoutEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { TrajectoryDescriptor } from "../api/types";
 import { IconButton } from "../components/IconButton";
 import type { PlayerState } from "./player";
@@ -10,6 +10,7 @@ import "./trajectoryDock.css";
 
 interface Props {
   entryId?: string;
+  averageProblem?: string;
   name: string;
   source: TrajectoryDescriptor;
   settings: PlaybackSettings;
@@ -43,6 +44,7 @@ function PlayerPanel({ panel, anchor, close, player }: {
   panel: Panel; anchor: HTMLElement; close: () => void; player: Props;
 }) {
   const { source, settings, frame } = player;
+  const fallback = useRef<HTMLElement | null>(null);
   const [problem, setProblem] = useState("");
   const [node, setNode] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
@@ -68,11 +70,17 @@ function PlayerPanel({ panel, anchor, close, player }: {
         setProblem("End frame must be at least the start frame.");
         return;
       }
+      const windowSize = Number(data.get("window") ?? 1);
+      if (windowSize !== (settings.window ?? 1) || (windowSize > 1 &&
+        (start !== settings.start || end !== settings.end))) {
+        // A new average disables the launcher while the frame is redrawn.
+        fallback.current = anchor.closest<HTMLElement>(".trajectory-dock");
+      }
       player.onFastChange?.(data.get("detail") === "points");
       player.onChange({ ...settings, start, end, stride: Number(data.get("stride")), fps: Number(data.get("fps")),
         direction: data.get("direction") === "1" ? 1 : -1,
         loop: data.get("loop") as PlaybackSettings["loop"], mode: data.get("mode") as PlaybackSettings["mode"],
-        window: Number(data.get("window")), diagnostics: data.has("diagnostics") });
+        window: windowSize, diagnostics: data.has("diagnostics") });
     }
     close();
   }
@@ -83,7 +91,9 @@ function PlayerPanel({ panel, anchor, close, player }: {
       onInteractOutside={event => { if (anchor.contains(event.target as Node)) event.preventDefault(); }}
       onCloseAutoFocus={event => {
         event.preventDefault();
-        if (document.activeElement === document.body) anchor.focus();
+        if (document.activeElement !== document.body) return;
+        (fallback.current ?? anchor).focus();
+        if (document.activeElement === document.body) anchor.closest<HTMLElement>(".trajectory-dock")?.focus();
       }}>
       <header><Dialog.Title>{titles[panel]}</Dialog.Title>
         <IconButton label="Close" onClick={close}><X size={16} /></IconButton>
@@ -110,8 +120,11 @@ function PlayerPanel({ panel, anchor, close, player }: {
             <small>Pause or seek to restore full styles.</small>
           </label>}
           <label className="trajectory-wide">Average frames
-            <input name="window" type="number" step={2} min={1} max={33} required defaultValue={settings.window ?? 1} />
-            <small>Odd window, 1 turns smoothing off. Uses neighboring samples regardless of step.</small>
+            <input name="window" type="number" disabled={!!player.averageProblem} step={2} min={1} max={33} required defaultValue={player.averageProblem ? 1 : settings.window ?? 1} />
+            <small>{player.averageProblem
+              ? "Averaging unavailable. " + player.averageProblem
+              : "Use an odd window. 1 turns smoothing off. The window shrinks at boundaries."}</small>
+            {frame?.box && <small>Periodic averages make molecules whole even with periodic display off.</small>}
           </label>
           <label className="trajectory-wide"><input type="checkbox" name="diagnostics" defaultChecked={settings.diagnostics} /> Show performance</label>
         </> : panel === "frame"

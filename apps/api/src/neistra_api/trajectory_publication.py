@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 from neistra_core.artifacts import LocalArtifactStore
 from neistra_core.molecular import MolecularWarning, NormalizedStructureV1
+from neistra_core.trajectory.connectivity import ConnectivityOptions
 from sqlalchemy.orm import Session
 from uuid6 import uuid7
 
@@ -16,6 +17,7 @@ from neistra_api.import_export import NORMALIZED_MEDIA_TYPE, ArtifactService
 from neistra_api.project_service import ProjectService
 from neistra_api.schemas import ProjectRead
 from neistra_api.settings import Settings
+from neistra_api.trajectory_connectivity import KEY, perceive
 from neistra_api.trajectory_store import TrajectoryStore
 from neistra_api.trajectory_types import TrajectoryDescriptor, TrajectorySource, recording_receipt
 from neistra_api.viewer_state import imported_viewer_settings
@@ -26,17 +28,21 @@ def inspect_pair(
     topology: TrajectorySource,
     segment: TrajectorySource,
     progress: Callable[[int, int], None],
+    options: ConnectivityOptions = ConnectivityOptions(infer=False),
 ) -> tuple[TrajectoryDescriptor, NormalizedStructureV1]:
     reader, _ = store.open_reader(topology, segment, progress)
     with reader:
         index = reader.index
         first = reader.read(0)
         last = reader.read(len(index.offsets) - 1)
-        structure = reader.topology.structure(first.xyz)
+        graph = perceive(reader, (len(index.offsets),), options, progress)
+        structure = graph.structure(first.xyz)
         duration = None
         if index.times_ps is not None and np.all(np.diff(index.times_ps) > 0):
             duration = float(index.times_ps[-1] - index.times_ps[0])
-        warnings = tuple(dict.fromkeys((*reader.warnings, *first.warnings, *last.warnings)))
+        warnings = tuple(
+            dict.fromkeys((*graph.warnings, *index.warnings, *first.warnings, *last.warnings))
+        )
         descriptor = TrajectoryDescriptor(
             topology=topology,
             segments=(segment,),
@@ -68,14 +74,16 @@ def inspect_segments(
     topology: TrajectorySource,
     segments: tuple[TrajectorySource, ...],
     progress: Callable[[int, int], None],
+    options: ConnectivityOptions = ConnectivityOptions(infer=False),
 ) -> tuple[TrajectoryDescriptor, NormalizedStructureV1]:
     if len(segments) == 1:
-        return inspect_pair(store, topology, segments[0], progress)
+        return inspect_pair(store, topology, segments[0], progress, options)
     reader, _ = store.open_timeline(topology, segments, progress)
     with reader:
         first = reader.read(0)
-        structure = reader.topology.structure(first.xyz)
-        warnings = dict.fromkeys(reader.warnings)
+        graph = perceive(reader, reader.segment_frames, options, progress)
+        structure = graph.structure(first.xyz)
+        warnings = dict.fromkeys((*graph.warnings, *reader.index.warnings))
         times = reader.index.times_ps
         duration = None
         if times is not None and not reader.boundaries and np.all(np.diff(times) > 0):
@@ -168,6 +176,7 @@ def validate_recording(existing: NormalizedStructureV1, observed: NormalizedStru
     if (
         existing.atoms != observed.atoms
         or existing.bonds != observed.bonds
+        or existing.metadata.get(KEY) != observed.metadata.get(KEY)
         or existing.residues != observed.residues
         or existing.chains != observed.chains
         or existing.conformers != observed.conformers

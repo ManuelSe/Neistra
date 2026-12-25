@@ -1,3 +1,4 @@
+import type { Evidence, mappedReferences } from "./connectivityOptions";
 import type { Project, TrajectoryDescriptor, TrajectorySource } from "../api/types";
 
 export const roles = ["topology", "segment"] as const;
@@ -9,7 +10,14 @@ export function segmentRole(index: number): SegmentRole {
 }
 export const titles = { topology: "Topology", segment: "Trajectory" };
 export const formats = { topology: ".pdb,.prmtop", segment: ".xtc,.dcd" };
-export type Input = { mode: "copy"; file?: File } | { mode: "link"; path: string };
+export type Mode = "copy" | "link";
+export interface FolderFile {
+  root: string;
+  relative: string;
+  size: number;
+  mode: Mode;
+}
+export type Input = { mode: "copy"; file?: File } | FolderFile;
 export type Choices = Partial<Record<Role, Input>>;
 
 export function pairFiles(files: File[]) {
@@ -43,11 +51,12 @@ export interface Draft {
   link_available: boolean;
   sources: Partial<Record<Role, TrajectorySource>>;
   preview: TrajectoryDescriptor | null;
+  connectivity?: Evidence | null;
   done: number;
   total: number;
 }
 
-async function request<T>(url: string, init: RequestInit): Promise<T> {
+export async function request<T>(url: string, init: RequestInit): Promise<T> {
   const response = await fetch(url, init);
   if (!response.ok) {
     const error = await response.json().catch(() => null) as { detail?: { message?: string } } | null;
@@ -89,9 +98,14 @@ export class Pairing {
   }
 
   status() { return this.run("", { cache: "no-store" }); }
-  validate(segments: SegmentRole[]) { return this.run("/validate", post({ segments })); }
+  validate(segments: SegmentRole[], connectivity?: { infer: boolean; references: ReturnType<typeof mappedReferences> }) {
+    return this.run("/validate", post({ segments, connectivity }));
+  }
   replace(role: Role, input: Input) {
-    if (input.mode === "link") return this.run("/link/" + role, post({ relative: input.path }));
+    if ("root" in input) {
+      const { root, relative, mode } = input;
+      return this.run("/link/" + role, post({ root, relative, mode }));
+    }
     if (!input.file) throw Error("Choose a file.");
     return this.run(`/copy/${role}?name=${encodeURIComponent(input.file.name)}`, { method: "PUT", body: input.file });
   }

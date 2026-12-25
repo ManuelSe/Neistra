@@ -12,10 +12,17 @@ correcting keyboard focus and keeping the preview visible at 320 CSS pixels.
 Legacy and current Python import paths now share the same modules. All 39
 focused compatibility and alignment checks passed in both suites combined.
 Repeated protein sequences can still have untested alternative placements.
-Recheck specialist findings and coordinate full qualification and publication
-after #289. The application changes remain local pending these gates.
+The preceding release is v0.53.0. Recheck the integrated candidate with all
+seven specialist agents and qualify v0.54.0 before publication.
 
 ## Previous trajectory milestone
+
+[Trajectory settings and connectivity #289](plans/issue-289-trajectory-settings.md#release-verification)
+shipped in [v0.53.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.53.0). All seven specialists passed.
+Both the candidate and exact merge passed 43 checks, followed by public
+download, HTTPS and update verification. No remaining release blockers.
+Reimport older PDB recordings to recover missing connectivity. Keep a
+matching backup for rollback. Review provisional edges and particle order.
 
 [Trajectory viewer #242](plans/issue-242-trajectories.md#release-verification)
 and all twelve required children shipped in [v0.52.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.52.0).
