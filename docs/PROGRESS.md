@@ -12,7 +12,10 @@ correcting keyboard focus and keeping the preview visible at 320 CSS pixels.
 Legacy and current Python import paths now share the same modules. All 39
 focused compatibility and alignment checks passed in both suites combined.
 Repeated protein sequences can still have untested alternative placements.
-The preceding release is v0.53.0. Recheck the integrated candidate with all
+The first release candidate passed 6,393 Python, 4,075 web and 427 desktop
+browser tests. A touch toolbar intercepted a carbon pick. Separating the
+groups on short touch viewports restored the native edit test without
+changing the camera or the test. The preceding release is v0.53.0. Recheck the integrated candidate with all
 seven specialist agents and qualify v0.54.0 before publication.
 
 ## Previous trajectory milestone
