@@ -31,3 +31,9 @@ and preview to pause competing coordinate changes, measurements and
 ligand-derived values. A 4,070-case web run exposed an extra render during
 partial structure reads. Hold membership pending until all included
 structures resolve. Focused cache ownership regressions passed.
+
+## Delivery
+
+Released in [v0.54.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.54.0) through [PR #346](https://github.com/ManuelSe/Neistra/pull/346).
+See the [integrated evidence](issue-268-protein-alignment.md#release-verification)
+and [issue closeout](https://github.com/ManuelSe/Neistra/issues/275#issuecomment-8075837305).

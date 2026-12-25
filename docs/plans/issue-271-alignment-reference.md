@@ -22,4 +22,10 @@ No separate release or migration planned. Revert dependent checkpoints together.
 Reference and split controls passed 16 focused tests plus 121 related
 application, toolbar and loading tests, including the 1,000-row regression.
 Scoped lint and web typecheck passed. Browser appearance, both themes and
-live workflow callbacks remain for integration.
+live workflow callbacks passed during integration.
+
+## Delivery
+
+Released in [v0.54.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.54.0) through [PR #346](https://github.com/ManuelSe/Neistra/pull/346).
+See the [integrated evidence](issue-268-protein-alignment.md#release-verification)
+and [issue closeout](https://github.com/ManuelSe/Neistra/issues/271#issuecomment-8075836316).

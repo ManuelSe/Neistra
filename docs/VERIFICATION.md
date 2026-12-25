@@ -2092,3 +2092,10 @@ filename suffix and fail safely on the 0021 store.
 covers [v0.53.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.53.0) at `b7de0bbe81fe640397b294ab64f3f3b6bd0ed342`.
 It includes installation access boundaries, PDB recovery, periodic averaging,
 archive and previous-reader behavior, portable checks and public update results.
+
+## Issue #268 — workspace protein alignment
+
+[Release verification](plans/issue-268-protein-alignment.md#release-verification)
+covers [v0.54.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.54.0) at `a01a83fbeb0c5d7603ea96dbea1f50b8c502473e`.
+It includes correspondence and ambiguity controls, rigid batch publication,
+recovery, keyboard and touch behavior, reader checks and the installed update.

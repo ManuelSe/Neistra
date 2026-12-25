@@ -25,4 +25,10 @@ over global fitting while the measured whole-entry span was preserved.
 Three form tests cover changing reference, narrowing, chain mapping,
 domains, selected atoms and residues, copies and pair editing. Preview
 feedback receives focus and starting another alignment is blocked until
-the draft closes. Integrated release gates and final reviews remain open.
+the draft closes. The final review and qualification are recorded below.
+
+## Delivery
+
+Released in [v0.54.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.54.0) through [PR #346](https://github.com/ManuelSe/Neistra/pull/346).
+See the [integrated evidence](issue-268-protein-alignment.md#release-verification)
+and [issue closeout](https://github.com/ManuelSe/Neistra/issues/276#issuecomment-8075838283).
