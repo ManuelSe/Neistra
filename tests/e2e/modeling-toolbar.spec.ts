@@ -3,9 +3,9 @@ import { expect, test } from "@playwright/test";
 import { prepare } from "./support/interactions";
 import { current, panel, select, structures } from "./support/minimization";
 
-const names = ["Transform selection", "Edit molecule", "Minimize selection"];
+const names = ["Transform selection", "Edit molecule", "Minimize selection", "Align", "Alignment options"];
 
-test("unifies exactly three launchers with equal desktop/touch geometry and keyboard setup", async ({ page, request }, info) => {
+test("unifies modeling and alignment launchers with equal desktop/touch geometry and keyboard setup", async ({ page, request }, info) => {
   test.setTimeout(120000);
   const p = await prepare(page, request, ["tests/fixtures/quick-minimization/New_molecule.sdf"], "Molecular toolbar");
   await select(page, [{ structure_id: p.entries[0].id, atom_id: 1 }], info.project.name === "mobile-chromium");
@@ -18,7 +18,7 @@ test("unifies exactly three launchers with equal desktop/touch geometry and keyb
     for (const width of [originalViewport.width, 320]) {
       await page.setViewportSize({ width, height: 800 });
       await expect(group).toHaveAttribute("data-transform-active", "false");
-      await expect(group.getByRole("button")).toHaveCount(3);
+      await expect(group.getByRole("button")).toHaveCount(5);
       for (const [index, name] of names.entries()) await expect(group.getByRole("button").nth(index)).toHaveAccessibleName(name);
       const geometry = await group.evaluate(node => {
         const bar = node.getBoundingClientRect(), style = getComputedStyle(node);
@@ -78,7 +78,7 @@ test("retains the expanded transform strip without a nested frame or a canonical
   await expect(page.getByRole("dialog", { name: "More movement tools", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await group.getByRole("button", { name: "Cancel movement", exact: true }).click();
-  await expect(group.getByRole("button")).toHaveCount(3);
+  await expect(group.getByRole("button")).toHaveCount(5);
   expect(await structures(request, p)).toEqual(before);
 });
 

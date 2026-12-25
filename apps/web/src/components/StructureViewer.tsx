@@ -1,3 +1,6 @@
+import { useContext } from "react";
+import { AlignmentPreview } from "../alignment/workflow";
+import { AlignButton } from "../alignment/AlignButton";
 import type { Entry } from "../api/types";
 import { pausePlayback } from "../trajectory/presented";
 import { TrajectoryDock } from "../trajectory/TrajectoryDock";
@@ -201,7 +204,8 @@ export function StructureViewer({
     const atoms = requestedSelection.atoms.filter(atom => included.has(atom.structure_id));
     return atoms.length === requestedSelection.atoms.length ? requestedSelection : { ...requestedSelection, atoms };
   }, [included, requestedSelection]);
-  const coordinatePreview = requestedPreview && included.has(requestedPreview.entry_id) ? requestedPreview : null;
+  const alignmentPreview = useContext(AlignmentPreview);
+  const coordinatePreview = alignmentPreview?.[0] ?? (requestedPreview && included.has(requestedPreview.entry_id) ? requestedPreview : null);
   const toolsCollapsed = useWorkspaceStore(state => state.viewerToolsCollapsed);
   const sequenceDisplay = useWorkspaceStore(state => state.sequenceDisplay);
   const sequenceWorkspace = useRef<HTMLDivElement>(null);
@@ -697,9 +701,9 @@ export function StructureViewer({
     const state = movement?.state;
     const patches = state?.capture && ["active", "submitting"].includes(state.phase)
       ? movementPreview(state.capture, state.pose)
-      : coordinatePreview ? [coordinatePreview] : !editOpen ? minimizationPreview.patches : [];
+      : alignmentPreview ?? (coordinatePreview ? [coordinatePreview] : !editOpen ? minimizationPreview.patches : []);
     previewQueue.current?.set(patches.every(patch => included.has(patch.entry_id)) ? patches : [], Boolean(!movementActive && !coordinatePreview && minimizationPreview.state.live));
-  }, [coordinatePreview, included, movement?.state, movementActive, minimizationPreview.patches, minimizationPreview.state.live, editOpen, viewerReady]);
+  }, [alignmentPreview, coordinatePreview, included, movement?.state, movementActive, minimizationPreview.patches, minimizationPreview.state.live, editOpen, viewerReady]);
 
   // Register scene and preview changes before requesting a receipt for this display.
   useEffect(() => {
@@ -1083,6 +1087,9 @@ export function StructureViewer({
                 } : undefined} /> : null}
               {minimization ? <MinimizationPanel workflow={{ ...minimization, ...minimizationPreview, error: minimizationPreview.error ?? minimizationPreview.previewError }}
                 unavailable={minimizationUnavailable} onOpen={openMinimization} /> : null}
+              <AlignButton blocked={movementActive ? "Finish moving the selection before aligning."
+                : coordinatePreview || minimizationPreview.patches.length ? "Finish the current preview before aligning."
+                  : busy ? "Finish the current change before aligning." : null} />
             </div>
           </ViewerToolbar>
         </div>

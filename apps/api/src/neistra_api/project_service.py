@@ -579,17 +579,7 @@ class ProjectService:
         project = self._project(project_id)
         self._check_revision(project, expected_revision)
         entry = self._entry(project, entry_id)
-        duplicate = _entry_state(entry)
-        duplicate["id"] = _uuid()
-        duplicate["viewer_settings"] = remap_pocket_seeds(
-            duplicate["viewer_settings"], {entry.id: duplicate["id"]}
-        )
-        duplicate["name"] = self._copy_name(project, entry.name)
-        duplicate["created_at"] = datetime.now(UTC).isoformat()
-        previous = decode(duplicate["ligand_designation"])
-        duplicate["ligand_designation"] = remap(
-            previous, active(previous).source_artifact_id, _uuid,
-        ).model_dump(mode="json")
+        duplicate = self.duplicate_state(entry, {item.name for item in project.entries})
         return self._record(
             project,
             "entry.duplicate",
@@ -598,6 +588,33 @@ class ProjectService:
             [{"kind": "entry.delete", "entry_id": duplicate["id"]}],
             [entry.id, duplicate["id"]],
         )
+
+    def duplicate_state(
+        self,
+        entry: StructureEntry,
+        existing_names: set[str],
+        *,
+        aligned_artifact_id: str | None = None,
+        revision: int | None = None,
+    ) -> dict[str, Any]:
+        """Build one independent copy without committing the enclosing command."""
+        duplicate = _entry_state(entry)
+        duplicate["id"] = _uuid()
+        duplicate["viewer_settings"] = remap_pocket_seeds(
+            duplicate["viewer_settings"], {entry.id: duplicate["id"]}
+        )
+        duplicate["name"] = self._copy_name(existing_names, entry.name)
+        duplicate["created_at"] = datetime.now(UTC).isoformat()
+        if aligned_artifact_id is not None:
+            duplicate["current_artifact_id"] = aligned_artifact_id
+            duplicate["ligand_designation"] = self._next_designation(
+                entry, aligned_artifact_id, revision,
+            )
+        previous = decode(duplicate["ligand_designation"])
+        duplicate["ligand_designation"] = remap(
+            previous, active(previous).source_artifact_id, _uuid,
+        ).model_dump(mode="json")
+        return duplicate
 
     def import_entries(
         self,
@@ -1619,6 +1636,8 @@ class ProjectService:
         description: str,
         changes: list[dict[str, Any]],
         selection_snapshot: list[dict[str, Any]],
+        *,
+        alignment_receipt: dict[str, Any] | None = None,
     ) -> ProjectRead:
         project = self._project(project_id)
         self._check_revision(project, expected_revision)
@@ -1678,6 +1697,8 @@ class ProjectService:
                     },
                 )
             response_patches.append(after_patch)
+        if alignment_receipt is not None:
+            forward[0]["alignment"] = alignment_receipt
         return self._record(
             project,
             command_type,
@@ -2554,11 +2575,12 @@ class ProjectService:
         project.modified_at = datetime.now(UTC)
 
     @staticmethod
-    def _copy_name(project: Project, name: str) -> str:
-        existing = {entry.name for entry in project.entries}
-        candidate = f"{name} copy"
-        suffix = 2
-        while candidate in existing:
-            candidate = f"{name} copy {suffix}"
-            suffix += 1
-        return candidate
+    def _copy_name(existing: set[str], name: str) -> str:
+        # Leave room for the suffix in both the entry and archive name limits.
+        index = 1
+        while True:
+            suffix = " copy" if index == 1 else f" copy {index}"
+            candidate = name[: 160 - len(suffix)].rstrip() + suffix
+            if candidate not in existing:
+                return candidate
+            index += 1

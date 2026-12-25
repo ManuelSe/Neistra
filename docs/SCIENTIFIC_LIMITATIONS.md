@@ -388,12 +388,12 @@ extend template eligibility, automatically reconcile protein H or add Grow.
   placement tools; use the M6 ligand rotation/cleanup operations for their
   narrower validation and force-field reports. The M7 protein editor adds
   limited template operations and warnings, not full protein preparation.
-- Protein superposition is a proper float64 Kabsch fit over active-conformer
+- The strict superposition service uses a proper float64 Kabsch fit over active-conformer
   coordinates. It requires equal, unambiguous protein hierarchy identities,
   at least three matches, and non-collinear geometry. Reported RMSD is the
   post-fit value over those matched active coordinates.
 - Backbone matching supports compatible `N`, `CA`, `C`, and `O` identities.
-  Neistra does not guess a sequence alignment, repair missing residues, match
+  This service does not guess a sequence alignment, repair missing residues, match
   ligands by graph isomorphism, accept reflection-only solutions, or silently
   pair atoms by selection order.
 - A protein fit is applied to every atom in every conformer of the moving
@@ -401,6 +401,42 @@ extend template eligibility, automatically reconcile protein H or add Grow.
 
 These limitations and all per-structure warnings remain visible without
 preventing retrieval of the original bytes.
+
+### Workspace protein alignment
+
+Quick Align compares observed protein residues. Gemmi uses a global BLOSUM62
+alignment with affine gaps. Missing coordinates remain missing. The automatic
+path first tries at least 30% identity among paired columns and at least 50%
+mapping coverage on each side. For weak support or a failed fit it can try
+Biopython combinatorial extension on C-alpha traces. Similar folds and
+repeated sequences can support multiple placements. For gapped sequence
+alignments, forward and reverse traceback sample competing placements.
+Other equally scoring paths may go undetected. Inspect correspondence
+and use explicit pairs when needed. A good fit alone cannot establish
+homology, ligand affinity or a preferred biological assembly.
+
+Chain scores support a one-to-one assignment with unmatched chains allowed.
+Near-equivalent assignments require a choice. The structural method needs
+at least 16 paired C-alpha positions. It checks fragment coverage and
+distance-weighted support, and refuses competing registers with materially
+different placements. See [structural criteria](plans/issue-274-structural-correspondence.md).
+
+The final proper rigid fit acts on the whole mobile. Whole-protein fits
+require at least eight retained residues (16 for structural correspondence),
+at least half of both proteins and at least half the candidate atom pairs.
+The maximum accepted whole-protein RMSD is 5 Å. These heuristic limits
+can exclude short chains or real large domain changes. Optional rejection
+refines the fit using a distance cutoff in Å. Mapping coverage counts paired
+residues over all observed protein residues on each side. RMSD is over
+retained active-conformer atom pairs. Check local support separately.
+
+Regional fits can use smaller sets with a warning. Pocket membership uses
+the inclusive Cartesian heavy-atom radius around the chosen reference
+ligand, without periodic images. A mobile need not have a ligand. A local
+fit can worsen overlap elsewhere. No independent domain motions are applied.
+The original files remain immutable. Archives retain aligned coordinates
+under the existing format. The local command log holds the fit receipt and
+Undo history.
 
 ## Generic Jobs
 

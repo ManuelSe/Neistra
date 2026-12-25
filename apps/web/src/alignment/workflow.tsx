@@ -1,0 +1,186 @@
+import { createContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { definitelyUnapplied, type EditAttemptController } from "../editing/attempt";
+import { apiRequest } from "../api/client";
+import type { CoordinatePatch, Project, Selection } from "../api/types";
+import { useWorkspaceStore, type WorkspaceProjectVisit } from "../store/workspace";
+import { Advanced, type Draft } from "./Advanced";
+import type { AlignmentControls } from "./reference";
+import "./workflow.css";
+
+type Report = {
+  method: string; reason: string; mapping: number[][]; atom_pairs: number[][];
+  reference_coverage: number; mobile_coverage: number; region_count: number; retained_region_count: number;
+  fit: { rmsd: number; retained: number[] }; warnings: string[];
+};
+type Outcome = {
+  reports: Record<string, Report>; errors: Record<string, string>; digest: string;
+  patches: CoordinatePatch[]; project: Project | null;
+};
+type Session = {
+  draft: Draft; revision: number; visit: WorkspaceProjectVisit; labels: Map<string, string>;
+  advanced: boolean; result?: Outcome; message?: string; committed?: number;
+};
+export const AlignmentPreview = createContext<CoordinatePatch[] | null>(null);
+
+function renderDetails({ result, labels }: { result: Outcome; labels: Map<string,string> }) {
+  return <details open={Boolean(result.patches.length)}>
+    <summary>Details</summary>
+    {Object.entries(result.reports).map(([id, r]) =>
+      <section key={id}>
+        <strong>{labels.get(id)} · {r.method}</strong>
+        <div>{r.reason}</div>
+        <div>{r.mapping.length} mapped residues · {r.retained_region_count} of {r.region_count} reference targets retained</div>
+        <div>Mapping coverage {Math.round(100*r.reference_coverage)}% reference / {Math.round(100*r.mobile_coverage)}% mobile</div>
+        <div>{r.fit.retained.length} matched atoms · {r.atom_pairs.length-r.fit.retained.length} rejected · RMSD {r.fit.rmsd.toFixed(2)} Å</div>
+      </section>)}
+  </details>;
+}
+
+export function useProteinAlignment(project: Project | undefined, visit: WorkspaceProjectVisit,
+  controls: AlignmentControls, selection: Selection, mutate: (run: () => Promise<Project>) => Promise<Project>,
+  attempts: EditAttemptController, check: (owner: string) => Promise<void>,
+  undo: () => void, blocked: boolean, onReserve: (reserved: boolean) => void) {
+  const [session, set] = useState<Session | null>(null);
+  const [phase, setPhase] = useState<"preview" | "apply" | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  const feedback = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const active = session?.visit === visit ? session : null;
+  const stale = active && active.revision !== project?.revision && active.committed === undefined;
+  const state = active && !stale ? active : null;
+  const reserved = !!state && (phase !== null || !!state.result?.patches.length);
+  useLayoutEffect(() => { onReserve(reserved); }, [onReserve, reserved]);
+  const close = () => {
+    if (phase === "apply") return;
+    pending.current?.abort();
+    pending.current = null;
+    set(null);
+    setPhase(null);
+    document.querySelector<HTMLButtonElement>('button[aria-label="Align"]')?.focus();
+  };
+  useLayoutEffect(() => {
+    if (session && (!active || (stale && phase !== "apply"))) {
+      pending.current?.abort();
+      pending.current = null;
+      set(null);
+      setPhase(null);
+    }
+  }, [active, session, phase, stale]);
+  useEffect(() => () => pending.current?.abort(), []);
+  useEffect(() => { if (state?.advanced) panel.current?.focus(); }, [state?.advanced]);
+
+  useLayoutEffect(() => {
+    if (state?.advanced && (state.result || state.message) && !phase) {
+      feedback.current?.focus();
+      feedback.current?.scrollIntoView({ block: "start" });
+      if (feedback.current) feedback.current.scrollTop = 0;
+    }
+  }, [state, phase]);
+
+  async function run(current: Session, apply = false) {
+    if (!project || pending.current || blocked || project.revision !== current.revision) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    const owns = () => pending.current === controller && useWorkspaceStore.getState().projectVisit === current.visit;
+    const request = (digest?: string, attemptId?: string) => apiRequest<Outcome>(`/api/v1/projects/${project.id}/alignments`, {
+      method: "POST", signal: attemptId ? undefined : controller.signal,
+      body: JSON.stringify({ ...current.draft, include_preview: current.advanced, selection, expected_revision: current.revision, preview_digest: digest, attempt_id: attemptId }),
+    });
+    let submitting = false;
+    try {
+      setPhase(apply ? "apply" : "preview");
+      const result = apply ? current.result : await request();
+      if (!owns() || !result) return;
+      if (Object.keys(result.errors).length || (!apply && current.advanced)) {
+        setExpanded(false);
+        set({ ...current, result, message: undefined });
+        return;
+      }
+      submitting = true;
+      setPhase("apply");
+      const next = await mutate(async () => {
+        if (!owns()) throw new Error("Alignment cancelled.");
+        const entryId = current.draft.reference_id;
+        const artifactId = project.entries.find(e => e.id === entryId)?.current_artifact_id;
+        if (!artifactId) throw new Error("Reference unavailable.");
+        const submitted = await attempts.submitTracked({
+          projectId: project.id, entryId, artifactId, expectedRevision: current.revision,
+          kind: "alignment", operation: "coordinates.align",
+          targetLabel: "Align to " + current.labels.get(entryId),
+        }, async attemptId => {
+          const committed = await request(result.digest, attemptId);
+          if (!committed.project) throw new Error("Missing alignment confirmation.");
+          return { project: committed.project, warnings: [], applied: committed.project.revision !== current.revision };
+        });
+        return submitted.project;
+      });
+      if (owns()) set({ ...current, result: { ...result, patches: [] }, advanced: false,
+        committed: next.revision, message: undefined });
+    } catch (error) {
+      if (submitting && !definitelyUnapplied(error)) {
+        if (owns()) set(null);
+        await check(project.id);
+      } else if (owns()) {
+        set({ ...current, result: undefined, message: error instanceof Error ? error.message : "Unable to preview the alignment." });
+      }
+    } finally {
+      if (pending.current === controller) { pending.current = null; setPhase(null); }
+    }
+  }
+
+  function start(advanced: boolean) {
+    if (blocked || !project || !controls.reference || pending.current) return;
+    const current: Session = { visit, revision: project.revision, labels: controls.labels, advanced,
+      draft: { reference_id: controls.reference.id, mobile_ids: controls.mobileIds, copies: false,
+        options: { method: "auto", anchors: "ca", cutoff: null, region: "whole", ids: [],
+          ligand_id: null, radius: 5, overrides: {}, pairs: {} } } };
+    set(current);
+    if (!advanced) void run(current);
+  }
+  const failed = state?.message || Object.keys(state?.result?.errors ?? {}).length;
+  const finished = state?.committed !== undefined;
+  const preview = state?.result?.patches.length ? state.result.patches : null;
+  return {
+    controls: { ...controls,
+      unavailable: phase ? "Wait for alignment to finish." : state?.advanced
+        ? "Cancel Protein Alignment before starting another fit." : controls.unavailable,
+      onQuick: () => start(false), onAdvanced: () => start(true) },
+    preview,
+    panel: state && <aside className="alignment-panel" data-preview={preview ? expanded ? "expanded" : "compact" : undefined} aria-label="Protein alignment results"
+      tabIndex={-1} ref={panel} onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); close(); } }}>
+      <header>
+        <strong role="status">{phase === "apply" ? "Applying alignment…" : phase ? "Aligning…" :
+          finished ? state.revision === state.committed ? "Already aligned" :
+          `Aligned ${state.draft.mobile_ids.length} to ${state.labels.get(state.draft.reference_id)}` :
+          failed ? "No changes" : "Protein Alignment"}</strong>
+        {!phase && !state.advanced && <button aria-label="Dismiss alignment" onClick={close}><X size={15}/></button>}
+      </header>
+      {state.advanced && <Advanced value={state.draft} controls={controls} disabled={!!phase}
+        onChange={draft => set({ ...state, draft, message: undefined, result: undefined })}/>}
+      {(state.message || state.result) && <div className="alignment-feedback" ref={feedback} tabIndex={-1}>
+      {state.message && <div role="alert">{state.message}</div>}
+      {state.result && <>
+        {Object.entries(state.result.errors).map(([id, text]) => <div role="alert" key={id}>{state.labels.get(id)} · {text}</div>)}
+        {Object.entries(state.result.reports).map(([id,r]) => r.warnings.map(w => <div key={id+w}>{state.labels.get(id)} · {w}</div>))}
+        {renderDetails({ result: state.result, labels: state.labels })}
+      </>}
+      </div>}
+      <footer>
+        {finished && state.committed === project?.revision && state.revision !== state.committed &&
+          <button disabled={blocked} onClick={() => { close(); undo(); }}>Undo</button>}
+        {!!failed && !state.advanced && <button onClick={() => set({ ...state, advanced: true })}>Review</button>}
+        {state.advanced && <>
+          {preview && <button className="alignment-expand" disabled={!!phase} aria-expanded={expanded}
+            onClick={() => { setExpanded(!expanded); if (panel.current) panel.current.scrollTop = 0; }}>
+            {expanded ? "Show fit" : "Fit settings"}
+          </button>}
+          <button className="alignment-refresh" disabled={!!phase || blocked || !state.draft.mobile_ids.length} onClick={() => void run(state)}>Preview</button>
+          <button disabled={!!phase || blocked || !preview} onClick={() => void run(state, true)}>Apply</button>
+        </>}
+        {(state.advanced || phase) && <button disabled={phase === "apply"} onClick={close}>Cancel</button>}
+      </footer>
+    </aside>,
+  };
+}

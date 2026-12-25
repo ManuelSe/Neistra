@@ -13893,3 +13893,47 @@ multiple entries can share source bytes. Keep schema 7 and database head
 0021. Existing explicit archives remain readable. Older applications lack
 the recovery method and may use raw adjacency if opened against the live
 store. Require matched-backup rollback and document the reader boundary.
+
+## D-268-ALIGN — Separate protein correspondence from coordinate publication
+
+Keep strict D-026 matching intact for historical callers. Derive workspace
+targets from included static protein components in full grouped sort order.
+A project-visit pin overrides automatic ordering without becoming molecular
+state. A failed or ambiguous mobile blocks the batch because silently dropping
+it would make comparison misleading. Require explicit narrowing or correction.
+
+Fit active anchors and apply a single proper transform per entire mobile.
+Use revision-bound transient previews and fresh locked publication under
+D-160. Reuse reversible artifact actions with local mapping and fit receipts
+to preserve all conformers and copy identities without changing archive history.
+
+### D-268-ALIGN — Support and resource controls
+
+Gemmi global BLOSUM62 matching precedes C-alpha combinatorial extension
+for low identity or insufficient coverage. Repeated folds can support
+different placements with indistinguishable residuals. Refuse competing
+placements and equivalent chain assignments. Keep regional support distinct
+from whole mapping coverage. See the #274 plan for the heuristic limits.
+
+Measurements on four copies of a 4,910-atom input showed about 72 MiB
+of additional peak memory when retaining the mobile models and spans.
+Budget conservatively for decoded models, conformers and staging before
+launching an atomic batch. The serialized size multiplier is an admission
+estimate. Existing worker RSS and timeout controls still apply.
+
+Profiling implicated repeated whole-model scans for component validation.
+Index atoms once by residue, union explicit membership within each component,
+then compare both total count and set equality across components. Self-fit
+report bytes were identical on 3fwa and 1stp. Median local times over three
+trials fell from 744 to 87 ms and 26.8 to 11.6 ms respectively. These
+observations under concurrent load do not establish reference-host timings.
+
+### D-268-ALIGN — Retain alignment Apply identity across navigation
+
+A missing response cannot establish that no batch was committed. Reuse
+the editing journal and bounded server registry with an alignment action,
+reference artifact and revision. Keep pending submissions separate from
+the cancellable preview. A change to unrelated atom selection affects
+the history snapshot only. Explicit region IDs stay in the fit digest.
+Reserve the workspace preview while computing or presenting alignment so
+another operation cannot replace the displayed pose before Apply.

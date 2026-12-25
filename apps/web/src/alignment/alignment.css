@@ -1,0 +1,12 @@
+.alignment-split, .alignment-fallback { display: flex; align-items: center; }
+.viewer-edit-transform-actions .alignment-options { border-left: 1px solid var(--border); border-radius: 0 6px 6px 0; }
+.viewer-header[data-tools-collapsed="true"] .alignment-split { display: none; }
+.alignment-menu { width: 254px; }
+.alignment-menu .dropdown-item { flex-direction: column; align-items: stretch; gap: 2px; padding: 7px 8px; overflow-wrap: anywhere; }
+.alignment-menu .dropdown-item[data-disabled] { cursor: not-allowed; color: var(--text-soft); }
+.alignment-menu small, .alignment-fallback { font-size: var(--text-xs); color: var(--text-soft); }
+.alignment-fallback { max-width: min(240px, 100%); overflow-wrap: anywhere; }
+.project-browser .alignment-pin[aria-pressed="true"] { color: var(--accent-strong); }
+@media (hover: hover) {
+  .entry-row:not(:hover, :focus-within) .alignment-pin[aria-pressed="false"] { opacity: 0; }
+}

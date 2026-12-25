@@ -469,6 +469,23 @@ select:focus-visible,
   border-left-color: var(--border);
   border-radius: 0;
 }
+/* Leave the central picking area clear between the two touch tool groups. */
+@media (any-pointer: coarse), (max-width: 840px) {
+  @container (min-width: 540px) and (max-width: 740px) and (max-height: 480px) {
+    .viewer-header .viewer-modeling:has([data-transform-active="false"]) {
+      width: 100%;
+      justify-content: space-between;
+      background: none;
+      box-shadow: none;
+    }
+    .viewer-modeling:has([data-transform-active="false"]) :is(.viewer-edit-transform-actions, .viewer-analysis-actions) {
+      border-color: var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      box-shadow: var(--shadow-small);
+    }
+  }
+}
 .viewer-modeling .viewer-toolbar-label { padding-left: 9px; }
 .viewer-modeling:has([data-transform-active="true"]) .viewer-toolbar-label { display: none; }
 .viewer-header[data-tools-collapsed="true"] .viewer-counts,

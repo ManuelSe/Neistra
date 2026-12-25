@@ -11,9 +11,11 @@ from dataclasses import dataclass
 from typing import Literal
 from uuid import uuid4
 
+from neistra_api.alignment_compute import AlignmentAttemptInput
 from neistra_api.schemas import EditAttemptRead, ModelEditCreate, SelectionEditCreate
 
-ApplyKind = Literal["model", "selection"]
+ApplyKind = Literal["model", "selection", "alignment"]
+AttemptPayload = ModelEditCreate | SelectionEditCreate | AlignmentAttemptInput
 
 
 class EditAttemptReservationError(RuntimeError):
@@ -27,7 +29,7 @@ def request_digest(
     kind: ApplyKind,
     project_id: str,
     entry_id: str,
-    payload: ModelEditCreate | SelectionEditCreate,
+    payload: AttemptPayload,
 ) -> str:
     """Canonicalize potentially large selection data outside the event loop."""
     data = json.dumps(
@@ -98,7 +100,7 @@ class EditAttemptRegistry:
         project_id: str,
         entry_id: str,
         kind: ApplyKind,
-        payload: ModelEditCreate | SelectionEditCreate,
+        payload: AttemptPayload,
     ) -> tuple[EditAttempt, bool]:
         identity = (attempt_id, project_id, entry_id, payload.expected_artifact_id)
         if any(len(value) > 256 for value in identity):
