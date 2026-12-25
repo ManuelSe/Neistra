@@ -160,3 +160,43 @@ and remove only verified owned branches and temporary resources.
 | Compatibility correction | Added seven legacy module aliases after two import-order failures | 8 namespace tests passed, Ruff and mypy clean on all aliases | Repeat full gate on the corrected version |
 | Compact toolbar | Size all eleven actions within available space at narrow widths | Both-theme breakpoint case passed with existing mobile exclusion. Additional direct measurements at 14 widths from 320 to 840 CSS pixels showed no action overflow | Repeat full gate and review |
 | Browser order | Place the untraced storage worker last in discovery order to match serial execution and keep credentials out of traces | 862 registrations validated, both focused cases passed, listed file order matches the two previous run sequences after the move | Repeat full gate and review |
+
+## Release verification
+
+[PR #343](https://github.com/ManuelSe/Neistra/pull/343) merged candidate
+`14ad55c5bf6b3996f7bcd327c5d866610e24cf3e` into master as
+`b7de0bbe81fe640397b294ab64f3f3b6bd0ed342` with identical trees.
+The annotated [v0.53.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.53.0) tag targets that merge.
+[Issue #289](https://github.com/ManuelSe/Neistra/issues/289) closed after public verification.
+
+Full-diff self-review and GitHub code review completed. All seven specialist
+agents passed the final candidate. Scientific theory and implementation
+checked adjacency, coordination exclusions and numerical evidence.
+Architecture reviewed storage boundaries and restoration. Performance
+checked bounded sampling and measured reads. UI and UX checked the
+compact controls, narrow toolbar, keyboard recovery and draft preservation.
+Modeling reference reviewed the workflow. The correction log above records
+the intervening changes. For focused browser runs include
+`tests/e2e/workspace-trajectory-storage.spec.ts` alongside `tests/e2e/trajectory`.
+
+Both clean 43-step runs passed 6,354 Python and 4,065 web tests, two
+cold profiles and 787 ordinary cases (423 desktop, 364 mobile, 75 existing
+exclusions). Verification included lint, types, build, migration roundtrip,
+both archive suffixes and previous readers. The 1AM7 example matched all
+2,529 independent edges, including 157 peptide links. Make whole preserved
+51 frames and 153 window averages agreed within 0.000004 Å. The sample
+cannot validate another file's particle order or provisional contacts.
+
+Disposable Linux installations verified HTTPS, storage restrictions,
+rollback and upgrade. Public pinned and latest discovery agreed. Fresh
+installation passed four browser journeys and the public v0.52.0 to
+v0.53.0 update preserved five downloadable originals offline. All four
+download digests and 236 qualification members verified. Strict host
+timing and native Windows and macOS checks remain unqualified.
+
+| Download | SHA-256 |
+| --- | --- |
+| [neistra-v0.53.0-application.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.53.0/neistra-v0.53.0-application.zip) | `914214ed131824fd5db8cb57c4ec812282ae04b4da9d0e9521ad3255d5b06437` |
+| [neistra-v0.53.0-qualification-packages.json](https://github.com/ManuelSe/Neistra/releases/download/v0.53.0/neistra-v0.53.0-qualification-packages.json) | `9389276a52dca7b43a35ca903ebf006b24fce68a452fe3e423db5eb02296980e` |
+| [neistra-v0.53.0-qualification.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.53.0/neistra-v0.53.0-qualification.zip) | `b6b3647cf5774baff37909b117eb6bb08b2a40834deaf371005e47e263ead8f4` |
+| [neistra-v0.53.0-qualification.zip.sha256](https://github.com/ManuelSe/Neistra/releases/download/v0.53.0/neistra-v0.53.0-qualification.zip.sha256) | `384e984a3e9be924e895908cea976898b350407c6c2bf760bdf382b4bdc136df` |
