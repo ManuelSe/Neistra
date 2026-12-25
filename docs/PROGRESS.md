@@ -3,7 +3,7 @@
 ## Current milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md) includes
-#277–282. C1 passed focused checks. Next verify diverse scaffolds.
+#277–282. C2 passed focused checks. Next check automatic method choice.
 Full release and review gates remain pending.
 
 ## Previous protein alignment milestone

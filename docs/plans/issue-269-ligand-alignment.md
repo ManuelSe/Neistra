@@ -90,3 +90,7 @@ These results precede implementation.
 ## C1 — #278
 
 Mapping, ligand editor and stereo intent suites passed 45 tests. Ruff and mypy passed. Reordered, symmetric and embedded references, invalid stereo, search cancellation and noncollinear pair checks are covered.
+
+## C2 — #279
+
+Sixteen mapping and overlap tests passed alongside Ruff and mypy. Combined overlap rejects unavailable self-overlap. Feature-only fitting requires spatial support. Embedded shape comparison passed both browser profiles in initial integration.

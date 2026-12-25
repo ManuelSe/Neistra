@@ -43,3 +43,34 @@ without rejecting outliers. Lower is closer. Inspect the pairs and both
 heavy-atom coverage fractions. The lowest RMSD wins among admitted mappings.
 Ambiguity, RMSD above 2 Å and coverage below half on either side are review
 prompts. These are practical thresholds and have no statistical significance.
+
+## Overlap methods
+
+Overlap scores range from zero to one. Higher means closer overlap for
+that objective. Never compare unlike scores or read a feature score as
+an atom RMSD. These searches are approximate and can miss orientations.
+Symmetry and similar principal dimensions can make orientation ambiguous.
+
+- **Shape** uses RDKit shape alignment with colors disabled. The score is a
+  Tanimoto overlap of heavy-atom Gaussian volumes. It can be high even when
+  chemical groups at corresponding positions differ.
+- **Shape + features** gives equal optimization weight to shape and
+  same-family Gaussian feature overlap. Each feature uses a 1 Å radius.
+  Inspect the two Tanimoto scores separately. A zero self-overlap or no
+  shared families makes this method unavailable. Shape below 0.5 or feature
+  overlap below 0.25 prompts review.
+- **Pharmacophore** fits three noncollinear same-family feature pairs,
+  then matches sites one-to-one within 1.5 Å. Maximize the count and break
+  ties by minimum summed separation. The score is twice the matched count
+  divided by the sum of both site counts (Dice coefficient). Search at most
+  8,192 candidate triplets and 256 valid fits with up to 64 sites per side.
+  Triplet sides must differ by at most 1.5 Å. Check warnings for truncation
+  and competing orientations. This is a point match without directional
+  constraints or excluded volumes.
+
+Both chemical methods use the installed RDKit BaseFeatures definitions for
+hydrogen-bond donors and acceptors, aromatic rings, positive and negative
+ionizable groups, and individual hydrophobic sites. Feature positions use
+the definition's weighted atom centers. One atom can contribute to multiple
+families. No new protonation or tautomer state is generated. Check hydrogen
+state, formal charge, valence and aromaticity before interpreting the result.

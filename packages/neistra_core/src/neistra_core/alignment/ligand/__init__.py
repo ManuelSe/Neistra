@@ -6,11 +6,12 @@ from neistra_core.transforms import apply_rigid_transform
 from .graph import heavy, reference_graph, standalone, stereo_frames
 from .mapping import Mappings, identical, manual, scaffold
 from .model import Graph, LigandOptions, LigandReport, Progress
+from .shape import Overlap
 
 __all__ = ["LigandOptions", "LigandReport", "align_ligand"]
 
 
-def _strategy(ref: Graph, mob: Graph, key: str, options: LigandOptions) -> Mappings:
+def _strategy(ref: Graph, mob: Graph, key: str, options: LigandOptions) -> Mappings | Overlap:
     if options.method == "manual":
         return manual(ref, mob, options.pairs.get(key, []))
     if options.method == "identical":
@@ -19,7 +20,9 @@ def _strategy(ref: Graph, mob: Graph, key: str, options: LigandOptions) -> Mappi
         raise ValueError("Molecules differ in graph, hydrogen state, isotope or stereo.")
     if options.method == "scaffold":
         return scaffold(ref, mob)
-    raise ValueError("Unsupported alignment method.")
+    if options.method == "automatic":
+        raise ValueError("Automatic is unavailable.")
+    return Overlap(options.method)
 
 
 def align_ligand(
