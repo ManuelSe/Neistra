@@ -32,3 +32,9 @@ geometrically resolved indel remains usable. This samples alternatives
 without exhaustively enumerating all possible alignments. Also reject
 nonfinite or inconsistent active-conformer coordinates before matching.
 A mixed API fixture with a 13 Å discrepancy returns no batch preview.
+
+## Delivery
+
+Released in [v0.54.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.54.0) through [PR #346](https://github.com/ManuelSe/Neistra/pull/346).
+See the [integrated evidence](issue-268-protein-alignment.md#release-verification)
+and [issue closeout](https://github.com/ManuelSe/Neistra/issues/273#issuecomment-8075833517).

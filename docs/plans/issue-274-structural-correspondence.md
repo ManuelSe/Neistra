@@ -44,3 +44,9 @@ Block CE paths within 2% of the top support when the transformed mobile
 positions differ by at least 1 Å RMS. The adversarial helix now requires
 manual pairs. Explicit recovery and an unrelated length-matched 121-residue
 control pass. Details distinguish global mapping from local retained support.
+
+## Delivery
+
+Released in [v0.54.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.54.0) through [PR #346](https://github.com/ManuelSe/Neistra/pull/346).
+See the [integrated evidence](issue-268-protein-alignment.md#release-verification)
+and [issue closeout](https://github.com/ManuelSe/Neistra/issues/274#issuecomment-8075834445).

@@ -13,7 +13,7 @@ in isolated worktree issue-268-protein-alignment from master
 5ad28655b69e327572a0c51dd04ff40336398015. C0 validates local links and
 `git diff --cached --check`, commits plans, progress and decision only,
 then verifies the remote commit. All rows share this base and branch.
-Candidate, reviews, PR, merge, tag, assets, replies and cleanup are pending.
+The [release record](#release-verification) covers the integrated delivery.
 
 | Checkpoint | Child contract | Requires | Stage |
 | --- | --- | --- | --- |
@@ -89,5 +89,53 @@ and remove only verified delivered owned resources.
 C0 intake found five passing historical superposition tests on the base.
 Eight desktop and mobile browser cases passed locally, including recovery
 after a lost Apply response, keyboard focus, and switching between a compact
-preview and settings at 320 CSS pixels. Final release checks and reviews
-are pending.
+preview and settings at 320 CSS pixels. The final results follow.
+
+## Release verification
+
+[PR #346](https://github.com/ManuelSe/Neistra/pull/346) merged candidate
+`12bba2a873e0d841f026564b9246fd829e99314d` from base
+`a3381af982e673be632fbadb48ac1fcc18130d7c` as
+`a01a83fbeb0c5d7603ea96dbea1f50b8c502473e` with identical trees.
+The annotated [v0.54.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.54.0) tag targets that merge.
+All six required issues and [#268](https://github.com/ManuelSe/Neistra/issues/268#issuecomment-8075841295)
+closed after public verification.
+
+Local full-diff review and GitHub code review completed. All seven specialist
+agents passed the final candidate. Scientific theory and implementation
+checked ambiguous registers, active coordinates, proper rotation, structural
+controls and regional support. Architecture reviewed preview ownership,
+transactional publication and receipt recovery. Performance reviewed component
+indexing and bounded batch admission. UI and UX reviewed the reference pin,
+warnings, native picks, keyboard handoff and compact mobile preview. Modeling
+reference checked the split action and advanced workflow.
+
+Corrections included checking alternate sequence placements, refusing
+inconsistent active conformers, reserving the preview, tracking uncertain
+writes, restoring import compatibility and keeping the central atom-picking
+area accessible between touch controls. In the pinned workflow, both mobiles
+retained 28 matches with full coverage and 0.00 Å RMSD. Undo restored original
+artifact identities. Pocket fitting moved a complete ligand-free mobile on
+a copy. An interrupted Apply response recovered without replay.
+
+Each 43-step run passed 6,393 Python and 4,075 web tests, both cold profiles,
+427 desktop and 368 mobile browser cases with 75 inherited exclusions.
+Verification included frozen installs, lint, type checks, build, migration
+roundtrip, native science, bilateral readers and both archive suffixes.
+No database or archive migration is required. Keep a matching store and
+artifact backup for rollback.
+
+The installed Linux checks passed HTTPS startup, upgrade and rollback.
+Public downloads matched all four digests and 236 qualification members.
+Fresh installation passed four browser journeys. Public update from v0.53.0
+preserved five downloadable originals offline. Strict reference-host timing
+and native Windows and macOS checks remain unverified. Sequence traceback
+samples competing placements and can miss alternatives. See the
+[scientific limitations](../SCIENTIFIC_LIMITATIONS.md#workspace-protein-alignment).
+
+| Download | SHA-256 |
+| --- | --- |
+| [neistra-v0.54.0-application.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.54.0/neistra-v0.54.0-application.zip) | `df9f304e0fac9709b6f0588b8dd321eb6711929b6c179e760dd54e1810078c61` |
+| [neistra-v0.54.0-qualification-packages.json](https://github.com/ManuelSe/Neistra/releases/download/v0.54.0/neistra-v0.54.0-qualification-packages.json) | `48c251d8b93c2e7c13012b42315e28c9418bfb49c95b1244834058a4cbd9fadd` |
+| [neistra-v0.54.0-qualification.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.54.0/neistra-v0.54.0-qualification.zip) | `f7e30a5e0d8afd04abfd902c0bd061c78889cc3b46f81dcc2d48185d196bf9b8` |
+| [neistra-v0.54.0-qualification.zip.sha256](https://github.com/ManuelSe/Neistra/releases/download/v0.54.0/neistra-v0.54.0-qualification.zip.sha256) | `6da41a94cb4e81947fce51289476e80dbc3ac1fa7002c8b1ed5b998b656850b9` |

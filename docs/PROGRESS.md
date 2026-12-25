@@ -2,21 +2,13 @@
 
 ## Current milestone
 
-[Protein alignment #268](plans/issue-268-protein-alignment.md) covers #271–276.
-Sequence and structural correspondence, reference controls, one reversible
-batch, Quick Align and advanced regional previews are implemented locally.
-The focused scientific, publication and recovery tests passed. The web
-suite passed 4,071 tests before the latest UI changes. All eight desktop
-and mobile alignment journeys and 27 focused web tests passed after
-correcting keyboard focus and keeping the preview visible at 320 CSS pixels.
-Legacy and current Python import paths now share the same modules. All 39
-focused compatibility and alignment checks passed in both suites combined.
-Repeated protein sequences can still have untested alternative placements.
-The first release candidate passed 6,393 Python, 4,075 web and 427 desktop
-browser tests. A touch toolbar intercepted a carbon pick. Separating the
-groups on short touch viewports restored the native edit test without
-changing the camera or the test. The preceding release is v0.53.0. Recheck the integrated candidate with all
-seven specialist agents and qualify v0.54.0 before publication.
+[Protein alignment #268](plans/issue-268-protein-alignment.md#release-verification)
+and all six children (#271–276) shipped in [v0.54.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.54.0).
+Both the reviewed candidate and the exact merge passed 43 checks. Public
+download, HTTPS installation and update from v0.53.0 passed. No release
+blockers remain. Inspect local support and use explicit pairs for ambiguous
+placements. Keep separate ligand superposition and trajectory fitting outside
+this workflow. Verify upgrade from this version with the next release.
 
 ## Previous trajectory milestone
 

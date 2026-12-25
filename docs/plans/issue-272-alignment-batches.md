@@ -45,3 +45,9 @@ Check the receipt before another edit. Apply never replays automatically.
 Desktop and mobile browser tests dropped a successful copy response and
 verified recovery with one submission. All 18 journal tests passed,
 including pending receipt followed by a late commit after navigation.
+
+## Delivery
+
+Released in [v0.54.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.54.0) through [PR #346](https://github.com/ManuelSe/Neistra/pull/346).
+See the [integrated evidence](issue-268-protein-alignment.md#release-verification)
+and [issue closeout](https://github.com/ManuelSe/Neistra/issues/272#issuecomment-8075835392).
