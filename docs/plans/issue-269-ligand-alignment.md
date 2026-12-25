@@ -122,3 +122,7 @@ normalized model or archive format change. Preflight verified the released
 0.54.0 predecessor and ten additional browser registrations, bringing the
 inventory to 880 with the same 75 exclusions. Full candidate and merged
 qualification and same-candidate reviews remain release gates.
+
+## C7a — #278
+
+Additional analogue controls reproduced premature stereo filtering beside tetrahedral sites and after a priority change. The initial candidate was withdrawn. All 61 alignment checks passed after correction, including both mapping directions and conflicting stereo. Ruff and mypy passed.

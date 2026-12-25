@@ -13962,3 +13962,12 @@ Check tetrahedral geometry and the relative sides of corresponding alkene
 substituents. E/Z priority can change across analogues. Restrict the atom
 chirality search flag to graphs containing chiral atoms because applying
 it unconditionally lost a matching alkene in the pinned toolkit.
+
+### D-269-ALIGN — Check stereo after finding the common graph
+
+This supersedes the conditional chirality search flag above. Three additional
+analogue controls showed that either preliminary stereo filter could discard
+valid correspondences before their geometry was checked. Search the graph
+without either filter. Enforce orientation on each actual embedding using
+the mapped substituents and tetrahedral volumes. Refuse an unsupported
+maximum scaffold and disclose that a smaller scaffold is not retried.

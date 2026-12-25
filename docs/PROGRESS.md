@@ -3,9 +3,8 @@
 ## Current milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md) includes
-#277–282. Focused science, API, recovery, desktop and mobile checks passed.
-The v0.55.0 candidate needs the full gate and seven specialist reviews
-before publication. Inspect weak matches and sample limits in Details.
+#277–282. C7a passed focused checks. Next qualify the corrected v0.55.0 candidate.
+Full release and review gates remain pending.
 
 ## Previous protein alignment milestone
 

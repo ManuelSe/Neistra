@@ -167,12 +167,11 @@ def scaffold(ref: Graph, mob: Graph) -> Mappings:
     params.MaximizeBonds = False
     params.BondTyper = rdFMCS.BondCompare.CompareOrderExact
     params.AtomCompareParameters.MatchFormalCharge = True
-    # In RDKit 2026.03 the atom chirality constraint can discard a
-    # matching E/Z bond even when neither graph has tetrahedral sites.
-    params.AtomCompareParameters.MatchChiralTag = any(
-        a.GetChiralTag() for graph in (ref, mob) for a in graph.mol.GetAtoms()
-    )
-    params.BondCompareParameters.MatchStereo = True
+    # Search topology first. Stereo constraints in the initial toolkit search
+    # can drop matching alkenes adjacent to tetrahedral sites or exchanging
+    # priorities. Enforce mapped tetrahedra and double-bond sides in _consistent.
+    params.AtomCompareParameters.MatchChiralTag = False
+    params.BondCompareParameters.MatchStereo = False
     for constraints in (params.AtomCompareParameters, params.BondCompareParameters):
         constraints.CompleteRingsOnly = True
         constraints.RingMatchesRingOnly = True

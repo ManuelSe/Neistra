@@ -32,8 +32,11 @@ displacement, particularly when comparing different torsional states.
 - **Identical** compares stereochemical graphs, including isotope and hydrogen
   inventories, and tests up to 128 heavy-atom mappings for equivalent sites.
 - **Common scaffold** searches for one maximum connected substructure by
-  atom count, matching element, formal charge, bond order, ring context and
-  stereo. Rings must be complete. The search stops after one second and a
+  atom count, matching element, formal charge, bond order and ring context.
+  Each mapping must preserve tetrahedral orientation and the relative
+  sides of paired substituents at double bonds. A priority change can
+  reverse E/Z labels even when those sides agree. If no compatible mapping
+  survives, the search does not retry with a smaller scaffold. Rings must be complete. The search stops after one second and a
   timeout discards partial results. Check up to 32 embeddings on each side
   and compare at most 128 distinct valid mappings. Equally large alternative
   scaffold graphs can exist. A truncated comparison may miss a better pose.

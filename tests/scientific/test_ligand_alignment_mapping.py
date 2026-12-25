@@ -183,3 +183,22 @@ def test_alkene_scaffold_keeps_the_full_matching_e_double_bond(method):
 def test_alkene_scaffold_checks_the_relative_sides_of_mapped_substituents():
     with pytest.raises(ValueError):
         align_ligand(model("Cl/C(F)=C/F"), model("Cl/C(Br)=C\\F"), "B", COMMON)
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "count"),
+    [
+        ("F/C=C/[C@@H](Cl)C", "F/C=C/[C@@H](Cl)CC", 6),
+        ("Cl/C(F)=C/F", "Cl/C(Br)=C/F", 4),
+    ],
+)
+def test_scaffold_retains_matching_mapped_sides_across_priority_changes(left, right, count):
+    ref, mob = model(left), model(right)
+    for a, b in [(ref, mob), (mob, ref)]:
+        report, _ = align_ligand(a, b, "B", COMMON)
+        assert len(report.atom_pairs) == count
+
+
+def test_scaffold_rejects_opposite_tetrahedral_geometry_in_analogues():
+    with pytest.raises(ValueError, match="stereo"):
+        align_ligand(model("F/C=C/[C@@H](Cl)C"), model("F/C=C/[C@H](Cl)CC"), "B", COMMON)
