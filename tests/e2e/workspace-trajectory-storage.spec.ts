@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
-import type { Project } from "../../../apps/web/src/api/types";
-import { recording } from "./recording";
+import type { Project } from "../../apps/web/src/api/types";
+import { recording } from "./trajectory/recording";
 
-// Do not record local operator credentials in browser traces.
+// Keep this isolated worker last in the serial inventory. Never trace operator credentials.
 test.use({ trace: "off" });
 test("configures storage in place, browses a nested recording and preserves the staged draft", async ({ page, request, baseURL }, info) => {
   const root = info.outputPath("simulation");
