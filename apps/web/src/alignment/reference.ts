@@ -1,5 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import { createContext, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { LigandPanelState } from "./ligand";
 import type { Entry, Project, StructureProjection } from "../api/types";
 import { entryComparator } from "../entryFilters/project";
 import type { EntrySort } from "../entryFilters/types";
@@ -7,7 +8,7 @@ import type { WorkspaceProjectVisit } from "../store/workspace";
 import { isCompleteProjection, structureQueryOptions } from "../structures/query";
 import { included } from "../structures/workspace";
 
-function orderedCandidates(project: Project | undefined, sort: EntrySort): Entry[] {
+export function orderedCandidates(project: Project | undefined, sort: EntrySort): Entry[] {
   if (!project) return [];
   const groups = new Map(project.groups.map((group, index) => [group.id, index]));
   const rank = (entry: Entry) => entry.group_id === null ? groups.size : groups.get(entry.group_id) ?? groups.size;
@@ -16,7 +17,7 @@ function orderedCandidates(project: Project | undefined, sort: EntrySort): Entry
     .sort((left, right) => rank(left) - rank(right) || compare(left, right));
 }
 
-function entryLabels(entries: Entry[]) {
+export function entryLabels(entries: Entry[]) {
   const totals = new Map<string, number>(), seen = new Map<string, number>();
   for (const { name } of entries) totals.set(name, (totals.get(name) ?? 0) + 1);
   return new Map(entries.map(({ name, id }) => {
@@ -83,5 +84,8 @@ export function useAlignmentReference(project: Project | undefined, visit: Works
 export type AlignmentControls = ReturnType<typeof useAlignmentReference> & {
   onQuick?: () => void;
   onAdvanced?: () => void;
+  onLigand?: () => void;
+  ligandPanel?: LigandPanelState;
+  ligandBlocked?: string;
 };
 export const AlignmentContext = createContext<AlignmentControls | null>(null);

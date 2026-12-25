@@ -6,11 +6,12 @@ import { AlignmentContext } from "./reference";
 import "./alignment.css";
 
 export function AlignButton({ blocked }: { blocked: string | null }) {
-  const openingPanel = useRef(false);
+  const openingPanel = useRef<"protein" | "ligand" | null>(null);
   const alignment = useContext(AlignmentContext);
   if (!alignment) return null;
   const { reference, labels, mobileIds, pinned, fallback, dismissFallback, onQuick, onAdvanced } = alignment;
   const reason = alignment.unavailable ?? blocked;
+  const ligandReason = alignment.ligandBlocked ?? blocked;
   const name = reference ? labels.get(reference.id) : null;
   const target = name ? `Align ${mobileIds.length} ${mobileIds.length === 1 ? "protein" : "proteins"} to ${name} (${pinned ? "pinned" : "automatic"})` : "";
   const help = [target, reason].filter(Boolean).join(". ");
@@ -35,9 +36,10 @@ export function AlignButton({ blocked }: { blocked: string | null }) {
           <DropdownMenu.Content className="dropdown-content alignment-menu" align="end" sideOffset={5} collisionPadding={8}
             onCloseAutoFocus={event => {
               if (!openingPanel.current) return;
-              openingPanel.current = false;
+              const launch = openingPanel.current === "protein" ? onAdvanced : alignment.onLigand;
+              openingPanel.current = null;
               event.preventDefault();
-              onAdvanced?.();
+              launch?.();
             }}>
             <DropdownMenu.Item className="dropdown-item" aria-label="Quick Align" aria-description={help}
               disabled={Boolean(reason || !onQuick)} onSelect={quick}>
@@ -46,9 +48,15 @@ export function AlignButton({ blocked }: { blocked: string | null }) {
             </DropdownMenu.Item>
             <DropdownMenu.Separator className="dropdown-separator" />
             <DropdownMenu.Item className="dropdown-item" aria-label="Protein Alignment…" disabled={Boolean(reason || !onAdvanced)}
-              aria-description="Choose proteins, regions or atom pairs and preview the fit." onSelect={() => { openingPanel.current = true; }}>
+              aria-description="Choose proteins, regions or atom pairs and preview the fit." onSelect={() => { openingPanel.current = "protein"; }}>
               Protein Alignment…
               <small>Choose proteins, regions or atom pairs and preview the fit.</small>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item className="dropdown-item" aria-label="Ligand Superposition…"
+              disabled={Boolean(ligandReason || !alignment.onLigand)}
+              onSelect={() => { openingPanel.current = "ligand"; }}>
+              Ligand Superposition…
+              <small>{ligandReason ?? "Compare small molecules to a fixed ligand."}</small>
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>

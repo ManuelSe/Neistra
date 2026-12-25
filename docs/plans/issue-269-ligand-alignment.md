@@ -110,3 +110,7 @@ Interim scientific review reproduced three opposite-rotamer failures, truncated 
 ## C5a — #277
 
 The 73 alignment API, batch, attempt and archive checks passed after the scientific corrections. Verified embedded membership, immutable references, dual outputs, exact undo and redo across restart, archive restoration, SDF geometry, progress and cancellation. See PERFORMANCE for local capacity observations.
+
+## C5–6 — #277
+
+The shared panel and #280 pair lifecycle landed together so settings and viewer ownership can be exercised end to end. Web lint, typecheck and 53 focused tests passed. All 18 desktop and mobile cases in both alignment suites passed after the scientific and footer corrections, including independent pins, simultaneous mobiles, stale previews, touch picking and lost responses.

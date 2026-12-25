@@ -1,0 +1,56 @@
+.alignment-panel.ligand-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(344px, calc(100vw - 24px));
+  line-height: 1.4;
+}
+.ligand-panel :is(small, p) { margin: 0; font: inherit; }
+.ligand-panel small { color: var(--text-soft); }
+.ligand-panel .ligand-row {
+  display: flex;
+  gap: 5px;
+  align-items: end;
+  min-width: 0;
+}
+.ligand-panel .ligand-row > :is(label, strong, span) { flex: 1; min-width: 0; }
+.ligand-panel .ligand-row > :is(strong, span) { align-self: center; }
+.ligand-panel .ligand-row > label:nth-child(2) { flex: 0 1 33%; }
+.ligand-panel .alignment-mobiles { max-height: 7.5rem; margin-top: 4px; }
+.ligand-panel .alignment-check { cursor: pointer; }
+.ligand-panel .alignment-check:hover { background: var(--surface-muted); }
+.ligand-panel :is(select, progress) { width: 100%; }
+.ligand-panel button {
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font: inherit;
+  min-height: 30px;
+}
+.ligand-panel button:disabled { opacity: .55; }
+.ligand-panel button:enabled:hover { border-color: var(--accent-strong); color: var(--accent-strong); }
+.ligand-panel .ligand-primary:enabled { color: var(--on-action); background: var(--brand); border-color: var(--brand); }
+.ligand-panel .ligand-primary:enabled:hover { background: var(--brand-strong); }
+.ligand-panel .ligand-content { min-height: 0; overflow: auto; padding: 3px; }
+.ligand-panel .ligand-content:focus-visible { outline-offset: -2px; }
+.ligand-panel .ligand-content [role="alert"] { margin-bottom: 4px; }
+.ligand-panel > :is(header, footer) { flex: none; }
+.ligand-panel .alignment-feedback section { border-top: 1px solid var(--border); padding-top: 6px; }
+.ligand-panel [role="alert"], .ligand-panel .ligand-warning {
+  display: block;
+  padding: 5px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  border-radius: var(--radius-sm);
+}
+.ligand-panel > footer { position: static; flex-wrap: wrap; padding-top: 4px; }
+.ligand-panel > footer button[aria-expanded] { margin-right: auto; }
+@media (any-pointer: coarse), (max-width: 840px) {
+  .ligand-panel :is(button, summary, select, .alignment-check) { min-height: 44px; }
+  .ligand-panel .alignment-advanced .icon-button { min-width: 44px; }
+}
+@media (max-width: 760px), (max-height: 560px) {
+  .ligand-panel[data-compact] { max-height: max(130px, 35dvh); gap: 5px; padding: 8px; }
+  .ligand-panel[data-compact="picking"] header,
+  .ligand-panel[data-compact="review"] header:not(:has(button)) { display: none; }
+}

@@ -307,6 +307,23 @@ describe("owned numbered target labels", () => {
     await empty; expect(h.deleted).toContain(result.selection.ref);
   });
 
+  it("keeps paired labels distinct from measurement numbering and cleanup", async () => {
+    const h = setup(); h.probe.lociFor = vi.fn(() => h.loci());
+    const mobile = { ...h.source, entryId: "mobile" };
+    h.probe.structures.push(mobile);
+    h.probe.renderedAtomReferences.set(mobile.entryId, [{ structure_id: mobile.entryId, atom_id: 1 }]);
+    const targets = [h.source, mobile].map(source => ({
+      reference: { structure_id: source.entryId, atom_id: 1 }, index: 7, source,
+    }));
+    await h.engine.setAlignmentTargets(targets);
+    expect(h.addLabel.mock.calls.map(call => call[1].visualParams.customText)).toEqual(["7","7"]);
+    await h.engine.setMeasurementTargets([]);
+    expect(h.deleted).toEqual([]);
+    await h.engine.setAlignmentTargets([]);
+    expect(h.deleted).toHaveLength(2);
+    await expect(h.engine.setAlignmentTargets([targets[0], targets[0]])).rejects.toThrow("distinct pair numbers");
+  });
+
   it("omits unqualified source/hidden targets without revealing or loading them", async () => {
     const h = setup(); h.probe.lociFor = vi.fn(() => h.loci());
     for (const source of [{ ...h.source, artifactId: "old" }, { ...h.source, normalized: structuredClone(h.source.normalized) }, { ...h.source, settings: structuredClone(h.source.settings) }]) {

@@ -2,10 +2,12 @@ import { createContext, useEffect, useLayoutEffect, useRef, useState } from "rea
 import { X } from "lucide-react";
 import { definitelyUnapplied, type EditAttemptController } from "../editing/attempt";
 import { apiRequest } from "../api/client";
-import type { CoordinatePatch, Project, Selection } from "../api/types";
+import type { CoordinatePatch, Entry, Project, Selection } from "../api/types";
 import { useWorkspaceStore, type WorkspaceProjectVisit } from "../store/workspace";
 import { Advanced, type Draft } from "./Advanced";
-import type { AlignmentControls } from "./reference";
+import { entryLabels, orderedCandidates, type AlignmentControls } from "./reference";
+import { ligandDraft, ligandRequest, type AlignmentOutcome, type LigandDraft, type LigandPanelState, type LigandReport } from "./ligand";
+import type { EntrySort } from "../entryFilters/types";
 import "./workflow.css";
 
 type Report = {
@@ -13,14 +15,14 @@ type Report = {
   reference_coverage: number; mobile_coverage: number; region_count: number; retained_region_count: number;
   fit: { rmsd: number; retained: number[] }; warnings: string[];
 };
-type Outcome = {
-  reports: Record<string, Report>; errors: Record<string, string>; digest: string;
-  patches: CoordinatePatch[]; project: Project | null;
-};
+type Outcome = AlignmentOutcome<Report>;
 type Session = {
-  draft: Draft; revision: number; visit: WorkspaceProjectVisit; labels: Map<string, string>;
-  advanced: boolean; result?: Outcome; message?: string; committed?: number;
-};
+  revision: number; visit: WorkspaceProjectVisit; labels: Map<string, string>;
+  advanced: boolean; message?: string; committed?: number;
+} & (
+  | { kind: "protein"; draft: Draft; result?: Outcome }
+  | { kind: "ligand"; draft: LigandDraft; entries: Entry[]; result?: AlignmentOutcome<LigandReport> }
+);
 export const AlignmentPreview = createContext<CoordinatePatch[] | null>(null);
 
 function renderDetails({ result, labels }: { result: Outcome; labels: Map<string,string> }) {
@@ -37,12 +39,13 @@ function renderDetails({ result, labels }: { result: Outcome; labels: Map<string
   </details>;
 }
 
-export function useProteinAlignment(project: Project | undefined, visit: WorkspaceProjectVisit,
-  controls: AlignmentControls, selection: Selection, mutate: (run: () => Promise<Project>) => Promise<Project>,
+export function useAlignment(project: Project | undefined, visit: WorkspaceProjectVisit,
+  controls: AlignmentControls, sort: EntrySort, selection: Selection, mutate: (run: () => Promise<Project>) => Promise<Project>,
   attempts: EditAttemptController, check: (owner: string) => Promise<void>,
   undo: () => void, blocked: boolean, onReserve: (reserved: boolean) => void) {
   const [session, set] = useState<Session | null>(null);
   const [phase, setPhase] = useState<"preview" | "apply" | null>(null);
+  const [progressId, setProgressId] = useState<string>();
   const [expanded, setExpanded] = useState(false);
   const pending = useRef<AbortController | null>(null);
   const feedback = useRef<HTMLDivElement>(null);
@@ -58,7 +61,8 @@ export function useProteinAlignment(project: Project | undefined, visit: Workspa
     pending.current = null;
     set(null);
     setPhase(null);
-    document.querySelector<HTMLButtonElement>('button[aria-label="Align"]')?.focus();
+    document.querySelector<HTMLButtonElement>(state?.kind === "ligand"
+      ? 'button[aria-label="Alignment options"]' : 'button[aria-label="Align"]')?.focus();
   };
   useLayoutEffect(() => {
     if (session && (!active || (stale && phase !== "apply"))) {
@@ -84,18 +88,30 @@ export function useProteinAlignment(project: Project | undefined, visit: Workspa
     const controller = new AbortController();
     pending.current = controller;
     const owns = () => pending.current === controller && useWorkspaceStore.getState().projectVisit === current.visit;
-    const request = (digest?: string, attemptId?: string) => apiRequest<Outcome>(`/api/v1/projects/${project.id}/alignments`, {
-      method: "POST", signal: attemptId ? undefined : controller.signal,
-      body: JSON.stringify({ ...current.draft, include_preview: current.advanced, selection, expected_revision: current.revision, preview_digest: digest, attempt_id: attemptId }),
-    });
+    const request = async (digest?: string, attemptId?: string): Promise<Session> => {
+      const progress = current.kind === "ligand" ? crypto.randomUUID() : undefined;
+      setProgressId(progress);
+      const send = <R,>() => apiRequest<AlignmentOutcome<R>>(`/api/v1/projects/${project.id}/alignments`, {
+        method: "POST", signal: attemptId ? undefined : controller.signal,
+        body: JSON.stringify({
+          ...(current.kind === "ligand" ? ligandRequest(current.draft) : current.draft),
+          include_preview: current.advanced, selection, expected_revision: current.revision,
+          preview_digest: digest, attempt_id: attemptId, progress_id: progress,
+        }),
+      });
+      return current.kind === "ligand"
+        ? { ...current, result: await send<LigandReport>() }
+        : { ...current, result: await send<Report>() };
+    };
     let submitting = false;
     try {
       setPhase(apply ? "apply" : "preview");
-      const result = apply ? current.result : await request();
+      const reviewed = apply ? current : await request();
+      const result = reviewed.result;
       if (!owns() || !result) return;
       if (Object.keys(result.errors).length || (!apply && current.advanced)) {
         setExpanded(false);
-        set({ ...current, result, message: undefined });
+        set({ ...reviewed, message: undefined });
         return;
       }
       submitting = true;
@@ -110,14 +126,17 @@ export function useProteinAlignment(project: Project | undefined, visit: Workspa
           kind: "alignment", operation: "coordinates.align",
           targetLabel: "Align to " + current.labels.get(entryId),
         }, async attemptId => {
-          const committed = await request(result.digest, attemptId);
-          if (!committed.project) throw new Error("Missing alignment confirmation.");
+          const { result: committed } = await request(result.digest, attemptId);
+          if (!committed?.project) throw new Error("Missing alignment confirmation.");
           return { project: committed.project, warnings: [], applied: committed.project.revision !== current.revision };
         });
         return submitted.project;
       });
-      if (owns()) set({ ...current, result: { ...result, patches: [] }, advanced: false,
-        committed: next.revision, message: undefined });
+      if (owns()) {
+        const done = { ...reviewed, advanced: false, committed: next.revision, message: undefined };
+        if (done.result) done.result = { ...done.result, patches: [] };
+        set(done);
+      }
     } catch (error) {
       if (submitting && !definitelyUnapplied(error)) {
         if (owns()) set(null);
@@ -132,23 +151,48 @@ export function useProteinAlignment(project: Project | undefined, visit: Workspa
 
   function start(advanced: boolean) {
     if (blocked || !project || !controls.reference || pending.current) return;
-    const current: Session = { visit, revision: project.revision, labels: controls.labels, advanced,
+    const current: Session = { kind: "protein", visit, revision: project.revision, labels: controls.labels, advanced,
       draft: { reference_id: controls.reference.id, mobile_ids: controls.mobileIds, copies: false,
         options: { method: "auto", anchors: "ca", cutoff: null, region: "whole", ids: [],
           ligand_id: null, radius: 5, overrides: {}, pairs: {} } } };
     set(current);
     if (!advanced) void run(current);
   }
+  const occupied = phase ? "Wait for alignment to finish." : state?.advanced
+    ? `Cancel ${state.kind === "protein" ? "Protein Alignment" : "Ligand Superposition"} before starting another fit.` : undefined;
+  function startLigand() {
+    if (blocked || occupied || !project || pending.current) return;
+    const entries = orderedCandidates(project, sort).filter(e =>
+      e.structure_type === "ligand" || e.structure_type === "complex" || e.structure_type === "protein");
+    set({ kind: "ligand", visit, revision: project.revision, entries, labels: entryLabels(entries),
+      advanced: true, draft: ligandDraft(entries) });
+  }
+  const ligandPanel: LigandPanelState | undefined = state?.kind === "ligand" ? {
+    ...state, phase, progressId, blocked, close, undo,
+    change: draft => { if (!pending.current) set({ ...state, draft, result: undefined, message: undefined }); },
+    run: (draft, apply) => {
+      const next = apply ? state : { ...state, draft, result: undefined, message: undefined };
+      if (!apply && !blocked && !pending.current) set(next);
+      void run(next, apply);
+    },
+    stop: () => {
+      if (phase !== "preview") return;
+      pending.current?.abort();
+      pending.current = null;
+      setPhase(null);
+      set({ ...state, result: undefined, message: "Preview cancelled. Nothing applied." });
+    },
+  } : undefined;
   const failed = state?.message || Object.keys(state?.result?.errors ?? {}).length;
   const finished = state?.committed !== undefined;
   const preview = state?.result?.patches.length ? state.result.patches : null;
   return {
     controls: { ...controls,
-      unavailable: phase ? "Wait for alignment to finish." : state?.advanced
-        ? "Cancel Protein Alignment before starting another fit." : controls.unavailable,
+      unavailable: occupied ?? controls.unavailable, ligandBlocked: occupied,
+      onLigand: startLigand, ligandPanel,
       onQuick: () => start(false), onAdvanced: () => start(true) },
     preview,
-    panel: state && <aside className="alignment-panel" data-preview={preview ? expanded ? "expanded" : "compact" : undefined} aria-label="Protein alignment results"
+    panel: state?.kind === "protein" && <aside className="alignment-panel" data-preview={preview ? expanded ? "expanded" : "compact" : undefined} aria-label="Protein alignment results"
       tabIndex={-1} ref={panel} onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); close(); } }}>
       <header>
         <strong role="status">{phase === "apply" ? "Applying alignment…" : phase ? "Aligning…" :

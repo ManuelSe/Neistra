@@ -1,4 +1,4 @@
-import { AlignmentPreview, useProteinAlignment } from "./alignment/workflow";
+import { AlignmentPreview, useAlignment } from "./alignment/workflow";
 import { AlignmentContext, useAlignmentReference } from "./alignment/reference";
 import { useRecordingSelections } from "./trajectory/selection";
 import type { ChemistryAction } from "./components/ChemistryDetails";
@@ -866,7 +866,7 @@ export default function App() {
   const browserFilters = useEntryFilters({ project, inventory: ligandInventoryOwner, profiles: profileState,
     committedBasis: !!ligandPausedReason });
   const alignment = useAlignmentReference(project, workspaceVisit, browserFilters.controls.criteria.sort);
-  const proteinAlignment = useProteinAlignment(project, workspaceVisit, alignment, selection,
+  const alignmentWorkflow = useAlignment(project, workspaceVisit, alignment, browserFilters.controls.criteria.sort, selection,
     mutateProjectAsync, editAttempts, owner => checkEdit(owner),
     () => { if (project) projectMutation.mutate(() => projectApi.undo(project)); },
     otherBusy || !!coordinatePreview || movement.state.phase !== "idle" || ligandEditingPreview || ligandMinimizationPreview, reserveAlignment);
@@ -1793,10 +1793,10 @@ export default function App() {
           </div>
         ) : null}
 
-        <AlignmentContext value={proteinAlignment.controls}>
-        <AlignmentPreview value={proteinAlignment.preview}>
-        {proteinAlignment.panel}
-        {editAttempt.identity?.kind === "alignment" && editBlocked && !proteinAlignment.panel && (
+        <AlignmentContext value={alignmentWorkflow.controls}>
+        <AlignmentPreview value={alignmentWorkflow.preview}>
+        {alignmentWorkflow.panel}
+        {editAttempt.identity?.kind === "alignment" && editBlocked && !alignmentWorkflow.panel && !alignmentWorkflow.controls.ligandPanel && (
           <aside className="alignment-panel" aria-label="Alignment recovery">
             <strong role="status">{editAttempt.phase === "unknown" ? "Alignment status unknown" : "Confirming alignment…"}</strong>
             <span>Check the outcome before another edit. Open Edit molecule to review unresolved changes.</span>

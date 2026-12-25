@@ -3,7 +3,7 @@
 ## Current milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md) includes
-#277–282. C5a passed focused checks. Next check the integrated panel and manual controls.
+#277–282. C5–6 passed focused checks. Next qualify v0.55.0.
 Full release and review gates remain pending.
 
 ## Previous protein alignment milestone
