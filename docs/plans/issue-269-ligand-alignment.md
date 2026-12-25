@@ -86,3 +86,7 @@ receipts, integrate release documentation and clean only owned resources.
 C0 baseline at c7cf0204 passed 31 existing Python alignment tests,
 4,075 web tests and eight desktop and mobile protein alignment cases.
 These results precede implementation.
+
+## C1 — #278
+
+Mapping, ligand editor and stereo intent suites passed 45 tests. Ruff and mypy passed. Reordered, symmetric and embedded references, invalid stereo, search cancellation and noncollinear pair checks are covered.
