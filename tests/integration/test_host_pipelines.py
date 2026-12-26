@@ -173,3 +173,79 @@ def test_pipeline_stale_project_and_missing_roles(
     assert client.request("PUT", url, json=body).status_code == 200
     other = f"/api/v1/projects/{create_project(client)['id']}/host/pipeline"
     assert client.get(other).json()["graph"] is None
+
+
+def test_pipeline_template_review_survives_draft_save(
+    client: ApiClient, pipeline: tuple[str, Payload, Payload]
+) -> None:
+    url, body, tool = pipeline
+    tool["inputs"][0]["required"] = False
+    source = body["graph"]["stages"][0]
+    source["compute"] = body["graph"]["compute"]
+    template = client.post(url + "/export", json=body).json()
+    graph = client.post(url + "/import", json=template).json()
+    draft = {**body, "graph": graph}
+    response = client.request("PUT", url, json=draft)
+    assert response.status_code == 200, response.text
+    saved = client.get(url).json()
+    assert saved["graph"] == graph
+    first = saved["graph"]["stages"][0]
+    assert first["placeholders"] == ["records"]
+    assert first["setting_placeholders"] == ["options"]
+    assert first["compute_placeholder"] and saved["graph"]["compute_placeholder"]
+
+    def blocked() -> None:
+        response = client.post(url + "/export", json=saved)
+        assert response.status_code == 409
+        assert response.json()["detail"]["code"] == "unresolved_template_choices"
+
+    blocked()
+    saved["graph"]["compute_placeholder"] = False
+    blocked()
+    first["compute"] = source["compute"]
+    blocked()
+    first["inputs"] = source["inputs"]
+    blocked()
+    first["setting_placeholders"] = []
+    exported = client.post(url + "/export", json=saved)
+    assert exported.status_code == 200, exported.text
+    stage = exported.json()["stages"][0]
+    assert stage["setting_placeholders"] == []
+    assert stage["placeholders"] == ["records"] and stage["compute_placeholder"]
+    first["inputs"] = {}
+    blocked()
+    first["placeholders"] = []
+    assert client.post(url + "/export", json=saved).status_code == 200
+
+
+def test_pipeline_binding_requires_declared_scalar_selector(
+    client: ApiClient, pipeline: tuple[str, Payload, Payload]
+) -> None:
+    url, body, tool = pipeline
+    port = tool["inputs"][0]
+    port["semantics"]["binding"] = "selector"
+    port["runtime_selector"] = "records.path"
+    tool["ownership"]["records"] = "input"
+    assert client.post(url + "/export", json=body).status_code == 200
+    port["runtime_selector"] = "records[].path"
+    assert client.post(url + "/export", json=body).status_code == 409
+
+
+def test_pipeline_regenerated_coordinates_require_manual_review(
+    client: ApiClient, pipeline: tuple[str, Payload, Payload]
+) -> None:
+    url, body, tool = pipeline
+    sem = tool["outputs"][0]["semantics"]
+    sem.update(coordinate_frame="regenerated", unit="Å")
+    assert client.post(url + "/export", json=body).status_code == 409
+    for stage in body["graph"]["stages"]:
+        stage["auto_import"] = False
+    assert client.post(url + "/export", json=body).status_code == 200
+    sem.update(coordinate_frame="original", unit="nm")
+    assert client.post(url + "/export", json=body).status_code == 409
+    body["graph"]["stages"] = body["graph"]["stages"][:1]
+    body["graph"]["stages"][0]["auto_import"] = True
+    assert client.post(url + "/export", json=body).status_code == 409
+    for unit in ("angstrom", "Angstrom", "Å", None):
+        sem["unit"] = unit
+        assert client.post(url + "/export", json=body).status_code == 200

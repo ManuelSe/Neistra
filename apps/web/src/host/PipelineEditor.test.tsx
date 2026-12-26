@@ -38,7 +38,7 @@ function change(label: string | RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
-async function open() {
+async function open(tools = [producer, consumer]) {
   let saved: State = { graph: null, revision: 0, expected_revision: project.revision };
   const request = vi.fn<typeof fetch>().mockImplementation((url, init) => {
     if (url === path && init?.method === "PUT") {
@@ -46,7 +46,7 @@ async function open() {
       saved = { ...incoming, revision: incoming.revision + 1 };
     }
     const data = url === path ? saved : url === "/api/v1/host/tools" ?
-      { tools: [producer, consumer], diagnostics: [] } : url === "/api/v1/compute/choices" ?
+      { tools, diagnostics: [] } : url === "/api/v1/compute/choices" ?
         { allow_local: true, profiles: { profiles: [{ name: "Local", backend: "local", cpus: 2 }] } } : [];
     return Promise.resolve(Response.json(data));
   });
@@ -140,4 +140,37 @@ it("downloads the portable server projection and reopens a named template for re
   await screen.findByText(/Template imported/);
   expect(request).toHaveBeenCalledWith(path + "/import", expect.objectContaining({ body: JSON.stringify(template) }));
   expect(screen.getByLabelText("Pipeline name")).toHaveValue("Reopened");
+});
+
+it("persists unresolved template choices and requires explicit acceptance before export", async () => {
+  const tool = { ...producer,
+    schema: { properties: { protocol: { type: "string" } } }, defaults: { protocol: "ordinary" },
+    inputs: [{ ...consumer.inputs[0], required: false }],
+  };
+  const { request, state } = await open([tool]);
+  const stage = { id: "s1", tool_id: tool.id, descriptor_fingerprint: tool.descriptor_fingerprint,
+    links: {}, inputs: {}, auto_import: false, settings: {}, compute: null,
+    placeholders: ["input"], setting_placeholders: ["protocol"], compute_placeholder: true };
+  const graph = { name: "Review", stages: [stage], compute: null, compute_placeholder: true };
+  request.mockResolvedValueOnce(Response.json(graph));
+  fireEvent.change(screen.getByLabelText("Template file"), {
+    target: { files: [{ size: 128, text: () => Promise.resolve("{}") }] },
+  });
+  await screen.findByText(/Template imported/);
+  expect(screen.getByText("Export template")).toBeDisabled();
+  expect(screen.getByText("Set value · protocol")).toBeVisible();
+  expect(screen.getByText("Assign input · input")).toBeVisible();
+  click("Save draft");
+  await screen.findByText("Pipeline saved.");
+  expect(state().graph).toEqual(graph);
+  click("Close pipelines");
+  click("Pipelines");
+  await waitFor(() => expect(screen.getByText("Use instance default")).toBeEnabled());
+  click("Use instance default");
+  click("Leave input unassigned");
+  change("Stage compute", "Local");
+  expect(screen.queryByText("Use pipeline compute")).toBeNull();
+  expect(screen.getByText("Export template")).toBeDisabled();
+  click("Use default for protocol");
+  await waitFor(() => expect(screen.getByText("Export template")).toBeEnabled());
 });

@@ -8,6 +8,9 @@ export type LocalProfile = Extract<Profile, { backend: "local" }>;
 export interface Link { stage: string; output: string }
 
 export interface Stage {
+  placeholders?: string[];
+  setting_placeholders?: string[];
+  compute_placeholder?: boolean;
   id: string;
   tool_id: string;
   descriptor_fingerprint: string;
@@ -19,6 +22,7 @@ export interface Stage {
 }
 
 export interface Graph {
+  compute_placeholder?: boolean;
   name: string;
   stages: Stage[];
   compute: LocalProfile | null;
@@ -49,9 +53,24 @@ export function effectiveCompute(graph: Graph, stage: Stage): LocalProfile | nul
   return profile && { ...profile };
 }
 
+function compatibleUnits(unit: unknown) {
+  return unit == null || unit === "Å" || unit === "angstrom" || unit === "Angstrom";
+}
+
+export function pendingChoices(stage: Stage) {
+  return {
+    inputs: (stage.placeholders ?? []).filter(name =>
+      !Object.hasOwn(stage.inputs, name) && !Object.hasOwn(stage.links, name)),
+    settings: (stage.setting_placeholders ?? []).filter(name => !Object.hasOwn(stage.settings, name)),
+    compute: stage.compute_placeholder && !stage.compute,
+  };
+}
+
 export function canAutoImport(tool: Tool) {
+  if (tool.outputs.some(({ semantics }) => semantics?.coordinate_frame === "regenerated")) return false;
   return tool.outputs.some(({ semantics }) => semantics?.purpose === "primary"
-    && semantics.format === "sdf" && semantics.representation === "structure");
+    && semantics.format === "sdf" && semantics.representation === "structure"
+    && compatibleUnits(semantics.unit));
 }
 
 function range(value: unknown) {
@@ -80,6 +99,8 @@ export function linkIssue(output: RoleInput, input: RoleInput): string | null {
     || output.kind !== input.kind) return "Artifact kinds differ or need directory support.";
   if (typeof source.format !== "string" || !target.formats.includes(source.format))
     return "Output format is not accepted by this input.";
+  if (source.format === "sdf" && !compatibleUnits(source.unit))
+    return "SDF coordinates must use angstroms.";
   const count = range(source.items);
   if (count?.minimum !== 1 || count.maximum !== 1 || target.items.minimum > 1)
     return "A connection must supply exactly one file.";
@@ -166,6 +187,8 @@ export interface PipelineIssue { stage: string | null; message: string }
 export function pipelineIssues(graph: Graph, tools: Tool[], project: Project): PipelineIssue[] {
   const problems: PipelineIssue[] = [];
   if (!validName(graph.name)) problems.push({ stage: null, message: "Check the pipeline name." });
+  if (graph.compute_placeholder && !graph.compute)
+    problems.push({ stage: null, message: "Review pipeline compute." });
   if (!validCompute(graph.compute)) problems.push({ stage: null, message: "Check the default local profile." });
   if (!graph.stages.length || graph.stages.length > 32)
     return [...problems, { stage: null, message: "Choose between 1 and 32 stages." }];
@@ -194,6 +217,10 @@ export function pipelineIssues(graph: Graph, tools: Tool[], project: Project): P
     const add = (message: string) => { problems.push({ stage: stage.id, message }); };
     if (!namePattern.test(stage.id) || positions.get(stage.id) !== index)
       add("Choose a unique stage identifier.");
+    const pending = pendingChoices(stage);
+    for (const name of pending.inputs) add(`Review template input ${name}.`);
+    for (const name of pending.settings) add(`Review template setting ${name}.`);
+    if (pending.compute) add("Review stage compute.");
     if (!validCompute(stage.compute)) add("Check the local profile override.");
     const tool = catalog.get(stage.tool_id);
     if (!tool) return add("This tool is unavailable.");
@@ -201,7 +228,7 @@ export function pipelineIssues(graph: Graph, tools: Tool[], project: Project): P
       return add("Tool version or descriptor changed. Review the stage again.");
     if (!available(tool, stage))
       add("This tool cannot be used as a batch stage.");
-    if (stage.auto_import && !canAutoImport(tool)) add("Automatic import needs a primary SDF structure.");
+    if (stage.auto_import && !canAutoImport(tool)) add("Automatic import needs a primary SDF in angstroms without regenerated coordinates.");
     for (const ports of [tool.inputs, tool.outputs]) {
       if (new Set(ports.map(port => port.name)).size !== ports.length)
         add("Duplicate port names.");

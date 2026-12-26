@@ -182,7 +182,7 @@ function Editor({ project, writeBlocked, assertWritable }: Props) {
         setGeneration(n => n + 1);
         edit(result);
         select(result.stages[0]?.id);
-        setNotice("Template imported. Reassign inputs, text settings and compute profiles before saving.");
+        setNotice("Template imported. Review omitted values before export.");
       }
     },
   });
@@ -252,6 +252,12 @@ function Editor({ project, writeBlocked, assertWritable }: Props) {
       {(action.error || saved.error) && <div role="alert">{action.error?.message ?? saved.error?.message}</div>}
       <PipelineProfile label="Pipeline compute" value={graph.compute} fallback="Instance default"
         onChange={compute => edit({ ...graph, compute })} />
+      {graph.compute_placeholder && !graph.compute && <div className="pipeline-actions">
+        <span>Template omitted pipeline compute.</span>
+        <button type="button" onClick={() => edit({ ...graph, compute_placeholder: false })}>
+          Use instance default
+        </button>
+      </div>}
       <div className="pipeline-actions">
         <select aria-label="Stage tool" value={adding} onChange={event => setAdding(event.target.value)}>
           <option value="">Choose tool…</option>

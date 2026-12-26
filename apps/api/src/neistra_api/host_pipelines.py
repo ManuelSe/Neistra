@@ -22,6 +22,7 @@ from .environment_policy import Digest, _parse, _Record
 from .host_adapter import HostError, Payload
 from .host_api import _active, _public, _tool
 from .host_catalog import HostCatalog, HostCatalogCache
+from .host_incorporation import supported_sdf_unit
 from .host_reuse import ResultBinding, reusable
 from .host_review import RoleBindings, _settings
 from .host_runs import path_for, read, validate_compute
@@ -60,12 +61,20 @@ class Node(_Record):
 
 
 class Stage(Node):
+    # Carry unresolved template choices across draft saves. Removing a name
+    # explicitly accepts omission. A direct binding or link also satisfies it.
+    placeholders: list[Key] = Field(default_factory=list, max_length=64, exclude_if=lambda v: not v)
+    setting_placeholders: list[Key] = Field(
+        default_factory=list, max_length=256, exclude_if=lambda v: not v
+    )
+    compute_placeholder: bool = Field(default=False, exclude_if=lambda v: not v)
     settings: dict[Key, JsonValue] = Field(max_length=256)
     inputs: RoleBindings = Field(max_length=64)
     compute: LocalProfile | None
 
 
 class Graph(_Record):
+    compute_placeholder: bool = Field(default=False, exclude_if=lambda v: not v)
     name: ProfileName
     stages: list[Stage] = Field(min_length=1, max_length=32)
     compute: LocalProfile | None
@@ -119,6 +128,14 @@ def _range(value: Payload) -> tuple[int, int]:
     return lo, hi
 
 
+def _file_binding(spec: Payload) -> bool:
+    return spec["binding"] in ("file", "files") or (
+        spec["binding"] == "selector"
+        and spec.get("scalar_file") is True
+        and _range(spec["items"])[1] == 1
+    )
+
+
 def _edge(output: Payload, target: Payload) -> None:
     source, dest = output["semantics"], target["semantics"]
     a, b = _range(source["records_per_item"])
@@ -134,7 +151,8 @@ def _edge(output: Payload, target: Payload) -> None:
         or source["reusable"] is not True
         or source["representation"] not in ("table", "structure", "pose", "trajectory", "artifact")
         or source["format"] not in dest["formats"]
-        or dest["binding"] not in ("file", "files")
+        or not _file_binding(dest)
+        or (source["format"] == "sdf" and not supported_sdf_unit(source))
         or dest["constraints"]
         or _range(source["items"]) != (1, 1)
         or not x <= a <= b <= y
@@ -165,21 +183,36 @@ def _validate_stage(
 ) -> None:
     if tool["operation"] != "batch" or tool["blockers"]["setup"] or tool["blockers"]["execution"]:
         raise HostError("unsupported_pipeline_tool")
-    if stage.auto_import and not any(
-        spec
-        and spec.get("purpose") == "primary"
-        and spec.get("format") == "sdf"
-        and spec.get("representation") == "structure"
-        for spec in (p["semantics"] for p in tool["outputs"])
+    if stage.auto_import:
+        outputs = [p["semantics"] for p in tool["outputs"] if p["semantics"]]
+        if any(spec.get("coordinate_frame") == "regenerated" for spec in outputs):
+            raise HostError("regenerated_coordinates_require_review")
+        if not any(
+            spec.get("purpose") == "primary"
+            and spec.get("format") == "sdf"
+            and spec.get("representation") == "structure"
+            and supported_sdf_unit(spec)
+            for spec in outputs
+        ):
+            raise HostError("no_primary_structure_output")
+    missing = set(stage.setting_placeholders)
+    if len(missing) != len(stage.setting_placeholders) or (
+        isinstance(stage, PortableStage) and missing & stage.settings.keys()
     ):
-        raise HostError("no_primary_structure_output")
-    fields = set(stage.settings)
-    if isinstance(stage, PortableStage):
-        fields.update(stage.setting_placeholders)
-        if len(fields) != len(stage.settings) + len(stage.setting_placeholders):
-            raise HostError("duplicate_setting")
+        raise HostError("duplicate_setting")
+    fields = stage.settings.keys() | missing
     if fields - tool["schema"]["properties"].keys() or any(_PRIVATE.search(k) for k in fields):
         raise HostError("unmanaged_setting")
+    if (
+        complete
+        and isinstance(stage, Stage)
+        and (
+            missing - stage.settings.keys()
+            or set(stage.placeholders) - stage.inputs.keys() - stage.links.keys()
+            or (stage.compute_placeholder and stage.compute is None)
+        )
+    ):
+        raise HostError("unresolved_template_choices")
     for key, value in stage.settings.items():
         schema = tool["schema"]["properties"][key]
         kind = schema.get("type")
@@ -206,10 +239,13 @@ def _validate_stage(
         raise HostError("missing_setting")
     inputs = stage.inputs if isinstance(stage, Stage) else dict.fromkeys(stage.placeholders)
     ports = {p["name"]: p for p in tool["inputs"]}
-    if len(ports) != len(tool["inputs"]) or (inputs.keys() | stage.links.keys()) - ports.keys():
+    if (
+        len(ports) != len(tool["inputs"])
+        or (inputs.keys() | stage.links.keys() | set(stage.placeholders)) - ports.keys()
+    ):
         raise HostError("unknown_input")
-    if inputs.keys() & stage.links.keys() or (
-        isinstance(stage, PortableStage) and len(inputs) != len(stage.placeholders)
+    if inputs.keys() & stage.links.keys() or len(set(stage.placeholders)) != len(
+        stage.placeholders
     ):
         raise HostError("duplicate_input")
     groups: dict[str, tuple[str, int]] = {}
@@ -231,9 +267,9 @@ def _validate_stage(
             not isinstance(spec["role"], str)
             or not spec["role"].strip()
             or type(spec["ordered"]) is not bool
-            or spec["binding"] not in ("file", "files", "value", "values")
+            or (not _file_binding(spec) and spec["binding"] not in ("value", "values"))
             or spec["paired_group"]
-            or (spec["constraints"] and spec["binding"] not in ("file", "files"))
+            or (spec["constraints"] and not _file_binding(spec))
             or spec["preparation"] not in ("optional", "forbidden")
             or not isinstance(spec["formats"], list)
             or not spec["formats"]
@@ -274,6 +310,13 @@ def _validate_stage(
 
 
 def _validate(graph: Graph | Template, catalog: HostCatalog, *, complete: bool) -> None:
+    if (
+        complete
+        and isinstance(graph, Graph)
+        and graph.compute_placeholder
+        and graph.compute is None
+    ):
+        raise HostError("unresolved_template_choices")
     prior: dict[str, dict[str, Payload]] = {}
     for stage in graph.stages:
         if stage.id in prior:
@@ -475,14 +518,18 @@ def pipeline_router(settings: Settings, session_dependency: Callable[..., object
             stages = [
                 Stage.model_validate(
                     {
-                        **s.model_dump(include=set(Node.model_fields)),
-                        "settings": s.settings,
+                        **s.model_dump(),
                         "inputs": {},
                         "compute": None,
                     }
                 )
                 for s in body.stages
             ]
-            return Graph(name=body.name, stages=stages, compute=None)
+            return Graph(
+                name=body.name,
+                stages=stages,
+                compute=None,
+                compute_placeholder=body.compute_placeholder,
+            )
 
     return router

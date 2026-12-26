@@ -129,3 +129,20 @@ describe("pipeline graph", () => {
     expect(messages(graph)).toContain("Assign");
   });
 });
+
+it("allows scalar selector links while rejecting unverified units and automatic regeneration", () => {
+  const graph = branch();
+  const selector = { ...input, semantics: { ...input.semantics, binding: "selector", items: scalar, scalar_file: true } };
+  expect(linkIssue(output, selector)).toBeNull();
+  expect(linkIssue(output, { ...selector, semantics: { ...selector.semantics, scalar_file: false } })).toBeTruthy();
+  const regenerated = { ...tool, outputs: [{ ...output,
+    semantics: { ...output.semantics, coordinate_frame: "regenerated", unit: "Å" } }] };
+  expect(messages(graph, regenerated)).toEqual("");
+  graph.stages[0].auto_import = true;
+  expect(messages(graph, regenerated)).toContain("Automatic import");
+  expect(messages(graph, { ...tool, outputs: [...regenerated.outputs, { ...output, name: "second" }] })).toContain("Automatic import");
+  const incompatible = { ...tool, outputs: [{ ...output, semantics: { ...output.semantics, unit: "nm" } }] };
+  expect(messages(graph, incompatible)).toContain("Automatic import");
+  expect(linkIssue(incompatible.outputs[0], selector)).toContain("angstroms");
+  expect(messages(graph, tool)).toEqual("");
+});

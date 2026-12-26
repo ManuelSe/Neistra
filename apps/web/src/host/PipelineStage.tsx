@@ -3,10 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useLayoutEffect, useState } from "react";
 import type { Project } from "../api/types";
 import type { ProfileState } from "./compute";
-import { canAutoImport, compatibleLinks } from "./pipelineGraph";
+import { canAutoImport, compatibleLinks, pendingChoices } from "./pipelineGraph";
 import type { Pipeline, Stage } from "./pipelineGraph";
 import { RolePicker } from "./RolePicker";
 import { declaration } from "./roleBindings";
+import { items } from "./settingsSchema";
 import { SettingsEditor } from "./SettingsEditor";
 import type { Tool } from "./toolCatalog";
 import { upload } from "./upload";
@@ -67,7 +68,7 @@ export function PipelineStage({ project, pipeline, stage, tools, onChange, onVal
   if (!current) return <div role="alert">This tool changed. Review the stage before replacing its settings.
     <button type="button" onClick={() => onChange({
       ...stage, descriptor_fingerprint: tool.descriptor_fingerprint,
-      settings: {}, links: {}, inputs: {}, auto_import: false,
+      settings: {}, links: {}, inputs: {}, auto_import: false, placeholders: [], setting_placeholders: [],
     })}>Reset stage to installed version</button>
   </div>;
 
@@ -79,7 +80,36 @@ export function PipelineStage({ project, pipeline, stage, tools, onChange, onVal
   const available = tool.inputs.filter(input => !linked.some(name =>
     name === input.name || (!!group(name) && group(name) === group(input.name))));
   const options = tool.inputs.map(input => ({ input, choices: compatibleLinks(pipeline, stage, input, tools) }));
+  const pending = pendingChoices(stage);
   return <div className="tool-setup">
+    {(pending.inputs.length > 0 || pending.settings.length > 0 || pending.compute) && <fieldset>
+      <legend>Omitted from template</legend>
+      {pending.inputs.map(name => {
+        const port = tool.inputs.find(input => input.name === name);
+        return <div key={name} className="pipeline-actions">
+          <span>Assign input · {name}</span>
+          {port && (!port.required || group(name)) && <button type="button"
+            aria-label={`Leave ${name} unassigned`}
+            onClick={() => onChange({ ...stage, placeholders: stage.placeholders?.filter(key => key !== name) })}>
+            Leave unassigned
+          </button>}
+        </div>;
+      })}
+      {pending.settings.map(name => <div className="pipeline-actions" key={name}>
+        <span>Set value · {name}</span>
+        {(!items(tool.schema.required).includes(name) || Object.hasOwn(tool.defaults, name)) &&
+          <button type="button" aria-label={`Use default for ${name}`}
+            onClick={() => onChange({ ...stage, setting_placeholders: stage.setting_placeholders?.filter(key => key !== name) })}>
+            Use default
+          </button>}
+      </div>)}
+      {pending.compute && <div className="pipeline-actions">
+        <span>Choose stage compute</span>
+        <button type="button" onClick={() => onChange({ ...stage, compute_placeholder: false })}>
+          Use pipeline compute
+        </button>
+      </div>}
+    </fieldset>}
     <PipelineProfile label="Stage compute" value={stage.compute} fallback={pipeline.compute?.name ?? "Pipeline default"}
       onChange={compute => onChange({ ...stage, compute })} />
     {(linked.length > 0 || pipeline.stages[0]?.id !== stage.id) && <fieldset>
@@ -123,6 +153,8 @@ export function PipelineStage({ project, pipeline, stage, tools, onChange, onVal
     <SettingsEditor columns={table.columns} schema={tool.schema} defaults={tool.defaults} settings={tool.settings} groups={tool.groups}
       value={stage.settings} onChange={settings => onChange({ ...stage, settings })}
       onValidityChange={setSettingsValid} />
+    {tool.outputs.some(({ semantics }) => semantics?.coordinate_frame === "regenerated") &&
+      <small role="note">This stage generates new coordinates. Review the new frame before importing.</small>}
     {(canAutoImport(tool) || stage.auto_import) && <label>
       <input type="checkbox" checked={stage.auto_import}
         onChange={event => onChange({ ...stage, auto_import: event.target.checked })} />
