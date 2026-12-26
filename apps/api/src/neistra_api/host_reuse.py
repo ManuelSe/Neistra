@@ -23,6 +23,30 @@ class ResultBinding(BaseModel):
     format: str
 
 
+def _pair_index(run: Run, index: int) -> int | None:
+    """Conservatively bind one retained recording per producer run."""
+    from .host_trajectory_map import has_pair
+
+    if run.archived or run.error:
+        return None
+    candidates = [i for i in range(len(run.rows)) if has_pair(run, i)]
+    if len(candidates) != 1:
+        return None
+    trajectory = candidates[0]
+    outputs = run.snapshot["descriptor"]["outputs"]
+    keys = {p["result_path_key"]: p for p in outputs}
+    if len(keys) != len(outputs):
+        return None
+    segment = keys[run.rows[trajectory]["name"]]
+    name = segment["semantics"]["topology_port"]
+    topology = [p for p in outputs if p["name"] == name]
+    if len(topology) != 1:
+        return None
+    if index == trajectory or run.rows[index]["name"] == topology[0]["result_path_key"]:
+        return trajectory
+    return None
+
+
 def reusable(run: Run, index: int) -> ResultBinding | None:
     if not run.complete or run.status != "COMPLETED" or not 0 <= index < len(run.rows):
         return None
@@ -39,7 +63,13 @@ def reusable(run: Run, index: int) -> ResultBinding | None:
         return None
     if fmt == "sdf" and not supported_sdf_coordinates(spec):
         return None
-    if (fmt, spec.get("representation")) not in (("sdf", "structure"), ("csv", "table")):
+    if row.get("suffix") in (".xtc", ".dcd", ".pdb") and _pair_index(run, index) is not None:
+        fmt = row["suffix"][1:]
+    elif (fmt, spec.get("representation")) not in (
+        ("sdf", "structure"),
+        ("csv", "table"),
+        ("tsv", "table"),
+    ):
         if not (
             spec.get("representation") == "artifact"
             and spec.get("reusable") is True
@@ -61,6 +91,14 @@ def result_bytes(settings: Settings, project: str, item: ResultBinding) -> bytes
         raise HostError("stale_result")
     if retained_only(run, item.index):
         raise HostError("retained_result_required")
+    if item.format in ("pdb", "xtc", "dcd"):
+        from .host_trajectory_map import resolve_pair
+
+        index = _pair_index(run, item.index)
+        if index is None:
+            raise HostError("unverified_recording")
+        pair = resolve_pair(settings, run, index)
+        return pair.topology if item.format == "pdb" else pair.segment
     return _content(settings, ArtifactRecord(**run.rows[item.index]["record"]))
 
 

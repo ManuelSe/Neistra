@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import re
 import time
 from collections.abc import AsyncIterator, Callable, Iterator
@@ -74,6 +75,13 @@ class PairRequest(BaseModel):
     entry_id: str | None = None
 
 
+class ResultPair(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    expected_revision: int = Field(ge=0)
+    run_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    index: int = Field(ge=0)
+
+
 class SegmentOrder(BaseModel):
     model_config = ConfigDict(extra="forbid")
     connectivity: ConnectivityOptions | None = None
@@ -126,6 +134,7 @@ class Draft:
     committing: bool = False
     touched: float = field(default_factory=time.monotonic)
     progress: tuple[int, int] = (0, 0)
+    result_pair: bool = False
     preview: TrajectoryDescriptor | None = None
     structure: NormalizedStructureV1 | None = None
 
@@ -278,6 +287,42 @@ def trajectory_router(
             drafts[draft.id] = draft
         return view(draft)
 
+    @router.post("/drafts/from-result")
+    def from_result(project_id: str, payload: ResultPair) -> DraftRead:
+        from .host_adapter import HostError
+        from .host_runs import path_for, read
+        from .host_trajectory_map import resolve_pair
+
+        initial = start(project_id, PairRequest(expected_revision=payload.expected_revision))
+        draft = lookup(project_id, initial.id)
+        try:
+            with working(project_id, initial.id):
+                run = read(path_for(settings, project_id, payload.run_id))
+                if (
+                    run.project_id != project_id
+                    or not run.complete
+                    or run.status != "COMPLETED"
+                    or run.error
+                ):
+                    raise HostError("incomplete_trajectory_run")
+                pair = resolve_pair(settings, run, payload.index)
+                for role, name, content in (
+                    ("topology", "topology.pdb", pair.topology),
+                    ("segment", "trajectory-" + run.id[:8] + pair.suffix, pair.segment),
+                ):
+                    draft.replace(
+                        role,
+                        draft.store.copy(io.BytesIO(content), name, len(content), draft.report),
+                    )
+                draft.result_pair = True
+            return validate(project_id, initial.id)
+        except HostError as exc:
+            remove(draft)
+            raise _error(422, exc.code.replace("_", " ").capitalize() + ".") from None
+        except BaseException:
+            remove(draft)
+            raise
+
     @router.get("/drafts/{draft_id}")
     def status(project_id: str, draft_id: str) -> DraftRead:
         return view(lookup(project_id, draft_id))
@@ -299,6 +344,8 @@ def trajectory_router(
     @router.post("/drafts/{draft_id}/link/{role}")
     def link(project_id: str, draft_id: str, role: str, payload: LinkRequest) -> DraftRead:
         with working(project_id, draft_id) as draft:
+            if draft.result_pair:
+                raise _error(409, "Verified result pairs cannot be replaced.")
             check_role(role)
             stage = draft.store.link if payload.mode == "link" else draft.store.copy_local
             draft.replace(role, stage(payload.relative, draft.report, root_id=payload.root))
@@ -313,6 +360,8 @@ def trajectory_router(
         request: Request,
     ) -> DraftRead:
         with working(project_id, draft_id) as draft:
+            if draft.result_pair:
+                raise _error(409, "Verified result pairs cannot be replaced.")
             check_role(role)
             size = int(request.headers.get("content-length", "0"))
             stream = _RequestStream(request.stream())
@@ -369,7 +418,9 @@ def trajectory_router(
         with working(project_id, draft_id) as draft, factory() as session:
             if draft.preview is None or draft.structure is None:
                 raise _error(422, "Validate this file pair before importing.")
-            if draft.preview.seams and not (confirmation and confirmation.confirm_order):
+            if (draft.result_pair or draft.preview.seams) and not (
+                confirmation and confirmation.confirm_order
+            ):
                 raise _error(422, "Confirm the simulation, particle order and segment boundaries.")
             for source in draft.preview.sources:
                 draft.store.resolve(source)

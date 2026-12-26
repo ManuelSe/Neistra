@@ -87,8 +87,13 @@ class Producer:
             evidence[key] = []
             for i, token in enumerate(items):
                 source = {"value": token} if key == "text" else {"asset": self.assets[token]}
-                fmt = {"text": "smiles", "records": "sdf", "points": "csv"}[key]
-                evidence[key].append({**source, "item": {"format": fmt, "records": [f"{key}:{i}"]}})
+                fmt = (
+                    "smiles" if key == "text" else self.assets[token]["suffix"].lstrip(".").lower()
+                )
+                item: Payload = {"format": fmt, "records": [f"{key}:{i}"]}
+                if fmt in ("pdb", "xtc", "dcd"):
+                    item["pair_id"] = "atoms-12"
+                evidence[key].append({**source, "item": item})
         snapshot = {
             "inputs": evidence,
             "descriptor": self.tool,
@@ -301,3 +306,140 @@ def test_choices_before_staging(client: ApiClient, producer: Producer) -> None:
     result = _review(client, producer, project, _draft({"points": [binding]}))
     assert len(result["sources"]) == 1
     assert producer.upload_requests == 1
+
+
+@pytest.mark.parametrize("extension", ["xtc", "dcd"])
+def test_pair_requires_distinct_files_and_producer_evidence(
+    client: ApiClient, producer: Producer, extension: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = create_project(client)["id"]
+    producer.tool["inputs"] = [
+        {
+            "name": name,
+            "config_field": name,
+            "kind": "file",
+            "required": True,
+            "semantics": {
+                "binding": "file",
+                "items": {"minimum": 1, "maximum": 1},
+                "records_per_item": {"minimum": 1, "maximum": 1},
+                "role": role,
+                "formats": formats,
+                "paired_group": "segment",
+                "constraints": ["Check atom order."],
+            },
+        }
+        for name, role, formats in (
+            ("reference", "topology", ["pdb"]),
+            ("motion", "trajectory", ["xtc", "dcd"]),
+        )
+    ]
+
+    def managed(suffix: str, data: bytes) -> Payload:
+        response = client.post(
+            f"/api/v1/projects/{project}/host/uploads?name=sample.{suffix}",
+            headers={"Content-Type": "application/octet-stream"},
+            content=data,
+        )
+        assert response.status_code == 201
+        result: Payload = response.json()
+        return result
+
+    reference = managed("pdb", b"model")
+    motion = managed(extension, b"frames")
+    draft = _draft({"motion": [motion], "reference": [reference]})
+    prior = {
+        "run_id": "a" * 32,
+        "index": 0,
+        "name": "model",
+        "format": "pdb",
+        "sha256": reference["sha256"],
+    }
+    frames = {
+        **prior,
+        "index": 1,
+        "name": "frames",
+        "format": extension,
+        "sha256": motion["sha256"],
+    }
+    prior_draft = _draft({"motion": [frames], "reference": [prior]})
+    for invalid in (
+        {"motion": [frames], "reference": [reference]},
+        {"motion": [{**frames, "run_id": "b" * 32}], "reference": [prior]},
+        {"motion": [{**frames, "index": 0}], "reference": [prior]},
+        {"motion": [motion]},
+        {"motion": [reference], "reference": [motion]},
+        {"motion": [managed(extension, b"model")], "reference": [reference]},
+        {"motion": [motion, motion], "reference": [reference]},
+    ):
+        with pytest.raises(HostError, match=r"invalid_binding|missing_input"):
+            _review(client, producer, project, _draft(invalid))
+    port = producer.tool["inputs"][1]
+    port["required"] = False
+    with pytest.raises(HostError, match="invalid_binding"):
+        _review(client, producer, project, draft)
+    port["required"] = True
+    port["semantics"]["paired_group"] = "other"
+    with pytest.raises(HostError, match="invalid_binding"):
+        _review(client, producer, project, draft)
+    assert producer.upload_requests == 0
+    port["semantics"]["paired_group"] = "segment"
+    result = _review(client, producer, project, draft)
+    assert {s["role"]: s["format"] for s in result["sources"]} == {
+        "topology": "pdb",
+        "trajectory": extension,
+    }
+    assert "Atom order is unverified" in result["warnings"][0]["message"]
+    assert not result["warnings"][0]["blocking"]
+    monkeypatch.setattr(
+        host_review, "result_bytes", lambda _settings, _project, item: item.name.encode()
+    )
+    prior_review = _review(client, producer, project, prior_draft)
+    assert {s["role"]: s["index"] for s in prior_review["sources"]} == {
+        "topology": 0,
+        "trajectory": 1,
+    }
+    producer.hook = lambda snapshot: snapshot["inputs"]["motion"][0]["item"].update(
+        pair_id="atoms-10"
+    )
+    with pytest.raises(HostError, match="invalid_review"):
+        _review(client, producer, project, draft)
+    producer.hook = lambda snapshot: snapshot["inputs"]["reference"][0]["item"].update(pair_id=None)
+    with pytest.raises(HostError, match="invalid_review"):
+        _review(client, producer, project, draft)
+
+
+def test_pose_export_identity_is_private_and_independent_of_display_name(
+    client: ApiClient, producer: Producer
+) -> None:
+    project = upload(
+        client, create_project(client)["id"], 0, ["ethanol.mol", "ethanol.mol"]
+    ).json()["project"]
+    producer.tool["inputs"][0]["semantics"]["role"] = "ligand"
+    producer.tool["outputs"] = [
+        dict(
+            name="poses",
+            kind="file",
+            result_path_key="poses",
+            required=False,
+            semantics={"representation": "pose", "format": "sdf"},
+        )
+    ]
+    bindings = [
+        dict(entry_id=e["id"], artifact_id=e["current_artifact_id"]) for e in project["entries"]
+    ]
+    draft = _draft({"records": bindings}, project["revision"])
+    with pytest.raises(HostError, match="changed_input_binding"):
+        _review(client, producer, project["id"], draft)
+
+    def review(snapshot: Payload) -> None:
+        for item, binding in zip(snapshot["inputs"]["records"], bindings, strict=True):
+            item["item"]["records"] = [
+                "entry-" + hashlib.sha256(binding["entry_id"].encode()).hexdigest()[:24]
+            ]
+
+    producer.hook = review
+    result = _review(client, producer, project["id"], draft)
+    assert len({s["records"][0] for s in result["sources"]}) == 2
+    assert [s["entry_id"] for s in result["sources"]] == [b["entry_id"] for b in bindings]
+    assert client.get("/api/v1/projects/" + project["id"]).json()["entries"] == project["entries"]

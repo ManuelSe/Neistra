@@ -181,11 +181,11 @@ function RoleEditor({ input, spec, sources, items, update, upload, exportPropert
   </>;
 }
 
-function RoleGroup({ inputs, value, onChange, upload, reusable, exportProperties, sources, labels }: Pick<Props, "inputs" | "value" | "onChange" | "upload" | "reusable" | "exportProperties"> & Sources) {
+function RoleGroup({ allInputs, inputs, value, onChange, upload, reusable, exportProperties, sources, labels }: Pick<Props, "inputs" | "value" | "onChange" | "upload" | "reusable" | "exportProperties"> & Sources & { allInputs: RoleInput[] }) {
   const [choice, setChoice] = useState(inputs[0].name);
   const assigned = inputs.filter(input => Object.hasOwn(value, input.name) && value[input.name]?.length);
   const input = assigned[0] ?? inputs.find(port => port.name === choice) ?? inputs[0];
-  const spec = declaration(input);
+  const spec = declaration(input, allInputs);
   if (!spec) return null;
   const update = (items: Items) => {
     const next = { ...value, [input.name]: items };
@@ -243,11 +243,13 @@ export function RolePicker({ project, inputs, value, onChange, onValidityChange,
   const valid = !issues.length;
   useLayoutEffect(() => { onValidityChange(valid); }, [valid, onValidityChange]);
   const groups = new Map<string, RoleInput[]>();
+  const pairs = new Map<string, string[]>();
   const seen = new Set<string>();
   let overlap = false;
   for (const input of inputs) {
-    const spec = declaration(input);
+    const spec = declaration(input, inputs);
     if (!spec) continue;
+    if (spec.pair && !spec.unsupported) pairs.set(spec.pair, [...pairs.get(spec.pair) ?? [], spec.role]);
     const key = spec.group ? "group-" + spec.group : "port-" + input.name;
     groups.set(key, [...groups.get(key) ?? [], input]);
     const items = value[input.name];
@@ -258,7 +260,10 @@ export function RolePicker({ project, inputs, value, onChange, onValidityChange,
     }
   }
   return <div className="role-picker">
-    {Array.from(groups, ([id, ports]) => <RoleGroup key={id} inputs={ports}
+    {Array.from(pairs, ([pair, roles]) => <span role="status" key={pair}>
+      {roles.join(" + ")} · Check that both files use the same atom order. Matching counts alone cannot verify it.
+    </span>)}
+    {Array.from(groups, ([id, ports]) => <RoleGroup key={id} inputs={ports} allInputs={inputs}
       {...{ value, onChange, upload, reusable, exportProperties }} {...sources}/>)}
     {overlap && <span role="status">The same structure is assigned more than once.</span>}
     {!!issues.length && <span role="status">{issues.join(" ")}</span>}

@@ -137,6 +137,51 @@ def _check_counts(ports: list[Payload], inputs: RoleBindings) -> None:
             raise HostError("invalid_input_choice")
 
 
+def _check_pairs(ports: list[Payload], inputs: RoleBindings) -> None:
+    """Only explicit, required, single-file pairs can be reviewed together."""
+    pairs: dict[str, list[tuple[str, UploadBinding | ResultBinding]]] = {}
+    for port in ports:
+        spec = port["semantics"]
+        group = spec.get("paired_group")
+        if group is None:
+            continue
+        if (
+            not isinstance(group, str)
+            or not group.strip()
+            or port["required"] is not True
+            or spec.get("alternative_group") is not None
+            or spec["binding"] != "file"
+            or spec["items"]["minimum"] != 1
+            or spec["records_per_item"] != {"minimum": 1, "maximum": 1}
+        ):
+            raise HostError("invalid_binding")
+        item = inputs[port["name"]][0]
+        if isinstance(item, UploadBinding):
+            fmt = Path(item.name).suffix.lower().removeprefix(".")
+        elif isinstance(item, ResultBinding):
+            fmt = item.format
+        else:
+            raise HostError("invalid_binding")
+        if fmt not in spec["formats"]:
+            raise HostError("invalid_binding")
+        pairs.setdefault(group, []).append((spec["role"], item))
+    for members in pairs.values():
+        if len(members) != 2:
+            raise HostError("invalid_binding")
+        (role_a, first), (role_b, second) = members
+        if role_a == role_b or first.sha256 == second.sha256:
+            raise HostError("invalid_binding")
+        if isinstance(first, ResultBinding) and isinstance(second, ResultBinding):
+            if first.run_id != second.run_id or first.index == second.index:
+                raise HostError("invalid_binding")
+        elif (
+            not isinstance(first, UploadBinding)
+            or not isinstance(second, UploadBinding)
+            or first.upload_id == second.upload_id
+        ):
+            raise HostError("invalid_binding")
+
+
 def _ports(
     tool: Payload, draft: DraftRequest, receipt: Payload | None = None
 ) -> dict[str, Payload]:
@@ -151,6 +196,7 @@ def _ports(
         if len(ports) != len(public["inputs"]) or draft.inputs.keys() - ports.keys():
             raise HostError("unknown_input")
         _check_counts(public["inputs"], draft.inputs)
+        _check_pairs(public["inputs"], draft.inputs)
         for port in public["inputs"]:
             if "retained_sources" in port and any(
                 not isinstance(item, ResultBinding) for item in draft.inputs.get(port["name"], [])
@@ -162,9 +208,7 @@ def _ports(
                 if not spec.get("scalar_file"):
                     raise HostError("invalid_binding")
                 spec = {**spec, "binding": "file"}
-            if spec.get("paired_group") or (
-                spec.get("constraints") and spec.get("binding") not in ("file", "files")
-            ):
+            if spec.get("constraints") and spec.get("binding") not in ("file", "files"):
                 raise HostError("invalid_binding")
             if (
                 not isinstance(spec["role"], str)
@@ -281,9 +325,8 @@ def _verify(
         if snapshot["settings"].keys() - editable:
             raise HostError("invalid_review")
         public_effective(snapshot)
-        formats = {
-            p["name"]: p["semantics"]["formats"] for p in tool["inputs"] if p["name"] in expected
-        }
+        ports = {p["name"]: p["semantics"] for p in tool["inputs"]}
+        pair_ids: dict[str, str] = {}
         for source in sources:
             key, index = source["input"], source["ordinal"]
             evidence = snapshot["inputs"][key][index]
@@ -299,8 +342,23 @@ def _verify(
                 raise HostError("changed_input_binding")
             if "entry_id" in source and (len(records) != 1 or item["format"] != "sdf"):
                 raise HostError("changed_input_binding")
-            if not isinstance(item["format"], str) or item["format"] not in formats[key]:
+            if not isinstance(item["format"], str) or item["format"] not in ports[key]["formats"]:
                 raise HostError("invalid_review")
+            if group := ports[key].get("paired_group"):
+                pair_id = item.get("pair_id")
+                if (
+                    len(records) != 1
+                    or not isinstance(pair_id, str)
+                    or not pair_id.strip()
+                    or pair_ids.setdefault(group, pair_id) != pair_id
+                    or (
+                        "upload_id" in source
+                        and Path(source["name"]).suffix.lower() != "." + item["format"]
+                    )
+                ):
+                    raise HostError("invalid_review")
+            if source.get("export_record") and records != [source["export_record"]]:
+                raise HostError("changed_input_binding")
             _public(records)
             source.update(records=records, format=item["format"])
     except (KeyError, ValueError, AttributeError, TypeError, IndexError):
@@ -318,6 +376,19 @@ def _capture(
 ) -> tuple[Payload, dict[str, list[Payload]], list[Payload], list[Payload]]:
     sources: list[Payload] = []
     warnings: list[Payload] = []
+    pairs: dict[str, list[str]] = {}
+    for spec in ports.values():
+        if group := spec.get("paired_group"):
+            pairs.setdefault(group, []).append(spec["role"])
+    for roles in pairs.values():
+        warnings.append(
+            {
+                "code": "unverified_pair_order",
+                "message": f"{' + '.join(roles)}: Atom order is unverified. "
+                "Confirm both files use the same atom order before submitting.",
+                "blocking": False,
+            }
+        )
     handles: dict[str, list[str]] = {}
     expected: dict[str, list[Payload]] = {}
     for name, bindings in draft.inputs.items():
@@ -341,6 +412,23 @@ def _capture(
                         role=role,
                         ordinal=ordinal,
                     )
+                    if role in ("ligand", "ligand_multisdf") and any(
+                        (out.get("semantics") or {}).get("representation") == "pose"
+                        for out in tool["outputs"]
+                    ):
+                        # Only the private exported copy receives an opaque record
+                        # title. The workspace name and original bytes stay intact.
+                        identity = (
+                            "entry-" + hashlib.sha256(capture.entry_id.encode()).hexdigest()[:24]
+                        )
+                        _, sep, body = capture.data.partition(b"\n")
+                        if not sep:
+                            raise HostError("invalid_structure_input")
+                        data = identity.encode() + sep + body
+                        capture = replace(
+                            capture, data=data, sha256=hashlib.sha256(data).hexdigest()
+                        )
+                        source["export_record"] = identity
                     warnings.extend(
                         {**source, **warning.model_dump(mode="json")}
                         for warning in capture.warnings

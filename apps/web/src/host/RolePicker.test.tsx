@@ -196,3 +196,37 @@ it("uses one managed file for a server-approved scalar selector", async () => {
   const array = { ...input, semantics: { ...input.semantics, items: { minimum: 1, maximum: null } } };
   expect(roleIssues([array], value, project)).toContain("Unsupported binding for points.");
 });
+
+it("binds a declared pair by role with distinct uploads or two results of the same run", async () => {
+  const paired = (name: string, role: string, formats: string[]) => {
+    const input = port(name, role, "file");
+    return { ...input, required: true, semantics: {
+      ...input.semantics, formats, paired_group: "segment", alternative_group: null,
+    } };
+  };
+  const ports = [paired("motion", "trajectory", ["xtc", "dcd"]), paired("reference", "topology", ["pdb"])];
+  const model = { upload_id: "m", name: "model.pdb", sha256: "a".repeat(64) };
+  const frames = { upload_id: "f", name: "frames.xtc", sha256: "b".repeat(64) };
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<RolePicker project={project} inputs={ports} value={{ reference: [model] }} onChange={onChange}
+    onValidityChange={vi.fn()} upload={() => Promise.resolve(frames)}/>);
+  expect(screen.getByText(/same atom order/)).toBeVisible();
+  expect(screen.getByLabelText("topology upload")).toHaveAttribute("accept", ".pdb");
+  const control = screen.getByLabelText("trajectory upload");
+  expect(control).toHaveAttribute("accept", ".xtc,.dcd");
+  expect(control).not.toHaveAttribute("multiple");
+  await user.upload(control, new File(["frames"], frames.name));
+  await user.click(await group("trajectory").findByText("Assign (1)"));
+  const bound = { reference: [model], motion: [frames] };
+  expect(onChange).toHaveBeenCalledWith(bound);
+  expect(roleIssues(ports, bound, project)).toEqual([]);
+  expect(roleIssues(ports, { reference: [model] }, project)).toContain("Assign trajectory.");
+  expect(roleIssues(ports, { ...bound, motion: [{ ...frames, sha256: model.sha256 }] }, project))
+    .toContain("Choose distinct files for segment.");
+  const prior = { run_id: "one", name: "model", index: 1, sha256: model.sha256, format: "pdb" };
+  const second = { run_id: "one", name: "frames", index: 2, sha256: frames.sha256, format: "dcd" };
+  expect(roleIssues(ports, { reference: [prior], motion: [second] }, project)).toEqual([]);
+  for (const motion of [[frames], [{ ...second, run_id: "other" }]])
+    expect(roleIssues(ports, { reference: [prior], motion }, project).join(" ")).toMatch(/same run/);
+});

@@ -291,7 +291,11 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         rows = [
             {k: v for k, v in row.items() if k not in ("record", "issuance")} for row in run.rows
         ]
+        from .host_trajectory_map import has_pair
+
         for index, row in enumerate(rows):
+            if has_pair(run, index):
+                row["trajectory_pair"] = True
             if has_report(run, index):
                 row["report"] = True
             if host_poses.has_poses(run, index):

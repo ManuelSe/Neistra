@@ -7,6 +7,7 @@ import { Modal } from "../components/Modal";
 import type { LocalHint } from "./RunCompute";
 import type { RoleBindings } from "./roleBindings";
 import { PoseBrowser } from "./PoseBrowser";
+import { TrajectoryResult } from "./TrajectoryResult";
 import { RunTable } from "./RunTable";
 import "./installedRuns.css";
 
@@ -43,7 +44,7 @@ interface Summary {
 }
 
 type Result = { name: string; kind: "metric"; value: string | boolean | number }
-  | { name: string; kind: "artifact"; available: boolean; suffix?: string; incorporable?: boolean; import_warning?: string; poses?: boolean; table?: boolean; report?: boolean };
+  | { name: string; kind: "artifact"; available: boolean; suffix?: string; incorporable?: boolean; import_warning?: string; trajectory_pair?: boolean; poses?: boolean; table?: boolean; report?: boolean };
 
 interface Details extends Summary {
   rows: Result[];
@@ -127,6 +128,8 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
                 onClick={() => setPreview(preview === index ? undefined : index)}>
                 {preview === index ? "Hide values" : "View values"}
               </button>}
+              {row.trajectory_pair && <TrajectoryResult project={project} run={run.id} index={index}
+                disabled={writeBlocked || incorporate.isPending} assertWritable={assertWritable} onProjectUpdate={onProjectUpdate} />}
               {row.poses && <button type="button" className="secondary-button compact-button run-import"
                 aria-expanded={preview === index} aria-label={`Inspect poses ${row.name}`}
                 onClick={() => setPreview(preview === index ? undefined : index)}>

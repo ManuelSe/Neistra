@@ -179,7 +179,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   const reusable = useQuery({
     queryKey: ["reusable-results", project.id],
     enabled: tool.inputs.some(input => {
-      const spec = declaration(input);
+      const spec = declaration(input, tool.inputs);
       return spec && !spec.unsupported && !spec.inline;
     }),
     queryFn: async ({ signal }) => {
