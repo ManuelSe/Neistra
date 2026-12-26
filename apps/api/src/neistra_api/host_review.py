@@ -182,6 +182,17 @@ def _check_pairs(ports: list[Payload], inputs: RoleBindings) -> None:
             raise HostError("invalid_binding")
 
 
+def _workspace_pdb(spec: Payload) -> bool:
+    return (
+        spec["binding"] == "file"
+        and not spec.get("paired_group")
+        and spec["items"]["maximum"] == 1
+        and spec.get("records_per_item") == {"minimum": 1, "maximum": 1}
+        and "pdb" in spec["formats"]
+        and set(spec["formats"]) <= {"pdb", "pdbqt"}
+    )
+
+
 def _ports(
     tool: Payload, draft: DraftRequest, receipt: Payload | None = None
 ) -> dict[str, Payload]:
@@ -225,7 +236,9 @@ def _ports(
                     raise HostError("invalid_inline_value") from None
             elif spec["binding"] in ("file", "files"):
                 if isinstance(items[0], str) or (
-                    isinstance(items[0], EntryBinding) and "sdf" not in spec["formats"]
+                    isinstance(items[0], EntryBinding)
+                    and "sdf" not in spec["formats"]
+                    and not _workspace_pdb(ports[name])
                 ):
                     raise HostError("invalid_binding")
             else:
@@ -340,7 +353,7 @@ def _verify(
                 raise HostError("invalid_review")
             if "run_id" in source and item["format"] != source["format"]:
                 raise HostError("changed_input_binding")
-            if "entry_id" in source and (len(records) != 1 or item["format"] != "sdf"):
+            if "entry_id" in source and (len(records) != 1 or item["format"] != source["format"]):
                 raise HostError("changed_input_binding")
             if not isinstance(item["format"], str) or item["format"] not in ports[key]["formats"]:
                 raise HostError("invalid_review")
@@ -403,16 +416,25 @@ def _capture(
                 source.update(sha256=hashlib.sha256(item.encode()).hexdigest())
             else:
                 if isinstance(item, EntryBinding):
-                    capture = capture_molecular_snapshot(
-                        session,
-                        settings,
-                        project_id=project_id,
-                        expected_revision=draft.expected_revision,
-                        binding=item,
-                        role=role,
-                        ordinal=ordinal,
-                    )
-                    if role in ("ligand", "ligand_multisdf") and any(
+                    pdb = _workspace_pdb(ports[name])
+                    try:
+                        capture = capture_molecular_snapshot(
+                            session,
+                            settings,
+                            project_id=project_id,
+                            expected_revision=draft.expected_revision,
+                            binding=item,
+                            role=role,
+                            ordinal=ordinal,
+                            file_format="pdb" if pdb else "sdf",
+                        )
+                    except (LookupError, ValueError, OSError):
+                        if pdb:
+                            raise HostError("workspace_pdb_unavailable") from None
+                        raise
+                    if pdb:
+                        source["name"] = capture.original_filename
+                    elif role in ("ligand", "ligand_multisdf") and any(
                         (out.get("semantics") or {}).get("representation") == "pose"
                         for out in tool["outputs"]
                     ):
@@ -434,6 +456,7 @@ def _capture(
                         for warning in capture.warnings
                     )
                     source.update(
+                        format="pdb" if pdb else "sdf",
                         entry_id=capture.entry_id,
                         artifact_id=capture.artifact_id,
                         artifact_sha256=capture.artifact_sha256,
@@ -447,7 +470,7 @@ def _capture(
                         host,
                         io.BytesIO(capture.data),
                         len(capture.data),
-                        ".sdf",
+                        ".pdb" if pdb else ".sdf",
                         capture.sha256,
                     )
                 elif isinstance(item, ResultBinding):

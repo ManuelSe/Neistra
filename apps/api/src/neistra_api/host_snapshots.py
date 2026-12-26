@@ -1,20 +1,20 @@
-"""Read-only capture of one reviewed workspace structure as one ordered SDF record."""
+"""Read-only capture of one reviewed workspace structure as a verified PDB or ordered SDF record."""
 
 from __future__ import annotations
 
 import hashlib
 import math
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Literal
 
 from neistra_core.adapters.ligand import SdfAdapter
-from neistra_core.export_policy import export_entry
+from neistra_core.export_policy import ExportInput, export_entry
 from neistra_core.molecular import MolecularWarning, NormalizedStructureV1
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .import_export import ImportExportService
+from .import_export import ImportExportService, UploadPayload, prepare_uploads
 from .models import Project, StructureEntry
 from .project_service import (
     EntryNotFoundError,
@@ -35,7 +35,7 @@ class EntryBinding(BaseModel):
 
 @dataclass(frozen=True, slots=True)
 class MolecularSnapshot:
-    """Ordinal is zero-based within the role. Atom IDs follow SDF atom order."""
+    """Ordinal is zero-based within the role. Atom IDs follow file atom order."""
 
     project_id: str
     revision: int
@@ -51,6 +51,7 @@ class MolecularSnapshot:
     data: bytes
     sha256: str
     warnings: tuple[MolecularWarning, ...]
+    original_filename: str | None = None
 
 
 def _verify_mapping(
@@ -111,6 +112,43 @@ def _check_revision(session: Session, project_id: str, expected: int) -> None:
         raise RevisionConflictError(actual)
 
 
+def _verified_pdb(settings: Settings, entry: StructureEntry, item: ExportInput) -> bytes:
+    """Reproduce the authoritative import before using original PDB bytes."""
+    source = item.structure
+    if (
+        item.load_original is None
+        or entry.source_format != "pdb"
+        or source.source.format != "pdb"
+        or source.source.record_index != 0
+        or source.source.model_count != 1
+        or not entry.original_filename
+        or entry.original_filename != source.source.filename
+    ):
+        raise InvalidProjectOperationError("Choose an unchanged single-model PDB or upload a file.")
+    data = item.load_original()
+    # Rewriting via the PDB exporter can change serials or omit original records.
+    # Never use the original if even one coordinate, residue or graph detail changed.
+    prepared = prepare_uploads(settings, [UploadPayload(entry.original_filename, data)])[0]
+    atom_lines = [line for line in data.splitlines() if line.startswith((b"ATOM  ", b"HETATM"))]
+    serials = [line[6:11].strip() for line in atom_lines]
+    if (
+        prepared.source_format != "pdb"
+        or prepared.structures != (source,)
+        or not serials
+        or len(serials) != len(source.atoms)
+        or len(set(serials)) != len(serials)
+        or len({line[12:27] for line in atom_lines}) != len(serials)
+        or any(
+            serial != str(atom.source_index + 1).encode("ascii") or atom.coordinates != xyz
+            for serial, atom, xyz in zip(
+                serials, source.atoms, source.active_coordinates, strict=True
+            )
+        )
+    ):
+        raise InvalidProjectOperationError("The original PDB no longer matches. Upload a file.")
+    return data
+
+
 def capture_molecular_snapshot(
     session: Session,
     settings: Settings,
@@ -120,6 +158,7 @@ def capture_molecular_snapshot(
     binding: EntryBinding,
     role: str,
     ordinal: int,
+    file_format: Literal["sdf", "pdb"] = "sdf",
 ) -> MolecularSnapshot:
     """Capture without publishing. Recheck revision and blocking warnings at job admission."""
     if not role.strip() or type(ordinal) is not int or ordinal < 0:
@@ -143,20 +182,26 @@ def capture_molecular_snapshot(
     if entry.atom_ids != [atom.id for atom in source.atoms]:
         raise InvalidProjectOperationError("The current entry atom mapping is inconsistent.")
     if len(source.conformers) != 1:
-        raise InvalidProjectOperationError("Choose a single conformer for this SDF input.")
+        raise InvalidProjectOperationError("Choose a single conformer for this input.")
     if source.source.facts.get("missing_coordinates") or any(
         w.code == "missing_coordinates" for w in source.warnings
     ):
         raise InvalidProjectOperationError("Generate coordinates before binding this structure.")
 
-    adapter = SdfAdapter()
-    exported = export_entry(item, adapter, "input")
-    if len(exported.data) > settings.max_structure_file_bytes:
-        raise InvalidProjectOperationError("The SDF input exceeds the configured file limit.")
-    records = adapter.parse(exported.data, "input.sdf").structures
-    if len(records) != 1:
-        raise InvalidProjectOperationError("Expected one SDF record for this input.")
-    mapping_warnings = _verify_mapping(source, records[0])
+    warnings = tuple(source.warnings)
+    if file_format == "pdb":
+        data = _verified_pdb(settings, entry, item)
+    else:
+        adapter = SdfAdapter()
+        exported = export_entry(item, adapter, "input")
+        if len(exported.data) > settings.max_structure_file_bytes:
+            raise InvalidProjectOperationError("The SDF input exceeds the configured file limit.")
+        records = adapter.parse(exported.data, "input.sdf").structures
+        if len(records) != 1:
+            raise InvalidProjectOperationError("Expected one SDF record for this input.")
+        mapping_warnings = _verify_mapping(source, records[0])
+        data = exported.data
+        warnings = (*warnings, *exported.warnings, *mapping_warnings)
     current = service.artifacts.get(binding.artifact_id)
     original = (
         service.artifacts.get(entry.original_artifact_id) if entry.original_artifact_id else None
@@ -174,7 +219,8 @@ def capture_molecular_snapshot(
         original_sha256=original.sha256 if original else None,
         original_record_index=source.source.record_index,
         atom_ids=tuple(a.id for a in source.atoms),
-        data=exported.data,
-        sha256=hashlib.sha256(exported.data).hexdigest(),
-        warnings=(*source.warnings, *exported.warnings, *mapping_warnings),
+        data=data,
+        sha256=hashlib.sha256(data).hexdigest(),
+        warnings=warnings,
+        original_filename=entry.original_filename,
     )

@@ -58,14 +58,17 @@ export function declaration(input: RoleInput, inputs: RoleInput[] = []) {
   const retained = input.retained_sources;
   if (retained !== undefined && (inline || !Array.isArray(retained)
     || !retained.every(source => source && named(source.tool) && named(source.result_path_key)))) return null;
-  const workspace = !paired_group && !retained && !inline && formats.includes("sdf") && accepts(records, 1);
+  const pdb = binding === "file" && !paired_group && !retained
+    && records.minimum === 1 && records.maximum === 1 && formats.includes("pdb")
+    && formats.every(format => format === "pdb" || format === "pdbqt");
+  const workspace = pdb || (!paired_group && !retained && !inline && formats.includes("sdf") && accepts(records, 1));
   // Never infer pair keys, selector paths or constraints from display strings.
   const unsupportedSelector = binding === "selector" && (input.semantics.scalar_file !== true || items.maximum !== 1);
   const unsupported = unsupportedSelector || (!!paired_group && !singletonPair(inputs, paired_group))
     || (inline && !!constraints.length)
     || (preparation !== "optional" && preparation !== "forbidden")
     || (inline && !accepts(records, 1));
-  return { role, pair: paired_group, formats, items, ordered, group, rule, inline, workspace, unsupported, constraints, retained };
+  return { role, pair: paired_group, formats, items, ordered, group, rule, inline, workspace, pdb, unsupported, constraints, retained };
 }
 
 export function acceptsResult(spec: NonNullable<ReturnType<typeof declaration>>, result: ReusableResult) {
@@ -74,7 +77,8 @@ export function acceptsResult(spec: NonNullable<ReturnType<typeof declaration>>,
     source.tool === result.tool_id && source.result_path_key === result.name);
 }
 
-export function snapshot(entry: Entry): EntryBinding | null {
+export function snapshot(entry: Entry, pdb = false): EntryBinding | null {
+  if (pdb && (entry.source_format !== "pdb" || !entry.original_artifact_id || !entry.original_filename)) return null;
   return entry.current_artifact_id && !entry.trajectory && entry.conformer_count === 1
     && !entry.warnings.some(warning => warning.code === "missing_coordinates")
     ? { entry_id: entry.id, artifact_id: entry.current_artifact_id } : null;
@@ -137,7 +141,7 @@ export function roleIssues(inputs: RoleInput[], value: RoleBindings, project: Pr
       else if (item && typeof item === "object" && !spec.inline && "entry_id" in item && spec.workspace) {
         kinds.add("entry");
         const entry = entries.get(item.entry_id);
-        if (!entry || !item.artifact_id || snapshot(entry)?.artifact_id !== item.artifact_id)
+        if (!entry || !item.artifact_id || snapshot(entry, spec.pdb)?.artifact_id !== item.artifact_id)
           issues.add(`Structure changed or removed. Replace ${name}.`);
       } else if (item && typeof item === "object" && !spec.inline && !spec.retained && "upload_id" in item
         && named(item.upload_id) && named(item.name) && named(item.sha256)) kinds.add("upload");

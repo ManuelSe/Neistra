@@ -159,3 +159,30 @@ def test_missing_coordinates_and_inconsistent_mapping(client: ApiClient) -> None
         session.commit()
     with pytest.raises(InvalidProjectOperationError, match="atom mapping"):
         capture(client, project, entry)
+
+
+def test_workspace_pdb_rejects_ambiguous_atom_serials(client: ApiClient) -> None:
+    name = "protein_editing.pdb"
+    data = (FIXTURES / name).read_bytes().replace(b"ATOM      2 ", b"ATOM      1 ")
+    response = client.post(
+        f"/api/v1/projects/{create_project(client)['id']}/imports",
+        data={"expected_revision": 0},
+        files=[("files", (name, data, "chemical/x-pdb"))],
+    )
+    assert response.status_code == 201, response.text
+    project = response.json()["project"]
+    entry = project["entries"][0]
+    with (
+        client.app.state.session_factory() as session,
+        pytest.raises(InvalidProjectOperationError, match="Upload a file"),
+    ):
+        capture_molecular_snapshot(
+            session,
+            client.app.state.settings,
+            project_id=project["id"],
+            expected_revision=project["revision"],
+            binding=EntryBinding(entry_id=entry["id"], artifact_id=entry["current_artifact_id"]),
+            role="structure",
+            ordinal=0,
+            file_format="pdb",
+        )

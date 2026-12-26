@@ -230,3 +230,26 @@ it("binds a declared pair by role with distinct uploads or two results of the sa
   for (const motion of [[frames], [{ ...second, run_id: "other" }]])
     expect(roleIssues(ports, { reference: [prior], motion }, project).join(" ")).toMatch(/same run/);
 });
+
+it("offers an unchanged workspace PDB for a singleton PDB or PDBQT port", async () => {
+  const user = userEvent.setup();
+  const input = port("protein", "receptor", "file");
+  input.semantics = { ...input.semantics, formats: ["pdb", "pdbqt"] };
+  const onChange = vi.fn();
+  const active = { ...project, entries: project.entries.map(entry =>
+    entry.id === "b" ? { ...entry, source_format: "sdf" } : entry) };
+  render(<RolePicker project={active} inputs={[input]} value={{}} onChange={onChange}
+    onValidityChange={vi.fn()} upload={vi.fn()}/>);
+  expect(screen.getByText(/unchanged, single-model PDB/)).toBeVisible();
+  const source = screen.getByLabelText("receptor source");
+  await user.selectOptions(source, "entry-b");
+  expect(screen.getByText("Assign (1)")).toBeDisabled();
+  await user.selectOptions(source, "entry-ref");
+  await user.click(screen.getByText("Assign (1)"));
+  const value = { protein: [frozen("ref")] };
+  expect(onChange).toHaveBeenCalledWith(value);
+  expect(roleIssues([input], value, active)).toEqual([]);
+  for (const formats of [["pdbqt"], ["pdb", "xyz"]])
+    expect(roleIssues([{ ...input, semantics: { ...input.semantics, formats } }], value, active))
+      .toContain("Invalid item for protein.");
+});

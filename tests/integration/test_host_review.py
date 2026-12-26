@@ -21,7 +21,8 @@ from neistra_api.project_service import RevisionConflictError
 from pydantic import ValidationError
 from sqlalchemy import update
 
-from tests.integration.test_import_export import create_project, upload
+from tests.integration.test_coordinate_commands import _selection_payload
+from tests.integration.test_import_export import FIXTURES, create_project, upload
 from tests.support.api_client import ApiClient
 from tests.unit.jobs.test_environment_host_api import _descriptor
 
@@ -443,3 +444,50 @@ def test_pose_export_identity_is_private_and_independent_of_display_name(
     assert len({s["records"][0] for s in result["sources"]}) == 2
     assert [s["entry_id"] for s in result["sources"]] == [b["entry_id"] for b in bindings]
     assert client.get("/api/v1/projects/" + project["id"]).json()["entries"] == project["entries"]
+
+
+@pytest.mark.parametrize("formats", [["pdb"], ["pdb", "pdbqt"]])
+def test_workspace_pdb_requires_unchanged_original(
+    client: ApiClient, producer: Producer, formats: list[str]
+) -> None:
+    project_id = create_project(client)["id"]
+    name = "protein_editing.pdb"
+    project = upload(client, project_id, 0, [name]).json()["project"]
+    port = producer.tool["inputs"][2]
+    port["semantics"].update(
+        role="receptor", formats=formats, records_per_item={"minimum": 1, "maximum": 1}
+    )
+
+    def selected(state: Payload) -> DraftRequest:
+        entry = state["entries"][0]
+        return _draft(
+            {"points": [{"entry_id": entry["id"], "artifact_id": entry["current_artifact_id"]}]},
+            state["revision"],
+        )
+
+    result = _review(client, producer, project_id, selected(project))
+    source = result["sources"][0]
+    assert source["atom_ids"] == project["entries"][0]["atom_ids"]
+    assert source["name"] == name
+    assert source["format"] == "pdb"
+    expected = hashlib.sha256((FIXTURES / name).read_bytes()).hexdigest()
+    assert source["sha256"] == source["original_sha256"] == expected
+    assert next(iter(producer.assets.values()))["suffix"] == ".pdb"
+    assert [w["code"] for w in result["warnings"]] == [
+        w["code"] for w in project["entries"][0]["warnings"]
+    ]
+    moved = client.post(
+        f"/api/v1/projects/{project_id}/selection-transform",
+        json=_selection_payload(project["revision"], [(source["entry_id"], 1)]),
+    )
+    assert moved.status_code == 200, moved.text
+    with pytest.raises(HostError, match="workspace_pdb_unavailable"):
+        _review(client, producer, project_id, selected(moved.json()))
+    for unsupported in ("protein_models_altloc.pdb", "water.xyz"):
+        other = upload(client, create_project(client)["id"], 0, [unsupported]).json()["project"]
+        with pytest.raises(HostError, match="workspace_pdb_unavailable"):
+            _review(client, producer, other["id"], selected(other))
+    port["semantics"]["formats"] = ["pdbqt"]
+    with pytest.raises(HostError, match="invalid_binding"):
+        _review(client, producer, project_id, selected(moved.json()))
+    assert producer.upload_requests == 1

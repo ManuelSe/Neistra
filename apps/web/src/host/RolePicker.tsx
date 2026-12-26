@@ -74,7 +74,7 @@ function RoleEditor({ input, spec, sources, items, update, upload, exportPropert
   const [scope, setScope] = useState("rows");
   const entries = scope === "all" ? Array.from(sources).filter(([key]) => key.startsWith("entry-")).flatMap(([, option]) => option.entries) : sources.get(scope)?.entries ?? [];
   const uploading = !spec.retained && !spec.inline && source === "upload";
-  const records = spec.workspace ? sources.get(source)?.entries.map(snapshot) ?? [] : [];
+  const records = spec.workspace ? sources.get(source)?.entries.map(entry => snapshot(entry, spec.pdb)) ?? [] : [];
   const values = text.split(/\r?\n/).filter(line => line.trim());
   const count = prior ? 1 : spec.inline ? values.length : uploading || exporting ? files.length : records.length;
   const max = spec.items.maximum ?? Infinity;
@@ -175,7 +175,8 @@ function RoleEditor({ input, spec, sources, items, update, upload, exportPropert
         disabled={disabled || !sameSource || count + items.length > max}
         onClick={() => assign(true)}>Add</button>}
     </div>
-    {incompatible && <span>Choose static structures with one conformer and coordinates.</span>}
+    {spec.pdb && !uploading && !selected && <span>Choose one unchanged, single-model PDB or upload a file.</span>}
+    {incompatible && !spec.pdb && <span>Choose static structures with one conformer and coordinates.</span>}
     {count > max && <span>Select at most {max}.</span>}
     {error && <span role="alert">{error}</span>}
   </>;
