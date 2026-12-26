@@ -48,6 +48,7 @@ from uuid6 import uuid7
 
 from neistra_api.alignment_api import AlignmentResponse, execute_alignment
 from neistra_api.alignment_compute import AlignmentProgress, AlignmentRequest
+from neistra_api.alignment_history import CurrentAlignment, current_alignment
 from neistra_api.archive_service import (
     ARCHIVE_MEDIA_TYPE,
     ArchiveBuildInput,
@@ -1623,6 +1624,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return _call(
             lambda: ProteinEditService(session, app_settings).edit(project_id, entry_id, payload)
         )
+
+    @router.get("/projects/{project_id}/alignments/current")
+    def get_current_alignment(
+        project_id: str, response: Response, session: Session = Depends(session_dependency)
+    ) -> CurrentAlignment | None:
+        response.headers["Cache-Control"] = "no-store"
+        return _call(lambda: current_alignment(session, project_id))
 
     @router.get("/projects/{project_id}/alignments/progress/{progress_id}")
     async def alignment_progress(

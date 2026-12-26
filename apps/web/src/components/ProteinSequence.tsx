@@ -41,15 +41,18 @@ function ResidueRow({ row, projectId, selected, active, request, columns, reveal
   const nodes = useRef(new Map<number, HTMLButtonElement>());
   const activeIndex = active?.rowKey === row.key ? row.residues.findIndex(residue => residue.id === active.residueId) : -1;
   const requestIndex = request?.rowKey === row.key ? row.residues.findIndex(residue => residue.id === request.residueId) : -1;
+  const alignment = row.alignment;
+  const positions = useMemo(() => alignment && new Map(alignment.columns.map((column, i) => [column, i])), [alignment]);
+  const activeColumn = alignment?.columns[activeIndex] ?? activeIndex;
   // Pin only this row’s roving tab stop outside the visible column window.
-  const items = activeIndex >= 0 && !columns.includes(activeIndex)
-    ? [...columns, activeIndex].sort((a, b) => a - b) : columns;
+  const items = activeIndex >= 0 && !columns.includes(activeColumn)
+    ? [...columns, activeColumn].sort((a, b) => a - b) : columns;
   useLayoutEffect(() => {
     if (requestIndex < 0) return;
     // Responsive remounts restore the saved viewport independently of focus.
-    if (!request?.restore) reveal(requestIndex);
+    if (!request?.restore) reveal(alignment?.columns[requestIndex] ?? requestIndex);
     nodes.current.get(row.residues[requestIndex].id)?.focus({ preventScroll: true });
-  }, [requestIndex, request?.restore, row.residues, reveal]);
+  }, [requestIndex, request?.restore, row.residues, reveal, alignment]);
   const move = (event: KeyboardEvent, index: number) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     let target = index;
@@ -65,21 +68,30 @@ function ResidueRow({ row, projectId, selected, active, request, columns, reveal
     onNavigate(row.key, row.residues.indexOf(residue), 0);
   };
   const context = `chain ${row.chainName} in ${row.entryName}${row.qualifier}`;
-  return <div className="sequence-chain-row" data-sequence-row={row.key} aria-busy={!row.current}>
+  return <div className="sequence-chain-row" data-sequence-row={row.key} data-reference={alignment?.reference} aria-busy={!row.current}>
     <div className="sequence-chain-name" style={{ width: LABEL_WIDTH }} title={`${row.entryName} · chain ${row.chainName}${row.qualifier}`}>
-      <span>{row.entryName}</span><small>Chain {row.chainName}{row.qualifier}</small>
+      <span>{row.entryName}</span><small>{alignment?.reference && "Ref · "}Chain {row.chainName}{row.qualifier}</small>
     </div>
     <div className="sequence-residues" role="list" aria-label={`Residues · ${context}`}>
-        {items.map(index => {
+        {items.map(column => {
+          const index = positions ? positions.get(column) : column;
+          const style = { width: STRIDE, transform: `translateX(${column * STRIDE}px)` };
+          if (index === undefined) return alignment && column < alignment.width
+            ? <span key={`gap-${column}`} className="sequence-residue-item sequence-gap" style={style}
+                aria-hidden="true" title="Gap · no corresponding observed residue">–</span> : null;
           const residue = row.residues[index];
           if (!residue) return null;
           const coverage = membershipSelectedState(row.residueAtoms.get(residue.id) ?? [], selected);
-          const label = `${residueLabel(residue)} · ${context}`;
+          const status = alignment?.labels[index];
+          const label = [residueLabel(residue), context, status].filter(Boolean).join(" · ");
           return <div role="listitem" key={residue.id} aria-posinset={index + 1} aria-setsize={row.residues.length}
-            className="sequence-residue-item" style={{ width: STRIDE, transform: `translateX(${index * STRIDE}px)` }}>
+            className="sequence-residue-item" style={style}>
             <Tooltip.Root><Tooltip.Trigger asChild>
               <button ref={node => { if (node) nodes.current.set(residue.id, node); else nodes.current.delete(residue.id); }}
                 type="button" className="sequence-residue" data-residue-id={residue.id}
+                data-substitution={alignment?.substitutions[index]}
+                data-unmapped={alignment && !alignment.groups[index]}
+                data-excluded={status?.includes("Fit excluded")}
                 tabIndex={index === activeIndex ? 0 : -1} aria-pressed={coverage}
                 aria-label={label} aria-disabled={!row.current || !onSelectResidue}
                 onFocus={() => onFocus({ rowKey: row.key, residueId: residue.id })}
@@ -114,12 +126,13 @@ export function ProteinSequence({ projectId, rows, selection, onSelectResidue, o
     initialRect: { width: 640, height: rowHeight * 3 },
     initialOffset: () => sequenceScroll(projectId),
   });
-  const columnCount = rows.reduce((count, row) => Math.max(count, row.residues.length), 0);
+  const columnCount = rows.reduce((count, row) => Math.max(count, row.alignment?.width ?? row.residues.length), 0);
+  const mode = rows[0]?.alignment ? "alignment" : "sequence";
   const horizontal = useVirtualizer({
     horizontal: true, count: columnCount, getScrollElement: () => scroller.current,
     estimateSize: () => STRIDE, paddingStart: LABEL_WIDTH, scrollPaddingStart: LABEL_WIDTH,
     initialRect: { width: 320, height }, overscan: 8,
-    initialOffset: () => sequenceScroll(projectId, "sequence"),
+    initialOffset: () => sequenceScroll(projectId, mode),
   });
   const columns = horizontal.getVirtualItems().map(item => item.index);
   const reveal = useCallback((column: number) => {
@@ -158,9 +171,9 @@ export function ProteinSequence({ projectId, rows, selection, onSelectResidue, o
   // panels move. Restore against the latest measured width at each step.
   useLayoutEffect(() => {
     const element = scroller.current;
-    if (element) element.scrollLeft = Math.min(sequenceScroll(projectId, "sequence"),
+    if (element) element.scrollLeft = Math.min(sequenceScroll(projectId, mode),
       Math.max(0, element.scrollWidth - element.clientWidth));
-  }, [projectId, columnCount, horizontal.scrollRect?.width]);
+  }, [projectId, columnCount, mode, horizontal.scrollRect?.width]);
   useLayoutEffect(() => {
     const previous = lastOwnedFocus.current;
     const removed = previous && !rows.some(row => row.key === previous.rowKey && row.residues.some(r => r.id === previous.residueId));
@@ -179,6 +192,13 @@ export function ProteinSequence({ projectId, rows, selection, onSelectResidue, o
   const navigate = (rowKey: string, residueIndex: number, direction: number) => {
     const index = Math.max(0, Math.min(rows.length - 1, rows.findIndex(row => row.key === rowKey) + direction));
     const row = rows[index];
+    const source = rows.find(item => item.key === rowKey);
+    const column = source?.alignment?.columns[residueIndex];
+    if (direction && column !== undefined && row.alignment?.block === source?.alignment?.block && row.alignment) {
+      const cols = row.alignment.columns;
+      const next = cols.findIndex(value => value >= column);
+      residueIndex = next < 0 ? cols.length - 1 : next;
+    }
     const residue = row?.residues[Math.min(residueIndex, row.residues.length - 1)];
     if (!residue) return;
     const target = { rowKey: row.key, residueId: residue.id };
@@ -195,8 +215,8 @@ export function ProteinSequence({ projectId, rows, selection, onSelectResidue, o
       navigation.rememberScroll(projectId, event.currentTarget.scrollTop);
       const { scrollLeft, scrollWidth, clientWidth } = event.currentTarget;
       // Ignore browser clamping to a transiently smaller maximum on resize.
-      if (scrollLeft < scrollWidth - clientWidth || scrollLeft >= sequenceScroll(projectId, "sequence")) {
-        navigation.rememberRowScroll(projectId, "sequence", scrollLeft);
+      if (scrollLeft < scrollWidth - clientWidth || scrollLeft >= sequenceScroll(projectId, mode)) {
+        navigation.rememberRowScroll(projectId, mode, scrollLeft);
       }
     }}>
     <div className="sequence-chain-window" style={{ height: virtualizer.getTotalSize(), width: horizontal.getTotalSize() }}>

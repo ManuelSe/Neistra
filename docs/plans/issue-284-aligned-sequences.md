@@ -10,3 +10,9 @@ Expose typed current reference and output bindings for confirmed Quick Align and
 
 Run the shared checks including `corepack pnpm exec playwright test tests/e2e/protein-alignment.spec.ts --workers=1`.
 Expected commit `feat(sequence): inspect confirmed structural correspondence`. Planned at C0.
+
+C2 implemented the read-only current fit, output binding and sparse
+per-reference chain blocks. Ruff, mypy and 74 targeted integration tests
+passed with seven batch cases checked again after adding reopen coverage.
+Web lint, types and 46 focused tests passed including seven projection
+oracles. The multicomplex Apply and undo scenario passed both profiles.

@@ -1,6 +1,8 @@
+import { SequenceFitContext } from "../alignment/useSequenceFit";
+import { alignedRows } from "../alignment/sequence";
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { ChevronDown, ChevronUp, GripHorizontal, X } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { AlignStartVertical, ListOrdered, Info, TriangleAlert, ChevronDown, ChevronUp, GripHorizontal, X } from "lucide-react";
+import { useContext, useMemo, useId, useLayoutEffect, useRef, useState } from "react";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import type { Selection } from "../api/types";
 import type { ResidueSelectionRequest } from "../selection/gestures";
@@ -9,12 +11,19 @@ import { useSequenceNavigationStore } from "../store/sequenceNavigation";
 import { IconButton } from "./IconButton";
 import { ProteinSequence, type SequenceRow } from "./ProteinSequence";
 
-export function SequenceViewer({ projectId, rows, selection, loading, failed, onSelectResidue, onHide }: {
+export function SequenceViewer({ projectId, rows: sequences, selection, loading, failed, onSelectResidue, onHide }: {
   projectId: string; rows: SequenceRow[]; selection: Selection; loading: boolean; failed: boolean;
   onSelectResidue?: (request: ResidueSelectionRequest) => void;
   onHide: () => void;
 }) {
   const display = useWorkspaceStore(state => state.sequenceDisplay);
+  const session = useContext(SequenceFitContext);
+  const fit = session?.fit;
+  const projection = useMemo(() => fit && display === "expanded" ? alignedRows(sequences, fit) : null,
+    [display, sequences, fit]);
+  const aligned = Boolean(session?.aligned && projection?.rows.length);
+  const rows = aligned && projection ? projection.rows : sequences;
+  const warnings = session?.unavailable ? ["Alignment history unavailable."] : projection?.warnings ?? [];
   const setDisplay = useWorkspaceStore(state => state.setSequenceDisplay);
   const toggle = useRef<HTMLButtonElement>(null);
   const contentId = useId();
@@ -66,7 +75,12 @@ export function SequenceViewer({ projectId, rows, selection, loading, failed, on
           onClick={() => setDisplay(expanded ? "collapsed" : "expanded")}>
           {expanded ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
         </IconButton>
-        <span className="sequence-heading">Sequence</span>
+        {expanded && session && projection?.rows.length ? <div className="sequence-modes">
+          <button type="button" aria-label="Sequence" title="Sequence" aria-pressed={!aligned}
+            onClick={() => session.switchMode(false)}><ListOrdered size={16}/><span>Sequence</span></button>
+          <button type="button" aria-label="Alignment" title="Alignment" aria-pressed={aligned}
+            onClick={() => session.switchMode(true)}><AlignStartVertical size={16}/><span>Alignment</span></button>
+        </div> : <span className="sequence-heading">Sequence</span>}
         <small>{rows.length ? `${rows.length} ${rows.length === 1 ? "chain" : "chains"}`
           : loading ? "Loading sequences…" : failed ? "Sequence unavailable · see viewer" : "No displayed protein chains"}</small>
         {rows.length && (loading || failed) ? <small role="status">{failed ? "Some sequences unavailable · see viewer" : "Updating…"}</small> : null}
@@ -95,10 +109,18 @@ export function SequenceViewer({ projectId, rows, selection, loading, failed, on
           onLostPointerCapture={() => { drag.current = null; }}>
           <GripHorizontal size={16} aria-hidden />
         </div>}
+        {expanded && (aligned || warnings.length > 0) && <IconButton
+          label={warnings.length ? "Alignment warning" : "Alignment key"}
+          tooltip={[...warnings, ...(aligned ? [
+            "Dash · gap in observed correspondence. Dotted · unmapped. Underline · substitution. Cross · excluded from fit.",
+            "Focus a residue for its source and fit details. Missing coordinates cannot establish loop length.",
+          ] : [])].join(" ")} tooltipClassName="viewer-toolbar-tooltip sequence-legend">
+          {warnings.length ? <TriangleAlert size={16}/> : <Info size={16}/>}
+        </IconButton>}
         <IconButton label="Hide sequences" tooltipClassName="viewer-toolbar-tooltip" onClick={onHide}><X size={15} /></IconButton>
       </div>
       <div id={contentId} className="sequence-content" hidden={!expanded}>
-        {expanded && rows.length ? <ProteinSequence height={height} rowHeight={rowHeight} projectId={projectId} rows={rows} selection={selection}
+        {expanded && rows.length ? <ProteinSequence key={aligned ? "alignment" : "sequence"} height={height} rowHeight={rowHeight} projectId={projectId} rows={rows} selection={selection}
           onSelectResidue={onSelectResidue} onFocusFallback={() => toggle.current?.focus({ preventScroll: true })} /> : null}
       </div>
     </section>

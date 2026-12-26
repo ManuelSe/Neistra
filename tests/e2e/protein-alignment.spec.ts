@@ -98,6 +98,7 @@ test("aligns two whole complexes to a pin while a standalone ligand is selected,
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Aligned 2 to Beta/)).toBeVisible({ timeout: 30000 });
   await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+  await expect(button(page, "Alignment")).toHaveAttribute("aria-pressed", "true");
   const aligned = await current(request, p.id);
   expect(aligned.revision).toBe(p.revision + 1);
   const after = await structures(request, aligned);
@@ -116,6 +117,7 @@ test("aligns two whole complexes to a pin while a standalone ligand is selected,
   }
   await button(page, "Undo").click();
   await expect.poll(async () => artifacts(await current(request, p.id))).toEqual(artifacts(p));
+  await expect(button(page, "Alignment")).toHaveCount(0);
   await button(page, "Alignment options").press("Enter");
   await expect(page.getByRole("menuitem", { name: "Quick Align" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -177,6 +179,7 @@ test("cancels ordered manual pairs and fits a mobile without a ligand to a refer
   expect(displacement(fixed, global, site)).toBeGreaterThan(0.5);
   await button(page, "Undo").click();
   await expect.poll(async () => artifacts(await current(request, p.id))).toEqual(artifacts(p));
+  await expect(button(page, "Alignment")).toHaveCount(0);
   await advanced(page);
   await page.getByRole("combobox", { name: "Fit region", exact: true }).selectOption("manual-residues");
   for (let i = 0; i < 3; i++) {
