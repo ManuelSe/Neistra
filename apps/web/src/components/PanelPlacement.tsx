@@ -22,7 +22,8 @@ function paint(panel: HTMLElement, preferred: PanelRect | null) {
   if (!preferred) return;
   const view = panelViewport();
   const rect = fitPanel(preferred, view);
-  const notice = document.querySelector("[data-application-notice]")?.getBoundingClientRect();
+  // Only Selection reserves notice clearance (D-243). Other tools keep their full scroll area.
+  const notice = panel.matches(".selection-tools") && document.querySelector("[data-application-notice]")?.getBoundingClientRect();
   if (notice && notice.width && notice.height && notice.bottom > view.top
     && notice.top < view.top + view.height && notice.right > rect.left && notice.left < rect.left + rect.width) {
     rect.top = Math.max(rect.top, notice.bottom + 8);

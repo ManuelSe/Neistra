@@ -211,3 +211,20 @@ for (const value of ["light", "dark"] as const) {
     } finally { await context.close(); await rm(directory, { recursive: true, force: true }); }
   });
 }
+
+test("dismiss a long warning and resume a placed Run job draft", async ({ page, request }) => {
+  await importedWarning(page, request, "Placed job", false);
+  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Run job", exact: true });
+  const steps = dialog.getByLabel("Steps");
+  await steps.fill("17");
+  await dialog.getByRole("button", { name: "Move Run job", exact: true }).press("ArrowLeft");
+  await message(page).evaluate(element => { element.textContent = element.textContent!.repeat(60); });
+  await page.setViewportSize({ width: 320, height: 320 });
+  await frames(page);
+  await notice(page).getByRole("button", { name: "Dismiss message", exact: true }).click();
+  await expect(steps).toHaveValue("17");
+  await steps.fill("18");
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(dialog).toBeHidden();
+});
