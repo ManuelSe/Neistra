@@ -14,7 +14,7 @@ from neistra_api.environment_policy import load_catalog, load_policy, stage_arti
 from tests.support.host_upgrade_fixture import build_upgrade_wheels
 
 
-def prepare(policy_root: Path, upstream: Path, target: Path) -> None:
+def prepare(policy_root: Path, upstream: Path, target: Path, *, slow: bool = False) -> None:
     release = load_catalog(policy_root, load_policy(policy_root))
     target.mkdir(mode=0o700)
     artifacts = target / "artifacts"
@@ -27,7 +27,7 @@ def prepare(policy_root: Path, upstream: Path, target: Path) -> None:
         if package.kind in {"dependency", "core"}:
             stage_artifact(policy_root, package, artifacts)
             packages.append(package.model_dump(mode="json"))
-    for plugin in build_upgrade_wheels(upstream, artifacts):
+    for plugin in build_upgrade_wheels(upstream, artifacts, slow=slow):
         catalog = json.dumps({**base, "packages": [*packages, plugin.model_dump(mode="json")]})
         config = {
             "schema_version": 1,

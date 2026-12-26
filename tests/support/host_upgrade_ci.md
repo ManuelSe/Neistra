@@ -33,8 +33,17 @@ both selections. It skips installation, server startup and browser testing.
 
 The full step uses an ephemeral operator key and store, unused loopback
 ports and one Chromium worker. It rejects server reuse, skipped tests,
-repeated API launches, missing v2 completion and missing rollback. Keep
-the console summary with the checkout, Core revision, catalog digests,
+repeated API launches, missing completions and missing rollback. For
+this runner only, the verified v1 fixture's half-second sleep becomes
+120 seconds before packaging (wheel SHA-256
+a261349e70f848daaa4405b74ec6df3b8583556d99f795eaa526b3783ff1b4e4).
+The browser observes RUNNING on both sides of the switch and verifies
+the original environment, copy count and exact downloaded bytes. The
+script independently checks one completed run per installation. If the
+upgrade takes longer than the delay, the overlap check fails. The direct
+fixture builder without this runner still produces the upstream sample.
+
+Keep the console summary with the checkout, Core revision, catalog digests,
 API PID, protocol and environment digests. The browser test checks page
 continuity. Raw reports may contain the temporary key and are discarded
 with the private staging directory. On failure, check the bootstrap first

@@ -826,3 +826,10 @@ schedules. Six synthetic complete, failed and incomplete tables passed
 in the 28-case table suite. See #330 and #331 for pins and limitations.
 No sampling, convergence or published package claim. Continue #345
 active-job qualification while the independent release takes precedence.
+
+### #345 · Active installed upgrade
+
+Verified overlapping v1 and v2 workers on the same API and page. The
+pinned job retained its original bytes and defaults through the switch.
+A stale review failed and rollback preserved the completed v2 download.
+The test fixture extends only the v1 wait. See #345 for digests.

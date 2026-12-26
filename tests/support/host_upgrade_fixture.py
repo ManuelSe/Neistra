@@ -116,12 +116,19 @@ def _wheel(output: Path, version: str, source: str) -> LockedPackage:
     )
 
 
-def build_upgrade_wheels(core: Path, output: Path) -> tuple[LockedPackage, LockedPackage]:
+def build_upgrade_wheels(
+    core: Path, output: Path, *, slow: bool = False
+) -> tuple[LockedPackage, LockedPackage]:
     core = core.resolve(strict=True)
     output = output.resolve()
     if output.is_relative_to(core):
         raise ValueError("Keep generated wheels outside the upstream checkout")
     first, second = _sources(core)
+    if slow:
+        # Keep the installed v1 worker alive across a real prefix switch.
+        if first.count("time.sleep(0.5)") != 1:
+            raise ValueError("Unexpected producer delay")
+        first = first.replace("time.sleep(0.5)", "time.sleep(120)")
     output.mkdir(parents=True, exist_ok=True)
     return _wheel(output, "1", first), _wheel(output, "2", second)
 

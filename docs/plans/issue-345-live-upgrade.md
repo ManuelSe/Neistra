@@ -74,3 +74,21 @@ Linux x86-64 with the pinned Core source and two approved 103-package
 locks. It checked the API PID, v2 completion, downgrade and protocol 1.0.
 Both a fresh manual run and the isolated CI recipe passed. No production
 credentials, shared data or published-package assurance required for this test.
+
+### Installed worker across a switch
+
+The [CI runner](../../tests/support/host_upgrade_ci.md) now extends only
+the v1 test sleep before packaging. The isolated Chromium run on client
+2a9de3da observed RUNNING before and after the v2 switch. A separate
+stale v1 review was rejected. The v2 result completed, then v1 finished
+with the original effective count of one and exactly the uploaded bytes.
+Both journals matched their respective environment digests. Rollback
+restored v1 and the v2 extra download remained available. A single API
+PID 1310664 and browser navigation were retained throughout. Protocol
+1.0, 103 packages per version.
+
+- v1 b3af662640ca1e9d086b2cace13521e0843ce46c086ee1a8176bc1d80f00c5e1
+- v2 3828513d0cb952e4c2280d9ffc02939cbb5cced767cbfbc14bc049d28cb6b5a2
+
+This supersedes the simulated overlap limitation above. The worker was
+not interrupted. Published-package verification remains open.

@@ -58,11 +58,33 @@ test("discover an unknown distribution, upgrade and restore it without reloading
   const review = panel.getByRole("button", { name: "Review", exact: true });
   await expect(review).toBeDisabled();
   await panel.getByRole("button", { name: "Reset Copies" }).click();
+  let active = "";
+  const state = async () => (await request.get(url + "/runs/" + active)).json();
+  if (process.env.NEISTRA_UPGRADE_ACTIVE === "1") {
+    const reviewed = page.waitForResponse(r => r.url().endsWith(url + "/reviews"));
+    await review.click();
+    const running = await (await reviewed).json();
+    active = running.id;
+    await panel.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect.poll(async () => (await state()).status, { timeout: 45000 }).toBe("RUNNING");
+    await page.getByRole("button", { name: "Jobs", exact: true }).click();
+    await panel.getByRole("button", { name: "Tools", exact: true }).click();
+    await panel.getByRole("button", { name: "sample/echo", exact: true }).click();
+    if (await panel.getByRole("button", { name: "Assign (1)" }).count() === 0 &&
+        !(await review.isEnabled())) {
+      await panel.getByLabel("text upload").setInputFiles({ name: "example.txt", mimeType: "text/plain", buffer: Buffer.from("test") });
+      await panel.getByRole("button", { name: "Assign (1)" }).click();
+    }
+  }
   const response = page.waitForResponse(r => r.url().endsWith(url + "/reviews"));
   await review.click();
   const old = await (await response).json();
   await expect(panel.getByRole("button", { name: "Submit", exact: true })).toBeEnabled();
   await change(2);
+  if (active) {
+    expect((await tools()).environment_digest).not.toBe(first.environment_digest);
+    expect(await state()).toMatchObject({ status: "RUNNING", environment: first.environment_digest });
+  }
   const stale = await request.post(url + "/reviews/" + old.id + "/submit", { data: { fingerprint: old.fingerprint } });
   expect(stale.status()).toBe(409);
   await panel.getByRole("button", { name: "Use updated draft" }).click();
@@ -79,6 +101,14 @@ test("discover an unknown distribution, upgrade and restore it without reloading
   await page.getByRole("button", { name: "Jobs", exact: true }).click();
   await panel.getByRole("button", { name: "Tools", exact: true }).click();
   await panel.getByRole("button", { name: "sample/echo", exact: true }).click();
+  if (active) {
+    await expect.poll(async () => (await state()).complete, { timeout: 160000 }).toBe(true);
+    const done = await state();
+    expect(done).toMatchObject({ status: "COMPLETED", environment: first.environment_digest, effective: { copies: 1 } });
+    const index = done.rows.findIndex((row: { name: string }) => row.name === "text");
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(await (await request.get(url + "/runs/" + active + "/files/" + index)).text()).toBe("test");
+  }
   await change("restore", first.environment_digest);
   await expect(panel.getByText(/Removed fields.*annotate/)).toBeVisible();
   expect((await tools()).environment_digest).toBe(first.environment_digest);

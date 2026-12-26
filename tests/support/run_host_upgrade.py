@@ -22,13 +22,13 @@ from tests.support.prepare_host_upgrade import prepare
 
 ROOT = Path(__file__).resolve().parents[2]
 WHEELS = {
-    "1": "d0deda57ad55d038b04a419dfbc13013b024123f62b8a54af4b0ea59b4665b58",
+    "1": "a261349e70f848daaa4405b74ec6df3b8583556d99f795eaa526b3783ff1b4e4",
     "2": "fddf1da8ccb6756199af91d2dd4bd262d882227a0737edad9ec2015fe8808901",
 }
 
 
 def bootstrap(catalog: Path, source: Path, target: Path) -> None:
-    prepare(catalog, source, target)
+    prepare(catalog, source, target, slow=True)
     for version in ("2", "1"):  # Leave the original catalog active.
         for name in ("catalog", "policy"):
             shutil.copyfile(target / f"{name}-{version}.json", target / f"{name}.json")
@@ -59,6 +59,7 @@ def browser_environment(policy: Path, store: Path, micromamba: Path) -> dict[str
         NEISTRA_E2E_DATA_DIR=str(store),
         NEISTRA_MICROMAMBA=str(micromamba),
         NEISTRA_UPGRADE_TEST=str(policy),
+        NEISTRA_UPGRADE_ACTIVE="1",
         NEISTRA_ENVIRONMENT_POLICY=str(policy),
     )
     with ExitStack() as sockets:
@@ -86,10 +87,11 @@ def evidence(policy: Path, store: Path) -> None:
     if len(set(digests.values())) != 2 or registry["active"] != digests["1"]:
         raise ValueError("Expected two distinct installations and rollback to v1.")
     runs = (json.loads(path.read_bytes()) for path in store.glob("host-runs/*/*.json"))
-    (completed,) = (run for run in runs if run["complete"] and run["status"] == "COMPLETED")
-    if completed["environment"] != digests["2"]:
-        raise ValueError("Expected a completed v2 run.")
-    protocol = ".".join(map(str, completed["protocol"]))
+    completed = [run for run in runs if run["complete"] and run["status"] == "COMPLETED"]
+    if sorted(run["environment"] for run in completed) != sorted(digests.values()):
+        raise ValueError("Expected one completed run from each installation.")
+    protocols = {".".join(map(str, run["protocol"])) for run in completed}
+    (protocol,) = protocols
     print(f"PASS api_pid={int(pid)} protocol={protocol} v1={digests['1']} v2={digests['2']}")
 
 
