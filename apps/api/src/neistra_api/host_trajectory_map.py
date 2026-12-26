@@ -51,7 +51,12 @@ _OUTPUTS = {
     ),
     "frames": ("zero-based frame map", "csv", "table", None, None),
 }
-_LIMITS = {"frames": 16 * 1024**2, "atom_map": 16 * 1024**2}
+_SELECTION = {
+    "output_structure": ("output_structure", "pdb", "structure", "Å", "workflow output"),
+    "output_trajectory": ("selected frames", "xtc", "trajectory", "nm", "source"),
+    "selection": ("source frames and atoms", "json", "artifact", None, None),
+}
+_LIMITS = {"selection": 16 * 1024**2, "frames": 16 * 1024**2, "atom_map": 16 * 1024**2}
 _INVALID = (
     ValueError,
     TypeError,
@@ -85,11 +90,14 @@ def _records(run: Run, index: int) -> dict[str, ArtifactRecord]:
     _require(suffix in (".xtc", ".dcd"))
     descriptor = run.snapshot["descriptor"]
     result = {}
-    for key, expected in _OUTPUTS.items():
+    selected = any(p["result_path_key"] == "selection" for p in descriptor["outputs"])
+    if selected:
+        _require(suffix == ".xtc")
+    for key, expected in (_SELECTION if selected else _OUTPUTS).items():
         (port,) = [p for p in descriptor["outputs"] if key in (p["name"], p["result_path_key"])]
         _require(
             port["name"] == port["result_path_key"] == key
-            and port["required"] is True
+            and port["required"] is (not (selected and key == "output_trajectory"))
             and port["kind"] == "file"
         )
         spec = port["semantics"]
@@ -316,14 +324,93 @@ def _frames(data: bytes, source: FrameIndex, output: FrameIndex) -> None:
     _require(not rows.read(1))
 
 
+def _selection_pair(settings: Settings, run: Run, outputs: dict[str, bytes]) -> TrajectoryPair:
+    """Check an untransformed selection against its original coordinates and clock."""
+    suffix: Suffix = run.snapshot["inputs"]["trajectory"][0]["asset"]["suffix"]
+    _require(suffix in (".dcd", ".xtc"))
+    inputs = _inputs(settings, run, suffix)
+    mapping = json.loads(outputs["selection"].decode(), object_pairs_hook=_unique)
+    _require(type(mapping["index_base"]) is int and mapping["index_base"] == 0)
+    topology, segment = outputs["output_structure"], outputs["output_trajectory"]
+    before, after = _pdb(inputs["topology"]), _pdb(topology)
+    indices = mapping["source_atoms"]
+    _require(isinstance(indices, list) and len(indices) == len(after) > 0)
+    for i, j in enumerate(indices):
+        _require(type(j) is int and 0 <= j < len(before) and (not i or indices[i - 1] < j))
+        # Atom, alternate location, residue, chain, insertion and element.
+        for field in (
+            slice(12, 16),
+            slice(16, 17),
+            slice(17, 21),
+            slice(21, 22),
+            slice(22, 27),
+            slice(76, 78),
+        ):
+            _require(before[j][field].strip() == after[i][field].strip())
+    frames, times, steps = mapping["source_frames"], mapping["time_ps"], mapping["steps"]
+    _require(all(isinstance(values, list) for values in (frames, times, steps)))
+    _require(2 <= len(frames) == len(times) == len(steps))
+    _require(
+        type(mapping["output_structure_frame"]) is int
+        and mapping["output_structure_frame"] == frames[0]
+    )
+    xyz = np.array([[float(line[j : j + 8]) for j in (30, 38, 46)] for line in after])
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        original, recording = root / "original.pdb", root / ("original" + suffix)
+        pdb, xtc = root / "pair.pdb", root / "pair.xtc"
+        original.write_bytes(inputs["topology"])
+        recording.write_bytes(inputs["trajectory"])
+        pdb.write_bytes(topology)
+        xtc.write_bytes(segment)
+        with open_trajectory(original, recording) as source, open_trajectory(pdb, xtc) as output:
+            _require(
+                source.topology.atom_count == len(before)
+                and output.topology.atom_count == len(after)
+            )
+            a, b = source.index, output.index
+            _require(len(b.offsets) == len(frames))
+            if a.times_ps is None or b.times_ps is None or a.steps is None or b.steps is None:
+                raise ValueError("Missing selection clock")
+            # Bound the number of isolated decoder requests and decoded coordinates.
+            _require(len(frames) <= 4096 and len(frames) * len(before) <= 10_000_000)
+            for i, j in enumerate(frames):
+                _require(
+                    type(j) is int and 0 <= j < len(a.offsets) and (not i or frames[i - 1] < j)
+                )
+                _require(type(steps[i]) is int and steps[i] == a.steps[j] == b.steps[i])
+                _require(type(times[i]) in (float, int) and math.isfinite(times[i]))
+                _require(math.isclose(times[i], float(a.times_ps[j]), rel_tol=2e-7, abs_tol=1e-7))
+                _require(
+                    float(np.float32(times[i])) == b.times_ps[i]
+                    and (not i or b.times_ps[i] > b.times_ps[i - 1])
+                )
+                if suffix == ".xtc":
+                    _require(a.times_ps[j] == b.times_ps[i])
+                points = output.read(i).xyz
+                _require(bool(np.allclose(source.read(j).xyz[indices], points, rtol=0, atol=0.006)))
+                if not i:
+                    _require(bool(np.allclose(xyz, points, rtol=0, atol=0.006)))
+            return TrajectoryPair(
+                topology,
+                segment,
+                ".xtc",
+                tuple(indices),
+                "XTC frame" if suffix == ".xtc" else "CHARMM DCD header",
+                b,
+            )
+
+
 def resolve_pair(settings: Settings, run: Run, index: int) -> TrajectoryPair:
     """Read only the retained artifacts, without contacting the producer."""
     try:
         records = _records(run, index)
         _require(run.fingerprint == _fingerprint(run.snapshot))
         suffix: Suffix = run.rows[index]["suffix"]
-        inputs = _inputs(settings, run, suffix)
         outputs = {key: _content(settings, record) for key, record in records.items()}
+        if "selection" in outputs:
+            return _selection_pair(settings, run, outputs)
+        inputs = _inputs(settings, run, suffix)
         mapping = json.loads(outputs.pop("atom_map").decode(), object_pairs_hook=_unique)
         _require(
             type(mapping["version"]) is int

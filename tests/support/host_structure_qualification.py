@@ -164,10 +164,12 @@ def _execute(
             data = store.read_bytes(record["relative_path"])
             assert hashlib.sha256(data).hexdigest() == record["sha256"]
             files[row["name"]] = data
-    if "trajectory" in paths:
+    if "output_trajectory" in files:
         (index,) = [i for i, r in enumerate(run.rows) if r["name"] == "output_trajectory"]
         pair = resolve_pair(settings, run, index)
-        assert pair.source_indices == (0, 2) and pair.suffix == paths["trajectory"].suffix
+        assert pair.source_indices == (0, 2) and pair.suffix == (
+            ".xtc" if "selection" in files else paths["trajectory"].suffix
+        )
         assert (
             pair.topology == files["output_structure"]
             and pair.segment == files["output_trajectory"]

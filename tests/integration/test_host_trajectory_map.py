@@ -229,3 +229,43 @@ def test_prior_pair_bound_to_same_project(tmp_path: Path) -> None:
     child.project_id = "other"
     with pytest.raises(HostError):
         resolve_pair(settings, child, 1)
+
+
+@pytest.mark.parametrize(
+    "issue", ["", "source_identity", "xyz", "step", "time", "duplicate", "frame"]
+)
+def test_selected_frames_match_native_source(tmp_path: Path, issue: str) -> None:
+    settings, run = _case(tmp_path, issue=issue)
+    selection = dict(
+        index_base=0,
+        source_atoms=[0, 1],
+        source_frames=[0, 1, 2],
+        output_structure_frame=0 if issue != "frame" else 1,
+        time_ps=[0.2, 0.31 if issue == "time" else 0.3, 0.4],
+        steps=[100, 151 if issue == "step" else 150, 200],
+    )
+    if issue == "duplicate":
+        selection["source_atoms"] = [0, 0]
+    store = LocalArtifactStore(tmp_path / "host-results")
+    run.rows = run.rows[:3]
+    run.rows[2].update(
+        name="selection", record=asdict(store.put_bytes(json.dumps(selection).encode()))
+    )
+    ports = run.snapshot["descriptor"]["outputs"]
+    del ports[3:]
+    ports[0]["semantics"].update(role="output_structure", coordinate_frame="workflow output")
+    ports[1]["required"] = False
+    ports[1]["semantics"].update(
+        role="selected frames", coordinate_frame="source", format="xtc", unit="nm"
+    )
+    ports[2].update(name="selection", result_path_key="selection")
+    ports[2]["semantics"]["role"] = "source frames and atoms"
+    run.fingerprint = _fingerprint(run.snapshot)
+    assert has_pair(run, 1)
+    if issue:
+        with pytest.raises(HostError, match="invalid_trajectory_pair"):
+            resolve_pair(settings, run, 1)
+    else:
+        pair = resolve_pair(settings, run, 1)
+        assert pair.source_indices == (0, 1)
+        assert pair.frames.times_ps == pytest.approx([0.2, 0.3, 0.4])
