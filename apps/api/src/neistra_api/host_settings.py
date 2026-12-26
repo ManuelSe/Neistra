@@ -6,7 +6,7 @@ import math
 import re
 
 from .host_adapter import HostError, Payload
-from .host_api import _public, _schema
+from .host_api import _public, _schema, private_editor_settings
 
 # Deliberately small vocabulary. A field declaration must match literally,
 # and neither paths nor expressions are evaluated.
@@ -133,6 +133,8 @@ def reviewed_settings(snapshot: Payload) -> list[Payload]:
         if not specs:
             return []
         names = _names([spec["config_field"] for spec in specs])
+        if private_editor_settings(descriptor):
+            return []
         catalogs = snapshot["workbench"]["settings"]
         if (
             len(set(names)) != len(names)

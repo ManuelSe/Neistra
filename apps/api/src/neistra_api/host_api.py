@@ -197,6 +197,24 @@ class EditorDescriptor(BaseModel):
     fields: list[str] = Field(min_length=1, max_length=256)
 
 
+def private_editor_settings(tool: Payload) -> bool:
+    """An editor may coexist with standalone settings only outside client control."""
+    workbench = tool.get("workbench", {})
+    required = (tool["spec"].get("setup") or {}).get("required", [])
+    names = [s["config_field"] for s in workbench.get("settings", [])]
+    return bool(
+        workbench.get("editor")
+        and "editor.v1" in required
+        and names
+        and all(isinstance(name, str) and name.strip() for name in names)
+        and len(set(names)) == len(names)
+        and all(
+            tool["ownership"].get(name) == "producer" and name not in tool["spec"]["editable"]
+            for name in names
+        )
+    )
+
+
 def _tool(tool: Payload) -> Payload:
     workbench = tool.get("workbench", {})
     # Earlier hosts did not report provider resolution, even for rich tools.
@@ -234,7 +252,7 @@ def _tool(tool: Payload) -> Payload:
                 raise ValueError
             _public(editor.model_dump())
             editable.difference_update(editor.fields)
-            if workbench.get("settings"):
+            if workbench.get("settings") and not private_editor_settings(tool):
                 # The settings provider needs its own review before applying overrides.
                 # V1 cannot change those settings without invalidating the editor scope.
                 blockers["setup"].append("unsupported:editor_with_settings_provider")

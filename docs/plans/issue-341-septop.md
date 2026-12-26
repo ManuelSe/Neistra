@@ -31,3 +31,6 @@ Use recorded producer evidence if unavailable and identify the live target as un
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
 See the [editor prerequisites](issue-331-network-editors.md). Release checks and closeout remain open.
+
+The [installed editor probe](issue-331-network-editors.md) verified plan
+publication and exact edge identity. Sampling and analysis remain open.

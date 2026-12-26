@@ -284,3 +284,20 @@ def test_editor_rejects_secondary_provider_and_stale_project(editor: EditorCase)
     assert (
         "unsupported:editor_with_settings_provider" in _tool(editor.host.tool)["blockers"]["setup"]
     )
+
+
+def test_editor_keeps_producer_owned_settings_private(editor: EditorCase) -> None:
+    tool = editor.host.tool
+    tool["ownership"]["private_options"] = "producer"
+    tool["workbench"]["settings"] = [{"config_field": "private_options", "title": "Details"}]
+    public = _tool(tool)
+    assert not public["blockers"]["setup"]
+    assert public["settings"] == []
+    assert "private_options" not in public["schema"]["properties"]
+    editor.start()
+    editor.action("save", 0)
+    result = editor.client.post(editor.run.reviews, json=editor.proof())
+    assert result.status_code == 201, result.text
+    assert not result.json().get("producer_settings")
+    tool["spec"]["editable"].append("private_options")
+    assert "unsupported:editor_with_settings_provider" in _tool(tool)["blockers"]["setup"]

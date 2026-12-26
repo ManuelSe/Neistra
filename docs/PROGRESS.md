@@ -44,7 +44,7 @@ passed 214 backend and 60 web cases, types, lint and build. Chromium saved
 and reopened an installed CSV stage and verified portable export. Pipeline
 dispatch awaits a producer lifecycle contract.
 Optional environment presets and recovery passed 104 backend and nine
-manager tests using fixtures. Await live profiles. Discovery rejected
+manager tests using fixtures. Native profile evidence follows. Discovery rejected
 missing scientific contracts without suppressing other installed tools.
 
 Added exact entry matches, selective record import, reviewed provider fields
@@ -92,6 +92,12 @@ and pose cases and 28 trajectory cases. Confirmed native element identity,
 optional templates and two archive cycles with workflow frames. The installed
 minimization check reached the iteration limit. Review the remaining Host
 contracts and recheck the released predecessor before publication.
+
+Both [network editors](plans/issue-331-network-editors.md) passed local
+plan publication with native OpenFE. The test checked scoped saves, stale
+revisions and the exact selected transformation and archive digest. Protocol
+overrides remain private when the producer owns them. Sampling, analysis,
+published packages and other live targets remain unverified.
 
 ## Previous ligand milestone
 

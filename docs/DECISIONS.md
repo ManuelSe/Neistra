@@ -14224,3 +14224,12 @@ A standalone workflow PDB in Å can be previewed and added independently
 without claiming that it shares the original frame. A ligand atom map must
 identify both staged files by digest with one-to-one serial and index pairs.
 Leave chemical matching, completeness and preparation with the producer.
+
+## D-290-EDITOR-OWNERSHIP — Standalone settings outside the editor
+
+Clarify D-290-EDITOR. A producer can list standalone settings that it owns
+and excludes from the current operation's editable fields. Preserve these
+in the private receipt. Expose no controls or defaults for them. Continue
+to reject a required editor combined with any second editable provider,
+undeclared ownership or conflicting field list. The editor still controls
+only its explicitly declared subset and cannot grant an override.

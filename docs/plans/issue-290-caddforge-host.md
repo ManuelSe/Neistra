@@ -173,8 +173,8 @@ The published-package checks remain open. No live Slurm allocation was used.
 | [337](https://github.com/ManuelSe/Neistra/issues/337) | 325 | [Qualify GNINA docking and score-only output](issue-337-gnina.md) | — | 296 | Partial local checks |
 | [338](https://github.com/ManuelSe/Neistra/issues/338) | 325 | [Qualify UniDock screening and flexible receptor results](issue-338-unidock.md) | — | 296 | Partial local checks |
 | [339](https://github.com/ManuelSe/Neistra/issues/339) | 325 | [Qualify iDockYa native ligand assignment and pose review](issue-339-idockya.md) | — | 296 | Partial local checks |
-| [340](https://github.com/ManuelSe/Neistra/issues/340) | 331 | [Qualify Hybrid RBFE planning and reviewed network reuse](issue-340-hybrid-rbfe.md) | — | 296 | Awaiting producer contract |
-| [341](https://github.com/ManuelSe/Neistra/issues/341) | 331 | [Qualify SepTop RBFE editing and transformation review](issue-341-septop.md) | — | 296 | Awaiting producer contract |
+| [340](https://github.com/ManuelSe/Neistra/issues/340) | 331 | [Qualify Hybrid RBFE planning and reviewed network reuse](issue-340-hybrid-rbfe.md) | — | 296 | Partial local checks |
+| [341](https://github.com/ManuelSe/Neistra/issues/341) | 331 | [Qualify SepTop RBFE editing and transformation review](issue-341-septop.md) | — | 296 | Partial local checks |
 | [342](https://github.com/ManuelSe/Neistra/issues/342) | 296 | [Qualify scoped interactive sessions with classifier exploration](issue-342-classifier.md) | — | 296 | Partial local checks |
 | [297](https://github.com/ManuelSe/Neistra/issues/297) | 290 | [Build a visual pipeline editor with reusable scientific job stages](issue-297-pipelines.md) | — | 297 | Partial local checks |
 | [334](https://github.com/ManuelSe/Neistra/issues/334) | 297 | [Compose and save validated sequences of scientific tools](issue-334-sequences.md) | — | 297 | Local checkpoint |

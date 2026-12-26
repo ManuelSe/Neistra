@@ -36,6 +36,17 @@ Versioned catalog profiles expose editable package sets and tested Python
 versions independently of compatibility. On Linux x86-64, 104 backend and
 nine manager cases passed. Synthetic OpenMM, OpenFE and unknown profile
 locks test optional staging, compatibility, failed offline acquisition and
-recovery. Java readiness recheck uses a simulated producer. Real package
-matrices remain open in idorsia/caddforge-bundle#1, caddforge-md#9 and
-caddforge-fep#5. No live OpenMM or OpenFE qualification claimed.
+recovery. Java readiness recheck uses a simulated producer. See [CPU minimization](issue-324-transformations.md) with OpenMM 8.4.0.
+
+### Optional native profile
+
+An isolated Linux x86-64 conda-forge prefix used Python 3.12.16, OpenFE
+1.13.0, OpenMM 8.4.0 and AmberTools 24.8. Explicit lock SHA-256
+`93dbace7069021732f685938f366ae90e13fad586d0d2a255944bb3b5b7d5e65`.
+Installed the three pinned [Host wheels](issue-331-network-editors.md)
+offline. All three FEP tools reported planning and local dependencies ready.
+Allocated status remained unknown. The installed openff-forcefields
+2026.11.0 distribution identifies itself to pip as openforcefields.
+Consequently pip check reports an unsatisfied openff-toolkit requirement.
+Keep managed installation and release metadata checks open. These probes
+used an operator-built prefix. No GPU, simulation or other OS was tested.
