@@ -236,7 +236,19 @@ def test_prior_pair_bound_to_same_project(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "issue", ["", "source_identity", "xyz", "step", "time", "duplicate", "frame"]
+    "issue",
+    [
+        "",
+        "source_identity",
+        "xyz",
+        "step",
+        "time",
+        "duplicate",
+        "frame",
+        "template",
+        "wrong_template",
+        "paired_template",
+    ],
 )
 def test_selected_frames_match_native_source(tmp_path: Path, issue: str) -> None:
     settings, run = _case(tmp_path, issue=issue)
@@ -264,9 +276,28 @@ def test_selected_frames_match_native_source(tmp_path: Path, issue: str) -> None
     )
     ports[2].update(name="selection", result_path_key="selection")
     ports[2]["semantics"]["role"] = "source frames and atoms"
+    if issue.endswith("template"):
+        key = "ligand_template"
+        asset = dict(sha256="b" * 64, suffix=".sdf")
+        upload = dict(upload_id="d" * 32, name="template.sdf", sha256=asset["sha256"])
+        spec = dict(
+            role=key,
+            formats=["sdf"],
+            paired_group="segment" if issue == "paired_template" else None,
+        )
+        run.snapshot["descriptor"]["inputs"].append(
+            dict(name=key, kind="file", required=False, semantics=spec)
+        )
+        run.snapshot["inputs"][key] = [dict(item=dict(format="sdf", records=[key]), asset=asset)]
+        run.draft["inputs"][key] = [upload]
+        run.sources.append(
+            dict(input=key, role=key, ordinal=0, records=[key], format="sdf", **upload)
+        )
+        if issue == "wrong_template":
+            asset["sha256"] = "c" * 64
     run.fingerprint = _fingerprint(run.snapshot)
     assert has_pair(run, 1)
-    if issue:
+    if issue and issue != "template":
         with pytest.raises(HostError, match="invalid_trajectory_pair"):
             resolve_pair(settings, run, 1)
     else:

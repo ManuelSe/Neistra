@@ -132,14 +132,48 @@ def has_pair(run: Run, index: int) -> bool:
         return False
 
 
-def _inputs(settings: Settings, run: Run, suffix: Suffix) -> dict[str, bytes]:
+def _inputs(
+    settings: Settings, run: Run, suffix: Suffix, *, selection: bool = False
+) -> dict[str, bytes]:
     # Avoid a reuse cycle. These prior bytes are already reviewed, and are
     # independently checked below against the current map and native headers.
     from .host_reuse import ResultBinding, reusable
 
     evidence = run.snapshot["inputs"]
     bindings = run.draft["inputs"]
-    _require(set(evidence) == set(bindings) == {"topology", "trajectory"} and len(run.sources) == 2)
+    required = {"topology", "trajectory"}
+    extras = set(evidence) - required
+    _require(
+        set(evidence) == set(bindings) == required | extras and len(run.sources) == len(evidence)
+    )
+    if extras:
+        # A template can generate an additional ligand file. It cannot change
+        # which two files supply the coordinates checked below.
+        from .host_tables import _links
+
+        _require(selection and len(extras) == 1)
+        (key,) = extras
+        (port,) = [p for p in run.snapshot["descriptor"]["inputs"] if p["name"] == key]
+        spec = port["semantics"]
+        _require(
+            port["kind"] == "file"
+            and port["required"] is False
+            and spec["role"] == "ligand_template"
+            and spec["formats"] == ["sdf"]
+            and spec.get("paired_group") is None
+        )
+        (source,) = [s for s in run.sources if s["input"] == key]
+        (proof,) = evidence[key]
+        (identity,) = proof["item"]["records"]
+        _require(
+            len(bindings[key]) == 1 and source["role"] == spec["role"] and source["ordinal"] == 0
+        )
+        _require(
+            proof["item"]["format"] == source["format"] == "sdf"
+            and proof["asset"]["suffix"] == ".sdf"
+        )
+        link = _links(run).get(identity)
+        _require(link is not None and link["input"] == key and link["ordinal"] == 0)
     pair_ids = set()
     origins: set[str | None] = set()
     result = {}
@@ -329,7 +363,7 @@ def _selection_pair(settings: Settings, run: Run, outputs: dict[str, bytes]) -> 
     """Check an untransformed selection against its original coordinates and clock."""
     suffix: Suffix = run.snapshot["inputs"]["trajectory"][0]["asset"]["suffix"]
     _require(suffix in (".dcd", ".xtc"))
-    inputs = _inputs(settings, run, suffix)
+    inputs = _inputs(settings, run, suffix, selection=True)
     mapping = json.loads(outputs["selection"].decode(), object_pairs_hook=_unique)
     _require(type(mapping["index_base"]) is int and mapping["index_base"] == 0)
     topology, segment = outputs["output_structure"], outputs["output_trajectory"]
