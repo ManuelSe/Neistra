@@ -1,10 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 
-test("link cluster and variant rows across a rejected molecule and repeated labels", async ({request}, info) => {
-  test.skip(!process.env.NEISTRA_DESCRIPTOR_TEST || info.project.name !== "chromium", "Requires installed descriptor tools.");
-  test.setTimeout(240_000);
+async function setup(request: APIRequestContext, csv: string) {
   async function create() {
-    const response = await request.post("/api/v1/projects", {data:{name:"Cluster " + Date.now()}});
+    const response = await request.post("/api/v1/projects", {data:{name:"Descriptor " + Date.now()}});
     const project = await response.json();
     return {url:"/api/v1/projects/" + project.id + "/host", revision:project.revision};
   }
@@ -13,7 +11,7 @@ test("link cluster and variant rows across a rejected molecule and repeated labe
   const catalog = await (await request.get("/api/v1/host/tools")).json();
   const upload = await request.post(url + "/uploads?name=values.csv", {
     headers:{"content-type":"application/octet-stream"},
-    data:Buffer.from("smiles,code\nCCO,001\nBAD,002\nCCN,001\n"),
+    data:Buffer.from(csv),
   });
   expect(upload.ok()).toBeTruthy();
   const seeds = await upload.json();
@@ -36,6 +34,13 @@ test("link cluster and variant rows across a rejected molecule and repeated labe
     expect(JSON.stringify(detail)).not.toMatch(/"(handle|issuance)":/);
     return {run, detail};
   }
+  return {url, seeds, submit, review, project};
+}
+
+test("link cluster and variant rows across a rejected molecule and repeated labels", async ({request}, info) => {
+  test.skip(!process.env.NEISTRA_DESCRIPTOR_TEST || info.project.name !== "chromium", "Requires installed descriptor tools.");
+  test.setTimeout(240_000);
+  const {url, seeds, submit, review} = await setup(request, "smiles,code\nCCO,001\nBAD,002\nCCN,001\n");
   const {run,detail} = await submit(await review("descriptors/cluster-molecules",
     {molecules:[seeds]}, {id_column:"code"}));
   const index = detail.rows.findIndex((row:{name:string}) => row.name === "assignments_csv");
@@ -71,4 +76,37 @@ test("link cluster and variant rows across a rejected molecule and repeated labe
     }
   }
   expect(parents.sort()).toEqual(["mol_1","mol_1","mol_1","mol_2","mol_3"]);
+});
+
+test("import one regenerated conformer using the ranked table", async ({request}, info) => {
+  test.skip(!process.env.NEISTRA_ANI_TEST || info.project.name !== "chromium", "Requires installed CPU ANI and local model weights.");
+  test.setTimeout(240_000);
+  const {project, seeds, submit, review} = await setup(request, "smiles,name\nCCCCCO,same\nCCO,same\n");
+  const {run,detail} = await submit(await review("descriptors/ani-conformers",
+    {smiles_file:[seeds]}, {device:"cpu",num_confs:6,top_n:3,rmsd_cluster_thresh:0.1}));
+  const rowIndex = (name:string) => detail.rows.findIndex((row:{name:string}) => row.name === name);
+  const csv = rowIndex("ranked_conformers_csv");
+  const sdf = rowIndex("ranked_conformers_sdf");
+  expect(csv).toBeGreaterThanOrEqual(0);
+  expect(sdf).toBeGreaterThanOrEqual(0);
+  const response = await request.get(run + "/files/" + csv + "/table?rank_by=rank");
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const table = await response.json();
+  expect(table.warnings).toEqual([]);
+  expect(table.total).toBeGreaterThan(1);
+  for (const row of table.rows) {
+    expect(row).toMatchObject({derived:true, frame:"regenerated", warnings:[], joinable:false,
+      source:{id:row.values.source_record},record:{index:sdf,one_based_record:Number(row.values.sdf_record)}});
+  }
+  const selected = table.rows[1];
+  const add = (expected_revision:number) => request.post(run + "/files/" + sdf + "/incorporate",
+    {data:{expected_revision,table_index:csv,ordinals:[selected.ordinal]}});
+  const result = await add(project.revision);
+  expect(result.ok(), await result.text()).toBeTruthy();
+  const imported = await result.json();
+  expect(imported.imported_entry_ids).toHaveLength(1);
+  expect(imported.project.entries).toHaveLength(1);
+  const retry = await add(imported.project.revision);
+  expect(retry.ok(), await retry.text()).toBeTruthy();
+  expect((await retry.json()).project.revision).toEqual(imported.project.revision);
 });

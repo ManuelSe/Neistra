@@ -51,4 +51,6 @@ review and output IDs for Dimorphite. No prefix or index heuristic is used.
   passed readiness but failed execution with two diagnostics and no PSA CSV.
 - Backend fixtures exercised reversed records, repeated parents, missing
   positions and changed input evidence. The focused suite passed 64 cases.
-  Live selective import, GPU execution and published packages remain open.
+  The installed CPU test selected one regenerated conformer from a ranked
+  table. A repeated selection preserved the project revision. Both installed
+  API cases passed together. GPU execution and published packages remain open.
