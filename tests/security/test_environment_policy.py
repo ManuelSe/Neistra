@@ -1,0 +1,288 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import pytest
+from neistra_api.environment_policy import (
+    PackageSelection,
+    ReleaseCatalog,
+    load_catalog,
+    load_policy,
+    stage_artifact,
+)
+
+TOKEN = "c" * 64
+PAYLOAD = b"x" * (1024**2 + 3)
+
+
+def _digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _write(path: Path, data: bytes) -> None:
+    path.write_bytes(data)
+    path.chmod(0o600)
+
+
+def _package(name: str, kind: str, **changes: Any) -> dict[str, Any]:
+    return {
+        "package_id": name,
+        "kind": kind,
+        "version": "1.0",
+        "revision": "a" * 40,
+        "filename": name.replace("-", "_") + "-1.0-py3-none-any.whl",
+        "artifact_type": "wheel",
+        "sha256": _digest(PAYLOAD),
+        "size": len(PAYLOAD),
+        "python_min": "3.9",
+        "python_max": "3.12",
+        "qualification": "tested",
+        **changes,
+    }
+
+
+@pytest.fixture
+def release() -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "platform": "linux-64",
+        "host_api_min": 1,
+        "host_api_max": 2,
+        "packages": [
+            _package("caddforge-core", "core"),
+            _package("sample", "plugin", requires=["helper"]),
+            _package("helper", "dependency", requires=["lib"]),
+            _package("lib", "dependency", artifact_type="conda", filename="lib-1.0-py_0.conda"),
+            _package("optional", "engine", conflicts=["lib"], qualification="unknown"),
+        ],
+    }
+
+
+def _pin(directory: Path, release: dict[str, Any], **changes: Any) -> None:
+    raw = json.dumps(release).encode()
+    policy = {
+        "schema_version": 1,
+        "mode": "local",
+        "permissions": ["manage"],
+        "token_sha256": _digest(TOKEN.encode()),
+        "catalog_sha256": _digest(raw),
+        **changes,
+    }
+    _write(directory / "policy.json", json.dumps(policy).encode())
+    _write(directory / "catalog.json", raw)
+
+
+def _load(directory: Path) -> ReleaseCatalog:
+    return load_catalog(directory, load_policy(directory))
+
+
+def _selection(catalog: ReleaseCatalog, *keys: str) -> PackageSelection:
+    return PackageSelection(catalog_sha256=catalog.catalog_sha256, package_ids=keys)
+
+
+@pytest.mark.parametrize(
+    ("mode", "peer", "secure", "allowed"),
+    [
+        ("local", "127.0.0.1", False, True),
+        ("local", "::1", True, True),
+        ("local", "192.168.1.2", True, False),
+        ("personal_remote", "192.168.1.2", False, False),
+        ("personal_remote", "192.168.1.2", True, True),
+        ("personal_remote", None, True, False),
+        ("disabled", "127.0.0.1", True, False),
+    ],
+)
+def test_environment_authority(
+    tmp_path: Path,
+    release: dict[str, Any],
+    mode: str,
+    peer: str | None,
+    secure: bool,
+    allowed: bool,
+) -> None:
+    _pin(tmp_path, release, mode=mode)
+    policy = load_policy(tmp_path)
+    assert "token_sha256" not in repr(policy) + policy.model_dump_json()
+    for token in (None, "lan-access", "0" * 64, "é" * 64):
+        with pytest.raises(PermissionError):
+            policy.authorize(token=token, peer=peer, secure=secure)
+    with pytest.raises(PermissionError):
+        policy.authorize(token=TOKEN, peer=peer, secure=secure, action="schedule")
+    if allowed:
+        policy.authorize(token=TOKEN, peer=peer, secure=secure)
+    else:
+        with pytest.raises(PermissionError):
+            policy.authorize(token=TOKEN, peer=peer, secure=secure)
+
+
+def test_environment_scheduler_only(tmp_path: Path, release: dict[str, Any]) -> None:
+    _pin(tmp_path, release, permissions=["schedule"])
+    policy = load_policy(tmp_path)
+    policy.authorize(token=TOKEN, peer="::1", secure=False, action="schedule")
+    with pytest.raises(PermissionError):
+        policy.authorize(token=TOKEN, peer="::1", secure=False)
+
+
+def test_environment_refresh(tmp_path: Path, release: dict[str, Any]) -> None:
+    _pin(tmp_path, release)
+    previous = _load(tmp_path)
+    selection = _selection(previous, "sample")
+    selected = previous.select(selection, platform="linux-64", python="3.10", host_api=1)
+    assert [p.package_id for p in selected] == ["caddforge-core", "sample", "helper", "lib"]
+    release["packages"].append(_package("new-plugin", "plugin"))
+    _write(tmp_path / "catalog.json", json.dumps(release).encode())
+    with pytest.raises(ValueError, match="integrity"):
+        _load(tmp_path)
+    _pin(tmp_path, release)
+    current = _load(tmp_path)
+    with pytest.raises(ValueError, match="Catalog changed"):
+        current.select(selection, platform="linux-64", python="3.10", host_api=1)
+    selection = _selection(current, "new-plugin")
+    selected = current.select(selection, platform="linux-64", python="3.12", host_api=2)
+    assert [p.package_id for p in selected] == ["caddforge-core", "new-plugin"]
+
+
+@pytest.mark.parametrize(
+    ("keys", "platform", "python", "host"),
+    [
+        (["unknown"], "linux-64", "3.12", 1),
+        (["sample", "sample"], "linux-64", "3.12", 1),
+        (["helper"], "linux-64", "3.12", 1),
+        (["sample", "optional"], "linux-64", "3.12", 1),
+        (["sample"], "linux-64", "3.13", 1),
+        (["sample"], "linux-64", "3.8", 1),
+        (["sample"], "linux-64", "3.12", 3),
+        (["sample"], "osx-arm64", "3.12", 1),
+    ],
+)
+def test_environment_incompatible_selection(
+    tmp_path: Path, release: dict[str, Any], keys: list[str], platform: str, python: str, host: int
+) -> None:
+    _pin(tmp_path, release)
+    catalog = _load(tmp_path)
+    with pytest.raises(ValueError):
+        catalog.select(_selection(catalog, *keys), platform=platform, python=python, host_api=host)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"package_ids": ["../wheel"]},
+        {"package_ids": ["--help"]},
+        {"package_ids": ["https://host/wheel"]},
+        {"package_ids": ["run command"]},
+        {"executable": "python"},
+        {"url": "file:///tmp"},
+        {"path": "/tmp"},
+        {"command": ["shell"]},
+        {"sha256": "b" * 64},
+    ],
+)
+def test_environment_selection_fields(changes: dict[str, Any]) -> None:
+    request = {"catalog_sha256": "a" * 64, "package_ids": ["sample"], **changes}
+    with pytest.raises(ValueError):
+        PackageSelection.model_validate(request)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"filename": "../sample-1.0-py3-none-any.whl"},
+        {"filename": "other-1.0-py3-none-any.whl"},
+        {"filename": "sample-2.0-py3-none-any.whl"},
+        {"filename": "sample.exe"},
+        {"command": "run"},
+        {"url": "https://host/source"},
+        {"requires": ["unlocked"]},
+        {"python_min": "3.13"},
+        {"sha256": ""},
+        {"kind": "core"},
+        {"revision": "main"},
+        {"package_id": "helper", "filename": "helper-1.0-py3-none-any.whl"},
+    ],
+)
+def test_environment_invalid_lock(
+    tmp_path: Path, release: dict[str, Any], changes: dict[str, Any]
+) -> None:
+    release["packages"][1].update(changes)
+    _pin(tmp_path, release)
+    with pytest.raises(ValueError, match="Invalid Manifest"):
+        _load(tmp_path)
+
+
+@pytest.mark.parametrize("version", [True, 1.0, "1", 2])
+def test_environment_schema_version(
+    tmp_path: Path, release: dict[str, Any], version: object
+) -> None:
+    _pin(tmp_path, release, schema_version=version)
+    with pytest.raises(ValueError):
+        load_policy(tmp_path)
+    release["schema_version"] = version
+    _pin(tmp_path, release)
+    with pytest.raises(ValueError):
+        _load(tmp_path)
+
+
+def test_environment_invalid_policy(tmp_path: Path, release: dict[str, Any]) -> None:
+    with pytest.raises(FileNotFoundError):
+        load_policy(tmp_path)
+    _pin(tmp_path, release)
+    path = tmp_path / "policy.json"
+    _write(path, b'{"mode":"disabled",' + path.read_bytes()[1:])
+    with pytest.raises(ValueError):
+        load_policy(tmp_path)
+    _write(path, b" " * 8193)
+    with pytest.raises(ValueError, match="size"):
+        load_policy(tmp_path)
+    if os.name == "posix":
+        _pin(tmp_path, release)
+        path.chmod(0o666)
+        with pytest.raises(PermissionError):
+            load_policy(tmp_path)
+
+
+def test_environment_artifact_staging(tmp_path: Path, release: dict[str, Any]) -> None:
+    _pin(tmp_path, release)
+    package = _load(tmp_path).packages[0]
+    directory = tmp_path / "stage"
+    directory.mkdir(mode=0o700)
+    source = tmp_path / "artifacts" / package.filename
+    source.parent.mkdir(mode=0o700)
+    for corrupt in (PAYLOAD[:-1], PAYLOAD + b"x", b"z" * len(PAYLOAD)):
+        _write(source, corrupt)
+        with pytest.raises(ValueError):
+            stage_artifact(tmp_path, package, directory)
+        assert not list(directory.iterdir())
+    _write(source, PAYLOAD)
+    staged = stage_artifact(tmp_path, package, directory)
+    with pytest.raises(FileExistsError):
+        stage_artifact(tmp_path, package, directory)
+    _write(source, b"changed")
+    assert staged.read_bytes() == PAYLOAD
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Requires file link privileges")
+def test_environment_redirects(tmp_path: Path, release: dict[str, Any]) -> None:
+    _pin(tmp_path, release)
+    package = _load(tmp_path).packages[0]
+    outside = tmp_path / "other"
+    outside.mkdir(mode=0o700)
+    _write(outside / package.filename, PAYLOAD)
+    artifacts = tmp_path / "artifacts"
+    artifacts.symlink_to(outside, target_is_directory=True)
+    with pytest.raises(ValueError):
+        stage_artifact(tmp_path, package, tmp_path)
+    artifacts.unlink()
+    artifacts.mkdir(mode=0o700)
+    source = artifacts / package.filename
+    source.symlink_to(outside / package.filename)
+    with pytest.raises(ValueError):
+        stage_artifact(tmp_path, package, tmp_path)
+    source.unlink()
+    source.hardlink_to(outside / package.filename)
+    with pytest.raises(ValueError):
+        stage_artifact(tmp_path, package, tmp_path)

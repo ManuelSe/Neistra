@@ -13981,3 +13981,15 @@ and protocol. Carry source, contract and descriptor identity through review.
 Isolate bad descriptors, enforce bounded framing and timeouts, and never replay
 a request after a lost reply. Preserve a durable submission key before dispatch.
 The current transport uses POSIX process groups. Qualify other targets separately.
+
+## D-290-TRUST — Require explicit authority for environment changes
+
+Extend D-009 and D-036 for local and personal remote instances. Keep existing
+built-ins allowlisted. An operator separately authorizes management and scheduling.
+An ordinary LAN connection or possession of project files grants neither.
+Resolve package IDs against operator-pinned metadata stored outside releases and
+project archives. Verify platform, dependency closure, compatibility, sizes and
+hashes before consuming private staged copies. Never accept installer commands,
+URLs or prefixes from browser requests. Until upstream release locks are available,
+the operator owns the local lock and artifact inventory. See the
+[policy contract](plans/issue-301-package-trust.md).
