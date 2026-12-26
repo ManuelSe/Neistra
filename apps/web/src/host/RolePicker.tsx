@@ -1,0 +1,210 @@
+import { ArrowDown, ArrowUp, X } from "lucide-react";
+import { useContext, useLayoutEffect, useMemo, useState } from "react";
+import { AlignmentContext, entryLabels } from "../alignment/reference";
+import type { Project } from "../api/types";
+import { groupLabels } from "../groups/membership";
+import { useNavigationStore } from "../store/navigation";
+import { useSelectionStore } from "../store/selection";
+import { included } from "../structures/workspace";
+import { declaration, roleIssues, snapshot, type Items, type RoleBindings, type RoleInput, type UploadBinding } from "./roleBindings";
+import "./rolePicker.css";
+
+export type { RoleBindings, RoleInput, UploadBinding } from "./roleBindings";
+
+interface Props {
+  project: Project;
+  inputs: RoleInput[];
+  value: RoleBindings;
+  onChange: (value: RoleBindings) => void;
+  onValidityChange: (ok: boolean) => void;
+  upload?: (file: File) => Promise<UploadBinding>;
+}
+
+function useSources(project: Project) {
+  const rows = useNavigationStore(state => state.projectId === project.id ? state.selectedRows : null);
+  const selection = useSelectionStore(state => state.projectId === project.id ? state.selection : null);
+  const alignment = useContext(AlignmentContext);
+  const pin = alignment?.pinned ? alignment.reference?.id : null;
+  return useMemo(() => {
+    const labels = entryLabels(project.entries);
+    const groups = groupLabels(project.groups);
+    const selected = new Set(selection?.atoms.map(atom => atom.structure_id));
+    const sources = new Map<string, { label: string; entries: Project["entries"] }>();
+    if (pin && labels.has(pin))
+      sources.set("pin", { label: `Pinned · ${labels.get(pin)}`, entries: project.entries.filter(e => e.id === pin) });
+    sources.set("rows", { label: "Selected rows", entries: project.entries.filter(e => rows?.has(e.id)) });
+    sources.set("atoms", { label: `Whole entries from ${selection?.atoms.length ?? 0} selected atoms`,
+      entries: project.entries.filter(e => selected.has(e.id)) });
+    sources.set("included", { label: "Included structures", entries: project.entries.filter(included) });
+    for (const [id, name] of groups) sources.set(`group-${id}`, { label: `Group · ${name}`, entries: [] });
+    for (const entry of project.entries) {
+      if (entry.group_id) sources.get(`group-${entry.group_id}`)?.entries.push(entry);
+      sources.set(`entry-${entry.id}`, { label: labels.get(entry.id)!, entries: [entry] });
+    }
+    return { labels, sources };
+  }, [project, selection, rows, pin]);
+}
+
+type Sources = ReturnType<typeof useSources>;
+type Spec = NonNullable<ReturnType<typeof declaration>>;
+
+function RoleEditor({ input, spec, sources, items, update, upload }: {
+  input: RoleInput; spec: Spec; sources: Sources["sources"]; items: Items;
+  update: (next: Items) => void; upload: Props["upload"];
+}) {
+  const [source, setSource] = useState(spec.workspace ? "rows" : "upload");
+  const [text, setText] = useState("");
+  const [files, setFiles] = useState<UploadBinding[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const uploading = !spec.inline && source === "upload";
+  const records = sources.get(source)?.entries.map(snapshot) ?? [];
+  const values = text.split(/\r?\n/).filter(line => line.trim());
+  const count = spec.inline ? values.length : uploading ? files.length : records.length;
+  const max = spec.items.maximum ?? Infinity;
+  const incompatible = !spec.inline && !uploading && records.includes(null);
+  const first = items[0];
+  const sameSource = spec.inline || (first && typeof first === "object" && ("upload_id" in first) === uploading);
+  const disabled = !count || incompatible || count > max || busy;
+  const label = spec.role;
+
+  async function stageFiles(selected: File[]) {
+    if (!upload || !selected.length) return;
+    setFiles([]);
+    setError("");
+    if (selected.length > max) {
+      setError(`Select at most ${max}.`);
+      return;
+    }
+    setBusy(true);
+    try {
+      const uploaded: UploadBinding[] = [];
+      for (const file of selected) uploaded.push(await upload(file));
+      setFiles(uploaded);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Upload failed. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function assign(append: boolean) {
+    const additions = spec.inline ? values : uploading ? files : records.filter(record => record !== null);
+    update(append ? [...items, ...additions] as Items : additions);
+    setText("");
+    setFiles([]);
+  }
+
+  if (spec.unsupported || (!spec.inline && !spec.workspace && !upload))
+    return <span>Binding unavailable for {input.name}.</span>;
+  return <>
+    {spec.inline ? <textarea rows={max === 1 ? 1 : 2} aria-label={`${label} values`}
+      placeholder={max === 1 ? "Enter value" : "One value per line"}
+      value={text} onChange={event => setText(event.target.value)} /> :
+      spec.workspace && <select aria-label={`${label} source`} value={sources.has(source) || uploading ? source : ""}
+        disabled={busy} onChange={event => setSource(event.target.value)}>
+        <option value="" disabled>Choose source</option>
+        {Array.from(sources, ([id, option]) => <option key={id} value={id}>
+          {option.label} ({option.entries.length})
+        </option>)}
+        {upload && <option value="upload">Upload files</option>}
+      </select>}
+    {uploading && <input type="file" aria-label={`${label} upload`} disabled={busy} multiple={max > 1}
+      accept={spec.formats.map(format => "." + format).join(",")}
+      onChange={event => { void stageFiles(Array.from(event.target.files ?? [])); event.target.value = ""; }} />}
+    {uploading && files.length > 0 && <span>{files.map(file => file.name).join(", ")}</span>}
+    <div className="role-actions">
+      <button type="button" disabled={disabled} onClick={() => assign(false)}>
+        {busy ? "Uploading…" : items.length ? "Replace" : "Assign"} ({count})
+      </button>
+      {items.length > 0 && max > 1 && <button type="button"
+        disabled={disabled || !sameSource || count + items.length > max}
+        onClick={() => assign(true)}>Add</button>}
+    </div>
+    {incompatible && <span>Choose static structures with one conformer and coordinates.</span>}
+    {count > max && <span>Select at most {max}.</span>}
+    {error && <span role="alert">{error}</span>}
+  </>;
+}
+
+function RoleGroup({ inputs, value, onChange, upload, sources, labels }: Pick<Props, "inputs" | "value" | "onChange" | "upload"> & Sources) {
+  const [choice, setChoice] = useState(inputs[0].name);
+  const assigned = inputs.filter(input => Object.hasOwn(value, input.name) && value[input.name]?.length);
+  const input = assigned[0] ?? inputs.find(port => port.name === choice) ?? inputs[0];
+  const spec = declaration(input);
+  if (!spec) return null;
+  const update = (items: Items) => {
+    const next = { ...value, [input.name]: items };
+    if (!items.length) delete next[input.name];
+    onChange(next);
+  };
+  const items = Object.hasOwn(value, input.name) && Array.isArray(value[input.name]) ? value[input.name] : [];
+  const max = spec.items.maximum;
+  const range = max === spec.items.minimum ? max : `${spec.items.minimum}–${max ?? "∞"}`;
+  const required = spec.group ? spec.rule === "exactly_one" : input.required;
+  const move = (index: number, direction: number) => {
+    const next = items.slice();
+    const target = index + direction;
+    [next[index], next[target]] = [next[target], next[index]];
+    update(next);
+  };
+  return <fieldset>
+    <legend>{spec.role} · {items.length} assigned · {range}{spec.ordered && " ordered"}{!required && " optional"}</legend>
+    {inputs.length > 1 ? <select aria-label={`${spec.group} format`} disabled={assigned.length > 0}
+      value={input.name} onChange={event => setChoice(event.target.value)}>
+      {inputs.map(port => <option key={port.name} value={port.name}>
+        {port.name} · {declaration(port)?.formats.join(", ")}
+      </option>)}
+    </select> : <span>{input.name} · {spec.formats.join(", ")}</span>}
+    {input.description && <span>{input.description}</span>}
+    {items.length > 0 && <>
+      <ol>{items.map((item, index) => {
+        const name = typeof item === "string" ? item : !item || typeof item !== "object" ? "Invalid item"
+          : "entry_id" in item ? labels.get(item.entry_id) ?? item.entry_id : item.name;
+        return <li key={index}><div className="role-actions">
+          <span>{name}</span>
+          {spec.ordered && items.length > 1 && <>
+            <button type="button" aria-label={`Move ${name} up`} disabled={!index}
+              onClick={() => move(index, -1)}><ArrowUp size={14}/></button>
+            <button type="button" aria-label={`Move ${name} down`} disabled={index === items.length - 1}
+              onClick={() => move(index, 1)}><ArrowDown size={14}/></button>
+          </>}
+          <button type="button" aria-label={`Remove ${name}`}
+            onClick={() => update(items.filter((_, i) => i !== index) as Items)}><X size={14}/></button>
+        </div></li>;
+      })}</ol>
+      <button type="button" onClick={() => update([])}>Clear {spec.role}</button>
+    </>}
+    <RoleEditor key={input.name} {...{ input, spec, sources, items, update, upload }}/>
+  </fieldset>;
+}
+
+export function RolePicker({ project, inputs, value, onChange, onValidityChange, upload }: Props) {
+  const sources = useSources(project);
+  const issues = roleIssues(inputs, value, project);
+  const valid = !issues.length;
+  useLayoutEffect(() => { onValidityChange(valid); }, [valid, onValidityChange]);
+  const groups = new Map<string, RoleInput[]>();
+  const seen = new Set<string>();
+  let overlap = false;
+  for (const input of inputs) {
+    const spec = declaration(input);
+    if (!spec) continue;
+    const key = spec.group ? "group-" + spec.group : "port-" + input.name;
+    groups.set(key, [...groups.get(key) ?? [], input]);
+    const items = value[input.name];
+    if (Array.isArray(items)) for (const item of items) {
+      if (!item || typeof item !== "object" || !("entry_id" in item)) continue;
+      if (seen.has(item.entry_id)) overlap = true;
+      seen.add(item.entry_id);
+    }
+  }
+  return <div className="role-picker">
+    {Array.from(groups, ([id, ports]) => <RoleGroup key={id} inputs={ports}
+      {...{ value, onChange, upload }} {...sources}/>)}
+    {overlap && <span role="status">The same structure is assigned more than once.</span>}
+    {!!issues.length && <span role="status">{issues.join(" ")}</span>}
+    {issues.length > 0 && Object.keys(value).length > 0 &&
+      <button type="button" onClick={() => onChange({})}>Clear all inputs</button>}
+  </div>;
+}

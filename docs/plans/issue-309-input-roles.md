@@ -28,4 +28,8 @@ Build a reusable role picker with explicit assignment, cardinality, compatible s
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local checkpoint
+
+Explicit assignment supports ordered whole static structures, selected rows, whole entries from atom selections, groups, pinned references, inline values and managed files. The live browser selected four duplicate-title entries individually. Unsupported pairing, selectors and constraints still block use.
+
+Integrated review, release and closeout are pending.

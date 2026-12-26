@@ -14017,3 +14017,19 @@ drawers. Collapse leaves the tool mounted and hides the body from focus.
 Keep existing specialized compact modes where the viewer needs separate
 proposal controls. Edit uses a single scrollable body below its persistent
 header because nested scrolling obscured focused controls at small sizes.
+
+## D-290-RUNS — Admission and reconciliation of installed runs
+
+Local Host work uses installation-owned versioned records outside the molecular
+history and the built-in worker queue. A reviewed record is inert until a
+revision-guarded submission persists its identity and pins an environment.
+Only the exact same key, review and fingerprint may reconcile an interrupted
+call under the producer's durable idempotency contract. Record uncertainty and
+retain the pin when the producer cannot identify a submitted job. Never create
+a new submission on a polling error.
+
+Monitor outside the event loop and independent of open browsers. Keep approved
+prefixes pinned until result retention completes. Only committed portable results
+belong in project archives. Never export credentials, executable paths or live
+registry handles. The private journal has its own schema guard and requires no
+change to molecular tables. Archive integration must still be qualified.

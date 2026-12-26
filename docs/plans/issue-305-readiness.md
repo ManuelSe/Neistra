@@ -51,3 +51,27 @@ missing Java, incompatible version, timeout, unknown capability, stale identity,
 a switch during a probe, private metadata and unavailable configuration.
 The other 14 cases exercised the subprocess adapter. This is server evidence.
 Browser behavior, worker-side checks, full integration and review remain open.
+
+## Optional workbench provider evidence
+
+[Core #19](https://github.com/idorsia/caddforge-core/pull/19) at
+`5ab08300e535e9a3b45d130c021a6a22d75847c7` adds `workbench_provider` to
+the fingerprinted contract. The public tools route keeps this evidence separate
+from the tool distribution. A null object means unreported, including hosts at
+`75d89d980465cf98c33314b91497abd911c88113` and tools without an opt-in.
+
+Only `absent` confirms a missing provider. `workspace_required`, `ambiguous`,
+`invalid_metadata` and `discovery_failed` have no identified distribution.
+`ready`, `load_failed`, `invalid_provider` and `description_failed` include
+the provider distribution and version. Basic settings and operation blockers
+remain those reported by the host. Invalid or contradictory evidence excludes
+only the affected public descriptor.
+
+The focused command above now passes 38 cases including 16 new simulated
+provider cases. Ruff formatting, Ruff lint and strict mypy passed for the
+router and its tests. This checks the response contracts for both revisions.
+Live wheel qualification is tracked separately.
+
+The Linux x86-64 installed run with Core at 5ab08300 reported
+`caddforge-gui` 0.11.0 ready. It completed PheSA with four independently
+imported entries and five verified downloads. No published release was used.

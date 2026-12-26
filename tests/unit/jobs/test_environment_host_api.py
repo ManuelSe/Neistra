@@ -95,6 +95,7 @@ class Store:
         self.report: Payload = {"target": "local", "status": "ready", "checks": []}
         self.failure: str | None = None
         self.swap = False
+        self.tool = _descriptor()
 
     def active(self) -> SimpleNamespace | None:
         return SimpleNamespace(digest=self.digest) if self.digest else None
@@ -129,7 +130,7 @@ def api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, St
                 env.digest,
                 (1, 0),
                 frozenset({"readiness"}),
-                (_descriptor(), invalid),
+                (store.tool, invalid),
                 ({"code": "provider_failed", "provider": "private"},),
                 env.digest,
             )
@@ -258,3 +259,80 @@ def test_unknown_targets(api: tuple[TestClient, Store]) -> None:
     assert client.post(PROBE, json=REQUEST).json()["status"] == "unknown"
     store.report["target"] = "local"
     assert client.post(PROBE, json=REQUEST).json()["status"] == "ready"
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        "ready",
+        "workspace_required",
+        "absent",
+        "ambiguous",
+        "invalid_metadata",
+        "discovery_failed",
+        "load_failed",
+        "invalid_provider",
+        "description_failed",
+    ],
+)
+def test_workbench_provider_evidence(api: tuple[TestClient, Store], status: str) -> None:
+    client, store = api
+    if status != "ready":
+        del store.tool["workbench"]
+    identified = status in {"ready", "load_failed", "invalid_provider", "description_failed"}
+    evidence = {
+        "status": status,
+        "distribution": "presentation" if identified else None,
+        "version": "2!1.0+cpu" if identified else None,
+    }
+    store.tool["workbench_provider"] = {**evidence, "trace": "/private/secret"}
+    response = client.get(TOOLS)
+    assert "private" not in response.text
+    (tool,) = response.json()["tools"]
+    assert tool["workbench_provider"] == evidence
+    assert tool["provider"] == {"distribution": "example", "version": "2.0"}
+    assert tool["title"] == ("Example" if status == "ready" else "test/tool")
+    assert tool["blockers"]["execution"] == []
+    assert "toggle" in tool["schema"]["properties"]
+
+
+def test_required_workbench_stays_blocked(api: tuple[TestClient, Store]) -> None:
+    client, store = api
+    del store.tool["workbench"]
+    store.tool["workbench_provider"] = {"status": "absent", "distribution": None, "version": None}
+    store.tool["blockers"]["setup"] = ["missing:workbench.v1"]
+    store.tool["blockers"]["execution"] = ["setup_blocked"]
+    assert client.get(TOOLS).json()["tools"][0]["blockers"] == store.tool["blockers"]
+
+
+@pytest.mark.parametrize("rich", [True, False])
+def test_legacy_provider_is_unreported(api: tuple[TestClient, Store], rich: bool) -> None:
+    client, store = api
+    if not rich:
+        del store.tool["workbench"]
+    (tool,) = client.get(TOOLS).json()["tools"]
+    assert tool["workbench_provider"] is None
+    assert bool(tool["groups"]) == rich
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"distribution": "/private/secret"},
+        {"version": None},
+        {"status": "absent"},
+        {"status": "unsafe"},
+    ],
+)
+def test_invalid_workbench_evidence(api: tuple[TestClient, Store], override: Payload) -> None:
+    client, store = api
+    store.tool["workbench_provider"] = {
+        "status": "ready",
+        "distribution": "gui",
+        "version": "1",
+        **override,
+    }
+    response = client.get(TOOLS)
+    assert "private" not in response.text
+    assert not response.json()["tools"]
+    assert "invalid_public_descriptor" in response.json()["diagnostics"]

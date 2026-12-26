@@ -1,0 +1,46 @@
+.tool-browser {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.tool-browser section {
+  display: grid;
+  gap: var(--space-1);
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--space-2);
+  min-width: 0;
+}
+
+.tool-browser small {
+  font-size: var(--text-xs);
+  color: var(--text-soft);
+}
+
+.tool-actions, .tool-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tool-check { flex-wrap: wrap; }
+.tool-check [role="status"] { flex-basis: 100%; }
+
+.tool-browser :is(input, button, select) {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px;
+  min-width: 0;
+}
+
+.tool-browser button { cursor: pointer; display: inline-flex; justify-self: start; }
+.tool-browser button:hover { background: var(--surface-hover); }
+.tool-browser button:disabled { cursor: default; opacity: .6; }
+.tool-browser [aria-pressed="true"] { color: var(--brand); }
+.tool-browser [aria-pressed="true"] svg { fill: currentColor; }
+.tool-actions input, .tool-choose { flex: 1; }
+.tool-actions .tool-choose { text-align: left; font-weight: 600; }

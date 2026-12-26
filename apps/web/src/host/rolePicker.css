@@ -1,0 +1,43 @@
+.role-picker,
+.role-picker fieldset {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.role-picker fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin: 0;
+  padding: var(--space-2);
+}
+.role-picker legend { font-weight: 600; }
+.role-picker ol {
+  margin: 0;
+  padding: 0 0 0 2em;
+  max-height: 12rem;
+  overflow: auto;
+}
+.role-picker .role-actions {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 2px;
+}
+.role-picker .role-actions span { flex: 1 1 5em; }
+.role-picker :is(select, textarea, input, button) {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px;
+}
+.role-picker button { cursor: pointer; }
+.role-picker button:hover:enabled { background: var(--surface-hover); }
+.role-picker :disabled { color: var(--text-soft); cursor: default; }
+.role-picker [role="alert"] { color: var(--danger); }
+.role-picker [role="status"] { color: var(--warning); }

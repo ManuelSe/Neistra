@@ -1,3 +1,5 @@
+import { InstalledRuns } from "../host/InstalledRuns";
+import type { RunNavigation } from "../host/InstalledSetup";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, Download, FileInput, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -9,6 +11,7 @@ import { activateTabFromKeyboard } from "./tabKeyboard";
 
 interface JobsPanelProps {
   project: Project | undefined;
+  runs?: RunNavigation;
   onNewJob: () => void;
   onInspectMinimization?: (jobId: string) => void;
   onProjectUpdate: (project: Project) => void;
@@ -31,7 +34,7 @@ function isTerminalJob(job: Job | undefined): job is Job {
 
 export function JobsPanel({
   project,
-  onNewJob,
+  onNewJob, runs,
   onInspectMinimization,
   onProjectUpdate,
   onNotice,
@@ -126,11 +129,21 @@ export function JobsPanel({
   );
 
   if (!project) return <p className="empty-label">Open a project to inspect jobs.</p>;
+  if (runs && runs.selected !== undefined) return <div className="jobs-workspace installed-view">
+    <div className="job-sources">
+      <button type="button" onClick={() => runs.select(undefined)}>Built-in</button>
+      <strong>Runs</strong>
+      <button type="button" onClick={onNewJob}>New</button>
+    </div>
+    <InstalledRuns key={project.id} project={project} selectedId={runs.selected}
+      onSelect={runs.select} onReuse={runs.reuse}
+      {...{ writeBlocked, assertWritable, onProjectUpdate, onNotice }} />
+  </div>;
   return (
     <div className="jobs-workspace">
       <div className="jobs-list-pane">
         <div className="jobs-toolbar">
-          <strong>Jobs</strong>
+          {runs ? <button type="button" className="secondary-button compact-button" onClick={() => runs.select(null)}>Runs</button> : <strong>Jobs</strong>}
           <PluginManagerButton compact />
           <button type="button" className="secondary-button compact-button" onClick={onNewJob}>
             <Plus size={14} /> New

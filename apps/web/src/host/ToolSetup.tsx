@@ -1,0 +1,199 @@
+import { useState } from "react";
+import type { Project } from "../api/types";
+import { RolePicker, type RoleBindings } from "./RolePicker";
+import { SettingsEditor } from "./SettingsEditor";
+import { object, type Data, type FieldError } from "./settingsSchema";
+import { compareDraft, useReadiness, type Catalog, type Tool } from "./toolCatalog";
+import { upload } from "./upload";
+import "./toolSetup.css";
+
+interface Props {
+  project: Project;
+  tool: Tool;
+  catalog: Catalog;
+  onSubmitted: (id: string) => void;
+  disabled: boolean;
+  initial?: Draft;
+}
+
+interface Draft {
+  settings: Data;
+  inputs: RoleBindings;
+}
+
+interface Review {
+  id: string;
+  fingerprint: string;
+  effective: Data;
+  warnings: { message: string; blocking?: boolean }[];
+}
+
+interface Failure {
+  message: string;
+  fields?: FieldError[];
+}
+
+function validInputs(value: unknown): value is RoleBindings {
+  return object(value) === value && Object.values(object(value)).every(entries =>
+    Array.isArray(entries) && entries.every((entry: unknown) => {
+      const item = object(entry);
+      return typeof entry === "string"
+        || (typeof item.entry_id === "string" && typeof item.artifact_id === "string")
+        || (typeof item.upload_id === "string" && typeof item.name === "string" && typeof item.sha256 === "string");
+    }));
+}
+
+function restore(key: string, identity: string, tool: Tool) {
+  const empty: Draft = { settings: {}, inputs: {} };
+  try {
+    const text = localStorage.getItem(key);
+    if (!text) return { draft: empty };
+    const saved = object(JSON.parse(text));
+    if (typeof saved.identity !== "string" || !validInputs(saved.inputs) || object(saved.settings) !== saved.settings)
+      return { draft: empty, notice: "Saved draft is unreadable. Start a new draft." };
+    const previous = { schema: object(saved.schema), defaults: object(saved.defaults) };
+    const diff = compareDraft(previous, tool, object(saved.settings));
+    const draft: Draft = { settings: diff.retained, inputs: saved.inputs };
+    return { draft, notice: "Draft restored.", migration: saved.identity === identity ? undefined : diff };
+  } catch {
+    return { draft: empty, notice: "Could not restore a saved draft." };
+  }
+}
+
+class SetupFailure extends Error {
+  constructor(readonly detail: Failure) { super(detail.message); }
+}
+
+async function post<T>(url: string, data: Data): Promise<T> {
+  const response = await fetch(url, {
+    method: "POST", mode: "same-origin", redirect: "error",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null) as { detail?: Failure } | null;
+    if (typeof payload?.detail?.message === "string") throw new SetupFailure(payload.detail);
+    throw new SetupFailure({ message: "Request failed. Check the draft and retry." });
+  }
+  return await response.json() as T;
+}
+
+function ready(query: ReturnType<typeof useReadiness>) {
+  return !query.isFetching && !query.isError && query.data?.status === "ready";
+}
+
+function Check({ label, query }: { label: string; query: ReturnType<typeof useReadiness> }) {
+  return <div>
+    {label} · {query.isFetching ? "Checking…" : query.isError ? query.error.message :
+      <>{query.data?.status} {query.data?.reason}
+        {query.data?.checks.filter(check => check.status !== "ready").map((check, index) =>
+          <div key={index}>{check.name} {check.versions} · {check.status} {check.observed} {check.remedy}</div>)}</>}
+    {!ready(query) && !query.isFetching &&
+      <button type="button" onClick={() => void query.refetch()}>Retry {label}</button>}
+  </div>;
+}
+
+export function ToolSetup(props: Props) {
+  const { project, catalog, tool } = props;
+  const identity = JSON.stringify([catalog.environment_digest, catalog.catalog_digest, tool.descriptor_fingerprint]);
+  const storageKey = "neistra-draft-v1:" + JSON.stringify([project.id, tool.id]);
+  return <Setup key={storageKey + identity} {...props} identity={identity} storageKey={storageKey} />;
+}
+
+function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storageKey, identity }:
+  Props & { storageKey: string; identity: string }) {
+  const [saved, setSaved] = useState<ReturnType<typeof restore>>(() => {
+    if (!initial) return restore(storageKey, identity, tool);
+    const migration = compareDraft({schema: {}, defaults: {}}, tool, initial.settings);
+    return { draft: { settings: migration.retained, inputs: initial.inputs },
+      notice: "Copied from a previous run. Check the current defaults and inputs.", migration };
+  });
+  const { draft, migration, notice } = saved;
+  const [review, setReview] = useState<(Review & { revision: number })>();
+  const [failure, setFailure] = useState<Failure>();
+  const [busy, setBusy] = useState<"review" | "submit">();
+  const [inputsValid, setInputsValid] = useState(false);
+  const [settingsValid, setSettingsValid] = useState(false);
+  const planning = useReadiness(tool, catalog, "planning");
+  const local = useReadiness(tool, catalog, "local");
+  const url = `/api/v1/projects/${encodeURIComponent(project.id)}/host/reviews`;
+  const reviewed = review?.revision === project.revision ? review : undefined;
+  const blocked = disabled || !!busy || !!migration || !inputsValid || !settingsValid || !ready(planning)
+    || !catalog.catalog_digest || !!tool.blockers.setup.length || tool.operation !== "batch";
+
+  function edit(next: Draft) {
+    setReview(undefined);
+    setFailure(undefined);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ ...next, identity, schema: tool.schema, defaults: tool.defaults }));
+      setSaved({ draft: next });
+    } catch {
+      setSaved({ draft: next, notice: "Saving failed. Keep this panel open to retain changes." });
+    }
+  }
+
+  async function request() {
+    if (blocked) return;
+    setFailure(undefined);
+    setBusy(reviewed ? "submit" : "review");
+    try {
+      if (reviewed) {
+        const job = await post<{ id: string }>(`${url}/${encodeURIComponent(reviewed.id)}/submit`,
+          { fingerprint: reviewed.fingerprint });
+        setReview(undefined);
+        onSubmitted(job.id);
+      } else {
+        const result = await post<Review>(url, {
+          expected_revision: project.revision, tool_id: tool.id, catalog_digest: catalog.catalog_digest,
+          descriptor_fingerprint: tool.descriptor_fingerprint, ...draft,
+        });
+        setReview({ ...result, revision: project.revision });
+      }
+    } catch (reason) {
+      setFailure(reason instanceof SetupFailure ? reason.detail : {
+        message: reviewed ? "Submission unconfirmed. Check Runs before retrying." : "Review unavailable. Retry when connected.",
+      });
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
+  return <div className="tool-setup">
+    {notice && <small role="status">{notice}</small>}
+    {migration && <div role="status">
+      Installed tools changed. Review the updated draft before running.
+      {!!migration.removed.length && <div>Removed fields · {migration.removed.join(", ")}</div>}
+      {!!migration.changedDefaults.length && <div>Changed defaults · {migration.changedDefaults.join(", ")}</div>}
+      <button type="button" onClick={() => edit(draft)}>Use updated draft</button>
+    </div>}
+    <div className="setup-checks">
+      <Check label="Planning" query={planning} />
+      <Check label="Local" query={local} />
+      {tool.operation !== "batch" && <div>This operation needs a different setup workflow.</div>}
+      {[...tool.blockers.setup, ...tool.blockers.execution].map((issue, index) =>
+        <div key={index}>{issue.replaceAll("_", " ")}</div>)}
+    </div>
+    <fieldset className="setup-controls" disabled={disabled || !!busy || !!migration}>
+      <RolePicker project={project} inputs={tool.inputs} value={draft.inputs} onValidityChange={setInputsValid}
+        upload={file => upload(project.id, file)} onChange={inputs => edit({ ...draft, inputs })} />
+      <SettingsEditor schema={tool.schema} defaults={tool.defaults} groups={tool.groups} settings={tool.settings}
+        value={draft.settings} errors={failure?.fields} onValidityChange={setSettingsValid}
+        onChange={settings => edit({ ...draft, settings })} />
+    </fieldset>
+    {review && !reviewed && <div role="status">Project changed. Review again.</div>}
+    {reviewed && <section>
+      <strong>Effective settings</strong>
+      <dl>{Object.entries(reviewed.effective).map(([key, value]) => <div key={key}>
+        <dt>{key}</dt><dd>{JSON.stringify(value)}</dd>
+      </div>)}</dl>
+      {reviewed.warnings.map(({ message }, index) => <div key={index} role="alert">{message}</div>)}
+    </section>}
+    {failure && <div role="alert">{failure.message}</div>}
+    <div className="setup-actions">
+      {reviewed && <button type="button" disabled={!!busy} onClick={() => setReview(undefined)}>Review again</button>}
+      <button type="button" className="setup-primary" disabled={blocked ||
+        (!!reviewed && (!ready(local) || !!tool.blockers.execution.length || reviewed.warnings.some(w => w.blocking)))} onClick={() => void request()}>
+        {busy === "review" ? "Reviewing…" : busy === "submit" ? "Submitting…" : reviewed ? "Submit" : "Review"}
+      </button>
+    </div>
+  </div>;
+}

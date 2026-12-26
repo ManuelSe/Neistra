@@ -5,14 +5,15 @@
 [Dynamic tools #290](plans/issue-290-caddforge-host.md) covers 53 descendants.
 The local movable tool checkpoint passed web lint, types, build and 4,090 unit
 tests. Browser checks now cover interrupted placement and notice stacking.
-The local environment checkpoint connects operator-authorized Jobs management,
-pinned offline installation, managed project uploads and Host discovery.
-The 99 backend and 20 web cases passed. Chromium installed a 104-package
-Linux x86-64 environment and discovered the selected plugin without restart.
-The package cache was assembled from pinned wheels and Conda artifacts.
-Published packages, live upgrades, engine profiles and release qualification
-remain open. Next integrate setup, admission and run reconciliation. Preserve
-the sequence release priority and separate scheduler simulation from live tests.
+Jobs now supports private offline installation, generated setup, explicit
+roles, review, local runs, verified downloads and manual primary SDF import.
+Local checks passed 192 backend cases and strict types. Desktop Chromium
+installed a pinned plugin, submitted four ordered structures, imported the
+three aligned outputs and undid once. A separate [upgrade run](plans/issue-345-live-upgrade.md)
+discovered an unknown tool, upgraded it and restored it without navigation.
+Core 5ab08300 reported GUI 0.11.0 ready. A directory result remained unavailable.
+Extend record provenance, archive recovery and compute targets. Published
+packages and release qualification remain open. The sequence release has priority.
 
 ## Previous ligand milestone
 

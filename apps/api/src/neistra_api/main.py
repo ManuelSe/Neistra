@@ -65,6 +65,7 @@ from neistra_api.database import Base, create_database_engine, create_session_fa
 from neistra_api.edit_execution import EditExecutionController, EditExecutionError
 from neistra_api.environment_api import environment_router
 from neistra_api.host_api import host_router
+from neistra_api.host_run_api import monitor, run_router
 from neistra_api.host_uploads import upload_router
 from neistra_api.import_export import (
     ArtifactIntegrityError,
@@ -564,10 +565,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         recover_sources(app_settings, factory)
         with factory() as session:
             recover_exports(ProjectArchiveService(session, app_settings))
+        installed_monitor = asyncio.create_task(monitor(app_settings))
         sweeper = asyncio.create_task(sweep_drafts())
         try:
             yield
         finally:
+            installed_monitor.cancel()
+            with suppress(asyncio.CancelledError):
+                await installed_monitor
             sweeper.cancel()
             with suppress(asyncio.CancelledError):
                 await sweeper
@@ -2017,6 +2022,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(settings_router(app_settings))
     app.include_router(environment_router(app_settings))
     app.include_router(host_router(app_settings))
+    app.include_router(run_router(app_settings, session_dependency))
     app.include_router(upload_router(app_settings, session_dependency))
     app.include_router(interaction_router(app_settings, session_dependency))
     from neistra_api.quick_minimization import quick_router

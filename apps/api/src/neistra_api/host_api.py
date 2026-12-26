@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -15,6 +15,28 @@ from .host_catalog import HostCatalogCache
 from .settings import Settings
 
 Target = Literal["planning", "local", "allocated"]
+
+
+ProviderLabel = Annotated[str, Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.+!-]{0,199}$")]
+
+
+class WorkbenchProvider(BaseModel):
+    """Only expose the resolution and release identity supplied by the host."""
+
+    model_config = ConfigDict(strict=True)
+    status: Literal[
+        "ready",
+        "workspace_required",
+        "absent",
+        "ambiguous",
+        "invalid_metadata",
+        "discovery_failed",
+        "load_failed",
+        "invalid_provider",
+        "description_failed",
+    ]
+    distribution: ProviderLabel | None
+    version: ProviderLabel | None
 
 
 class ReadinessRequest(BaseModel):
@@ -168,6 +190,23 @@ def _port(port: Payload) -> Payload:
 
 def _tool(tool: Payload) -> Payload:
     workbench = tool.get("workbench", {})
+    # Earlier hosts did not report provider resolution, even for rich tools.
+    evidence = None
+    if "workbench_provider" in tool:
+        provider = WorkbenchProvider.model_validate(tool["workbench_provider"])
+        identified = provider.status in {
+            "ready",
+            "load_failed",
+            "invalid_provider",
+            "description_failed",
+        }
+        if (
+            ("workbench" in tool) != (provider.status == "ready")
+            or (provider.distribution is not None) != identified
+            or (provider.version is not None) != identified
+        ):
+            raise ValueError("Inconsistent workbench provider evidence")
+        evidence = provider.model_dump()
     editable = {k for k in tool["spec"]["editable"] if tool["ownership"].get(k) == "client"}
     names = {k: k for k in editable}
     inputs = {p["config_field"]: p["name"] for p in tool["inputs"]}
@@ -178,6 +217,7 @@ def _tool(tool: Payload) -> Payload:
         "descriptor_fingerprint": tool["descriptor_fingerprint"],
         "operation": tool["spec"]["operation"],
         "provider": {k: tool["provider"][k] for k in ("distribution", "version")},
+        "workbench_provider": evidence,
         "schema": _schema(tool["schema"], editable),
         "defaults": {k: v for k, v in tool["defaults"].items() if k in editable},
         "inputs": [_port(p) for p in tool["inputs"]],

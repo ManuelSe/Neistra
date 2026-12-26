@@ -129,26 +129,26 @@ blockers per unit as they change.
 | [299](https://github.com/ManuelSe/Neistra/issues/299) | 291 | [Migrate styling, surfaces and inspection tools to movable panels](issue-299-inspection-panels.md) | #298 | 291 | Local verification |
 | [300](https://github.com/ManuelSe/Neistra/issues/300) | 291 | [Migrate molecular editing, minimization and job setup panels](issue-300-editing-panels.md) | #298 | 291 | Local verification |
 | [292](https://github.com/ManuelSe/Neistra/issues/292) | 290 | [Manage scientific plugins and isolated environments from Neistra](issue-292-environments.md) | — | 292 | Planned |
-| [301](https://github.com/ManuelSe/Neistra/issues/301) | 292 | [Define authorized installation and a verified scientific package catalog](issue-301-package-trust.md) | — | 292 | Planned |
-| [302](https://github.com/ManuelSe/Neistra/issues/302) | 292 | [Manage versioned micromamba environments with rollback](issue-302-managed-prefixes.md) | #301 | 292 | Planned |
-| [303](https://github.com/ManuelSe/Neistra/issues/303) | 292 | [Install, repair and remove individual plugins from Jobs](issue-303-plugin-manager.md) | #302 | 292 | Planned |
+| [301](https://github.com/ManuelSe/Neistra/issues/301) | 292 | [Define authorized installation and a verified scientific package catalog](issue-301-package-trust.md) | — | 292 | Local checkpoint |
+| [302](https://github.com/ManuelSe/Neistra/issues/302) | 292 | [Manage versioned micromamba environments with rollback](issue-302-managed-prefixes.md) | #301 | 292 | Local checkpoint |
+| [303](https://github.com/ManuelSe/Neistra/issues/303) | 292 | [Install, repair and remove individual plugins from Jobs](issue-303-plugin-manager.md) | #302 | 292 | Local checkpoint |
 | [304](https://github.com/ManuelSe/Neistra/issues/304) | 292 | [Offer optional OpenMM and OpenFE installation with compatibility checks](issue-304-optional-engines.md) | #302 | 292 | Planned |
-| [305](https://github.com/ManuelSe/Neistra/issues/305) | 292 | [Show readiness and actionable dependency failures for each target](issue-305-readiness.md) | — | 292 | Planned |
+| [305](https://github.com/ManuelSe/Neistra/issues/305) | 292 | [Show readiness and actionable dependency failures for each target](issue-305-readiness.md) | — | 292 | Local checkpoint |
 | [293](https://github.com/ManuelSe/Neistra/issues/293) | 290 | [Browse installed tools and generate settings with explicit input roles](issue-293-tool-setup.md) | — | 293 | Planned |
-| [306](https://github.com/ManuelSe/Neistra/issues/306) | 293 | [Discover installed tools through one allowlisted CADDForge adapter](issue-306-discovery.md) | — | 293 | Planned |
-| [307](https://github.com/ManuelSe/Neistra/issues/307) | 293 | [Add searchable Tools and Runs views with recoverable job drafts](issue-307-job-drafts.md) | #306, #298 | 293 | Planned |
-| [308](https://github.com/ManuelSe/Neistra/issues/308) | 293 | [Generate validated settings panels from schemas and workbench metadata](issue-308-settings.md) | #306 | 293 | Planned |
-| [309](https://github.com/ManuelSe/Neistra/issues/309) | 293 | [Assign references, candidates and other input roles explicitly](issue-309-input-roles.md) | — | 293 | Planned |
-| [310](https://github.com/ManuelSe/Neistra/issues/310) | 293 | [Bind reviewed molecular snapshots and managed nonstructural inputs](issue-310-snapshots.md) | #309 | 293 | Planned |
+| [306](https://github.com/ManuelSe/Neistra/issues/306) | 293 | [Discover installed tools through one allowlisted CADDForge adapter](issue-306-discovery.md) | — | 293 | Local checkpoint |
+| [307](https://github.com/ManuelSe/Neistra/issues/307) | 293 | [Add searchable Tools and Runs views with recoverable job drafts](issue-307-job-drafts.md) | #306, #298 | 293 | Local checkpoint |
+| [308](https://github.com/ManuelSe/Neistra/issues/308) | 293 | [Generate validated settings panels from schemas and workbench metadata](issue-308-settings.md) | #306 | 293 | Local checkpoint |
+| [309](https://github.com/ManuelSe/Neistra/issues/309) | 293 | [Assign references, candidates and other input roles explicitly](issue-309-input-roles.md) | — | 293 | Local checkpoint |
+| [310](https://github.com/ManuelSe/Neistra/issues/310) | 293 | [Bind reviewed molecular snapshots and managed nonstructural inputs](issue-310-snapshots.md) | #309 | 293 | Local checkpoint |
 | [294](https://github.com/ManuelSe/Neistra/issues/294) | 290 | [Run external scientific jobs independently and browse durable results](issue-294-external-runs.md) | — | 294 | Planned |
-| [311](https://github.com/ManuelSe/Neistra/issues/311) | 294 | [Dispatch external jobs durably without blocking interactive work](issue-311-dispatch.md) | #310, #306 | 294 | Planned |
-| [312](https://github.com/ManuelSe/Neistra/issues/312) | 294 | [Keep external runs and their history independent of workspace inclusion](issue-312-monitoring.md) | #311 | 294 | Planned |
-| [313](https://github.com/ManuelSe/Neistra/issues/313) | 294 | [Retain large job artifacts with verified streaming and archive recovery](issue-313-artifacts.md) | — | 294 | Planned |
-| [314](https://github.com/ManuelSe/Neistra/issues/314) | 294 | [Add primary structure results as an undoable group per run](issue-314-incorporation.md) | #313 | 294 | Planned |
+| [311](https://github.com/ManuelSe/Neistra/issues/311) | 294 | [Dispatch external jobs durably without blocking interactive work](issue-311-dispatch.md) | #310, #306 | 294 | Local checkpoint |
+| [312](https://github.com/ManuelSe/Neistra/issues/312) | 294 | [Keep external runs and their history independent of workspace inclusion](issue-312-monitoring.md) | #311 | 294 | Local checkpoint |
+| [313](https://github.com/ManuelSe/Neistra/issues/313) | 294 | [Retain large job artifacts with verified streaming and archive recovery](issue-313-artifacts.md) | — | 294 | Local checkpoint |
+| [314](https://github.com/ManuelSe/Neistra/issues/314) | 294 | [Add primary structure results as an undoable group per run](issue-314-incorporation.md) | #313 | 294 | Local checkpoint |
 | [315](https://github.com/ManuelSe/Neistra/issues/315) | 294 | [Inspect typed job results and reuse compatible outputs](issue-315-typed-results.md) | #313 | 294 | Planned |
 | [316](https://github.com/ManuelSe/Neistra/issues/316) | 294 | [Browse and compare scientific results independently of the job monitor](issue-316-results-browser.md) | #315 | 294 | Planned |
-| [322](https://github.com/ManuelSe/Neistra/issues/322) | 296 | [Qualify ordered reference and candidate alignment with PheSA](issue-322-phesa.md) | #309, #314, #303 | 294 | Planned |
-| [345](https://github.com/ManuelSe/Neistra/issues/345) | 296 | [Prove a running Neistra accepts an unknown tool and its upgrade without a release](issue-345-live-upgrade.md) | — | 294 | Planned |
+| [322](https://github.com/ManuelSe/Neistra/issues/322) | 296 | [Qualify ordered reference and candidate alignment with PheSA](issue-322-phesa.md) | #309, #314, #303 | 294 | Local checkpoint |
+| [345](https://github.com/ManuelSe/Neistra/issues/345) | 296 | [Prove a running Neistra accepts an unknown tool and its upgrade without a release](issue-345-live-upgrade.md) | — | 294 | Local checkpoint |
 | [295](https://github.com/ManuelSe/Neistra/issues/295) | 290 | [Support direct Slurm execution, environment packs and saved compute profiles](issue-295-slurm.md) | — | 295 | Planned |
 | [317](https://github.com/ManuelSe/Neistra/issues/317) | 295 | [Configure direct Slurm access for a personal login-node instance](issue-317-scheduler-policy.md) | — | 295 | Planned |
 | [318](https://github.com/ManuelSe/Neistra/issues/318) | 295 | [Create Slurm environment packs from managed scientific environments](issue-318-create-pack.md) | #302 | 295 | Planned |

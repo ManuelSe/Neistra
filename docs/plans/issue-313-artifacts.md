@@ -27,4 +27,8 @@ Stream verified result files into owned storage. Cover retention, quotas, remova
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local checkpoint
+
+Verified content-addressed downloads use bounded chunks and a per-run retention allowance. Interrupted transfers can reuse verified content. Security tests include corrupt data, path escapes and a 16 MiB streamed response. Portable archive recovery and lifecycle cleanup remain open.
+
+Integrated review, release and closeout are pending.

@@ -5,12 +5,17 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, 
 import { ApiError, jobApi } from "../api/client";
 import type { Job, JobDefinition, Project } from "../api/types";
 import { IconButton } from "./IconButton";
+import { InstalledSetup, type RunDraft } from "../host/InstalledSetup";
+import { PluginManagerButton } from "./PluginManager";
 import { PanelPlacement } from "./PanelPlacement";
 import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape } from "./workspaceToolFocus";
 import "./job-submit-panel.css";
 
 interface JobSubmitDialogProps {
   open: boolean;
+  initial?: RunDraft;
+  writeBlocked?: boolean;
+  onInstalled?: (id: string) => void;
   project: Project | undefined;
   onOpenChange: (open: boolean) => void;
   onSubmitted: (job: Job) => void;
@@ -50,8 +55,9 @@ interface ReviewedInput {
 function JobSetup({
   project,
   onOpenChange,
-  onSubmitted,
+  onSubmitted, initial, writeBlocked, onInstalled,
 }: JobSubmitDialogProps) {
+  const [installed, setInstalled] = useState(!!initial);
   const [projectId] = useState(project?.id);
   const panel = useRef<HTMLDivElement>(null);
   const active = !!projectId && project?.id === projectId;
@@ -140,7 +146,17 @@ function JobSetup({
   if (!active) return null;
   return (
     <JobPanel panel={panel} onOpenChange={onOpenChange}>
-      {definitionsQuery.isLoading ? (
+      <div className="job-sources">
+        <button type="button" aria-pressed={!installed} onClick={() => setInstalled(false)}>Built-in</button>
+        <button type="button" aria-pressed={installed} onClick={() => setInstalled(true)}>Tools</button>
+        <PluginManagerButton compact />
+      </div>
+      {installed && project ? <InstalledSetup project={project} initial={initial}
+        disabled={!!writeBlocked} onSubmitted={id => {
+          if (!panel.current) return;
+          onInstalled?.(id);
+          onOpenChange(false);
+        }} /> : definitionsQuery.isLoading ? (
         <p className="empty-label">Loading job definitions...</p>
       ) : definitionsQuery.isError ? (
         <p className="inline-error" role="alert">Job definitions are unavailable.</p>

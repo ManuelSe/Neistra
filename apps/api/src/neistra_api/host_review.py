@@ -1,0 +1,288 @@
+"""Review server-resolved local inputs with the installed producer, without dispatch."""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import io
+import os
+import re
+import stat
+from pathlib import Path
+from typing import BinaryIO
+
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
+
+from .environment_policy import Digest
+from .host_adapter import HostEnvironment, HostError, HostSession, Payload
+from .host_api import _public, _tool
+from .host_catalog import _catalog, _fingerprint
+from .host_snapshots import EntryBinding, _check_revision, capture_molecular_snapshot
+from .host_uploads import UploadBinding, resolve_upload
+from .settings import Settings
+
+type RoleBindings = dict[str, list[EntryBinding] | list[UploadBinding] | list[str]]
+_CHUNK = 1024 * 1024
+
+
+class DraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    expected_revision: int = Field(ge=0)
+    tool_id: str = Field(min_length=3, max_length=512)
+    catalog_digest: Digest
+    descriptor_fingerprint: Digest
+    settings: Payload
+    inputs: RoleBindings
+
+
+def _settings(value: object) -> None:
+    # Host-managed files are never supplied through editable settings, including
+    # nested map keys. Inline scientific strings travel on declared value ports.
+    if isinstance(value, str) and ("/" in value or "\\" in value or "\x00" in value):
+        raise HostError("unmanaged_setting")
+    if isinstance(value, dict):
+        for key, child in value.items():
+            _settings(key)
+            _settings(child)
+    if isinstance(value, list):
+        for child in value:
+            _settings(child)
+
+
+def _ports(tool: Payload, draft: DraftRequest) -> dict[str, Payload]:
+    try:
+        public = _tool(tool)
+        if public["operation"] != "batch" or public["blockers"]["setup"]:
+            raise HostError("unsupported_operation")
+        if draft.settings.keys() - public["schema"]["properties"].keys():
+            raise HostError("unmanaged_setting")
+        _settings(draft.settings)
+        ports = {port["name"]: port["semantics"] for port in public["inputs"]}
+        if len(ports) != len(public["inputs"]) or draft.inputs.keys() - ports.keys():
+            raise HostError("unknown_input")
+        for name, items in draft.inputs.items():
+            spec = ports[name]
+            if not items or not spec or spec.get("paired_group") or spec.get("constraints"):
+                raise HostError("invalid_binding")
+            if (
+                not isinstance(spec["role"], str)
+                or not spec["role"].strip()
+                or not isinstance(spec["formats"], list)
+            ):
+                raise HostError("invalid_descriptor")
+            if spec["binding"] in ("value", "values"):
+                if not all(isinstance(item, str) and item.strip() for item in items):
+                    raise HostError("invalid_inline_value")
+                try:
+                    _public(items)
+                except ValueError:
+                    raise HostError("invalid_inline_value") from None
+            elif spec["binding"] in ("file", "files"):
+                if isinstance(items[0], str) or (
+                    isinstance(items[0], EntryBinding) and "sdf" not in spec["formats"]
+                ):
+                    raise HostError("invalid_binding")
+            else:
+                raise HostError("provider_binding_required")
+        return ports
+    except (KeyError, ValueError, TypeError, AttributeError, RecursionError):
+        raise HostError("invalid_descriptor") from None
+
+
+def _token(value: object) -> str:
+    if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{32}", value):
+        raise HostError("invalid_response")
+    return value
+
+
+def _upload(host: HostSession, stream: BinaryIO, size: int, suffix: str, sha256: str) -> Payload:
+    offset = 0
+    key = None
+    digest = hashlib.sha256()
+    while offset < size:
+        chunk = stream.read(min(_CHUNK, size - offset))
+        if not chunk:
+            raise HostError("stale_asset")
+        digest.update(chunk)
+        request: Payload = {"data": base64.b64encode(chunk).decode(), "offset": offset}
+        if key:
+            request["upload"] = key
+        offset += len(chunk)
+        if offset == size:
+            if digest.hexdigest() != sha256 or stream.read(1):
+                raise HostError("stale_asset")
+            request.update(sha256=sha256, suffix=suffix)
+            result = host.request("upload", request)
+            if (
+                result
+                != {
+                    "handle": _token(result.get("handle")),
+                    "size": size,
+                    "sha256": sha256,
+                    "suffix": suffix,
+                }
+                or type(result["size"]) is not int
+            ):
+                raise HostError("invalid_response")
+            return result
+        part = host.request("upload", request)
+        current = _token(part.get("upload"))
+        if (
+            (key and key != current)
+            or type(part.get("offset")) is not int
+            or part["offset"] != offset
+        ):
+            raise HostError("invalid_response")
+        key = current
+    raise HostError("invalid_binding")
+
+
+def _managed(
+    host: HostSession, settings: Settings, project_id: str, item: UploadBinding
+) -> Payload:
+    path = resolve_upload(settings, project_id, item)
+    endings = Path(item.name).suffixes
+    suffix = "".join(endings[-2:] if endings[-1:] == [".gz"] else endings[-1:])
+    if not re.fullmatch(r"(?:\.[a-zA-Z0-9_-]{1,16}){0,2}", suffix):
+        raise HostError("invalid_suffix")
+    try:
+        with path.open("rb") as stream:
+            info = os.fstat(stream.fileno())
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or not 0 < info.st_size <= settings.max_structure_file_bytes
+            ):
+                raise HostError("stale_asset")
+            return _upload(host, stream, info.st_size, suffix, item.sha256)
+    except OSError:
+        raise HostError("stale_asset") from None
+
+
+def _verify(
+    result: Payload, tool: Payload, sources: list[Payload], expected: dict[str, list[Payload]]
+) -> None:
+    try:
+        _token(result["review"])
+        snapshot = result["snapshot"]
+        if (
+            result["fingerprint"] != _fingerprint(snapshot)
+            or snapshot["descriptor"] != tool
+            or snapshot["compute"] != "local"
+            or not isinstance(snapshot["settings"], dict)
+            or snapshot["inputs"].keys() != expected.keys()
+            or any(len(snapshot["inputs"][k]) != len(v) for k, v in expected.items())
+        ):
+            raise HostError("invalid_review")
+        editable = {
+            key for key in tool["spec"]["editable"] if tool["ownership"].get(key) == "client"
+        }
+        if snapshot["settings"].keys() - editable:
+            raise HostError("invalid_review")
+        _public(snapshot["settings"])
+        formats = {
+            p["name"]: p["semantics"]["formats"] for p in tool["inputs"] if p["name"] in expected
+        }
+        for source in sources:
+            key, index = source["input"], source["ordinal"]
+            evidence = snapshot["inputs"][key][index]
+            item = evidence["item"]
+            if {k: v for k, v in evidence.items() if k != "item"} != expected[key][index]:
+                raise HostError("changed_input_binding")
+            records = item["records"]
+            if not isinstance(records, list) or not all(
+                isinstance(r, str) and r.strip() for r in records
+            ):
+                raise HostError("invalid_review")
+            if "entry_id" in source and (len(records) != 1 or item["format"] != "sdf"):
+                raise HostError("changed_input_binding")
+            if not isinstance(item["format"], str) or item["format"] not in formats[key]:
+                raise HostError("invalid_review")
+            _public(records)
+            source.update(records=records, format=item["format"])
+    except (KeyError, ValueError, AttributeError, TypeError, IndexError):
+        raise HostError("invalid_review") from None
+
+
+def review_draft(
+    session: Session, settings: Settings, project_id: str, draft: DraftRequest, env: HostEnvironment
+) -> Payload:
+    """Return private review evidence. Expose only an approved projection to clients."""
+    _check_revision(session, project_id, draft.expected_revision)
+    sources: list[Payload] = []
+    warnings: list[Payload] = []
+    handles: dict[str, list[str]] = {}
+    expected: dict[str, list[Payload]] = {}
+    with HostSession(env) as host:
+        tool = _catalog(host).resolve(
+            draft.tool_id, draft.catalog_digest, draft.descriptor_fingerprint
+        )
+        ports = _ports(tool, draft)
+        for name, bindings in draft.inputs.items():
+            handles[name] = []
+            expected[name] = []
+            role = ports[name]["role"]
+            for ordinal, item in enumerate(bindings):
+                source: Payload = {"input": name, "role": role, "ordinal": ordinal}
+                if isinstance(item, str):
+                    handles[name].append(item)
+                    expected[name].append({"value": item})
+                    source.update(sha256=hashlib.sha256(item.encode()).hexdigest())
+                else:
+                    if isinstance(item, EntryBinding):
+                        capture = capture_molecular_snapshot(
+                            session,
+                            settings,
+                            project_id=project_id,
+                            expected_revision=draft.expected_revision,
+                            binding=item,
+                            role=role,
+                            ordinal=ordinal,
+                        )
+                        warnings.extend(
+                            {**source, **warning.model_dump(mode="json")}
+                            for warning in capture.warnings
+                        )
+                        source.update(
+                            entry_id=capture.entry_id,
+                            artifact_id=capture.artifact_id,
+                            artifact_sha256=capture.artifact_sha256,
+                            original_artifact_id=capture.original_artifact_id,
+                            original_sha256=capture.original_sha256,
+                            original_record_index=capture.original_record_index,
+                            atom_ids=list(capture.atom_ids),
+                            sha256=capture.sha256,
+                        )
+                        asset = _upload(
+                            host,
+                            io.BytesIO(capture.data),
+                            len(capture.data),
+                            ".sdf",
+                            capture.sha256,
+                        )
+                    elif isinstance(item, UploadBinding):
+                        source.update(item.model_dump())
+                        asset = _managed(host, settings, project_id, item)
+                    else:
+                        raise HostError("invalid_binding")
+                    handles[name].append(asset["handle"])
+                    expected[name].append({"asset": asset})
+                sources.append(source)
+        result = host.request(
+            "review",
+            {
+                "tool": draft.tool_id,
+                "descriptor": draft.descriptor_fingerprint,
+                "settings": draft.settings,
+                "inputs": handles,
+            },
+        )
+        _verify(result, tool, sources, expected)
+    _check_revision(session, project_id, draft.expected_revision)
+    return {
+        "review": result["review"],
+        "fingerprint": result["fingerprint"],
+        "snapshot": result["snapshot"],
+        "sources": sources,
+        "warnings": warnings,
+    }

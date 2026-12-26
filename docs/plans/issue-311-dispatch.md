@@ -28,4 +28,8 @@ Provide separate local execution capacity, durable submission correlation, envir
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local checkpoint
+
+An installation journal and producer key survive restart independently of the built-in worker. Pinning occurs during revision-guarded admission. Twelve simulated integration cases cover writes, activation, cancellation and recovery. After uncertain delivery the producer accepts only an identical request. Without a lookup-only capability, cancellation before receipt may briefly start work during reconciliation. Live process-tree and concurrent minimization checks remain open.
+
+Integrated review, release and closeout are pending.

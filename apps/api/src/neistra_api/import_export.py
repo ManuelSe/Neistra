@@ -30,6 +30,7 @@ from neistra_api.models import Artifact, Project, StructureEntry
 from neistra_api.project_publication import lock_project_publication
 from neistra_api.project_service import (
     EntryNotFoundError,
+    ImportGroup,
     InvalidProjectOperationError,
     ProjectNotFoundError,
     ProjectService,
@@ -354,6 +355,8 @@ class ImportExportService:
         project_id: str,
         expected_revision: int,
         prepared: list[PreparedFile],
+        *,
+        group: ImportGroup | None = None,
     ) -> ImportRead:
         project = self.session.get(Project, project_id)
         if project is None:
@@ -383,7 +386,7 @@ class ImportExportService:
                 entry_states.append(
                     {
                         "id": entry_id,
-                        "group_id": None,
+                        "group_id": group.id if group else None,
                         "name": structure.title[:160],
                         "description": None,
                         "structure_type": structure.structure_type,
@@ -412,7 +415,14 @@ class ImportExportService:
                         "viewer_settings": imported_viewer_settings(),
                         "visible": True,
                         "locked": False,
-                        "user_metadata": {},
+                        "user_metadata": {
+                            "import": {
+                                **group.provenance,
+                                "entry_id": entry_id,
+                                "record_index": structure.source.record_index,
+                                "record_count": len(prepared_file.structures),
+                            }
+                        } if group else {},
                         "job_links": [],
                         "generated_results": [],
                         "original_artifact_id": original.id,
@@ -430,6 +440,7 @@ class ImportExportService:
             expected_revision,
             entry_states,
             len(prepared),
+            group=group,
         )
         return ImportRead(
             project=project_read,

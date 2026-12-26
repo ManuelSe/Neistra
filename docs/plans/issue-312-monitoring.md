@@ -27,4 +27,8 @@ Integrate project monitor, logs, warnings, provenance, progress and child status
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local checkpoint
+
+The Runs page shows the observed status, last refresh, bounded log excerpts, settings and downloads. Workspace changes after admission leave the journal untouched. The pinned producer does not expose heartbeat or child status. Project removal and explicit disconnected recovery need further qualification.
+
+Integrated review, release and closeout are pending.

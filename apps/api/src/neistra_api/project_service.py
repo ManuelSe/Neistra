@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from copy import deepcopy
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from itertools import batched
 from typing import Any
@@ -317,6 +318,13 @@ def project_read(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class ImportGroup:
+    id: str
+    name: str
+    provenance: dict[str, str]
+
+
 class ProjectService:
     def __init__(
         self,
@@ -622,21 +630,40 @@ class ProjectService:
         expected_revision: int,
         entry_states: list[dict[str, Any]],
         file_count: int,
+        *,
+        group: ImportGroup | None = None,
     ) -> ProjectRead:
         project = self._project(project_id)
         self._check_revision(project, expected_revision)
         if not entry_states:
             raise InvalidProjectOperationError("An import must contain at least one structure")
         entry_ids = [str(state["id"]) for state in entry_states]
+        forward: list[dict[str, Any]] = []
+        inverse: list[dict[str, Any]] = [
+            {"kind": "entry.delete", "entry_id": entry_id} for entry_id in reversed(entry_ids)
+        ]
+        if group and not any(existing.id == group.id for existing in project.groups):
+            forward.append({
+                "kind": "group.create",
+                "group": {
+                    "id": group.id,
+                    "name": group.name,
+                    "parent_id": None,
+                    "created_at": datetime.now(UTC).isoformat(),
+                },
+            })
+            inverse.append({"kind": "group.delete", "group_id": group.id})
+        forward.extend(
+            {"kind": "entry.create", "entry": self._initial_entry(state)}
+            for state in entry_states
+        )
         return self._record(
             project,
             "entry.import",
-            f"Import {len(entry_states)} structures from {file_count} files",
-            [
-                {"kind": "entry.create", "entry": self._initial_entry(state)}
-                for state in entry_states
-            ],
-            [{"kind": "entry.delete", "entry_id": entry_id} for entry_id in reversed(entry_ids)],
+            f"Import {len(entry_states)} structures into {group.name}"
+            if group else f"Import {len(entry_states)} structures from {file_count} files",
+            forward,
+            inverse,
             entry_ids,
         )
 

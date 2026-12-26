@@ -28,4 +28,8 @@ Deliver PheSA as the first complete local workflow. Reference plus ordered candi
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local checkpoint
+
+The live Linux browser assigned four separate duplicate-title structures, reviewed generated settings, requested merged SDF, ran locally, downloaded results, incorporated three structures and undid once. Optional directory transfer was unavailable. Edited reference, per-record provenance, partial failure and cancellation evidence remain open.
+
+Integrated review, release and closeout are pending.

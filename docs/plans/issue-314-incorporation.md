@@ -27,4 +27,8 @@ Add undoable, idempotent grouped incorporation. Allow automatic small primary re
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local checkpoint
+
+The browser imported three aligned structures into a group, undid once and retained downloads. Only explicit primary SDF evidence enables import. Revision checks and stable run, output, content and record identities protect replay. Manual selection only. Automatic incorporation and group collapse remain open.
+
+Integrated review, release and closeout are pending.

@@ -1,0 +1,252 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Ban, CopyPlus, Download, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import type { ImportResult, Project } from "../api/types";
+import { Modal } from "../components/Modal";
+import type { RoleBindings } from "./roleBindings";
+import "./installedRuns.css";
+
+type Draft = { tool_id: string; settings: Record<string, unknown>; inputs: RoleBindings };
+interface ProjectActions {
+  project: Project;
+  writeBlocked: boolean;
+  assertWritable?: (projectId: string) => void;
+  onProjectUpdate: (project: Project) => void;
+  onNotice: (kind: "success" | "error", text: string) => void;
+}
+
+interface Props extends ProjectActions {
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  onReuse: (draft: Draft) => void;
+}
+
+interface Summary {
+  id: string;
+  tool_id: string;
+  environment: string;
+  revision: number;
+  status: string;
+  error: string | null;
+  cancel: boolean;
+  complete: boolean;
+  created: number;
+  updated: number;
+}
+
+type Result = { name: string; kind: "metric"; value: string | boolean | number }
+  | { name: string; kind: "artifact"; available: boolean; suffix?: string; incorporable?: boolean };
+
+interface Details extends Summary {
+  rows: Result[];
+  draft: Draft;
+  logs: string[];
+  effective: Record<string, unknown>;
+  sources: Record<string, unknown>[];
+  warnings: { message: string; role?: string }[];
+}
+
+async function request<T>(url: string, options: RequestInit): Promise<T> {
+  const response = await fetch(url, { ...options, mode: "same-origin", cache: "no-store", redirect: "error" });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null) as { detail?: { message?: string } } | null;
+    throw new Error(payload?.detail?.message ?? "Run service unavailable. Retry when connected.");
+  }
+  return await response.json() as T;
+}
+
+function timestamp(seconds: number) {
+  return new Date(seconds * 1000).toLocaleString();
+}
+
+function canCancel(run: Summary) {
+  return !run.complete && !run.cancel && !["CANCELLED", "FAILED", "COMPLETED", "REJECTED"].includes(run.status);
+}
+
+interface Selection {
+  index: number;
+  file: string;
+  revision: number;
+}
+
+function Results({ run, url, actions }: { run: Details; url: string; actions: ProjectActions }) {
+  const { rows } = run;
+  const { project, writeBlocked, assertWritable, onProjectUpdate, onNotice } = actions;
+  const [selection, setSelection] = useState<Selection>();
+  const incorporate = useMutation({
+    retry: false,
+    mutationFn: ({ index, revision }: Selection) => {
+      if (writeBlocked || revision !== project.revision) throw new Error("Review the current project before importing.");
+      assertWritable?.(project.id);
+      return request<ImportResult>(`${url}/files/${index}/incorporate`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expected_revision: revision }),
+      });
+    },
+    onSuccess: result => {
+      onProjectUpdate(result.project);
+      const count = result.imported_entry_ids.length;
+      const message = count ? `Imported ${count} ${count === 1 ? "entry" : "entries"}.` : "No new entries added.";
+      onNotice("success", [message, ...result.warnings.map(item => item.message)].join(" "));
+      setSelection(undefined);
+    },
+    onError: error => onNotice("error", error.message),
+  });
+  const changed = selection && selection.revision !== project.revision;
+  const [limit, setLimit] = useState(50);
+  if (!rows.length) return <small>No committed results.</small>;
+  return <>
+    <table aria-label="Run results">
+      <tbody>{rows.slice(0, limit).map((row, index) =>
+        <tr key={row.kind + ":" + row.name}>
+          <th scope="row">{row.name}</th>
+          <td>{row.kind === "metric" ? String(row.value) : row.available ?
+            <><a download href={`${url}/files/${index}`} aria-label={`Download ${row.name}`}>
+              <Download size={13} /> {row.name}{row.suffix}
+            </a>
+              {row.incorporable === true &&
+                <button type="button" className="secondary-button compact-button run-import"
+                  disabled={writeBlocked || incorporate.isPending} aria-label={`Review import of ${row.name}`}
+                  onClick={() => {
+                    incorporate.reset();
+                    setSelection({ index, file: row.name + (row.suffix ?? ""), revision: project.revision });
+                  }}>Import…</button>}
+            </> : "Unavailable"}</td>
+        </tr>)}</tbody>
+    </table>
+    {incorporate.data?.warnings.map((warning, index) =>
+      <div key={index} role="alert">{warning.message}</div>)}
+    <Modal open={!!selection} title="Import structures?" description={selection?.file}
+      onOpenChange={open => { if (!open && !incorporate.isPending) setSelection(undefined); }}>
+      <p>Add structures from {run.tool_id} to {project.name} as an undoable group.</p>
+      {changed ? <p role="alert">Project changed during review. Close and review the import again.</p> :
+        run.revision !== project.revision && <p role="alert">
+          Project changed since this run. Results use revision {run.revision}. Import into revision {project.revision}?
+        </p>}
+      {writeBlocked && <p role="alert">Project edits are currently blocked.</p>}
+      {incorporate.error && <p role="alert">{incorporate.error.message}</p>}
+      <div className="dialog-actions">
+        <button type="button" className="secondary-button" disabled={incorporate.isPending}
+          onClick={() => setSelection(undefined)}>Cancel</button>
+        <button type="button" className="primary-button" disabled={writeBlocked || changed || incorporate.isPending}
+          onClick={() => selection && incorporate.mutate(selection)}>
+          {incorporate.isPending ? "Importing…" : "Import structures"}
+        </button>
+      </div>
+    </Modal>
+    {limit < rows.length && <button className="secondary-button compact-button" type="button"
+      onClick={() => setLimit(limit + 50)}>Show more ({rows.length - limit} remaining)</button>}
+  </>;
+}
+
+function RunDetails({ run, actions, url, onReuse }: {
+  run: Details; actions: ProjectActions; url: string; onReuse: Props["onReuse"];
+}) {
+  const client = useQueryClient();
+  const [confirm, setConfirm] = useState(false);
+  const [showSources, setShowSources] = useState(false);
+  const cancel = useMutation({
+    mutationFn: () => request<Summary>(url + "/cancel", { method: "POST" }),
+    retry: false,
+    onSettled: () => client.invalidateQueries({ queryKey: ["installed-runs", actions.project.id] }),
+  });
+  const requested = run.cancel || cancel.data?.cancel;
+  return <>
+    <div className="run-heading">
+      <strong>{run.tool_id}</strong>
+      <span className="job-status" role="status">{run.status}</span>
+      {canCancel(run) && !requested && <button type="button" className="danger-button compact-button"
+        disabled={cancel.isPending} onClick={() => setConfirm(true)}>
+        <Ban size={14} /> Cancel
+      </button>}
+      {run.complete && <button type="button" className="secondary-button compact-button"
+        onClick={() => {
+          const { tool_id, settings, inputs } = run.draft;
+          onReuse({ tool_id, settings, inputs });
+        }}><CopyPlus size={14} /> New draft</button>}
+    </div>
+    <small>Updated {timestamp(run.updated)} · Revision {run.revision}</small>
+    {run.status === "UNCERTAIN" && <div role="alert">Submission unconfirmed. Wait for recovery before starting another run.</div>}
+    {!run.complete && !canCancel(run) && !run.cancel && <div role="status">Checking results…</div>}
+    {requested && !run.complete && <div role="status">Cancellation requested. Waiting for confirmation.</div>}
+    {cancel.isError && !requested && !run.complete && <div role="alert">{cancel.error.message} Retry cancellation.</div>}
+    {run.error && <div role="alert">{run.error.replaceAll("_", " ")}</div>}
+    {run.warnings.map((warning, i) => <div key={i} role="alert">
+      {warning.role && `${warning.role} · `}{warning.message}
+    </div>)}
+    <Results run={run} url={url} actions={actions} />
+    <details><summary>Logs</summary><pre>{run.logs.join("\n") || "No logs available."}</pre></details>
+    <details onToggle={e => setShowSources(e.currentTarget.open)}><summary>Inputs and provenance</summary>
+      <div>Run · {run.id}</div>
+      <div>Environment · {run.environment}</div>
+      <div>Created · {timestamp(run.created)}</div>
+      {showSources && <pre>{JSON.stringify(run.sources, null, 2)}</pre>}
+    </details>
+    <details><summary>Effective settings</summary><pre>{JSON.stringify(run.effective, null, 2)}</pre></details>
+    <Modal title="Cancel run?" description={`${run.tool_id} · ${run.id}`}
+      open={confirm && canCancel(run)} onOpenChange={setConfirm}>
+      <div className="dialog-actions">
+        <button type="button" className="secondary-button" onClick={() => setConfirm(false)}>Keep running</button>
+        <button type="button" className="danger-button" onClick={() => {
+          setConfirm(false);
+          cancel.mutate();
+        }}>Request cancellation</button>
+      </div>
+    </Modal>
+  </>;
+}
+
+export function InstalledRuns({ selectedId, onSelect, onReuse, ...actions }: Props) {
+  const { project } = actions;
+  const [filter, setFilter] = useState("");
+  const path = `/api/v1/projects/${encodeURIComponent(project.id)}/host/runs`;
+  const client = useQueryClient();
+  const key = ["installed-runs", project.id];
+  const list = useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) => request<Summary[]>(path, { signal }),
+    retry: false,
+    refetchInterval: query => query.state.data?.some(run => !run.complete) ? 3000 : 15000,
+  });
+  const runs = (list.data ?? []).filter(run =>
+    [run.id, run.tool_id, run.status].join(" ").toLowerCase().includes(filter.toLowerCase().trim()));
+  const current = selectedId ? runs.find(run => run.id === selectedId) : runs[0];
+  const url = `${path}/${encodeURIComponent(current?.id ?? "")}`;
+  const detail = useQuery({
+    queryKey: [...key, current?.id],
+    queryFn: ({ signal }) => request<Details>(url, { signal }),
+    enabled: !!current,
+    retry: false,
+    refetchInterval: query => query.state.data?.complete ? false : 3000,
+  });
+  return <div className="jobs-workspace installed-runs">
+    <div className="jobs-list-pane">
+      <div className="jobs-toolbar">
+        <input type="search" value={filter} aria-label="Search installed runs" placeholder="Search runs"
+          onChange={event => { setFilter(event.target.value); onSelect(null); }} />
+        <button type="button" className="secondary-button compact-button" aria-label="Refresh runs"
+          disabled={list.isFetching} onClick={() => void client.invalidateQueries({ queryKey: key })}>
+          <RefreshCw size={14} />
+        </button>
+      </div>
+      <div className="job-list">
+        {list.isError && <div role="alert">Run list unavailable. Refresh to retry.</div>}
+        {list.isPending && <p role="status">Loading runs…</p>}
+        {list.isSuccess && !runs.length && <p>{filter ? "No matching runs." : "No installed runs yet."}</p>}
+        {runs.map(run => <button key={run.id} type="button" onClick={() => onSelect(run.id)}
+          className={run.id === current?.id ? "active" : ""} aria-pressed={run.id === current?.id}>
+          <span className="job-list-title">{run.tool_id}</span>
+          <span className="job-status">{run.status}</span>
+          <small>{timestamp(run.created)} · {run.id.slice(0, 8)}</small>
+        </button>)}
+      </div>
+    </div>
+    <div className="installed-run-detail">
+      {current && detail.isError && <div role="alert">Run details unavailable. Refresh to retry.</div>}
+      {current && detail.isPending && <p role="status">Loading details…</p>}
+      {current && detail.data && <RunDetails key={project.id + current.id} actions={actions}
+        run={detail.data} url={url} onReuse={onReuse} />}
+      {!current && !!runs.length && <p>Select a run.</p>}
+    </div>
+  </div>;
+}

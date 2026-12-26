@@ -28,4 +28,8 @@ Render schemas, actual defaults, groups, conditional fields, structured settings
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local checkpoint
+
+The generated editor covers nested controls, typed maps, enum changes, explicit nulls and the difference between omission and a default. The two-version installation exercised validation, reset and review. Unsupported mandatory editors block review. General settings containing path separators are rejected, which may exclude valid scientific text.
+
+Integrated review, release and closeout are pending.

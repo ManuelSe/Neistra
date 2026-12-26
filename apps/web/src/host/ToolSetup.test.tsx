@@ -1,0 +1,112 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { molecularProject } from "../test/molecular-fixtures";
+import { ToolSetup } from "./ToolSetup";
+import type { Catalog, Tool } from "./toolCatalog";
+
+const project = molecularProject([]);
+const tool: Tool = {
+  id: "test/analysis", title: "Analysis", description: "", operation: "batch",
+  provider: { distribution: "example", version: "1" }, descriptor_fingerprint: "f".repeat(64),
+  schema: { properties: { count: { type: "integer" }, old: { type: "string" } } },
+  defaults: { count: 0 }, groups: [], settings: [], input_choices: [], inputs: [], outputs: [],
+  blockers: { setup: [], execution: [], results: [] },
+};
+const catalog: Catalog = {
+  environment_digest: "a".repeat(64), catalog_digest: "b".repeat(64), tools: [tool], diagnostics: [],
+};
+const reviewed = { id: "review1", fingerprint: "pinned", effective: { count: 12 },
+  warnings: [{ message: "Conversion warning" }] };
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.removeItem("neistra-draft-v1:" + JSON.stringify([project.id, tool.id]));
+});
+
+async function setup(active = tool, local = "ready") {
+  const request = vi.fn<typeof fetch>().mockImplementation(async (_, init) => {
+    const { target } = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as { target: string };
+    return Promise.resolve(Response.json({ target, status: target === "local" ? local : "ready", checks: [] }));
+  });
+  vi.stubGlobal("fetch", request);
+  const client = new QueryClient();
+  const onSubmitted = vi.fn();
+  const form = (next = active, revision = project.revision) =>
+    <QueryClientProvider client={client}>
+      <ToolSetup project={{ ...project, revision }} tool={next} catalog={catalog} onSubmitted={onSubmitted} disabled={false} />
+    </QueryClientProvider>;
+  const view = render(form());
+  await screen.findByText(/Planning · ready/);
+  return { request, onSubmitted, form, ...view };
+}
+
+it("requires review, binds explicit settings and submits only a current fingerprint", async () => {
+  const { request, onSubmitted, rerender, form } = await setup();
+  fireEvent.change(screen.getByLabelText("count"), { target: { value: "4" } });
+  request.mockResolvedValueOnce(Response.json(reviewed));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("Conversion warning");
+  expect(screen.getByText("12")).toBeVisible();
+  expect(request).toHaveBeenLastCalledWith(`/api/v1/projects/${project.id}/host/reviews`,
+    expect.objectContaining({ body: JSON.stringify({
+      expected_revision: project.revision, tool_id: tool.id, catalog_digest: catalog.catalog_digest,
+      descriptor_fingerprint: tool.descriptor_fingerprint, settings: { count: 4 }, inputs: {},
+    }) }));
+  expect(onSubmitted).not.toHaveBeenCalled();
+  rerender(form(tool, project.revision + 1));
+  expect(screen.queryByText("Submit")).toBeNull();
+  request.mockResolvedValueOnce(Response.json(reviewed)).mockResolvedValueOnce(Response.json({ id: "run" }));
+  fireEvent.click(screen.getByText("Review"));
+  fireEvent.click(await screen.findByText("Submit"));
+  await waitFor(() => expect(onSubmitted).toHaveBeenCalledWith("run"));
+  expect(request).toHaveBeenLastCalledWith(`/api/v1/projects/${project.id}/host/reviews/review1/submit`,
+    expect.objectContaining({ body: JSON.stringify({ fingerprint: "pinned" }) }));
+});
+
+it("restores edits, requires migration acknowledgement, and clears field errors after edits", async () => {
+  const { unmount } = await setup();
+  fireEvent.change(screen.getByLabelText("count"), { target: { value: "5" } });
+  fireEvent.change(screen.getByLabelText("old"), { target: { value: "obsolete" } });
+  unmount();
+  const { request } = await setup({ ...tool, descriptor_fingerprint: "c".repeat(64),
+    schema: { properties: { count: { type: "integer" } } }, defaults: { count: 10 } });
+  expect(screen.getByText(/Removed fields · old/)).toBeVisible();
+  expect(screen.getByText(/Changed defaults · count/)).toBeVisible();
+  expect(screen.getByLabelText("count")).toHaveValue(5);
+  expect(screen.getByText("Review")).toBeDisabled();
+  fireEvent.click(screen.getByText("Use updated draft"));
+  request.mockResolvedValueOnce(Response.json({ detail: {
+    message: "Check values", fields: [{ loc: ["count"], type: "invalid_count" }],
+  } }, { status: 422 }));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("invalid_count");
+  expect(screen.getByText("Review")).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("count"), { target: { value: "6" } });
+  expect(screen.getByText("Review")).toBeEnabled();
+  expect(screen.queryByText("invalid_count")).toBeNull();
+});
+
+it("gates on assignment, restores file bindings, and allows planning without local execution", async () => {
+  const one = { minimum: 1, maximum: 1 };
+  const fileTool = { ...tool, inputs: [{
+    name: "data", required: true, kind: "file", description: null,
+    semantics: { role: "table", formats: ["csv"], binding: "file", items: one, records_per_item: one,
+      ordered: false, alternative_group: null, group_rule: "at_most_one", paired_group: null,
+      constraints: [], preparation: "forbidden" },
+  }] };
+  const { request, unmount } = await setup(fileTool);
+  expect(screen.getByText("Review")).toBeDisabled();
+  const binding = { upload_id: "asset", name: "table.csv", sha256: "digest" };
+  request.mockResolvedValueOnce(Response.json(binding));
+  fireEvent.change(screen.getByLabelText("table upload"),
+    { target: { files: [new File(["id\n1"], binding.name)] } });
+  fireEvent.click(await screen.findByText("Assign (1)"));
+  unmount();
+  const second = await setup(fileTool, "blocked");
+  expect(screen.getByText("table.csv")).toBeVisible();
+  second.request.mockResolvedValueOnce(Response.json(reviewed));
+  fireEvent.click(screen.getByText("Review"));
+  expect(await screen.findByText("Submit")).toBeDisabled();
+});

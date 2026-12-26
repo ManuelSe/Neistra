@@ -1,0 +1,200 @@
+"""Explicit adoption retains producer bytes independently of project command history."""
+
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
+
+import pytest
+from neistra_api.host_adapter import HostError, Payload
+from neistra_api.host_catalog import _fingerprint
+from neistra_api.host_incorporation import incorporate, is_primary_sdf
+from neistra_api.host_runs import Run, path_for, read, save
+from neistra_api.main import create_app
+from neistra_api.project_service import ProjectService, RevisionConflictError
+from neistra_api.schemas import ImportRead
+from neistra_core.artifacts import LocalArtifactStore
+
+from tests.integration.test_archive_roundtrip import export_archive, import_archive
+from tests.integration.test_import_export import FIXTURES, create_project
+from tests.support.api_client import ApiClient
+
+_SDF = (FIXTURES / "molecules.sdf").read_bytes().replace(b"Carbonyl", b"Ethanol")
+
+
+def _run(client: ApiClient, data: bytes = _SDF) -> Run:
+    settings = client.app.state.settings
+    project = create_project(client)
+    record = LocalArtifactStore(settings.data_dir / "host-results").put_bytes(data)
+    outputs = [
+        {
+            "result_path_key": name,
+            "semantics": {
+                "format": "sdf",
+                "purpose": purpose,
+                "representation": "structure",
+            },
+        }
+        for name, purpose in [
+            ("models", "primary"),
+            ("additional", "primary"),
+            ("template", "intermediate"),
+        ]
+    ]
+    snapshot: Payload = {"settings": {}, "descriptor": {"outputs": outputs}}
+    run = Run(
+        project_id=project["id"],
+        environment="a" * 64,
+        draft={"tool_id": "test/structures", "expected_revision": 0},
+        review="e" * 32,
+        fingerprint=_fingerprint(snapshot),
+        snapshot=snapshot,
+        sources=[],
+        warnings=[],
+        status="COMPLETED",
+        complete=True,
+        rows=[
+            {
+                "kind": "artifact",
+                "available": True,
+                "name": port["result_path_key"],
+                "suffix": ".sdf",
+                "record": asdict(record),
+            }
+            for port in outputs
+        ],
+    )
+    save(path_for(settings, run.project_id, run.id), run)
+    return run
+
+
+def _add(client: ApiClient, run: Run, revision: int = 0, index: int = 0) -> ImportRead:
+    with client.app.state.session_factory() as session:
+        return incorporate(
+            session, client.app.state.settings, run.project_id, run.id, index, revision
+        )
+
+
+def test_group_identity_single_undo_restart_and_reimport(client: ApiClient) -> None:
+    run = _run(client)
+    base = f"/api/v1/projects/{run.project_id}"
+    added = _add(client, run)
+    assert added.project.revision == added.project.history.retained_commands == 1
+    (group,) = added.project.groups
+    assert run.id[:8] in group.name
+    entries = {entry.id: entry for entry in added.project.entries}
+    assert len(entries) == 2 and len({entry.name for entry in entries.values()}) == 1
+    for ordinal, key in enumerate(added.imported_entry_ids):
+        entry = entries[key]
+        assert entry.group_id == group.id
+        assert entry.user_metadata["import"] == {
+            "record_index": ordinal,
+            "entry_id": key,
+            "record_count": 2,
+            "run_id": run.id,
+            "review_fingerprint": run.fingerprint,
+            "project_id": run.project_id,
+            "output": "models",
+            "sha256": run.rows[0]["record"]["sha256"],
+        }
+        assert client.get(f"{base}/entries/{key}/original").content == _SDF
+
+    restarted = create_app(client.app.state.settings)
+    try:
+        restored = ApiClient(restarted)
+        duplicate = _add(restored, run)
+        assert duplicate.project.revision == 1
+        assert duplicate.imported_entry_ids == added.imported_entry_ids
+        undone = restored.post(base + "/history/undo", json={"expected_revision": 1}).json()
+        assert undone["entries"] == undone["groups"] == []
+        with pytest.raises(RevisionConflictError):
+            _add(restored, run)
+        assert restored.get(base).json()["entries"] == []
+        redone = restored.post(base + "/history/redo", json={"expected_revision": 2}).json()
+        assert {e["id"] for e in redone["entries"]} == set(added.imported_entry_ids)
+        assert redone["groups"][0]["id"] == group.id
+        assert (
+            restored.post(base + "/history/undo", json={"expected_revision": 3}).status_code == 200
+        )
+        fresh = _add(restored, run, 4)
+        assert not fresh.project.history.can_redo
+        assert fresh.project.revision == 5
+        assert len(fresh.project.entries) == 2
+        assert set(fresh.imported_entry_ids).isdisjoint(added.imported_entry_ids)
+        assert restored.get(base + f"/host/runs/{run.id}/files/0").content == _SDF
+    finally:
+        restarted.state.engine.dispose()
+
+
+def test_concurrent_duplicate_and_second_output(client: ApiClient) -> None:
+    run = _run(client)
+    with ThreadPoolExecutor(2) as pool:
+        one, two = list(pool.map(lambda _: _add(client, run), range(2)))
+    assert one.imported_entry_ids == two.imported_entry_ids
+    assert one.project.revision == two.project.revision == 1
+    with pytest.raises(RevisionConflictError):
+        _add(client, run, 0, 1)
+    additional = _add(client, run, 1, 1)
+    assert len(additional.project.entries) == 4
+    assert len(additional.project.groups) == 1
+    assert {e.group_id for e in additional.project.entries} == {one.project.groups[0].id}
+    with client.app.state.session_factory() as session:
+        previous = ProjectService(session).undo(run.project_id, 2)
+        assert len(previous.entries) == 2 and len(previous.groups) == 1
+
+
+def test_no_partial_write_and_no_inference_from_extension(client: ApiClient) -> None:
+    run = _run(client, _SDF + b"invalid\nrecord\n$$$$\n")
+    assert not is_primary_sdf(run, 2)
+    assert not is_primary_sdf(run, -1)
+    with pytest.raises(HostError, match="ineligible_structure_result"):
+        _add(client, run, index=2)
+    with pytest.raises(HostError):
+        _add(client, run)
+    project = client.get(f"/api/v1/projects/{run.project_id}").json()
+    assert project["revision"] == 0 and not project["entries"] and not project["groups"]
+    assert read(path_for(client.app.state.settings, run.project_id, run.id)).complete
+
+
+def test_reject_changed_bytes_and_cross_project_keys(client: ApiClient) -> None:
+    run = _run(client)
+    with pytest.raises(HostError, match="unknown_run"):
+        _add(client, run.model_copy(update={"project_id": create_project(client)["id"]}))
+    file = (
+        client.app.state.settings.data_dir / "host-results" / run.rows[0]["record"]["relative_path"]
+    )
+    file.write_bytes(b"x" * len(_SDF))
+    with pytest.raises(HostError, match="checksum_mismatch"):
+        _add(client, run)
+
+
+def test_partial_deletion_and_archive_roundtrip(client: ApiClient) -> None:
+    run = _run(client)
+    first = _add(client, run)
+    archive = export_archive(client, run.project_id, "installed-result")
+    restored = import_archive(client, client.get(archive["artifact"]["download_url"]).content)[
+        "project"
+    ]
+    assert len(restored["groups"]) == 1 and len(restored["entries"]) == 2
+    assert all(
+        entry["user_metadata"]["import"]["run_id"] == run.id for entry in restored["entries"]
+    )
+    with client.app.state.session_factory() as session:
+        ProjectService(session).delete_entry(run.project_id, first.imported_entry_ids[0], 1)
+    with pytest.raises(HostError, match="partial_import_already_present"):
+        _add(client, run, 2)
+
+
+def test_run_endpoint_projects_eligibility_and_rechecks_revision(client: ApiClient) -> None:
+    run = _run(client)
+    route = f"/api/v1/projects/{run.project_id}/host/runs/{run.id}"
+    details = client.get(route).json()
+    assert [bool(row.get("incorporable")) for row in details["rows"]] == [True, True, False]
+    request = {"expected_revision": 0}
+    assert client.post(route + "/files/2/incorporate", json=request).status_code == 409
+    added = client.post(route + "/files/0/incorporate", json=request)
+    assert added.status_code == 200, added.text
+    assert added.json()["project"]["revision"] == 1
+    stale = client.post(route + "/files/1/incorporate", json=request)
+    assert stale.status_code == 409
+    assert stale.json()["detail"]["code"] == "project_changed_review_again"

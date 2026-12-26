@@ -31,3 +31,38 @@ Make this the integration acceptance test for #290, #306 and #296. Use the proto
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
 Intake only. Implementation, validation, review, publication and closeout pending.
+
+## Installed upgrade checkpoint
+
+On Linux x86-64 and Python 3.12.16 the browser test started with no active
+installation, selected the previously unknown sample distribution in Jobs
+and uploaded a managed text document. The client rejected a fractional
+integer. Resetting the override restored the producer default. The operator
+advanced the private test catalog while the page, service process, build
+and configuration stayed in place. Version 2 invalidated the old review.
+The saved draft required acceptance and showed the new default, enum,
+annotation input and extra output. After the run completed, restoring the
+first installation flagged the removed field and retained the new download.
+The test checks the browser navigation time throughout.
+
+Supply a disposable offline catalog with the pinned Core wheel and its
+dependencies. Use a fresh directory outside the application store and
+repository. Build the sample from the pinned upstream conformance source
+at 5ab08300e535e9a3b45d130c021a6a22d75847c7.
+
+```bash
+PYTHONPATH=.:apps/api/src:packages/neistra_core/src .venv/bin/python \
+  tests/support/prepare_host_upgrade.py "$CATALOG" "$CORE_SOURCE" "$NEW_DIRECTORY"
+NEISTRA_ENVIRONMENT_POLICY="$NEW_DIRECTORY" NEISTRA_UPGRADE_TEST="$NEW_DIRECTORY" \
+  NEISTRA_MICROMAMBA="$MICROMAMBA" NEISTRA_E2E_DATA_DIR="$FRESH_STORE" \
+  corepack pnpm exec playwright test tests/e2e/host-upgrade.spec.ts \
+    --workers=1 --trace off --project chromium
+```
+
+The E2E ports must be unused. These test keys are disposable. Version 1
+wheel SHA-256 is d0deda57ad55d038b04a419dfbc13013b024123f62b8a54af4b0ea59b4665b58
+and version 2 is fddf1da8ccb6756199af91d2dd4bd262d882227a0737edad9ec2015fe8808901.
+The sample accepts a text file. The separate live molecular case in
+`managed-host.spec.ts` covers ordered structures and undo. An active
+job across a switch is covered by a simulated producer. Integrated CI,
+published packages and live interrupted execution remain open.

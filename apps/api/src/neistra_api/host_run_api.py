@@ -1,0 +1,212 @@
+"""Review, admit and inspect installation-scoped external jobs."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import Callable
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
+from neistra_core.artifacts import ArtifactRecord, LocalArtifactStore
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
+
+from .environment_policy import Digest
+from .host_adapter import HostError, Payload
+from .host_api import _active, _public
+from .host_artifacts import TransferError, artifact_response
+from .host_incorporation import incorporate, is_primary_sdf
+from .host_review import DraftRequest, review_draft
+from .host_runs import Run, admit, advance, folder, locked, path_for, read, save
+from .host_uploads import _project
+from .project_service import InvalidProjectOperationError, RevisionConflictError
+from .schemas import ImportRead
+from .settings import Settings
+
+
+class Incorporation(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    expected_revision: int = Field(ge=0)
+
+
+class Confirmation(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    fingerprint: Digest
+
+
+def error(exc: HostError) -> HTTPException:
+    return HTTPException(
+        404 if exc.code == "unknown_run" else 409,
+        detail={
+            "code": exc.code,
+            "message": exc.code.replace("_", " ").capitalize() + ".",
+            "fields": exc.fields,
+        },
+    )
+
+
+def run_router(settings: Settings, session_dependency: Callable[..., object]) -> APIRouter:
+    router = APIRouter(prefix="/api/v1/projects/{project_id}/host")
+
+    @router.post("/reviews", status_code=201)
+    def review(
+        project_id: str, draft: DraftRequest, session: Session = Depends(session_dependency)
+    ) -> Payload:
+        try:
+            env = _active(settings)
+            result = review_draft(session, settings, project_id, draft, env)
+            if _active(settings) != env:
+                raise HostError("environment_changed")
+            run = Run(
+                project_id=project_id, environment=env.digest, draft=draft.model_dump(), **result
+            )
+            effective = run.snapshot["settings"]
+            _public(effective)
+            save(path_for(settings, project_id, run.id), run)
+            return {
+                "id": run.id,
+                "fingerprint": run.fingerprint,
+                "effective": effective,
+                "warnings": run.warnings,
+            }
+        except HostError as exc:
+            raise error(exc) from None
+        except (RevisionConflictError, InvalidProjectOperationError, LookupError):
+            raise error(HostError("stale_or_invalid_input")) from None
+        except (OSError, ValueError):
+            raise error(HostError("review_unavailable")) from None
+
+    @router.post("/reviews/{key}/submit", status_code=202)
+    def submit(
+        project_id: str,
+        key: str,
+        body: Confirmation,
+        session: Session = Depends(session_dependency),
+    ) -> Payload:
+        try:
+            _project(session, project_id)
+            return admit(
+                settings, session, path_for(settings, project_id, key), body.fingerprint
+            ).summary()
+        except HostError as exc:
+            raise error(exc) from None
+        except (OSError, ValueError):
+            raise error(HostError("check_run_before_resubmitting")) from None
+
+    @router.get("/runs")
+    def runs(project_id: str, session: Session = Depends(session_dependency)) -> list[Payload]:
+        _project(session, project_id)
+        result = []
+        for path in folder(settings, project_id).glob("*.json"):
+            run = read(path)
+            if run.status != "REVIEWED":
+                result.append(run.summary())
+        return sorted(result, key=lambda r: r["created"], reverse=True)
+
+    def current(project_id: str, key: str, session: Session) -> Run:
+        _project(session, project_id)
+        try:
+            run = read(path_for(settings, project_id, key))
+            if run.status == "REVIEWED":
+                raise HostError("unknown_run")
+            return run
+        except HostError as exc:
+            raise error(exc) from None
+
+    @router.get("/runs/{key}")
+    def details(
+        project_id: str, key: str, session: Session = Depends(session_dependency)
+    ) -> Payload:
+        run = current(project_id, key, session)
+        rows = [{k: v for k, v in row.items() if k != "record"} for row in run.rows]
+        for index, row in enumerate(rows):
+            if is_primary_sdf(run, index):
+                row["incorporable"] = True
+        return {
+            **run.summary(),
+            "rows": rows,
+            "logs": run.logs,
+            "sources": run.sources,
+            "draft": run.draft,
+            "effective": run.snapshot["settings"],
+            "warnings": run.warnings,
+        }
+
+    @router.post("/runs/{key}/cancel")
+    def cancel(
+        project_id: str, key: str, session: Session = Depends(session_dependency)
+    ) -> Payload:
+        current(project_id, key, session)
+        path = path_for(settings, project_id, key)
+        try:
+            with locked(path) as run:
+                if not run.complete:
+                    run.cancel = True
+                    save(path, run)
+                return run.summary()
+        except BlockingIOError:
+            raise error(HostError("monitor_busy_retry_cancellation")) from None
+
+    @router.post("/runs/{key}/files/{index}/incorporate")
+    def add_result(
+        project_id: str,
+        key: str,
+        index: int,
+        body: Incorporation,
+        session: Session = Depends(session_dependency),
+    ) -> ImportRead:
+        _project(session, project_id)
+        try:
+            return incorporate(session, settings, project_id, key, index, body.expected_revision)
+        except HostError as exc:
+            raise error(exc) from None
+        except RevisionConflictError:
+            raise error(HostError("project_changed_review_again")) from None
+        except (InvalidProjectOperationError, LookupError, ValueError, OSError):
+            raise error(HostError("unable_to_import_result")) from None
+
+    @router.get("/runs/{key}/files/{index}")
+    def download(
+        project_id: str, key: str, index: int, session: Session = Depends(session_dependency)
+    ) -> StreamingResponse:
+        run = current(project_id, key, session)
+        if not 0 <= index < len(run.rows) or not run.rows[index].get("record"):
+            raise error(HostError("unknown_result"))
+        row = run.rows[index]
+        try:
+            return artifact_response(
+                LocalArtifactStore(settings.data_dir / "host-results"),
+                ArtifactRecord(**row["record"]),
+                row["name"] + row.get("suffix", ""),
+            )
+        except TransferError as exc:
+            raise error(HostError(exc.code)) from None
+
+    return router
+
+
+def _tick(settings: Settings, path: Path) -> None:
+    try:
+        if path.resolve() != path:
+            raise ValueError
+        advance(settings, path)
+    except BlockingIOError:
+        return
+    except (HostError, ValueError, OSError, HTTPException, RuntimeError):
+        logging.getLogger(__name__).warning("Unable to refresh an installed job. Retrying.")
+
+
+async def monitor(settings: Settings) -> None:
+    root = settings.data_dir / "host-runs"
+    while True:
+        pending = await asyncio.to_thread(lambda: list(root.glob("*/*.pending")))
+        for start in range(0, len(pending), 2):
+            await asyncio.gather(
+                *(
+                    asyncio.to_thread(_tick, settings, marker.with_suffix(".json"))
+                    for marker in pending[start : start + 2]
+                )
+            )
+        await asyncio.sleep(3)

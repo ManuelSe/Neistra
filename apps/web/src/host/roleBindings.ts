@@ -1,0 +1,102 @@
+import type { Entry, Project } from "../api/types";
+
+export interface RoleInput {
+  name: string;
+  kind: string;
+  description: string | null;
+  required: boolean;
+  semantics: Record<string, unknown> | null;
+}
+
+export type EntryBinding = { entry_id: string; artifact_id: string };
+export type UploadBinding = { upload_id: string; name: string; sha256: string };
+export type Items = EntryBinding[] | UploadBinding[] | string[];
+export type RoleBindings = Record<string, Items>;
+interface Limits { minimum: number; maximum: number | null }
+
+function limits(value: unknown): value is Limits {
+  if (!value || typeof value !== "object" || !("minimum" in value) || !("maximum" in value)) return false;
+  const { minimum, maximum } = value;
+  return typeof minimum === "number" && Number.isSafeInteger(minimum) && minimum >= 0
+    && (maximum === null || (typeof maximum === "number" && Number.isSafeInteger(maximum) && maximum >= Math.max(1, minimum)));
+}
+
+const named = (value: unknown): value is string => typeof value === "string" && !!value.trim();
+const accepts = ({ minimum, maximum }: Limits, count: number) =>
+  count >= minimum && (maximum === null || count <= maximum);
+
+export function declaration(input: RoleInput) {
+  if (!input.semantics) return null;
+  const { role, binding, formats, items, records_per_item: records, ordered, alternative_group: group,
+    group_rule: rule, paired_group, constraints, preparation } = input.semantics;
+  if (!named(role) || !Array.isArray(formats) || !formats.length || !formats.every(named)
+    || !limits(items) || !limits(records) || typeof ordered !== "boolean"
+    || (group !== null && !named(group)) || (rule !== "exactly_one" && rule !== "at_most_one")
+    || !Array.isArray(constraints) || !constraints.every(named)
+    || (paired_group !== null && !named(paired_group))
+    || (binding !== "file" && binding !== "files" && binding !== "value" && binding !== "values" && binding !== "selector")
+    || ((binding === "file" || binding === "value") && items.maximum !== 1)) return null;
+  const inline = binding === "value" || binding === "values";
+  const workspace = !inline && formats.includes("sdf") && accepts(records, 1);
+  // Never infer pair keys, selector paths or constraints from display strings.
+  const unsupported = binding === "selector" || !!paired_group || !!constraints.length
+    || (preparation !== "optional" && preparation !== "forbidden")
+    || (inline && !accepts(records, 1));
+  return { role, formats, items, ordered, group, rule, inline, workspace, unsupported };
+}
+
+export function snapshot(entry: Entry): EntryBinding | null {
+  return entry.current_artifact_id && !entry.trajectory && entry.conformer_count === 1
+    && !entry.warnings.some(warning => warning.code === "missing_coordinates")
+    ? { entry_id: entry.id, artifact_id: entry.current_artifact_id } : null;
+}
+
+export function roleIssues(inputs: RoleInput[], value: RoleBindings, project: Project): string[] {
+  const entries = new Map(project.entries.map(entry => [entry.id, entry]));
+  const groups = new Map<string, { rule: string; count: number }>();
+  const names = new Set(inputs.map(input => input.name));
+  const issues = new Set<string>();
+  if (names.size !== inputs.length) issues.add("Duplicate input names.");
+  if (Object.keys(value).some(key => !names.has(key))) issues.add("Clear obsolete inputs.");
+  for (const input of inputs) {
+    const spec = declaration(input);
+    const name = input.name;
+    if (!spec) {
+      issues.add(`Missing or invalid input declaration for ${name}.`);
+      continue;
+    }
+    const items = Object.hasOwn(value, name) ? value[name] : [];
+    if (!Array.isArray(items)) {
+      issues.add(`Invalid binding for ${name}.`);
+      continue;
+    }
+    if (spec.group) {
+      const choice = groups.get(spec.group) ?? { rule: spec.rule, count: 0 };
+      if (choice.rule !== spec.rule) issues.add(`Conflicting rules for ${spec.group}.`);
+      if (items.length) choice.count++;
+      groups.set(spec.group, choice);
+    }
+    if (!items.length) {
+      if (input.required && !spec.group) issues.add(`Assign ${spec.role}.`);
+      continue;
+    }
+    if (spec.unsupported) issues.add(`Unsupported binding for ${name}.`);
+    if (!accepts(spec.items, items.length)) issues.add(`Check the number of items for ${name}.`);
+    const kinds = new Set<string>();
+    for (const item of items) {
+      if (named(item) && spec.inline) kinds.add("value");
+      else if (item && typeof item === "object" && !spec.inline && "entry_id" in item && spec.workspace) {
+        kinds.add("entry");
+        const entry = entries.get(item.entry_id);
+        if (!entry || !item.artifact_id || snapshot(entry)?.artifact_id !== item.artifact_id)
+          issues.add(`Structure changed or removed. Replace ${name}.`);
+      } else if (item && typeof item === "object" && !spec.inline && "upload_id" in item
+        && named(item.upload_id) && named(item.name) && named(item.sha256)) kinds.add("upload");
+      else issues.add(`Invalid item for ${name}.`);
+    }
+    if (kinds.size > 1) issues.add(`Mixed sources for ${name}.`);
+  }
+  for (const [group, { rule, count }] of groups)
+    if (count > 1 || (rule === "exactly_one" && !count)) issues.add(`Choose one input for ${group}.`);
+  return [...issues];
+}
