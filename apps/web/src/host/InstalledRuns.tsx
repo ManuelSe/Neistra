@@ -33,6 +33,7 @@ interface Summary {
   error: string | null;
   cancel: boolean;
   complete: boolean;
+  retention_paused?: boolean;
   archived?: boolean;
   import_state?: "off" | "pending" | "importing" | "imported" | "review" | "skipped";
   import_error?: string | null;
@@ -66,6 +67,7 @@ function timestamp(seconds: number) {
 }
 
 function updating(run: Summary) {
+  if (run.retention_paused) return false;
   return !run.complete || run.import_state === "pending" || run.import_state === "importing";
 }
 
@@ -191,6 +193,18 @@ function RunDetails({ run, actions, url, onReuse }: {
 }) {
   const client = useQueryClient();
   const [confirm, setConfirm] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const retention = useMutation({
+    mutationFn: (action: "retry" | "stop") => request<Summary>(url + "/retention", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, updated: run.updated }),
+    }),
+    retry: false,
+    onSettled: () => {
+      setStopping(false);
+      return client.invalidateQueries({ queryKey: ["installed-runs", actions.project.id] });
+    },
+  });
   const [showSources, setShowSources] = useState(false);
   const cancel = useMutation({
     mutationFn: () => request<Summary>(url + "/cancel", { method: "POST" }),
@@ -226,8 +240,20 @@ function RunDetails({ run, actions, url, onReuse }: {
       {run.import_error && " · " + run.import_error.replaceAll("_", " ")}
     </div>}
     {run.status === "UNCERTAIN" && <div role="alert">Submission unconfirmed. Wait for recovery before starting another run.</div>}
-    {!run.complete && !canCancel(run) && !run.cancel && <div role="status">Checking results…</div>}
-    {requested && !run.complete && <div role="status">Cancellation requested. Waiting for confirmation.</div>}
+    {run.retention_paused && <section aria-label="Result transfer">
+      <p role="status">Result transfer paused. The environment stays pinned until transfer finishes or you stop it.</p>
+      {stopping ? <>
+        <p>Keep only the files already transferred? You cannot resume after stopping.</p>
+        <button type="button" disabled={retention.isPending} onClick={() => retention.mutate("stop")}>Keep partial results</button>
+        <button type="button" disabled={retention.isPending} onClick={() => setStopping(false)}>Back</button>
+      </> : <>
+        <button type="button" disabled={retention.isPending} onClick={() => retention.mutate("retry")}>Retry transfer</button>
+        <button type="button" disabled={retention.isPending} onClick={() => setStopping(true)}>Stop transfer…</button>
+      </>}
+      {retention.isError && <div role="alert">{retention.error.message}</div>}
+    </section>}
+    {!run.retention_paused && !run.complete && !canCancel(run) && !run.cancel && <div role="status">Checking results…</div>}
+    {requested && !run.retention_paused && !run.complete && <div role="status">Cancellation requested. Waiting for confirmation.</div>}
     {cancel.isError && !requested && !run.complete && <div role="alert">{cancel.error.message} Retry cancellation.</div>}
     {run.error && <div role="alert">{run.error.replaceAll("_", " ")}</div>}
     {run.warnings.map((warning, i) => <div key={i} role="alert">

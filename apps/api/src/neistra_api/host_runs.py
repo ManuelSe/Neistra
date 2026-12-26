@@ -94,6 +94,15 @@ class Run(BaseModel):
     def request(self) -> Payload:
         return {"key": self.id, "review": self.review, "fingerprint": self.fingerprint}
 
+    @property
+    def retention_paused(self) -> bool:
+        return bool(
+            self.job
+            and not self.complete
+            and self.error
+            and self.status in {"COMPLETED", "FAILED", "CANCELLED"}
+        )
+
     def summary(self) -> Payload:
         return {
             **self.model_dump(
@@ -111,6 +120,7 @@ class Run(BaseModel):
                     "updated",
                 }
             ),
+            "retention_paused": self.retention_paused,
             "auto_import": self.draft.get("auto_import") is True and not self.archived,
             "compute": self.draft.get("compute"),
             "tool_id": self.draft["tool_id"],
@@ -247,10 +257,28 @@ def _finish_import(
     save(path, run)
 
 
+def retention_action(path: Path, action: Literal["retry", "stop"], updated: float) -> Run:
+    """Only terminal receipts can retire their pin without complete downloads."""
+    with locked(path) as run:
+        if not run.retention_paused or run.archived or run.updated != updated:
+            raise HostError("refresh_retention_state")
+        # Durable marker first. A crash before save leaves the paused state intact.
+        path.with_suffix(".pending").touch(mode=0o600)
+        if action == "retry":
+            run.error = None
+        else:
+            run.error = "retention_stopped"
+            run.complete = True
+            if run.import_state == "pending":
+                run.import_state = "skipped"
+        save(path, run)
+        return run
+
+
 def advance(settings: Settings, path: Path, factory: Callable[[], Session] | None = None) -> None:
     """One bounded observation. An unacknowledged call always uses its original key."""
     with locked(path) as run:
-        if run.archived:
+        if run.archived or run.retention_paused:
             path.with_suffix(".pending").unlink(missing_ok=True)
             return
         if run.complete:
@@ -313,12 +341,19 @@ def advance(settings: Settings, path: Path, factory: Callable[[], Session] | Non
                     run.job,
                     run.snapshot,
                     LocalArtifactStore(settings.data_dir / "host-results"),
-                    cancel=run.cancel,
+                    cancel=run.cancel and run.status not in {"COMPLETED", "FAILED", "CANCELLED"},
                     remaining_bytes=settings.max_archive_uncompressed_bytes,
                 )
                 run.status = report["status"]
                 run.logs = report["logs"] or run.logs
-                run.rows = report["rows"] or run.rows
+                # A retry may fail earlier. Preserve every verified prefix of
+                # an immutable manifest without mixing conflicting versions.
+                rows = report["rows"]
+                if run.rows and rows[: len(run.rows)] != run.rows:
+                    if report["complete"] or rows != run.rows[: len(rows)]:
+                        raise HostError("changed_result_manifest")
+                else:
+                    run.rows = rows
                 run.complete = report["complete"]
                 run.error = report["error"]
         except HostError as exc:
@@ -340,6 +375,8 @@ def advance(settings: Settings, path: Path, factory: Callable[[], Session] | Non
                 else:
                     run.status = "UNCERTAIN"
         save(path, run)
+        if run.retention_paused:
+            path.with_suffix(".pending").unlink(missing_ok=True)
         if run.complete:
             _finish_import(settings, path, run, factory, recovery=False)
             store.unpin(run.id)

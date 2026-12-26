@@ -6,7 +6,7 @@ import asyncio
 import logging
 from collections.abc import Callable
 from pathlib import Path
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
@@ -24,7 +24,7 @@ from .host_incorporation import incompatible_sdf_unit, incorporate, is_primary_s
 from .host_reports import has_report, numeric_report
 from .host_reuse import retained_only, reusable
 from .host_review import DraftRequest, review_draft
-from .host_runs import Run, admit, advance, folder, locked, path_for, read, save
+from .host_runs import Run, admit, advance, folder, locked, path_for, read, retention_action, save
 from .host_settings import public_effective, reviewed_settings
 from .host_tables import has_table, result_table
 from .host_uploads import _project
@@ -48,6 +48,12 @@ class Incorporation(BaseModel):
         ):
             raise ValueError("Provide a table index and row ordinals together.")
         return self
+
+
+class RetentionChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    action: Literal["retry", "stop"]
+    updated: float = Field(allow_inf_nan=False)
 
 
 class Confirmation(BaseModel):
@@ -296,6 +302,23 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             "warnings": run.warnings,
         }
 
+    @router.post("/runs/{key}/retention")
+    def retention(
+        project_id: str,
+        key: str,
+        choice: RetentionChoice,
+        session: Session = Depends(session_dependency),
+    ) -> Payload:
+        current(project_id, key, session)
+        try:
+            return retention_action(
+                path_for(settings, project_id, key), choice.action, choice.updated
+            ).summary()
+        except BlockingIOError:
+            raise error(HostError("monitor_busy_retry_retention")) from None
+        except HostError as exc:
+            raise error(exc) from None
+
     @router.post("/runs/{key}/cancel")
     def cancel(
         project_id: str, key: str, session: Session = Depends(session_dependency)
@@ -304,7 +327,7 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         path = path_for(settings, project_id, key)
         try:
             with locked(path) as run:
-                if not run.complete:
+                if not run.complete and not run.retention_paused:
                     run.cancel = True
                     save(path, run)
                 return run.summary()

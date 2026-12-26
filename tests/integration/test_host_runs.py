@@ -276,7 +276,17 @@ def test_result_integrity_retry(client: ApiClient, registry: Registry) -> None:
     assert failed.error == "checksum_mismatch"
     assert _manager(registry.root).pinned(case.key) == registry.version
     assert client.get(case.details + "/files/1").status_code != 200
+    calls = list(registry.calls)
+    assert case.tick().retention_paused
+    assert registry.calls == calls and not case.path.with_suffix(".pending").exists()
     registry.fail = None
+    assert (
+        client.post(
+            case.details + "/retention", json={"action": "retry", "updated": failed.updated}
+        ).status_code
+        == 200
+    )
+    assert case.path.with_suffix(".pending").is_file()
     assert case.tick().complete
     assert registry.calls.count("submit") == 1
     assert client.get(case.details + "/files/1").content == _DATA
@@ -419,3 +429,26 @@ def test_cancel_after_dispatch_journal_before_first_send(
         assert unresolved.error == "cancellation_lookup_unavailable"
     assert not registry.intents and "submit" not in registry.calls
     assert _manager(registry.root).pinned(case.key) == registry.version
+
+
+def test_keep_partial_results_only_after_verified_terminal_failure(
+    client: ApiClient, registry: Registry
+) -> None:
+    case = RunCase(client)
+    case.admit()
+    url = case.details + "/retention"
+    active = case.tick()
+    assert client.post(url, json={"action": "stop", "updated": active.updated}).status_code == 409
+    registry.status = "COMPLETED"
+    registry.fail = "download"
+    failed = case.tick()
+    assert failed.retention_paused and failed.rows[0]["value"] == 1
+    assert client.post(url, json={"action": "stop", "updated": active.updated}).status_code == 409
+    stopped = client.post(url, json={"action": "stop", "updated": failed.updated})
+    assert stopped.status_code == 200 and stopped.json()["complete"]
+    assert stopped.json()["error"] == "retention_stopped"
+    assert case.tick().rows == failed.rows
+    assert _manager(registry.root).pinned(case.key) is None
+    assert not case.path.with_suffix(".pending").exists()
+    assert registry.calls.count("submit") == 1
+    assert client.post(url, json={"action": "retry", "updated": failed.updated}).status_code == 409

@@ -149,3 +149,17 @@ it("shows the frozen thread hint without loading current profiles", async () => 
   expect(await screen.findByText("Local · Original · Thread hint 3")).toBeVisible();
   expect(request).toHaveBeenCalledTimes(2);
 });
+
+it("holds a failed terminal transfer until retry or confirmed stop", async () => {
+  const paused = { ...run, retention_paused: true, complete: false };
+  const { request } = setup(paused);
+  fireEvent.click(await screen.findByRole("button", { name: "Stop transfer…" }));
+  expect(screen.queryByText("Checking results…")).toBeNull();
+  expect(request).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  fireEvent.click(screen.getByRole("button", { name: "Stop transfer…" }));
+  request.mockResolvedValueOnce(Response.json(run));
+  fireEvent.click(screen.getByRole("button", { name: "Keep partial results" }));
+  await waitFor(() => expect(request).toHaveBeenCalledWith(path + "/one/retention",
+    expect.objectContaining({body:JSON.stringify({action:"stop",updated:200})})));
+});
