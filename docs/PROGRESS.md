@@ -28,6 +28,13 @@ cases. See [identity evidence](plans/issue-322-phesa.md). Verify additional
 input types, property joins and compute targets. Published
 packages and release qualification remain open. The sequence release has priority.
 
+The local [compute checkpoint](plans/issue-295-slurm.md) adds operator policy,
+managed environment packs and saved presets. Focused checks passed 69 backend
+and 35 web cases. Chromium saved a default in one browser and overrode a
+thread hint in another without changing the preset. A local worker unpacked
+a real producer-built environment. Live Slurm was unavailable. Native Slurm
+dispatch and child recovery await a compatible process contract. Keep #321 open.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)

@@ -29,4 +29,25 @@ Live allocation is outside the gate by owner decision. Report site behavior as u
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+### Local integration
+
+Under the trusted environment policy directory, enable schedule permission in
+policy.json. Jobs → Compute accepts the instance key. Omit compute.json on a
+local-only installation. On a personal Linux login node, create an operator-owned
+compute.json using the fields in `neistra_api.compute_policy.Site`. Configure
+user, command_directory, shared_root, platform, accounts, partitions and
+resource maxima. Keep the private shared root outside the application store.
+Neither local jobs nor builds are enabled on this target unless explicitly
+allowed. Register administrator archives by source label, checksum and exact
+environment digest. Browser clients cannot supply a command or archive path.
+
+The installed Core ef911612 packer produced 708521036 bytes, SHA-256
+`7bd571e6596f252170596f0e37ac9ebca896605f77bff61fe0fd9aedc284830a`.
+Pinned and unpacked on a local simulated worker. After conda-unpack, imports
+reported Core 0.26.1, Descriptors 0.14.0 and GUI 0.11.0. Registration, pinning
+and retirement passed. This exercise tested packaging only. Rebuild with
+corrected scientific distributions for production use.
+
+Saving a Slurm profile does not submit a job. The producer currently supports
+only local Host submission. Keep #321 open for simulated dispatch, scheduler
+outage and recovery, with live allocation separately waived.
