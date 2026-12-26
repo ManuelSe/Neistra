@@ -164,6 +164,13 @@ def _execute(
             data = store.read_bytes(record["relative_path"])
             assert hashlib.sha256(data).hexdigest() == record["sha256"]
             files[row["name"]] = data
+    if "representative_files" in files:
+        from neistra_api.host_representatives import resolve
+
+        primary = next(i for i, r in enumerate(run.rows) if r["name"] == "complex_structure")
+        rows, members = resolve(settings, run, primary)
+        assert rows == json.loads(files["selection"])["representatives"]
+        assert members[rows[0]["member"]] == files["complex_structure"]
     if "output_trajectory" in files:
         (index,) = [i for i, r in enumerate(run.rows) if r["name"] == "output_trajectory"]
         pair = resolve_pair(settings, run, index)

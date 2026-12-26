@@ -110,6 +110,10 @@ The first combined backend run exposed these issues and also used a
 different interpreter, active checkout and user launcher. Repeat with
 the required CPython 3.12.3 and isolated PATH on a fixed commit.
 
+Ranked representative browsing passed 66 backend and 17 web cases and a
+restored-run Chromium check. See [trajectory results](plans/issue-328-trajectory-reuse.md)
+for source clock limits.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)

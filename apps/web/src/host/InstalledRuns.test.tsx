@@ -200,3 +200,75 @@ it("opens the submitted run immediately even when search excludes it and the lis
   expect(screen.getByLabelText("Search installed runs")).toHaveValue("");
   expect(screen.getByText("Cancel")).toBeVisible();
 });
+
+const primary = {
+  name: "complex", suffix: ".pdb", kind: "artifact", available: true,
+  representatives: true, pdb_frame: "workflow output", incorporable: true,
+};
+const representativePath = path + "/one/files/1/representatives";
+const first = {
+  rank: 1, population: 3, source_frame: 4, time_ns: 0.01275, step: 120,
+  member: "first.pdb", sha256: "a".repeat(64),
+};
+const second = {
+  ...first, rank: 2, population: 1, source_frame: 0, time_ns: 0.0125, step: 0, member: "second.pdb",
+};
+
+it("loads one verified representative at a time after restore while importing only the primary PDB", async () => {
+  const restored = { ...run, archived: true, rows: [run.rows[0], primary] };
+  const {request, onProjectUpdate} = setup(restored);
+  const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const scene = { atoms: [[0,0,0,"C"]], bonds: [], ligand_start: 0, warnings: [] };
+  try {
+    const open = await screen.findByRole("button", {name:"View representatives for complex"});
+    expect(request).toHaveBeenCalledTimes(2);
+    request.mockResolvedValueOnce(Response.json({rows:[first,second]}))
+      .mockResolvedValueOnce(Response.json({...scene, warnings:["First warning"]}));
+    fireEvent.click(open);
+    expect(await screen.findByText("First warning")).toBeVisible();
+    expect(request.mock.calls.slice(2).map(([url]) => url)).toEqual([representativePath, representativePath + "/1"]);
+    expect(screen.getByRole("button", {name:"Previous representative"})).toBeDisabled();
+    expect(screen.getByText(/Source frame 4 .*0.01275 ns .*Step 120/)).toBeVisible();
+    expect(screen.getByText("3 frames in cluster")).toBeVisible();
+
+    let finish!: (response: Response) => void;
+    request.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    fireEvent.click(screen.getByRole("button", {name:"Next representative"}));
+    expect(screen.queryByText("First warning")).toBeNull();
+    expect(screen.queryByRole("img", {name:"Structure preview"})).toBeNull();
+    expect(screen.getByText("Loading structure…")).toBeVisible();
+    expect(screen.getByRole("button", {name:"Next representative"})).toBeDisabled();
+    expect(screen.getByText("1 frame in cluster")).toBeVisible();
+    expect(screen.getByText(/Source frame 0 .*0.0125 ns .*Step 0/)).toBeVisible();
+    expect(screen.getByText(/Verified file · second.pdb/)).toBeVisible();
+    finish(Response.json(scene));
+    expect(await screen.findByRole("img", {name:"Structure preview"})).toBeVisible();
+    expect(request.mock.calls.at(-1)?.[0]).toBe(representativePath + "/2");
+
+    request.mockResolvedValueOnce(Response.json(scene));
+    fireEvent.click(screen.getByRole("button", {name:"Import primary PDB complex"}));
+    expect(await screen.findByRole("dialog", {name:"Import primary PDB?"})).toBeVisible();
+    expect(screen.getByText(/The primary PDB is fixed/)).toBeVisible();
+    expect(request.mock.calls.at(-1)?.[0]).toBe(path + "/one/files/1/structure");
+    fireEvent.click(screen.getByRole("button", {name:"Cancel"}));
+    expect(screen.getByLabelText("Representative by population")).toHaveValue("2");
+    expect(onProjectUpdate).not.toHaveBeenCalled();
+  } finally { canvas.mockRestore(); }
+});
+
+it("keeps downloads and navigation available after bundle and individual preview failures", async () => {
+  const {request} = setup({ ...run, rows: [run.rows[0], primary] });
+  request.mockResolvedValueOnce(new Response(null, {status:409}));
+  fireEvent.click(await screen.findByRole("button", {name:"View representatives for complex"}));
+  expect(await screen.findByText(/Could not verify the representatives/)).toBeVisible();
+  expect(screen.getByRole("link", {name:"Download complex"})).toBeVisible();
+  request.mockResolvedValueOnce(Response.json({rows:[first,second]}))
+    .mockResolvedValueOnce(new Response(null, {status:409}));
+  fireEvent.click(screen.getByRole("button", {name:"Retry"}));
+  expect(await screen.findByText(/Download the representative archive/)).toBeVisible();
+  request.mockResolvedValueOnce(new Response(null, {status:409}));
+  fireEvent.change(screen.getByLabelText("Representative by population"), {target:{value:"2"}});
+  expect(request.mock.calls.at(-1)?.[0]).toBe(representativePath + "/2");
+  fireEvent.click(screen.getByRole("button", {name:"Hide representatives for complex"}));
+  expect(screen.queryByLabelText("Representative by population")).toBeNull();
+});

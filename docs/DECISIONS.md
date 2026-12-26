@@ -14245,3 +14245,13 @@ to `7812d1f9bbbfc2de268a53e334e8cfb19036d5792b8b0f737cf04c5e9287f04e`.
 Preserve the alignment receipt, all prior transitions and the original
 generation identities. Requalify the 44 unmodified ligand controls and
 require rejection of the superseded service and unrelated source changes.
+
+## D-290-REPRESENTATIVES — Run-scoped representative previews
+
+Keep ranked representatives inside their existing portable run. Verify
+the complete mapping, bounded regular PDB member set, hashes and primary
+PDB equality. Schema 8 retains these bytes and the PDB and ZIP declarations.
+On restore require matching output names and the full mapping shape before
+showing results. The same PDB can occur at different times in different
+runs. Report producer frame, clock and population without asserting a local
+trajectory match. Preview does not move the workspace or change import scope.

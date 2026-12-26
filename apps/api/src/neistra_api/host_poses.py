@@ -64,7 +64,13 @@ def _artifact(run: Run, key: str, fmt: str, representation: str) -> tuple[Payloa
 
 
 def _states(settings: Settings, data: bytes) -> dict[str, bytes]:
-    """Only read bounded, digest-named regular members. Never extract a path."""
+    return structure_bundle(settings, data, None)
+
+
+def structure_bundle(
+    settings: Settings, data: bytes, digests: dict[str, str] | None
+) -> dict[str, bytes]:
+    """Read only bounded, digest-verified regular members. Never extract a path."""
     result: dict[str, bytes] = {}
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         infos = archive.infolist()
@@ -72,10 +78,15 @@ def _states(settings: Settings, data: bytes) -> dict[str, bytes]:
             i.file_size for i in infos
         ) > min(settings.max_archive_uncompressed_bytes, 100 * 1024**2):
             raise HostError("receptor_archive_limit")
+        if digests is not None and len(infos) != len(digests):
+            raise HostError("invalid_representative_bundle")
         for info in infos:
             match = _MEMBER.fullmatch(info.filename)
+            expected = (
+                (match[1] if match else None) if digests is None else digests.get(info.filename)
+            )
             if (
-                not match
+                not expected
                 or info.orig_filename != info.filename
                 or info.filename in result
                 or info.flag_bits & 1
@@ -87,7 +98,7 @@ def _states(settings: Settings, data: bytes) -> dict[str, bytes]:
                 raise HostError("invalid_receptor_bundle")
             with archive.open(info) as member:
                 raw = member.read(info.file_size + 1)
-            if len(raw) != info.file_size or hashlib.sha256(raw).hexdigest() != match[1]:
+            if len(raw) != info.file_size or hashlib.sha256(raw).hexdigest() != expected:
                 raise HostError("receptor_checksum_mismatch")
             result[info.filename] = raw
     return result
@@ -365,7 +376,15 @@ def pdb_preview(session: Session, settings: Settings, run: Run, index: int) -> P
         raise HostError("ineligible_structure_result")
     try:
         record = ArtifactRecord(**run.rows[index]["record"])
-        payload = UploadPayload("preview.pdb", _content(settings, record))
+        data = _content(settings, record)
+    except (TypeError, ValueError):
+        raise HostError("invalid_result_artifact") from None
+    return preview_pdb_bytes(session, settings, data)
+
+
+def preview_pdb_bytes(session: Session, settings: Settings, data: bytes) -> Payload:
+    try:
+        payload = UploadPayload("preview.pdb", data)
         files = ImportExportService(session, settings).prepare(
             [payload], generate_3d=False, infer_bonds=False
         )

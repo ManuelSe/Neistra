@@ -7,6 +7,7 @@ import { Modal } from "../components/Modal";
 import type { LocalHint } from "./RunCompute";
 import type { RoleBindings } from "./roleBindings";
 import { PoseBrowser, StructurePreview } from "./PoseBrowser";
+import { RepresentativeResults } from "./RepresentativeResults";
 import { TrajectoryResult } from "./TrajectoryResult";
 import { RunTable } from "./RunTable";
 import "./installedRuns.css";
@@ -44,7 +45,7 @@ interface Summary {
 }
 
 type Result = { name: string; kind: "metric"; value: string | boolean | number }
-  | { name: string; kind: "artifact"; available: boolean; suffix?: string; pdb_frame?: string; incorporable?: boolean; import_warning?: string; trajectory_pair?: boolean; poses?: boolean; table?: boolean; report?: boolean };
+  | { name: string; kind: "artifact"; available: boolean; suffix?: string; pdb_frame?: string; representatives?: boolean; incorporable?: boolean; import_warning?: string; trajectory_pair?: boolean; poses?: boolean; table?: boolean; report?: boolean };
 
 interface Details extends Summary {
   rows: Result[];
@@ -83,6 +84,7 @@ interface Selection {
   index: number;
   file: string;
   frame?: string;
+  primary?: boolean;
   revision: number;
 }
 
@@ -120,7 +122,8 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
         <Fragment key={row.kind + ":" + row.name}>
         <tr>
           <th scope="row">{row.name}</th>
-          <td>{row.kind === "metric" ? String(row.value) : row.available ?
+          <td className={row.kind === "artifact" && row.representatives ? "representative-file" : undefined}>
+            {row.kind === "metric" ? String(row.value) : row.available ?
             <><a download href={`${url}/files/${index}`} aria-label={`Download ${row.name}`}>
               <Download size={13} /> {row.name}{row.suffix}
             </a>
@@ -131,6 +134,11 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
               </button>}
               {row.trajectory_pair && <TrajectoryResult project={project} run={run.id} index={index}
                 disabled={writeBlocked || incorporate.isPending} assertWritable={assertWritable} onProjectUpdate={onProjectUpdate} />}
+              {row.representatives && <button type="button" className="secondary-button compact-button run-import"
+                aria-expanded={preview === index} aria-label={`${preview === index ? "Hide" : "View"} representatives for ${row.name}`}
+                onClick={() => setPreview(preview === index ? undefined : index)}>
+                {preview === index ? "Hide representatives" : "View representatives"}
+              </button>}
               {row.poses && <button type="button" className="secondary-button compact-button run-import"
                 aria-expanded={preview === index} aria-label={`Inspect poses ${row.name}`}
                 onClick={() => setPreview(preview === index ? undefined : index)}>
@@ -145,15 +153,17 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
               {row.import_warning && <small>{row.import_warning}</small>}
               {row.incorporable === true &&
                 <button type="button" className="secondary-button compact-button run-import"
-                  disabled={writeBlocked || incorporate.isPending} aria-label={`Review import of ${row.name}`}
+                  disabled={writeBlocked || incorporate.isPending} aria-label={row.representatives ? `Import primary PDB ${row.name}` : `Review import of ${row.name}`}
                   onClick={() => {
                     incorporate.reset();
-                    setSelection({ index, frame: row.pdb_frame, file: row.name + (row.suffix ?? ""), revision: project.revision });
-                  }}>Import…</button>}
+                    setSelection({ index, frame: row.pdb_frame, primary: row.representatives, file: row.name + (row.suffix ?? ""), revision: project.revision });
+                  }}>{row.representatives ? "Import primary PDB…" : "Import…"}</button>}
             </> : "Unavailable"}</td>
         </tr>
         {row.kind === "artifact" && row.available && row.report && preview === index &&
           <tr><td colSpan={2}><NumericReport url={`${url}/files/${index}/report`} /></td></tr>}
+        {row.kind === "artifact" && row.available && row.representatives && preview === index &&
+          <tr><td colSpan={2}><RepresentativeResults url={`${url}/files/${index}/representatives`} /></td></tr>}
         {row.kind === "artifact" && row.available && row.poses && preview === index &&
           <tr><td colSpan={2}><PoseBrowser project={project} url={`${url}/files/${index}/poses`}
             disabled={writeBlocked || incorporate.isPending || !run.complete || !!run.error || run.status !== "COMPLETED"}
@@ -181,9 +191,10 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
     </table>
     {incorporate.data?.warnings.map((warning, index) =>
       <div key={index} role="alert">{warning.message}</div>)}
-    <Modal open={!!selection} title="Import structures?" description={selection?.file}
+    <Modal open={!!selection} title={selection?.primary ? "Import primary PDB?" : "Import structures?"} description={selection?.file}
       onOpenChange={open => { if (!open && !incorporate.isPending) setSelection(undefined); }}>
       <p>Add structures from {run.tool_id} to {project.name} as an undoable group.</p>
+      {selection?.primary && <p role="note">The primary PDB is fixed. Browsing other ranks leaves this file unchanged.</p>}
       {selection?.frame && <>
         <StructurePreview url={`${url}/files/${selection.index}/structure`} />
         <p role="note">

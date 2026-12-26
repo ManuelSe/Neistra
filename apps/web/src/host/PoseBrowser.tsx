@@ -134,14 +134,17 @@ function StructureView({ scene, row }: {scene: Scene; row?: Pose}) {
   </>;
 }
 
-export function StructurePreview({url}: {url: string}) {
+export function StructurePreview({url, fallback = "Download the PDB for inspection."}: {
+  url: string;
+  fallback?: string;
+}) {
   const query = useQuery({
     queryKey: ["result-structure", url],
     queryFn: ({signal}) => request<Scene>(url, {signal}),
     retry: false, gcTime: 0,
   });
   if (query.isPending) return <span role="status">Loading structure…</span>;
-  if (query.isError) return <div role="alert">Preview unavailable. Download the PDB for inspection.</div>;
+  if (query.isError) return <div role="alert">Preview unavailable. {fallback}</div>;
   return <div className="pose-browser"><div className="pose-preview">
     {query.data.warnings.map((warning,i) => <div role="alert" key={i}>{warning}</div>)}
     <StructureView scene={query.data} />

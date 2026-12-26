@@ -1,0 +1,33 @@
+.representative-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.representative-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+.representative-controls select {
+  min-width: 0;
+  min-height: 32px;
+  padding: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--surface);
+}
+.representative-results small { display: block; }
+.representative-results code { font: var(--text-xs) var(--font-data); }
+@media (any-pointer: coarse), (max-width: 840px) {
+  .representative-results :is(button, select, summary) { min-height: 44px; min-width: 44px; }
+}
+.installed-run-detail .representative-file .run-import {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: calc(100% - var(--space-2));
+}

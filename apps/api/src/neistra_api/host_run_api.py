@@ -14,7 +14,7 @@ from neistra_core.artifacts import ArtifactRecord, LocalArtifactStore
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
-from . import host_editors, host_poses
+from . import host_editors, host_poses, host_representatives
 from .environment_policy import Digest
 from .host_adapter import HostError, Payload
 from .host_api import _active
@@ -313,6 +313,8 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             elif has_table(run, index):
                 row["table"] = True
             if frame := pdb_frame(run, index):
+                if host_representatives.supported(run, index):
+                    row["representatives"] = True
                 row["pdb_frame"] = frame
                 row["incorporable"] = True
             elif is_primary_sdf(run, index):
@@ -402,6 +404,32 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             return host_poses.page(
                 host_poses.resolve(settings, run, index), offset, limit, best, rank_by
             )
+        except HostError as exc:
+            raise error(exc) from None
+
+    @router.get("/runs/{key}/files/{index}/representatives")
+    def representatives(
+        project_id: str, key: str, index: int, session: Session = Depends(session_dependency)
+    ) -> Payload:
+        try:
+            rows, _ = host_representatives.resolve(
+                settings, current(project_id, key, session), index
+            )
+            return {"rows": rows}
+        except HostError as exc:
+            raise error(exc) from None
+
+    @router.get("/runs/{key}/files/{index}/representatives/{rank}")
+    def representative_preview(
+        project_id: str,
+        key: str,
+        index: int,
+        rank: int,
+        session: Session = Depends(session_dependency),
+    ) -> Payload:
+        try:
+            run = current(project_id, key, session)
+            return host_representatives.preview(session, settings, run, index, rank)
         except HostError as exc:
             raise error(exc) from None
 

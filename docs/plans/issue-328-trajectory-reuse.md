@@ -61,3 +61,20 @@ Verified its ZIP member and digest, matching frame 1. The same PDB bytes
 occurred at different source times. Preserve provenance per run.
 Representative archives remain downloadable. Interactive member selection,
 replica review and live biased analysis still require qualification.
+
+## Representative preview
+
+Runs now checks the indexed PDB bundle and mapping on demand. Each rank
+has one member and original frame, a positive population and its own clock.
+Population ties are allowed. Rank 1 must match the primary PDB exactly.
+Do not infer a link from matching coordinates. Inspect any rank independently
+of the existing primary-copy action. Raw downloads remain available on error.
+
+The installed DCD and XTC probe verified rank 1. Tests with two equal
+populations, identical coordinates, distinct clocks and reversed time order
+passed through two receipt restores. The 66-case focused run included
+malformed identifiers, archive contents, clocks, atom counts and digests.
+Chromium displayed the second rank after restore and preserved it when
+primary import was cancelled. The original trajectory is not a portable
+receipt dependency. Labels report producer metadata. No source navigation,
+verification against missing source bytes or import of secondary ranks.
