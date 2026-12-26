@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import numpy as np
 from neistra_api.host_adapter import HostEnvironment, HostError, HostSession, Payload
-from neistra_api.host_api import _tool
+from neistra_api.host_api import _report, _tool
 from neistra_api.host_catalog import HostCatalogCache
 from neistra_api.host_monitor import poll
 from neistra_api.host_review import _upload
@@ -129,6 +129,23 @@ def qualify(env: HostEnvironment, execute: bool) -> None:
         ligand = _asset(host, sdf, ".sdf")
         duplicate = _asset(host, sdf * 2, ".sdf")
         mapping = _asset(host, b'{"indices":[0,0,0]}', ".json")
+        # Purely synthetic, one-based PDB serials against zero-based ethanol SDF atoms.
+        complex_bytes = (
+            b"HETATM    1  C1  LIG A   1       0.894   0.209  -0.004  1.00  0.00           C\n"
+            b"HETATM    2  C2  LIG A   1      -0.438  -0.465   0.187  1.00  0.00           C\n"
+            b"HETATM    3  O1  LIG A   1      -1.378   0.073  -0.706  1.00  0.00           O\n"
+            b"END\n"
+        )
+        complex_pdb = _asset(host, complex_bytes, ".pdb")
+        pairs = [dict(complex_atom_serial=i + 1, template_atom_index=i) for i in range(3)]
+
+        def atom_map(rows: list[dict[str, int]], *, stale: bool = False) -> list[str]:
+            body = dict(
+                complex_sha256=hashlib.sha256(complex_bytes).hexdigest(),
+                template_sha256="0" * 64 if stale else hashlib.sha256(sdf).hexdigest(),
+                atom_pairs=rows,
+            )
+            return _asset(host, json.dumps(body).encode(), ".json")
 
         def probe(
             tool: Payload,
@@ -167,8 +184,27 @@ def qualify(env: HostEnvironment, execute: bool) -> None:
             assert fields == set(tool["spec"]["editable"])
             assert all(p["semantics"]["role"] == p["name"] for p in public["inputs"])
             ready = host.request("readiness", dict(tool=name, target="local"))
-            print(ready["status"], {c["requirement"]["name"]: c["status"] for c in ready["checks"]})
+            report = _report("local", ready)
+            assert report["status"] == ready["status"]
+            for check, raw in zip(report["checks"], ready["checks"], strict=True):
+                assert check.get("required_without_input") == raw["requirement"].get(
+                    "required_without_input"
+                )
+            print(report["status"], [(c["name"], c["status"]) for c in report["checks"]])
+            planning = host.request("readiness", dict(tool=name, target="planning"))
+            assert _report("planning", planning)["status"] == "ready"
+            conditional = [c for c in report["checks"] if c.get("required_without_input")]
             if name == "md/minimize":
+                assert {c["name"] for c in conditional} == {
+                    "antechamber",
+                    "tleap",
+                    "pdb4amber",
+                    "caddforge-md-check",
+                }
+                assert all(
+                    c["required_without_input"] == "amber_topology" and not c["required"]
+                    for c in conditional
+                )
                 inputs = dict(protein=pdb, ligand=ligand)
                 options = dict(platform="CPU", cpu_threads=1, max_iterations=1, ligand_net_charge=0)
                 assert probe(tool, {**inputs, "complex": pdb}, options) == "invalid_binding"
@@ -179,10 +215,18 @@ def qualify(env: HostEnvironment, execute: bool) -> None:
                     options,
                     "review",
                 )
-                if outcome == "accepted":
-                    print("Gap: invalid atom mapping passed review. No invalid job submitted.")
-                else:
-                    assert outcome in {"validation_failed", "invalid_binding", "local_not_ready"}
+                assert outcome == "validation_failed"
+                # Route review only. Nonempty files exercise conditional dependencies,
+                # with no claim that the prepared parameters are valid or executable.
+                prepared = dict(
+                    complex=complex_pdb,
+                    ligand=ligand,
+                    amber_topology=_asset(host, b"fixture\n", ".prmtop"),
+                    amber_coordinates=_asset(host, b"fixture\n", ".inpcrd"),
+                    amber_mapping=_asset(host, b"{}", ".json"),
+                )
+                assert probe(tool, prepared, options, "review") == "accepted"
+                print("Prepared Amber review accepted, parameters unverified")
                 assert (
                     probe(tool, {**inputs, "amber_mapping": mapping}, options)
                     == "validation_failed"
@@ -219,7 +263,30 @@ def qualify(env: HostEnvironment, execute: bool) -> None:
                     == "accepted"
                 )
             assert probe(tool, inputs, options) == "accepted"
-            expected = "accepted" if ready["status"] == "ready" else "local_not_ready"
+            automatic_ready = ready["status"] == "ready" and all(
+                c["status"] == "ready" for c in conditional
+            )
+            expected = "accepted" if automatic_ready else "local_not_ready"
+            if name in {"md/minimize", "md/grand"}:
+                mapped = {**inputs, "complex": complex_pdb}
+                mapped.pop("protein", None)
+                assert (
+                    probe(tool, {**mapped, "ligand_atom_map": atom_map(pairs)}, options)
+                    == "accepted"
+                )
+                assert (
+                    probe(tool, {**mapped, "ligand_atom_map": atom_map(pairs)}, options, "review")
+                    == expected
+                )
+                for invalid in (atom_map(pairs, stale=True), atom_map([*pairs, pairs[0]])):
+                    assert (
+                        probe(tool, {**mapped, "ligand_atom_map": invalid}, options, "review")
+                        == "validation_failed"
+                    )
+                unknown = atom_map([dict(complex_atom_serial=999, template_atom_index=999)])
+                observed = probe(tool, {**mapped, "ligand_atom_map": unknown}, options, "review")
+                print("Out-of-range indices", observed)
+                assert observed in {expected, "validation_failed"}
             assert probe(tool, inputs, options, "review") == expected
             if execute and name == "md/minimize":
                 assert ready["status"] == "ready"

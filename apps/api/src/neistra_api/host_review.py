@@ -405,10 +405,18 @@ def _capture(
         )
     handles: dict[str, list[str]] = {}
     expected: dict[str, list[Payload]] = {}
+    mapped = any(
+        ports[name]["role"] == "ligand_atom_map" and ports[name]["formats"] == ["json"]
+        for name in draft.inputs
+    )
+    staged: dict[str, bytes] = {}
     for name, bindings in draft.inputs.items():
         handles[name] = []
         expected[name] = []
         role = ports[name]["role"]
+        check_atoms = mapped and role in {"complex", "ligand_template", "ligand"}
+        if check_atoms and (len(bindings) != 1 or len(staged) >= 2):
+            raise HostError("invalid_ligand_atom_map")
         for ordinal, item in enumerate(bindings):
             source: Payload = {"input": name, "role": role, "ordinal": ordinal}
             if isinstance(item, str):
@@ -467,6 +475,8 @@ def _capture(
                         atom_ids=list(capture.atom_ids),
                         sha256=capture.sha256,
                     )
+                    if check_atoms:
+                        staged[capture.sha256] = capture.data
                     asset = _upload(
                         host,
                         io.BytesIO(capture.data),
@@ -483,12 +493,26 @@ def _capture(
                         asset = resolve_retained(host, settings, project_id, item, rules)
                     else:
                         data = result_bytes(settings, project_id, item)
+                        if check_atoms:
+                            staged[item.sha256] = data
                         asset = _upload(
                             host, io.BytesIO(data), len(data), "." + item.format, item.sha256
                         )
                 elif isinstance(item, UploadBinding):
                     source.update(item.model_dump())
-                    asset = _managed(host, settings, project_id, item)
+                    if check_atoms:
+                        path = resolve_upload(settings, project_id, item)
+                        suffix = Path(item.name).suffix.lower()
+                        if suffix != (".pdb" if role == "complex" else ".sdf"):
+                            raise HostError("invalid_ligand_atom_map")
+                        with path.open("rb") as stream:
+                            data = stream.read(settings.max_structure_file_bytes + 1)
+                        if not 0 < len(data) <= settings.max_structure_file_bytes:
+                            raise HostError("stale_asset")
+                        asset = _upload(host, io.BytesIO(data), len(data), suffix, item.sha256)
+                        staged[item.sha256] = data
+                    else:
+                        asset = _managed(host, settings, project_id, item)
                 else:
                     raise HostError("invalid_binding")
                 handles[name].append(asset["handle"])
@@ -498,7 +522,7 @@ def _capture(
         if ports[name]["role"] == "ligand_atom_map" and ports[name]["formats"] == ["json"]:
             if len(values) != 1 or not isinstance(values[0], UploadBinding):
                 raise HostError("invalid_ligand_atom_map")
-            check_atom_map(settings, project_id, values[0], sources)
+            check_atom_map(settings, project_id, values[0], sources, staged)
     request = {
         "tool": draft.tool_id,
         "descriptor": draft.descriptor_fingerprint,
