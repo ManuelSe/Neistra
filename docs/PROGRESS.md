@@ -839,3 +839,10 @@ The test fixture extends only the v1 wait. See #345 for digests.
 Fixed silent loss of table columns with descriptive role clauses. All
 100 table, representative and receipt checks passed, including two
 restores per protocol fixture and persistent warnings for omitted columns.
+
+### #330 · Producer review boundary
+
+Reject malformed review envelopes before confirmation. Legacy flat
+summaries may echo matching effective settings only. Block confirmation
+when unsafe rows would be omitted. Editor, settings, review and run
+checks passed 57 cases. Release qualification remains open.

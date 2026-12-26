@@ -179,6 +179,7 @@ def public_effective(snapshot: Payload) -> None:
 
 
 _PRIVATE_REVIEW = re.compile(
+    r"^(?:private|internal)(?:$|[._-])|"
     r"secret|passwd|password|credential|api[._ -]?key|token|authorization|bearer|"
     r"\bhandle\b|[0-9a-f]{32}|[\x00-\x1f]",
     re.I,
@@ -193,10 +194,21 @@ def _review_text(text: str) -> None:
 
 def producer_review(snapshot: Payload) -> tuple[Payload, list[Payload]]:
     """Project only flat review rows and warning text from a verified provider."""
-    review = (snapshot.get("workbench") or {}).get("review")
-    if not isinstance(review, dict):
+    workbench = snapshot.get("workbench")
+    if workbench is None:
         return {}, []
-    rows = review.get("rows", {})
+    if not isinstance(workbench, dict):
+        raise HostError("invalid_producer_review")
+    review = workbench.get("review")
+    if review is None:
+        return {}, []
+    if not isinstance(review, dict):
+        raise HostError("invalid_producer_review")
+    # A flat legacy summary has no public field declaration. Only echo
+    # exact scalar settings already present in the public effective values.
+    flat = "rows" not in review and "warnings" not in review
+    rows = review if flat else review.get("rows", {})
+    effective = snapshot.get("settings", {})
     messages = review.get("warnings", [])
     if not isinstance(rows, dict) or not isinstance(messages, list):
         raise HostError("invalid_producer_review")
@@ -207,6 +219,15 @@ def producer_review(snapshot: Payload) -> tuple[Payload, list[Payload]]:
     for key, value in rows.items():
         if (
             not isinstance(key, str)
+            or (
+                flat
+                and (
+                    not isinstance(effective, dict)
+                    or key not in effective
+                    or type(effective[key]) is not type(value)
+                    or effective[key] != value
+                )
+            )
             or not 0 < len(key) <= 256
             or not isinstance(value, str | int | float | type(None))
             or (isinstance(value, str) and len(value) > 4096)

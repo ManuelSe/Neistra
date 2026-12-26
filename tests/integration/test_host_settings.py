@@ -193,3 +193,27 @@ def test_producer_summary() -> None:
         review["warnings"] = [warning]
         with pytest.raises(HostError):
             producer_review(snapshot)
+
+
+@pytest.mark.parametrize("malformed", [[], ["details"], "", False, 0])
+def test_invalid_producer_review_containers(malformed: object) -> None:
+    from neistra_api.host_adapter import HostError
+    from neistra_api.host_settings import producer_review
+
+    for value in [malformed, {"review": malformed}, {"review": {"rows": malformed}}]:
+        with pytest.raises(HostError) as caught:
+            producer_review({"workbench": value})
+        assert caught.value.code == "invalid_producer_review"
+
+
+def test_optional_and_flat_producer_review() -> None:
+    from neistra_api.host_settings import producer_review
+
+    for value in [None, {}, {"review": None}, {"review": {"warnings": [], "internal": "private"}}]:
+        assert producer_review({"workbench": value}) == ({}, [])
+    assert producer_review({"settings": {"copies": 2}, "workbench": {"review": {"copies": 2}}}) == (
+        {"copies": 2},
+        [],
+    )
+    rows, notices = producer_review({"workbench": {"review": {"extra": "hidden"}}})
+    assert not rows and notices[0]["blocking"]
