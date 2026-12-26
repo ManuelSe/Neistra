@@ -13971,3 +13971,13 @@ valid correspondences before their geometry was checked. Search the graph
 without either filter. Enforce orientation on each actual embedding using
 the mapped substituents and tetrahedral volumes. Refuse an unsupported
 maximum scaffold and disclose that a smaller scaffold is not retried.
+
+## D-270 — Inspect confirmed protein correspondence
+
+Issue #283 supersedes independent horizontal offsets in D-146 with shared
+scrolling and adds bounded resizing. Retain the height cap and explicit
+navigation. Use confirmed fits and verified local history on reopen as
+requested by the owner. Fall back to Sequence without proof. Keep no-op
+fits transient and avoid changing archives. Use entry and artifact identity
+for the fixed reference and actual outputs, including copies. Keep mapped
+residues distinct from fit support and never infer absent loops.

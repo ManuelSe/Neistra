@@ -1,0 +1,12 @@
+# Issue 283 — Browse displayed protein chains
+
+Authorized within agreed scope; not individually reviewed
+
+[ManuelSe/Neistra #283](https://github.com/ManuelSe/Neistra/issues/283) is required by the owner's
+[full parent delivery](issue-270-sequence-viewer.md). Inherit its branch, base, release,
+compatibility and verification contract. C1 follows C0.
+
+Keep complete observed chains, surface and isolation semantics, fixed entry and chain context and nonwrapping source numbering. Synchronize horizontal positions including short rows, virtualize both axes and resize by pointer and keyboard within one third of the workspace. Retain independent collapse, hide, range and modifier gestures, partial selection and focus recovery. Check both themes, 320 CSS pixels, zoom, coarse input, 24 chains and 10,000 residues with existing overscan, focus allowance and zero redundant reads.
+
+Run the shared checks including `corepack pnpm exec playwright test tests/e2e/sequence-viewer.spec.ts --workers=1`.
+Expected commit `feat(sequence): browse displayed protein chains`. Planned at C0.

@@ -1,6 +1,12 @@
 # Neistra Progress
 
 ## Current milestone
+[Sequence viewer #270](plans/issue-270-sequence-viewer.md) and #283–285 are planned.
+C0 checked links and scope. Next verify shared scrolling and resizing.
+Restoration requires local history. No known scope blockers.
+
+## Previous ligand milestone
+
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)
 and #277–282 shipped in [v0.55.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.55.0).
