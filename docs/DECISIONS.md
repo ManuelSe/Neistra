@@ -13993,3 +13993,12 @@ hashes before consuming private staged copies. Never accept installer commands,
 URLs or prefixes from browser requests. Until upstream release locks are available,
 the operator owns the local lock and artifact inventory. See the
 [policy contract](plans/issue-301-package-trust.md).
+
+## D-290-PREFIX — Publish an environment by changing the active digest
+
+Conda packages may embed the installation path. Build in the final immutable
+location and keep it unpublished until verification succeeds. Publish by
+atomic registry replacement. Repair produces a fresh identity. Persist run
+pins separately from activation, so rollback never retargets an admitted job.
+Retire the registry entry before deleting owned files. Track interrupted work
+for recovery and leave external registrations under operator ownership.

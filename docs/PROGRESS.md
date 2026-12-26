@@ -8,7 +8,9 @@ Intake verified native membership and dependencies. Begin with #291 and #298–3
 and a pinned three-record alignment run. Connect authorized installation and Jobs.
 Browser adoption and release qualification remain pending. Use pinned builds while publication
 [Package policy #301](plans/issue-301-package-trust.md) passed 45 isolated cases.
-HTTP admission, installation transactions and live catalog integration remain pending.
+[Environment transactions #302](plans/issue-302-managed-prefixes.md) passed
+interruption, repair, pin and rollback tests with isolated fixtures. Connect the
+management API, Jobs and real producer qualification next.
 checks remain open. Report simulated scheduler coverage and unavailable engines
 separately. The preceding sequence work has release priority.
 
