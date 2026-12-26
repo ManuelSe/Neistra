@@ -14143,3 +14143,11 @@ revision for one run and reject stale or expired receipts. Save never submits.
 A sandbox does not make an untrusted installation safe. Preserve the operator
 approval boundary. Combining an editor with a second settings provider is
 unsupported in this version.
+
+## D-290-RANK — Preserve absolute ordinals in ranked previews
+
+A 50-record selection on one displayed page can span multiple original
+pages. Resolve those exact ordinals in one bounded full-file scan. Retain
+global duplicate and record-position checks. Only sort declared rank
+columns using their stated direction, exact decimal comparisons and stable
+source order. A tie does not identify a preferred pose.

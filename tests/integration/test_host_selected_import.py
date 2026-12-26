@@ -162,8 +162,16 @@ def test_stale_reference_rejected(client: ApiClient) -> None:
 def test_selection_on_later_page_uses_absolute_ordinals(client: ApiClient) -> None:
     header, first, _, last = _TABLE.splitlines(keepends=True)
     route, _run = _setup(client, header + first + ",,,,,,failed,\n" * 49 + last)
-    assert client.post(route, json=_selection(1, 51)).status_code == 409
     added = client.post(route, json=_selection(51))
     assert added.status_code == 200, added.text
     origin = added.json()["project"]["entries"][-1]["user_metadata"]["import"]
     assert origin["record_index"] == 0 and origin["record_count"] == 2
+
+
+def test_ranked_selection_preserves_absolute_file_order_across_pages(client: ApiClient) -> None:
+    header, first, _, last = _TABLE.splitlines(keepends=True)
+    route, _run = _setup(client, header + first + ",,,,,,failed,\n" * 49 + last)
+    result = client.post(route, json=_selection(1, 51))
+    assert result.status_code == 200, result.text
+    entries = result.json()["project"]["entries"][-2:]
+    assert [e["user_metadata"]["import"]["record_index"] for e in entries] == [0, 1]

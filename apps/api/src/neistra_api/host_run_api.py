@@ -324,11 +324,12 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         index: int,
         offset: int = 0,
         limit: int = 50,
+        rank_by: str | None = None,
         session: Session = Depends(session_dependency),
     ) -> Payload:
         run = current(project_id, key, session)
         try:
-            return result_table(settings, run, index, offset=offset, limit=limit)
+            return result_table(settings, run, index, offset=offset, limit=limit, rank_by=rank_by)
         except HostError as exc:
             raise error(exc) from None
 

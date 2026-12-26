@@ -89,3 +89,13 @@ it("filters to exact current matches and requests a reviewed record by table ord
     body: JSON.stringify({ expected_revision: project.revision, table_index: 1, ordinals: [1] }),
   })));
 });
+
+it("requests producer-declared ranking across the full file without renumbering records", async () => {
+  const request = await setup(Response.json(page));
+  const order = await screen.findByLabelText("Order by");
+  request.mockResolvedValueOnce(Response.json({ ...page, rows:[{...row, ordinal:51}] }));
+  fireEvent.change(order, {target:{value:"score"}});
+  expect(await screen.findByRole("rowheader",{name:"51"})).toBeVisible();
+  expect(request).toHaveBeenLastCalledWith(url + "/1/table?offset=0&limit=50&rank_by=score", expect.anything());
+  expect(screen.getByText(/Record 8/)).toHaveAttribute("href",url + "/3");
+});

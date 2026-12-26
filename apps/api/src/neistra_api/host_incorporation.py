@@ -130,10 +130,9 @@ def _selected_records(
 ) -> tuple[frozenset[int], list[Payload]]:
     from .host_tables import result_table
 
-    pages = {(ordinal - 1) // 50 for ordinal in ordinals}
     if (
         not ordinals
-        or len(pages) != 1
+        or len(ordinals) > 50
         or min(ordinals) < 1
         or len(set(ordinals)) != len(ordinals)
         or run.error
@@ -141,7 +140,7 @@ def _selected_records(
         or not is_primary_sdf(run, index)
     ):
         raise HostError("invalid_record_selection")
-    table = result_table(settings, run, table_index, offset=pages.pop() * 50, limit=50)
+    table = result_table(settings, run, table_index, selected=frozenset(ordinals))
     if table["warnings"]:
         raise HostError("unverified_record_mapping")
     rows = {item["ordinal"]: item for item in table["rows"]}

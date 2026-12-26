@@ -29,3 +29,13 @@ Docking pose browser with manifest and flexible receptor identity. Qualify GNINA
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
 Intake only. Implementation, validation, review, publication and closeout pending.
+
+### Local table qualification
+
+Tested declared ranking direction, precision, missing scores, failed rows,
+empty results, duplicate IDs and selection of absolute rows across pages.
+A 20,000-row synthetic smoke check selected the last row first as expected.
+Keep #325 open. Core 7d83e39f declares receptor policies but these installed
+results have no verified coupled receptor-state manifest. Do not import a
+pose as an independent primary structure or infer receptor state by index.
+Await idorsia/caddforge-docking#1 and upstream record associations.
