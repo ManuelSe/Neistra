@@ -2,6 +2,14 @@
 
 ## Current milestone
 
+[Dynamic tools #290](plans/issue-290-caddforge-host.md) covers 53 descendants.
+Intake verified native membership and dependencies. Begin with #291 and #298–300.
+Implementation and qualification are pending. Use pinned builds while publication
+checks remain open. Report simulated scheduler coverage and unavailable engines
+separately. The preceding sequence work has release priority.
+
+## Previous ligand milestone
+
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)
 and #277–282 shipped in [v0.55.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.55.0).
 The candidate and merge passed 43 checks each. Public download, HTTPS
