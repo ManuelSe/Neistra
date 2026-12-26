@@ -92,6 +92,7 @@ def test_group_identity_single_undo_restart_and_reimport(client: ApiClient) -> N
             "entry_id": key,
             "record_count": 2,
             "run_id": run.id,
+            "group_id": group.id,
             "review_fingerprint": run.fingerprint,
             "project_id": run.project_id,
             "output": "models",

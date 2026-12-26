@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { RotateCcw, X } from "lucide-react";
 import {
   choices, initial, issue, items, kind, label, object, own, patch, prepare, unsupportedControl, variants,
@@ -158,7 +158,7 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
     return controls.length ? <div key={i}>{section(group, controls, invalid > before)}</div> : null;
   });
   const valid = !invalid && !problems.length && !errors.length;
-  useEffect(() => { onValidityChange(valid); }, [valid, onValidityChange]);
+  useLayoutEffect(() => { onValidityChange(valid); }, [valid, onValidityChange]);
   return <div className="host-settings">
     {problems.map((message, i) => <small role="alert" key={i}>{message}</small>)}
     {[...unmatched].map((error, i) => <small role="alert" key={i}>{error.loc.join(".")} {error.type}</small>)}

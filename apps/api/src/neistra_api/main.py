@@ -66,6 +66,7 @@ from neistra_api.database import Base, create_database_engine, create_session_fa
 from neistra_api.edit_execution import EditExecutionController, EditExecutionError
 from neistra_api.environment_api import environment_router
 from neistra_api.host_api import host_router
+from neistra_api.host_retention import running_store
 from neistra_api.host_run_api import monitor, run_router
 from neistra_api.host_uploads import upload_router
 from neistra_api.import_export import (
@@ -561,6 +562,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        with running_store(app_settings.data_dir.resolve()):
+            async with services():
+                yield
+
+    @asynccontextmanager
+    async def services() -> AsyncIterator[None]:
         if app_settings.auto_create_schema:
             Base.metadata.create_all(engine)
         recover_sources(app_settings, factory)

@@ -372,6 +372,8 @@ def remap_incorporation(
                 cache = {}
             if key not in cache:
                 cache[key] = _restore(receipt, project_id, entry_ids, artifact_ids).fingerprint
+            if origin.get("group_id") == _group(receipt.project_id, receipt.id):
+                origin["group_id"] = _group(project_id, key)
             origin.update(
                 project_id=project_id,
                 run_id=key,

@@ -32,3 +32,13 @@ Stream verified result files into owned storage. Cover retention, quotas, remova
 Verified content-addressed downloads use bounded chunks and a per-run retention allowance. Interrupted transfers can reuse verified content. Security tests include corrupt data, path escapes and a 16 MiB streamed response. Portable archive recovery and lifecycle cleanup remain open.
 
 Integrated review, release and closeout are pending.
+
+### Offline maintenance
+
+Stop the API and select the same store settings used by the application.
+Run `python -m neistra_api.host_retention --project UUID --run HEX` with the
+real project and terminal run identifiers. Inspect the dry run. To remove
+only confirmed unshared files, repeat with `--confirm SHA256` using the
+reported confirmation digest. Changed evidence invalidates approval.
+Retained receipts mark removed files unavailable. Imported structures and
+files referenced elsewhere remain protected. The command requires POSIX.
