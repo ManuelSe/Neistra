@@ -10,3 +10,9 @@ Keep complete observed chains, surface and isolation semantics, fixed entry and 
 
 Run the shared checks including `corepack pnpm exec playwright test tests/e2e/sequence-viewer.spec.ts --workers=1`.
 Expected commit `feat(sequence): browse displayed protein chains`. Planned at C0.
+
+Shared viewport and sticky labels replace individual scrollers. Browser
+diagnostics exposed transient width clamping during responsive remount.
+Restore the saved offset separately from keyboard navigation. Both profiles
+passed the affected case after correction. The other ten sequence cases
+passed including resize, 10,000 residues, many chains and both themes.

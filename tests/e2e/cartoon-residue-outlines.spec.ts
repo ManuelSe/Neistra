@@ -123,10 +123,9 @@ test("shows passive cartoon residue outlines and exact 1FJS insertion-code feedb
   }
 
   const sequence = page.getByRole("region", { name: "Protein sequence viewer", exact: true });
-  const row = sequence.locator(".sequence-chain-row").first();
   const order = projection.structure.residues.filter(residue => residue.chain_id === chain.id && residue.component_type === "polymer");
   const index = order.findIndex(residue => residue.id === targets[0].residue.id);
-  await row.locator(".sequence-residue-scroll").evaluate((element, index) => {
+  await sequence.locator(".sequence-residue-scroll").evaluate((element, index) => {
     const stride = element.querySelector(".sequence-residue-item")!.getBoundingClientRect().width;
     element.scrollLeft = Math.max(0, (index - 1) * stride);
   }, index);

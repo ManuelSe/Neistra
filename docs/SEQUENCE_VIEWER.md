@@ -2,9 +2,11 @@
 
 The sequence area sits below the 3D canvas, above Properties / History / Jobs.
 Every displayed protein chain has its own horizontal, nonwrapping row. Entry and
-chain labels stay beside the row; scroll horizontally to browse residues and
+chain labels stay fixed. Scroll horizontally to move all rows together and
 vertically to reach additional chains. The area initially accommodates up to
 three rows and uses at most one-third of the available viewer region.
+Drag the header grip to resize, or focus it and use Up/Down or Home/End.
+Double-click the grip to restore the default height.
 
 Use the header arrow to collapse or expand sequences. Close hides the area;
 **Show sequences** in the viewer toolbar restores it. These controls are

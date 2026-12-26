@@ -1,8 +1,7 @@
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { Selection } from "../api/types";
-import { useMediaQuery } from "../hooks/useMediaQuery";
 import { membershipSelectedState } from "../selection/componentMembership";
 import { residueLabel, residuePosition, type ResidueSelectionRequest } from "../selection/gestures";
 import { selectionMode } from "../selection/selection";
@@ -11,6 +10,7 @@ import { useSelectionStore } from "../store/selection";
 import { sequenceScroll, useSequenceNavigationStore, type SequenceFocus } from "../store/sequenceNavigation";
 
 export interface SequenceRow extends ProteinSequenceRow {
+  alignment?: { block?: string; columns: number[]; width: number; labels: string[]; groups: (string | null)[]; substitutions: boolean[]; reference: boolean };
   entryId: string;
   entryName: string;
   artifactId: string;
@@ -22,41 +22,34 @@ interface ProteinSequenceProps {
   selection: Selection;
   onSelectResidue?: (request: ResidueSelectionRequest) => void;
   onFocusFallback: () => void;
+  height: number;
+  rowHeight: number;
 }
+type FocusRequest = SequenceFocus & { restore?: boolean };
+const STRIDE = 44;
+const LABEL_WIDTH = 112;
 const EMPTY_IDS = new Set<number>();
 
-function ResidueRow({ row, projectId, selected, active, request, coarse, onFocus, onNavigate, onSelectResidue }: {
+function ResidueRow({ row, projectId, selected, active, request, columns, reveal, onFocus, onNavigate, onSelectResidue }: {
   row: SequenceRow; projectId: string; selected: Set<number>; active: SequenceFocus | null;
-  request: SequenceFocus | null; coarse: boolean;
+  request: FocusRequest | null; columns: number[]; reveal: (column: number) => void;
   onFocus: (focus: SequenceFocus) => void;
   onNavigate: (rowKey: string, residueIndex: number, direction: number) => void;
   onSelectResidue?: (request: ResidueSelectionRequest) => void;
 }) {
   const projectEpoch = useSelectionStore(state => state.projectEpoch);
-  const scroller = useRef<HTMLDivElement>(null);
   const nodes = useRef(new Map<number, HTMLButtonElement>());
-  const stride = 52;
   const activeIndex = active?.rowKey === row.key ? row.residues.findIndex(residue => residue.id === active.residueId) : -1;
   const requestIndex = request?.rowKey === row.key ? row.residues.findIndex(residue => residue.id === request.residueId) : -1;
-  const rangeExtractor = useCallback((range: Parameters<typeof defaultRangeExtractor>[0]) =>
-    [...new Set([...defaultRangeExtractor(range), ...(activeIndex >= 0 ? [activeIndex] : [])])].sort((a, b) => a - b), [activeIndex]);
-  const getItemKey = useCallback((index: number) => row.residues[index].id, [row.residues]);
-  const virtualizer = useVirtualizer({ horizontal: true, count: row.residues.length,
-    getScrollElement: () => scroller.current, estimateSize: () => stride, getItemKey,
-    overscan: 8, rangeExtractor, initialRect: { width: 320, height: coarse ? 64 : 52 },
-    initialOffset: () => sequenceScroll(projectId, row.key),
-  });
-  const items = virtualizer.getVirtualItems();
-  useLayoutEffect(() => {
-    const element = scroller.current;
-    if (element) element.scrollLeft = Math.min(sequenceScroll(projectId, row.key),
-      Math.max(0, row.residues.length * stride - element.clientWidth));
-  }, [projectId, row.key, row.residues.length]);
+  // Pin only this row’s roving tab stop outside the visible column window.
+  const items = activeIndex >= 0 && !columns.includes(activeIndex)
+    ? [...columns, activeIndex].sort((a, b) => a - b) : columns;
   useLayoutEffect(() => {
     if (requestIndex < 0) return;
-    virtualizer.scrollToIndex(requestIndex, { align: "auto" });
+    // Responsive remounts restore the saved viewport independently of focus.
+    if (!request?.restore) reveal(requestIndex);
     nodes.current.get(row.residues[requestIndex].id)?.focus({ preventScroll: true });
-  }, [requestIndex, row.residues, virtualizer, items]);
+  }, [requestIndex, request?.restore, row.residues, reveal]);
   const move = (event: KeyboardEvent, index: number) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     let target = index;
@@ -73,25 +66,24 @@ function ResidueRow({ row, projectId, selected, active, request, coarse, onFocus
   };
   const context = `chain ${row.chainName} in ${row.entryName}${row.qualifier}`;
   return <div className="sequence-chain-row" data-sequence-row={row.key} aria-busy={!row.current}>
-    <div className="sequence-chain-name" title={`${row.entryName} · chain ${row.chainName}${row.qualifier}`}>
+    <div className="sequence-chain-name" style={{ width: LABEL_WIDTH }} title={`${row.entryName} · chain ${row.chainName}${row.qualifier}`}>
       <span>{row.entryName}</span><small>Chain {row.chainName}{row.qualifier}</small>
     </div>
-    <div className="sequence-residue-scroll" ref={scroller} onScroll={event =>
-      useSequenceNavigationStore.getState().rememberRowScroll(projectId, row.key, event.currentTarget.scrollLeft)}>
-      <div className="sequence-residues" role="list" aria-label={`Residues · ${context}`} style={{ width: virtualizer.getTotalSize() }}>
-        {items.map(item => {
-          const residue = row.residues[item.index];
+    <div className="sequence-residues" role="list" aria-label={`Residues · ${context}`}>
+        {items.map(index => {
+          const residue = row.residues[index];
+          if (!residue) return null;
           const coverage = membershipSelectedState(row.residueAtoms.get(residue.id) ?? [], selected);
           const label = `${residueLabel(residue)} · ${context}`;
-          return <div role="listitem" key={residue.id} aria-posinset={item.index + 1} aria-setsize={row.residues.length}
-            className="sequence-residue-item" style={{ width: stride, transform: `translateX(${item.start}px)` }}>
+          return <div role="listitem" key={residue.id} aria-posinset={index + 1} aria-setsize={row.residues.length}
+            className="sequence-residue-item" style={{ width: STRIDE, transform: `translateX(${index * STRIDE}px)` }}>
             <Tooltip.Root><Tooltip.Trigger asChild>
               <button ref={node => { if (node) nodes.current.set(residue.id, node); else nodes.current.delete(residue.id); }}
                 type="button" className="sequence-residue" data-residue-id={residue.id}
-                tabIndex={item.index === activeIndex ? 0 : -1} aria-pressed={coverage}
+                tabIndex={index === activeIndex ? 0 : -1} aria-pressed={coverage}
                 aria-label={label} aria-disabled={!row.current || !onSelectResidue}
                 onFocus={() => onFocus({ rowKey: row.key, residueId: residue.id })}
-                onKeyDown={event => move(event, item.index)} onClick={event => {
+                onKeyDown={event => move(event, index)} onClick={event => {
                   if (!row.current) return;
                   onSelectResidue?.({ projectId, projectEpoch, entryId: row.entryId, artifactId: row.artifactId,
                     residueId: residue.id, source: "sequence", mode: selectionMode(event.nativeEvent), shift: event.shiftKey });
@@ -101,19 +93,16 @@ function ResidueRow({ row, projectId, selected, active, request, coarse, onFocus
             </Tooltip.Content></Tooltip.Portal></Tooltip.Root>
           </div>;
         })}
-      </div>
     </div>
   </div>;
 }
 
-export function ProteinSequence({ projectId, rows, selection, onSelectResidue, onFocusFallback }: ProteinSequenceProps) {
-  const coarse = useMediaQuery("(any-pointer: coarse), (max-width: 840px)");
-  const rowHeight = coarse ? 64 : 52;
+export function ProteinSequence({ projectId, rows, selection, onSelectResidue, onFocusFallback, height, rowHeight }: ProteinSequenceProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const ownsFocus = useRef(false);
   const lastOwnedFocus = useRef<SequenceFocus | null>(null);
   const focus = useSequenceNavigationStore(state => state.projectId === projectId ? state.focus : null);
-  const [request, setRequest] = useState<SequenceFocus | null>(null);
+  const [request, setRequest] = useState<FocusRequest | null>(null);
   const active = useMemo(() => focus && rows.some(row => row.key === focus.rowKey && row.residues.some(r => r.id === focus.residueId))
     ? focus : rows[0]?.residues[0] ? { rowKey: rows[0].key, residueId: rows[0].residues[0].id } : null, [focus, rows]);
   const activeIndex = rows.findIndex(row => row.key === active?.rowKey);
@@ -125,6 +114,17 @@ export function ProteinSequence({ projectId, rows, selection, onSelectResidue, o
     initialRect: { width: 640, height: rowHeight * 3 },
     initialOffset: () => sequenceScroll(projectId),
   });
+  const columnCount = rows.reduce((count, row) => Math.max(count, row.residues.length), 0);
+  const horizontal = useVirtualizer({
+    horizontal: true, count: columnCount, getScrollElement: () => scroller.current,
+    estimateSize: () => STRIDE, paddingStart: LABEL_WIDTH, scrollPaddingStart: LABEL_WIDTH,
+    initialRect: { width: 320, height }, overscan: 8,
+    initialOffset: () => sequenceScroll(projectId, "sequence"),
+  });
+  const columns = horizontal.getVirtualItems().map(item => item.index);
+  const reveal = useCallback((column: number) => {
+    horizontal.scrollToIndex(column, { align: "auto" });
+  }, [horizontal]);
   const selected = useMemo(() => {
     const result = new Map<string, Set<number>>();
     for (const atom of selection.atoms) {
@@ -140,7 +140,7 @@ export function ProteinSequence({ projectId, rows, selection, onSelectResidue, o
     if (navigation.projectId === projectId && navigation.restoreFocus) {
       navigation.setRestoreFocus(projectId, false);
       if (document.hasFocus() && document.activeElement === document.body && navigation.focus) {
-        setRequest(navigation.focus);
+        setRequest({ ...navigation.focus, restore: true });
       }
     }
     return () => {
@@ -154,7 +154,13 @@ export function ProteinSequence({ projectId, rows, selection, onSelectResidue, o
     if (element) element.scrollTop = Math.min(sequenceScroll(projectId),
       Math.max(0, rows.length * rowHeight - element.clientHeight));
   }, [projectId, rows.length, rowHeight]);
-  useEffect(() => { useSequenceNavigationStore.getState().reconcile(projectId, rows.map(row => row.key)); }, [projectId, rows]);
+  // A responsive transition can briefly span the whole window while side
+  // panels move. Restore against the latest measured width at each step.
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (element) element.scrollLeft = Math.min(sequenceScroll(projectId, "sequence"),
+      Math.max(0, element.scrollWidth - element.clientWidth));
+  }, [projectId, columnCount, horizontal.scrollRect?.width]);
   useLayoutEffect(() => {
     const previous = lastOwnedFocus.current;
     const removed = previous && !rows.some(row => row.key === previous.rowKey && row.residues.some(r => r.id === previous.residueId));
@@ -178,20 +184,28 @@ export function ProteinSequence({ projectId, rows, selection, onSelectResidue, o
     const target = { rowKey: row.key, residueId: residue.id };
     focusResidue(target); setRequest(target); virtualizer.scrollToIndex(index, { align: "auto" });
   };
-  return <div ref={scroller} className="sequence-chain-scroll" role="list" aria-label="Displayed protein chains"
-    style={{ height: Math.min(3, rows.length) * rowHeight }}
+  return <div ref={scroller} className="sequence-chain-scroll sequence-residue-scroll" role="list" aria-label="Displayed protein chains"
+    style={{ height, scrollPaddingLeft: LABEL_WIDTH }}
     onFocusCapture={() => { ownsFocus.current = true; }} onBlurCapture={event => {
       if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
         ownsFocus.current = false; setRequest(null);
       }
-    }} onScroll={event => useSequenceNavigationStore.getState().rememberScroll(projectId, event.currentTarget.scrollTop)}>
-    <div className="sequence-chain-window" style={{ height: virtualizer.getTotalSize() }}>
+    }} onScroll={event => {
+      const navigation = useSequenceNavigationStore.getState();
+      navigation.rememberScroll(projectId, event.currentTarget.scrollTop);
+      const { scrollLeft, scrollWidth, clientWidth } = event.currentTarget;
+      // Ignore browser clamping to a transiently smaller maximum on resize.
+      if (scrollLeft < scrollWidth - clientWidth || scrollLeft >= sequenceScroll(projectId, "sequence")) {
+        navigation.rememberRowScroll(projectId, "sequence", scrollLeft);
+      }
+    }}>
+    <div className="sequence-chain-window" style={{ height: virtualizer.getTotalSize(), width: horizontal.getTotalSize() }}>
       {virtualizer.getVirtualItems().map(item => {
         const row = rows[item.index];
         return <div key={row.key} role="listitem" aria-posinset={item.index + 1} aria-setsize={rows.length}
           className="sequence-chain-item" style={{ height: rowHeight, transform: `translateY(${item.start}px)` }}>
           <ResidueRow row={row} projectId={projectId} selected={selected.get(row.entryId) ?? EMPTY_IDS}
-            active={active} request={request} coarse={coarse} onFocus={target => { focusResidue(target); setRequest(null); }} onNavigate={navigate} onSelectResidue={onSelectResidue} />
+            active={active} request={request} columns={columns} reveal={reveal} onFocus={target => { focusResidue(target); setRequest(null); }} onNavigate={navigate} onSelectResidue={onSelectResidue} />
         </div>;
       })}
     </div>

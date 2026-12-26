@@ -2,7 +2,7 @@
 
 ## Current milestone
 [Sequence viewer #270](plans/issue-270-sequence-viewer.md) and #283–285 are planned.
-C0 checked links and scope. Next verify shared scrolling and resizing.
+C1 verified shared scrolling, compact rows and resizing. Next integrate confirmed fits.
 Restoration requires local history. No known scope blockers.
 
 ## Previous ligand milestone
