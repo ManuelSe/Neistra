@@ -2,7 +2,7 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { molecularProject } from "../test/molecular-fixtures";
+import { molecularEntry, molecularProject } from "../test/molecular-fixtures";
 import { PoseBrowser } from "./PoseBrowser";
 
 const url = "/projects/a/host/runs/b/files/1/poses";
@@ -25,14 +25,14 @@ const page = {
 
 afterEach(() => {cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks();});
 
-function setup(response = Response.json(page)) {
+function setup(response = Response.json(page), workspace = project) {
   const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(response);
   vi.stubGlobal("fetch", fetcher);
   const client = new QueryClient();
   const onImported = vi.fn();
   const panel = (revision: number, disabled = false) => <Tooltip.Provider>
     <QueryClientProvider client={client}>
-      <PoseBrowser url={url} project={{...project, revision}} disabled={disabled} onImported={onImported} />
+      <PoseBrowser url={url} project={{...workspace, revision}} disabled={disabled} onImported={onImported} />
     </QueryClientProvider>
   </Tooltip.Provider>;
   const { rerender } = render(panel(4));
@@ -87,7 +87,7 @@ it("changes page, order or best-per-ligand filter without carrying stale selecti
   expect(await screen.findByText("51–53 of 82")).toBeVisible();
   expect(fetcher).toHaveBeenLastCalledWith(url + "?offset=50&limit=50&best=false&rank_by=confidence", expect.anything());
   fetcher.mockResolvedValueOnce(Response.json({...page, total:0, rows:[]}));
-  fireEvent.click(screen.getByLabelText("Best per ligand"));
+  fireEvent.click(screen.getByLabelText("Engine rank 1"));
   expect(await screen.findByText("No poses")).toBeVisible();
   expect(fetcher).toHaveBeenLastCalledWith(url + "?offset=0&limit=50&best=true&rank_by=confidence", expect.anything());
   expect(screen.queryByText(/Review pairs/)).toBeNull();
@@ -124,4 +124,20 @@ it("caps each import and preserves read-only inspection when blocked", async () 
   update(4,true);
   expect(screen.getByText("Review pairs (25)")).toBeDisabled();
   expect(screen.getByLabelText("Preview row 1")).toBeEnabled();
+});
+
+it("links only the exact workspace artifact when ligand names coincide", async () => {
+  const entries = ["left", "right"].map(id => molecularEntry(id, "Duplicate", "ligand"));
+  const rows = entries.map((entry, i) => ({
+    ...pose, ordinal: i + 1, source: entry.id,
+    evidence: { id: entry.id, input: "library", ordinal: i, entry_id: entry.id,
+      artifact_id: i ? "old" : entry.current_artifact_id },
+  }));
+  setup(Response.json({ ...page, rows }), molecularProject(entries));
+  expect(await screen.findByRole("button", { name: "Select ligand Duplicate (left)" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Select ligand Duplicate (right)" })).toBeNull();
+  expect(screen.getByText(/Entry changed or unavailable/)).toBeVisible();
+  fireEvent.click(screen.getByLabelText("Select pair from row 1"));
+  fireEvent.click(screen.getByText("Review pairs (1)"));
+  expect(screen.getByText(/Duplicate \(left\)/)).toBeVisible();
 });

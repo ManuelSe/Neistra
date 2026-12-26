@@ -117,6 +117,9 @@ def _example(client: ApiClient, case: str = "normal") -> tuple[str, str]:
 def test_exact_pose_preview_and_one_group(client: ApiClient, case: str) -> None:
     project, url = _example(client, case)
     best = client.get(url + "?best=true").json()
+    assert best["rows"][0]["evidence"] == dict(
+        id="mol", input="input", ordinal=0, entry_id=None, artifact_id=None
+    )
     assert best["total"] == 1 and best["rows"][0]["record"] == 2
     assert client.get(url + "?rank_by=score&limit=1").json()["rows"][0]["ordinal"] == 2
     assert client.get(url + "?rank_by=affinity&limit=1").json()["rows"][0]["ordinal"] == 1
@@ -140,6 +143,7 @@ def test_exact_pose_preview_and_one_group(client: ApiClient, case: str) -> None:
     key = client.get(runs).json()[0]["id"]
     assert all(e["user_metadata"]["import"]["run_id"] == key for e in restored["entries"])
     restored_url = runs + "/" + key + "/files/1/poses"
+    assert client.get(restored_url).json()["rows"][0]["evidence"] == best["rows"][0]["evidence"]
     assert client.get(restored_url + "/1").json() == preview.json()
     assert (
         client.post(restored_url, json=request).json()["project"]["revision"]
@@ -155,6 +159,8 @@ def test_exact_pose_preview_and_one_group(client: ApiClient, case: str) -> None:
 def test_ambiguous_scene_remains_unavailable(client: ApiClient, case: str) -> None:
     project, url = _example(client, case)
     row = client.get(url + "?limit=1").json()["rows"][0]
+    if case == "role":
+        assert row["evidence"] is None
     assert row["warnings"] and not row["available"]
     assert client.get(url + "/1").status_code == 409
     assert client.post(url, json={"expected_revision": 0, "ordinals": [1]}).status_code == 409

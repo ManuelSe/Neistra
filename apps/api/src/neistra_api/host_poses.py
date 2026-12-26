@@ -198,6 +198,7 @@ def _collection(settings: Settings, run: Run, index: int) -> Collection:
         rank = int(e[_RANK]) if re.fullmatch("[1-9][0-9]{0,8}", e[_RANK]) else None
         position = int(e[_POSITION]) if key in poses else None
         if not link or link["input"] not in ligand_inputs or not _ID.fullmatch(source):
+            link = None
             problems.append("Unknown or ambiguous source.")
         if e[_ERROR]:
             problems.append(
@@ -245,7 +246,7 @@ def _collection(settings: Settings, run: Run, index: int) -> Collection:
                 values=values,
                 _member=e[member],
                 _key=key,
-                _link=link,
+                evidence=link,
             )
         )
     return Collection(metrics, rows, poses, receptors, warnings)

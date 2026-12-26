@@ -5,7 +5,7 @@ import type { Entry, Project } from "../api/types";
 import { useNavigationStore } from "../store/navigation";
 import "./runTable.css";
 
-interface Evidence {
+export interface Evidence {
   id: string;
   input: string;
   ordinal: number;
@@ -43,14 +43,15 @@ interface Props {
 
 const pageSize = 50;
 
-function Source({ label, evidence, entries, projectId }: {
+export function Source({ label, evidence, entries, projectId, passive }: {
+  passive?: boolean;
   label: string; evidence: Evidence; entries: Map<string, Entry>; projectId: string;
 }) {
   const entry = evidence.entry_id && entries.get(evidence.entry_id);
   const exact = entry && evidence.artifact_id && entry.current_artifact_id === evidence.artifact_id;
   return <div>
     {label} · {evidence.input} #{evidence.ordinal + 1} · {evidence.id}
-    {exact && entry ? <button type="button" className="secondary-button compact-button"
+    {exact && entry ? passive ? <span> · {entry.name} ({entry.id})</span> : <button type="button" className="secondary-button compact-button"
       aria-label={`Select ${label} ${entry.name} (${entry.id})`} onClick={() => {
         const navigation = useNavigationStore.getState();
         if (navigation.projectId !== projectId) return;

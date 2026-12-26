@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, Eye, RotateCcw, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Source, type Evidence } from "./RunTable";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ImportResult, Project } from "../api/types";
 import { IconButton } from "../components/IconButton";
 import { Modal } from "../components/Modal";
@@ -16,6 +17,7 @@ interface Props {
 interface Pose {
   ordinal: number;
   source: string | null;
+  evidence?: Evidence | null;
   pose: string | null;
   frame: string | null;
   policy: string | null;
@@ -167,6 +169,12 @@ export function PoseBrowser(props: Props) {
 }
 
 function Browser({url, project, disabled, onImported}: Props) {
+  const entries = useMemo(() => new Map(project.entries.map(entry => [entry.id, entry])), [project.entries]);
+  function source(row: Pose, passive = false) {
+    return row.evidence && row.source === row.evidence.id
+      ? <Source label="ligand" entries={entries} evidence={row.evidence} projectId={project.id} passive={passive} />
+      : row.source ?? "Unassigned";
+  }
   const [offset, setOffset] = useState(0);
   const [best, setBest] = useState(false);
   const [rank, setRank] = useState("");
@@ -220,8 +228,8 @@ function Browser({url, project, disabled, onImported}: Props) {
         (page.total ? `${offset+1}–${offset+rows.length} of ${page.total}` : "No poses")}</span>
       <IconButton label="Next page" disabled={!page || offset+pageSize >= page.total}
         onClick={() => move(offset+pageSize)}><ChevronRight size={16} /></IconButton>
-      <label title="Show engine rank 1 for each ligand"><input type="checkbox" checked={best}
-        onChange={event => {setBest(event.target.checked); move(0);}} />Best per ligand</label>
+      <label title="Show rank 1 for each ligand regardless of the sort column"><input type="checkbox" checked={best}
+        onChange={event => {setBest(event.target.checked); move(0);}} />Engine rank 1</label>
       {(rank || ranked.length > 0) && <label>Order by
         <select value={rank} onChange={event => {setRank(event.target.value); move(0);}}>
           <option value="">File order</option>
@@ -261,7 +269,7 @@ function Browser({url, project, disabled, onImported}: Props) {
           onClick={() => inspect(available[current+1].ordinal)}><ChevronRight size={16} /></IconButton>
         <IconButton label="Close preview" onClick={closePreview}><X size={16} /></IconButton>
       </div>
-      <small>{active.source} · {active.policy} · {active.frame} · Record {active.record}</small>
+      {source(active)}<small>{active.policy} · {active.frame} · Record {active.record}</small>
       <details><summary>Receptor SHA-256</summary>{active.receptor}</details>
       <Preview key={active.ordinal} url={url} row={active} />
     </section>}
@@ -281,7 +289,7 @@ function Browser({url, project, disabled, onImported}: Props) {
                 disabled={disabled || (!checked && picked.length >= selectionLimit)} checked={checked}
                 onChange={() => select(checked ? selected.filter(id => id !== row.ordinal) : [...selected, row.ordinal])} /></label>}
             </th>
-            <td>{row.source ?? "Unassigned"}<small>{row.pose}{row.rank != null && ` · Rank ${row.rank}`}</small>
+            <td>{source(row)}<small>{row.pose}{row.rank != null && ` · Rank ${row.rank}`}</small>
               {row.record != null && <small>Record {row.record}</small>}
               {row.available && <button type="button" aria-label={`Preview row ${row.ordinal}`} className="secondary-button compact-button"
                 aria-pressed={row === active} onClick={event => {
@@ -303,6 +311,7 @@ function Browser({url, project, disabled, onImported}: Props) {
       onOpenChange={open => {if (!open && !mutation.isPending) setReview(undefined);}}>
       <p>Import these poses with their matched receptor states in one undoable step.</p>
       <ul className="pose-review">{review?.poses.map(row => <li key={row.ordinal}>
+        {row.evidence && source(row, true)}
         Row {row.ordinal} · {row.source} · {row.pose} · Record {row.record} · {row.frame} · {row.policy} · {row.receptor}
       </li>)}</ul>
       {changed && <p role="alert">Project changed. Close and review again.</p>}
