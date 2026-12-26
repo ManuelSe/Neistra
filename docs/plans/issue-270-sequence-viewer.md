@@ -73,3 +73,10 @@ specialist review, PR, publication, closeout and cleanup remain pending.
 The initial release run found a missing legacy module alias. Both import
 orders now use the canonical alignment history implementation. The focused
 namespace compatibility suite passes. Repeat the full clean gate.
+
+On 54e31fe3 all 6,441 Python and 4,092 web tests passed. The desktop
+release journey missed the molecule with its fixed canvas fractions.
+Project observed ligand atom centers through the current camera for the
+native Shift-click. Keep the viewer-source assertion and passive surface.
+The full journey passed on a copy of the failed store and in the focused
+run alongside synchronized selection. Repeat qualification from clean state.

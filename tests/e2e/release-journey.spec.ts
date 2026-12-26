@@ -1,3 +1,5 @@
+import { observeEngine } from "./support/interactions";
+import { observe } from "./support/modeling";
 import { openSelectionTools, closeSelectionTools, openMoreEditingTools } from "./support/navigation";
 import { currentSelection } from "./support/saved-selection-model";
 import { previewTransform, patchStructureProjection } from "../../apps/web/src/coordinates/transforms";
@@ -147,31 +149,20 @@ async function dismissNotice(page: Page): Promise<void> {
   if (await dismiss.isVisible()) await dismiss.click();
 }
 
-async function pickVisibleStructure(page: Page, projectId: string): Promise<void> {
+async function pickVisibleStructure(page: Page, projectId: string, ligand: StructureRead): Promise<void> {
+  // The dock changes canvas height and Fit preserves the installation orientation.
+  // Aim real Shift-clicks at projected atom centers, leaving the camera untouched.
   const canvas = page.locator(".molstar-host canvas").first();
-  const box = await canvas.boundingBox();
-  expect(box).not.toBeNull();
-  for (const [x, y] of [
-    [0.4, 0.65],
-    [0.68, 0.27],
-    [0.5, 0.5],
-    [0.45, 0.5],
-    [0.55, 0.5],
-    [0.5, 0.45],
-    [0.5, 0.55],
-    [0.4, 0.5],
-    [0.6, 0.5],
-    [0.5, 0.4],
-    [0.5, 0.6],
-    [0.45, 0.65],
-    [0.55, 0.65],
-  ]) {
-    // Surface shells are passive; add ordinary molecular hits without clearing prior selection.
-    await canvas.click({ modifiers: ["Shift"], position: { x: box!.width * x, y: box!.height * y } });
+  await observe(page);
+  const positions = await page.evaluate(atoms => {
+    const points = atoms.map(atom => window.editingPicks.point(atom.coordinates));
+    window.editingPicks.dispose();
+    return points;
+  }, ligand.atoms);
+  for (const position of positions) {
+    await canvas.click({ modifiers: ["Shift"], position });
     await page.waitForTimeout(100);
-    if ((await currentSelection(page, projectId)).source === "viewer") {
-      return;
-    }
+    if ((await currentSelection(page, projectId)).source === "viewer") return;
   }
   throw new Error("The rendered molecular structure could not be picked.");
 }
@@ -185,6 +176,7 @@ test("completes the MolWeave v0.1 definition-of-done journey", async ({
   page.setDefaultTimeout(12_000);
   const projectName = `MolWeave v0.1 release ${Date.now()}`;
 
+  await observeEngine(page);
   await page.goto("/");
   await page.getByRole("main").getByRole("button", { name: "Create project" }).click();
   const createDialog = page.getByRole("dialog", { name: "Create project" });
@@ -268,7 +260,7 @@ test("completes the MolWeave v0.1 definition-of-done journey", async ({
     .click();
   await closeSelectionTools(page);
   await page.getByRole("button", { name: "Collapse viewer tools", exact: true }).click();
-  await pickVisibleStructure(page, project!.id);
+  await pickVisibleStructure(page, project!.id, await structure(request, project!.id, ligand!.id));
   await page.getByRole("button", { name: "Restore viewer tools", exact: true }).click();
   expect((await currentSelection(page, project!.id)).source).toBe("viewer");
 
