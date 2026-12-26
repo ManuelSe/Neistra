@@ -155,3 +155,13 @@ from one source. Check the atom order against the original system. A matching
 atom count cannot establish order. Review the mapped pair and clock before
 attaching. Cancel discards the draft. Undo removes the attachment while the
 job retains its files. Download unsupported results from Runs.
+
+For a selected trajectory, keep the source files available. Verification
+compares up to 4,096 frames and ten million source atom positions. Larger
+selections remain downloadable. A standalone PDB labeled **Workflow output
+frame** may have moved. Inspect it before adding a separate entry.
+
+Use an explicit ligand atom map only with the exact matching complex and
+ligand files. Upload both files directly if workspace export changes a
+checksum. PDB serials start at one and template indices start at zero.
+A one-to-one list still needs producer validation of chemistry and coverage.

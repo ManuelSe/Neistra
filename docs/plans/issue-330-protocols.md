@@ -28,4 +28,11 @@ ABFE structured settings, protocol validation and uncertainty-aware results.
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+See the [program ledger](issue-290-caddforge-host.md). Release checks and closeout remain open.
+
+## Local checks
+
+The static provider fixture accepted 129 settings with the supported
+composite units. Checked coupled schedule rejection and versioned settings.
+No live protocol, preparation or scientific uncertainty assessment has run.
+Await the producer result contracts in idorsia/caddforge-fep#6.

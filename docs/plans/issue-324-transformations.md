@@ -40,3 +40,22 @@ Checked normalization, aliases, states, links and custom XML rejection.
 Separate PDB import passed including idempotency and incompatible frame
 and unit rejection. Mapped replacement, cofactors and minimization remain open.
 Release checks and publication remain open.
+
+## Integration status
+
+MD #11 at 2280c6ae4efd281571a47bc29fa01c7f85ef2f01 merged as
+a1b79852d7fa04a89800f1c7315b768cf55552aa. Local wheel SHA-256
+`9448cb30210be6b1ddde875a44e39fa9d1c1d56994dc71d8ef20c2f2d41fc398`.
+Installed environment digest
+`00c4286e821235185c241a93f92f430cf5e427a99b64bd826095713ade4830f0`.
+
+`tests/support/host_spatial_qualification.py` ran the installed CPU
+minimizer with AmberTools 24.8, synthetic capped alanine and ethanol.
+Verified four output files, chemistry and nine atom correspondences within
+0.00056 Å. Ten iterations ended at the limit with three quality flags.
+No convergence inference. A degenerate fixture yielded a nonfinite force
+diagnostic. Readiness did not detect missing automatic preparation commands.
+Upstream review accepted a malformed atom map. No invalid job was submitted.
+The client checks one-to-one references and exact input digests before review.
+The producer retains chemistry and completeness checks. Explicit force-field
+control for the minimizer and cofactor qualification remain open.

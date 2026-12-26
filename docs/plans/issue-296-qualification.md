@@ -28,7 +28,7 @@ Use PheSA as the first vertical slice. The seven initial scientific plugins prov
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+See the [program ledger](issue-290-caddforge-host.md). Release checks and closeout remain open.
 
 ### Producer isolation
 
@@ -40,3 +40,49 @@ discovery without optional engines. Keep #324–329 and #337–339 open
 pending contracts and positive scientific checks. See idorsia/caddforge-md#7,
 #8 and #9 in that repository, idorsia/caddforge-docking#1 and
 idorsia/caddforge-descriptors#2.
+
+## Initial tool inventory
+
+Local Linux x86-64, Python 3.12. Pinned installations are isolated. Each
+linked plan records the producer revision and limits where a probe ran.
+None of these checks certifies a published combination, GPU, scheduler,
+another OS or the accuracy of an engine. A missing contract means discovery
+withheld execution. An open case lists the expected check only.
+
+| Tool | Input and observation | Evidence or remaining gate |
+| --- | --- | --- |
+| datascience/csv-scatter | Managed CSV, filtered points and reports | [Installed](issue-323-tables.md) |
+| datascience/distribution-diagnostics | Eight values, retained quantile plot on reopen | [Installed](issue-323-tables.md) |
+| descriptors/ani-psa | Pentanol and ethanol, recalculated averaging in Å² | [CPU, weight access caveat](issue-326-molecular-states.md) |
+| descriptors/ani-conformers | Four regenerated records, ranks, selective import | [CPU](issue-326-molecular-states.md) |
+| descriptors/cluster-molecules | Repeated labels, skipped second seed, exact parent links | [Installed](issue-326-molecular-states.md) |
+| descriptors/dimorphite | Four states and a failed seed, no 3D claims | [Installed](issue-326-molecular-states.md) |
+| descriptors/phesa | Edited reference and ordered candidates, stereo, failed row, undo | [Installed, corrected producer](issue-322-phesa.md) |
+| docking/unidock | Flexible receptor pairs with separate bytes | [Fixture, GPU unavailable](issue-338-unidock.md) |
+| docking/idockya | Separate native ligand and one pose per success | [Probe only](issue-339-idockya.md) |
+| docking/gnina | Two poses and a score-only row | [Command fixture](issue-337-gnina.md) |
+| fep/rbfe | Network planning and reviewed reuse | [Open, editor dependency](issue-340-hybrid-rbfe.md) |
+| fep/openfe-abfe | Coupled schedules, repeat diagnostics and uncertainty | [Static settings only](issue-330-protocols.md) |
+| fep/openfe-rbfe-septop | Edited transformation and review | [Open, editor dependency](issue-341-septop.md) |
+| md/openbpmd | Prepared system and replica manifest | [Missing contract](issue-327-trajectory-results.md) |
+| md/trajectory-analysis | Paired recording and time-series columns | [Missing contract](issue-328-trajectory-reuse.md) |
+| md/plain-md | Prepared system and timed recording | [Missing contract](issue-327-trajectory-results.md) |
+| md/fix-structure | Capped peptide, heavy atoms and normalization | [Installed](issue-324-transformations.md) |
+| md/center-and-align | XTC and DCD, mapped atoms and native times | [Installed](issue-327-trajectory-results.md) |
+| md/extract-frames | Selected original frames 1 and 2, steps and coordinates | [Installed](issue-328-trajectory-reuse.md) |
+| md/cluster-representative | Rank, population and exact archive member | [Installed](issue-328-trajectory-reuse.md) |
+| md/grand | Complex and template constraints | [Validation only](issue-329-spatial-inputs.md) |
+| md/inducia | Query, reference and box conflicts | [Validation only](issue-329-spatial-inputs.md) |
+| md/minimize | Capped peptide and ethanol, nine atom links | [CPU, iteration limit](issue-324-transformations.md) |
+| md/gamd | Biased trajectory, topology and clock | [Missing contract](issue-327-trajectory-results.md) |
+| md/gamd-analysis | Bias records and units | [Missing contract](issue-328-trajectory-reuse.md) |
+| ml/simple-gp | Reordered IDs 003 and 001 with predictions | [Installed](issue-332-models.md) |
+| ml/pca | Variance ratio 0.9 | [Installed](issue-332-models.md) |
+| ml/model-zoo | Ridge predictions 5.8 and 2.6 | [Installed](issue-332-models.md) |
+| ml/model-factory | Ridge predictions and model identity | [Installed](issue-332-models.md) |
+| ml/explore-classifier | Issued classifier and threshold derivative | [Finite alternative only](issue-342-classifier.md) |
+| ml/annalog | Duplicate seeds, 40 generated 2D records | [CPU](issue-332-models.md) |
+| qm/transfer-free-energy | Methane and ethanol conditions, units and sign | [CPU, native instability](issue-333-scalars.md) |
+
+MD discovery used the [MD #11 build](issue-328-trajectory-reuse.md). Five
+missing contracts were reported independently of the seven available tools.

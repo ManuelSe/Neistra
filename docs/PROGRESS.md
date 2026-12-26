@@ -82,6 +82,17 @@ eight web cases. Workspace PDB input passed 49 backend and 44 web checks.
 Next verify region review. Live GPU docking and simulation remain untested.
 Scheduler dispatch and durable pipeline execution still need upstream support.
 
+The [initial inventory](plans/issue-296-qualification.md) distinguishes
+all 32 installed, simulated and outstanding cases. The next integrated
+run passed 486 backend checks, 94 web tests, lint, types and build. Four
+installed Chromium workflows passed against the populated test store.
+Fixed compact control clipping, search and focus recovery, pose source
+navigation and advancing log excerpts. Follow-up checks passed 28 archive
+and pose cases and 28 trajectory cases. Confirmed native element identity,
+optional templates and two archive cycles with workflow frames. The installed
+minimization check reached the iteration limit. Review the remaining Host
+contracts and recheck the released predecessor before publication.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)

@@ -165,7 +165,7 @@ The published-package checks remain open. No live Slurm allocation was used.
 | [326](https://github.com/ManuelSe/Neistra/issues/326) | 296 | [Qualify one-to-many property, conformer and molecular state results](issue-326-molecular-states.md) | — | 296 | Local checkpoint |
 | [327](https://github.com/ManuelSe/Neistra/issues/327) | 296 | [Attach topology-linked trajectories through the shared workspace player](issue-327-trajectory-results.md) | — | 296 | Partial local checks |
 | [328](https://github.com/ManuelSe/Neistra/issues/328) | 296 | [Qualify trajectory reuse, frame processing and time-series results](issue-328-trajectory-reuse.md) | — | 296 | Partial local checks |
-| [329](https://github.com/ManuelSe/Neistra/issues/329) | 296 | [Qualify spatial regions, templates and atom-mapped pocket results](issue-329-spatial-inputs.md) | — | 296 | Awaiting producer contract |
+| [329](https://github.com/ManuelSe/Neistra/issues/329) | 296 | [Qualify spatial regions, templates and atom-mapped pocket results](issue-329-spatial-inputs.md) | — | 296 | Partial local checks |
 | [330](https://github.com/ManuelSe/Neistra/issues/330) | 296 | [Qualify structured protocol settings and uncertainty-bearing results](issue-330-protocols.md) | — | 296 | Partial local checks |
 | [331](https://github.com/ManuelSe/Neistra/issues/331) | 296 | [Host scoped scientific editors and linked network results](issue-331-network-editors.md) | idorsia/caddforge-fep#4 | 296 | Partial local checks |
 | [332](https://github.com/ManuelSe/Neistra/issues/332) | 296 | [Qualify model reuse, prediction tables and generated molecules](issue-332-models.md) | — | 296 | Partial local checks |

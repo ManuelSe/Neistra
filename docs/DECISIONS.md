@@ -14212,3 +14212,15 @@ Automatic incorporation stays limited to the stricter SDF identity checks.
 Match both trajectory files and the producer map before native attachment
 review. Preserve file timing and confirm original atom order. A count check
 cannot detect every permutation. Reject mixed sources for paired reuse.
+
+## D-290-SELECTION — Verify selected frames against their source
+
+For untransformed frame selections, check all declared source indices,
+times, simulation steps, atom identities and decoded coordinates against
+the original recording. Bound synchronous verification to 4,096 frames
+and ten million source atom positions. Retain downloads for larger outputs.
+A representative structure digest alone cannot identify the source time.
+A standalone workflow PDB in Å can be previewed and added independently
+without claiming that it shares the original frame. A ligand atom map must
+identify both staged files by digest with one-to-one serial and index pairs.
+Leave chemical matching, completeness and preparation with the producer.

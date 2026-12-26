@@ -28,7 +28,7 @@ CSV Scatter and distribution diagnostics with zero molecular entries, table snap
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+See the [program ledger](issue-290-caddforge-host.md). Release checks and closeout remain open.
 
 ## Local evidence
 
