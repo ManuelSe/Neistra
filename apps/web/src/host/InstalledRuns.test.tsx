@@ -179,3 +179,24 @@ it("previews an independent PDB without labeling it a ligand or importing on can
     expect(onProjectUpdate).not.toHaveBeenCalled();
   } finally { canvas.mockRestore(); }
 });
+
+it("opens the submitted run immediately even when search excludes it and the list is stale", async () => {
+  const client = new QueryClient();
+  const request = vi.fn<typeof fetch>().mockImplementation(url =>
+    Promise.resolve(Response.json(url === path ? [run] : url === path + "/one" ? run : running)));
+  vi.stubGlobal("fetch", request);
+  const view = (id: string | null) => <QueryClientProvider client={client}>
+    <Tooltip.Provider><InstalledRuns project={project} selectedId={id} onSelect={vi.fn()}
+      writeBlocked={false} onReuse={vi.fn()} onNotice={vi.fn()} onProjectUpdate={vi.fn()} /></Tooltip.Provider>
+  </QueryClientProvider>;
+  const { rerender } = render(view(null));
+  await screen.findByText("New draft");
+  fireEvent.change(screen.getByLabelText("Search installed runs"), { target: { value: "COMPLETED" } });
+  rerender(view("two"));
+  expect(await screen.findByRole("button", { name: "Cancel" })).toBeVisible();
+  expect(screen.getByText("RUNNING")).toBeVisible();
+  expect(screen.getByText("two")).toBeVisible();
+  fireEvent.click(screen.getByText("Clear search"));
+  expect(screen.getByLabelText("Search installed runs")).toHaveValue("");
+  expect(screen.getByText("Cancel")).toBeVisible();
+});

@@ -246,6 +246,7 @@ function RunDetails({ run, actions, url, onReuse }: {
   return <>
     <div className="run-heading">
       <strong>{run.tool_id}</strong>
+      <small title={run.id}>{run.id.slice(0, 8)}</small>
       <span className="job-status" role="status">{run.status}</span>
       {canCancel(run) && !requested && <button type="button" className="danger-button compact-button"
         disabled={cancel.isPending} onClick={() => setConfirm(true)}>
@@ -322,12 +323,14 @@ export function InstalledRuns({ selectedId, onSelect, onReuse, ...actions }: Pro
   });
   const runs = (list.data ?? []).filter(run =>
     [run.id, run.tool_id, run.status].join(" ").toLowerCase().includes(filter.toLowerCase().trim()));
-  const current = selectedId ? runs.find(run => run.id === selectedId) : runs[0];
-  const url = `${path}/${encodeURIComponent(current?.id ?? "")}`;
+  // A newly admitted ID is authoritative even while the list is refreshing.
+  const currentId = selectedId ?? runs[0]?.id;
+  const outside = !!selectedId && !!filter.trim() && !runs.some(run => run.id === selectedId);
+  const url = `${path}/${encodeURIComponent(currentId ?? "")}`;
   const detail = useQuery({
-    queryKey: [...key, current?.id],
+    queryKey: [...key, currentId],
     queryFn: ({ signal }) => request<Details>(url, { signal }),
-    enabled: !!current,
+    enabled: !!currentId,
     retry: false,
     refetchInterval: query => query.state.data && !updating(query.state.data) ? false : 3000,
   });
@@ -346,7 +349,7 @@ export function InstalledRuns({ selectedId, onSelect, onReuse, ...actions }: Pro
         {list.isPending && <p role="status">Loading runs…</p>}
         {list.isSuccess && !runs.length && <p>{filter ? "No matching runs." : "No installed runs yet."}</p>}
         {runs.map(run => <button key={run.id} type="button" onClick={() => onSelect(run.id)}
-          className={run.id === current?.id ? "active" : ""} aria-pressed={run.id === current?.id}>
+          className={run.id === currentId ? "active" : ""} aria-pressed={run.id === currentId}>
           <span className="job-list-title">{run.tool_id}</span>
           <span className="job-status">{run.status}</span>
           <small>{timestamp(run.created)} · {run.id.slice(0, 8)}</small>
@@ -354,11 +357,14 @@ export function InstalledRuns({ selectedId, onSelect, onReuse, ...actions }: Pro
       </div>
     </div>
     <div className="installed-run-detail">
-      {current && detail.isError && <div role="alert">Run details unavailable. Refresh to retry.</div>}
-      {current && detail.isPending && <p role="status">Loading details…</p>}
-      {current && detail.data && <RunDetails key={project.id + current.id} actions={actions}
+      {outside && <p role="status">Showing selected run outside the filtered list.{" "}
+        <button type="button" className="secondary-button compact-button" onClick={() => setFilter("")}>Clear search</button>
+      </p>}
+      {currentId && detail.isError && <div role="alert">Run details unavailable. Refresh to retry.</div>}
+      {currentId && detail.isPending && <p role="status">Loading details…</p>}
+      {currentId && detail.data && <RunDetails key={project.id + currentId} actions={actions}
         run={detail.data} url={url} onReuse={onReuse} />}
-      {!current && !!runs.length && <p>Select a run.</p>}
+
     </div>
   </div>;
 }
