@@ -2,7 +2,7 @@
 
 ## Current milestone
 [Sequence viewer #270](plans/issue-270-sequence-viewer.md) and #283–285 have focused coverage.
-C1 through C3 verified browsing, alignment and mapped selection. Next qualify the release.
+C1 through C3 verified browsing, alignment and mapped selection. The v0.56.0 candidate needs full checks and specialist review.
 Restoration requires local history. No known scope blockers.
 
 ## Previous ligand milestone

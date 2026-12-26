@@ -58,3 +58,14 @@ Publish scope, limits, compatibility, verification, application and qualificatio
 assets. Verify public checksums, HTTPS installation, upgrade and rollback.
 Record PR, candidate, merge, tag and receipts on closeout. Reply and close
 children before parent, integrate documentation and remove only owned resources.
+
+## C4 — Prepare v0.56.0
+
+C1 d205cb7f, C2 a18ef1e9 and the C3 selection checkpoint share one release.
+The integrated 38 browser cases passed. After interim review, the affected
+desktop and mobile scenarios passed again including 10,000 residues, both
+themes and opening the key. See D-270-SEQUENCE. The release inventory
+preflight verifies 882 registrations including 75 unchanged exclusions
+against published v0.55.0. The new read endpoint and controls require no
+schema or dependency changes. Complete candidate and exact merge checks,
+specialist review, PR, publication, closeout and cleanup remain pending.
