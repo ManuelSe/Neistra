@@ -60,8 +60,8 @@ export function MovementOverlay({ movement, view, zoom }: {
     const modalOpen = () => document.querySelector('[role="dialog"]:not([aria-modal="false"]):not([aria-hidden="true"])') !== null;
     if (!modalOpen()) surface.current?.focus();
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || current.current.state.phase !== "active" || modalOpen()
-        || document.activeElement?.closest('[data-movement-panel], [data-viewer-warning-details], [data-workspace-tool][data-state="open"]')) return;
+      if (event.defaultPrevented || event.key !== "Escape" || current.current.state.phase !== "active" || modalOpen()
+        || document.activeElement?.closest('[data-movable], [data-movement-panel], [data-viewer-warning-details], [data-workspace-tool][data-state="open"]')) return;
       event.preventDefault();
       event.stopPropagation();
       current.current.cancel();
