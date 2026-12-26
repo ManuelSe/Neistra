@@ -1,0 +1,9 @@
+/* A reading dialog opened inside the compact Projects drawer belongs above it. */
+:is(.entry-details, .component-details)[data-movable][aria-modal="true"] {
+  z-index: 91 !important;
+}
+
+:is(.entry-details, .component-details) .dialog-heading {
+  align-items: center;
+  gap: 4px;
+}

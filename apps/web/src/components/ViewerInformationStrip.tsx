@@ -1,5 +1,6 @@
 import { usePresentedFrames, basisLabel, type PresentedFrames } from "../trajectory/presented";
 import * as Dialog from "@radix-ui/react-dialog";
+import { PanelPlacement } from "./PanelPlacement";
 import { ArrowDownUp, ChevronLeft, ChevronRight, Info, ListOrdered, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AtomReference, Entry, MeasurementKind, NormalizedStructure, Selection } from "../api/types";
@@ -135,7 +136,7 @@ export function ViewerInformationStrip({ projectId = "", selection, order, struc
       </div>
     </div>
     <Dialog.Root open={open} onOpenChange={value => { if (!value) setDialog(null); }} modal={false}>
-      <Dialog.Portal><Dialog.Content ref={attachContent} className="dialog-content viewer-info-dialog"
+      <Dialog.Portal><Dialog.Content aria-modal="false" ref={attachContent} className="dialog-content viewer-info-dialog"
         onOpenAutoFocus={event => { event.preventDefault(); position(); content.current?.focus(); }}
         onInteractOutside={() => { outsideInteraction.current = true; }}
         onEscapeKeyDown={event => { if (!content.current?.contains(document.activeElement)) event.preventDefault(); }}
@@ -145,6 +146,7 @@ export function ViewerInformationStrip({ projectId = "", selection, order, struc
         }}>
         <div className="viewer-info-dialog-heading">
           <Dialog.Title>{dialog?.kind === "order" ? "Measurement targets" : "Atom details"}</Dialog.Title>
+          <PanelPlacement name={dialog?.kind === "order" ? "Measurement targets" : "Atom details"} />
           <Dialog.Close asChild><button type="button" className="viewer-info-action" aria-label="Close viewer information"><X size={17} aria-hidden="true" /></button></Dialog.Close>
         </div>
         {dialog?.kind === "order" ? <TargetOrder key={contextKey} atoms={selection.atoms} order={order} structures={structures} entryNames={targetNames} paused={paused}

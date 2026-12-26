@@ -1,8 +1,11 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { PanelPlacement } from "./PanelPlacement";
 import { X } from "lucide-react";
 import { useRef } from "react";
 import type { Entry } from "../api/types";
 import { IconButton } from "./IconButton";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+import "./browser-details.css";
 
 export function EntryDetails({ entry, onClose, onReturnFocus, onTrajectoryFiles }: {
   entry: Entry | undefined;
@@ -11,8 +14,9 @@ export function EntryDetails({ entry, onClose, onReturnFocus, onTrajectoryFiles 
   onReturnFocus: () => void;
 }) {
   const content = useRef<HTMLDivElement>(null);
-  return <Dialog.Root open={Boolean(entry)} onOpenChange={open => { if (!open) onClose(); }}>
-    <Dialog.Portal><Dialog.Content ref={content} className="dialog-content entry-details" aria-describedby={undefined}
+  const inDrawer = useMediaQuery("(max-width: 840px)");
+  return <Dialog.Root modal={inDrawer} open={Boolean(entry)} onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog.Portal><Dialog.Content aria-modal={inDrawer} ref={content} className="dialog-content entry-details" aria-describedby={undefined}
       onOpenAutoFocus={event => { event.preventDefault(); content.current?.focus(); }}
       onCloseAutoFocus={event => {
         event.preventDefault();
@@ -22,6 +26,7 @@ export function EntryDetails({ entry, onClose, onReturnFocus, onTrajectoryFiles 
         onReturnFocus();
       }}>
       <div className="dialog-heading"><Dialog.Title>Entry details</Dialog.Title>
+        <PanelPlacement collapsible={!inDrawer} name="Entry details" />
         <Dialog.Close asChild><IconButton label="Close entry details"><X size={18} /></IconButton></Dialog.Close>
       </div>
       {entry ? <div className="entry-details-body">

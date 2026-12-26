@@ -28,10 +28,16 @@ test("keeps eleven fragment tiles and both hydrogen controls contained through v
           expect(box.y).toBeGreaterThanOrEqual(outer.y); expect(box.y + box.height).toBeLessThanOrEqual(outer.y + outer.height + 1);
           expect(await control.evaluate(node => { const b = node.getBoundingClientRect(); return node.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); })).toBe(true);
           expect(await control.evaluate(node => {
-            for (let parent = node.parentElement; parent && !parent.classList.contains("molecular-edit-panel"); parent = parent.parentElement) {
-              if (/auto|scroll/.test(getComputedStyle(parent).overflowY) && parent.scrollHeight > parent.clientHeight) return false;
+            const body = node.closest(".edit-tool-body");
+            const panel = node.closest(".molecular-edit-panel");
+            if (!body || !panel || panel.scrollHeight > panel.clientHeight + 1) return false;
+            const heading = panel.querySelector(".edit-persistent-heading")!.getBoundingClientRect();
+            if (body.getBoundingClientRect().top < heading.bottom) return false;
+            for (let parent = node.parentElement; parent && parent !== panel; parent = parent.parentElement) {
+              if (parent !== body && /auto|scroll/.test(getComputedStyle(parent).overflowY)
+                && parent.scrollHeight > parent.clientHeight) return false;
             }
-            return true;
+            return /auto|scroll/.test(getComputedStyle(body).overflowY);
           })).toBe(true);
         }
       };

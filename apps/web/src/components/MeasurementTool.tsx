@@ -1,3 +1,4 @@
+import { PanelPlacement } from "./PanelPlacement";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Check, ChevronLeft, ChevronRight, CircleStop, Eye, EyeOff, Focus, ListOrdered, MousePointer2, RotateCcw, Ruler, Save, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -242,6 +243,7 @@ function ToolContent(props: MeasurementToolProps) {
         {onShowSelectionTools ? <button type="button" className="workspace-tool-companion" aria-label="Show Selection tools"
           onClick={event => onShowSelectionTools(event.currentTarget)}>Selection tools</button> : null}
       </div>
+      <PanelPlacement name="Measurements" />
     </div>
     {minimized ? <>
       <Dialog.Description className="measurement-compact-progress"><strong>{kind.label}</strong><span>{progress}</span></Dialog.Description>

@@ -1,3 +1,4 @@
+import { PanelPlacement } from "./PanelPlacement";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -245,6 +246,7 @@ function MovementPanel({ panel, bar, onClose, children }: {
       }}>
       <div className="dialog-heading"><Dialog.Title>{panel === "help" ? "Movement help and scientific limits" : "More movement tools"}</Dialog.Title>
         <Dialog.Close asChild><button type="button" className="icon-button movement-action" aria-label="Close movement panel"><X size={16} aria-hidden="true" /></button></Dialog.Close>
+        <PanelPlacement name={panel === "help" ? "Movement help" : "Movement tools"} />
       </div>
       <div className="movement-panel-body">{children}</div>
     </Dialog.Content></Dialog.Portal>

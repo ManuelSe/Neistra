@@ -133,6 +133,39 @@ it("opens by keyboard into the dialog and closes with owned focus", async () => 
   expect(screen.getByRole("button", { name: "Edit molecule" })).toHaveFocus();
 });
 
+async function moveAndRestoreEditor(user: ReturnType<typeof userEvent.setup>) {
+  const panel = screen.getByRole("dialog", { name: "Edit molecule" });
+  const grip = screen.getByRole("button", { name: "Move Edit molecule" });
+  grip.focus();
+  await user.keyboard("{ArrowRight}");
+  expect(grip).toHaveFocus();
+  expect(panel).toHaveAttribute("data-placed");
+  await user.click(screen.getByRole("button", { name: "Collapse Edit molecule" }));
+  expect(panel).toHaveAttribute("data-folded");
+  await user.click(screen.getByRole("button", { name: "Expand Edit molecule" }));
+  expect(panel).not.toHaveAttribute("data-folded");
+  grip.focus();
+  await user.keyboard("{Home}");
+  expect(panel).not.toHaveAttribute("data-placed");
+}
+
+it("keeps the edited atom draft and source operand across placement changes", async () => {
+  const { user, onEdit } = setup();
+  await user.click(screen.getByRole("button", { name: "Edit molecule" }));
+  await user.click(screen.getByText("Add atom", { exact: true }));
+  const input = screen.getByRole("combobox", { name: "Added element" });
+  await user.clear(input);
+  await user.type(input, "P");
+  await moveAndRestoreEditor(user);
+  expect(input).toHaveValue("P");
+  expect(projectApi.modelPreview).not.toHaveBeenCalled();
+  expect(onEdit).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Preview atom" }));
+  await user.click(await screen.findByRole("button", { name: "Apply placement" }));
+  expect(onEdit).toHaveBeenCalledWith(entry.id, entry.current_artifact_id, selection,
+    { operation: "atom.add", element: "P", charge: 0, direction: 0 }, "automatic");
+});
+
 it("mutates a complete standard residue through one action and explains partial selection", async () => {
   const atoms = ["N", "CA", "C", "O", "CB"].map((name, index) => ({ ...projection.structure.atoms[0], id: index + 1, name, element: name === "N" ? "N" : name === "O" ? "O" : "C", residue_id: 1 }));
   const molecule: StructureProjection = { ...projection, structure: { ...projection.structure,
@@ -142,6 +175,8 @@ it("mutates a complete standard residue through one action and explains partial 
   const { user, onEdit } = setup(operand, null, molecule);
   await user.click(screen.getByRole("button", { name: "Edit molecule" }));
   await user.click(screen.getByRole("button", { name: "Residues" }));
+  await moveAndRestoreEditor(user);
+  expect(onEdit).not.toHaveBeenCalled();
   expect(screen.getAllByRole("button", { name: /^Mutate residue to / })).toHaveLength(20);
   expect(screen.getByRole("button", { name: "Mutate residue to ALA" })).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "Mutate residue to VAL" }));

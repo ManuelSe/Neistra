@@ -17,6 +17,7 @@
   overflow-wrap: anywhere;
 }
 .alignment-panel > header, .alignment-panel > footer { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.alignment-panel > header { position: sticky; top: -12px; z-index: 1; background: var(--surface); }
 .alignment-panel > footer { justify-content: flex-end; position: sticky; bottom: 0; background: var(--surface); }
 .alignment-panel > footer:empty { display: none; }
 .alignment-panel button { padding: 4px 8px; }
@@ -29,11 +30,10 @@
   .alignment-panel[data-preview] .alignment-refresh { display: none; }
   .alignment-panel[data-preview="compact"] {
     max-height: max(116px, 29dvh);
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 6px;
     padding: 8px;
   }
-  .alignment-panel[data-preview="compact"] > header,
   .alignment-panel[data-preview="compact"] .alignment-advanced { display: none; }
   .alignment-panel[data-preview="compact"] .alignment-feedback { overflow: auto; line-height: 1.45; }
   .alignment-panel[data-preview] button { min-height: 32px; }

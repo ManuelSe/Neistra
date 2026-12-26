@@ -1,3 +1,4 @@
+import { PanelPlacement } from "./PanelPlacement";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, ChevronUp, CircleStop, LoaderCircle, MousePointer2, Ruler, X } from "lucide-react";
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
@@ -225,6 +226,7 @@ function SelectionToolsContent(props: SelectionToolsProps) {
         }}>{collapsed ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronUp size={18} aria-hidden="true" />}</button>
       {onShowMeasurements ? <button type="button" className="selection-tools-icon workspace-tool-companion" aria-label="Show Measurements" title="Show Measurements"
         onClick={event => onShowMeasurements(event.currentTarget)}><Ruler size={18} aria-hidden="true" /></button> : null}
+      <PanelPlacement name="Selection tools" collapsible={false} />
     </div>
     <div ref={body} className="selection-tools-body" id={controlsId} hidden={collapsed}>
       <Dialog.Description className="selection-tools-scope">Included workspace entries, including filtered and locked entries.</Dialog.Description>

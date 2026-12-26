@@ -256,3 +256,30 @@ it("offers explicit frame refresh for a paused surface without changing its save
   expect(props.onRetry).toHaveBeenCalledWith(entry.id, entry.viewer_settings.surface_objects[0]);
   expect(props.actions.update).not.toHaveBeenCalled();
 });
+
+it("keeps an appearance preview through placement, then lets Escape cancel or Enter save it", async () => {
+  const { props } = fixture(), user = userEvent.setup();
+  props.active = { entryId: "protein", surfaceId: "first" };
+  render(panel(props));
+  const input = screen.getByLabelText("Surface opacity");
+  const grip = screen.getByRole("button", { name: "Move Surfaces" });
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: "0.7" } });
+  const preview = props.session.getSnapshot().previews;
+  act(() => grip.focus());
+  await user.keyboard("{ArrowLeft}{Shift>}{ArrowRight}{/Shift}{Home}");
+  expect(props.session.getSnapshot().previews).toEqual(preview);
+  expect(props.actions.update).not.toHaveBeenCalled();
+  await user.keyboard("{Escape}");
+  expect(props.onOpenChange).not.toHaveBeenCalled();
+  expect(props.session.getSnapshot().previews).toEqual({});
+  expect(input).toHaveValue(0.45);
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: "0.6" } });
+  act(() => grip.focus());
+  act(() => input.focus());
+  expect(props.actions.update).not.toHaveBeenCalled();
+  await user.keyboard("{Enter}");
+  expect(props.actions.update).toHaveBeenCalledExactlyOnceWith("protein", "first",
+    { appearance: { ...props.entries[0].viewer_settings.surface_objects[0].appearance, opacity: 0.6 } });
+});

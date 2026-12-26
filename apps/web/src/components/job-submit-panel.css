@@ -1,0 +1,31 @@
+.dialog-content.job-submit-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 40;
+  pointer-events: auto;
+  animation: fade-in 120ms ease-out;
+}
+
+.job-submit-panel .dialog-heading {
+  position: relative;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  padding: 6px 10px;
+}
+
+.job-submit-panel .dialog-heading h2 {
+  margin-right: auto;
+  font-size: var(--text-md);
+}
+
+.job-submit-panel .job-submit-form {
+  min-height: 0;
+  max-height: none;
+  overscroll-behavior: contain;
+}
+
+.job-submit-panel .job-submit-form > * {
+  flex-shrink: 0;
+}

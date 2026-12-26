@@ -1,8 +1,11 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { PanelPlacement } from "./PanelPlacement";
 import { X } from "lucide-react";
 import { useRef } from "react";
 import type { MolecularComponent, MolecularWarning } from "../api/types";
 import { IconButton } from "./IconButton";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+import "./browser-details.css";
 
 const classificationExplanation = {
   source: "Assigned from source entity or polymer metadata",
@@ -23,9 +26,10 @@ export function ComponentDetails({ details, onClose, onReturnFocus }: {
   details: ComponentDetailsContent | null; onClose: () => void; onReturnFocus: () => void;
 }) {
   const content = useRef<HTMLDivElement>(null);
+  const inDrawer = useMediaQuery("(max-width: 840px)");
   const sources = new Set(details?.components.map(component => component.classification_source));
-  return <Dialog.Root open={Boolean(details)} onOpenChange={open => { if (!open) onClose(); }}>
-    <Dialog.Portal><Dialog.Content ref={content} className="dialog-content component-details" aria-describedby={undefined}
+  return <Dialog.Root modal={inDrawer} open={Boolean(details)} onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog.Portal><Dialog.Content aria-modal={inDrawer} ref={content} className="dialog-content component-details" aria-describedby={undefined}
       onOpenAutoFocus={event => { event.preventDefault(); content.current?.focus(); }}
       onCloseAutoFocus={event => {
         event.preventDefault();
@@ -35,6 +39,7 @@ export function ComponentDetails({ details, onClose, onReturnFocus }: {
         onReturnFocus();
       }}>
       <div className="dialog-heading"><Dialog.Title>Component details</Dialog.Title>
+        <PanelPlacement collapsible={!inDrawer} name="Component details" />
         <Dialog.Close asChild><IconButton label="Close component details"><X size={18} /></IconButton></Dialog.Close>
       </div>
       {details ? <div className="entry-details-body">

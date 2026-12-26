@@ -13971,3 +13971,18 @@ valid correspondences before their geometry was checked. Search the graph
 without either filter. Enforce orientation on each actual embedding using
 the mapped substituents and tetrahedral volumes. Refuse an unsupported
 maximum scaffold and disclose that a smaller scaffold is not retried.
+
+## D-291 — Workspace panel placement
+
+Extend the D-257 and D-262 tool layouts with one grip in each floating
+tool. Retain each tool's existing portal, first-use anchor, draft owner,
+picking lease and close semantics. The browser profile is the user and device
+boundary in a personal installation. Store a validated preferred rectangle
+per tool in local storage. Refit for the visual viewport without overwriting
+that preference. Layout changes belong outside project history and archives.
+
+Promote a panel on focus or pointer activation below notices and modal
+drawers. Collapse leaves the tool mounted and hides the body from focus.
+Keep existing specialized compact modes where the viewer needs separate
+proposal controls. Edit uses a single scrollable body below its persistent
+header because nested scrolling obscured focused controls at small sizes.

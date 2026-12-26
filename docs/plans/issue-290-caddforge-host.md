@@ -119,15 +119,15 @@ branches and worktrees after their last use. Close #290 after integrated verific
 
 Each row links the issue and its plan. Unit plans own checkpoint details. At intake
 all share the base above. No candidate, PR, review, merge, release or reply yet.
-Next action is the shared panel shell. Record those identities and remaining
+The panel checkpoint is under browser verification. Record those identities and remaining
 blockers per unit as they change.
 
 | Issue | Parent | Required outcome and plan | Native prerequisites | Unit | Stage |
 | --- | --- | --- | --- | --- | --- |
-| [291](https://github.com/ManuelSe/Neistra/issues/291) | 290 | [Make workspace tool panels movable and consistent across Neistra](issue-291-workspace-panels.md) | — | 291 | Planned |
-| [298](https://github.com/ManuelSe/Neistra/issues/298) | 291 | [Build an accessible movable panel with persistent placement](issue-298-panel-shell.md) | — | 291 | Planned |
-| [299](https://github.com/ManuelSe/Neistra/issues/299) | 291 | [Migrate styling, surfaces and inspection tools to movable panels](issue-299-inspection-panels.md) | #298 | 291 | Planned |
-| [300](https://github.com/ManuelSe/Neistra/issues/300) | 291 | [Migrate molecular editing, minimization and job setup panels](issue-300-editing-panels.md) | #298 | 291 | Planned |
+| [291](https://github.com/ManuelSe/Neistra/issues/291) | 290 | [Make workspace tool panels movable and consistent across Neistra](issue-291-workspace-panels.md) | — | 291 | Local verification |
+| [298](https://github.com/ManuelSe/Neistra/issues/298) | 291 | [Build an accessible movable panel with persistent placement](issue-298-panel-shell.md) | — | 291 | Local verification |
+| [299](https://github.com/ManuelSe/Neistra/issues/299) | 291 | [Migrate styling, surfaces and inspection tools to movable panels](issue-299-inspection-panels.md) | #298 | 291 | Local verification |
+| [300](https://github.com/ManuelSe/Neistra/issues/300) | 291 | [Migrate molecular editing, minimization and job setup panels](issue-300-editing-panels.md) | #298 | 291 | Local verification |
 | [292](https://github.com/ManuelSe/Neistra/issues/292) | 290 | [Manage scientific plugins and isolated environments from Neistra](issue-292-environments.md) | — | 292 | Planned |
 | [301](https://github.com/ManuelSe/Neistra/issues/301) | 292 | [Define authorized installation and a verified scientific package catalog](issue-301-package-trust.md) | — | 292 | Planned |
 | [302](https://github.com/ManuelSe/Neistra/issues/302) | 292 | [Manage versioned micromamba environments with rollback](issue-302-managed-prefixes.md) | #301 | 292 | Planned |

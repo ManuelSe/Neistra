@@ -27,4 +27,46 @@ Migrate styling, surfaces, interactions and information tools. Preserve picking,
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Inspection route audit
+
+The title controls attach to the existing dialog. Each route retains its own
+selection, draft, launch anchor and focus return.
+
+| Launch route | Owner | Treatment |
+| --- | --- | --- |
+| Viewer toolbar → Selection tools and Measurements | SelectionTools, MeasurementTool | Shared placement under #298. Selection retains its own collapse control. |
+| Viewer toolbar → Style selection | SelectionStyleDialog → SelectionPalette | Move the palette and retain the active selection. |
+| Toolbar, Style selection or Display → create or manage surfaces | SurfaceManager → SurfaceEditor | One manager for all routes. Keep appearance previews active while transferring focus to placement controls. |
+| Viewer toolbar → Interactions | InteractionPanel | Retain its existing collapse control, captured target and status. |
+| Viewer toolbar → Open viewer controls | ViewerControls | Display, camera and scene controls share one movable window, including with no active structure. |
+| Viewer status → warnings | ViewerWarningDetails | Keep outside-click dismissal and the keyboard-scrollable warning list. |
+| Viewer information strip → Atom details or Measurement targets | ViewerInformationStrip | Separate placement keys for inspection and ordering. Preserve the source guards. |
+| Entry actions → Details or Components → Details | EntryDetails, ComponentDetails | Desktop inspection is modeless. In the compact Projects drawer keep modal focus and placement above the drawer. Omit collapse inside that blocking drawer. |
+| Trajectory transport → frame, time or playback settings | PlayerControls | Each popup has its own placement. The transport stays docked. |
+
+The project browser, information inspector, sequence view, history and job monitor
+remain docked or in their compact navigation drawers. Tooltips, action menus,
+passive viewer labels and notices have no independent task window. Editing,
+movement, alignment, minimization and job setup belong to #300.
+
+Blocking dialogs retain their existing focus scopes. Projects, import, export,
+folder grants, installation settings and archive operations own file or project
+transactions. Entry changes, group membership, ligand designation, new molecules,
+property preferences and job cancellation require an explicit choice. Trajectory
+visibility, display transforms and frame extraction operate on paused input and
+require explicit apply, cancel or extraction before resuming playback.
+
+Focused ESLint passed on the changed inspection components and unit test.
+The following command passed 114 tests in nine suites, including preview
+retention through movement and resize, Escape cancellation and explicit save.
+
+```bash
+corepack pnpm --dir apps/web exec vitest run --maxWorkers=2 \
+  surface-manager.test surface-editor.test project-navigation.test \
+  interaction-panel.test selection-style-dialog.test trajectory-controls.test \
+  viewer-information-strip.test viewer-controls.test viewer-warning-details.test
+```
+
+The browser case in `tests/e2e/surface-workflow.spec.ts` checks native opacity,
+camera, selection count, source draft and project revision around movement.
+Browser qualification, integrated review and release are pending.

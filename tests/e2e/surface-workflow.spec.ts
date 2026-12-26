@@ -151,7 +151,30 @@ test("creates exact multi-entry objects and retains captured source drafts throu
   await expect(manager.getByText("1 captured atom in draft", { exact: true })).toBeVisible();
   const beforeGesture = saved.revision;
   const opacity = manager.getByLabel("Surface opacity", { exact: true });
-  await opacity.fill("0.7"); await opacity.press("Escape");
+  await opacity.fill("0.7");
+  await expectAlpha(page, object.id, 0.7);
+  const grip = manager.getByRole("button", { name: "Move Surfaces", exact: true });
+  const beforeMove = (await manager.boundingBox())!;
+  if (info.project.name === "chromium") {
+    await grip.hover();
+    const handle = (await grip.boundingBox())!;
+    await page.mouse.down();
+    await page.mouse.move(handle.x + handle.width / 2 - 80, handle.y + handle.height / 2, { steps: 4 });
+    await page.mouse.up();
+    expect((await manager.boundingBox())!.x).toBeCloseTo(beforeMove.x - 80, 0);
+  } else {
+    await grip.press("ArrowUp");
+    expect((await manager.boundingBox())!.y).toBeCloseTo(beforeMove.y - 16, 0);
+  }
+  await expect(grip).toBeFocused();
+  await expect(opacity).toHaveValue("0.7");
+  await expectAlpha(page, object.id, 0.7);
+  await expect(manager.getByText("1 captured atom in draft", { exact: true })).toBeVisible();
+  await expect(page.locator(".viewer-status")).toContainText("1 selected");
+  expect(await page.evaluate(() => window.surfaceWorkflowEngine.getCamera())).toEqual(camera);
+  expect((await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project).revision).toBe(beforeGesture);
+  await grip.press("Home");
+  await opacity.press("Escape");
   await expect(manager).toBeVisible(); await expect(opacity).toHaveValue(String(object.appearance.opacity));
   expect((await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project).revision).toBe(beforeGesture);
   // Exercise a fresh trusted pointer gesture after Escape, including the native
