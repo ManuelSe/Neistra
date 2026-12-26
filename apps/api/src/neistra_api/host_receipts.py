@@ -159,14 +159,28 @@ def _needs_reference(rows: list[_Metric | _File]) -> bool:
     )
 
 
+_TOOL_ID = r"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,254}/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,254}$"
+
+
+def _portable_tool(run: Run) -> str:
+    name = str(run.draft["tool_id"])
+    if re.fullmatch(_TOOL_ID, name):
+        try:
+            for part in name.split("/"):
+                _symbol(part)
+            return name
+        except ValueError:
+            pass
+    # A display label scoped to this receipt cannot grant access to a plugin.
+    return f"archive/unknown-{run.id[:16]}"
+
+
 class PortableRun(_Receipt):
     id: str = Field(pattern="^[a-f0-9]{32}$")
     project_id: Identifier
     environment: Digest
     fingerprint: Digest
-    tool_id: str = Field(
-        pattern=r"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,254}/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,254}$"
-    )
+    tool_id: str = Field(pattern=_TOOL_ID)
     revision: int = Field(ge=0)
     created: float = Field(ge=0)
     status: Terminal
@@ -384,13 +398,15 @@ def portable_runs(settings: Settings, project_id: str) -> list[PortableRun]:
         if _needs_reference(rows) and not any(source.role == "reference" for source in sources):
             sources = []
         omitted |= bool(run.sources and not sources)
+        tool_id = _portable_tool(run)
+        omitted |= tool_id != run.draft["tool_id"]
         receipts.append(
             PortableRun(
                 id=run.id,
                 project_id=project_id,
                 environment=run.environment,
                 fingerprint=run.fingerprint,
-                tool_id=run.draft["tool_id"],
+                tool_id=tool_id,
                 revision=run.draft["expected_revision"],
                 created=run.created,
                 status=cast(Terminal, run.status),

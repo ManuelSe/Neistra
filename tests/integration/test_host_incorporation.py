@@ -332,3 +332,27 @@ def test_structure_frame_after_two_archives(client: ApiClient, fmt: str, frame: 
         )
         assert response.status_code == 200, response.text
         assert response.json()["project"]["revision"] == restored["revision"]
+
+
+@pytest.mark.parametrize("name", ["example/energy+", "example/" + "a" * 36])
+def test_nonportable_tool_id_preserves_files_under_archive_label(
+    client: ApiClient, name: str
+) -> None:
+    run = _run(client)
+    run.draft["tool_id"] = name
+    run.rows.append(dict(kind="metric", name="Average energy", value=4))
+    save(path_for(client.app.state.settings, run.project_id, run.id), run)
+    project = run.project_id
+    for n in range(2):
+        archive = export_archive(client, project, f"external-tool-{n}")
+        project = import_archive(client, client.get(archive["artifact"]["download_url"]).content)[
+            "project"
+        ]["id"]
+        base = f"/api/v1/projects/{project}/host/runs"
+        (summary,) = client.get(base).json()
+        assert summary["tool_id"] == "archive/unknown-" + run.id[:16]
+        assert summary["archived"]
+        url = base + "/" + summary["id"]
+        details = client.get(url).json()
+        assert details["warnings"] and details["rows"][-1]["value"] == 4
+        assert client.get(url + "/files/0").content == _SDF
