@@ -846,3 +846,12 @@ Reject malformed review envelopes before confirmation. Legacy flat
 summaries may echo matching effective settings only. Block confirmation
 when unsafe rows would be omitted. Editor, settings, review and run
 checks passed 57 cases. Release qualification remains open.
+
+### #345 · Molecular update in the installed test
+
+Added an ordered molecular role and linked manifest to the test update.
+One Chromium navigation verified source IDs despite duplicate labels,
+copy import, one undo, downloads, live worker overlap and rollback. The
+isolated backend run at 15b0ddc2 passed 6,995 cases. Both skipped
+micromamba cases passed in the 15-case rerun with its executable present.
+Subsequent focused evidence is recorded under #330 and #345. No release yet.

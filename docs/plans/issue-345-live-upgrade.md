@@ -92,3 +92,19 @@ PID 1310664 and browser navigation were retained throughout. Protocol
 
 This supersedes the simulated overlap limitation above. The worker was
 not interrupted. Published-package verification remains open.
+
+### Ordered molecular extension in the same process
+
+The next CI run also extended the sample v2 wheel in test code with an
+optional ordered SDF binding, a copy output and an identity table. See
+the [runner](../../tests/support/host_upgrade_ci.md) for both wheel hashes.
+The production client at 334eab6f did not change. On one browser navigation
+and API PID 1332580, assign two same-title entries in reverse order, check
+both linked rows by entry ID, import both copies, undo once and retain
+the download. Confirmed the same v1 overlap, stale review, v2 completion
+and rollback checks as above. Environment digests were
+f268b462e824c85fe16062f82a3022b3c85f845ed181b9756a15d355ec63b855
+and 0579d6cde4d7c8a65dfb383fced6bd1496bfc149bba607a0e4ab56dcee962d64.
+The original upstream sample remains available through the direct builder.
+This test verifies binding and incorporation. PheSA remains the independent
+alignment case.

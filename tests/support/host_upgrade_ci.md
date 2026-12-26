@@ -37,6 +37,12 @@ repeated API launches, missing completions and missing rollback. For
 this runner only, the verified v1 fixture's half-second sleep becomes
 120 seconds before packaging (wheel SHA-256
 a261349e70f848daaa4405b74ec6df3b8583556d99f795eaa526b3783ff1b4e4).
+For v2 the runner adds an optional ordered SDF role with a byte-copy
+workflow and an identity manifest to the upstream test producer. The
+extended v2 SHA-256 is
+9bf5a768b2ad09116a5b0181477ebd53fbea7c7f62f0ab716f00220d181296a1.
+The browser reverses two identically named entries, checks the ordered
+source links, imports both copies, undoes once and checks the download.
 The browser observes RUNNING on both sides of the switch and verifies
 the original environment, copy count and exact downloaded bytes. The
 script independently checks one completed run per installation. If the

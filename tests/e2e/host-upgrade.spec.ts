@@ -14,6 +14,19 @@ test("discover an unknown distribution, upgrade and restore it without reloading
   const name = "Unknown distribution " + Date.now();
   const project = await (await request.post("/api/v1/projects", { data: { name } })).json();
   const url = "/api/v1/projects/" + project.id + "/host";
+  const entries: { id: string }[] = [];
+  if (process.env.NEISTRA_UPGRADE_ACTIVE === "1") {
+    const form = new FormData();
+    form.append("expected_revision", "0");
+    form.append("generate_3d", "true");
+    form.append("infer_bonds", "true");
+    const bytes = readFileSync("tests/fixtures/editing/ethanol-3d.mol");
+    for (let i = 0; i < 2; i++) form.append("files", new Blob([bytes]), "same.mol");
+    const imported = await request.post("/api/v1/projects/" + project.id + "/imports", { multipart: form });
+    expect(imported.ok()).toBe(true);
+    entries.push(...(await imported.json()).project.entries.reverse());
+    expect(entries).toHaveLength(2);
+  }
   await page.goto("/");
   const navigation = await page.evaluate(() => performance.timeOrigin);
   await page.getByRole("button", { name: "Projects" }).click();
@@ -93,11 +106,30 @@ test("discover an unknown distribution, upgrade and restore it without reloading
   await panel.getByLabel("Annotate", { exact: true }).check();
   await panel.getByLabel("annotation values").fill("annotation");
   await panel.getByRole("group", { name: /^annotation ·/ }).getByRole("button", { name: "Assign (1)" }).click();
+  for (const [index, entry] of entries.entries()) {
+    const ordered = panel.getByRole("group", { name: /^ordered ·/ });
+    await ordered.getByLabel("ordered source").selectOption("entry-" + entry.id);
+    await ordered.getByRole("button", { name: index ? "Add" : "Assign (1)", exact: true }).click();
+  }
   await review.click();
   await panel.getByRole("button", { name: "Submit", exact: true }).click();
   const detail = page.locator(".installed-run-detail");
   await expect(detail).toContainText("COMPLETED", { timeout: 60_000 });
   await expect(detail.getByRole("link", { name: "Download extra" })).toBeVisible();
+  if (active) {
+    await detail.getByRole("button", { name: "Inspect table links" }).click();
+    const rows = detail.getByRole("table", { name: "links" }).getByRole("row");
+    await expect(rows).toHaveCount(3);
+    for (const [index, entry] of entries.entries()) {
+      await expect(rows.nth(index + 1).getByRole("button", { name: new RegExp("Select source .*" + entry.id) })).toBeVisible();
+    }
+    await detail.getByRole("button", { name: /Review import of structures/ }).click();
+    await page.getByRole("button", { name: "Import structures", exact: true }).click();
+    await expect(page.locator(".viewer-status")).toContainText("4 loaded");
+    await page.getByRole("button", { name: /^Undo:/ }).click();
+    await expect(page.locator(".viewer-status")).toContainText("2 loaded");
+    await expect(detail.getByRole("link", { name: "Download structures" })).toBeVisible();
+  }
   await page.getByRole("button", { name: "Jobs", exact: true }).click();
   await panel.getByRole("button", { name: "Tools", exact: true }).click();
   await panel.getByRole("button", { name: "sample/echo", exact: true }).click();

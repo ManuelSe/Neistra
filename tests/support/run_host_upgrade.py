@@ -23,7 +23,7 @@ from tests.support.prepare_host_upgrade import prepare
 ROOT = Path(__file__).resolve().parents[2]
 WHEELS = {
     "1": "a261349e70f848daaa4405b74ec6df3b8583556d99f795eaa526b3783ff1b4e4",
-    "2": "fddf1da8ccb6756199af91d2dd4bd262d882227a0737edad9ec2015fe8808901",
+    "2": "9bf5a768b2ad09116a5b0181477ebd53fbea7c7f62f0ab716f00220d181296a1",
 }
 
 

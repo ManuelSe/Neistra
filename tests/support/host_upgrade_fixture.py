@@ -26,6 +26,63 @@ _SOURCE_SHA256 = (
 )
 
 
+_ORDERED_EXTENSION = r"""
+# Test-only extension to the v2 fixture. Preserve each input record byte-for-byte.
+from caddforge.host import Cardinality, Column
+
+
+class OrderedConfig(Config):
+    structures: list[Path] = []
+
+
+class OrderedWorkflow(Workflow):
+    def run(self, job, context=None):
+        result = super().run(job, context)
+        if self.config.structures:
+            folder = Path(job.run_directory)
+            structures = folder / "copies.sdf"
+            links = folder / "links.csv"
+            blocks = [p.read_bytes() for p in self.config.structures]
+            structures.write_bytes(b"".join(blocks))
+            links.write_text("identity,position\n" + "".join(
+                f"ordered:{n},{n}\n" for n in range(1, len(blocks)+1)
+            ))
+            result.paths.update(structures=structures, links=links)
+        return result
+
+
+class OrderedProducer(Producer):
+    config_cls = OrderedConfig
+    workflow_cls = OrderedWorkflow
+    input_ports = Producer.input_ports + (
+        InputPort("structures", "file", "structures", required=False,
+                  semantics=InputSemantics("ordered", ("sdf",), binding="files",
+                                           items=Cardinality(1, 4), ordered=True)),
+    )
+    output_ports = Producer.output_ports + (
+        OutputPort("copies", "file", "structures", required=False,
+                   semantics=OutputSemantics("copies", "sdf", "structure", ordering="source",
+                       unit="Å", coordinate_frame="input", records_per_item=Cardinality(1, 4))),
+        OutputPort("links", "file", "links", required=False,
+                   semantics=OutputSemantics("links", "csv", "table", ordering="source",
+                       records_per_item=Cardinality(1, 4),
+                       columns=(Column("identity", "source_id"),
+                                Column("position", "copies:one_based_record")))),
+    )
+
+    def inspect_host_input(self, name, path, index, settings):
+        if name != "structures":
+            return super().inspect_host_input(name, path, index, settings)
+        data = Path(path).read_bytes()
+        if data.count(b"$$$$") != 1 or not data.endswith(b"$$$$\n"):
+            raise ValueError("Expected a single terminated record")
+        return Item(format="sdf", records=(f"ordered:{index+1}",))
+
+
+Producer = OrderedProducer
+"""
+
+
 def _source(expression: ast.expr, base: str) -> str:
     """Read only the upstream literal and its chain of literal replacements."""
     if isinstance(expression, ast.Constant) and isinstance(expression.value, str):
@@ -128,6 +185,7 @@ def build_upgrade_wheels(
         # Keep the installed v1 worker alive across a real prefix switch.
         if first.count("time.sleep(0.5)") != 1:
             raise ValueError("Unexpected producer delay")
+        second += _ORDERED_EXTENSION
         first = first.replace("time.sleep(0.5)", "time.sleep(120)")
     output.mkdir(parents=True, exist_ok=True)
     return _wheel(output, "1", first), _wheel(output, "2", second)
