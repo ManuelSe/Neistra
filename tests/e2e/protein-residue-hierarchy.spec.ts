@@ -58,7 +58,8 @@ for (const theme of ["light", "dark"] as const) test(`selects complete residues 
     const path = "/src/test/selectionGestureHarness.ts";
     await (await import(/* @vite-ignore */ path)).settleSelectionScene(window.interactionEngines.at(-1)!, { structure_id: entryId, atom_id: 2 });
   }, entry.id);
-  await framePlanarResidues(page);
+  // Include the full −16 to +16 Å chain and a margin before taking the camera snapshot.
+  await framePlanarResidues(page, 38);
   const mobile = info.project.name === "mobile-chromium";
   const canvas = page.locator(".molstar-host canvas").first();
   const nativePickObservations: { atomId: number; projected: { x: number; y: number }; pixel: { x: number; y: number } }[] = [];

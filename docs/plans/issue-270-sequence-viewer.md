@@ -80,3 +80,10 @@ Project observed ligand atom centers through the current camera for the
 native Shift-click. Keep the viewer-source assertion and passive surface.
 The full journey passed on a copy of the failed store and in the focused
 run alongside synchronized selection. Repeat qualification from clean state.
+
+On cbdfb05e all 433 desktop cases passed. In mobile hierarchy selection,
+the taller canvas clipped the outer atom of the planar fixture. Size the
+initial test camera for the fixture span before recording invariants.
+Retain the four-pixel native identity limit, real clicks, exact selections
+and unchanged-camera assertions. Four hierarchy cases passed on a copy of
+the failed store, covering both themes and profiles.

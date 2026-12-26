@@ -53,11 +53,14 @@ export async function observe(page: Page) {
 
 // Fit preserves installation orientation. Use a known face-on view for the
 // authored planar fixtures before recording camera and selection invariants.
-export async function framePlanarResidues(page: Page) {
-  await page.evaluate(() => {
+export async function framePlanarResidues(page: Page, minimumWidth = 0) {
+  await page.evaluate(width => {
+    // Orthographic horizontal span scales with the actual docked canvas aspect.
+    const canvas = document.querySelector<HTMLCanvasElement>(".molstar-host canvas")!;
+    const distance = Math.max(48, width * canvas.clientHeight / (2 * Math.tan(Math.PI / 8) * canvas.clientWidth));
     window.interactionEngines.at(-1)!.setSessionCamera({ mode: "orthographic", fov: Math.PI / 4,
-      position: [0, 0, 48], target: [0, 0, 0], up: [0, 1, 0], radius: 20 });
-  });
+      position: [0, 0, distance], target: [0, 0, 0], up: [0, 1, 0], radius: 20 });
+  }, minimumWidth);
   await page.evaluate(() => window.editingPicks.settled());
 }
 
