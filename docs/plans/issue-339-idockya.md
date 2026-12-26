@@ -35,6 +35,19 @@ Use recorded producer evidence if unavailable and identify the live target as un
 Pinned docking 603388a1. See [shared evidence](issue-325-poses.md).
 
 The iDockYa probe recognized Java when provided. Upstream confirmed
-one score per successful ligand with one pose. Native docking and native
-ligand assignment still require verification.
+one score per successful ligand with one pose. A later native run passed with OpenJDK 21.0.10
+and pyocl-idor 0.8.3. Run `tests.support.host_pose_qualification` with
+`--native-idockya` in the pinned profile. On the prepared 1STP benchmark
+the probe preserved all 2,272 receptor atoms, used a separate native
+ligand, and supplied two copies of the same biotin under different IDs.
+It rejected missing native input and duplicate candidate titles. The two
+distinct rank-one poses matched source IDs and record positions, had
+finite scores equal to each corresponding best score, and referenced
+the original SDF digest. Each preview contained 2,288 atoms with no
+warnings. No physical unit or accuracy is inferred from a score.
+
+This supersedes the Java readiness fixture for native execution. An earlier
+cropped receptor with missing hydrogens failed despite a ready runtime.
+The worker reported overall failure without identifying the individual
+exceptions. Interactive reassignment still needs a dedicated check.
 Release checks and publication remain open.

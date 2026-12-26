@@ -54,7 +54,7 @@ Linux x86-64 with Python 3.12 and environment digest
   No GPU execution. Synthetic flexible pairs used distinct receptor bytes.
 - #339 verified a separate native role and Java readiness using a command
   fixture. The producer returns one score and one pose per successful
-  ligand. The engine itself was unavailable. All three tools rejected
+  ligand. The [native probe](issue-339-idockya.md) subsequently passed. All three tools rejected
   duplicate uploaded SDF titles. Workspace pose exports assign opaque
   title IDs on private copies and retain exact entry provenance.
 

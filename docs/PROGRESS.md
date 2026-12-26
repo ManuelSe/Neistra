@@ -99,6 +99,10 @@ revisions and the exact selected transformation and archive digest. Protocol
 overrides remain private when the producer owns them. Sampling, analysis,
 published packages and other live targets remain unverified.
 
+The [native Java probe](plans/issue-339-idockya.md) verified two retained
+poses with the complete prepared receptor. Fourteen pose regressions
+passed with typing and lint. The other docking engines remain unverified.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)

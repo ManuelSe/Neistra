@@ -59,7 +59,7 @@ withheld execution. An open case lists the expected check only.
 | descriptors/dimorphite | Four states and a failed seed, no 3D claims | [Installed](issue-326-molecular-states.md) |
 | descriptors/phesa | Edited reference and ordered candidates, stereo, failed row, undo | [Installed, corrected producer](issue-322-phesa.md) |
 | docking/unidock | Flexible receptor pairs with separate bytes | [Fixture, GPU unavailable](issue-338-unidock.md) |
-| docking/idockya | Separate native ligand and one pose per success | [Probe only](issue-339-idockya.md) |
+| docking/idockya | Separate native ligand and one pose per success | [Java CPU](issue-339-idockya.md) |
 | docking/gnina | Two poses and a score-only row | [Command fixture](issue-337-gnina.md) |
 | fep/rbfe | Network planning and reviewed reuse | [Installed plan only](issue-340-hybrid-rbfe.md) |
 | fep/openfe-abfe | Coupled schedules, repeat diagnostics and uncertainty | [Static settings only](issue-330-protocols.md) |

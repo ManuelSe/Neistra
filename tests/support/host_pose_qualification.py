@@ -1,8 +1,9 @@
-"""Installed producer and retained pose checks with synthetic command output only."""
+"""Installed producer and retained pose checks with synthetic commands or opt-in native Java."""
 
 import argparse
 import base64
 import hashlib
+import math
 import subprocess
 import sys
 import time
@@ -16,10 +17,11 @@ from neistra_api.host_adapter import HostEnvironment, HostSession, Payload
 from neistra_api.host_api import _tool
 from neistra_api.host_catalog import HostCatalogCache
 from neistra_api.host_monitor import poll
-from neistra_api.host_poses import page, resolve
+from neistra_api.host_poses import page, preview, resolve
 from neistra_api.host_runs import Run
 from neistra_api.settings import Settings
 from neistra_core.artifacts import LocalArtifactStore
+from sqlalchemy.orm import Session
 
 from tests.support.host_classifier_qualification import _deny, _submit
 from tests.support.host_qualification_run import reject
@@ -57,13 +59,16 @@ else:
         path.chmod(0o700)
 
 
-def _check(host: HostSession, env: HostEnvironment, draft: Payload) -> None:
+def _check(
+    host: HostSession, env: HostEnvironment, draft: Payload, native: dict[str, bytes] | None = None
+) -> None:
     review = host.request("review", draft)
     snapshot = review["snapshot"]
     roles = {p["name"]: p["semantics"]["role"] for p in snapshot["descriptor"]["inputs"]}
     bindings = {}
     sources = []
-    for name, content in (("ligand", _SDF), ("autobox_ligand", _SDF), ("receptor", _PDB)):
+    inputs = native or {"ligand": _SDF, "autobox_ligand": _SDF, "receptor": _PDB}
+    for name, content in inputs.items():
         (item,) = snapshot["inputs"][name]
         digest = hashlib.sha256(content).hexdigest()
         assert item["asset"]["sha256"] == digest
@@ -77,7 +82,7 @@ def _check(host: HostSession, env: HostEnvironment, draft: Payload) -> None:
     job = _submit(host, review)
     settings = Settings(data_dir=env.root.parent / "results", database_url="sqlite://")
     store = LocalArtifactStore(settings.data_dir / "host-results")
-    deadline = time.monotonic() + 60
+    deadline = time.monotonic() + 180
     while time.monotonic() < deadline:
         state = poll(host, job, snapshot, store, remaining_bytes=16 * 1024**2)
         if state["status"] not in {"PENDING", "RUNNING"}:
@@ -103,6 +108,26 @@ def _check(host: HostSession, env: HostEnvironment, draft: Payload) -> None:
     collection = resolve(settings, run, index)
     rows = page(collection, 0, 100, False, None)["rows"]
     print("Resolved pose records", rows, collection.warnings)
+    if native:
+        digest = hashlib.sha256(native["receptor"]).hexdigest()
+        assert collection.receptors == {digest + ".sdf": native["receptor"]}
+        assert not collection.warnings and len(collection.poses["static_poses"]) == 2
+        assert [r["source"] for r in rows] == ["first", "second"]
+        assert [r["record"] for r in rows] == [1, 2] and len({r["pose"] for r in rows}) == 2
+        assert all(r["available"] and r["rank"] == 1 and r["receptor"] == digest for r in rows)
+        metric = next(c for c in collection.columns if c.name == "pose_score")
+        assert metric.unit is None and metric.ranking == "ascending"
+        for row in rows:
+            values = row["values"]
+            assert math.isfinite(float(values["pose_score"]))
+            assert float(values["pose_score"]) == float(values["best_score"])
+        assert page(collection, 0, 100, True, None)["rows"] == rows
+        with Session() as db:
+            for ordinal in (1, 2):
+                scene = preview(db, settings, collection, ordinal)
+                assert scene["ligand_start"] == 2272 and len(scene["atoms"]) > 2272
+                print("Paired scene", ordinal, len(scene["atoms"]), scene["warnings"])
+        return
     assert all(r["source"] == "a" for r in rows)
     if draft["settings"]["score_only"]:
         (row,) = rows
@@ -209,10 +234,65 @@ def qualify(env: HostEnvironment) -> None:
                 host.request("review", draft)
 
 
+def native_idockya(env: HostEnvironment) -> None:
+    """Exercise binding and publication only. Do not interpret scores as affinity."""
+    from rdkit import Chem
+
+    folder = _FIXTURES / "minimization"
+    receptor = Chem.MolFromPDBFile(
+        str(folder / "1stp-protein-prepared.pdb"), removeHs=False, proximityBonding=False
+    )
+    native = Chem.MolFromMolFile(str(folder / "1stp-biotin-prepared.mol"), removeHs=False)
+    assert receptor.GetNumAtoms() == 2272 and native.GetNumAtoms() == 32
+
+    def entry(mol: Chem.Mol, name: str) -> bytes:
+        candidate = Chem.Mol(mol)
+        candidate.SetProp("_Name", name)
+        return (Chem.MolToMolBlock(candidate) + "$$$$\n").encode()
+
+    raw = {
+        "receptor": entry(receptor, "site"),
+        "native_ligand": entry(native, "native"),
+        "ligand": entry(native, "first") + entry(native, "second"),
+    }
+    tool = next(t for t in HostCatalogCache().discover(env).tools if t["id"] == "docking/idockya")
+    with HostSession(env, timeout=60) as host:
+
+        def upload(content: bytes) -> list[str]:
+            return [
+                host.request(
+                    "upload",
+                    dict(
+                        data=base64.b64encode(content).decode(),
+                        sha256=hashlib.sha256(content).hexdigest(),
+                        suffix=".sdf",
+                    ),
+                )["handle"]
+            ]
+
+        inputs = {k: upload(v) for k, v in raw.items()}
+        draft: Payload = dict(
+            tool=tool["id"],
+            descriptor=tool["descriptor_fingerprint"],
+            inputs=inputs,
+            settings={"num_workers": 1},
+        )
+        missing = {k: v for k, v in inputs.items() if k != "native_ligand"}
+        _deny(host, dict(draft, inputs=missing), "invalid_binding")
+        duplicate = upload(entry(native, "first") * 2)
+        reject(host, dict(draft, inputs={**inputs, "ligand": duplicate}))
+        report = host.request("readiness", {"tool": tool["id"], "target": "local"})
+        assert report["status"] == "ready", report
+        print(tool["provider"], env.digest, "Java and pyocl ready")
+        _check(host, env, draft, raw)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("python", type=Path)
     parser.add_argument("digest")
+    parser.add_argument("--native-idockya", action="store_true")
     args = parser.parse_args()
     with TemporaryDirectory() as root:
-        qualify(HostEnvironment(args.python, Path(root) / "host", args.digest, threads=2))
+        check = native_idockya if args.native_idockya else qualify
+        check(HostEnvironment(args.python, Path(root) / "host", args.digest, threads=2))
