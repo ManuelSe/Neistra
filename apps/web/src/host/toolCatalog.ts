@@ -38,6 +38,7 @@ interface Readiness {
     kind: string;
     versions: string;
     required: boolean;
+    required_without_input?: string;
     administrator: boolean;
     remedy: string;
     observed: string | null;

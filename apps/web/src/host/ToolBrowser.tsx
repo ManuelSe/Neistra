@@ -36,10 +36,11 @@ function TargetCheck({ tool, catalog }: { tool: Tool; catalog: Catalog }) {
     <div role="status">
       {report.isFetching ? "Checking…" : report.isError ? report.error.message :
         report.data && <>
-          <strong>{report.data.status}</strong> {report.data.reason}
+          <strong>{report.data.status === "ready" && report.data.checks.some(
+            c => c.required_without_input && c.status !== "ready") ? "Depends on inputs" : report.data.status}</strong> {report.data.reason}
           {report.data.checks.filter(check => check.status !== "ready").map((check, i) => <div key={i}>
             {check.name} {check.versions} · {check.status} {check.observed}
-            {!check.required && " (optional)"} {check.administrator && "Ask your administrator."} {check.remedy}
+            {check.required_without_input ? ` (required without ${check.required_without_input})` : !check.required && " (optional)"} {check.administrator && "Ask your administrator."} {check.remedy}
           </div>)}
         </>}
     </div>

@@ -365,3 +365,27 @@ def test_administrator_java_recheck_without_environment_change(
         ]
     assert store.calls == [{"tool": "test/tool", "target": "local"}] * 2
     assert store.digest == DIGEST
+
+
+def test_dependency_condition_is_preserved_and_sanitized(api: tuple[TestClient, Store]) -> None:
+    client, store = api
+    req = dict(
+        name="preparer",
+        kind="executable",
+        versions="",
+        required=False,
+        required_without_input="prepared",
+        administrator=False,
+        remedy="Supply a prepared input",
+    )
+    store.report = dict(
+        target="local",
+        status="ready",
+        checks=[dict(status="missing", requirement=req, observed=None)],
+    )
+    assert (
+        client.post(PROBE, json=REQUEST).json()["checks"][0]["required_without_input"] == "prepared"
+    )
+    req["required_without_input"] = "/private/path"
+    response = client.post(PROBE, json=REQUEST)
+    assert response.json()["status"] == "unknown" and "private" not in response.text

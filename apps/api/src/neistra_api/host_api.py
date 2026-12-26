@@ -54,6 +54,7 @@ class Requirement(BaseModel):
     kind: str
     versions: str
     required: bool
+    required_without_input: str | None = Field(default=None, min_length=1, max_length=256)
     administrator: bool
     remedy: str
 
@@ -329,7 +330,11 @@ def _report(target: Target, raw: Payload) -> Payload:
         reason = "Resolve the required dependencies before running."
     checks = []
     for check in report.checks:
-        item = check.requirement.model_dump()
+        item = check.requirement.model_dump(exclude_none=True)
+        if "required_without_input" in item:
+            if item["required"]:
+                raise ValueError("Conflicting dependency conditions")
+            _public(item["required_without_input"])
         item.update(status=check.status, observed=check.observed)
         try:
             _public(item)

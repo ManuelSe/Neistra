@@ -40,6 +40,9 @@ async function setup(active = tool, local = "ready", reusable: unknown[] = [], c
     if (url === `/api/v1/projects/${workspace.id}/host/tables/preview`) return Promise.resolve(Response.json(preview));
     if (url === `/api/v1/projects/${project.id}/host/reusable`) return Promise.resolve(Response.json(reusable));
     const { target } = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as { target: string };
+    if (target === "local" && local === "conditional") return Promise.resolve(Response.json({
+      target, status: "ready", checks: [{ name: "Preparer", required: false, status: "missing", required_without_input: "data" }],
+    }));
     return Promise.resolve(Response.json({ target, status: target === "local" ? local : "ready", checks: [] }));
   });
   vi.stubGlobal("fetch", request);
@@ -425,4 +428,21 @@ it("restores an editor's exact compute hint and requires fresh consent for autom
     ...original, editor_id: session.id, editor_revision: 2,
   });
   for (const key of Object.keys(localStorage)) if (key.startsWith("editor:neistra-draft-v1:")) localStorage.removeItem(key);
+});
+
+it("gates conditional dependencies on assigned inputs without a new catalog", async () => {
+  const one = { minimum: 1, maximum: 1 };
+  const { request } = await setup({ ...tool, inputs: [{
+    name: "data", required: false, kind: "file", description: null,
+    semantics: { role: "prepared", formats: ["csv"], binding: "file", items: one, records_per_item: one,
+      ordered: false, alternative_group: null, group_rule: "at_most_one", paired_group: null,
+      constraints: [], preparation: "forbidden" },
+  }] }, "conditional");
+  expect(await screen.findByText(/Required without data/)).toBeVisible();
+  expect(screen.getByText(/Local · blocked/)).toBeVisible();
+  request.mockResolvedValueOnce(Response.json({ upload_id: "asset", name: "data.csv", sha256: "digest" }));
+  fireEvent.change(screen.getByLabelText("prepared upload"), { target: { files: [new File(["X"], "data.csv")] } });
+  fireEvent.click(await screen.findByText("Assign (1)"));
+  expect(screen.getByText(/Local · ready/)).toBeVisible();
+  expect(screen.queryByText(/Required without data/)).toBeNull();
 });

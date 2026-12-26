@@ -115,17 +115,22 @@ async function post<T>(url: string, data: Data): Promise<T> {
   return await response.json() as T;
 }
 
-function ready(query: ReturnType<typeof useReadiness>) {
-  return !query.isFetching && !query.isError && query.data?.status === "ready";
+function missingInput(check: { status: string; required_without_input?: string }, inputs: RoleBindings) {
+  const port = check.required_without_input;
+  return !!port && check.status !== "ready" && !(Object.hasOwn(inputs, port) && inputs[port].length > 0);
 }
 
-function Check({ label, query }: { label: string; query: ReturnType<typeof useReadiness> }) {
+function ready(query: ReturnType<typeof useReadiness>, inputs: RoleBindings) {
+  return !query.isFetching && !query.isError && query.data?.status === "ready" && !query.data.checks.some(c => missingInput(c, inputs));
+}
+
+function Check({ label, query, inputs }: { inputs: RoleBindings; label: string; query: ReturnType<typeof useReadiness> }) {
   return <div>
     {label} · {query.isFetching ? "Checking…" : query.isError ? query.error.message :
-      <>{query.data?.status} {query.data?.reason}
-        {query.data?.checks.filter(check => check.status !== "ready").map((check, index) =>
-          <div key={index}>{check.name} {check.versions} · {check.status} {check.observed} {check.remedy}</div>)}</>}
-    {!ready(query) && !query.isFetching &&
+      <>{query.data?.status === "ready" && !ready(query, inputs) ? "blocked" : query.data?.status} {query.data?.reason}
+        {query.data?.checks.filter(check => check.status !== "ready" && (!check.required_without_input || missingInput(check, inputs))).map((check, index) =>
+          <div key={index}>{check.name} {check.versions} · {check.status} {check.observed} {check.required_without_input && `Required without ${check.required_without_input}. `}{check.remedy}</div>)}</>}
+    {!ready(query, inputs) && !query.isFetching &&
       <button type="button" onClick={() => void query.refetch()}>Retry {label}</button>}
   </div>;
 }
@@ -199,7 +204,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
     setFailure(undefined);
   }, session?.draft ? session.draft.compute ?? null : undefined);
   const reviewed = review?.revision === project.revision && review.computeIdentity === compute.identity ? review : undefined;
-  const blocked = disabled || compute.blocked || !!busy || !!migration || !inputsValid || !settingsValid || !ready(planning)
+  const blocked = disabled || compute.blocked || !!busy || !!migration || !inputsValid || !settingsValid || !ready(planning, draft.inputs)
     || !catalog.catalog_digest || !!tool.blockers.setup.length || tool.operation !== "batch";
 
   function edit(next: Draft) {
@@ -283,8 +288,8 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       <button type="button" onClick={() => edit(draft)}>Use updated draft</button>
     </div>}
     <div className="setup-checks">
-      <Check label="Planning" query={planning} />
-      <Check label="Local" query={local} />
+      <Check inputs={draft.inputs} label="Planning" query={planning} />
+      <Check inputs={draft.inputs} label="Local" query={local} />
       {tool.operation !== "batch" && <div>This operation needs a different setup workflow.</div>}
       {[...tool.blockers.setup, ...tool.blockers.execution].map((issue, index) =>
         <div key={index}>{issue.replaceAll("_", " ")}</div>)}
@@ -349,7 +354,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
     <div className="setup-actions">
       {reviewed && <button type="button" disabled={!!busy} onClick={() => setReview(undefined)}>Review again</button>}
       <button type="button" className="setup-primary" disabled={blocked || confirmImport || (!!tool.editor && !accepted) ||
-        (!!reviewed && (!ready(local) || !!tool.blockers.execution.length || reviewed.warnings.some(w => w.blocking)))} onClick={() => void request()}>
+        (!!reviewed && (!ready(local, draft.inputs) || !!tool.blockers.execution.length || reviewed.warnings.some(w => w.blocking)))} onClick={() => void request()}>
         {busy === "review" ? "Reviewing…" : busy === "submit" ? "Submitting…" : reviewed ? "Submit" : loadingSettings ? "Load settings" : "Review"}
       </button>
     </div>
