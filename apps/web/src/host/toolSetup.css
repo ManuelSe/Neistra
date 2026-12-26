@@ -42,3 +42,14 @@
 .scoped-editor { display: grid; gap: var(--space-2); min-width: 0; }
 .scoped-editor iframe { border: 0; width: 100%; background: var(--surface); height: 12rem; }
 .scoped-editor .editor-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.workspace-box label {
+  display: block;
+  margin-top: var(--space-2);
+}
+.workspace-box :is(select, input[type="number"]) {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+.workspace-box summary { cursor: pointer; }

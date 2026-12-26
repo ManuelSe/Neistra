@@ -136,3 +136,22 @@ For a dry run listing unsubmitted reviews on a stopped installation, use
 Check the list before confirming with the returned digest. Open review
 screens for those IDs will require a fresh review. Submitted, pending
 and archived records remain untouched.
+
+## Structures and trajectories
+
+For PDB inputs choose an unchanged single-model workspace entry or upload
+the exact file. Edited entries and ambiguous originals require an upload.
+For pose tools, open **Search box from workspace**, select an entry and enter
+padding in angstroms per face. Confirm its 3D coordinates share the receptor
+frame. The calculator uses every stored atom, including alternate locations.
+Transfer the displayed midpoint and full lengths to matching fields in Å.
+Changing the camera has no effect. Check the settings before submitting.
+
+Inspect repair reports before importing a PDB in the input frame. Import
+creates a separate entry. Residues, bonds and hydrogens may have changed.
+
+For transformed trajectories choose matching topology and trajectory files
+from one source. Check the atom order against the original system. A matching
+atom count cannot establish order. Review the mapped pair and clock before
+attaching. Cancel discards the draft. Undo removes the attachment while the
+job retains its files. Download unsupported results from Runs.

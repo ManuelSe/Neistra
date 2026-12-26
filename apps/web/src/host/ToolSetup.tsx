@@ -1,3 +1,4 @@
+import { WorkspaceBox } from "./WorkspaceBox";
 import { ScopedEditor, type Proof } from "./ScopedEditor";
 import { useTableInput } from "./TableInput";
 import { useQuery } from "@tanstack/react-query";
@@ -295,6 +296,8 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       <RolePicker exportProperties={table.exportProperties} reusable={reusable.isError ? undefined : reusable.data} project={project} inputs={tool.inputs} value={draft.inputs} onValidityChange={setInputsValid}
         upload={file => upload(project.id, file)} onChange={inputs => edit({ ...draft, inputs })} />
       {table.preview}
+      {tool.outputs.some(port => port.semantics?.representation === "pose") &&
+        <WorkspaceBox project={project} key={JSON.stringify([project.id, project.revision, draft.inputs])} />}
       <SettingsEditor columns={table.columns} schema={tool.schema} defaults={tool.defaults} groups={tool.groups} settings={providers ?? tool.settings} pendingProviders={loadingSettings}
         value={draft.settings} errors={failure?.fields} onValidityChange={setSettingsValid}
         onChange={settings => edit({ ...draft, settings })} />

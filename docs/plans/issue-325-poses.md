@@ -64,3 +64,9 @@ unsafe ZIP members, ambiguous identities, duplicate positions, different
 frames and missing ranks disable pairing. PDBQT receptor pairs remain
 download-only. Coordinate-box entry uses producer settings. Typed workspace
 selection to box conversion and live engine qualification remain open.
+
+The workspace calculator now shows midpoint and full lengths in Å for one
+static entry with explicit per-face padding and receptor frame confirmation.
+The producer declares box semantics in prose. Transfer stays manual.
+Focused tests cover stale projections, asymmetric bounds, planar coordinates
+with zero padding, invalid values and changes after confirmation.
