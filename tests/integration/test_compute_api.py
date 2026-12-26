@@ -113,6 +113,9 @@ def test_local_profile_without_scheduler(tmp_path: Path) -> None:
     assert client.post(_ROOT + "profiles", headers=_HEADERS, json=state).status_code == 409
     restored = client.post(_ROOT + "state", headers=_HEADERS).json()
     assert restored["site"] is None
+    choices = client.get(_ROOT + "choices").json()
+    assert choices["profiles"] == restored["profiles"]
+    assert choices["allow_local"] and not choices["allow_slurm"]
     assert restored["profiles"] == {**state, "revision": 1}
     assert (
         client.post(

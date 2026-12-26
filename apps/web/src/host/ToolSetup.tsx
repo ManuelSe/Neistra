@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { declaration, validResult, type ReusableResult } from "./roleBindings";
+import { useRunCompute } from "./RunCompute";
 import { useState } from "react";
 import type { Project } from "../api/types";
 import { RolePicker, type RoleBindings } from "./RolePicker";
@@ -110,7 +111,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       notice: "Copied from a previous run. Check the current defaults and inputs.", migration };
   });
   const { draft, migration, notice } = saved;
-  const [review, setReview] = useState<(Review & { revision: number })>();
+  const [review, setReview] = useState<(Review & { revision: number; computeIdentity: string })>();
   const [failure, setFailure] = useState<Failure>();
   const [busy, setBusy] = useState<"review" | "submit">();
   const [automatic, setAutomatic] = useState(false);
@@ -135,8 +136,12 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   const planning = useReadiness(tool, catalog, "planning");
   const local = useReadiness(tool, catalog, "local");
   const url = `/api/v1/projects/${encodeURIComponent(project.id)}/host/reviews`;
-  const reviewed = review?.revision === project.revision ? review : undefined;
-  const blocked = disabled || !!busy || !!migration || !inputsValid || !settingsValid || !ready(planning)
+  const compute = useRunCompute(() => {
+    setReview(undefined);
+    setFailure(undefined);
+  });
+  const reviewed = review?.revision === project.revision && review.computeIdentity === compute.identity ? review : undefined;
+  const blocked = disabled || compute.blocked || !!busy || !!migration || !inputsValid || !settingsValid || !ready(planning)
     || !catalog.catalog_digest || !!tool.blockers.setup.length || tool.operation !== "batch";
 
   function edit(next: Draft) {
@@ -164,9 +169,10 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         const result = await post<Review>(url, {
           expected_revision: project.revision, tool_id: tool.id, catalog_digest: catalog.catalog_digest,
           descriptor_fingerprint: tool.descriptor_fingerprint, ...draft,
+          ...(compute.hint && { compute: compute.hint }),
           ...(automatic && primary ? { auto_import: true } : {}),
         });
-        setReview({ ...result, revision: project.revision });
+        setReview({ ...result, revision: project.revision, computeIdentity: compute.identity });
       }
     } catch (reason) {
       setFailure(reason instanceof SetupFailure ? reason.detail : {
@@ -201,12 +207,13 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       <SettingsEditor schema={tool.schema} defaults={tool.defaults} groups={tool.groups} settings={tool.settings}
         value={draft.settings} errors={failure?.fields} onValidityChange={setSettingsValid}
         onChange={settings => edit({ ...draft, settings })} />
+      {compute.controls}
       {primary && <label><input type="checkbox" checked={automatic} onChange={event => {
         setAutomatic(event.target.checked);
         setReview(undefined);
       }} /> Import small primary structures automatically if the project is unchanged and all records match</label>}
     </fieldset>
-    {review && !reviewed && <div role="status">Project changed. Review again.</div>}
+    {review && !reviewed && <div role="status">{review.revision === project.revision ? "Compute profiles" : "Project"} changed. Review again.</div>}
     {reviewed && <section>
       <strong>Effective settings</strong>
       <dl>{Object.entries(reviewed.effective).map(([key, value]) => <div key={key}>

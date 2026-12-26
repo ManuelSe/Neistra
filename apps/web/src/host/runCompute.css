@@ -1,0 +1,21 @@
+.run-compute {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.run-compute label {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+.run-compute :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  padding: var(--space-1);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}

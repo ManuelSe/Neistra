@@ -25,8 +25,11 @@ afterEach(() => {
   localStorage.removeItem("neistra-draft-v1:" + JSON.stringify([project.id, tool.id]));
 });
 
-async function setup(active = tool, local = "ready", reusable: unknown[] = []) {
+const noProfiles = { profiles: { revision: 0, default: null, profiles: [] }, allow_local: true, allow_slurm: false };
+
+async function setup(active = tool, local = "ready", reusable: unknown[] = [], choices: unknown = noProfiles) {
   const request = vi.fn<typeof fetch>().mockImplementation(async (url, init) => {
+    if (url === "/api/v1/compute/choices") return Promise.resolve(Response.json(choices));
     if (url === `/api/v1/projects/${project.id}/host/reusable`) return Promise.resolve(Response.json(reusable));
     const { target } = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as { target: string };
     return Promise.resolve(Response.json({ target, status: target === "local" ? local : "ready", checks: [] }));
@@ -156,4 +159,65 @@ it("requires fresh review for an automatic import and leaves it off in the next 
   unmount();
   await setup(active);
   expect(screen.getByLabelText(/Import small primary/)).not.toBeChecked();
+});
+
+it("loads the local default, scopes thread hints to one run and requires fresh review after changes", async () => {
+  const choices = { ...noProfiles, profiles: { revision: 2, default: "Fast", profiles: [
+    { backend: "local", name: "Fast", cpus: 4 }, { backend: "local", name: "Small", cpus: 1 },
+  ] } };
+  const { request } = await setup(tool, "ready", [], choices);
+  const picker = screen.getByLabelText("Compute profile");
+  const hint = screen.getByLabelText("Thread hint for this run");
+  expect(picker).toHaveValue("Fast");
+  expect(hint).toHaveValue(4);
+  expect(screen.getByText(/Slurm · Dispatch unavailable/)).toBeDisabled();
+  fireEvent.change(hint, { target: { value: "3" } });
+  request.mockResolvedValueOnce(Response.json(reviewed));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("Submit");
+  const body = request.mock.calls.at(-1)?.[1]?.body;
+  if (typeof body !== "string") throw new Error("Missing review request");
+  expect(JSON.parse(body)).toMatchObject({ compute: { backend: "local", name: "Fast", cpus: 3 } });
+  fireEvent.change(picker, { target: { value: "Small" } });
+  expect(screen.queryByText("Submit")).toBeNull();
+  expect(hint).toHaveValue(1);
+  fireEvent.change(picker, { target: { value: "Fast" } });
+  expect(hint).toHaveValue(4);
+  fireEvent.change(hint, { target: { value: "0" } });
+  expect(screen.getByText("Review")).toBeDisabled();
+  fireEvent.click(screen.getByText("Reset hint"));
+  expect(hint).toHaveValue(4);
+  expect(screen.getByText("Review")).toBeEnabled();
+});
+
+it("requires explicit local selection when a Slurm default cannot be dispatched", async () => {
+  await setup(tool, "ready", [], { ...noProfiles, unavailable_default: true });
+  expect(screen.getByText("Review")).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Compute profile"), { target: { value: "" } });
+  expect(screen.getByText("Review")).toBeEnabled();
+});
+
+it("blocks local execution when prohibited by the site", async () => {
+  await setup(tool, "ready", [], { ...noProfiles, allow_local: false });
+  expect(screen.getByText(/Local execution disabled/)).toBeVisible();
+  expect(screen.getByText("Review")).toBeDisabled();
+});
+
+it("invalidates review when saved profiles change and keeps an override tied to its named profile", async () => {
+  const local = { backend: "local", name: "Desktop", cpus: 3 };
+  const { request } = await setup(tool, "ready", [], {
+    ...noProfiles, profiles: { revision: 1, default: local.name, profiles: [local] },
+  });
+  fireEvent.change(screen.getByLabelText("Thread hint for this run"), { target: { value: "2" } });
+  request.mockResolvedValueOnce(Response.json(reviewed));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("Submit");
+  request.mockResolvedValueOnce(Response.json({ ...noProfiles, profiles: {
+    revision: 2, default: "New", profiles: [{ ...local, name: "New" }],
+  } }));
+  fireEvent.click(screen.getByText("Refresh profiles"));
+  await screen.findByText(/Compute profiles changed/);
+  expect(screen.getByText("Review")).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Compute profile"), { target: { value: "New" } });
+  expect(screen.getByLabelText("Thread hint for this run")).toHaveValue(3);
 });

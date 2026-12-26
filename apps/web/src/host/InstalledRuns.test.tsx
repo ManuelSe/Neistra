@@ -142,3 +142,10 @@ it("checks writability at confirmation and preserves the run on refusal", async 
   expect(request).toHaveBeenCalledTimes(2);
   expect(onNotice).toHaveBeenCalledWith("error", "Pending edits");
 });
+
+it("shows the frozen thread hint without loading current profiles", async () => {
+  const saved = { ...run, draft: { ...run.draft, compute: { name: "Original", backend: "local", cpus: 3 } } };
+  const { request } = setup(saved);
+  expect(await screen.findByText("Local · Original · Thread hint 3")).toBeVisible();
+  expect(request).toHaveBeenCalledTimes(2);
+});

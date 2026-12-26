@@ -7,25 +7,40 @@ import os
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
 from fastapi import HTTPException
 from neistra_core.artifacts import LocalArtifactStore
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from .compute_policy import require_local
+from .compute_api import validate_target
+from .compute_policy import require_local, site_policy
+from .compute_profiles import ComputeProfile
 from .environment_api import managed
 from .environment_policy import Digest
 from .host_adapter import PROTOCOL, HostError, HostSession, Payload
+from .host_catalog import _fingerprint
 from .host_monitor import poll
 from .host_runtime import runtime_environment
 from .models import Project
 from .settings import Settings
 from .trajectory_files import _check_path, _lock, _write_json
+
+_COMPUTE: TypeAdapter[ComputeProfile] = TypeAdapter(ComputeProfile)
+
+
+def validate_compute(settings: Settings, profile: ComputeProfile | None) -> None:
+    if profile is None:
+        require_local(settings)
+    elif profile.backend != "local":
+        raise HostError("slurm_dispatch_unavailable")
+    else:
+        validate_target(profile, site_policy(settings))
 
 
 class Run(BaseModel):
@@ -56,6 +71,25 @@ class Run(BaseModel):
     updated: float = Field(default_factory=time.time)
 
     @property
+    def compute(self) -> ComputeProfile | None:
+        raw = self.draft.get("compute")
+        if raw is None:
+            return None
+        try:
+            return _COMPUTE.validate_python(raw)
+        except ValueError:
+            raise HostError("invalid_compute_profile") from None
+
+    @property
+    def confirmation(self) -> str:
+        # Bind the browser confirmation to the exact per-run overrides without
+        # changing the producer's fingerprint or its durable retry identity.
+        profile = self.compute
+        if profile is None:
+            return self.fingerprint
+        return _fingerprint({"fingerprint": self.fingerprint, "compute": profile.model_dump()})
+
+    @property
     def request(self) -> Payload:
         return {"key": self.id, "review": self.review, "fingerprint": self.fingerprint}
 
@@ -77,6 +111,7 @@ class Run(BaseModel):
                 }
             ),
             "auto_import": self.draft.get("auto_import") is True and not self.archived,
+            "compute": self.draft.get("compute"),
             "tool_id": self.draft["tool_id"],
             "revision": self.draft["expected_revision"],
         }
@@ -133,11 +168,11 @@ def admit(settings: Settings, session: Session, path: Path, fingerprint: str) ->
     with locked(path) as run:
         if run.archived:
             raise HostError("archived_run")
-        if run.fingerprint != fingerprint or any(w.get("blocking") for w in run.warnings):
+        if run.confirmation != fingerprint or any(w.get("blocking") for w in run.warnings):
             raise HostError("stale_review")
         if run.status != "REVIEWED":
             return run
-        require_local(settings)
+        validate_compute(settings, run.compute)
         # Serialize with project writers only for admission. No molecular history.
         revision = run.draft["expected_revision"]
         try:
@@ -253,8 +288,13 @@ def advance(settings: Settings, path: Path, factory: Callable[[], Session] | Non
                 save(path, run)
             return
         try:
+            profile = run.compute
             if not run.job and not run.cancel:
-                require_local(settings)
+                validate_compute(settings, profile)
+            if profile is not None:
+                if profile.backend != "local":
+                    raise HostError("slurm_dispatch_unavailable")
+                env = replace(env, threads=profile.cpus)
             if run.status == "QUEUED":
                 run.status = "DISPATCHING"
                 save(path, run)

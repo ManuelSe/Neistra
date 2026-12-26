@@ -74,7 +74,8 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             save(path_for(settings, project_id, run.id), run)
             return {
                 "id": run.id,
-                "fingerprint": run.fingerprint,
+                "fingerprint": run.confirmation,
+                "compute": run.draft.get("compute"),
                 "effective": effective,
                 "warnings": run.warnings,
             }
@@ -117,8 +118,14 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         session.rollback()
         try:
             return browse_results(
-                settings, project_id, tool_id=tool_id, entry_id=entry_id,
-                after=after, before=before, offset=offset, limit=limit,
+                settings,
+                project_id,
+                tool_id=tool_id,
+                entry_id=entry_id,
+                after=after,
+                before=before,
+                offset=offset,
+                limit=limit,
             )
         except HostError as exc:
             raise error(exc) from None
@@ -138,8 +145,14 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         session.rollback()
         try:
             return compare_tables(
-                settings, project_id, left_id, left_index, right_id, right_index,
-                offset=offset, limit=limit,
+                settings,
+                project_id,
+                left_id,
+                left_index,
+                right_id,
+                right_index,
+                offset=offset,
+                limit=limit,
             )
         except HostError as exc:
             raise error(exc) from None

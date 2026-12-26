@@ -62,7 +62,8 @@ def compute_router(settings: Settings) -> APIRouter:
     def authorize(request: Request, response: Response) -> None:
         authorize_operator(settings, request, response, "schedule")
 
-    router = APIRouter(prefix="/api/v1/compute", dependencies=[Depends(authorize)])
+    router = APIRouter(prefix="/api/v1/compute")
+    admin = APIRouter(dependencies=[Depends(authorize)])
     registry = ProfileRegistry(settings.data_dir)
     operations = Management()
 
@@ -88,7 +89,7 @@ def compute_router(settings: Settings) -> APIRouter:
         except (OSError, ValueError):
             raise _error(409, "Compute profiles are unavailable. Check storage.") from None
 
-    @router.post("/state")
+    @admin.post("/state")
     def state() -> Payload:
         site = site_config()
         operation = operations.status()
@@ -129,7 +130,7 @@ def compute_router(settings: Settings) -> APIRouter:
                 public["issue"] = "environment_or_pack_unavailable"
         return data
 
-    @router.post("/profiles")
+    @admin.post("/profiles")
     def save_profiles(body: ProfileState) -> ProfileState:
         site = site_config()
         old = current()
@@ -177,19 +178,40 @@ def compute_router(settings: Settings) -> APIRouter:
 
         return operations.start("registering" if source else "building", run)
 
-    @router.post("/packs/create", status_code=202)
+    @admin.post("/packs/create", status_code=202)
     def create(body: Build) -> Operation:
         return publish(body)
 
-    @router.post("/packs/register", status_code=202)
+    @admin.post("/packs/register", status_code=202)
     def register(body: Registration) -> Operation:
         return publish(body)
 
-    @router.post("/packs/retire", status_code=202)
+    @admin.post("/packs/retire", status_code=202)
     def retire(body: VersionRequest) -> Operation:
         _, packs = storage()
         if any(p.backend == "slurm" and p.pack_digest == body.digest for p in current().profiles):
             raise _error(409, "Change the saved profiles using this pack first.")
         return operations.start("retiring", lambda: packs.retire(body.digest))
 
+    @router.get("/choices")
+    def choices(response: Response) -> Payload:
+        response.headers["Cache-Control"] = "no-store"
+        site = site_config()
+        state = current()
+        profiles = [p for p in state.profiles if p.backend == "local"]
+        return {
+            "profiles": {
+                "revision": state.revision,
+                "profiles": profiles,
+                "default": state.default
+                if any(p.name == state.default for p in profiles)
+                else None,
+            },
+            "allow_local": site is None or site.allow_local,
+            "allow_slurm": False,
+            "unavailable_default": state.default is not None
+            and not any(p.name == state.default for p in profiles),
+        }
+
+    router.include_router(admin)
     return router

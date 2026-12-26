@@ -3,6 +3,7 @@ import { Ban, CopyPlus, Download, RefreshCw } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import type { ImportResult, Project } from "../api/types";
 import { Modal } from "../components/Modal";
+import type { LocalHint } from "./RunCompute";
 import type { RoleBindings } from "./roleBindings";
 import { RunTable } from "./RunTable";
 import "./installedRuns.css";
@@ -43,7 +44,7 @@ type Result = { name: string; kind: "metric"; value: string | boolean | number }
 
 interface Details extends Summary {
   rows: Result[];
-  draft: Draft;
+  draft: Draft & { compute?: LocalHint | null };
   logs: string[];
   effective: Record<string, unknown>;
   sources: Record<string, unknown>[];
@@ -214,6 +215,9 @@ function RunDetails({ run, actions, url, onReuse }: {
       <div>Created · {timestamp(run.created)}</div>
       {showSources && <pre>{JSON.stringify(run.sources, null, 2)}</pre>}
     </details>
+    {run.draft.compute?.backend === "local" && <div>
+      Local · {run.draft.compute.name} · Thread hint {run.draft.compute.cpus}
+    </div>}
     <details><summary>Effective settings</summary><pre>{JSON.stringify(run.effective, null, 2)}</pre></details>
     <Modal title="Cancel run?" description={`${run.tool_id} · ${run.id}`}
       open={confirm && canCancel(run)} onOpenChange={setConfirm}>

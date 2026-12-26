@@ -57,8 +57,13 @@ class HostEnvironment:
     python: Path
     root: Path
     digest: str
+    threads: int | None = None
 
     def __post_init__(self) -> None:
+        if self.threads is not None and (
+            type(self.threads) is not int or not 1 <= self.threads <= 2**31 - 1
+        ):
+            raise HostError("invalid_thread_count")
         if not self.python.is_absolute() or not self.root.is_absolute():
             raise HostError("invalid_environment")
         if not re.fullmatch("[0-9a-f]{64}", self.digest):
@@ -72,10 +77,16 @@ def _launch(environment: HostEnvironment) -> subprocess.Popen[bytes]:
         info = root.lstat()
         if root.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o077:
             raise HostError("private_workspace_required")
+        # Hints for supporting runtimes, scoped to this producer and its children.
+        hints = {}
+        if environment.threads is not None:
+            for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+                hints[key] = str(environment.threads)
         return subprocess.Popen(
             [environment.python, "-I", "-m", "caddforge.host"],
             cwd=root,
             env={
+                **hints,
                 "CADDFORGE_HOST_ROOT": str(root),
                 "HOME": str(root),
                 "PATH": os.pathsep.join((str(environment.python.parent), os.defpath)),

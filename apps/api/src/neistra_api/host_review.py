@@ -8,18 +8,20 @@ import io
 import os
 import re
 import stat
+from dataclasses import replace
 from pathlib import Path
 from typing import BinaryIO
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from .compute_policy import require_local
+from .compute_profiles import ComputeProfile
 from .environment_policy import Digest
 from .host_adapter import HostEnvironment, HostError, HostSession, Payload
 from .host_api import _public, _tool
 from .host_catalog import _catalog, _fingerprint
 from .host_reuse import ResultBinding, result_bytes
+from .host_runs import validate_compute
 from .host_snapshots import EntryBinding, _check_revision, capture_molecular_snapshot
 from .host_uploads import UploadBinding, resolve_upload
 from .settings import Settings
@@ -39,6 +41,7 @@ class DraftRequest(BaseModel):
     settings: Payload
     inputs: RoleBindings
     auto_import: bool = False
+    compute: ComputeProfile | None = None
 
 
 def _settings(value: object) -> None:
@@ -216,7 +219,9 @@ def review_draft(
 ) -> Payload:
     """Return private review evidence. Expose only an approved projection to clients."""
     _check_revision(session, project_id, draft.expected_revision)
-    require_local(settings)
+    validate_compute(settings, draft.compute)
+    if draft.compute is not None:
+        env = replace(env, threads=draft.compute.cpus)
     sources: list[Payload] = []
     warnings: list[Payload] = []
     handles: dict[str, list[str]] = {}
