@@ -26,19 +26,28 @@ from .schemas import ImportRead, ProjectRead
 from .settings import Settings
 
 
-def supported_sdf_unit(spec: Payload) -> bool:
+def supported_sdf_coordinates(spec: Payload) -> bool:
     """The native SDF reader interprets unlabelled coordinates as angstroms."""
-    return spec.get("unit") in (None, "Å", "angstrom", "Angstrom")
+    return spec.get("coordinate_frame") != "generated 2D" and spec.get("unit") in (
+        None,
+        "Å",
+        "angstrom",
+        "Angstrom",
+    )
 
 
 def is_primary_sdf(run: Run, index: int) -> bool:
     spec = _primary_sdf(run, index)
-    return spec is not None and supported_sdf_unit(spec)
+    return spec is not None and supported_sdf_coordinates(spec)
 
 
-def incompatible_sdf_unit(run: Run, index: int) -> bool:
+def sdf_warning(run: Run, index: int) -> str | None:
     spec = _primary_sdf(run, index)
-    return spec is not None and not supported_sdf_unit(spec)
+    if spec and spec.get("coordinate_frame") == "generated 2D":
+        return "Download only. Generated 2D depictions have no 3D coordinates."
+    if spec and not supported_sdf_coordinates(spec):
+        return "Download only. Import requires coordinates in angstroms."
+    return None
 
 
 def _primary_sdf(run: Run, index: int) -> Payload | None:

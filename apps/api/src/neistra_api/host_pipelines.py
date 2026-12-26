@@ -22,7 +22,7 @@ from .environment_policy import Digest, _parse, _Record
 from .host_adapter import HostError, Payload
 from .host_api import _active, _public, _tool
 from .host_catalog import HostCatalog, HostCatalogCache
-from .host_incorporation import supported_sdf_unit
+from .host_incorporation import supported_sdf_coordinates
 from .host_reuse import ResultBinding, reusable
 from .host_review import RoleBindings, _settings
 from .host_runs import path_for, read, validate_compute
@@ -152,7 +152,7 @@ def _edge(output: Payload, target: Payload) -> None:
         or source["representation"] not in ("table", "structure", "pose", "trajectory", "artifact")
         or source["format"] not in dest["formats"]
         or not _file_binding(dest)
-        or (source["format"] == "sdf" and not supported_sdf_unit(source))
+        or (source["format"] == "sdf" and not supported_sdf_coordinates(source))
         or dest["constraints"]
         or _range(source["items"]) != (1, 1)
         or not x <= a <= b <= y
@@ -191,7 +191,7 @@ def _validate_stage(
             spec.get("purpose") == "primary"
             and spec.get("format") == "sdf"
             and spec.get("representation") == "structure"
-            and supported_sdf_unit(spec)
+            and supported_sdf_coordinates(spec)
             for spec in outputs
         ):
             raise HostError("no_primary_structure_output")

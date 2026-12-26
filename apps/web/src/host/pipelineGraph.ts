@@ -67,7 +67,7 @@ export function pendingChoices(stage: Stage) {
 }
 
 export function canAutoImport(tool: Tool) {
-  if (tool.outputs.some(({ semantics }) => semantics?.coordinate_frame === "regenerated")) return false;
+  if (tool.outputs.some(({ semantics }) => semantics?.coordinate_frame === "regenerated" || semantics?.coordinate_frame === "generated 2D")) return false;
   return tool.outputs.some(({ semantics }) => semantics?.purpose === "primary"
     && semantics.format === "sdf" && semantics.representation === "structure"
     && compatibleUnits(semantics.unit));
@@ -99,6 +99,7 @@ export function linkIssue(output: RoleInput, input: RoleInput): string | null {
     || output.kind !== input.kind) return "Artifact kinds differ or need directory support.";
   if (typeof source.format !== "string" || !target.formats.includes(source.format))
     return "Output format is not accepted by this input.";
+  if (source.coordinate_frame === "generated 2D") return "Generated 2D depictions are download-only.";
   if (source.format === "sdf" && !compatibleUnits(source.unit))
     return "SDF coordinates must use angstroms.";
   const count = range(source.items);

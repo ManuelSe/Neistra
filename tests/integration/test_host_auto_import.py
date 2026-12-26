@@ -68,6 +68,8 @@ def _queue(client: ApiClient, host: Registry, patch: pytest.MonkeyPatch, case: s
             "semantics": {"format": "sdf", "representation": "structure", "purpose": "primary"},
         },
     ]
+    if case == "depiction":
+        host.tool["outputs"][1]["semantics"]["coordinate_frame"] = "generated 2D"
     if case == "wrong-unit":
         host.tool["outputs"][1]["semantics"]["unit"] = "nm"
     if case == "declared-frame":
@@ -156,6 +158,7 @@ def _tick(client: ApiClient, path: Path) -> Run:
         "off",
         "regenerated",
         "wrong-unit",
+        "depiction",
         "stale",
         "unknown",
         "ambiguous",
@@ -196,6 +199,9 @@ def test_ineligible_import_leaves_run_and_workspace_intact(
     assert client.get(base + f"/host/runs/{run.id}/files/1").status_code == 200
     if case == "regenerated":
         assert run.import_error == "regenerated_coordinates_require_review"
+    if case == "depiction":
+        assert reusable(run, 1) is None
+        assert "2D" in client.get(base + f"/host/runs/{run.id}").json()["rows"][1]["import_warning"]
     if case in ("wrong-unit", "declared-frame"):
         url = base + f"/host/runs/{run.id}"
         revision = client.get(base).json()["revision"]

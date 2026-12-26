@@ -168,9 +168,10 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   const accepted = proof?.revision === project.revision ? proof : undefined;
   const [automatic, setAutomatic] = useState(false);
   const regenerated = tool.outputs.some(({semantics}) => semantics?.coordinate_frame === "regenerated");
+  const depiction = tool.outputs.some(({semantics}) => semantics?.coordinate_frame === "generated 2D");
   const coordinateFree = tool.outputs.some(({semantics}) =>
     semantics && ["smi", "smiles"].includes(String(semantics.format)));
-  const primary = !regenerated && tool.outputs.some(({ semantics }) => semantics?.purpose === "primary"
+  const primary = !regenerated && !depiction && tool.outputs.some(({ semantics }) => semantics?.purpose === "primary"
     && semantics.format === "sdf" && semantics.representation === "structure"
     && (semantics.unit == null || typeof semantics.unit === "string" && ["Å", "angstrom", "Angstrom"].includes(semantics.unit)));
   const [inputsValid, setInputsValid] = useState(false);
@@ -297,6 +298,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       <SettingsEditor columns={table.columns} schema={tool.schema} defaults={tool.defaults} groups={tool.groups} settings={providers ?? tool.settings} pendingProviders={loadingSettings}
         value={draft.settings} errors={failure?.fields} onValidityChange={setSettingsValid}
         onChange={settings => edit({ ...draft, settings })} />
+      {depiction && <small role="note">Generated 2D depictions are download-only and have no 3D coordinates.</small>}
       {regenerated && <small role="note">This tool generates new coordinates. Review the new frame before importing.</small>}
       {coordinateFree && <small role="note">SMILES outputs contain no 3D coordinates.</small>}
       {compute.controls}

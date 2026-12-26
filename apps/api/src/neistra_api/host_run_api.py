@@ -14,13 +14,13 @@ from neistra_core.artifacts import ArtifactRecord, LocalArtifactStore
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
-from . import host_editors
+from . import host_editors, host_poses
 from .environment_policy import Digest
 from .host_adapter import HostError, Payload
 from .host_api import _active
 from .host_artifacts import TransferError, artifact_response
 from .host_comparison import browse_results, compare_tables
-from .host_incorporation import incompatible_sdf_unit, incorporate, is_primary_sdf
+from .host_incorporation import incorporate, is_primary_sdf, sdf_warning
 from .host_reports import has_report, numeric_report
 from .host_reuse import retained_only, reusable
 from .host_review import DraftRequest, review_draft
@@ -31,6 +31,12 @@ from .host_uploads import _project
 from .project_service import InvalidProjectOperationError, RevisionConflictError
 from .schemas import ImportRead
 from .settings import Settings
+
+
+class PoseSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    expected_revision: int = Field(ge=0)
+    ordinals: list[Annotated[int, Field(ge=1, le=20000)]] = Field(min_length=1, max_length=25)
 
 
 class Incorporation(BaseModel):
@@ -288,12 +294,14 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         for index, row in enumerate(rows):
             if has_report(run, index):
                 row["report"] = True
-            if has_table(run, index):
+            if host_poses.has_poses(run, index):
+                row["poses"] = True
+            elif has_table(run, index):
                 row["table"] = True
             if is_primary_sdf(run, index):
                 row["incorporable"] = True
-            elif incompatible_sdf_unit(run, index):
-                row["import_warning"] = "Download only. Import requires coordinates in angstroms."
+            elif warning := sdf_warning(run, index):
+                row["import_warning"] = warning
         return {
             **run.summary(),
             "rows": rows,
@@ -360,6 +368,61 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             return result_table(settings, run, index, offset=offset, limit=limit, rank_by=rank_by)
         except HostError as exc:
             raise error(exc) from None
+
+    @router.get("/runs/{key}/files/{index}/poses")
+    def poses(
+        project_id: str,
+        key: str,
+        index: int,
+        offset: int = 0,
+        limit: int = 50,
+        best: bool = False,
+        rank_by: str | None = None,
+        session: Session = Depends(session_dependency),
+    ) -> Payload:
+        try:
+            run = current(project_id, key, session)
+            return host_poses.page(
+                host_poses.resolve(settings, run, index), offset, limit, best, rank_by
+            )
+        except HostError as exc:
+            raise error(exc) from None
+
+    @router.get("/runs/{key}/files/{index}/poses/{ordinal}")
+    def pose_preview(
+        project_id: str,
+        key: str,
+        index: int,
+        ordinal: int,
+        session: Session = Depends(session_dependency),
+    ) -> Payload:
+        try:
+            run = current(project_id, key, session)
+            return host_poses.preview(
+                session, settings, host_poses.resolve(settings, run, index), ordinal
+            )
+        except HostError as exc:
+            raise error(exc) from None
+
+    @router.post("/runs/{key}/files/{index}/poses")
+    def add_poses(
+        project_id: str,
+        key: str,
+        index: int,
+        body: PoseSelection,
+        session: Session = Depends(session_dependency),
+    ) -> ImportRead:
+        try:
+            run = current(project_id, key, session)
+            return host_poses.incorporate_poses(
+                session, settings, run, index, body.expected_revision, body.ordinals
+            )
+        except HostError as exc:
+            raise error(exc) from None
+        except RevisionConflictError:
+            raise error(HostError("project_changed_review_again")) from None
+        except (InvalidProjectOperationError, LookupError, ValueError, OSError):
+            raise error(HostError("unable_to_import_result")) from None
 
     @router.post("/runs/{key}/files/{index}/incorporate")
     def add_result(

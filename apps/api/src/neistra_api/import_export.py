@@ -358,7 +358,13 @@ class ImportExportService:
         *,
         group: ImportGroup | None = None,
         record_indices: frozenset[int] | None = None,
+        file_origins: list[dict[str, Any]] | None = None,
     ) -> ImportRead:
+        if file_origins is not None and (
+            not group or len(file_origins) != len(prepared) or record_indices is not None
+            or any(origin.keys() & group.provenance.keys() for origin in file_origins)
+        ):
+            raise InvalidProjectOperationError("Invalid file provenance.")
         if record_indices is not None and (
             len(prepared) != 1
             or not group
@@ -376,7 +382,7 @@ class ImportExportService:
         now = datetime.now(UTC)
         entry_states: list[dict[str, Any]] = []
         warnings: list[MolecularWarning] = []
-        for prepared_file in prepared:
+        for file_index, prepared_file in enumerate(prepared):
             original = self.artifacts.publish(
                 prepared_file.data,
                 prepared_file.filename,
@@ -430,6 +436,7 @@ class ImportExportService:
                         "user_metadata": {
                             "import": {
                                 **group.provenance,
+                                **(file_origins[file_index] if file_origins else {}),
                                 "entry_id": entry_id,
                                 "record_index": structure.source.record_index,
                                 "record_count": len(prepared_file.structures),

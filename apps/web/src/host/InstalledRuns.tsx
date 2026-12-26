@@ -6,6 +6,7 @@ import type { ImportResult, Project } from "../api/types";
 import { Modal } from "../components/Modal";
 import type { LocalHint } from "./RunCompute";
 import type { RoleBindings } from "./roleBindings";
+import { PoseBrowser } from "./PoseBrowser";
 import { RunTable } from "./RunTable";
 import "./installedRuns.css";
 
@@ -42,7 +43,7 @@ interface Summary {
 }
 
 type Result = { name: string; kind: "metric"; value: string | boolean | number }
-  | { name: string; kind: "artifact"; available: boolean; suffix?: string; incorporable?: boolean; import_warning?: string; table?: boolean; report?: boolean };
+  | { name: string; kind: "artifact"; available: boolean; suffix?: string; incorporable?: boolean; import_warning?: string; poses?: boolean; table?: boolean; report?: boolean };
 
 interface Details extends Summary {
   rows: Result[];
@@ -126,6 +127,11 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
                 onClick={() => setPreview(preview === index ? undefined : index)}>
                 {preview === index ? "Hide values" : "View values"}
               </button>}
+              {row.poses && <button type="button" className="secondary-button compact-button run-import"
+                aria-expanded={preview === index} aria-label={`Inspect poses ${row.name}`}
+                onClick={() => setPreview(preview === index ? undefined : index)}>
+                {preview === index ? "Hide poses" : "View poses"}
+              </button>}
               {row.table === true &&
                 <button type="button" className="secondary-button compact-button run-import"
                   aria-expanded={preview === index} aria-label={`Inspect table ${row.name}`}
@@ -144,6 +150,14 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
         </tr>
         {row.kind === "artifact" && row.available && row.report && preview === index &&
           <tr><td colSpan={2}><NumericReport url={`${url}/files/${index}/report`} /></td></tr>}
+        {row.kind === "artifact" && row.available && row.poses && preview === index &&
+          <tr><td colSpan={2}><PoseBrowser project={project} url={`${url}/files/${index}/poses`}
+            disabled={writeBlocked || incorporate.isPending || !run.complete || !!run.error || run.status !== "COMPLETED"}
+            onImported={result => {
+              onProjectUpdate(result.project);
+              onNotice("success", result.project.revision === project.revision ? "Selection already present." :
+                `Imported ${result.imported_entry_ids.length} structures. ${result.warnings.map(w => w.message).join(" ")}`);
+            }} /></td></tr>}
         {row.kind === "artifact" && row.available && row.table === true && preview === index &&
           <tr><td colSpan={2}><RunTable project={project} url={`${url}/files/${index}/table`}
             name={row.name} filesUrl={`${url}/files`} key={project.revision}
