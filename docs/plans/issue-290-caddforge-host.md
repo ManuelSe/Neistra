@@ -160,19 +160,19 @@ The published-package checks remain open. No live Slurm allocation was used.
 | [321](https://github.com/ManuelSe/Neistra/issues/321) | 295 | [Submit, monitor and recover Slurm jobs on an existing cluster](issue-321-slurm-lifecycle.md) | #317, #319, #312 | 295 | Awaiting Host lifecycle |
 | [296](https://github.com/ManuelSe/Neistra/issues/296) | 290 | [Qualify reusable workspace capabilities against installed CADDForge workflows](issue-296-qualification.md) | — | 296 | Partial local checks |
 | [323](https://github.com/ManuelSe/Neistra/issues/323) | 296 | [Qualify table-only inputs and plot previews with CSV workflows](issue-323-tables.md) | #310 | 296 | Local checkpoint |
-| [324](https://github.com/ManuelSe/Neistra/issues/324) | 296 | [Qualify mapped structure transformations with repair and minimization](issue-324-transformations.md) | — | 296 | Awaiting producer contract |
+| [324](https://github.com/ManuelSe/Neistra/issues/324) | 296 | [Qualify mapped structure transformations with repair and minimization](issue-324-transformations.md) | — | 296 | Partial local checks |
 | [325](https://github.com/ManuelSe/Neistra/issues/325) | 296 | [Build a shared pose browser with exact receptor state links](issue-325-poses.md) | #315 | 296 | Partial local checks |
 | [326](https://github.com/ManuelSe/Neistra/issues/326) | 296 | [Qualify one-to-many property, conformer and molecular state results](issue-326-molecular-states.md) | — | 296 | Local checkpoint |
-| [327](https://github.com/ManuelSe/Neistra/issues/327) | 296 | [Attach topology-linked trajectories through the shared workspace player](issue-327-trajectory-results.md) | — | 296 | Awaiting producer contract |
-| [328](https://github.com/ManuelSe/Neistra/issues/328) | 296 | [Qualify trajectory reuse, frame processing and time-series results](issue-328-trajectory-reuse.md) | — | 296 | Awaiting producer contract |
+| [327](https://github.com/ManuelSe/Neistra/issues/327) | 296 | [Attach topology-linked trajectories through the shared workspace player](issue-327-trajectory-results.md) | — | 296 | Partial local checks |
+| [328](https://github.com/ManuelSe/Neistra/issues/328) | 296 | [Qualify trajectory reuse, frame processing and time-series results](issue-328-trajectory-reuse.md) | — | 296 | Partial local checks |
 | [329](https://github.com/ManuelSe/Neistra/issues/329) | 296 | [Qualify spatial regions, templates and atom-mapped pocket results](issue-329-spatial-inputs.md) | — | 296 | Awaiting producer contract |
 | [330](https://github.com/ManuelSe/Neistra/issues/330) | 296 | [Qualify structured protocol settings and uncertainty-bearing results](issue-330-protocols.md) | — | 296 | Partial local checks |
 | [331](https://github.com/ManuelSe/Neistra/issues/331) | 296 | [Host scoped scientific editors and linked network results](issue-331-network-editors.md) | idorsia/caddforge-fep#4 | 296 | Partial local checks |
 | [332](https://github.com/ManuelSe/Neistra/issues/332) | 296 | [Qualify model reuse, prediction tables and generated molecules](issue-332-models.md) | — | 296 | Partial local checks |
 | [333](https://github.com/ManuelSe/Neistra/issues/333) | 296 | [Qualify scalar scientific results with units and reference conditions](issue-333-scalars.md) | — | 296 | Local checkpoint |
-| [337](https://github.com/ManuelSe/Neistra/issues/337) | 325 | [Qualify GNINA docking and score-only output](issue-337-gnina.md) | — | 296 | Awaiting producer contract |
-| [338](https://github.com/ManuelSe/Neistra/issues/338) | 325 | [Qualify UniDock screening and flexible receptor results](issue-338-unidock.md) | — | 296 | Awaiting producer contract |
-| [339](https://github.com/ManuelSe/Neistra/issues/339) | 325 | [Qualify iDockYa native ligand assignment and pose review](issue-339-idockya.md) | — | 296 | Awaiting producer contract |
+| [337](https://github.com/ManuelSe/Neistra/issues/337) | 325 | [Qualify GNINA docking and score-only output](issue-337-gnina.md) | — | 296 | Partial local checks |
+| [338](https://github.com/ManuelSe/Neistra/issues/338) | 325 | [Qualify UniDock screening and flexible receptor results](issue-338-unidock.md) | — | 296 | Partial local checks |
+| [339](https://github.com/ManuelSe/Neistra/issues/339) | 325 | [Qualify iDockYa native ligand assignment and pose review](issue-339-idockya.md) | — | 296 | Partial local checks |
 | [340](https://github.com/ManuelSe/Neistra/issues/340) | 331 | [Qualify Hybrid RBFE planning and reviewed network reuse](issue-340-hybrid-rbfe.md) | — | 296 | Awaiting producer contract |
 | [341](https://github.com/ManuelSe/Neistra/issues/341) | 331 | [Qualify SepTop RBFE editing and transformation review](issue-341-septop.md) | — | 296 | Awaiting producer contract |
 | [342](https://github.com/ManuelSe/Neistra/issues/342) | 296 | [Qualify scoped interactive sessions with classifier exploration](issue-342-classifier.md) | — | 296 | Partial local checks |

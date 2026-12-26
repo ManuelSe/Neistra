@@ -73,6 +73,15 @@ The [operator guide](INSTALLED_TOOLS.md) covers setup and recovery.
 Release qualification must use the actual released predecessor. Keep
 published packages and the remaining producer contracts open.
 
+After interim reviews, corrected transfer recovery, admission limits,
+metric and frame handling, draft recovery and template reuse. Integrated
+checks passed 413 backend cases and 81 web cases, lint, types and build.
+Pose review passed 50 backend and 85 web checks. Trajectory checks passed
+68 backend and 88 web cases. Separate PDB adoption passed 13 backend and
+eight web cases. Workspace PDB input passed 49 backend and 44 web checks.
+Next verify region review. Live GPU docking and simulation remain untested.
+Scheduler dispatch and durable pipeline execution still need upstream support.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)

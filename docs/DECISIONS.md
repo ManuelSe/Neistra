@@ -14201,3 +14201,14 @@ environment pinned. Retry the same producer job or explicitly keep partial
 results, skipping outstanding automatic import. Keep the earlier verified
 files accessible. Only a confirmed offline review cleanup may remove
 unsubmitted reviews. Exclude receipts under admission or still pending.
+
+## D-290-MAPPING — Keep reviewed output and input identities distinct
+
+Verify the unchanged single-model PDB before supplying original bytes.
+A PDB in the input frame and angstroms can enter a separate result group.
+A shared frame or alias report cannot establish atom correspondence.
+Automatic incorporation stays limited to the stricter SDF identity checks.
+
+Match both trajectory files and the producer map before native attachment
+review. Preserve file timing and confirm original atom order. A count check
+cannot detect every permutation. Reject mixed sources for paired reuse.

@@ -30,4 +30,11 @@ Use recorded producer evidence if unavailable and identify the live target as un
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local qualification
+
+Pinned docking 603388a1. See [shared evidence](issue-325-poses.md).
+
+The iDockYa probe recognized Java when provided. Upstream confirmed
+one score per successful ligand with one pose. Native docking and native
+ligand assignment still require verification.
+Release checks and publication remain open.

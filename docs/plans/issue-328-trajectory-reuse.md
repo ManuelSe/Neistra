@@ -28,4 +28,19 @@ MD analysis, frame extraction, centering, clustering and GaMD analysis. Reuse re
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local qualification
+
+Installed MD tree at 949241d179e80e5327593af230d16eb06963508a,
+tested via identical sources from 30184ac5f6248cad1d1212de43f337320567e68a.
+Wheel SHA-256 045d2e5c8cdb2b188b9fbe32fd80d2a5e0b5ac1aa18cbb1a2ea26a390ea96a2c.
+See `tests/support/host_structure_qualification.py`.
+
+Synthetic PDB pairs retained atoms 0 and 2 in order. XTC preserved
+12.5, 12.75 and 13.5 ps and steps 100, 120 and 140. DCD preserved 2.5,
+3 and 3.5 ps and steps 1250, 1500 and 1750. Attachment cases covered
+confirmation, cancellation, archive restore and undo. Simulation, PRMTOP,
+replica selection and live analysis chains remain unverified.
+Center-and-align outputs passed through the pair resolver. Draft checks
+reject mixed uploads and retained outputs or different runs. Frame extraction,
+clustering and biased trajectory analysis remain open.
+Release checks and publication remain open.
