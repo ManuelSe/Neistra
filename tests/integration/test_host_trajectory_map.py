@@ -33,6 +33,9 @@ def _case(tmp_path: Path, fmt: str = "xtc", issue: str = "") -> tuple[Settings, 
     segment = path.read_bytes()
     source = _PDB.replace(b" CA ", b" XX ") if issue == "source_identity" else _PDB
     output = _PDB.replace(b" CA ", b" XX ") if issue == "output_identity" else _PDB
+    if issue == "output_element":
+        output = output.replace(b" C\n", b" O\n", 1)
+        assert output != source
     if issue == "xyz":
         output = output.replace(b"-10.000", b"-11.000")
     frames = _FRAMES
@@ -183,6 +186,7 @@ def test_nonzero_transformed_pair(tmp_path: Path, fmt: str) -> None:
     [
         "source_identity",
         "output_identity",
+        "output_element",
         "index",
         "ordinal",
         "digest",

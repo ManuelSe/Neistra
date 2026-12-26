@@ -260,6 +260,7 @@ def _atoms(source: list[str], output: list[str], records: list[Payload]) -> tupl
             _require(
                 line[12:16].strip() == record["atom"] and line[16:17].strip() == record["altloc"]
             )
+        _require(source[j][76:78].strip().upper() == output[i][76:78].strip().upper())
         indices.append(j)
     return tuple(indices)
 
