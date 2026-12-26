@@ -220,3 +220,30 @@ it("exports explicit entries in order, assigns the snapshot, and surfaces previe
   expect(request).toHaveBeenLastCalledWith(`/api/v1/projects/${project.id}/host/tables/preview`,
     expect.objectContaining({ body: JSON.stringify({ binding: csv }) }));
 });
+
+it("loads producer controls before review and requires renewed review on provider change", async () => {
+  const settings = [{ config_field: "options", title: "Protocol" }];
+  const { request } = await setup({ ...tool, settings, schema: { properties: { options: { type: "object" } } } });
+  const reply = (version: string) => Response.json({ ...reviewed, producer_settings: [{
+    ...settings[0], version: 1, engine_version: version, source: "installed",
+    fields: [{ path: "duration", label: "Duration", unit: "ps", schema: { type: "number" }, default: "2 ps" }],
+  }] });
+  request.mockResolvedValueOnce(reply("1"));
+  fireEvent.click(screen.getByText("Load settings"));
+  expect(await screen.findByLabelText("Duration")).toHaveValue(2);
+  expect(screen.queryByText("Submit")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Duration"), { target: { value: "3" } });
+  request.mockResolvedValueOnce(reply("2"));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText(/settings provider changed/);
+  expect(request.mock.calls.at(-1)?.[1]?.body).toContain('"duration":"3 ps"');
+  expect(screen.queryByText("Submit")).toBeNull();
+  request.mockResolvedValueOnce(reply("2"));
+  fireEvent.click(screen.getByText("Load settings"));
+  await screen.findByText("Review");
+  expect(request.mock.calls.at(-1)?.[1]?.body).not.toContain("duration");
+  expect(screen.getByLabelText("Duration")).toHaveValue(3);
+  request.mockResolvedValueOnce(reply("2"));
+  fireEvent.click(screen.getByText("Review"));
+  expect(await screen.findByText("Submit")).toBeEnabled();
+});

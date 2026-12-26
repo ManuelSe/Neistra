@@ -239,6 +239,10 @@ def result_table(
         links = _links(run) if {"source_id", "reference_id"} & identities.keys() else {}
     except (csv.Error, KeyError, IndexError, TypeError, ValueError):
         raise HostError("invalid_result_table") from None
+    # Distinct producer IDs can still identify one project entry, even across pages.
+    entry_counts = Counter(
+        link["entry_id"] for link in links.values() if link and link["entry_id"]
+    )
     reference_ports = {
         port["name"]
         for port in run.snapshot["descriptor"].get("inputs", [])
@@ -302,6 +306,13 @@ def result_table(
         rows.append(
             {
                 "ordinal": ordinal,
+                "joinable": bool(
+                    source
+                    and source["entry_id"]
+                    and source["artifact_id"]
+                    and entry_counts[source["entry_id"]] == 1
+                    and not issues
+                ),
                 "values": values,
                 "source": source,
                 "reference": reference,

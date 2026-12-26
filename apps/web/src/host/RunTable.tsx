@@ -20,6 +20,7 @@ interface Page {
   columns: { name: string; role: string; unit: string | null; ranking: "ascending" | "descending" | null }[];
   rows: {
     ordinal: number;
+    joinable: boolean;
     values: Record<string, string>;
     warnings: string[];
     frame: string | null;
@@ -34,6 +35,9 @@ interface Props {
   name: string;
   url: string;
   filesUrl: string;
+  canImport: (target: number) => boolean;
+  disabled: boolean;
+  review: (target: number, ordinals: number[]) => void;
 }
 
 const pageSize = 50;
@@ -55,7 +59,7 @@ function Source({ label, evidence, entries, projectId }: {
   </div>;
 }
 
-export function RunTable({ project, name, url, filesUrl }: Props) {
+export function RunTable({ project, name, url, filesUrl, canImport, disabled, review }: Props) {
   const [offset, setOffset] = useState(0);
   const entries = useMemo(() => new Map(project.entries.map(entry => [entry.id, entry])), [project.entries]);
   const query = useQuery({
@@ -73,19 +77,45 @@ export function RunTable({ project, name, url, filesUrl }: Props) {
     retry: false,
   });
   const page = query.data;
+  const [selected, setSelected] = useState<number[]>([]);
+  const current = (row: Page["rows"][number]) => !!row.source?.entry_id && !!row.source.artifact_id
+    && entries.get(row.source.entry_id)?.current_artifact_id === row.source.artifact_id;
+  const eligible = (row: Page["rows"][number]) => row.record && !row.warnings.length && current(row)
+    && row.joinable && !page?.warnings.length
+    && (!row.reference?.entry_id || (!!row.reference.artifact_id
+      && entries.get(row.reference.entry_id)?.current_artifact_id === row.reference.artifact_id))
+    && canImport(row.record.index);
+  const picked = page?.rows.filter(row => selected.includes(row.ordinal) && eligible(row)) ?? [];
+  const target = picked[0]?.record?.index;
+  const [joined, setJoined] = useState(false);
+  const matches = page?.rows.filter(row => row.joinable && current(row)) ?? [];
+  const visible = joined ? matches : page?.rows ?? [];
+  function move(next: number) {
+    setSelected([]);
+    setOffset(next);
+  }
   return <section className="run-table">
     <div className="run-page">
       <button className="secondary-button compact-button" type="button" disabled={!offset}
-        onClick={() => setOffset(offset - pageSize)}>Previous</button>
+        onClick={() => move(offset - pageSize)}>Previous</button>
       <span role="status">{query.isPending ? "Loading rows…" : page &&
         (page.total ? `${page.offset + 1}–${page.offset + page.rows.length} of ${page.total}` : "No rows")}</span>
       <button className="secondary-button compact-button" type="button"
-        disabled={!page || offset + pageSize >= page.total} onClick={() => setOffset(offset + pageSize)}>Next</button>
+        disabled={!page || offset + pageSize >= page.total} onClick={() => move(offset + pageSize)}>Next</button>
     </div>
     {query.isError && <div role="alert">{query.error.message} Download the original file or
       <button type="button" className="secondary-button compact-button" onClick={() => void query.refetch()}>Retry</button>
     </div>}
-    {page && <SeriesPlot columns={page.columns} rows={page.rows} />}
+    {page && <div className="run-page">
+      {(joined || matches.length > 0) && <label><input type="checkbox" checked={joined}
+        onChange={event => { setJoined(event.target.checked); setSelected([]); }} />
+        Current entry matches ({matches.length} on page)</label>}
+      {target !== undefined && <button type="button" disabled={disabled || query.isError || query.isFetching}
+        onClick={() => review(target, picked.map(row => row.ordinal))}>
+        Review selected records ({picked.length})
+      </button>}
+    </div>}
+    {page && <SeriesPlot columns={page.columns} rows={visible} />}
     {page?.warnings.map((message, i) => <div key={i} role="alert">{message}</div>)}
     {page && <div className="run-grid" tabIndex={0} role="region" aria-label={`Scroll ${name}`}>
       <table aria-label={name}>
@@ -97,8 +127,14 @@ export function RunTable({ project, name, url, filesUrl }: Props) {
           </th>)}
           <th scope="col">Provenance</th>
         </tr></thead>
-        <tbody>{page.rows.map(row => <tr key={row.ordinal}>
-          <th scope="row">{row.ordinal}</th>
+        <tbody>{visible.map(row => <tr key={row.ordinal}>
+          <th scope="row">{eligible(row) && <input type="checkbox"
+            aria-label={`Import record ${row.record?.one_based_record} from row ${row.ordinal}`}
+            checked={selected.includes(row.ordinal)}
+            disabled={disabled || (target !== undefined && row.record?.index !== target)}
+            onChange={event => setSelected(event.target.checked
+              ? [...selected, row.ordinal] : selected.filter(id => id !== row.ordinal))} />}
+            {row.ordinal}</th>
           {page.columns.map(column => <td key={column.name}>{row.values[column.name]}</td>)}
           <td>
             {row.warnings.map((message, i) => <div key={i} role="alert">{message}</div>)}

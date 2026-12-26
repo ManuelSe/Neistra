@@ -6,11 +6,12 @@ import asyncio
 import logging
 from collections.abc import Callable
 from pathlib import Path
+from typing import Annotated, Self
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from neistra_core.artifacts import ArtifactRecord, LocalArtifactStore
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
 from .environment_policy import Digest
@@ -23,6 +24,7 @@ from .host_reports import has_report, numeric_report
 from .host_reuse import reusable
 from .host_review import DraftRequest, review_draft
 from .host_runs import Run, admit, advance, folder, locked, path_for, read, save
+from .host_settings import reviewed_settings
 from .host_tables import has_table, result_table
 from .host_uploads import _project
 from .project_service import InvalidProjectOperationError, RevisionConflictError
@@ -33,6 +35,18 @@ from .settings import Settings
 class Incorporation(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     expected_revision: int = Field(ge=0)
+    table_index: int | None = Field(default=None, ge=0)
+    ordinals: list[Annotated[int, Field(ge=1, le=20000)]] | None = Field(
+        default=None, min_length=1, max_length=50
+    )
+
+    @model_validator(mode="after")
+    def _selection(self) -> Self:
+        if self.model_fields_set & {"table_index", "ordinals"} and (
+            self.table_index is None or self.ordinals is None
+        ):
+            raise ValueError("Provide a table index and row ordinals together.")
+        return self
 
 
 class Confirmation(BaseModel):
@@ -41,11 +55,17 @@ class Confirmation(BaseModel):
 
 
 def error(exc: HostError) -> HTTPException:
+    message = exc.code.replace("_", " ").capitalize() + "."
+    if exc.code == "partial_import_already_present":
+        message = (
+            "Some records from this file are already in the project. "
+            "Select the remaining rows in the results table or undo the earlier import."
+        )
     return HTTPException(
         404 if exc.code == "unknown_run" else 409,
         detail={
             "code": exc.code,
-            "message": exc.code.replace("_", " ").capitalize() + ".",
+            "message": message,
             "fields": exc.fields,
         },
     )
@@ -72,11 +92,13 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             )
             effective = run.snapshot["settings"]
             _public(effective)
+            providers = reviewed_settings(run.snapshot)
             save(path_for(settings, project_id, run.id), run)
             return {
                 "id": run.id,
                 "fingerprint": run.fingerprint,
                 "effective": effective,
+                **({"producer_settings": providers} if providers else {}),
                 "warnings": run.warnings,
             }
         except HostError as exc:
@@ -268,7 +290,16 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
     ) -> ImportRead:
         _project(session, project_id)
         try:
-            return incorporate(session, settings, project_id, key, index, body.expected_revision)
+            return incorporate(
+                session,
+                settings,
+                project_id,
+                key,
+                index,
+                body.expected_revision,
+                table_index=body.table_index,
+                ordinals=body.ordinals,
+            )
         except HostError as exc:
             raise error(exc) from None
         except RevisionConflictError:

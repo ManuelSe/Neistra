@@ -4,6 +4,7 @@ import {
   choices, initial, issue, items, kind, label, object, own, patch, prepare, unsupportedControl, variants,
   type Data, type FieldError,
 } from "./settingsSchema";
+import { scheduleControls } from "./settingSchedules";
 import "./settingsEditor.css";
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
   onValidityChange: (ok: boolean) => void;
   errors?: FieldError[];
   columns?: string[];
+  pendingProviders?: boolean;
 }
 
 function MapKey({ title, data, add }: { title: string; data: Data; add: (key: string) => void }) {
@@ -39,9 +41,9 @@ function section(spec: Data, children: ReactNode, invalid: boolean) {
     : <fieldset><legend>{title}</legend>{content}</fieldset>;
 }
 
-export function SettingsEditor({ schema, defaults, settings, groups, value, onChange, onValidityChange, columns = [], errors = [] }: Props) {
+export function SettingsEditor({ schema, defaults, settings, groups, value, onChange, onValidityChange, columns = [], pendingProviders = false, errors = [] }: Props) {
   const headers = useId();
-  const { properties, values, problems } = prepare(schema, defaults, settings);
+  const { properties, values, problems } = prepare(schema, defaults, settings, pendingProviders);
   const effective = { ...values, ...value };
   const unmatched = new Set(errors);
   let invalid = 0;
@@ -51,7 +53,17 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
   function field(raw: unknown, path: FieldError["loc"], override: unknown, fallback: unknown,
     required: boolean, change: (next: unknown) => void, removable = false): ReactNode {
     const active = override !== undefined;
-    const current = active ? override : fallback;
+    const provider = path.length === 1 ? settings.find(item => item.config_field === path[0]) : undefined;
+    const stored = active ? override : fallback;
+    const unitName = label(object(raw).unit);
+    const quantity = path.length === 2 && settings.some(item => item.config_field === path[0])
+      && unitName && typeof fallback === "string" && fallback.endsWith(" " + unitName);
+    let current = stored;
+    if (quantity && typeof stored === "string" && stored.endsWith(" " + unitName)) {
+      const magnitude = stored.slice(0, -unitName.length - 1).trim();
+      if (magnitude && Number.isFinite(Number(magnitude))) current = Number(magnitude);
+    }
+    const commit = (next: unknown) => change(quantity && typeof next === "number" ? `${next} ${unitName}` : next);
     const { options, selected, schema: spec, ambiguous } = variants(schema, raw, current);
     const title = label(spec.title, String(path.at(-1)));
     const type = kind(spec);
@@ -73,10 +85,16 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
       const data = object(current);
       const overrides = object(override);
       const mapping = spec.additionalProperties;
+      const schedules = provider && scheduleControls(provider, nested, object(fallback), overrides, change);
+      if (schedules && !schedules.valid) invalid++;
       const keys = [...new Set([...Object.keys(nested), ...Object.keys(data)])];
       const insert = (key: string, next: unknown) => change(patch(mapping ? data : overrides, key, next));
       control = <>
+        {provider?.engine_version ? <div>{label(provider.engine_name, "Engine")} {label(provider.engine_version)} · {label(provider.source, "Source unknown")}</div> : null}
+        {items(provider?.warnings).map((warning, index) => <div role="status" key={index}>{label(warning)}</div>)}
+        {schedules?.controls}
         {keys.map(key => {
+          if (schedules?.paths.has(key)) return null;
           const entry = own(nested, key);
           if (Object.hasOwn(object(entry), "const") && options.length > 1) return null;
           const extra = entry === undefined;
@@ -113,7 +131,7 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
       const numeric = type === "integer" || type === "number";
       control = <input {...attributes} list={suggest ? headers : undefined} type={numeric ? "number" : "text"} step={type === "integer" ? 1 : "any"}
         value={typeof current === "number" || typeof current === "string" ? current : ""}
-        onChange={e => change(numeric && e.target.value !== "" ? e.target.valueAsNumber : e.target.value)} />;
+        onChange={e => commit(numeric && e.target.value !== "" ? e.target.valueAsNumber : e.target.value)} />;
     }
     const branch = options.length > 1 && !unsupported;
     const unit = label(spec.unit, label(spec.units));
@@ -121,7 +139,7 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
       <div className="setting-row">
         <span title={label(spec.description)}>{title}{required && " *"}{unit && ` (${unit})`}</span>
         {branch && <select aria-label={`Type for ${title}`} value={!active && current == null ? -1 : options.indexOf(selected)}
-          onChange={e => change(initial(options[Number(e.target.value)]))}>
+          onChange={e => commit(initial(options[Number(e.target.value)]))}>
           {!active && current == null && <option disabled value={-1}>{current === null ? "Default (null)" : "Choose…"}</option>}
           {options.map((option, i) => <option key={i} value={i}>{label(option.title, kind(option))}</option>)}
         </select>}

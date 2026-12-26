@@ -28,6 +28,7 @@ interface Review {
   id: string;
   fingerprint: string;
   effective: Data;
+  producer_settings?: Data[];
   warnings: { message: string; blocking?: boolean }[];
 }
 
@@ -113,6 +114,9 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   const { draft, migration, notice } = saved;
   const table = useTableInput(project.id, project.revision, tool.inputs, draft.inputs);
   const [review, setReview] = useState<(Review & { revision: number })>();
+  const [loaded, setLoaded] = useState<{ revision: number; settings: Data[] }>();
+  const providers = loaded?.revision === project.revision ? loaded.settings : undefined;
+  const loadingSettings = !!tool.settings.length && !providers;
   const [failure, setFailure] = useState<Failure>();
   const [busy, setBusy] = useState<"review" | "submit">();
   const [automatic, setAutomatic] = useState(false);
@@ -142,6 +146,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
     || !catalog.catalog_digest || !!tool.blockers.setup.length || tool.operation !== "batch";
 
   function edit(next: Draft) {
+    if (next.inputs !== draft.inputs) setLoaded(undefined);
     setReview(undefined);
     setFailure(undefined);
     try {
@@ -163,11 +168,34 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         setReview(undefined);
         onSubmitted(job.id);
       } else {
+        // Resolve the current producer defaults before applying any restored
+        // overrides. An obsolete override must remain editable after reload.
+        const payload = loadingSettings ? { ...draft, settings: Object.fromEntries(
+          Object.entries(draft.settings).filter(([key]) => !tool.settings.some(spec => spec.config_field === key)),
+        ) } : draft;
         const result = await post<Review>(url, {
           expected_revision: project.revision, tool_id: tool.id, catalog_digest: catalog.catalog_digest,
-          descriptor_fingerprint: tool.descriptor_fingerprint, ...draft,
+          descriptor_fingerprint: tool.descriptor_fingerprint, ...payload,
           ...(automatic && primary ? { auto_import: true } : {}),
         });
+        if (tool.settings.length) {
+          const resolved = result.producer_settings;
+          if (!resolved || resolved.length !== tool.settings.length || tool.settings.some((spec, i) =>
+            spec.config_field !== resolved[i].config_field || resolved[i].version !== 1)) {
+            setFailure({ message: "The installed provider did not return supported settings." });
+            return;
+          }
+          if (!providers) {
+            setLoaded({ revision: project.revision, settings: resolved });
+            return;
+          }
+          if (resolved.some((spec, i) => spec.engine_version !== providers[i].engine_version
+            || spec.source !== providers[i].source || spec.engine_name !== providers[i].engine_name)) {
+            setLoaded(undefined);
+            setFailure({ message: "The settings provider changed. Check the new settings and review again." });
+            return;
+          }
+        }
         setReview({ ...result, revision: project.revision });
       }
     } catch (reason) {
@@ -201,7 +229,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       <RolePicker exportProperties={table.exportProperties} reusable={reusable.isError ? undefined : reusable.data} project={project} inputs={tool.inputs} value={draft.inputs} onValidityChange={setInputsValid}
         upload={file => upload(project.id, file)} onChange={inputs => edit({ ...draft, inputs })} />
       {table.preview}
-      <SettingsEditor columns={table.columns} schema={tool.schema} defaults={tool.defaults} groups={tool.groups} settings={tool.settings}
+      <SettingsEditor columns={table.columns} schema={tool.schema} defaults={tool.defaults} groups={tool.groups} settings={providers ?? tool.settings} pendingProviders={loadingSettings}
         value={draft.settings} errors={failure?.fields} onValidityChange={setSettingsValid}
         onChange={settings => edit({ ...draft, settings })} />
       {primary && <label><input type="checkbox" checked={automatic} onChange={event => {
@@ -222,7 +250,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       {reviewed && <button type="button" disabled={!!busy} onClick={() => setReview(undefined)}>Review again</button>}
       <button type="button" className="setup-primary" disabled={blocked ||
         (!!reviewed && (!ready(local) || !!tool.blockers.execution.length || reviewed.warnings.some(w => w.blocking)))} onClick={() => void request()}>
-        {busy === "review" ? "Reviewing…" : busy === "submit" ? "Submitting…" : reviewed ? "Submit" : "Review"}
+        {busy === "review" ? "Reviewing…" : busy === "submit" ? "Submitting…" : reviewed ? "Submit" : loadingSettings ? "Load settings" : "Review"}
       </button>
     </div>
   </div>;

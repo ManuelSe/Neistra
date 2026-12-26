@@ -37,6 +37,11 @@ Optional environment presets and recovery passed 104 backend and nine
 manager tests using fixtures. Await live profiles. Discovery rejected
 missing scientific contracts without suppressing other installed tools.
 
+Added exact entry matches, selective record import, reviewed provider fields
+and coupled schedules. The integrated subset passed 36 backend cases and
+24 web cases with strict typing. Seven unsupported composite units were
+left unchanged in a static catalog probe. Live protocol qualification remains open.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)

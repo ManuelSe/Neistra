@@ -1,3 +1,4 @@
+import * as Tooltip from "@radix-ui/react-tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -13,7 +14,7 @@ const run = {
     { kind: "artifact", name: "Generic", suffix: ".csv", available: true },
     { kind: "artifact", name: "Quality", suffix: ".csv", available: true, table: true },
   ],
-  logs: [], warnings: [], effective: {}, sources: [],
+  draft: { compute: null }, logs: [], warnings: [], effective: {}, sources: [],
 };
 const url = `/api/v1/projects/${project.id}/host/runs/run1/files`;
 const row = {
@@ -30,15 +31,15 @@ const page = {
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-async function setup(first: Response) {
+async function setup(first: Response, editable = false) {
   const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json([run]))
-    .mockResolvedValueOnce(Response.json(run)).mockResolvedValueOnce(first);
+    .mockResolvedValueOnce(Response.json(editable ? { ...run, rows: [...run.rows, { kind: "metric", name: "Count", value: 2 }, { kind: "artifact", name: "Products", suffix: ".sdf", available: true, incorporable: true }] } : run)).mockResolvedValueOnce(first);
   vi.stubGlobal("fetch", fetcher);
   useNavigationStore.getState().setProject(project.id);
-  render(<QueryClientProvider client={new QueryClient()}>
+  render(<Tooltip.Provider><QueryClientProvider client={new QueryClient()}>
     <InstalledRuns project={project} selectedId={run.id} onSelect={vi.fn()} onReuse={vi.fn()}
-      writeBlocked={true} onProjectUpdate={vi.fn()} onNotice={vi.fn()} />
-  </QueryClientProvider>);
+      writeBlocked={!editable} onProjectUpdate={vi.fn()} onNotice={vi.fn()} />
+  </QueryClientProvider></Tooltip.Provider>);
   const toggle = await screen.findByLabelText("Inspect table Quality");
   expect(screen.queryByLabelText("Inspect table Generic")).toBeNull();
   fireEvent.click(toggle);
@@ -70,4 +71,21 @@ it("keeps downloads available after a failed preview", async () => {
   await setup(Response.json({ detail: { message: "Table preview limit." } }, { status: 409 }));
   expect(await screen.findByText(/Table preview limit/)).toBeVisible();
   expect(screen.getByLabelText("Download Quality")).toHaveAttribute("href", url + "/1");
+});
+
+it("filters to exact current matches and requests a reviewed record by table ordinal", async () => {
+  const request = await setup(Response.json({ ...page, warnings: [], rows: [
+    { ...row, joinable: true, reference: null },
+    { ...row, ordinal: 2, joinable: true, source: { ...row.source, artifact_id: "old" } },
+  ] }), true);
+  fireEvent.click(await screen.findByLabelText(/Current entry matches \(1 on page\)/));
+  expect(screen.queryByLabelText(/from row 2/)).toBeNull();
+  fireEvent.click(screen.getByLabelText("Import record 8 from row 1"));
+  fireEvent.click(screen.getByText("Review selected records (1)"));
+  expect(screen.getByText(/Table rows 1/)).toBeVisible();
+  request.mockResolvedValueOnce(Response.json({ project, imported_entry_ids: [], warnings: [] }));
+  fireEvent.click(screen.getByText("Import structures"));
+  await vi.waitFor(() => expect(request).toHaveBeenLastCalledWith(url + "/3/incorporate", expect.objectContaining({
+    body: JSON.stringify({ expected_revision: project.revision, table_index: 1, ordinals: [1] }),
+  })));
 });

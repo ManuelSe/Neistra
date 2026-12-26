@@ -14103,3 +14103,14 @@ Read optional package presets from the same trusted platform lock as the
 packages. Show tested Python versions for context. Continue enforcing
 compatibility independently. Only a fresh producer check can report
 current engine readiness.
+
+## D-290-ROW — Select records against retained producer evidence
+
+Resolve table ordinals on the server and verify the original file and current
+entry identity. Restrict selection to one page and one output per command.
+Keep the complete original SDF, its original record indices and total. Append
+only missing records. Never silently recreate a partially undone import.
+
+Use the reviewed provider catalog to edit structured settings. Preserve
+unsupported defaults, require another review after edits and invalidate
+stale controls when the provider changes.

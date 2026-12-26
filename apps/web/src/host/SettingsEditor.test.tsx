@@ -114,3 +114,45 @@ it("replaces exclusive model alternatives and discards previous branch data", ()
   expect(change).toHaveBeenLastCalledWith({ engine: { id: "b", enabled: true } });
   expect(valid).toHaveBeenLastCalledWith(true);
 });
+
+const protocol = {
+  config_field: "options", title: "Settings", engine_name: "Engine", engine_version: "1.3", source: "installed",
+  fields: [
+    ...["a", "b"].map(name => ({ path: "steps." + name, label: name,
+      schema: { type: "array", minItems: 2, items: { type: "number", minimum: 0, maximum: 1 } }, default: [0, 1] })),
+    { path: "rows", label: "Rows", schema: { type: "integer" }, default: 2 },
+  ],
+  schedules: [{ title: "Series", fields: ["steps.a", "steps.b"], count_field: "rows" }],
+  warnings: ["Inspect settings."],
+};
+const schema = { properties: { options: { type: "object" } } };
+
+it("edits coupled numeric schedules atomically without inventing samples", () => {
+  const { change, valid } = setup({ schema, settings: [protocol] });
+  expect(screen.getByText("Engine 1.3 · installed")).toBeVisible();
+  expect(screen.getByText("Inspect settings.")).toBeVisible();
+  expect(valid).toHaveBeenLastCalledWith(true);
+  fireEvent.click(screen.getByText("Series · 2 rows"));
+  fireEvent.click(screen.getByText("Add row"));
+  expect(valid).toHaveBeenLastCalledWith(false);
+  fireEvent.change(screen.getByLabelText("Series a row 3"), { target: { value: "0.5" } });
+  fireEvent.change(screen.getByLabelText("Series b row 3"), { target: { value: "2" } });
+  expect(valid).toHaveBeenLastCalledWith(false);
+  fireEvent.change(screen.getByLabelText("Series b row 3"), { target: { value: "0.8" } });
+  expect(valid).toHaveBeenLastCalledWith(true);
+  expect(change).toHaveBeenLastCalledWith({ options: { "steps.a": [0, 1, 0.5], "steps.b": [0, 1, 0.8], rows: 3 } });
+  fireEvent.click(screen.getByLabelText("Remove Series row 2"));
+  expect(change).toHaveBeenLastCalledWith({ options: { "steps.a": [0, 0.5], "steps.b": [0, 0.8], rows: 2 } });
+  fireEvent.click(screen.getByLabelText("Remove Series row 1"));
+  expect(valid).toHaveBeenLastCalledWith(false);
+  fireEvent.click(screen.getByText("Reset Series"));
+  expect(valid).toHaveBeenLastCalledWith(true);
+  expect(change).toHaveBeenLastCalledWith({ options: {} });
+});
+
+it("blocks ragged schedules without modifying the original overrides", () => {
+  const { change, valid } = setup({ schema, settings: [protocol], value: { options: { "steps.a": [0] } } });
+  expect(valid).toHaveBeenLastCalledWith(false);
+  expect(screen.getByText(/lengths and count disagree/)).toBeVisible();
+  expect(change).not.toHaveBeenCalled();
+});
