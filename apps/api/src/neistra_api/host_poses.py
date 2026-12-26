@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from .host_adapter import HostError, Payload
 from .host_catalog import _fingerprint
-from .host_incorporation import _content, _records, _response
+from .host_incorporation import _content, _records, _response, pdb_frame
 from .host_runs import Run
 from .host_tables import _Column, _decimal, _lines, _links, _output, _read
 from .import_export import ImportExportService, ImportLimitError, PreparedFile, UploadPayload
@@ -336,10 +336,32 @@ def _prepare(
 
 def preview(session: Session, settings: Settings, collection: Collection, ordinal: int) -> Payload:
     records = _prepare(ImportExportService(session, settings), collection, [ordinal])
+    return _scene([item for item, _ in records])
+
+
+def pdb_preview(session: Session, settings: Settings, run: Run, index: int) -> Payload:
+    if not pdb_frame(run, index) or _fingerprint(run.snapshot) != run.fingerprint:
+        raise HostError("ineligible_structure_result")
+    try:
+        record = ArtifactRecord(**run.rows[index]["record"])
+        payload = UploadPayload("preview.pdb", _content(settings, record))
+        files = ImportExportService(session, settings).prepare(
+            [payload], generate_3d=False, infer_bonds=False
+        )
+    except (AdapterError, ImportLimitError) as exc:
+        raise HostError(exc.code) from None
+    except (TypeError, ValueError):
+        raise HostError("invalid_result_artifact") from None
+    if len(files) != 1 or len(files[0].structures) != 1:
+        raise HostError("ambiguous_structure")
+    return _scene(list(files))
+
+
+def _scene(records: list[PreparedFile]) -> Payload:
     atoms: list[list[float | str]] = []
     bonds: list[list[int]] = []
     warnings: list[str] = []
-    for item, _ in records:
+    for item in records:
         structure = item.structures[0]
         if len(atoms) + len(structure.atoms) > 20000 or len(bonds) + len(structure.bonds) > 30000:
             raise HostError("pose_preview_limit")
@@ -351,7 +373,7 @@ def preview(session: Session, settings: Settings, collection: Collection, ordina
     return dict(
         atoms=atoms,
         bonds=bonds,
-        ligand_start=len(records[0][0].structures[0].atoms),
+        ligand_start=len(records[0].structures[0].atoms) if len(records) > 1 else 0,
         warnings=warnings,
     )
 

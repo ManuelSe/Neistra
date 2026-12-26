@@ -163,3 +163,19 @@ it("holds a failed terminal transfer until retry or confirmed stop", async () =>
   await waitFor(() => expect(request).toHaveBeenCalledWith(path + "/one/retention",
     expect.objectContaining({body:JSON.stringify({action:"stop",updated:200})})));
 });
+
+it("previews an independent PDB without labeling it a ligand or importing on cancel", async () => {
+  const pdb = { name: "complex", suffix: ".pdb", kind: "artifact", available: true,
+    pdb_frame: "workflow output", incorporable: true };
+  const { request, onProjectUpdate } = setup({ ...run, rows: [pdb] });
+  const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  try {
+    request.mockResolvedValueOnce(Response.json({ atoms: [[0,0,0,"C"]], bonds: [], ligand_start: 0, warnings: [] }));
+    fireEvent.click(await screen.findByRole("button", { name: "Review import of complex" }));
+    expect(await screen.findByRole("img", { name: "Structure preview" })).toBeVisible();
+    expect(screen.getByText(/Workflow output frame/)).toBeVisible();
+    expect(screen.queryByText("Focus ligand")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onProjectUpdate).not.toHaveBeenCalled();
+  } finally { canvas.mockRestore(); }
+});

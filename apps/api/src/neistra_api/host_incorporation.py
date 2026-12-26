@@ -54,16 +54,18 @@ def _primary_sdf(run: Run, index: int) -> Payload | None:
     return _primary_structure(run, index, "sdf")
 
 
-def is_input_frame_pdb(run: Run, index: int) -> bool:
+def pdb_frame(run: Run, index: int) -> str | None:
     """Separate copy only. The frame declaration does not establish atom identity."""
     spec = _primary_structure(run, index, "pdb")
-    return bool(
+    if (
         spec
         and not run.error
         and not run.cancel
-        and spec.get("coordinate_frame") == "input"
+        and spec.get("coordinate_frame") in ("input", "workflow output")
         and spec.get("unit") in ("Å", "angstrom", "Angstrom")
-    )
+    ):
+        return str(spec["coordinate_frame"])
+    return None
 
 
 def _primary_structure(run: Run, index: int, fmt: str) -> Payload | None:
@@ -242,7 +244,7 @@ def _import(
     selection: tuple[frozenset[int], list[Payload]] | None = None,
 ) -> ImportRead:
     project_id, key = run.project_id, run.id
-    pdb = links is None and selection is None and not recovery and is_input_frame_pdb(run, index)
+    pdb = links is None and selection is None and not recovery and pdb_frame(run, index) is not None
     if not (pdb or is_primary_sdf(run, index)) or run.fingerprint != _fingerprint(run.snapshot):
         raise HostError("ineligible_structure_result")
     row = run.rows[index]

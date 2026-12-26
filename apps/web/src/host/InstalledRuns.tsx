@@ -6,7 +6,7 @@ import type { ImportResult, Project } from "../api/types";
 import { Modal } from "../components/Modal";
 import type { LocalHint } from "./RunCompute";
 import type { RoleBindings } from "./roleBindings";
-import { PoseBrowser } from "./PoseBrowser";
+import { PoseBrowser, StructurePreview } from "./PoseBrowser";
 import { TrajectoryResult } from "./TrajectoryResult";
 import { RunTable } from "./RunTable";
 import "./installedRuns.css";
@@ -44,7 +44,7 @@ interface Summary {
 }
 
 type Result = { name: string; kind: "metric"; value: string | boolean | number }
-  | { name: string; kind: "artifact"; available: boolean; suffix?: string; incorporable?: boolean; import_warning?: string; trajectory_pair?: boolean; poses?: boolean; table?: boolean; report?: boolean };
+  | { name: string; kind: "artifact"; available: boolean; suffix?: string; pdb_frame?: string; incorporable?: boolean; import_warning?: string; trajectory_pair?: boolean; poses?: boolean; table?: boolean; report?: boolean };
 
 interface Details extends Summary {
   rows: Result[];
@@ -82,6 +82,7 @@ interface Selection {
   ordinals?: number[];
   index: number;
   file: string;
+  frame?: string;
   revision: number;
 }
 
@@ -147,7 +148,7 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
                   disabled={writeBlocked || incorporate.isPending} aria-label={`Review import of ${row.name}`}
                   onClick={() => {
                     incorporate.reset();
-                    setSelection({ index, file: row.name + (row.suffix ?? ""), revision: project.revision });
+                    setSelection({ index, frame: row.pdb_frame, file: row.name + (row.suffix ?? ""), revision: project.revision });
                   }}>Import…</button>}
             </> : "Unavailable"}</td>
         </tr>
@@ -183,10 +184,12 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
     <Modal open={!!selection} title="Import structures?" description={selection?.file}
       onOpenChange={open => { if (!open && !incorporate.isPending) setSelection(undefined); }}>
       <p>Add structures from {run.tool_id} to {project.name} as an undoable group.</p>
-      {selection?.file.endsWith(".pdb") && <p role="note">
-        Input frame · Å · Separate copy. Atom identities may have changed. Check the producer’s
+      {selection?.frame && <>
+        <StructurePreview url={`${url}/files/${selection.index}/structure`} />
+        <p role="note">
+        {selection.frame === "input" ? "Input frame" : "Workflow output frame"} · Å · Separate copy. Atom identities may have changed. Check the producer’s
         reports for changes to residues, hydrogens and bonds. The original entry stays unchanged.
-      </p>}
+      </p></>}
       {selection?.ordinals && <p>Table rows {selection.ordinals.join(", ")} · Add missing records in file order.</p>}
       <p role="note">Check the output geometry, charge and stereochemistry before use. Imported records keep the producer’s coordinates.</p>
       {changed ? <p role="alert">Project changed during review. Close and review the import again.</p> :

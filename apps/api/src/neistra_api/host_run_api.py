@@ -20,7 +20,7 @@ from .host_adapter import HostError, Payload
 from .host_api import _active
 from .host_artifacts import TransferError, artifact_response
 from .host_comparison import browse_results, compare_tables
-from .host_incorporation import incorporate, is_input_frame_pdb, is_primary_sdf, sdf_warning
+from .host_incorporation import incorporate, is_primary_sdf, pdb_frame, sdf_warning
 from .host_reports import has_report, numeric_report
 from .host_reuse import retained_only, reusable
 from .host_review import DraftRequest, review_draft
@@ -307,7 +307,10 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
                 row["poses"] = True
             elif has_table(run, index):
                 row["table"] = True
-            if is_primary_sdf(run, index) or is_input_frame_pdb(run, index):
+            if frame := pdb_frame(run, index):
+                row["pdb_frame"] = frame
+                row["incorporable"] = True
+            elif is_primary_sdf(run, index):
                 row["incorporable"] = True
             elif warning := sdf_warning(run, index):
                 row["import_warning"] = warning
@@ -393,6 +396,20 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             run = current(project_id, key, session)
             return host_poses.page(
                 host_poses.resolve(settings, run, index), offset, limit, best, rank_by
+            )
+        except HostError as exc:
+            raise error(exc) from None
+
+    @router.get("/runs/{key}/files/{index}/structure")
+    def structure_preview(
+        project_id: str,
+        key: str,
+        index: int,
+        session: Session = Depends(session_dependency),
+    ) -> Payload:
+        try:
+            return host_poses.pdb_preview(
+                session, settings, current(project_id, key, session), index
             )
         except HostError as exc:
             raise error(exc) from None

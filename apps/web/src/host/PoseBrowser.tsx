@@ -97,7 +97,7 @@ function draw(canvas: HTMLCanvasElement, scene: Scene, yaw: number, pitch: numbe
   }
 }
 
-function PairView({ scene, row }: {scene: Scene; row: Pose}) {
+function StructureView({ scene, row }: {scene: Scene; row?: Pose}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [yaw, turn] = useState(0);
   const [pitch, tilt] = useState(0);
@@ -114,22 +114,36 @@ function PairView({ scene, row }: {scene: Scene; row: Pose}) {
   }, [scene, yaw, pitch, focus]);
   return <>
     <canvas ref={ref} width={840} height={480} role="img"
-      aria-label={`Pose ${row.pose} with ${row.policy} receptor ${row.receptor}`} />
+      aria-label={row ? `Pose ${row.pose} with ${row.policy} receptor ${row.receptor}` : "Structure preview"} />
     <div className="pose-controls">
-      <span className="pose-key">Ligand · {scene.atoms.length - scene.ligand_start} atoms</span>
-      <span className="pose-key partner">Receptor · {scene.ligand_start} atoms</span>
+      {row ? <><span className="pose-key">Ligand · {scene.atoms.length - scene.ligand_start} atoms</span>
+      <span className="pose-key partner">Receptor · {scene.ligand_start} atoms</span></> : <span>{scene.atoms.length} atoms</span>}
     </div>
-    <div className="pose-controls" role="group" aria-label="Rotate pair">
+    <div className="pose-controls" role="group" aria-label={row ? "Rotate pair" : "Rotate structure"}>
       <IconButton label="Rotate left" onClick={() => turn(yaw-step)}><ArrowLeft size={16} /></IconButton>
       <IconButton label="Rotate right" onClick={() => turn(yaw+step)}><ArrowRight size={16} /></IconButton>
       <IconButton label="Rotate up" onClick={() => tilt(pitch+step)}><ArrowUp size={16} /></IconButton>
       <IconButton label="Rotate down" onClick={() => tilt(pitch-step)}><ArrowDown size={16} /></IconButton>
       <IconButton label="Reset view" onClick={() => { turn(0); tilt(0); setFocus(false); }}><RotateCcw size={16} /></IconButton>
-      <button type="button" className="secondary-button compact-button" onClick={() => setFocus(!focus)}>
+      {row && <button type="button" className="secondary-button compact-button" onClick={() => setFocus(!focus)}>
         {focus ? "Fit pair" : "Focus ligand"}
-      </button>
+      </button>}
     </div>
   </>;
+}
+
+export function StructurePreview({url}: {url: string}) {
+  const query = useQuery({
+    queryKey: ["result-structure", url],
+    queryFn: ({signal}) => request<Scene>(url, {signal}),
+    retry: false, gcTime: 0,
+  });
+  if (query.isPending) return <span role="status">Loading structure…</span>;
+  if (query.isError) return <div role="alert">Preview unavailable. Download the PDB for inspection.</div>;
+  return <div className="pose-browser"><div className="pose-preview">
+    {query.data.warnings.map((warning,i) => <div role="alert" key={i}>{warning}</div>)}
+    <StructureView scene={query.data} />
+  </div></div>;
 }
 
 function Preview({url, row}: {url: string; row: Pose}) {
@@ -144,7 +158,7 @@ function Preview({url, row}: {url: string; row: Pose}) {
   </div>;
   return <>
     {query.data.warnings.map((warning,i) => <div role="alert" key={i}>{warning}</div>)}
-    <PairView row={row} scene={query.data} />
+    <StructureView row={row} scene={query.data} />
   </>;
 }
 
