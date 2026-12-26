@@ -34,3 +34,7 @@ See the [editor prerequisites](issue-331-network-editors.md). Release checks and
 
 The [installed editor probe](issue-331-network-editors.md) verified plan
 publication and exact edge identity. Sampling and analysis remain open.
+
+The [retained plan checks](issue-331-network-editors.md) subsequently
+verified reuse and repeat changes through a fresh review. The live
+sampling and scientific analysis checks remain open.

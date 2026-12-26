@@ -34,6 +34,7 @@ interface Review {
   fingerprint: string;
   effective: Data;
   producer_settings?: Data[];
+  producer_review?: Record<string, string | number | boolean | null>;
   warnings: { message: string; blocking?: boolean }[];
 }
 
@@ -53,25 +54,33 @@ function validInputs(value: unknown): value is RoleBindings {
     }));
 }
 
+type EditorDraft = Draft & { compute?: LocalHint; auto_import?: boolean; settings_review_id?: string };
+
 interface EditorSession {
   id: string;
-  draft?: Draft & { compute?: LocalHint; auto_import?: boolean };
+  draft?: EditorDraft;
+  deferred?: Data;
 }
 
-function restoreSession(key: string): EditorSession | undefined {
+function restoreSession(key: string, tool: Tool): EditorSession | undefined {
   try {
     const text = localStorage.getItem(key);
     if (!text) return;
     if (/^[a-f0-9]{32}$/.test(text)) return { id: text };
-    const { id, draft } = JSON.parse(text) as EditorSession;
+    const { id, draft, deferred } = JSON.parse(text) as EditorSession;
     if (typeof id !== "string" || !/^[a-f0-9]{32}$/.test(id) || !draft || !validInputs(draft.inputs)
       || object(draft.settings) !== draft.settings) return;
     const hint = draft.compute;
     if (hint && (hint.backend !== "local" || typeof hint.name !== "string" || !Number.isSafeInteger(hint.cpus)
       || hint.cpus < 1 || hint.cpus > 2147483647)) return;
-    return { id, draft: { inputs: draft.inputs, settings: draft.settings,
+    const prior = draft.settings_review_id;
+    if (prior !== undefined && (typeof prior !== "string" || !/^[a-f0-9]{32}$/.test(prior))) return { id };
+    const skipped = Object.fromEntries(Object.entries(object(deferred)).filter(([key]) =>
+      !prior && !Object.hasOwn(draft.settings, key) && tool.settings.some(spec => spec.config_field === key)));
+    return { id, deferred: skipped, draft: { inputs: draft.inputs, settings: draft.settings,
+      ...(prior && { settings_review_id: prior }),
       compute: hint ? { name: hint.name, backend: "local", cpus: hint.cpus } : undefined,
-      auto_import: draft.auto_import === true } };
+      ...(draft.auto_import === true && { auto_import: true }) } };
   } catch { return; }
 }
 
@@ -145,11 +154,11 @@ export function ToolSetup(props: Props) {
 function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storageKey, identity, onSeedApplied, onBusyChange }:
   Props & { storageKey: string; identity: string }) {
   const proofKey = "editor:" + storageKey + identity + ":" + project.revision;
-  const [session, setSession] = useState(() => tool.editor ? restoreSession(proofKey) : undefined);
+  const [session, setSession] = useState(() => tool.editor ? restoreSession(proofKey, tool) : undefined);
   const [confirmImport, setConfirmImport] = useState(() => !!session?.draft?.auto_import);
   const [saved, setSaved] = useState<ReturnType<typeof restore>>(() => {
     if (session?.draft) return {
-      draft: { settings: session.draft.settings, inputs: session.draft.inputs },
+      draft: { settings: { ...session.draft.settings, ...session.deferred }, inputs: session.draft.inputs },
       notice: initial ? "An editor draft is already open. Discard it before copying a different run." : "Editor inputs restored.",
     };
     if (!initial || session) return restore(storageKey, identity, tool);
@@ -207,6 +216,30 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   const blocked = disabled || compute.blocked || !!busy || !!migration || !inputsValid || !settingsValid || !ready(planning, draft.inputs)
     || !catalog.catalog_digest || !!tool.blockers.setup.length || tool.operation !== "batch";
 
+  // A provider lookup can reveal controls, but cannot amend a scoped editor.
+  // Always bind its review to the original settings and prior receipt, including after reload.
+  const deferred = session?.deferred ?? (loadingSettings && !session
+    ? Object.fromEntries(Object.entries(draft.settings).filter(([key]) =>
+      tool.settings.some(spec => spec.config_field === key)))
+    : {});
+  const hasDeferred = Object.keys(deferred).length > 0;
+  const scope: EditorDraft = session?.draft ?? {
+    inputs: draft.inputs,
+    settings: hasDeferred ? Object.fromEntries(Object.entries(draft.settings).filter(([key]) =>
+      !Object.hasOwn(deferred, key))) : draft.settings,
+    ...(providers && loaded && { settings_review_id: loaded.id }),
+    ...(compute.hint && { compute: compute.hint }),
+    ...(automatic && primary && { auto_import: true }),
+  };
+  const payload = {
+    expected_revision: project.revision, tool_id: tool.id, catalog_digest: catalog.catalog_digest,
+    descriptor_fingerprint: tool.descriptor_fingerprint,
+    settings: scope.settings, inputs: scope.inputs,
+    ...(scope.compute && { compute: scope.compute }),
+    ...(scope.settings_review_id && { settings_review_id: scope.settings_review_id }),
+    ...(scope.auto_import && { auto_import: true }),
+  };
+
   function edit(next: Draft) {
     onSeedApplied?.();
     setProof(undefined);
@@ -236,18 +269,8 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         }
         onSubmitted(job.id);
       } else {
-        // Resolve the current producer defaults before applying any restored
-        // overrides. An obsolete override must remain editable after reload.
-        const payload = loadingSettings ? { ...draft, settings: Object.fromEntries(
-          Object.entries(draft.settings).filter(([key]) => !tool.settings.some(spec => spec.config_field === key)),
-        ) } : draft;
         const result = await post<Review>(url, {
-          expected_revision: project.revision, tool_id: tool.id, catalog_digest: catalog.catalog_digest,
-          descriptor_fingerprint: tool.descriptor_fingerprint, ...payload,
-          ...(compute.hint && { compute: compute.hint }),
-          ...(accepted ? {editor_id:accepted.editor_id, editor_revision:accepted.editor_revision} : {}),
-          ...(providers && loaded ? { settings_review_id: loaded.id } : {}),
-          ...(automatic && primary ? { auto_import: true } : {}),
+          ...payload, ...(accepted && { editor_id: accepted.editor_id, editor_revision: accepted.editor_revision }),
         });
         if (tool.settings.length) {
           const resolved = result.producer_settings;
@@ -270,7 +293,13 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         setReview({ ...result, revision: project.revision, computeIdentity: compute.identity });
       }
     } catch (reason) {
-      if (reason instanceof SetupFailure && reason.detail.code === "stale_settings_review") setLoaded(undefined);
+      if (reason instanceof SetupFailure && reason.detail.code === "stale_settings_review") {
+        setLoaded(undefined);
+        if (session) {
+          setFailure({ message: "Settings expired. Discard the editor draft and reopen the editor to load current settings." });
+          return;
+        }
+      }
       setFailure(reason instanceof SetupFailure ? reason.detail : {
         message: reviewed ? "Submission unconfirmed. Check Runs before retrying." : "Review unavailable. Retry when connected.",
       });
@@ -305,7 +334,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         || ("box_center" in object(tool.schema.properties) && "box_size" in object(tool.schema.properties))) &&
         <WorkspaceBox project={project} key={JSON.stringify([project.id, project.revision, draft.inputs])} />}
       <SettingsEditor columns={table.columns} schema={tool.schema} defaults={tool.defaults} groups={tool.groups} settings={providers ?? tool.settings} pendingProviders={loadingSettings}
-        value={draft.settings} errors={failure?.fields} onValidityChange={setSettingsValid}
+        value={session?.draft?.settings ?? draft.settings} errors={failure?.fields} onValidityChange={setSettingsValid}
         onChange={settings => edit({ ...draft, settings })} />
       {depiction && <small role="note">Generated 2D depictions are download-only and have no 3D coordinates.</small>}
       {regenerated && <small role="note">This tool generates new coordinates. Review the new frame before importing.</small>}
@@ -321,17 +350,20 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       setConfirmImport(false);
       setAutomatic(true);
     }} /> Reconfirm automatic import of eligible primary structures for this saved editor draft</label>}
+    {tool.editor && hasDeferred && <small role="status">
+      Saved protocol overrides are set aside. This editor uses the producer defaults.
+    </small>}
+    {tool.editor && session && !!tool.settings.length && <small role="note">
+      {loadingSettings ? "Save the editor and load settings first. " : ""}
+      To edit protocol settings, discard the editor draft, change settings and open a new editor.
+    </small>}
     {tool.editor && <ScopedEditor key={proofKey} storage={proofKey} editor={tool.editor}
       url={`/api/v1/projects/${encodeURIComponent(project.id)}/host/editors`}
-      draft={{
-        expected_revision: project.revision, tool_id: tool.id, catalog_digest: catalog.catalog_digest,
-        descriptor_fingerprint: tool.descriptor_fingerprint, ...draft,
-        ...(compute.hint && { compute: compute.hint }),
-        ...(automatic && primary ? { auto_import:true } : {}),
-      }}
+      draft={payload} deferred={hasDeferred ? deferred : undefined}
       resumeId={session?.id} onSession={id => {
-        setSession(id ? { id, draft: { ...draft, compute: compute.hint, auto_import: primary && automatic } } : undefined);
+        setSession(id ? { id, draft: scope, deferred } : undefined);
         if (!id) {
+          if (initial) setLoaded(undefined);
           setSaved(initial ? copiedDraft(initial, tool) : { draft });
           setConfirmImport(false);
           setAutomatic(false);
@@ -344,6 +376,12 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       }} />}
     {review && !reviewed && <div role="status">{review.revision === project.revision ? "Compute profiles" : "Project"} changed. Review again.</div>}
     {reviewed && <section>
+      {reviewed.producer_review && Object.keys(reviewed.producer_review).length > 0 && <>
+        <strong>Producer review</strong>
+        <dl>{Object.entries(reviewed.producer_review).map(([key, value]) => <div key={key}>
+          <dt>{key}</dt><dd>{value === null ? "Unavailable" : String(value)}</dd>
+        </div>)}</dl>
+      </>}
       <strong>Effective settings</strong>
       <dl>{Object.entries(reviewed.effective).map(([key, value]) => <div key={key}>
         <dt>{key}</dt><dd>{JSON.stringify(value)}</dd>

@@ -268,3 +268,34 @@ def test_entry_matches_require_one_successful_relationship_across_pages(tmp_path
     run.draft["inputs"]["test"][2]["entry_id"] = "entry-first"
     assert not result_table(settings, run, 1, limit=1)["rows"][0]["joinable"]
     assert not result_table(settings, run, 1, offset=2)["rows"][0]["joinable"]
+
+
+@pytest.mark.parametrize("protocol", ["absolute", "relative"])
+@pytest.mark.parametrize("case", ["complete", "failed", "incomplete"])
+def test_protocol_repeat_evidence(tmp_path: Path, protocol: str, case: str) -> None:
+    root = FIXTURES.parent / "host" / "protocols"
+    settings, run = _case(tmp_path, (root / f"{protocol}-{case}.csv").read_text())
+    port = json.loads((root / "output.json").read_text())
+    run.snapshot["descriptor"]["outputs"] = [port]
+    run.fingerprint = _fingerprint(run.snapshot)
+    run.rows[1]["name"] = port["result_path_key"]
+    table = result_table(settings, run, 1)
+    units = {c["name"]: c.get("unit") for c in table["columns"]}
+    for field in ["estimate", "mbar_error", "repeat_spread"]:
+        assert units[field] == "kcal/mol"
+    *legs, summary = [row["values"] for row in table["rows"]]
+    assert summary["status"] == case and summary["leg"] == "overall"
+    assert summary["edge_id"] == ("abfe" if protocol == "absolute" else "A-B")
+    assert all(row["convergence"] == "unassessed" for row in [*legs, summary])
+    assert [(row["leg"], row["repeat_id"]) for row in legs] == [
+        (leg, n)
+        for leg in ["complex", "solvent"]
+        for n in ["1", "2"]
+        if (case, leg, n) != ("incomplete", "solvent", "2")
+    ]
+    assert legs[0]["mbar_error"] == "0.22"
+    if case == "complete":
+        assert float(summary["estimate"]) == pytest.approx(-3)
+        assert summary["repeat_spread"] == "0.63"
+    else:
+        assert summary["estimate"] == summary["repeat_spread"] == ""

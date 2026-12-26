@@ -14255,3 +14255,15 @@ On restore require matching output names and the full mapping shape before
 showing results. The same PDB can occur at different times in different
 runs. Report producer frame, clock and population without asserting a local
 trajectory match. Preview does not move the workspace or change import scope.
+
+## D-290-EDITOR-RECEIPTS — Freeze separate reviewed settings with editor inputs
+
+Extend D-290-EDITOR-OWNERSHIP for disjoint editable object maps. The
+installed descriptors separate edge selection from protocol overrides.
+Reject overlapping ownership. An override requires a prior settings
+receipt on editor creation and the same scope through confirmation.
+Discard the old editor explicitly before applying changes and save a
+new review. Project only bounded scalar review rows and warning text.
+Block submission when a review detail cannot be shown safely. Preserve
+the original snapshot for execution. Preparation, planning and sampling
+remain separate producer operations.

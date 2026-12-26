@@ -815,3 +815,14 @@ None for the verified v0.41.0 release.
 Track the terminal issue records and owned-branch cleanup in the linked
 GitHub issues. [#163](https://github.com/ManuelSe/Neistra/issues/163) ·
 [#11](https://github.com/ManuelSe/Neistra/issues/11)
+
+### #290 · Protocol review with retained plans
+
+Pinned FEP 5d61251b and OpenFE 1.13.0 passed two Chromium editor cases
+and both plan publications. The API rejected unissued network uploads,
+checked the locked selection and digest, and reviewed repeat overrides.
+The absolute settings probe rejected wrong dimensions and inconsistent
+schedules. Six synthetic complete, failed and incomplete tables passed
+in the 28-case table suite. See #330 and #331 for pins and limitations.
+No sampling, convergence or published package claim. Continue #345
+active-job qualification while the independent release takes precedence.

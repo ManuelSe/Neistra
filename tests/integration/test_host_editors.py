@@ -35,6 +35,7 @@ class EditorCase:
         self.view: Payload = {}
         self.request: Payload = {}
         self.problem = ""
+        self.workbench: Payload = {}
         host.tool["spec"]["setup"] = {"required": ["editor.v1"]}
         host.tool["workbench"]["editor"] = {
             "title": "Fixture",
@@ -59,7 +60,7 @@ class EditorCase:
             snapshot.update(
                 environment="1" * 64,
                 config_fingerprint="3" * 64,
-                workbench={},
+                workbench=self.workbench,
                 editor=params["editor"],
             )
             if self.problem == "digest":
@@ -97,7 +98,9 @@ class EditorCase:
             draft = deepcopy(self.request)
             draft["settings"]["threshold"] = self.view["state"]["n"]
             snapshot = self.original("review", draft)["snapshot"]
-            snapshot.update(environment="1" * 64, config_fingerprint="3" * 64, workbench={})
+            snapshot.update(
+                environment="1" * 64, config_fingerprint="3" * 64, workbench=self.workbench
+            )
             scope = _fingerprint({k: v for k, v in snapshot.items() if k != "compute"})
             draft["editor"] = {
                 "session": _SESSION,
@@ -301,3 +304,40 @@ def test_editor_keeps_producer_owned_settings_private(editor: EditorCase) -> Non
     assert not result.json().get("producer_settings")
     tool["spec"]["editable"].append("private_options")
     assert "unsupported:editor_with_settings_provider" in _tool(tool)["blockers"]["setup"]
+
+
+def test_require_fresh_editor_for_reviewed_provider_edits(editor: EditorCase) -> None:
+    tool = editor.host.tool
+    tool["schema"]["properties"]["options"] = {"type": "object"}
+    provider = {"config_field": "options", "title": "Protocol", "managed_fields": ["threshold"]}
+    tool["workbench"]["settings"] = [provider]
+    assert "unsupported:editor_with_settings_provider" in _tool(tool)["blockers"]["setup"]
+    provider["managed_fields"] = []
+    assert not _tool(tool)["blockers"]["setup"]
+    editor.workbench = {
+        "settings": {
+            "options": {
+                "engine_version": "1",
+                "version": 1,
+                "fields": [{"path": "repeat", "schema": {"type": "integer"}, "value": 2}],
+            }
+        },
+        "review": {"rows": {"Stage": "Planning", "Count": 2}, "warnings": ["No sampling."]},
+    }
+    editor.start()
+    editor.action("save", 0)
+    first = editor.client.post(editor.run.reviews, json=editor.proof())
+    assert first.status_code == 201, first.text
+    receipt = first.json()
+    assert receipt["producer_review"] == {"Stage": "Planning", "Count": 2}
+    assert receipt["warnings"][-1]["message"] == "No sampling."
+    editor.run.draft["settings"]["options"] = {"repeat": 3}
+    assert editor.client.post(editor.url, json=editor.run.draft).status_code == 409
+    editor.run.draft["settings_review_id"] = receipt["id"]
+    assert editor.client.post(editor.run.reviews, json=editor.proof()).status_code == 409
+    editor.action("cancel", 1)
+    editor.start()
+    editor.action("save", 0)
+    assert editor.client.post(editor.run.reviews, json=editor.proof()).status_code == 201
+    editor.run.draft["settings"]["options"]["repeat"] = 4
+    assert editor.client.post(editor.run.reviews, json=editor.proof()).status_code == 409

@@ -552,8 +552,11 @@ def review_draft(
         )
         receipt = _prior_settings(settings, project_id, draft, env, tool)
         ports = _ports(tool, draft, receipt)
-        spec = _tool(tool).get("editor")
+        public = _tool(tool)
+        spec = public.get("editor")
         if start_editor:
+            if not receipt and any(s["config_field"] in draft.settings for s in public["settings"]):
+                raise HostError("stale_settings_review")
             if not spec or draft.editor_id is not None or draft.editor_revision is not None:
                 raise HostError("unsupported_editor")
         elif bool(spec) != (draft.editor_id is not None) or bool(spec) != (

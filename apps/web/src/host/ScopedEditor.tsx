@@ -9,7 +9,7 @@ interface Session {
 }
 interface Props {
   editor: NonNullable<Tool["editor"]>; storage: string; url: string; draft: object;
-  resumeId?: string; onSession: (id?: string) => void;
+  deferred?: object; resumeId?: string; onSession: (id?: string) => void;
   lock: (value: boolean) => void; disabled: boolean; saved?: Proof; onSave: (proof?: Proof) => void;
 }
 
@@ -23,7 +23,7 @@ async function send(url: string, data: object): Promise<Session> {
   return value;
 }
 
-export function ScopedEditor({ editor, storage, url, draft, lock, disabled, saved, onSave, resumeId, onSession }: Props) {
+export function ScopedEditor({ editor, storage, url, draft, deferred, lock, disabled, saved, onSave, resumeId, onSession }: Props) {
   const [id, setId] = useState(resumeId);
   const [view, setView] = useState<{ html: string; initial: object }>();
   const [status, setStatus] = useState("");
@@ -43,7 +43,7 @@ export function ScopedEditor({ editor, storage, url, draft, lock, disabled, save
     setId(key);
     onSession(key);
     try {
-      if (key) localStorage.setItem(storage, JSON.stringify({ id: key, draft }));
+      if (key) localStorage.setItem(storage, JSON.stringify({ id: key, draft, deferred }));
       else localStorage.removeItem(storage);
     } catch { setVolatile(true); }
   }

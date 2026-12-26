@@ -160,3 +160,36 @@ def test_review_quantity_authorization(client: ApiClient, registry: Registry) ->
     for key, value in (("archived", True), ("environment", "1" * 64), ("fingerprint", "1" * 64)):
         save(journal, source.model_copy(update={key: value}))
         assert client.post(url, json=draft).status_code == 409
+
+
+def test_producer_summary() -> None:
+    from neistra_api.host_adapter import HostError
+    from neistra_api.host_settings import producer_review
+
+    assert producer_review({}) == ({}, [])
+    review: Payload = dict(
+        rows={"Repeats": 2, "Seed": 2**54, "Quick": False},
+        warnings=["Check repeats"],
+        internal="hidden",
+    )
+    snapshot = {"workbench": {"review": review}}
+    assert producer_review(snapshot) == (
+        {"Repeats": 2, "Seed": str(2**54), "Quick": False},
+        [{"message": "Check repeats", "blocking": False}],
+    )
+    review.update(
+        rows={
+            "a": "/tmp/data",
+            "API key": "private",
+            "b": {"extra": 42},
+            "c": "d" * 32,
+            "d": float("nan"),
+        },
+        warnings=[],
+    )
+    rows, notices = producer_review(snapshot)
+    assert not rows and notices[0]["blocking"]
+    for warning in ["Authorization: private", "input at /tmp/scratch", {"hidden": True}]:
+        review["warnings"] = [warning]
+        with pytest.raises(HostError):
+            producer_review(snapshot)

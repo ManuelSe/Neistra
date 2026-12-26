@@ -34,5 +34,33 @@ See the [program ledger](issue-290-caddforge-host.md). Release checks and closeo
 
 The static provider fixture accepted 129 settings with the supported
 composite units. Checked coupled schedule rejection and versioned settings.
-No live protocol, preparation or scientific uncertainty assessment has run.
-Await the producer result contracts in idorsia/caddforge-fep#6.
+
+### Installed review and synthetic result checks
+
+Linux x86-64 Python 3.12.16, OpenFE 1.13.0, protocol 1.0. Each row
+lists the source revision and locally built wheel SHA-256.
+
+| Package | Revision | SHA-256 |
+|---|---|---|
+| Core | 04a99bb06a821a7f0c336ccdba1cc0d56c29ccdf | 2ee196bef597aff3af0695a93b5eb36649ee9c1eef2a98610091a0c0a5563c01 |
+| GUI | 0d53b25e980d698dca0cc1075dd529d251cdc9f2 | e29f178cfa4c24769f4e527a233e664657ebc9970bc3d024ed2baec3fe6d7245 |
+| FEP | 5d61251b241fe53eaa51beb9191613103c138ce3 | f6367a27480690075e3689948442a1f49dcb1f876e9da874e211faef40ca97d7 |
+
+Run the modules tests.support.host_protocol_qualification and
+tests.support.host_network_qualification with the isolated Python path
+and environment digest. The absolute review returned 144 fields, two
+schedules, 68 complex and 60 solvent replicas and one repeat. Temperature
+in nanoseconds and a mismatched lambda vector failed validation. No
+transformations or sampling were launched for the absolute protocol.
+
+The installed result writer generated the six synthetic CSV fixtures in
+tests/fixtures/host/protocols via cadd_fep.host_results.records and write.
+Both descriptors supplied the same free_energy output. For absolute and
+relative cases, two repeats per leg include a 0.22 kcal/mol MBAR error.
+Complete examples carry a supplied overall −3 kcal/mol estimate and
+0.63 kcal/mol spread. Removing the second solvent repeat or reporting
+failure leaves the overall estimate and spread empty. All six retain
+unassessed convergence. These test transport and display precision only.
+Real preparation, simulation, numerical accuracy, plots and matrices
+remain unverified. The conda profile still has the pip metadata mismatch
+recorded under #304. Published-package qualification remains open.

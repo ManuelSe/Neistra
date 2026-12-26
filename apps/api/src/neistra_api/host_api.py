@@ -215,6 +215,26 @@ def private_editor_settings(tool: Payload) -> bool:
     )
 
 
+def _editor_providers(tool: Payload, editable: set[str], editor: EditorDescriptor) -> bool:
+    """Permit independent override maps frozen before the editor session starts."""
+    providers = tool["workbench"]["settings"]
+    fields = [s["config_field"] for s in providers]
+    if len(set(fields)) != len(fields):
+        return False
+    for provider in providers:
+        name = provider["config_field"]
+        managed = provider.get("managed_fields", [])
+        if (
+            name not in editable
+            or tool["schema"]["properties"].get(name, {}).get("type") != "object"
+            or not isinstance(managed, list)
+            or not all(isinstance(k, str) and k for k in managed)
+            or set(managed).intersection(editor.fields)
+        ):
+            return False
+    return True
+
+
 def _tool(tool: Payload) -> Payload:
     workbench = tool.get("workbench", {})
     # Earlier hosts did not report provider resolution, even for rich tools.
@@ -252,9 +272,11 @@ def _tool(tool: Payload) -> Payload:
                 raise ValueError
             _public(editor.model_dump())
             editable.difference_update(editor.fields)
-            if workbench.get("settings") and not private_editor_settings(tool):
-                # The settings provider needs its own review before applying overrides.
-                # V1 cannot change those settings without invalidating the editor scope.
+            if (
+                workbench.get("settings")
+                and not private_editor_settings(tool)
+                and not _editor_providers(tool, editable, editor)
+            ):
                 blockers["setup"].append("unsupported:editor_with_settings_provider")
         except ValueError:
             editor = None

@@ -67,3 +67,14 @@ two-ligand SDF path from the probe for a configured instance. Both rendered
 two molecular diagrams, recovered an unchecked edge, saved the restored
 edge, reached confirmation and discarded the draft. The browser did not
 submit. The Host regression subset passed 291 cases.
+
+### Retained plans with separate settings
+
+Using the [updated builds](issue-330-protocols.md), both Chromium cases
+passed again. The API probe published each plan, rejected an upload in
+the retained role, bound the issued network to a frozen editor and
+verified its SHA-256 and selected edge. After discarding that editor a
+fresh session used the previous settings receipt and reviewed two repeats.
+Hybrid returned 59 controls and SepTop 168 with two schedules. An earlier
+Hybrid revision lacked a settings schema version. It failed closed and
+the producer fixed the omission. No sampling was submitted.

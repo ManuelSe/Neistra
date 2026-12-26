@@ -446,3 +446,127 @@ it("gates conditional dependencies on assigned inputs without a new catalog", as
   expect(screen.getByText(/Local · ready/)).toBeVisible();
   expect(screen.queryByText(/Required without data/)).toBeNull();
 });
+
+const protocolTool: Tool = {
+  ...tool,
+  editor: { id: "edit", title: "Example", version: 1, sha256: "a".repeat(64), fields: ["selection"], sandbox: "allow-scripts" },
+  schema: { properties: { count: { type: "integer" }, options: { type: "object" } } },
+  settings: [{ config_field: "options", title: "Protocol" }],
+  inputs: [{ name: "data", required: true, description: null, kind: "text",
+    semantics: { role: "value", formats: ["text"], binding: "value", items: {minimum:1, maximum:1},
+      records_per_item: {minimum:1, maximum:1}, ordered: false, alternative_group: null,
+      group_rule: "at_most_one", paired_group: null, constraints: [], preparation: "forbidden" } }],
+};
+
+const editorReply = { id: "a".repeat(32), revision: 1, state: {}, dirty: false, saved: false };
+const providerReply = {
+  ...reviewed, id: "b".repeat(32), producer_settings: [{
+    ...protocolTool.settings[0], version: 1, engine_version: "1", source: "installed",
+    fields: [{ path: "duration", label: "Duration", unit: "1 / ps", schema: { type: "number" }, default: "2 1 / ps" }],
+  }],
+  producer_review: { description: "<b>Example</b>", charged: false, count: 0, uncertainty: null },
+};
+
+type RequestMock = ReturnType<typeof vi.fn<typeof fetch>>;
+function latest(request: RequestMock) {
+  return bodyData(request.mock.calls.at(-1)?.[1]?.body);
+}
+
+async function openSaved(request: RequestMock, label = "Open editor") {
+  request.mockResolvedValueOnce(Response.json(editorReply));
+  fireEvent.click(screen.getByText(label));
+  await waitFor(() => expect(screen.getByText("Save for review")).toBeEnabled());
+  const launched = latest(request);
+  request.mockResolvedValueOnce(Response.json({...editorReply, saved: true, revision: 2}));
+  fireEvent.click(screen.getByText("Save for review"));
+  await screen.findByText("Saved for review");
+  return launched;
+}
+
+async function discardScope(request: RequestMock) {
+  request.mockResolvedValueOnce(Response.json({cancelled:true}));
+  fireEvent.click(screen.getByText("Discard draft…"));
+  fireEvent.click(screen.getByText("Discard draft"));
+  await waitFor(() => expect(screen.getByText("Open editor")).toBeEnabled());
+  expect(latest(request)).toEqual({action:"cancel", revision:2});
+}
+
+function restoreOverrides() {
+  localStorage.setItem("neistra-draft-v1:" + JSON.stringify([project.id, tool.id]), JSON.stringify({
+    identity: JSON.stringify([catalog.environment_digest, catalog.catalog_digest, tool.descriptor_fingerprint]),
+    settings: { count: 4, options: {duration:"7 1 / ps"} }, inputs: {data:["A"]},
+    schema: protocolTool.schema, defaults: protocolTool.defaults,
+  }));
+}
+
+it("pins the defaults for an existing editor and requires an explicit discard before applying retained overrides", async () => {
+  restoreOverrides();
+  const { request } = await setup(protocolTool);
+  expect(screen.getByText(/Saved protocol overrides are set aside/)).toBeVisible();
+  const opened = await openSaved(request);
+  expect(opened).toMatchObject({settings:{ count:4 }, inputs:{data:["A"]}});
+  expect(opened).not.toHaveProperty("settings.options");
+  expect(opened).not.toHaveProperty("settings_review_id");
+  const proof = {editor_id:editorReply.id, editor_revision:2};
+  request.mockResolvedValueOnce(Response.json(providerReply));
+  fireEvent.click(screen.getByText("Load settings"));
+  expect(await screen.findByLabelText("Duration")).toHaveValue(2);
+  expect(screen.getByLabelText("Duration")).toBeDisabled();
+  expect(latest(request)).toEqual({...opened,...proof});
+  request.mockResolvedValueOnce(Response.json(providerReply));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("Submit");
+  expect(latest(request)).toEqual({...opened,...proof});
+  expect(screen.getByText("Producer review")).toBeVisible();
+  expect(screen.getByText("<b>Example</b>")).toBeVisible();
+  expect(screen.getByText("Unavailable")).toBeVisible();
+  expect(screen.getByText("false")).toBeVisible();
+  expect(screen.getByText("0")).toBeVisible();
+  await discardScope(request);
+  expect(screen.queryByText("Submit")).toBeNull();
+  expect(screen.getByLabelText("Duration")).toHaveValue(7);
+  fireEvent.change(screen.getByLabelText("Duration"), {target:{value:"3"}});
+  const edited = await openSaved(request);
+  expect(edited).toEqual({...opened, settings:{count:4, options:{duration:"3 1 / ps"}}, settings_review_id:providerReply.id});
+  request.mockResolvedValueOnce(Response.json(providerReply));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("Submit");
+  expect(latest(request)).toEqual({...edited,...proof});
+  await discardScope(request);
+  fireEvent.change(screen.getByLabelText("value values"), {target:{value:"B"}});
+  fireEvent.click(screen.getByText("Replace (1)"));
+  const changed = await openSaved(request);
+  expect(changed).toEqual({...opened, inputs:{data:["B"]}});
+  await discardScope(request);
+});
+
+it("preserves deferred overrides and the exact original receipt when reloading an editor", async () => {
+  restoreOverrides();
+  const first = await setup(protocolTool);
+  await openSaved(first.request);
+  first.unmount();
+  const second = await setup(protocolTool);
+  await openSaved(second.request, "Resume editor");
+  second.request.mockResolvedValueOnce(Response.json(providerReply));
+  fireEvent.click(screen.getByText("Load settings"));
+  expect(await screen.findByLabelText("Duration")).toHaveValue(2);
+  await discardScope(second.request);
+  expect(screen.getByLabelText("Duration")).toHaveValue(7);
+  const launched = await openSaved(second.request);
+  expect(launched).toMatchObject({settings_review_id:providerReply.id, settings:{options:{duration:"7 1 / ps"}}});
+  second.unmount();
+  const third = await setup(protocolTool);
+  await openSaved(third.request, "Resume editor");
+  const receipt = {...launched, editor_id:editorReply.id, editor_revision:2};
+  third.request.mockResolvedValueOnce(Response.json({...providerReply,id:"d".repeat(32)}));
+  fireEvent.click(screen.getByText("Load settings"));
+  expect(await screen.findByLabelText("Duration")).toHaveValue(7);
+  expect(latest(third.request)).toEqual(receipt);
+  third.request.mockResolvedValueOnce(Response.json({ detail:{code:"stale_settings_review",message:"Stale"} }, {status:409}));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText(/Settings expired/);
+  expect(latest(third.request)).toEqual(receipt);
+  await discardScope(third.request);
+  expect(await openSaved(third.request)).not.toHaveProperty("settings_review_id");
+  await discardScope(third.request);
+});

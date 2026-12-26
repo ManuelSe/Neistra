@@ -1,0 +1,115 @@
+{
+  "name": "free_energy",
+  "kind": "file",
+  "result_path_key": "free_energy",
+  "description": null,
+  "required": false,
+  "path_collection_column": null,
+  "config_field": null,
+  "semantics": {
+    "role": "Native OpenFE leg estimates and overall uncertainty",
+    "format": "csv",
+    "representation": "table",
+    "purpose": "primary",
+    "items": {
+      "minimum": 1,
+      "maximum": 1
+    },
+    "records_per_item": {
+      "minimum": 1,
+      "maximum": 1
+    },
+    "ordering": "unspecified",
+    "columns": [
+      {
+        "name": "edge_id",
+        "role": "transformation ID",
+        "unit": null,
+        "ranking": null
+      },
+      {
+        "name": "source_id",
+        "role": "source ligand ID",
+        "unit": null,
+        "ranking": null
+      },
+      {
+        "name": "target_id",
+        "role": "target ligand ID",
+        "unit": null,
+        "ranking": null
+      },
+      {
+        "name": "leg",
+        "role": "thermodynamic leg or overall",
+        "unit": null,
+        "ranking": null
+      },
+      {
+        "name": "repeat_id",
+        "role": "native repeat ID",
+        "unit": null,
+        "ranking": null
+      },
+      {
+        "name": "status",
+        "role": "record completeness, not convergence",
+        "unit": null,
+        "ranking": null
+      },
+      {
+        "name": "requested",
+        "role": "independent repeats per leg",
+        "unit": null,
+        "ranking": null
+      },
+      {
+        "name": "estimate",
+        "role": "leg estimate or native overall free energy",
+        "unit": "kcal/mol",
+        "ranking": null
+      },
+      {
+        "name": "mbar_error",
+        "role": "per-repeat MBAR uncertainty",
+        "unit": "kcal/mol",
+        "ranking": null
+      },
+      {
+        "name": "repeat_spread",
+        "role": "native overall repeat spread, absent for a single repeat",
+        "unit": "kcal/mol",
+        "ranking": null
+      },
+      {
+        "name": "correction",
+        "role": "standard state correction",
+        "unit": "kcal/mol",
+        "ranking": null
+      },
+      {
+        "name": "correction_A",
+        "role": "standard state correction for A",
+        "unit": "kcal/mol",
+        "ranking": null
+      },
+      {
+        "name": "correction_B",
+        "role": "standard state correction for B",
+        "unit": "kcal/mol",
+        "ranking": null
+      },
+      {
+        "name": "convergence",
+        "role": "scientific convergence assessment",
+        "unit": null,
+        "ranking": null
+      }
+    ],
+    "unit": null,
+    "coordinate_frame": null,
+    "topology_port": null,
+    "receptor": null,
+    "reusable": false
+  }
+}

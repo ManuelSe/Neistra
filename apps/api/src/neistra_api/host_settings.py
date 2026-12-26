@@ -176,3 +176,66 @@ def checked_settings(values: Payload, receipt: Payload) -> Payload:
 def public_effective(snapshot: Payload) -> None:
     """Validate public effective values without relaxing general path checks."""
     _public(checked_settings(snapshot["settings"], snapshot))
+
+
+_PRIVATE_REVIEW = re.compile(
+    r"secret|passwd|password|credential|api[._ -]?key|token|authorization|bearer|"
+    r"\bhandle\b|[0-9a-f]{32}|[\x00-\x1f]",
+    re.I,
+)
+
+
+def _review_text(text: str) -> None:
+    _public(text)
+    if _PRIVATE_REVIEW.search(text):
+        raise ValueError("Private review text")
+
+
+def producer_review(snapshot: Payload) -> tuple[Payload, list[Payload]]:
+    """Project only flat review rows and warning text from a verified provider."""
+    review = (snapshot.get("workbench") or {}).get("review")
+    if not isinstance(review, dict):
+        return {}, []
+    rows = review.get("rows", {})
+    messages = review.get("warnings", [])
+    if not isinstance(rows, dict) or not isinstance(messages, list):
+        raise HostError("invalid_producer_review")
+    if len(rows) > 512 or len(messages) > 256:
+        raise HostError("invalid_producer_review")
+    result = {}
+    omitted = False
+    for key, value in rows.items():
+        if (
+            not isinstance(key, str)
+            or not 0 < len(key) <= 256
+            or not isinstance(value, str | int | float | type(None))
+            or (isinstance(value, str) and len(value) > 4096)
+            or (isinstance(value, float) and not math.isfinite(value))
+        ):
+            omitted = True
+            continue
+        try:
+            _review_text(key)
+            if isinstance(value, str):
+                _review_text(value)
+        except ValueError:
+            omitted = True
+            continue
+        result[key] = str(value) if isinstance(value, int) and abs(value) >= 2**53 else value
+    warnings: list[Payload] = []
+    for message in messages:
+        if not isinstance(message, str) or not 0 < len(message) <= 4096:
+            raise HostError("invalid_producer_review")
+        try:
+            _review_text(message)
+        except ValueError:
+            raise HostError("nonportable_producer_warning") from None
+        warnings.append({"message": message, "blocking": False})
+    if omitted:
+        warnings.append(
+            {
+                "message": "Some producer review details could not be displayed safely.",
+                "blocking": True,
+            }
+        )
+    return result, warnings

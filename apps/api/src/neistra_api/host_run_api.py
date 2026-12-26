@@ -25,7 +25,7 @@ from .host_reports import has_report, numeric_report
 from .host_reuse import retained_only, reusable
 from .host_review import DraftRequest, review_draft
 from .host_runs import Run, admit, advance, folder, locked, path_for, read, retention_action, save
-from .host_settings import public_effective, reviewed_settings
+from .host_settings import producer_review, public_effective, reviewed_settings
 from .host_tables import has_table, result_table
 from .host_uploads import _project
 from .project_service import InvalidProjectOperationError, RevisionConflictError
@@ -166,9 +166,12 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             effective = run.snapshot["settings"]
             public_effective(run.snapshot)
             providers = reviewed_settings(run.snapshot)
+            summary, notices = producer_review(run.snapshot)
+            run.warnings.extend(notices)
             save(path_for(settings, project_id, run.id), run)
             return {
                 "id": run.id,
+                **({"producer_review": summary} if summary else {}),
                 "fingerprint": run.confirmation,
                 "compute": run.draft.get("compute"),
                 "effective": effective,

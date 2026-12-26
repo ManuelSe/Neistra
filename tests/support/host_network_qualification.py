@@ -3,23 +3,28 @@
 import hashlib
 import io
 import json
+import time
 from unittest.mock import patch
 from zipfile import ZipFile
 
 from neistra_api import host_editors, host_run_api
 from neistra_api.database import Base
-from neistra_api.host_adapter import HostEnvironment, Payload
+from neistra_api.host_adapter import HostEnvironment, HostSession, Payload
 from neistra_api.host_api import _tool
 from neistra_api.host_catalog import HostCatalogCache
-from neistra_api.host_runs import path_for, read
+from neistra_api.host_monitor import poll
+from neistra_api.host_reuse import reusable
+from neistra_api.host_runs import path_for, read, save
 from neistra_api.main import create_app
 from neistra_api.settings import Settings
+from neistra_core.artifacts import LocalArtifactStore
 from rdkit import Chem
 from rdkit.Chem import rdDistGeom, rdMolAlign
 
 from tests.integration.test_import_export import create_project
 from tests.support.api_client import ApiClient
-from tests.support.host_qualification_run import main, run
+from tests.support.host_classifier_qualification import _submit
+from tests.support.host_qualification_run import main
 
 
 def _poses() -> bytes:
@@ -40,7 +45,7 @@ def _poses() -> bytes:
 
 def qualify(env: HostEnvironment, tool: Payload) -> None:
     public = _tool(tool)
-    assert not any(public["blockers"].values()) and not public["settings"]
+    assert not any(public["blockers"].values())
     root = env.root / "client"
     root.mkdir(mode=0o700, exist_ok=True)
     settings = Settings(data_dir=root, database_url=f"sqlite:///{root}/net.db")
@@ -103,15 +108,39 @@ def qualify(env: HostEnvironment, tool: Payload) -> None:
         proof = dict(draft, editor_id=opened["id"], editor_revision=3)
         post("/reviews", {**proof, "editor_revision": 2}, 409)
         receipt = post("/reviews", proof, 201)
+    if public["settings"]:
+        (provider,) = receipt["producer_settings"]
+        print(
+            "Provider",
+            provider["engine_version"],
+            len(provider["fields"]),
+            len(provider["schedules"]),
+        )
+        assert provider["engine_version"] == "1.13.0"
     record = read(path_for(settings, project, receipt["id"]))
-    app.state.engine.dispose()
     selection = receipt["effective"]["portable_network"]
     assert selection["edges"] == state["selected"]
     print(state["protocol"], selection)
-    assets = run(
-        env, dict(review=record.review, fingerprint=record.fingerprint, snapshot=record.snapshot)
-    )
-    data = assets["network_bundle"]
+    assert receipt["effective"]["operation_mode"] == "plan"
+    assert not any(w.get("blocking") for w in receipt["warnings"]), receipt["warnings"]
+    store = LocalArtifactStore(root / "host-results")
+    with HostSession(env) as host:
+        job = _submit(host, dict(review=record.review, fingerprint=record.fingerprint))
+    with HostSession(env) as host:
+        deadline = time.monotonic() + 180
+        while time.monotonic() < deadline:
+            result = poll(host, job, record.snapshot, store, remaining_bytes=16 * 1024**2)
+            if result["status"] not in ("PENDING", "RUNNING"):
+                break
+            time.sleep(1)
+        else:
+            host.request("cancel", {"job": job})
+            raise TimeoutError(job)
+    assert result["status"] == "COMPLETED" and result["complete"] and not result["error"], result
+    record = record.model_copy(update=dict(job=job, **result))
+    save(path_for(settings, project, record.id), record)
+    index = next(i for i, r in enumerate(record.rows) if r["name"] == "network_bundle")
+    data = store.read_bytes(record.rows[index]["record"]["relative_path"])
     assert hashlib.sha256(data).hexdigest() == selection["bundle_sha256"]
     with ZipFile(io.BytesIO(data)) as bundle:
         network = json.loads(bundle.read("network/ligand_network.json"))
@@ -120,6 +149,42 @@ def qualify(env: HostEnvironment, tool: Payload) -> None:
             node["id"] for node in state["nodes"]
         ]
     print("Verified plan, editor scope and published network")
+    if tool["spec"].get("retained_inputs"):
+        item = reusable(record, index)
+        assert item and item.sha256 == selection["bundle_sha256"]
+        sampling = dict(
+            draft, inputs={"network": [item.model_dump()]}, settings={"operation_mode": "run"}
+        )
+        with (
+            patch.object(host_run_api, "_active", return_value=env),
+            patch.object(host_editors, "_active", return_value=env),
+        ):
+            post("/editors", dict(sampling, inputs={"network": inputs["ligands"]}), 409)
+            checked = post("/editors", sampling, 201)
+            assert checked["state"]["frozen"] and checked["state"]["network"] == item.sha256
+            assert checked["state"]["selected"] == selection["edges"]
+            path = "/editors/" + checked["id"]
+            post(path, dict(action="save", revision=0))
+            defaults = post(
+                "/reviews", dict(sampling, editor_id=checked["id"], editor_revision=1), 201
+            )
+            assert defaults["producer_review"]
+            post(path, dict(action="cancel", revision=1))
+            amended = dict(
+                sampling,
+                settings_review_id=defaults["id"],
+                settings={"operation_mode": "run", "settings_overrides": {"protocol_repeats": 2}},
+            )
+            updated = post("/editors", amended, 201)
+            path = "/editors/" + updated["id"]
+            post(path, dict(action="save", revision=0))
+            check = post("/reviews", dict(amended, editor_id=updated["id"], editor_revision=1), 201)
+            assert check["effective"]["portable_network"]["bundle_sha256"] == item.sha256
+            (spec,) = check["producer_settings"]
+            assert next(f["value"] for f in spec["fields"] if f["path"] == "protocol_repeats") == 2
+            assert not any(w.get("blocking") for w in check["warnings"]), check["warnings"]
+            print("Verified frozen network and re-reviewed overrides, no sampling")
+    app.state.engine.dispose()
 
 
 if __name__ == "__main__":

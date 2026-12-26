@@ -39,6 +39,8 @@ for (const protocol of ["SepTop", "Hybrid"])
         await edge.check();
         await click("Save for review");
         await expect(setup.getByText("Saved for review")).toBeVisible({ timeout: 45000 });
+        const load = setup.getByRole("button", { name: "Load settings", exact: true });
+        if (await load.count()) await load.click();
         await click("Review");
         await expect(setup.getByRole("button", { name: "Submit", exact: true })).toBeVisible({ timeout: 60000 });
         await click("Resume editor");

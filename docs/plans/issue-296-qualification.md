@@ -61,9 +61,9 @@ withheld execution. An open case lists the expected check only.
 | docking/unidock | Flexible receptor pairs with separate bytes | [Fixture, GPU unavailable](issue-338-unidock.md) |
 | docking/idockya | Separate native ligand and one pose per success | [Java CPU](issue-339-idockya.md) |
 | docking/gnina | Two poses and a score-only row | [Command fixture](issue-337-gnina.md) |
-| fep/rbfe | Network planning and reviewed reuse | [Installed plan only](issue-340-hybrid-rbfe.md) |
-| fep/openfe-abfe | Coupled schedules, repeat diagnostics and uncertainty | [Static settings only](issue-330-protocols.md) |
-| fep/openfe-rbfe-septop | Edited transformation and review | [Installed plan only](issue-341-septop.md) |
+| fep/rbfe | Network planning and reviewed reuse | [Installed plan and reuse review](issue-340-hybrid-rbfe.md) |
+| fep/openfe-abfe | Coupled schedules, repeat diagnostics and uncertainty | [Installed review and synthetic repeats](issue-330-protocols.md) |
+| fep/openfe-rbfe-septop | Edited transformation and review | [Installed plan and reuse review](issue-341-septop.md) |
 | md/openbpmd | Prepared system and replica manifest | [Missing contract](issue-327-trajectory-results.md) |
 | md/trajectory-analysis | Paired recording and time-series columns | [Missing contract](issue-328-trajectory-reuse.md) |
 | md/plain-md | Prepared system and timed recording | [Missing contract](issue-327-trajectory-results.md) |
