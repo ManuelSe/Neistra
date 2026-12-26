@@ -297,3 +297,38 @@ def test_separate_pdb_requires_explicit_frame_and_units(
     assert entry.source_format == "pdb"
     assert entry.user_metadata["import"]["sha256"] == run.rows[0]["record"]["sha256"]
     assert _add(client, run, 1).imported_entry_ids == [entry.id]
+
+
+@pytest.mark.parametrize(
+    "fmt,frame", [("pdb", "input"), ("pdb", "workflow output"), ("sdf", "workflow output")]
+)
+def test_structure_frame_after_two_archives(client: ApiClient, fmt: str, frame: str) -> None:
+    run = _run(client, (FIXTURES / "protein_editing.pdb").read_bytes() if fmt == "pdb" else _SDF)
+    run.rows = run.rows[:1]
+    run.rows[0]["suffix"] = "." + fmt
+    port = run.snapshot["descriptor"]["outputs"][0]
+    port["name"] = "models"
+    port["semantics"].update(format=fmt, coordinate_frame=frame, unit="Å")
+    run.fingerprint = _fingerprint(run.snapshot)
+    save(path_for(client.app.state.settings, run.project_id, run.id), run)
+    project = _add(client, run).project.id
+    for n in range(2):
+        archive = export_archive(client, project, f"structure-{n}")
+        restored = import_archive(client, client.get(archive["artifact"]["download_url"]).content)[
+            "project"
+        ]
+        project = restored["id"]
+        base = f"/api/v1/projects/{project}/host/runs"
+        key = client.get(base).json()[0]["id"]
+        details = client.get(base + "/" + key).json()
+        row = details["rows"][0]
+        assert row["incorporable"] and not details["warnings"]
+        if fmt == "pdb":
+            assert row["pdb_frame"] == frame
+            assert client.get(base + "/" + key + "/files/0/structure").status_code == 200
+        response = client.post(
+            base + "/" + key + "/files/0/incorporate",
+            json={"expected_revision": restored["revision"]},
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["project"]["revision"] == restored["revision"]

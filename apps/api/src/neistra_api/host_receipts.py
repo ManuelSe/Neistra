@@ -80,11 +80,12 @@ class _File(_Receipt):
     size: int = Field(ge=0, lt=2**63)
     port: Symbol | None = None
     primary_sdf: bool = False
+    primary_pdb: bool = Field(default=False, exclude_if=lambda value: not value)
     receptor: Literal["static", "flexible"] | None = Field(
         default=None, exclude_if=lambda v: v is None
     )
     zip_artifact: bool = Field(default=False, exclude_if=lambda v: not v)
-    coordinate_frame: Symbol | Literal["generated 2D"] | None = Field(
+    coordinate_frame: Symbol | Literal["generated 2D", "workflow output"] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
     unit: Unit | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -94,6 +95,12 @@ class _File(_Receipt):
     def check_format(self) -> Self:
         if self.primary_sdf and self.suffix != ".sdf":
             raise ValueError("Expected a primary SDF")
+        if self.primary_pdb and (
+            self.suffix != ".pdb"
+            or self.coordinate_frame not in ("input", "workflow output")
+            or self.unit not in ("Å", "angstrom", "Angstrom")
+        ):
+            raise ValueError("Invalid primary PDB")
         if self.receptor is not None:
             if (
                 self.primary_sdf
@@ -104,8 +111,10 @@ class _File(_Receipt):
                 or not self.unit
             ):
                 raise ValueError("Invalid pose declaration")
-        elif not self.primary_sdf and (self.coordinate_frame is not None or self.unit is not None):
-            raise ValueError("Structure metadata requires an SDF")
+        elif not (self.primary_sdf or self.primary_pdb) and (
+            self.coordinate_frame is not None or self.unit is not None
+        ):
+            raise ValueError("Expected primary structure metadata")
         if self.zip_artifact and (self.suffix != ".zip" or not self.port):
             raise ValueError("Invalid archive declaration")
         if self.columns and (
@@ -263,6 +272,21 @@ def _file(row: Payload, outputs: list[Payload]) -> _File:
     spec = port["semantics"]
     try:
         if (
+            spec.get("format") == "pdb"
+            and file.suffix == ".pdb"
+            and spec.get("representation") == "structure"
+            and spec.get("purpose") == "primary"
+        ):
+            return _File(
+                **{
+                    **file.model_dump(),
+                    "port": port.get("name"),
+                    "primary_pdb": True,
+                    "coordinate_frame": spec.get("coordinate_frame"),
+                    "unit": spec.get("unit"),
+                }
+            )
+        if (
             spec.get("format") == "sdf"
             and file.suffix == ".sdf"
             and (
@@ -344,7 +368,18 @@ def portable_runs(settings: Settings, project_id: str) -> list[PortableRun]:
                     names.add(name)
                     rows.append(_file({**row, "name": name}, []))
                 else:
-                    rows.append(_file(row, run.snapshot["descriptor"]["outputs"]))
+                    outputs = run.snapshot["descriptor"]["outputs"]
+                    portable = _file(row, outputs)
+                    if not (
+                        portable.primary_pdb or portable.primary_sdf or portable.receptor
+                    ) and any(
+                        p.get("result_path_key") == portable.name
+                        and (p.get("semantics") or {}).get("representation")
+                        in ("structure", "pose")
+                        for p in outputs
+                    ):
+                        omitted = True
+                    rows.append(portable)
         sources = _sources(run)
         if _needs_reference(rows) and not any(source.role == "reference" for source in sources):
             sources = []
@@ -418,9 +453,9 @@ def _restore(
             }
         elif row.zip_artifact:
             semantics = {"format": "zip", "representation": "artifact"}
-        elif row.primary_sdf:
+        elif row.primary_sdf or row.primary_pdb:
             semantics = {
-                "format": "sdf",
+                "format": row.suffix[1:],
                 "representation": "structure",
                 "purpose": "primary",
                 **row.model_dump(include={"coordinate_frame", "unit"}, exclude_none=True),
@@ -550,6 +585,7 @@ def remap_incorporation(
                 and row.name == origin.get("output")
                 and (
                     (row.primary_sdf and row.coordinate_frame != "generated 2D")
+                    or row.primary_pdb
                     or _pose_origin(receipt, row, origin)
                 )
                 for row in receipt.rows
