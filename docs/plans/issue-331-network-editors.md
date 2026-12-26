@@ -29,3 +29,13 @@ Hybrid RBFE and SepTop editor handoff, retained bundles, child diagnostics and n
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
 Intake only. Implementation, validation, review, publication and closeout pending.
+
+## Synthetic editor handoff
+
+On Linux x86-64 and Python 3.12.16 with Core 7d83e39f and GUI 9faff287,
+tests/support/host_editor_fixture.py built an installed editor from the pinned
+upstream handoff test. Chromium verified parent DOM isolation, rejected save,
+dirty resume, reload, explicit save and review, and cancellation. No submission
+was made in the browser. Simulated producer tests exercised stale hashes,
+lost acknowledgement, reservation and competing admissions. Real network
+editors and scientific result associations remain pending idorsia/caddforge-fep#4.

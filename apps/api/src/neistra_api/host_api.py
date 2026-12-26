@@ -186,6 +186,16 @@ def _port(port: Payload) -> Payload:
     return declaration
 
 
+class EditorDescriptor(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: str = Field(min_length=1, max_length=128)
+    title: str = Field(min_length=1, max_length=256)
+    version: int = Field(ge=1, le=1)
+    sha256: Digest
+    sandbox: Literal["allow-scripts"]
+    fields: list[str] = Field(min_length=1, max_length=256)
+
+
 def _tool(tool: Payload) -> Payload:
     workbench = tool.get("workbench", {})
     # Earlier hosts did not report provider resolution, even for rich tools.
@@ -206,6 +216,32 @@ def _tool(tool: Payload) -> Payload:
             raise ValueError("Inconsistent workbench provider evidence")
         evidence = provider.model_dump()
     editable = {k for k in tool["spec"]["editable"] if tool["ownership"].get(k) == "client"}
+    required = (tool["spec"].get("setup") or {}).get("required", [])
+    editor = None
+    blockers = {k: list(tool["blockers"][k]) for k in ("setup", "execution", "results")}
+    if not isinstance(required, list) or not all(isinstance(k, str) for k in required):
+        raise ValueError("Invalid setup requirements")
+    if any(k.startswith("editor.") and k != "editor.v1" for k in required):
+        blockers["setup"].append("unsupported:editor_version")
+        editable.clear()
+    if "editor.v1" in required:
+        try:
+            editor = EditorDescriptor.model_validate(workbench.get("editor"))
+            if len(set(editor.fields)) != len(editor.fields) or not editable.issuperset(
+                editor.fields
+            ):
+                raise ValueError
+            _public(editor.model_dump())
+            editable.difference_update(editor.fields)
+            if workbench.get("settings"):
+                # The settings provider needs its own review before applying overrides.
+                # V1 cannot change those settings without invalidating the editor scope.
+                blockers["setup"].append("unsupported:editor_with_settings_provider")
+        except ValueError:
+            editor = None
+            editable.clear()
+            if "missing:editor.v1" not in blockers["setup"]:
+                blockers["setup"].append("missing:editor.v1")
     names = {k: k for k in editable}
     inputs = {p["config_field"]: p["name"] for p in tool["inputs"]}
     public: Payload = {
@@ -234,7 +270,8 @@ def _tool(tool: Payload) -> Payload:
             }
             for choice in workbench.get("input_choices", [])
         ],
-        "blockers": {k: tool["blockers"][k] for k in ("setup", "execution", "results")},
+        "blockers": blockers,
+        **({"editor": editor.model_dump()} if editor else {}),
     }
     retained = tool["spec"].get("retained_inputs", {})
     if not isinstance(retained, dict) or retained.keys() - inputs.values():
@@ -333,7 +370,11 @@ def host_router(settings: Settings) -> APIRouter:
         visible = []
         for tool in catalog.tools:
             try:
-                visible.append(_tool(tool))
+                item = _tool(tool)
+                if "editor" in item and "editor" not in catalog.capabilities:
+                    item.pop("editor")
+                    item["blockers"]["setup"].append("missing:editor.v1")
+                visible.append(item)
             except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
                 diagnostics.append("invalid_public_descriptor")
         return {

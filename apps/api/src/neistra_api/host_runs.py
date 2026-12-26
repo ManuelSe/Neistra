@@ -25,6 +25,7 @@ from .environment_api import managed
 from .environment_policy import Digest
 from .host_adapter import PROTOCOL, HostError, HostSession, Payload
 from .host_catalog import _fingerprint
+from .host_editors import reserve
 from .host_monitor import poll
 from .host_runtime import runtime_environment
 from .models import Project
@@ -188,11 +189,12 @@ def admit(settings: Settings, session: Session, path: Path, fingerprint: str) ->
             active = store.active()
             if not active or active.digest != run.environment:
                 raise HostError("environment_changed")
-            path.with_suffix(".pending").touch(mode=0o600)
-            try:
-                store.pin(run.id, run.environment)
-            except ValueError:
-                raise HostError("environment_changed") from None
+            with reserve(settings, run):
+                path.with_suffix(".pending").touch(mode=0o600)
+                try:
+                    store.pin(run.id, run.environment)
+                except ValueError:
+                    raise HostError("environment_changed") from None
             run.status = "QUEUED"
             save(path, run)
         finally:
@@ -325,6 +327,10 @@ def advance(settings: Settings, path: Path, factory: Callable[[], Session] | Non
                 if not run.cancel and exc.code in {
                     "stale_review",
                     "unknown_review",
+                    "stale_editor",
+                    "expired_editor",
+                    "unknown_editor",
+                    "editor_required",
                     "stale_descriptor",
                     "local_not_ready",
                     "planning_not_ready",

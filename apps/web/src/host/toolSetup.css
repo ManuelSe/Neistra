@@ -39,3 +39,6 @@
   border-color: var(--action);
 }
 .tool-setup button:disabled { opacity: .6; cursor: default; }
+.scoped-editor { display: grid; gap: var(--space-2); min-width: 0; }
+.scoped-editor iframe { border: 0; width: 100%; background: var(--surface); height: 12rem; }
+.scoped-editor .editor-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

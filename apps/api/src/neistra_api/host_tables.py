@@ -156,7 +156,7 @@ def _structure(settings: Settings, run: Run, port_name: str) -> tuple[int, int] 
 @dataclass
 class _Page:
     total: int
-    values: list[dict[str, str]]
+    values: list[tuple[int, dict[str, str]]]
     duplicates: set[tuple[str, str]]
     positions: Counter[str]
 
@@ -170,9 +170,17 @@ def _lines(data: bytes) -> Iterator[str]:
         yield line.decode("utf-8")
 
 
-def _page(data: bytes, columns: list[_Column], offset: int, limit: int) -> _Page:
+def _page(
+    data: bytes,
+    columns: list[_Column],
+    offset: int,
+    limit: int,
+    rank: _Column | None,
+    selected: frozenset[int] | None,
+) -> _Page:
     # Scan all rows even on the first page. Duplicates on other pages invalidate joins.
-    reader = csv.reader(_lines(data.removeprefix(b"\xef\xbb\xbf")), strict=True)
+    data = data.removeprefix(b"\xef\xbb\xbf")
+    reader = csv.reader(_lines(data), strict=True)
     header = next(reader, [])
     if not header or len(header) > 256 or len(set(header)) != len(header):
         raise HostError("invalid_table_header")
@@ -181,6 +189,10 @@ def _page(data: bytes, columns: list[_Column], offset: int, limit: int) -> _Page
     positions = [(c, header.index(c.name)) for c in columns]
     counts: Counter[tuple[str, str]] = Counter()
     result = _Page(0, [], set(), Counter())
+    status = next((c.name for c in columns if c.role == "status"), None)
+    requested = selected if selected is not None else range(offset + 1, offset + limit + 1)
+    scored: list[tuple[int, Decimal]] = []
+    unavailable: list[int] = []
     for ordinal, row in enumerate(reader, 1):
         if ordinal > _MAX_ROWS:
             raise HostError("table_preview_limit")
@@ -197,25 +209,71 @@ def _page(data: bytes, columns: list[_Column], offset: int, limit: int) -> _Page
             if value and column.role.endswith(_RECORD_SUFFIX):
                 result.positions[value] += 1
             values[column.name] = value
-        if offset < ordinal <= offset + limit:
-            result.values.append(values)
+        if rank:
+            score = _decimal(values[rank.name])
+            if score is None or (status is not None and values[status] != "succeeded"):
+                unavailable.append(ordinal)
+            else:
+                scored.append((ordinal, score))
+        elif ordinal in requested:
+            result.values.append((ordinal, values))
+    if selected is not None and len(result.values) != len(selected):
+        raise HostError("invalid_table_selection")
+    if rank:
+        # Stable descending sort avoids negation, which rounds to Decimal context precision.
+        scored.sort(key=lambda item: item[1], reverse=rank.ranking == "descending")
+        order = ([ordinal for ordinal, _ in scored] + unavailable)[offset : offset + limit]
+        if order:
+            # Re-read the same verified bytes. Retain at most a page of full rows.
+            wanted = set(order)
+            matched = {}
+            reader = csv.reader(_lines(data), strict=True)
+            next(reader)
+            for ordinal, row in enumerate(reader, 1):
+                if ordinal in wanted:
+                    matched[ordinal] = {c.name: row[i] for c, i in positions}
+                    if len(matched) == len(wanted):
+                        break
+            result.values = [(ordinal, matched[ordinal]) for ordinal in order]
     result.duplicates = {identity for identity, count in counts.items() if count > 1}
     return result
 
 
-def _finite(value: str) -> bool:
+def _decimal(value: str) -> Decimal | None:
+    if not value or "_" in value:
+        return None
     try:
-        return "_" not in value and Decimal(value).is_finite()
+        number = Decimal(value)
+        return number if number.is_finite() else None
     except InvalidOperation:
-        return False
+        return None
+
+
+def _finite(value: str) -> bool:
+    return _decimal(value) is not None
 
 
 def result_table(
-    settings: Settings, run: Run, index: int, *, offset: int = 0, limit: int = 50
+    settings: Settings,
+    run: Run,
+    index: int,
+    *,
+    offset: int = 0,
+    limit: int = 50,
+    rank_by: str | None = None,
+    selected: frozenset[int] | None = None,
 ) -> Payload:
     """Keep serialized precision, producer order and declared one-based record numbering."""
     if offset < 0 or not 1 <= limit <= _MAX_PAGE:
         raise HostError("invalid_table_page")
+    if selected is not None and (
+        rank_by is not None
+        or offset != 0
+        or not isinstance(selected, frozenset)
+        or not 1 <= len(selected) <= 50
+        or any(type(ordinal) is not int or ordinal < 1 for ordinal in selected)
+    ):
+        raise HostError("invalid_table_selection")
     if not has_table(run, index):
         raise HostError("unsupported_table")
     if _fingerprint(run.snapshot) != run.fingerprint:
@@ -235,14 +293,15 @@ def result_table(
         records = [c for c in columns if c.role.endswith(_RECORD_SUFFIX)]
         if len(identities) != sum(c.role in _IDENTITY for c in columns) or len(records) > 1:
             raise HostError("ambiguous_table_roles")
-        page = _page(_read(settings, run.rows[index]), columns, offset, limit)
+        rank = next((c for c in columns if c.name == rank_by and c.ranking), None)
+        if rank_by is not None and not rank:
+            raise HostError("invalid_table_rank")
+        page = _page(_read(settings, run.rows[index]), columns, offset, limit, rank, selected)
         links = _links(run) if {"source_id", "reference_id"} & identities.keys() else {}
     except (csv.Error, KeyError, IndexError, TypeError, ValueError):
         raise HostError("invalid_result_table") from None
     # Distinct producer IDs can still identify one project entry, even across pages.
-    entry_counts = Counter(
-        link["entry_id"] for link in links.values() if link and link["entry_id"]
-    )
+    entry_counts = Counter(link["entry_id"] for link in links.values() if link and link["entry_id"])
     reference_ports = {
         port["name"]
         for port in run.snapshot["descriptor"].get("inputs", [])
@@ -263,7 +322,7 @@ def result_table(
             warnings.append("Structure record positions could not be verified.")
             target = None
     rows = []
-    for ordinal, values in enumerate(page.values, offset + 1):
+    for ordinal, values in page.values:
         issues = []
         for c in columns:
             value = values[c.name]
@@ -295,6 +354,8 @@ def result_table(
         record = None
         if ids.get("status", "succeeded") != "succeeded":
             issues.append("Row did not report success.")
+        elif rank_by and not values[rank_by]:
+            issues.append("Ranked value unavailable.")
         elif "coordinate_frame" in ids and not frame:
             issues.append("Missing coordinate frame.")
         elif target and source and not issues:

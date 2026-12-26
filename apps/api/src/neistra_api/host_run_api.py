@@ -8,12 +8,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Self
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from neistra_core.artifacts import ArtifactRecord, LocalArtifactStore
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
+from . import host_editors
 from .environment_policy import Digest
 from .host_adapter import HostError, Payload
 from .host_api import _active
@@ -73,6 +74,54 @@ def error(exc: HostError) -> HTTPException:
 
 def run_router(settings: Settings, session_dependency: Callable[..., object]) -> APIRouter:
     router = APIRouter(prefix="/api/v1/projects/{project_id}/host")
+
+    @router.post("/editors", status_code=201)
+    def start_editor(
+        project_id: str,
+        draft: DraftRequest,
+        response: Response,
+        session: Session = Depends(session_dependency),
+    ) -> Payload:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            env = _active(settings)
+            result = review_draft(session, settings, project_id, draft, env, start_editor=True)
+            if _active(settings) != env:
+                raise HostError("environment_changed")
+            return result
+        except HostError as exc:
+            raise error(exc) from None
+        except (
+            RevisionConflictError,
+            InvalidProjectOperationError,
+            LookupError,
+            OSError,
+            ValueError,
+        ):
+            raise error(HostError("editor_unavailable")) from None
+
+    @router.post("/editors/{key}")
+    def editor_action(
+        project_id: str,
+        key: str,
+        body: host_editors.Action,
+        response: Response,
+        session: Session = Depends(session_dependency),
+    ) -> Payload:
+        response.headers["Cache-Control"] = "no-store"
+        _project(session, project_id)
+        try:
+            return host_editors.change(session, settings, project_id, key, body)
+        except HostError as exc:
+            raise error(exc) from None
+        except (
+            RevisionConflictError,
+            InvalidProjectOperationError,
+            LookupError,
+            OSError,
+            ValueError,
+        ):
+            raise error(HostError("stale_editor")) from None
 
     @router.post("/reviews", status_code=201)
     def review(
@@ -276,11 +325,12 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         index: int,
         offset: int = 0,
         limit: int = 50,
+        rank_by: str | None = None,
         session: Session = Depends(session_dependency),
     ) -> Payload:
         run = current(project_id, key, session)
         try:
-            return result_table(settings, run, index, offset=offset, limit=limit)
+            return result_table(settings, run, index, offset=offset, limit=limit, rank_by=rank_by)
         except HostError as exc:
             raise error(exc) from None
 

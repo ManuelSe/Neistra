@@ -60,12 +60,14 @@ function Source({ label, evidence, entries, projectId }: {
 }
 
 export function RunTable({ project, name, url, filesUrl, canImport, disabled, review }: Props) {
+  const [rank, setRank] = useState("");
   const [offset, setOffset] = useState(0);
   const entries = useMemo(() => new Map(project.entries.map(entry => [entry.id, entry])), [project.entries]);
   const query = useQuery({
-    queryKey: ["run-table", url, offset],
+    queryKey: ["run-table", url, offset, rank],
     queryFn: async ({ signal }) => {
-      const response = await fetch(`${url}?offset=${offset}&limit=${pageSize}`, {
+      const sort = rank ? "&rank_by=" + encodeURIComponent(rank) : "";
+      const response = await fetch(`${url}?offset=${offset}&limit=${pageSize}${sort}`, {
         signal, mode: "same-origin", redirect: "error", cache: "no-store",
       });
       if (!response.ok) {
@@ -103,6 +105,15 @@ export function RunTable({ project, name, url, filesUrl, canImport, disabled, re
       <button className="secondary-button compact-button" type="button"
         disabled={!page || offset + pageSize >= page.total} onClick={() => move(offset + pageSize)}>Next</button>
     </div>
+    {(rank || page?.columns.some(c => c.ranking)) && <label>Order by
+      <select value={rank} onChange={event => { setRank(event.target.value); move(0); }}>
+        <option value="">File order</option>
+        {!page && rank && <option value={rank}>{rank}</option>}
+        {page?.columns.filter(c => c.ranking).map(c => <option key={c.name} value={c.name}>
+          {c.name} · {c.ranking}
+        </option>)}
+      </select>
+    </label>}
     {query.isError && <div role="alert">{query.error.message} Download the original file or
       <button type="button" className="secondary-button compact-button" onClick={() => void query.refetch()}>Retry</button>
     </div>}
