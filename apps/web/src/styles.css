@@ -3852,6 +3852,13 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
   .sequence-modes button span { display: none; }
 }
 @container (max-width: 390px) {
-  .sequence-header > small { display: none; }
+  .sequence-header > .sequence-count { display: none; }
   .sequence-header .icon-button, .sequence-modes button { width: 36px; min-width: 36px; flex-basis: 36px; }
 }
+
+.sequence-header .icon-button[aria-disabled="true"] { opacity: .5; cursor: default; }
+.sequence-key { width: min(320px, 90vw); max-height: 80vh; overflow: auto; padding: 14px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--text-xs); line-height: 1.5; }
+.sequence-key dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+.sequence-key dt { font-weight: 700; }
+.sequence-key dd { margin: 0; }
+.sequence-key button { background: var(--accent-soft); color: var(--brand-strong); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 12px; cursor: pointer; }

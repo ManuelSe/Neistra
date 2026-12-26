@@ -1,3 +1,4 @@
+import { SequenceFitContext } from "../alignment/useSequenceFit";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -244,6 +245,38 @@ describe("bidirectional sequence selection", () => {
     fireEvent.click(residue);
     expect(onSelectResidue).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent("Updating");
+  });
+
+
+  it("navigates observed residues across an aligned gap and exposes fit exclusions", () => {
+    const projection = proteinProjection();
+    const source = proteinSequenceRows({ entryId: "r", normalized: projection.structure, hierarchy: projection.hierarchy })[0];
+    const row = { ...source, key: "r", entryId: "r", entryName: "Fixed", artifactId: "a", current: true };
+    const [left, right] = row.residues;
+    const inserted = { ...left, id: 88, insertion_code: "B" };
+    const mobile = { ...row, key: "m", entryId: "m", entryName: "Moving", artifactId: "b",
+      residues: [{ ...left, name: "SER" }, inserted, right] };
+    const atom = row.residueAtoms.get(left.id)![0];
+    const fit = { reference_id: "r", reference_artifact_id: "a", revision: 1, command_id: "fit",
+      mobiles: [{ output_entry_id: "m", output_artifact_id: "b", fit: { method: "structure",
+        mapping: [[left.id, left.id], [right.id, right.id]], atom_pairs: [[atom, atom]], fit: { retained: [] } } }] };
+    const pick = vi.fn();
+    useSequenceNavigationStore.getState().setProject("p");
+    render(<SequenceFitContext value={{ fit, aligned: true, unavailable: false, switchMode: vi.fn() }}>
+      <SequenceViewer projectId="p" rows={[row, mobile]} selection={emptySelection()} loading={false}
+        failed={false} onSelectResidue={pick} onHide={vi.fn()} />
+    </SequenceFitContext>);
+    const gap = screen.getByTitle(/Gap ·/);
+    expect(gap).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(gap);
+    expect(pick).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /Moving · structure · Substitution · Fit excluded/ }))
+      .toHaveAttribute("data-substitution", "true");
+    const first = screen.getByRole("button", { name: /GLY 10 · .*Fixed/ });
+    act(() => first.focus());
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    expect(screen.getByRole("button", { name: /ALA 11 · .*Fixed/ })).toHaveFocus();
+    expect(pick).not.toHaveBeenCalled();
   });
 
   it("does not reclaim outside focus when a previously focused residue disappears", async () => {

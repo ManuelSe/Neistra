@@ -1,8 +1,8 @@
 # Neistra Progress
 
 ## Current milestone
-[Sequence viewer #270](plans/issue-270-sequence-viewer.md) and #283–285 are planned.
-C1 and C2 verified normal browsing and confirmed alignment rows. Next check selection.
+[Sequence viewer #270](plans/issue-270-sequence-viewer.md) and #283–285 have focused coverage.
+C1 through C3 verified browsing, alignment and mapped selection. Next qualify the release.
 Restoration requires local history. No known scope blockers.
 
 ## Previous ligand milestone

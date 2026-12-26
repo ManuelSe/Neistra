@@ -10,3 +10,12 @@ Keep ordinary selection gestures and original anchors. Reveal a selected residue
 
 Run the shared checks including `corepack pnpm exec playwright test tests/e2e/selection-gestures.spec.ts --workers=1`.
 Expected commit `feat(sequence): select corresponding residues`. Planned at C0.
+
+C3 uses a single canonical add operation and explicit reveal. The 38
+sequence, gesture and protein alignment browser cases passed on both
+profiles. Three API tests passed including output deletion and undo.
+Interim inspection found repeated projection work, hidden narrow statuses
+and touch access to the key. Retain stable row references, index selected
+targets, defer operand construction and expose the key by click or tap.
+Web lint, types and 49 focused tests passed. Rerun affected native checks
+before final qualification.

@@ -1,3 +1,5 @@
+import { selectedResidues, selectionIndex } from "../alignment/selectedResidues";
+import { canonicalSelection } from "../selection/selection";
 import { describe, expect, it } from "vitest";
 import { alignedRows, type SequenceFit } from "../alignment/sequence";
 import type { SequenceRow } from "../components/ProteinSequence";
@@ -107,5 +109,26 @@ describe("confirmed sequence correspondence", () => {
     expect(alignedRows([rows[0], { ...rows[1], current: false }], report).rows).toEqual([]);
     expect(alignedRows([{ ...rows[0], artifactId: "changed" }, rows[1]], report).rows).toEqual([]);
     expect(alignedRows(rows, fit(report.mobiles[0], report.mobiles[0])).rows).toEqual([]);
+  });
+});
+
+describe("selection through verified reference groups", () => {
+  it("adds only whole mapped partners, preserving partial picks and ignoring other chains and insertions", () => {
+    const rows = alignedRows([chain("ref", [1]), chain("ref", [2], 2), chain("x", [3, 4]), chain("y", [9])],
+      fit(mobile("x", [[1, 4]]), mobile("y", [[1, 9]]))).rows;
+    const result = selectedResidues(selectionIndex(rows), canonicalSelection([{ structure_id: "x", atom_id: 41 }]));
+    expect(result.first).toEqual({ rowKey: "x1", residueId: 4 });
+    expect(result.operand().atoms).toEqual([
+      { structure_id: "ref", atom_id: 10 }, { structure_id: "ref", atom_id: 11 },
+      { structure_id: "y", atom_id: 90 }, { structure_id: "y", atom_id: 91 },
+    ]);
+    expect(selectedResidues(selectionIndex(rows), canonicalSelection([{ structure_id: "x", atom_id: 30 }])).operand().atoms).toEqual([]);
+  });
+
+  it("does not propagate ambiguous pairs or missing projections", () => {
+    const rows = alignedRows([chain("ref", [1]), chain("x", [2, 3])], fit(mobile("x", [[1, 2], [1, 3]]))).rows;
+    const result = selectedResidues(selectionIndex(rows), canonicalSelection([{ structure_id: "ref", atom_id: 10 }]));
+    expect(result.skipped).toBe(1);
+    expect(result.operand().atoms).toEqual([]);
   });
 });

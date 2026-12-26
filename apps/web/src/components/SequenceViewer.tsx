@@ -1,7 +1,9 @@
+import { shallow } from "zustand/shallow";
+import { selectedResidues, selectionIndex } from "../alignment/selectedResidues";
 import { SequenceFitContext } from "../alignment/useSequenceFit";
 import { alignedRows } from "../alignment/sequence";
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { AlignStartVertical, ListOrdered, Info, TriangleAlert, ChevronDown, ChevronUp, GripHorizontal, X } from "lucide-react";
+import { LocateFixed, Link2, AlignStartVertical, ListOrdered, Info, TriangleAlert, ChevronDown, ChevronUp, GripHorizontal, X } from "lucide-react";
 import { useContext, useMemo, useId, useLayoutEffect, useRef, useState } from "react";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import type { Selection } from "../api/types";
@@ -9,20 +11,31 @@ import type { ResidueSelectionRequest } from "../selection/gestures";
 import { useWorkspaceStore } from "../store/workspace";
 import { useSequenceNavigationStore } from "../store/sequenceNavigation";
 import { IconButton } from "./IconButton";
-import { ProteinSequence, type SequenceRow } from "./ProteinSequence";
+import { ProteinSequence, type RevealResidue, type SequenceRow } from "./ProteinSequence";
 
-export function SequenceViewer({ projectId, rows: sequences, selection, loading, failed, onSelectResidue, onHide }: {
+export function SequenceViewer({ projectId, rows: supplied, selection, loading, failed, onSelectResidue, onAdd, onHide }: {
   projectId: string; rows: SequenceRow[]; selection: Selection; loading: boolean; failed: boolean;
   onSelectResidue?: (request: ResidueSelectionRequest) => void;
+  onAdd?: (selection: Selection) => void;
   onHide: () => void;
 }) {
   const display = useWorkspaceStore(state => state.sequenceDisplay);
+  // Query observers materialize new wrappers during unrelated viewer updates.
+  // Compare every row field, retaining the immutable membership references.
+  const previous = useRef(supplied);
+  const sequences = previous.current.length === supplied.length &&
+    supplied.every((row, i) => shallow(row, previous.current[i])) ? previous.current : supplied;
+  useLayoutEffect(() => { previous.current = sequences; }, [sequences]);
+  const keyId = useId();
   const session = useContext(SequenceFitContext);
   const fit = session?.fit;
   const projection = useMemo(() => fit && display === "expanded" ? alignedRows(sequences, fit) : null,
     [display, sequences, fit]);
   const aligned = Boolean(session?.aligned && projection?.rows.length);
   const rows = aligned && projection ? projection.rows : sequences;
+  const reveal = useRef<RevealResidue>(null);
+  const index = useMemo(() => selectionIndex(display === "expanded" ? rows : []), [display, rows]);
+  const selected = useMemo(() => selectedResidues(index, selection), [index, selection]);
   const warnings = session?.unavailable ? ["Alignment history unavailable."] : projection?.warnings ?? [];
   const setDisplay = useWorkspaceStore(state => state.setSequenceDisplay);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -81,7 +94,7 @@ export function SequenceViewer({ projectId, rows: sequences, selection, loading,
           <button type="button" aria-label="Alignment" title="Alignment" aria-pressed={aligned}
             onClick={() => session.switchMode(true)}><AlignStartVertical size={16}/><span>Alignment</span></button>
         </div> : <span className="sequence-heading">Sequence</span>}
-        <small>{rows.length ? `${rows.length} ${rows.length === 1 ? "chain" : "chains"}`
+        <small className={rows.length ? "sequence-count" : undefined}>{rows.length ? `${rows.length} ${rows.length === 1 ? "chain" : "chains"}`
           : loading ? "Loading sequences…" : failed ? "Sequence unavailable · see viewer" : "No displayed protein chains"}</small>
         {rows.length && (loading || failed) ? <small role="status">{failed ? "Some sequences unavailable · see viewer" : "Updating…"}</small> : null}
         {expanded && maximum > minimum && <div role="separator" className="sequence-resize" tabIndex={0}
@@ -109,18 +122,39 @@ export function SequenceViewer({ projectId, rows: sequences, selection, loading,
           onLostPointerCapture={() => { drag.current = null; }}>
           <GripHorizontal size={16} aria-hidden />
         </div>}
-        {expanded && (aligned || warnings.length > 0) && <IconButton
-          label={warnings.length ? "Alignment warning" : "Alignment key"}
-          tooltip={[...warnings, ...(aligned ? [
-            "Dash · gap in observed correspondence. Dotted · unmapped. Underline · substitution. Cross · excluded from fit.",
-            "Focus a residue for its source and fit details. Missing coordinates cannot establish loop length.",
-          ] : [])].join(" ")} tooltipClassName="viewer-toolbar-tooltip sequence-legend">
-          {warnings.length ? <TriangleAlert size={16}/> : <Info size={16}/>}
-        </IconButton>}
+        {expanded && selected.first && <IconButton label="Reveal selected residue" tooltipClassName="viewer-toolbar-tooltip"
+          onClick={() => { if (selected.first) reveal.current?.(selected.first); }}><LocateFixed size={16}/></IconButton>}
+        {expanded && aligned && <IconButton label="Add counterparts" tooltipClassName="viewer-toolbar-tooltip sequence-legend"
+          aria-disabled={!selected.available || !onAdd}
+          tooltip={!selected.first ? "Select a displayed residue first." : !selected.available
+            ? "No additional uniquely mapped residues are available."
+            : "Add mapped counterparts across displayed structures." + (selected.skipped ? " Unpaired residues will be skipped." : "")}
+          onClick={() => { if (selected.available) onAdd?.(selected.operand()); }}><Link2 size={16}/></IconButton>}
+        {expanded && (aligned || warnings.length > 0) && <>
+          <IconButton label={warnings.length ? "Alignment warning" : "Alignment key"}
+            popoverTarget={keyId} tooltipClassName="viewer-toolbar-tooltip">
+            {warnings.length ? <TriangleAlert size={16}/> : <Info size={16}/>}
+          </IconButton>
+          <div popover="auto" id={keyId} className="sequence-key" role="region" aria-label="Alignment details">
+            {warnings.map(message => <p key={message}>{message}</p>)}
+            {aligned && <>
+              <strong>Last confirmed protein alignment</strong>
+              <p>Compare each chain with its Ref row. Separate insertions occupy their own columns.</p>
+              <dl>
+                <dt>Dash</dt><dd>Gap in observed correspondence</dd>
+                <dt>Dotted</dt><dd>Unmapped residue</dd>
+                <dt>Underline</dt><dd>Substitution</dd>
+                <dt>×</dt><dd>Excluded from fit</dd>
+              </dl>
+              <p>Focus a residue for fit details. Missing coordinates cannot establish loop length.</p>
+            </>}
+            <button type="button" popoverTarget={keyId} popoverTargetAction="hide">Close</button>
+          </div>
+        </>}
         <IconButton label="Hide sequences" tooltipClassName="viewer-toolbar-tooltip" onClick={onHide}><X size={15} /></IconButton>
       </div>
       <div id={contentId} className="sequence-content" hidden={!expanded}>
-        {expanded && rows.length ? <ProteinSequence key={aligned ? "alignment" : "sequence"} height={height} rowHeight={rowHeight} projectId={projectId} rows={rows} selection={selection}
+        {expanded && rows.length ? <ProteinSequence revealRef={reveal} key={aligned ? "alignment" : "sequence"} height={height} rowHeight={rowHeight} projectId={projectId} rows={rows} selection={selection}
           onSelectResidue={onSelectResidue} onFocusFallback={() => toggle.current?.focus({ preventScroll: true })} /> : null}
       </div>
     </section>

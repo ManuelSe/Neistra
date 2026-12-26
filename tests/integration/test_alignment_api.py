@@ -82,6 +82,12 @@ def test_alignment_preview_replay_and_mixed_failure(client: ApiClient) -> None:
         ).is_success
         expected = {**confirmed, "revision": 5} if entry_id == mob else None
         assert client.get(current).json() == expected
+    assert client.post(url + "/history/undo", json={"expected_revision": 6}).is_success
+    assert client.get(current).json() == {**confirmed, "revision": 7}
+    assert client.delete(f"{url}/entries/{copy_id}?expected_revision=7").is_success
+    assert client.get(current).json() is None
+    assert client.post(url + "/history/undo", json={"expected_revision": 8}).is_success
+    assert client.get(current).json() == {**confirmed, "revision": 9}
 
 
 def test_batch_admission_counts_repeated_artifacts(client: ApiClient) -> None:

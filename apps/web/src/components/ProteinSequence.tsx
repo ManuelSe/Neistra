@@ -1,6 +1,6 @@
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useImperativeHandle, type Ref, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { Selection } from "../api/types";
 import { membershipSelectedState } from "../selection/componentMembership";
 import { residueLabel, residuePosition, type ResidueSelectionRequest } from "../selection/gestures";
@@ -16,7 +16,9 @@ export interface SequenceRow extends ProteinSequenceRow {
   artifactId: string;
   current: boolean;
 }
+export type RevealResidue = (focus: SequenceFocus) => void;
 interface ProteinSequenceProps {
+  revealRef?: Ref<RevealResidue>;
   projectId: string;
   rows: SequenceRow[];
   selection: Selection;
@@ -109,7 +111,7 @@ function ResidueRow({ row, projectId, selected, active, request, columns, reveal
   </div>;
 }
 
-export function ProteinSequence({ projectId, rows, selection, onSelectResidue, onFocusFallback, height, rowHeight }: ProteinSequenceProps) {
+export function ProteinSequence({ revealRef, projectId, rows, selection, onSelectResidue, onFocusFallback, height, rowHeight }: ProteinSequenceProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const ownsFocus = useRef(false);
   const lastOwnedFocus = useRef<SequenceFocus | null>(null);
@@ -189,6 +191,13 @@ export function ProteinSequence({ projectId, rows, selection, onSelectResidue, o
     lastOwnedFocus.current = target;
     useSequenceNavigationStore.getState().rememberFocus(projectId, target);
   };
+  useImperativeHandle(revealRef, () => target => {
+    const index = rows.findIndex(row => row.key === target.rowKey);
+    if (index < 0) return;
+    focusResidue(target);
+    setRequest(target);
+    virtualizer.scrollToIndex(index, { align: "auto" });
+  });
   const navigate = (rowKey: string, residueIndex: number, direction: number) => {
     const index = Math.max(0, Math.min(rows.length - 1, rows.findIndex(row => row.key === rowKey) + direction));
     const row = rows[index];

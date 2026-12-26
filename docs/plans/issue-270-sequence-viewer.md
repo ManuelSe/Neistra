@@ -18,7 +18,7 @@ C0 validates relative links and staged whitespace, commits plans only and checks
 | --- | --- | --- | --- |
 | C1 [#283](https://github.com/ManuelSe/Neistra/issues/283) | [Browse displayed protein chains](issue-283-sequence-browsing.md) | C0 | Implemented, see child checks |
 | C2 [#284](https://github.com/ManuelSe/Neistra/issues/284) | [Inspect confirmed structural correspondence](issue-284-aligned-sequences.md) | C1 | Implemented, see child checks |
-| C3 [#285](https://github.com/ManuelSe/Neistra/issues/285) | [Select corresponding residues](issue-285-corresponding-selection.md) | C2 | Planned |
+| C3 [#285](https://github.com/ManuelSe/Neistra/issues/285) | [Select corresponding residues](issue-285-corresponding-selection.md) | C2 | Implemented, see child checks |
 
 ## Integration and scope
 

@@ -66,15 +66,33 @@ project. Project changes and reload clear transient browsing and range starts;
 saved selections/scenes retain their normal explicit reference contracts.
 Updating or failed molecular projections cannot publish stale residue actions.
 
+## Inspect a fitted alignment
+
+After Quick Align or Apply, an expanded viewer shows **Alignment**. A closed
+viewer stays closed. Use **Sequence** to return to the original chains.
+The latest applied protein fit can reopen from local command history while
+the reference and all outputs remain included with the same artifacts.
+Aligned copies use their own identities. Undo, deletion, exclusion and edits
+can make a result unavailable. Redo can restore it. A fit that changes no
+coordinates has no new history record. Its correspondence lasts until the
+project revision or visit changes. Portable archives omit command history.
+
+Each reference chain starts a block marked **Ref**. Compare columns within
+that block. Each mobile insertion gets its own space. A dash marks a gap
+in the observed correspondence. A dotted underline marks an unpaired
+residue. A solid underline marks a substitution. A cross marks a mapped
+pair excluded from the fit. Focus or hover to see retained atom counts
+and whether a pair had any fit atoms. Check the warning icon for hidden,
+ambiguous or crossing pairs. A numbering jump alone cannot identify an
+unobserved loop. The viewer uses the actual protein fit without realigning.
+
+**Reveal selected residue** scrolls to the first selected residue in row
+order. **Add counterparts** extends the selection across displayed structures
+through unique reference pairs. A partially picked source stays partial.
+Gaps and unverified pairs have no targets. Normal gestures remain local.
+
 ## Compatibility and limits
 
-Introduced in stable [v0.26.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.26.0) for issue #95. No database migration, molecular or
-archive rewrite, API/job change, new chemistry, or dependency upgrade is required.
-Alembic remains 0014; project/viewer/archive schemas remain 2 and
-normalized/selection/component schemas remain 1. Portable archives retain current
-state rather than portable Undo history.
-
-This is observed protein navigation and selection. Alignment, missing-residue
-reconstruction, sequence editing/export, secondary-structure annotation and a
-dedicated height resize handle are outside this delivery. Qualification and known
-limitations are recorded in the [approved feature plan](plans/issue-95-workspace-sequence-viewer.md).
+The viewer uses the read-only current alignment API and existing project
+history. No new migration is needed. Sequence editing, reconstruction,
+new alignment algorithms and deviation overlays are outside this workflow.

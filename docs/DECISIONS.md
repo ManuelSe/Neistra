@@ -13972,7 +13972,7 @@ without either filter. Enforce orientation on each actual embedding using
 the mapped substituents and tetrahedral volumes. Refuse an unsupported
 maximum scaffold and disclose that a smaller scaffold is not retried.
 
-## D-270 — Inspect confirmed protein correspondence
+## D-270-SEQUENCE — Inspect confirmed protein correspondence
 
 Issue #283 supersedes independent horizontal offsets in D-146 with shared
 scrolling and adds bounded resizing. Retain the height cap and explicit
