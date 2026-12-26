@@ -49,5 +49,8 @@ warnings. No physical unit or accuracy is inferred from a score.
 This supersedes the Java readiness fixture for native execution. An earlier
 cropped receptor with missing hydrogens failed despite a ready runtime.
 The worker reported overall failure without identifying the individual
-exceptions. Interactive reassignment still needs a dedicated check.
+exceptions. Chromium also checked independent assignment with four identically
+named workspace entries. Changing every pending source after assignment
+left the three reviewed entry and artifact identities unchanged. Review
+was disabled until the native ligand had been assigned.
 Release checks and publication remain open.
