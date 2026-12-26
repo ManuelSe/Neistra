@@ -13,6 +13,7 @@ from uuid import uuid4
 import pytest
 from neistra_api import host_review
 from neistra_api.host_adapter import HostEnvironment, HostError, Payload
+from neistra_api.host_api import _tool
 from neistra_api.host_catalog import HostCatalog, _fingerprint
 from neistra_api.host_review import DraftRequest, review_draft
 from neistra_api.models import Project
@@ -196,3 +197,46 @@ def test_review_rejects_unmanaged_and_stale_bindings(client: ApiClient, producer
             client, producer, project, _draft({}).model_copy(update={"catalog_digest": "0" * 64})
         )
     assert not producer.assets
+
+
+def test_scalar_selector_review(client: ApiClient, producer: Producer) -> None:
+    project = create_project(client)["id"]
+    binding = client.post(
+        f"/api/v1/projects/{project}/host/uploads?name=data.csv",
+        headers={"Content-Type": "application/octet-stream"},
+        content=b"id,x\n1,2\n",
+    ).json()
+    port = producer.tool["inputs"][2]
+    producer.tool["ownership"]["source"] = "input"
+    port.update(config_field="source", runtime_selector="source.table.path")
+    semantics = port["semantics"]
+    semantics.update(binding="selector", items={"minimum": 1, "maximum": 1})
+    public = _tool(producer.tool)
+    assert public["inputs"][2]["semantics"]["scalar_file"] is True
+    assert "source.table.path" not in json.dumps(public)
+    assert "runtime_selector" not in json.dumps(public)
+    draft = _draft({"points": [binding]})
+    reviewed = _review(client, producer, project, draft)
+    assert reviewed["sources"][0]["sha256"] == binding["sha256"]
+    assert reviewed["snapshot"]["settings"] == {}
+    assert _review(client, producer, project, _draft({}))["sources"] == []
+    with pytest.raises(HostError, match="unmanaged_setting"):
+        _review(client, producer, project, _draft({}, settings={"source": {"path": "other"}}))
+    for values in ([binding, binding], ["other.csv"]):
+        with pytest.raises(HostError, match="invalid_binding"):
+            _review(client, producer, project, _draft({"points": values}))
+
+    # A provider cannot assert the public capability itself.
+    semantics["scalar_file"] = True
+    for selector in (None, "source", "other.path", "source[].path", "source.table[].path"):
+        port["runtime_selector"] = selector
+        with pytest.raises(HostError, match="invalid_binding"):
+            _review(client, producer, project, draft)
+    port["runtime_selector"] = "source.path"
+    semantics["items"]["maximum"] = 2
+    with pytest.raises(HostError, match="invalid_binding"):
+        _review(client, producer, project, draft)
+    semantics["items"]["maximum"] = 1
+    producer.tool["inputs"][0]["config_field"] = "source"
+    with pytest.raises(HostError, match="invalid_binding"):
+        _review(client, producer, project, draft)

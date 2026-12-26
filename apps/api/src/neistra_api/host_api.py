@@ -276,7 +276,24 @@ def _tool(tool: Payload) -> Payload:
     retained = tool["spec"].get("retained_inputs", {})
     if not isinstance(retained, dict) or retained.keys() - inputs.values():
         raise ValueError("Invalid retained ports")
-    for port in public["inputs"]:
+    for raw, port in zip(tool["inputs"], public["inputs"], strict=True):
+        semantics = port["semantics"]
+        if semantics and semantics.get("binding") == "selector":
+            # Core constructs the nested configuration. Expose only the ability
+            # to supply one file, never the selector or its configuration path.
+            selector = raw.get("runtime_selector")
+            field = raw["config_field"]
+            maximum = semantics.get("items", {}).get("maximum")
+            if (
+                isinstance(selector, str)
+                and re.fullmatch(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+", selector, re.ASCII)
+                and selector.partition(".")[0] == field
+                and tool["ownership"].get(field) == "input"
+                and sum(p["config_field"] == field for p in tool["inputs"]) == 1
+                and type(maximum) is int
+                and maximum == 1
+            ):
+                semantics["scalar_file"] = True
         if port["name"] not in retained:
             continue
         rules = retained[port["name"]]

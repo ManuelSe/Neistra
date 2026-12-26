@@ -175,3 +175,24 @@ it("allows only declared producer outputs by tool, key and format and blocks unr
   expect(screen.queryByRole("option", { name: /allowed/ })).toBeNull();
   expect(screen.getByText(/Prior result unavailable/)).toBeVisible();
 });
+
+it("uses one managed file for a server-approved scalar selector", async () => {
+  const user = userEvent.setup();
+  const input = port("points", "table", "selector");
+  const managed = { upload_id: "id", name: "table.csv", sha256: "a".repeat(64) };
+  const value = { points: [managed] };
+  expect(roleIssues([input], value, project)).toContain("Unsupported binding for points.");
+  input.semantics = { ...input.semantics, formats: ["csv"], scalar_file: true };
+  const onChange = vi.fn();
+  render(<RolePicker project={project} inputs={[input]} value={{}} onChange={onChange}
+    onValidityChange={vi.fn()} upload={() => Promise.resolve(managed)}/>);
+  const control = screen.getByLabelText("table upload");
+  expect(control).not.toHaveAttribute("multiple");
+  await user.upload(control, new File(["data"], managed.name));
+  await user.click(await screen.findByText("Assign (1)"));
+  expect(onChange).toHaveBeenCalledWith(value);
+  expect(roleIssues([input], value, project)).toEqual([]);
+  expect(roleIssues([input], { points: ["other.csv"] }, project)).toContain("Invalid item for points.");
+  const array = { ...input, semantics: { ...input.semantics, items: { minimum: 1, maximum: null } } };
+  expect(roleIssues([array], value, project)).toContain("Unsupported binding for points.");
+});

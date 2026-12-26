@@ -51,7 +51,8 @@ export function declaration(input: RoleInput) {
     || !retained.every(source => source && named(source.tool) && named(source.result_path_key)))) return null;
   const workspace = !retained && !inline && formats.includes("sdf") && accepts(records, 1);
   // Never infer pair keys, selector paths or constraints from display strings.
-  const unsupported = binding === "selector" || !!paired_group || (inline && !!constraints.length)
+  const unsupportedSelector = binding === "selector" && (input.semantics.scalar_file !== true || items.maximum !== 1);
+  const unsupported = unsupportedSelector || !!paired_group || (inline && !!constraints.length)
     || (preparation !== "optional" && preparation !== "forbidden")
     || (inline && !accepts(records, 1));
   return { role, formats, items, ordered, group, rule, inline, workspace, unsupported, constraints, retained };

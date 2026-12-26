@@ -109,6 +109,10 @@ def _ports(
                 raise HostError("retained_result_required")
         for name, items in draft.inputs.items():
             spec = ports[name]
+            if spec and spec.get("binding") == "selector":
+                if not spec.get("scalar_file") or len(items) != 1:
+                    raise HostError("invalid_binding")
+                spec = {**spec, "binding": "file"}
             if (
                 not items
                 or not spec
