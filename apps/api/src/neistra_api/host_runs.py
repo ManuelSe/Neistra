@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -61,6 +61,9 @@ class Run(BaseModel):
     status: str = "REVIEWED"
     job: str | None = None
     logs: list[str] = Field(default_factory=list)
+    log_offsets: list[Annotated[int, Field(strict=True, ge=0, lt=2**63)]] = Field(
+        default_factory=list, max_length=8
+    )
     rows: list[Payload] = Field(default_factory=list)
     error: str | None = None
     complete: bool = False
@@ -360,9 +363,11 @@ def advance(settings: Settings, path: Path, factory: Callable[[], Session] | Non
                     LocalArtifactStore(settings.data_dir / "host-results"),
                     cancel=run.cancel and run.status not in {"COMPLETED", "FAILED", "CANCELLED"},
                     remaining_bytes=settings.max_archive_uncompressed_bytes,
+                    log_offsets=run.log_offsets,
                 )
                 run.status = report["status"]
                 run.logs = report["logs"] or run.logs
+                run.log_offsets = report.get("log_offsets", run.log_offsets)
                 # A retry may fail earlier. Preserve every verified prefix of
                 # an immutable manifest without mixing conflicting versions.
                 rows = report["rows"]

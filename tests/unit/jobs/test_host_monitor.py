@@ -215,3 +215,106 @@ def test_failure_can_have_useful_committed_rows(tmp_path: Path) -> None:
     report = poll(session, "run", SNAPSHOT, LocalArtifactStore(tmp_path), remaining_bytes=10)
     assert report["status"] == "FAILED" and report["complete"]
     assert report["rows"][-1]["record"]["size"] == 5
+
+
+class LogSession(Session):
+    def __init__(self, *files: bytes) -> None:
+        super().__init__()
+        self.status = "RUNNING"
+        self.files = list(files)
+        self.pages: list[tuple[int, int]] = []
+
+    def request(self, method: Method, params: Payload) -> Payload:
+        if method != "logs":
+            return super().request(method, params)
+        index, offset, size = params["source"], params["offset"], params["limit"]
+        assert 0 < size <= 65536
+        self.pages.append((index, offset))
+        data = self.files[index][offset : offset + size]
+        return dict(
+            source=index,
+            count=len(self.files),
+            text=data.decode(errors="replace"),
+            next=offset + len(data),
+            label="/private",
+        )
+
+
+def test_resume_log_positions_and_redact_partial_lines(tmp_path: Path) -> None:
+    from neistra_api.host_runs import Run, read, save
+
+    file = b"line\n" * 800 + b"/private/" + b"hidden" * 850 + b"\ntoken=restricted\nfinal failure"
+    host = LogSession(file, "Δ\n".encode())
+    store = LocalArtifactStore(tmp_path / "store")
+    report = poll(host, "run", SNAPSHOT, store, remaining_bytes=0)
+    assert report["log_offsets"] == [8192, 3]
+    assert "hidden" not in str(report)
+    run = Run(
+        project_id="project",
+        environment="a" * 64,
+        draft={"tool_id": "example", "expected_revision": 0},
+        review="review",
+        fingerprint="b" * 64,
+        snapshot=SNAPSHOT,
+        sources=[],
+        warnings=[],
+    )
+    assert Run.model_validate(run.model_dump(exclude={"log_offsets"})).log_offsets == []
+    run.log_offsets = report["log_offsets"]
+    path = tmp_path / hashlib.sha256(b"project").hexdigest() / (run.id + ".json")
+    save(path, run)
+    assert "log_offsets" not in read(path).summary()
+    host.status = "FAILED"
+    host.failure = "no_committed_result"
+    resumed = poll(
+        host, "run", SNAPSHOT, store, remaining_bytes=0, log_offsets=read(path).log_offsets
+    )
+    assert resumed["complete"] and resumed["status"] == "FAILED"
+    assert host.pages[-2:] == [(0, 4096), (1, 0)]
+    assert resumed["log_offsets"] == [len(file), 3]
+    assert resumed["logs"][-2:] == ["final failure", "Δ"]
+    assert "[private log line]" in resumed["logs"]
+    assert "hidden" not in str(resumed) and "restricted" not in str(resumed)
+
+
+def test_truncated_log_recovers_in_one_bounded_retry(tmp_path: Path) -> None:
+    host = LogSession(b"restarted\n")
+    report = poll(
+        host,
+        "run",
+        SNAPSHOT,
+        LocalArtifactStore(tmp_path),
+        remaining_bytes=0,
+        log_offsets=[9500, 300],
+    )
+    assert host.pages == [(0, 5404), (0, 0)]
+    assert report["logs"] == ["Log source truncated.", "restarted"]
+    assert report["log_offsets"] == [10]
+
+
+def test_terminal_burst_retains_latest_complete_lines(tmp_path: Path) -> None:
+    host = LogSession(b"progress\n" * 5000 + b"failed to finish\n")
+    host.status = "FAILED"
+    host.failure = "no_committed_result"
+    report = poll(host, "run", SNAPSHOT, LocalArtifactStore(tmp_path), remaining_bytes=0)
+    assert report["complete"] and len(report["logs"]) <= 256
+    assert report["logs"][0] == "Log excerpt truncated."
+    assert report["logs"][-1] == "failed to finish"
+    assert host.pages == [(0, 0)]
+
+
+@pytest.mark.parametrize("malformed", [-1, 65537, True, "12", 1])
+def test_invalid_log_cursor_does_not_advance(tmp_path: Path, malformed: object) -> None:
+    class BrokenLog(LogSession):
+        def request(self, method: Method, params: Payload) -> Payload:
+            reply = super().request(method, params)
+            if method == "logs":
+                reply["next"] = malformed
+            return reply
+
+    host = BrokenLog(b"progress\n")
+    report = poll(
+        host, "run", SNAPSHOT, LocalArtifactStore(tmp_path), remaining_bytes=0, log_offsets=[3]
+    )
+    assert report["log_offsets"] == [3]
+    assert report["logs"] == ["Invalid log source."]
