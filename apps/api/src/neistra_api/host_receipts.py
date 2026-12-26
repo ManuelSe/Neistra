@@ -28,7 +28,7 @@ def _symbol(value: str) -> str:
     return value
 
 
-def _column_role(value: str) -> str:
+def _label(value: str) -> str:
     if " " not in value:
         return _symbol(value)
     # A descriptive label may include a parenthetical qualification. Keep
@@ -38,11 +38,12 @@ def _column_role(value: str) -> str:
         or re.search("[0-9a-fA-F]{32}", value)
         or not re.fullmatch(r"\w[\w-]*(?: \w[\w-]*)*(?: \(-?\w[\w-]*(?: \w[\w-]*)*\))?", value)
     ):
-        raise ValueError("Expected a portable column role")
+        raise ValueError("Expected a portable result label")
     return value
 
 
 Symbol = Annotated[str, AfterValidator(_symbol)]
+Label = Annotated[str, AfterValidator(_label)]
 Unit = Symbol | Literal["kcal/mol", "kJ/mol", "J/mol", "mol/L", "g/mol", "Å/ps", "nm/ps"]
 Identifier = Annotated[str, Field(pattern=r"^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$")]
 
@@ -53,20 +54,20 @@ class _Receipt(BaseModel):
 
 class _Column(_Receipt):
     name: Symbol
-    role: Annotated[str, AfterValidator(_column_role)]
+    role: Label
     unit: Unit | None = None
     ranking: Literal["ascending", "descending"] | None = None
 
 
 class _Metric(_Receipt):
     kind: Literal["metric"]
-    name: Symbol
+    name: Label
     value: int | float | bool
 
 
 class _File(_Receipt):
     kind: Literal["artifact"]
-    name: Symbol
+    name: Label
     suffix: str = Field(pattern=r"^(?:\.[a-zA-Z0-9_-]{1,16}){0,2}$")
     sha256: Digest
     size: int = Field(ge=0, lt=2**63)
@@ -102,6 +103,27 @@ class _Source(_Receipt):
 Terminal = Literal["FAILED", "CANCELLED", "COMPLETED"]
 
 
+_OMISSION = {
+    "code": "archive_metadata_omitted",
+    "message": "Some result labels, metrics or source links were omitted from the archive.",
+}
+
+
+_INCOMPLETE = {
+    "code": "retention_stopped",
+    "message": "Result transfer stopped early. This archive contains only retained files.",
+}
+
+
+def _needs_reference(rows: list[_Metric | _File]) -> bool:
+    return any(
+        column.role == "reference_id"
+        for row in rows
+        if isinstance(row, _File)
+        for column in row.columns
+    )
+
+
 class PortableRun(_Receipt):
     id: str = Field(pattern="^[a-f0-9]{32}$")
     project_id: Identifier
@@ -115,6 +137,8 @@ class PortableRun(_Receipt):
     status: Terminal
     rows: list[_Metric | _File] = Field(max_length=4096)
     sources: list[_Source]
+    metadata_omitted: bool = Field(default=False, exclude_if=lambda value: not value)
+    retention_stopped: bool = Field(default=False, exclude_if=lambda value: not value)
 
     @model_validator(mode="after")
     def check_identities(self) -> Self:
@@ -123,14 +147,18 @@ class PortableRun(_Receipt):
         if len({(r.kind, r.name) for r in self.rows}) != len(self.rows):
             raise ValueError("Duplicate result")
         ordinals: dict[str, int] = defaultdict(int)
+        roles: dict[str, str] = {}
         for source in self.sources:
             if (
                 source.ordinal != ordinals[source.input]
+                or roles.setdefault(source.input, source.role) != source.role
                 or ((source.entry_id is None) != (source.artifact_sha256 is None))
                 or (source.entry_id and len(source.records) != 1)
             ):
                 raise ValueError("Invalid source identity")
             ordinals[source.input] += 1
+        if roles and _needs_reference(self.rows) and "reference" not in roles.values():
+            raise ValueError("Missing reference role")
         return self
 
 
@@ -143,8 +171,17 @@ def _sources(run: Run) -> list[_Source]:
         inputs = run.snapshot["inputs"]
         if sum(map(len, inputs.values())) != len(run.sources):
             return []
+        roles: dict[str, str] = {}
+        for port in run.snapshot["descriptor"]["inputs"]:
+            name = port["name"]
+            if name in roles:
+                return []
+            if name in inputs:
+                roles[name] = port["semantics"]["role"]
         for source in run.sources:
             key, ordinal = source["input"], source["ordinal"]
+            if source["role"] != roles[key]:
+                return []
             item = inputs[key][ordinal]
             binding = bindings[key][ordinal]
             if source["records"] != item["item"]["records"]:
@@ -246,11 +283,32 @@ def portable_runs(settings: Settings, project_id: str) -> list[PortableRun]:
         if _fingerprint(run.snapshot) != run.fingerprint:
             raise ValueError("Invalid retained snapshot")
         rows: list[_Metric | _File] = []
+        omitted = run.archived and _OMISSION in run.warnings
+        names = {r["name"] for r in run.rows if r.get("kind") == "artifact"}
+        serial = 0
         for row in run.rows:
-            if row.get("kind") == "metric" and type(row["value"]) in (int, float, bool):
-                rows.append(_Metric(kind="metric", name=row["name"], value=row["value"]))
+            if row.get("kind") == "metric":
+                try:
+                    rows.append(_Metric(kind="metric", name=row["name"], value=row["value"]))
+                except ValidationError:
+                    omitted = True
             if row.get("kind") == "artifact" and row.get("record"):
-                rows.append(_file(row, run.snapshot["descriptor"]["outputs"]))
+                try:
+                    _label(row["name"])
+                except ValueError:
+                    # Preserve the verified content without associating a replacement
+                    # label with a producer port, table or incorporation capability.
+                    omitted = True
+                    while (name := f"archived-file-{serial}") in names:
+                        serial += 1
+                    names.add(name)
+                    rows.append(_file({**row, "name": name}, []))
+                else:
+                    rows.append(_file(row, run.snapshot["descriptor"]["outputs"]))
+        sources = _sources(run)
+        if _needs_reference(rows) and not any(source.role == "reference" for source in sources):
+            sources = []
+        omitted |= bool(run.sources and not sources)
         receipts.append(
             PortableRun(
                 id=run.id,
@@ -262,7 +320,10 @@ def portable_runs(settings: Settings, project_id: str) -> list[PortableRun]:
                 created=run.created,
                 status=cast(Terminal, run.status),
                 rows=rows,
-                sources=_sources(run),
+                sources=sources,
+                metadata_omitted=omitted,
+                retention_stopped=run.error == "retention_stopped"
+                or (run.archived and _INCOMPLETE in run.warnings),
             )
         )
     result_files(receipts)
@@ -343,7 +404,13 @@ def _restore(
         sources.append(data)
     snapshot = {
         "settings": {},
-        "descriptor": {"outputs": outputs},
+        "descriptor": {
+            "outputs": outputs,
+            "inputs": [
+                {"name": name, "semantics": {"role": role}}
+                for name, role in {s.input: s.role for s in receipt.sources}.items()
+            ],
+        },
         "inputs": inputs,
         "bindings": bindings,
     }
@@ -361,7 +428,14 @@ def _restore(
         review="",
         snapshot=snapshot,
         sources=sources,
-        warnings=[],
+        warnings=[
+            dict(message)
+            for present, message in (
+                (receipt.retention_stopped, _INCOMPLETE),
+                (receipt.metadata_omitted, _OMISSION),
+            )
+            if present
+        ],
         status=receipt.status,
         created=receipt.created,
         complete=True,

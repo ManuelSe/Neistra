@@ -36,8 +36,12 @@ def _saved(tmp_path: Path) -> tuple[Settings, Run]:
     run.logs = ["sensitive"]
     run.job = "sensitive"
     run.warnings = [{"message": "sensitive"}]
+    roles = {"test": "candidate", "base": "reference"}
+    run.snapshot["descriptor"]["inputs"] = [
+        {"name": name, "semantics": {"role": role}} for name, role in roles.items()
+    ]
     for item in run.sources:
-        item.update(role="candidate", entry_id=str(uuid4()), artifact_sha256="a" * 64)
+        item.update(role=roles[item["input"]], entry_id=str(uuid4()), artifact_sha256="a" * 64)
         run.draft["inputs"][item["input"]][item["ordinal"]]["entry_id"] = item["entry_id"]
         run.snapshot["inputs"][item["input"]][item["ordinal"]]["asset"]["handle"] = "b" * 32
     run.rows.extend(
@@ -322,3 +326,102 @@ def test_structure_metadata_cannot_be_attached_to_other_files_or_hide_handles(
         data["rows"][index][key] = value
         with pytest.raises(ValidationError):
             PortableRun.model_validate(data)
+
+
+def test_safe_metric_labels_and_nonportable_metadata_do_not_lose_files(tmp_path: Path) -> None:
+    settings, run = _saved(tmp_path)
+    run.rows = run.rows[:2]
+    run.rows.append({"kind": "metric", "name": "Average energy", "value": -1.25})
+    run.rows[1]["name"] = "archived-file-0"
+    run.rows[0]["name"] = "Primary output"
+    path = path_for(settings, run.project_id, run.id)
+    save(path, run)
+    (receipt,) = portable_runs(settings, run.project_id)
+    assert not receipt.metadata_omitted
+    assert receipt.rows[0].name == "Primary output"
+    assert receipt.rows[2].name == "Average energy"
+    run.rows[0]["name"] = "private /path"
+    run.rows.append({"kind": "metric", "name": "metric /secret", "value": 42})
+    save(path, run)
+    (receipt,) = portable_runs(settings, run.project_id)
+    assert receipt.metadata_omitted and len(result_files([receipt])) == 2
+    assert "/secret" not in receipt.model_dump_json() and "/path" not in receipt.model_dump_json()
+    new_id = str(uuid4())
+    (restored,) = restore_runs(settings, [receipt], new_id, {}, {}, {})
+    archived = read(restored)
+    assert archived.rows[0]["name"] == "archived-file-1"
+    assert archived.rows[0]["record"] == run.rows[0]["record"]
+    assert not is_primary_sdf(archived, 0)
+    assert archived.rows[2] == {"kind": "metric", "name": "Average energy", "value": -1.25}
+    assert archived.warnings[0]["code"] == "archive_metadata_omitted"
+    assert portable_runs(settings, new_id)[0].metadata_omitted
+    forged = receipt.model_dump()
+    forged["rows"][2]["name"] = "/secret"
+    with pytest.raises(ValidationError):
+        PortableRun.model_validate(forged)
+
+
+def test_candidate_cannot_become_a_reference_after_restore(tmp_path: Path) -> None:
+    settings, run = _saved(tmp_path)
+    # Both IDs on the first row now resolve uniquely to different candidates.
+    run.snapshot["inputs"]["base"][0]["item"]["records"] = ["first"]
+    run.sources[-1]["records"] = ["first"]
+    run.snapshot["inputs"]["test"][0]["item"]["records"] = ["t"]
+    run.sources[0]["records"] = ["t"]
+    run.fingerprint = _fingerprint(run.snapshot)
+    save(path_for(settings, run.project_id, run.id), run)
+    receipts = portable_runs(settings, run.project_id)
+    entries = {s["entry_id"]: str(uuid4()) for s in run.sources}
+    artifacts = {entry_id + ":" + "a" * 64: str(uuid4()) for entry_id in entries}
+    (path,) = restore_runs(settings, receipts, str(uuid4()), entries, {}, artifacts)
+    restored = read(path)
+    assert restored.snapshot["descriptor"]["inputs"] == run.snapshot["descriptor"]["inputs"]
+    for candidate in (run, restored):
+        first = result_table(settings, candidate, 1)["rows"][0]
+        assert "Reference identity conflicts with the input role." in first["warnings"]
+        assert not first["joinable"] and not first["reference"] and not first["record"]
+
+
+@pytest.mark.parametrize("case", ["missing", "duplicate", "conflict", "no_reference"])
+def test_unverified_roles_disable_all_links(tmp_path: Path, case: str) -> None:
+    settings, run = _saved(tmp_path)
+    (receipt,) = portable_runs(settings, run.project_id)
+    ports = run.snapshot["descriptor"]["inputs"]
+    if case == "missing":
+        ports.pop()
+    elif case == "duplicate":
+        ports.append(ports[0])
+    elif case == "conflict":
+        run.sources[1]["role"] = "reference"
+    else:
+        ports[1]["semantics"]["role"] = "candidate"
+        run.sources[-1]["role"] = "candidate"
+    run.fingerprint = _fingerprint(run.snapshot)
+    save(path_for(settings, run.project_id, run.id), run)
+    (safe,) = portable_runs(settings, run.project_id)
+    assert safe.sources == [] and safe.metadata_omitted
+    assert result_files([safe]) == result_files([receipt])
+    forged = receipt.model_dump()
+    if case == "no_reference":
+        forged["sources"][-1]["role"] = "candidate"
+    else:
+        forged["sources"][0]["role"] = "reference"
+    with pytest.raises(ValidationError):
+        PortableRun.model_validate(forged)
+
+
+def test_stopped_retention_warning_survives_reexport(tmp_path: Path) -> None:
+    settings, run = _saved(tmp_path)
+    run.rows = run.rows[:1]
+    run.error = "retention_stopped"
+    save(path_for(settings, run.project_id, run.id), run)
+    for _ in range(2):
+        (receipt,) = portable_runs(settings, run.project_id)
+        assert receipt.retention_stopped and not receipt.metadata_omitted
+        assert len(result_files([receipt])) == 1
+        (path,) = restore_runs(settings, [receipt], str(uuid4()), {}, {}, {})
+        run = read(path)
+        (warning,) = run.warnings
+        assert warning["code"] == "retention_stopped"
+        assert "only retained files" in warning["message"]
+        assert run.archived and run.complete and not run.job and not run.review
