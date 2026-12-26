@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CopyPlus, Download, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { ImportResult, Project } from "../api/types";
 import { Modal } from "../components/Modal";
 import type { RoleBindings } from "./roleBindings";
+import { RunTable } from "./RunTable";
 import "./installedRuns.css";
 
 type Draft = { tool_id: string; settings: Record<string, unknown>; inputs: RoleBindings };
@@ -30,12 +31,13 @@ interface Summary {
   error: string | null;
   cancel: boolean;
   complete: boolean;
+  archived?: boolean;
   created: number;
   updated: number;
 }
 
 type Result = { name: string; kind: "metric"; value: string | boolean | number }
-  | { name: string; kind: "artifact"; available: boolean; suffix?: string; incorporable?: boolean };
+  | { name: string; kind: "artifact"; available: boolean; suffix?: string; incorporable?: boolean; table?: boolean };
 
 interface Details extends Summary {
   rows: Result[];
@@ -93,17 +95,25 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
     onError: error => onNotice("error", error.message),
   });
   const changed = selection && selection.revision !== project.revision;
+  const [preview, setPreview] = useState<number>();
   const [limit, setLimit] = useState(50);
   if (!rows.length) return <small>No committed results.</small>;
   return <>
     <table aria-label="Run results">
       <tbody>{rows.slice(0, limit).map((row, index) =>
-        <tr key={row.kind + ":" + row.name}>
+        <Fragment key={row.kind + ":" + row.name}>
+        <tr>
           <th scope="row">{row.name}</th>
           <td>{row.kind === "metric" ? String(row.value) : row.available ?
             <><a download href={`${url}/files/${index}`} aria-label={`Download ${row.name}`}>
               <Download size={13} /> {row.name}{row.suffix}
             </a>
+              {row.table === true &&
+                <button type="button" className="secondary-button compact-button run-import"
+                  aria-expanded={preview === index} aria-label={`Inspect table ${row.name}`}
+                  onClick={() => setPreview(preview === index ? undefined : index)}>
+                  {preview === index ? "Hide table" : "View table"}
+                </button>}
               {row.incorporable === true &&
                 <button type="button" className="secondary-button compact-button run-import"
                   disabled={writeBlocked || incorporate.isPending} aria-label={`Review import of ${row.name}`}
@@ -112,7 +122,11 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
                     setSelection({ index, file: row.name + (row.suffix ?? ""), revision: project.revision });
                   }}>Import…</button>}
             </> : "Unavailable"}</td>
-        </tr>)}</tbody>
+        </tr>
+        {row.kind === "artifact" && row.available && row.table === true && preview === index &&
+          <tr><td colSpan={2}><RunTable project={project} url={`${url}/files/${index}/table`}
+            name={row.name} filesUrl={`${url}/files`} /></td></tr>}
+        </Fragment>)}</tbody>
     </table>
     {incorporate.data?.warnings.map((warning, index) =>
       <div key={index} role="alert">{warning.message}</div>)}
@@ -159,7 +173,8 @@ function RunDetails({ run, actions, url, onReuse }: {
         disabled={cancel.isPending} onClick={() => setConfirm(true)}>
         <Ban size={14} /> Cancel
       </button>}
-      {run.complete && <button type="button" className="secondary-button compact-button"
+      {run.archived && <span>Archived</span>}
+      {run.complete && !run.archived && <button type="button" className="secondary-button compact-button"
         onClick={() => {
           const { tool_id, settings, inputs } = run.draft;
           onReuse({ tool_id, settings, inputs });

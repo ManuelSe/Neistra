@@ -1,0 +1,221 @@
+"""Receipts preserve historical evidence without restoring a producer capability."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from uuid import NAMESPACE_URL, uuid4, uuid5
+
+import pytest
+from neistra_api import host_receipts
+from neistra_api.host_adapter import HostError, Payload
+from neistra_api.host_catalog import _fingerprint
+from neistra_api.host_incorporation import is_primary_sdf
+from neistra_api.host_receipts import (
+    PortableRun,
+    has_portable_runs,
+    portable_runs,
+    remap_incorporation,
+    restore_runs,
+    result_files,
+)
+from neistra_api.host_runs import Run, folder, path_for, read, save
+from neistra_api.host_tables import result_table
+from neistra_api.settings import Settings
+from pydantic import ValidationError
+
+from tests.integration.test_host_tables import _case
+
+
+def _saved(tmp_path: Path) -> tuple[Settings, Run]:
+    settings, run = _case(tmp_path)
+    run.project_id = str(uuid4())
+    run.status = "COMPLETED"
+    run.snapshot["descriptor"]["outputs"][1]["semantics"]["purpose"] = "primary"
+    run.snapshot["settings"] = {"token": "sensitive", "python": "/private/python"}
+    run.draft.update(tool_id="example/structure", expected_revision=12, password="sensitive")
+    run.logs = ["sensitive"]
+    run.job = "sensitive"
+    run.warnings = [{"message": "sensitive"}]
+    for item in run.sources:
+        item.update(role="candidate", entry_id=str(uuid4()), artifact_sha256="a" * 64)
+        run.draft["inputs"][item["input"]][item["ordinal"]]["entry_id"] = item["entry_id"]
+        run.snapshot["inputs"][item["input"]][item["ordinal"]]["asset"]["handle"] = "b" * 32
+    run.rows.extend(
+        [
+            {"kind": "metric", "name": "score", "value": 1.23},
+            {"kind": "metric", "name": "note", "value": "sensitive"},
+        ]
+    )
+    run.fingerprint = _fingerprint(run.snapshot)
+    save(path_for(settings, run.project_id, run.id), run)
+    return settings, run
+
+
+def test_portable_receipt_restores_only_terminal_verified_evidence(tmp_path: Path) -> None:
+    settings, run = _saved(tmp_path)
+    assert has_portable_runs(settings, run.project_id)
+    for status in (
+        "RUNNING",
+        "QUEUED",
+        "UNCERTAIN",
+        "REVIEWED",
+        "DISPATCHING",
+        "REJECTED",
+        "PENDING",
+        "FAILED",
+    ):
+        other = run.model_copy(update={"id": uuid4().hex, "status": status, "complete": False})
+        save(path_for(settings, run.project_id, other.id), other)
+    (receipt,) = portable_runs(settings, run.project_id)
+    raw = receipt.model_dump_json()
+    for private in ("sensitive", "/private", "handle", "relative_path", "b" * 32, "draft", "job"):
+        assert private not in raw
+    restored = PortableRun.model_validate_json(raw)
+    assert len(result_files([restored])) == 2
+    project = str(uuid4())
+    entries = {s["entry_id"]: str(uuid4()) for s in run.sources}
+    artifact = str(uuid4())
+    artifacts = {entry_id + ":" + "a" * 64: artifact for entry_id in entries}
+    old_group = str(uuid5(NAMESPACE_URL, f"neistra:project:{run.project_id}:run:{run.id}"))
+    groups = {old_group: str(uuid4())}
+    paths = restore_runs(settings, [restored], project, entries, groups, artifacts)
+    copy = read(paths[0])
+    assert copy.id != run.id and copy.project_id == project
+    assert copy.archived and copy.complete and not copy.review and not copy.job
+    assert not paths[0].with_suffix(".pending").exists()
+    assert not copy.draft["inputs"] and not copy.snapshot["settings"]
+    assert "sensitive" not in copy.model_dump_json() and "handle" not in copy.model_dump_json()
+    assert copy.rows[-1]["value"] == 1.23
+    assert is_primary_sdf(copy, 0)
+    preview = result_table(settings, copy, 1)
+    assert preview["columns"][-1]["unit"] == "kcal/mol"
+    assert preview["rows"][0]["source"]["entry_id"] == entries[run.sources[2]["entry_id"]]
+    assert preview["rows"][0]["source"]["artifact_id"] == artifact
+    assert preview["rows"][0]["record"] == {"index": 0, "one_based_record": 2}
+    assert groups[old_group] == str(
+        uuid5(NAMESPACE_URL, f"neistra:project:{project}:run:{copy.id}")
+    )
+    old = {
+        "import": {
+            "project_id": run.project_id,
+            "run_id": run.id,
+            "entry_id": run.sources[0]["entry_id"],
+            "review_fingerprint": run.fingerprint,
+            "output": "structures",
+            "sha256": run.rows[0]["record"]["sha256"],
+        }
+    }
+    remapped = remap_incorporation(old, [restored], project, entries, artifacts)["import"]
+    assert remapped["run_id"] == copy.id and remapped["project_id"] == project
+    assert remapped["review_fingerprint"] == copy.fingerprint
+    assert remapped["entry_id"] == entries[old["import"]["entry_id"]]
+    assert old["import"]["run_id"] == run.id
+    assert result_files(portable_runs(settings, project)) == result_files([receipt])
+    with pytest.raises(HostError):
+        restore_runs(settings, [receipt], project, entries, groups, artifacts)
+    assert paths[0].exists()
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"draft": {"settings": {"token": "unsafe"}}},
+        {"status": "RUNNING"},
+        {"job": "unsafe"},
+        {"tool_id": "../tool"},
+        {"review": "a" * 32},
+        {"logs": ["private"]},
+        {"rows": [{"kind": "metric", "name": "value", "value": "/private/path"}]},
+    ],
+)
+def test_reject_unsafe_receipts(tmp_path: Path, extra: Payload) -> None:
+    settings, run = _saved(tmp_path)
+    (receipt,) = portable_runs(settings, run.project_id)
+    with pytest.raises(ValidationError):
+        PortableRun.model_validate({**receipt.model_dump(), **extra})
+
+
+def test_reject_conflicts_and_nested_capabilities(tmp_path: Path) -> None:
+    settings, run = _saved(tmp_path)
+    (receipt,) = portable_runs(settings, run.project_id)
+    with pytest.raises(ValueError, match="identities"):
+        result_files([receipt, receipt])
+    for field, value in (
+        ("handle", "a" * 32),
+        ("suffix", "../sdf"),
+        ("relative_path", "/secret"),
+        ("size", True),
+    ):
+        data = receipt.model_dump()
+        data["rows"][0][field] = value
+        with pytest.raises(ValidationError):
+            PortableRun.model_validate(data)
+    data = receipt.model_dump()
+    data["id"] = uuid4().hex
+    data["rows"][0]["size"] += 1
+    with pytest.raises(ValueError, match="sizes"):
+        result_files([receipt, PortableRun.model_validate(data)])
+
+
+def test_missing_binding_and_bad_fingerprint(tmp_path: Path) -> None:
+    settings, run = _saved(tmp_path)
+    receipts = portable_runs(settings, run.project_id)
+    entries = {source["entry_id"]: str(uuid4()) for source in run.sources}
+    # The old digest might still be present on a different project entry.
+    unrelated = {"a" * 64: str(uuid4()), str(uuid4()) + ":" + "a" * 64: str(uuid4())}
+    paths = restore_runs(settings, receipts, str(uuid4()), entries, {}, unrelated)
+    restored = read(paths[0])
+    assert all("entry_id" not in item for item in restored.sources)
+    assert result_table(settings, restored, 1)["rows"][0]["source"]["entry_id"] is None
+    run.snapshot["descriptor"]["outputs"][0]["name"] = "changed"
+    save(path_for(settings, run.project_id, run.id), run)
+    with pytest.raises(ValueError, match="snapshot"):
+        portable_runs(settings, run.project_id)
+
+
+def test_failed_batch_cleans_only_its_receipts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings, run = _saved(tmp_path)
+    (receipt,) = portable_runs(settings, run.project_id)
+    other = receipt.model_copy(update={"id": uuid4().hex})
+    project = str(uuid4())
+    calls = 0
+
+    def fail(path: Path, item: Run) -> None:
+        nonlocal calls
+        save(path, item)
+        calls += 1
+        if calls == 2:
+            raise OSError("interrupted")
+
+    monkeypatch.setattr(host_receipts, "save", fail)
+    with pytest.raises(OSError):
+        restore_runs(settings, [receipt, other], project, {}, {}, {})
+    assert not list(folder(settings, project).glob("*"))
+    assert has_portable_runs(settings, run.project_id)
+
+
+def test_mixed_inline_reference_has_no_replayable_value(tmp_path: Path) -> None:
+    import hashlib
+
+    settings, run = _saved(tmp_path)
+    secret = "inline-private-reference"
+    run.snapshot["inputs"]["base"] = [{"item": {"records": ["t"]}, "value": secret}]
+    run.draft["inputs"]["base"] = [secret]
+    run.sources[-1] = {
+        "input": "base",
+        "ordinal": 0,
+        "role": "reference",
+        "records": ["t"],
+        "sha256": hashlib.sha256(secret.encode()).hexdigest(),
+    }
+    run.fingerprint = _fingerprint(run.snapshot)
+    path = path_for(settings, run.project_id, run.id)
+    save(path, run)
+    (receipt,) = portable_runs(settings, run.project_id)
+    assert secret not in receipt.model_dump_json()
+    assert len(receipt.sources) == len(run.sources)
+    run.draft["inputs"]["base"] = ["different"]
+    save(path, run)
+    assert not portable_runs(settings, run.project_id)[0].sources

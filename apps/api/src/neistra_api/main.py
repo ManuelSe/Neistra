@@ -1871,7 +1871,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> ArchiveExportRead:
         service = ProjectArchiveService(session, app_settings)
         try:
-            if service.has_trajectories(project_id):
+            if await run_in_threadpool(service.streamed_archive, project_id):
                 def cancelled() -> bool:
                     return (
                         payload.operation_id in app.state.cancelled_exports

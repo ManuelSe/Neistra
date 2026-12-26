@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
+from fastapi import HTTPException
 from neistra_core.artifacts import LocalArtifactStore
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import update
@@ -18,8 +19,9 @@ from sqlalchemy.orm import Session
 
 from .environment_api import managed
 from .environment_policy import Digest
-from .host_adapter import PROTOCOL, HostEnvironment, HostError, HostSession, Payload
+from .host_adapter import PROTOCOL, HostError, HostSession, Payload
 from .host_monitor import poll
+from .host_runtime import runtime_environment
 from .models import Project
 from .settings import Settings
 from .trajectory_files import _check_path, _lock, _write_json
@@ -45,6 +47,7 @@ class Run(BaseModel):
     rows: list[Payload] = Field(default_factory=list)
     error: str | None = None
     complete: bool = False
+    archived: bool = False
     cancel: bool = False
     created: float = Field(default_factory=time.time)
     updated: float = Field(default_factory=time.time)
@@ -62,6 +65,7 @@ class Run(BaseModel):
                     "status",
                     "error",
                     "complete",
+                    "archived",
                     "cancel",
                     "created",
                     "updated",
@@ -121,6 +125,8 @@ def locked(path: Path) -> Iterator[Run]:
 
 def admit(settings: Settings, session: Session, path: Path, fingerprint: str) -> Run:
     with locked(path) as run:
+        if run.archived:
+            raise HostError("archived_run")
         if run.fingerprint != fingerprint or any(w.get("blocking") for w in run.warnings):
             raise HostError("stale_review")
         if run.status != "REVIEWED":
@@ -155,36 +161,45 @@ def admit(settings: Settings, session: Session, path: Path, fingerprint: str) ->
 def advance(settings: Settings, path: Path) -> None:
     """One bounded observation. An unacknowledged call always uses its original key."""
     with locked(path) as run:
-        if run.status == "REVIEWED":
-            managed(settings).unpin(run.id)
-            path.with_suffix(".pending").unlink(missing_ok=True)
-            return
-        store = managed(settings)
-        if run.complete:
-            if store.pinned(run.id):
-                store.unpin(run.id)
+        if run.archived:
             path.with_suffix(".pending").unlink(missing_ok=True)
             return
         try:
-            if run.status == "QUEUED":
-                if run.cancel:
-                    run.status = "CANCELLED"
-                    run.complete = True
-                    save(path, run)
+            store = managed(settings)
+            if run.status == "REVIEWED" or run.complete:
+                if store.pinned(run.id):
                     store.unpin(run.id)
-                    return
-                run.status = "DISPATCHING"
+                path.with_suffix(".pending").unlink(missing_ok=True)
+                return
+            if run.status == "QUEUED" and run.cancel:
+                run.status = "CANCELLED"
+                run.complete = True
                 save(path, run)
+                store.unpin(run.id)
+                return
             pinned = store.pinned(run.id)
             if not pinned or pinned.digest != run.environment or run.protocol != PROTOCOL:
-                raise HostError("pinned_environment_unavailable")
-            prefix = store.prefix(run.environment)
-            root = settings.data_dir / "host-workspaces" / run.environment
-            if root.resolve() != root or not (prefix / "bin/python").resolve(
-                strict=True
-            ).is_relative_to(prefix):
-                raise HostError("invalid_environment")
-            env = HostEnvironment(prefix / "bin/python", root, run.environment)
+                raise ValueError("Missing matching runtime pin.")
+            env = runtime_environment(
+                settings.data_dir, store.prefix(run.environment), run.environment
+            )
+        except BlockingIOError:
+            raise
+        except (OSError, HTTPException, ValueError, RuntimeError):
+            # A restored journal may outlive the installation. Preserve the last
+            # producer state and pending marker for reconciliation, never resubmit.
+            if (
+                not run.complete
+                and run.status != "REVIEWED"
+                and run.error != "pinned_environment_unavailable"
+            ):
+                run.error = "pinned_environment_unavailable"
+                save(path, run)
+            return
+        try:
+            if run.status == "QUEUED":
+                run.status = "DISPATCHING"
+                save(path, run)
             with HostSession(env, timeout=60) as host:
                 if not run.job:
                     receipt = host.request("submit", run.request)

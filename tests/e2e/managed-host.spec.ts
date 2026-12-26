@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
+test.use({ trace: "off" });
+
 // Run only with a disposable operator policy and data directory.
 test("install a selected plugin and discover its tools in the same API process", async ({ page, request }, info) => {
   const keyPath = process.env.NEISTRA_TEST_OPERATOR_KEY;
@@ -69,6 +71,14 @@ test("review ordered molecular roles and inspect an installed run", async ({ pag
   const results = page.locator(".installed-run-detail");
   await expect(results).toContainText("COMPLETED", { timeout: 100_000 });
   await expect(results.getByRole("link").first()).toBeVisible();
+  await results.getByRole("button", { name: "Inspect table alignment_manifest_csv" }).click();
+  const table = results.getByRole("table", { name: "alignment_manifest_csv" });
+  await expect(table.getByRole("row")).toHaveCount(4);
+  for (const [index, entry] of entries.slice(1).entries()) {
+    const row = table.getByRole("row").nth(index + 1);
+    await expect(row.getByRole("button", { name: new RegExp("Select source .*" + entry.id) })).toBeVisible();
+    await expect(row.getByRole("button", { name: new RegExp("Select reference .*" + entries[0].id) })).toBeVisible();
+  }
   await results.getByRole("button", { name: /Review import of merged_aligned/ }).click();
   await page.getByRole("button", { name: "Import structures", exact: true }).click();
   await expect(page.locator(".viewer-status")).toContainText("7 loaded");

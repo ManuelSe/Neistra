@@ -105,7 +105,7 @@ export function ExportDialog({
 
   useEffect(() => {
     if (!open) return;
-    setTab("structures");
+    setTab(project?.entries.length ? "structures" : "archive");
     setScope(initialEntry || selectedIds.length > 0 ? "selected" : "all");
     setFormat("pdb");
     setMode("separate");
@@ -115,7 +115,7 @@ export function ExportDialog({
     setPending(false);
     setLegacyArchiveName(false);
     resetResult();
-  }, [initialEntry, open, selectedIds.length]);
+  }, [initialEntry, open, selectedIds.length, project?.entries.length]);
 
   useEffect(() => {
     if (mode === "multi_record" && selectedFormat && !selectedFormat.multi_record) {
@@ -132,7 +132,7 @@ export function ExportDialog({
   };
 
   const run = async () => {
-    if (!project || pending || scopeCount === 0) return;
+    if (!project || pending || (tab === "structures" && scopeCount === 0)) return;
     resetResult();
     setPending(true);
     const sequence = ++operationSequence.current;
@@ -426,7 +426,7 @@ export function ExportDialog({
                   className="primary-button"
                   disabled={
                     !project ||
-                    scopeCount === 0 ||
+                    (tab === "structures" && scopeCount === 0) ||
                     (tab === "structures" &&
                       (formatsQuery.isLoading ||
                         formatsQuery.isError ||

@@ -1,0 +1,319 @@
+"""Read declared columns from a retained table against its original review."""
+
+from __future__ import annotations
+
+import csv
+import io
+import re
+from collections import Counter
+from collections.abc import Iterator
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from typing import Literal
+
+from neistra_core.artifacts import ArtifactRecord
+from pydantic import BaseModel, ConfigDict, Field
+
+from .host_adapter import HostError, Payload
+from .host_api import _public
+from .host_catalog import _fingerprint
+from .host_incorporation import _content
+from .host_runs import Run
+from .settings import Settings
+
+# A preview is optional. Oversized artifacts remain available via verified download.
+_MAX_BYTES = 8 * 1024**2
+_MAX_ROWS = 20_000
+_MAX_COLUMNS = 64
+_MAX_VALUE = 4096
+_MAX_PAGE = 100
+_RECORD_SUFFIX = ":one_based_record"
+_IDENTITY = {"source_id", "reference_id", "coordinate_frame", "status", "derived_id"}
+
+
+class _Column(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    name: str = Field(min_length=1, max_length=256)
+    role: str = Field(min_length=1, max_length=256)
+    unit: str | None = Field(default=None, max_length=128)
+    ranking: Literal["ascending", "descending"] | None = None
+
+
+def _output(run: Run, index: int, fmt: str, representation: str) -> Payload | None:
+    if not run.complete or not 0 <= index < len(run.rows):
+        return None
+    row = run.rows[index]
+    if (
+        row.get("kind") != "artifact"
+        or row.get("suffix") != "." + fmt
+        or row.get("available") is not True
+        or not row.get("record")
+    ):
+        return None
+    outputs: list[Payload] = run.snapshot.get("descriptor", {}).get("outputs", [])
+    ports = [p for p in outputs if p.get("result_path_key") == row.get("name")]
+    if len(ports) != 1:
+        return None
+    spec = ports[0].get("semantics")
+    if (
+        not isinstance(spec, dict)
+        or spec.get("format") != fmt
+        or spec.get("representation") != representation
+    ):
+        return None
+    return ports[0]
+
+
+def has_table(run: Run, index: int) -> bool:
+    """Offer previews only for producer-declared, retained table schemas."""
+    port = _output(run, index, "csv", "table")
+    return port is not None and bool(port["semantics"].get("columns"))
+
+
+def _read(settings: Settings, row: Payload) -> bytes:
+    try:
+        record = ArtifactRecord(**row["record"])
+        if record.size > _MAX_BYTES:
+            raise HostError("table_preview_limit")
+        return _content(settings, record)
+    except (KeyError, TypeError, ValueError):
+        raise HostError("invalid_result_artifact") from None
+
+
+def _links(run: Run) -> dict[str, Payload | None]:
+    """Match opaque evidence IDs. A title, identical hash or row order is insufficient."""
+    result: dict[str, Payload | None] = {}
+    bindings = run.snapshot["bindings"] if run.archived else run.draft["inputs"]
+    occurrences = Counter(
+        identity
+        for items in run.snapshot["inputs"].values()
+        for item in items
+        for identity in item["item"]["records"]
+    )
+    for source in run.sources:
+        name, ordinal = source["input"], source["ordinal"]
+        evidence = run.snapshot["inputs"][name][ordinal]
+        binding = bindings[name][ordinal]
+        records = evidence["item"]["records"]
+        valid = ordinal >= 0 and records == source["records"]
+        if "asset" in evidence:
+            valid = valid and source["sha256"] == evidence["asset"]["sha256"]
+        if run.archived and binding is None:
+            # A portable receipt can identify the producer record after its
+            # workspace entry has gone away. Never resurrect a stale entry ID.
+            source = {}
+        elif "entry_id" in source:
+            valid = (
+                valid
+                and len(records) == 1
+                and binding
+                == {"entry_id": source["entry_id"], "artifact_id": source["artifact_id"]}
+            )
+        elif "upload_id" in source:
+            valid = valid and binding["upload_id"] == source["upload_id"]
+        else:
+            valid = valid and evidence.get("value") == binding
+        for identity in records:
+            if not valid or identity in result or occurrences[identity] != 1:
+                result[identity] = None
+            else:
+                result[identity] = {
+                    "id": identity,
+                    "input": name,
+                    "ordinal": ordinal,
+                    "entry_id": source.get("entry_id"),
+                    "artifact_id": source.get("artifact_id"),
+                }
+    return result
+
+
+def _structure(settings: Settings, run: Run, port_name: str) -> tuple[int, int] | None:
+    matches = [
+        i
+        for i in range(len(run.rows))
+        if (port := _output(run, i, "sdf", "structure")) and port["name"] == port_name
+    ]
+    if len(matches) != 1:
+        return None
+    index = matches[0]
+    data = _read(settings, run.rows[index])
+    # These are record positions only. Native import independently parses chemistry.
+    count = 0
+    pending = False
+    for line in io.BytesIO(data):
+        if line.rstrip(b"\r\n") == b"$$$$":
+            if not pending:
+                return None
+            count += 1
+            if count > _MAX_ROWS:
+                return None
+            pending = False
+        elif line.strip():
+            pending = True
+    return None if pending or not count else (index, count)
+
+
+@dataclass
+class _Page:
+    total: int
+    values: list[dict[str, str]]
+    duplicates: set[tuple[str, str]]
+    positions: Counter[str]
+
+
+def _lines(data: bytes) -> Iterator[str]:
+    # Bound allocation by the CSV reader even if a row consists entirely of delimiters.
+    stream = io.BytesIO(data)
+    while line := stream.readline(65537):
+        if len(line) > 65536:
+            raise HostError("table_preview_limit")
+        yield line.decode("utf-8")
+
+
+def _page(data: bytes, columns: list[_Column], offset: int, limit: int) -> _Page:
+    # Scan all rows even on the first page. Duplicates on other pages invalidate joins.
+    reader = csv.reader(_lines(data.removeprefix(b"\xef\xbb\xbf")), strict=True)
+    header = next(reader, [])
+    if not header or len(header) > 256 or len(set(header)) != len(header):
+        raise HostError("invalid_table_header")
+    if not all(c.name in header for c in columns):
+        raise HostError("missing_table_column")
+    positions = [(c, header.index(c.name)) for c in columns]
+    counts: Counter[tuple[str, str]] = Counter()
+    result = _Page(0, [], set(), Counter())
+    for ordinal, row in enumerate(reader, 1):
+        if ordinal > _MAX_ROWS:
+            raise HostError("table_preview_limit")
+        if len(row) != len(header):
+            raise HostError("invalid_table_row")
+        result.total = ordinal
+        values = {}
+        for column, position in positions:
+            value = row[position]
+            if len(value) > _MAX_VALUE:
+                raise HostError("table_preview_limit")
+            if value and column.role in ("derived_id", "source_id"):
+                counts[column.role, value] += 1
+            if value and column.role.endswith(_RECORD_SUFFIX):
+                result.positions[value] += 1
+            values[column.name] = value
+        if offset < ordinal <= offset + limit:
+            result.values.append(values)
+    result.duplicates = {identity for identity, count in counts.items() if count > 1}
+    return result
+
+
+def _finite(value: str) -> bool:
+    try:
+        return "_" not in value and Decimal(value).is_finite()
+    except InvalidOperation:
+        return False
+
+
+def result_table(
+    settings: Settings, run: Run, index: int, *, offset: int = 0, limit: int = 50
+) -> Payload:
+    """Keep serialized precision, producer order and declared one-based record numbering."""
+    if offset < 0 or not 1 <= limit <= _MAX_PAGE:
+        raise HostError("invalid_table_page")
+    if not has_table(run, index):
+        raise HostError("unsupported_table")
+    if _fingerprint(run.snapshot) != run.fingerprint:
+        raise HostError("result_snapshot_mismatch")
+    try:
+        port = _output(run, index, "csv", "table")
+        assert port is not None
+        specs = port["semantics"]["columns"]
+        if len(specs) > _MAX_COLUMNS:
+            raise HostError("table_preview_limit")
+        columns = [_Column.model_validate(spec) for spec in specs]
+        public = [c.model_dump() for c in columns]
+        _public(public)
+        if len({c.name for c in columns}) != len(columns):
+            raise HostError("ambiguous_table_columns")
+        identities = {c.role: c.name for c in columns if c.role in _IDENTITY}
+        records = [c for c in columns if c.role.endswith(_RECORD_SUFFIX)]
+        if len(identities) != sum(c.role in _IDENTITY for c in columns) or len(records) > 1:
+            raise HostError("ambiguous_table_roles")
+        page = _page(_read(settings, run.rows[index]), columns, offset, limit)
+        links = _links(run) if {"source_id", "reference_id"} & identities.keys() else {}
+    except (csv.Error, KeyError, IndexError, TypeError, ValueError):
+        raise HostError("invalid_result_table") from None
+    reference_ports = {
+        port["name"]
+        for port in run.snapshot["descriptor"].get("inputs", [])
+        if (port.get("semantics") or {}).get("role") == "reference"
+    }
+    warnings = []
+    if "source_id" not in identities:
+        warnings.append("No source identity column. Workspace links are unavailable.")
+    if page.duplicates:
+        warnings.append("Repeated row identities. Ambiguous links are unavailable.")
+    target = None
+    if records and page.positions:
+        try:
+            target = _structure(settings, run, records[0].role.removesuffix(_RECORD_SUFFIX))
+        except HostError:
+            target = None
+        if target is None or page.positions != Counter(map(str, range(1, target[1] + 1))):
+            warnings.append("Structure record positions could not be verified.")
+            target = None
+    rows = []
+    for ordinal, values in enumerate(page.values, offset + 1):
+        issues = []
+        for c in columns:
+            value = values[c.name]
+            if c.ranking and value and _finite(value):
+                continue
+            if re.search(r"[/\\]|[0-9a-fA-F]{32}|[\x00-\x08\x0b-\x1f]", value):
+                values[c.name] = ""
+                issues.append("Private value omitted.")
+            elif value and c.ranking:
+                issues.append("Invalid ranked value.")
+        ids = {role: values[name] for role, name in identities.items()}
+        if any((role, value) in page.duplicates for role, value in ids.items()):
+            issues.append("Repeated row identity.")
+        source = links.get(ids.get("source_id", ""))
+        reference = links.get(ids.get("reference_id", ""))
+        if "source_id" in ids and not source:
+            issues.append("Source identity missing or ambiguous.")
+        if "reference_id" in ids and not reference:
+            issues.append("Reference identity missing or ambiguous.")
+        if reference_ports and reference and reference["input"] not in reference_ports:
+            issues.append("Reference identity conflicts with the input role.")
+        if source and reference and source["id"] == reference["id"]:
+            issues.append("Source and reference IDs conflict.")
+        if "derived_id" in ids and not ids["derived_id"]:
+            issues.append("Missing derived identity.")
+        if issues:
+            source = reference = None
+        frame = ids.get("coordinate_frame") or None
+        record = None
+        if ids.get("status", "succeeded") != "succeeded":
+            issues.append("Row did not report success.")
+        elif "coordinate_frame" in ids and not frame:
+            issues.append("Missing coordinate frame.")
+        elif target and source and not issues:
+            value = values[records[0].name]
+            if value:
+                record = {"index": target[0], "one_based_record": int(value)}
+            else:
+                issues.append("Missing structure record.")
+        rows.append(
+            {
+                "ordinal": ordinal,
+                "values": values,
+                "source": source,
+                "reference": reference,
+                "frame": frame,
+                "record": record,
+                "warnings": issues,
+            }
+        )
+    return {
+        "columns": public,
+        "rows": rows,
+        "offset": offset,
+        "total": page.total,
+        "warnings": warnings,
+    }

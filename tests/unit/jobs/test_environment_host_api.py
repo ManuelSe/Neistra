@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from neistra_api import host_api
 from neistra_api.host_adapter import HostEnvironment, HostError, Payload
 from neistra_api.host_catalog import HostCatalog
+from neistra_api.host_runtime import runtime_root
 from neistra_api.settings import Settings
 
 TOOLS = "/api/v1/host/tools"
@@ -141,7 +142,7 @@ def api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, St
     class Session:
         def __init__(self, env: HostEnvironment):
             assert env.python == store.prefix(env.digest) / "bin/python"
-            assert env.root == tmp_path / "host-workspaces" / env.digest
+            assert env.root == runtime_root(tmp_path) / "host-workspaces" / env.digest
 
         def __enter__(self) -> Self:
             return self

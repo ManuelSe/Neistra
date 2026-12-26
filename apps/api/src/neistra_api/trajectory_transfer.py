@@ -142,6 +142,6 @@ def export_zip(
         service.session.commit()
         return ArchiveExportRead(
             artifact=service.artifacts.response(artifact, filename=name),
-            manifest_schema_version=7,
+            manifest_schema_version=build.envelope_version,
             source_revision=build.manifest.source_revision,
         )

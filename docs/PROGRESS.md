@@ -12,6 +12,10 @@ installed a pinned plugin, submitted four ordered structures, imported the
 three aligned outputs and undid once. A separate [upgrade run](plans/issue-345-live-upgrade.md)
 discovered an unknown tool, upgraded it and restored it without navigation.
 Core 5ab08300 reported GUI 0.11.0 ready. A directory result remained unavailable.
+A fresh isolated install also passed both managed browser cases including
+manifest inspection. Verified 164 archive and host cases, 88 typed backend
+files and 24 focused web tests. Schema 8 carries portable terminal results.
+The standalone backup excludes private executables and working directories.
 Extend record provenance, archive recovery and compute targets. Published
 packages and release qualification remain open. The sequence release has priority.
 

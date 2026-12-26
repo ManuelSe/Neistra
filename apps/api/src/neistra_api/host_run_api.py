@@ -20,6 +20,7 @@ from .host_artifacts import TransferError, artifact_response
 from .host_incorporation import incorporate, is_primary_sdf
 from .host_review import DraftRequest, review_draft
 from .host_runs import Run, admit, advance, folder, locked, path_for, read, save
+from .host_tables import has_table, result_table
 from .host_uploads import _project
 from .project_service import InvalidProjectOperationError, RevisionConflictError
 from .schemas import ImportRead
@@ -122,6 +123,8 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         run = current(project_id, key, session)
         rows = [{k: v for k, v in row.items() if k != "record"} for row in run.rows]
         for index, row in enumerate(rows):
+            if has_table(run, index):
+                row["table"] = True
             if is_primary_sdf(run, index):
                 row["incorporable"] = True
         return {
@@ -148,6 +151,21 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
                 return run.summary()
         except BlockingIOError:
             raise error(HostError("monitor_busy_retry_cancellation")) from None
+
+    @router.get("/runs/{key}/files/{index}/table")
+    def table(
+        project_id: str,
+        key: str,
+        index: int,
+        offset: int = 0,
+        limit: int = 50,
+        session: Session = Depends(session_dependency),
+    ) -> Payload:
+        run = current(project_id, key, session)
+        try:
+            return result_table(settings, run, index, offset=offset, limit=limit)
+        except HostError as exc:
+            raise error(exc) from None
 
     @router.post("/runs/{key}/files/{index}/incorporate")
     def add_result(

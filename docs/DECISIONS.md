@@ -14033,3 +14033,18 @@ prefixes pinned until result retention completes. Only committed portable result
 belong in project archives. Never export credentials, executable paths or live
 registry handles. The private journal has its own schema guard and requires no
 change to molecular tables. Archive integration must still be qualified.
+
+## D-290-PORTABLE — Portable receipts and runtime isolation
+
+Extend the streamed project envelope only for retained external results.
+Use schema 8, retain schema 7 for trajectory-only envelopes and keep ordinary
+projects compatible. Require a fresh identity and verify each member through
+the archive stream even if its content hash is present locally. Never restore
+an executable request, live producer handle or installation credential.
+
+Conda and producer workspaces may contain symbolic links. Keep these private
+runtime directories outside the store copied by the standalone launcher.
+Retain installation journals, verified result content and managed input
+copies with the database. A missing runtime must leave historical results
+readable and unfinished jobs visibly unresolved. Preserve the launcher's
+strict backup file checks.

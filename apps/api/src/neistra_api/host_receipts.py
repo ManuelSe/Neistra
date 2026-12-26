@@ -1,0 +1,412 @@
+"""Portable terminal result evidence. Never deserialize a runtime journal from an archive."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from collections import defaultdict
+from collections.abc import Iterator
+from copy import deepcopy
+from dataclasses import asdict
+from pathlib import Path
+from typing import Annotated, Literal, Self, cast
+from uuid import NAMESPACE_URL, uuid5
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError, model_validator
+
+from .environment_policy import Digest
+from .host_adapter import HostError, Payload
+from .host_artifacts import _record
+from .host_catalog import _fingerprint
+from .host_runs import Run, folder, path_for, read, save
+from .settings import Settings
+
+
+def _symbol(value: str) -> str:
+    if not re.fullmatch(r"[\w][\w.:-]{0,255}", value) or re.search("[0-9a-fA-F]{32}", value):
+        raise ValueError("Expected a portable identifier")
+    return value
+
+
+Symbol = Annotated[str, AfterValidator(_symbol)]
+Identifier = Annotated[str, Field(pattern=r"^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$")]
+
+
+class _Receipt(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", allow_inf_nan=False)
+
+
+class _Column(_Receipt):
+    name: Symbol
+    role: Symbol
+    unit: (
+        Symbol | Literal["kcal/mol", "kJ/mol", "J/mol", "mol/L", "g/mol", "Å/ps", "nm/ps"] | None
+    ) = None
+    ranking: Literal["ascending", "descending"] | None = None
+
+
+class _Metric(_Receipt):
+    kind: Literal["metric"]
+    name: Symbol
+    value: int | float | bool
+
+
+class _File(_Receipt):
+    kind: Literal["artifact"]
+    name: Symbol
+    suffix: str = Field(pattern=r"^(?:\.[a-zA-Z0-9_-]{1,16}){0,2}$")
+    sha256: Digest
+    size: int = Field(ge=0, lt=2**63)
+    port: Symbol | None = None
+    primary_sdf: bool = False
+    columns: list[_Column] = Field(default_factory=list, max_length=64)
+
+    @model_validator(mode="after")
+    def check_format(self) -> Self:
+        if self.primary_sdf and self.suffix != ".sdf":
+            raise ValueError("Expected a primary SDF")
+        if self.columns and (
+            self.suffix != ".csv" or len(set(c.name for c in self.columns)) != len(self.columns)
+        ):
+            raise ValueError("Invalid table declaration")
+        return self
+
+
+class _Source(_Receipt):
+    input: Symbol
+    ordinal: int = Field(ge=0)
+    role: Symbol
+    records: list[Symbol]
+    sha256: Digest
+    entry_id: Identifier | None = None
+    artifact_sha256: Digest | None = None
+
+
+Terminal = Literal["FAILED", "CANCELLED", "COMPLETED"]
+
+
+class PortableRun(_Receipt):
+    id: str = Field(pattern="^[a-f0-9]{32}$")
+    project_id: Identifier
+    environment: Digest
+    fingerprint: Digest
+    tool_id: str = Field(
+        pattern=r"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,254}/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,254}$"
+    )
+    revision: int = Field(ge=0)
+    created: float = Field(ge=0)
+    status: Terminal
+    rows: list[_Metric | _File] = Field(max_length=4096)
+    sources: list[_Source]
+
+    @model_validator(mode="after")
+    def check_identities(self) -> Self:
+        for segment in self.tool_id.split("/"):
+            _symbol(segment)
+        if len({(r.kind, r.name) for r in self.rows}) != len(self.rows):
+            raise ValueError("Duplicate result")
+        ordinals: dict[str, int] = defaultdict(int)
+        for source in self.sources:
+            if (
+                source.ordinal != ordinals[source.input]
+                or ((source.entry_id is None) != (source.artifact_sha256 is None))
+                or (source.entry_id and len(source.records) != 1)
+            ):
+                raise ValueError("Invalid source identity")
+            ordinals[source.input] += 1
+        return self
+
+
+def _sources(run: Run) -> list[_Source]:
+    # If any record cannot be verified, omitting all links avoids accidentally
+    # turning an ambiguous pair of identifiers into a unique match.
+    result = []
+    try:
+        bindings = run.snapshot["bindings"] if run.archived else run.draft["inputs"]
+        inputs = run.snapshot["inputs"]
+        if sum(map(len, inputs.values())) != len(run.sources):
+            return []
+        for source in run.sources:
+            key, ordinal = source["input"], source["ordinal"]
+            item = inputs[key][ordinal]
+            binding = bindings[key][ordinal]
+            if source["records"] != item["item"]["records"]:
+                return []
+            entry = source.get("entry_id")
+            if "asset" in item:
+                if source["sha256"] != item["asset"]["sha256"]:
+                    return []
+                if "upload_id" in source and binding["upload_id"] != source["upload_id"]:
+                    return []
+            elif (
+                entry
+                or not isinstance(binding, str)
+                or binding != item["value"]
+                or hashlib.sha256(binding.encode()).hexdigest() != source["sha256"]
+            ):
+                return []
+            if entry and binding != {"entry_id": entry, "artifact_id": source["artifact_id"]}:
+                return []
+            result.append(
+                _Source(
+                    input=key,
+                    ordinal=ordinal,
+                    role=source["role"],
+                    records=source["records"],
+                    sha256=source["sha256"],
+                    entry_id=entry,
+                    artifact_sha256=source.get("artifact_sha256") if entry else None,
+                )
+            )
+    except (IndexError, KeyError, TypeError, ValueError, AttributeError):
+        return []
+    return result
+
+
+def _file(row: Payload, outputs: list[Payload]) -> _File:
+    raw = row["record"]
+    if raw != asdict(_record(raw["size"], raw["sha256"], 2**63 - 1)):
+        raise ValueError("Invalid retained artifact")
+    file = _File(
+        kind="artifact",
+        name=row["name"],
+        suffix=row["suffix"],
+        sha256=raw["sha256"],
+        size=raw["size"],
+    )
+    ports = [p for p in outputs if p.get("result_path_key") == file.name]
+    if len(ports) != 1 or not isinstance(ports[0].get("semantics"), dict):
+        return file
+    port = ports[0]
+    spec = port["semantics"]
+    try:
+        if (
+            spec.get("format") == "sdf"
+            and file.suffix == ".sdf"
+            and spec.get("representation") == "structure"
+            and spec.get("purpose") == "primary"
+        ):
+            return _File(**{**file.model_dump(), "port": port.get("name"), "primary_sdf": True})
+        if (
+            spec.get("format") == "csv"
+            and file.suffix == ".csv"
+            and spec.get("representation") == "table"
+        ):
+            return _File(
+                **{
+                    **file.model_dump(),
+                    "port": port.get("name"),
+                    "columns": spec.get("columns", []),
+                }
+            )
+    except ValidationError:
+        pass
+    return file
+
+
+def _terminal(settings: Settings, project_id: str) -> Iterator[Run]:
+    for path in sorted(folder(settings, project_id).glob("*.json")):
+        run = read(path)
+        if run.complete and run.status in {"COMPLETED", "FAILED", "CANCELLED"}:
+            yield run
+
+
+def has_portable_runs(settings: Settings, project_id: str) -> bool:
+    return next(_terminal(settings, project_id), None) is not None
+
+
+def portable_runs(settings: Settings, project_id: str) -> list[PortableRun]:
+    receipts = []
+    for run in _terminal(settings, project_id):
+        if _fingerprint(run.snapshot) != run.fingerprint:
+            raise ValueError("Invalid retained snapshot")
+        rows: list[_Metric | _File] = []
+        for row in run.rows:
+            if row.get("kind") == "metric" and type(row["value"]) in (int, float, bool):
+                rows.append(_Metric(kind="metric", name=row["name"], value=row["value"]))
+            if row.get("kind") == "artifact" and row.get("record"):
+                rows.append(_file(row, run.snapshot["descriptor"]["outputs"]))
+        receipts.append(
+            PortableRun(
+                id=run.id,
+                project_id=project_id,
+                environment=run.environment,
+                fingerprint=run.fingerprint,
+                tool_id=run.draft["tool_id"],
+                revision=run.draft["expected_revision"],
+                created=run.created,
+                status=cast(Terminal, run.status),
+                rows=rows,
+                sources=_sources(run),
+            )
+        )
+    result_files(receipts)
+    return receipts
+
+
+def result_files(runs: list[PortableRun]) -> dict[str, int]:
+    if len({r.id for r in runs}) != len(runs) or len({r.project_id for r in runs}) > 1:
+        raise ValueError("Inconsistent run identities")
+    files: dict[str, int] = {}
+    for run in runs:
+        for row in run.rows:
+            if isinstance(row, _File) and files.setdefault(row.sha256, row.size) != row.size:
+                raise ValueError("Conflicting result sizes")
+    return files
+
+
+def _key(project_id: str, run: PortableRun) -> str:
+    return uuid5(NAMESPACE_URL, f"neistra:archive:{project_id}:run:{run.id}").hex
+
+
+def _group(project: str, key: str) -> str:
+    return str(uuid5(NAMESPACE_URL, f"neistra:project:{project}:run:{key}"))
+
+
+def _restore(
+    receipt: PortableRun, project_id: str, entry_ids: dict[str, str], artifact_ids: dict[str, str]
+) -> Run:
+    rows: list[Payload] = []
+    outputs = []
+    for row in receipt.rows:
+        if isinstance(row, _Metric):
+            rows.append(row.model_dump())
+            continue
+        rows.append(
+            {
+                "kind": "artifact",
+                "name": row.name,
+                "available": True,
+                "suffix": row.suffix,
+                "record": asdict(_record(row.size, row.sha256, row.size)),
+            }
+        )
+        if row.columns or row.primary_sdf:
+            semantics = (
+                {"format": "sdf", "representation": "structure", "purpose": "primary"}
+                if row.primary_sdf
+                else {
+                    "format": "csv",
+                    "representation": "table",
+                    "columns": [c.model_dump() for c in row.columns],
+                }
+            )
+            outputs.append({"name": row.port, "result_path_key": row.name, "semantics": semantics})
+    sources = []
+    inputs: Payload = {}
+    bindings: Payload = {}
+    for source in receipt.sources:
+        data = source.model_dump(exclude={"entry_id", "artifact_sha256"})
+        inputs.setdefault(source.input, []).append(
+            {"asset": {"sha256": source.sha256}, "item": {"records": source.records}}
+        )
+        binding = None
+        # A matching digest on a different entry must not revive a stale link.
+        pair = f"{source.entry_id}:{source.artifact_sha256}"
+        if source.entry_id in entry_ids and pair in artifact_ids:
+            binding = {
+                "entry_id": entry_ids[source.entry_id],
+                "artifact_id": artifact_ids[pair],
+            }
+            data.update(binding, artifact_sha256=source.artifact_sha256)
+        bindings.setdefault(source.input, []).append(binding)
+        sources.append(data)
+    snapshot = {
+        "settings": {},
+        "descriptor": {"outputs": outputs},
+        "inputs": inputs,
+        "bindings": bindings,
+    }
+    return Run(
+        id=_key(project_id, receipt),
+        project_id=project_id,
+        environment=receipt.environment,
+        fingerprint=_fingerprint(snapshot),
+        draft={
+            "tool_id": receipt.tool_id,
+            "expected_revision": receipt.revision,
+            "settings": {},
+            "inputs": {},
+        },
+        review="",
+        snapshot=snapshot,
+        sources=sources,
+        warnings=[],
+        status=receipt.status,
+        created=receipt.created,
+        complete=True,
+        archived=True,
+        rows=rows,
+    )
+
+
+def remap_incorporation(
+    metadata: Payload,
+    runs: list[PortableRun],
+    project_id: str,
+    entry_ids: dict[str, str],
+    artifact_ids: dict[str, str],
+    cache: dict[str, str] | None = None,
+) -> Payload:
+    result = deepcopy(metadata)
+    origin = result.get("import")
+    if not isinstance(origin, dict):
+        return result
+    for receipt in runs:
+        if (
+            origin.get("run_id") == receipt.id
+            and origin.get("project_id") == receipt.project_id
+            and origin.get("review_fingerprint") == receipt.fingerprint
+            and isinstance(origin.get("entry_id"), str)
+            and origin.get("entry_id") in entry_ids
+            and any(
+                isinstance(row, _File)
+                and row.primary_sdf
+                and row.sha256 == origin.get("sha256")
+                and row.name == origin.get("output")
+                for row in receipt.rows
+            )
+        ):
+            key = _key(project_id, receipt)
+            if cache is None:
+                cache = {}
+            if key not in cache:
+                cache[key] = _restore(receipt, project_id, entry_ids, artifact_ids).fingerprint
+            origin.update(
+                project_id=project_id,
+                run_id=key,
+                review_fingerprint=cache[key],
+                entry_id=entry_ids[origin["entry_id"]],
+            )
+            break
+    return result
+
+
+def restore_runs(
+    settings: Settings,
+    runs: list[PortableRun],
+    project_id: str,
+    entry_ids: dict[str, str],
+    group_ids: dict[str, str],
+    artifact_ids: dict[str, str],
+) -> list[Path]:
+    result_files(runs)
+    created = []
+    try:
+        for receipt in runs:
+            if receipt.project_id == project_id:
+                raise ValueError("A new project identity is required")
+            run = _restore(receipt, project_id, entry_ids, artifact_ids)
+            original = _group(receipt.project_id, receipt.id)
+            if original in group_ids:
+                group_ids[original] = _group(project_id, run.id)
+            path = path_for(settings, project_id, run.id)
+            if path.exists() or path.is_symlink() or path.with_suffix(".pending").exists():
+                raise HostError("run_already_exists")
+            created.append(path)
+            save(path, run)
+    except BaseException:
+        for path in created:
+            path.unlink(missing_ok=True)
+        raise
+    return created

@@ -12,6 +12,7 @@ from .environment_api import managed
 from .environment_policy import Digest
 from .host_adapter import HostEnvironment, HostError, HostSession, Payload
 from .host_catalog import HostCatalogCache
+from .host_runtime import runtime_environment
 from .settings import Settings
 
 Target = Literal["planning", "local", "allocated"]
@@ -80,12 +81,9 @@ def _active(settings: Settings) -> HostEnvironment:
     active = store.active()
     if not active:
         raise HostError("no_active_environment")
-    prefix = store.prefix(active.digest)
-    python = prefix / "bin/python"
-    root = settings.data_dir / "host-workspaces" / active.digest
-    if not python.resolve(strict=True).is_relative_to(prefix) or root.resolve() != root:
-        raise HostError("invalid_environment")
-    return HostEnvironment(python, root, active.digest)
+    return runtime_environment(
+        settings.data_dir, store.prefix(active.digest), active.digest, create=True
+    )
 
 
 def _public(value: object) -> None:

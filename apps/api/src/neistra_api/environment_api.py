@@ -23,6 +23,7 @@ from .environment_policy import (
 )
 from .host_adapter import PROTOCOL, HostEnvironment, HostError
 from .host_catalog import HostCatalogCache
+from .host_runtime import runtime_root
 from .managed_environments import ManagedEnvironments
 from .settings import Settings
 
@@ -113,7 +114,7 @@ def managed(settings: Settings) -> ManagedEnvironments:
     target = machines.get((platform.system(), platform.machine()))
     if not target:
         raise _error(503, "This platform does not support managed environments.")
-    root = settings.data_dir / "scientific-environments"
+    root = runtime_root(settings.data_dir) / "scientific-environments"
     return ManagedEnvironments(
         root,
         settings.environment_policy,

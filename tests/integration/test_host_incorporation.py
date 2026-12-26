@@ -176,9 +176,14 @@ def test_partial_deletion_and_archive_roundtrip(client: ApiClient) -> None:
         "project"
     ]
     assert len(restored["groups"]) == 1 and len(restored["entries"]) == 2
+    base = f"/api/v1/projects/{restored['id']}/host/runs"
+    (restored_run,) = client.get(base).json()
+    assert restored_run["archived"] and restored_run["id"] != run.id
     assert all(
-        entry["user_metadata"]["import"]["run_id"] == run.id for entry in restored["entries"]
+        entry["user_metadata"]["import"]["run_id"] == restored_run["id"]
+        for entry in restored["entries"]
     )
+    assert client.get(base + "/" + restored_run["id"] + "/files/0").content == _SDF
     with client.app.state.session_factory() as session:
         ProjectService(session).delete_entry(run.project_id, first.imported_entry_ids[0], 1)
     with pytest.raises(HostError, match="partial_import_already_present"):
@@ -198,3 +203,42 @@ def test_run_endpoint_projects_eligibility_and_rechecks_revision(client: ApiClie
     stale = client.post(route + "/files/1/incorporate", json=request)
     assert stale.status_code == 409
     assert stale.json()["detail"]["code"] == "project_changed_review_again"
+
+
+@pytest.mark.parametrize("style,suffix", [("neistra", "neistra.zip"), ("legacy", "molweave.zip")])
+def test_file_only_archive_checks_cached_members(
+    client: ApiClient, style: str, suffix: str
+) -> None:
+    import io
+    import zipfile
+
+    run = _run(client)
+    response = client.post(
+        f"/api/v1/projects/{run.project_id}/archive",
+        json={"operation_id": "retained-study", "filename_style": style},
+    )
+    assert response.status_code == 201, response.text
+    archive = response.json()
+    assert archive["manifest_schema_version"] == 8
+    data = client.get(archive["artifact"]["download_url"]).content
+    altered = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as source, zipfile.ZipFile(altered, "w") as out:
+        members = [name for name in source.namelist() if name.startswith("results/")]
+        assert len(members) == 1
+        assert run.review.encode() not in source.read("trajectory/manifest.json")
+        for name in source.namelist():
+            raw = source.read(name)
+            out.writestr(name, raw if name not in members else b"x" * len(raw))
+    for payload, expected in [(altered.getvalue(), 422), (data, 201)]:
+        result = client.post(
+            "/api/v1/projects/import-archive",
+            data={"operation_id": f"restore-{expected}"},
+            files={"file": ("project." + suffix, payload, "application/zip")},
+        )
+        assert result.status_code == expected, result.text
+    project = result.json()["project"]
+    assert not project["entries"]
+    base = f"/api/v1/projects/{project['id']}/host/runs"
+    (restored,) = client.get(base).json()
+    assert restored["archived"] and restored["complete"]
+    assert client.get(base + "/" + restored["id"] + "/files/0").content == _SDF
