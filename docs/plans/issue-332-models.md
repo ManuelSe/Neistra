@@ -41,3 +41,13 @@ reuse and verified original and derivative hashes. Fourteen isolation
 cases cover changed handles, jobs, attempts, environment and project.
 Simple GP, PCA, Model Factory and ANNalog still returned missing_contract.
 Await idorsia/caddforge-ml#3 and idorsia/caddforge-ml#4 for remaining cases.
+
+### Additional pinned producer
+
+ML 69d4bbe4 with Core 7d83e39f on the same Python and OS supersedes the
+missing training contracts above. The installed Host training probe confirmed
+a PCA variance ratio of 0.9 and reordered prediction IDs 003 then 001.
+Ridge through both Model Zoo and Model Factory returned 5.8 and 2.6.
+Simple GP returned 5.96579 and 1.96167. Original IDs and fitted model hashes
+were checked separately. The client now offers column choices from the
+declared ports. The probe still excluded ANNalog with missing_contract.

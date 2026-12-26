@@ -5,6 +5,7 @@ import {
   type Data, type FieldError,
 } from "./settingsSchema";
 import { scheduleControls } from "./settingSchedules";
+import type { TableColumns } from "./TableInput";
 import "./settingsEditor.css";
 
 interface Props {
@@ -16,8 +17,28 @@ interface Props {
   onChange: (value: Data) => void;
   onValidityChange: (ok: boolean) => void;
   errors?: FieldError[];
-  columns?: string[];
+  columns?: string[] | TableColumns;
   pendingProviders?: boolean;
+}
+
+function declaredColumns(raw: unknown, columns: string[] | TableColumns) {
+  const { ports, role, optional_at_inference: optional } = object(raw);
+  if (!Array.isArray(ports) || !ports.length || new Set(ports).size !== ports.length
+    || !ports.every((port): port is string => typeof port === "string" && !!port.trim())
+    || typeof role !== "string" || !role.trim() || typeof optional !== "boolean"
+    || Array.isArray(columns) || !ports.every(port => columns.byPort.has(port)))
+    return { names: [], description: "Column source unavailable. Check the input declaration." };
+
+  const sources = ports.map(port => columns.byPort.get(port));
+  const description = role + " · " + ports.join(", ") + (optional ? " · Optional at inference" : "");
+  if (sources.some(source => !source))
+    return { names: [], description: description + " · Preview unavailable" };
+  const tables = sources.flatMap(source => source ?? []);
+  // Preserve producer port order and literal header order. Inference may
+  // legitimately omit a declared optional column on one of the bound tables.
+  const names = optional ? [...new Set(tables.flat())] :
+    (tables[0] ?? []).filter(name => tables.every(table => table.includes(name)));
+  return { names, description: tables.length && !names.length ? description + " · No shared columns" : description };
 }
 
 function MapKey({ title, data, add }: { title: string; data: Data; add: (key: string) => void }) {
@@ -43,6 +64,8 @@ function section(spec: Data, children: ReactNode, invalid: boolean) {
 
 export function SettingsEditor({ schema, defaults, settings, groups, value, onChange, onValidityChange, columns = [], pendingProviders = false, errors = [] }: Props) {
   const headers = useId();
+  const lists = new Map<string[], string>();
+  const selectedHeaders = Array.isArray(columns) ? columns : columns.selected;
   const { properties, values, problems } = prepare(schema, defaults, settings, pendingProviders);
   const effective = { ...values, ...value };
   const unmatched = new Set(errors);
@@ -51,7 +74,7 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
   // Traverse once to derive both the controls and the current validity, including
   // collapsed controls. The installed runtime owns scientific validation.
   function field(raw: unknown, path: FieldError["loc"], override: unknown, fallback: unknown,
-    required: boolean, change: (next: unknown) => void, removable = false): ReactNode {
+    required: boolean, change: (next: unknown) => void, removable = false, inheritedColumns?: string[]): ReactNode {
     const active = override !== undefined;
     const provider = path.length === 1 ? settings.find(item => item.config_field === path[0]) : undefined;
     const stored = active ? override : fallback;
@@ -74,9 +97,12 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
     messages.forEach(error => unmatched.delete(error));
     if ((message && (!unsupported || active || required)) || messages.length) invalid++;
     const attributes = { "aria-label": title, "aria-invalid": invalid > before };
-    // Conventional names are a hint only. The installed parser owns column validation.
-    const suggest = columns.length > 0 && type === "string"
-      && path.some(part => typeof part === "string" && /(?:^|_)columns?$/i.test(part));
+    const declared = Object.hasOwn(spec, "x-caddforge-column")
+      ? declaredColumns(spec["x-caddforge-column"], columns) : undefined;
+    const conventional = path.some(part => typeof part === "string" && /(?:^|_)columns?$/i.test(part));
+    const names = declared?.names ?? inheritedColumns ?? (conventional ? selectedHeaders : undefined);
+    const suggest = type === "string" && names?.length;
+    if (suggest && !lists.has(names)) lists.set(names, headers + "-" + lists.size);
     let control: ReactNode;
     if (!unsupported && type === "object" && current === undefined && (!required || options.length > 1)) {
       control = options.length === 1 && <button type="button" onClick={() => change(initial(selected))}>Set {title}</button>;
@@ -114,7 +140,7 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
           if (next === undefined) list.splice(index, 1);
           else list[index] = next;
           change(list);
-        }, true))}
+        }, true, names))}
         <button type="button" onClick={() => change([...data, initial(variants(schema, spec.items, undefined).selected)])}>
           Add {title}
         </button>
@@ -129,7 +155,7 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
       control = <input {...attributes} type="checkbox" checked={current === true} onChange={e => change(e.target.checked)} />;
     } else if (!unsupported && type !== "null") {
       const numeric = type === "integer" || type === "number";
-      control = <input {...attributes} list={suggest ? headers : undefined} type={numeric ? "number" : "text"} step={type === "integer" ? 1 : "any"}
+      control = <input {...attributes} list={suggest ? lists.get(names) : undefined} type={numeric ? "number" : "text"} step={type === "integer" ? 1 : "any"}
         value={typeof current === "number" || typeof current === "string" ? current : ""}
         onChange={e => commit(numeric && e.target.value !== "" ? e.target.valueAsNumber : e.target.value)} />;
     }
@@ -148,7 +174,8 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
           onClick={() => change(undefined)}>{removable ? <X size={13} /> : <RotateCcw size={13} />}</button>}
       </div>
       {spec.description ? <details><summary>Help for {title}</summary>{label(spec.description)}</details> : null}
-      {suggest && typeof current === "string" && current && !columns.includes(current) &&
+      {declared && <div>{declared.description}</div>}
+      {!!suggest && typeof current === "string" && current && !names.includes(current) &&
         <small>Column absent from the preview. Check the name before review.</small>}
       {message && <small>{message}</small>}
       {messages.map((error, i) => <small role="alert" key={i}>{error.type}</small>)}
@@ -187,7 +214,9 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
   return <div className="host-settings">
     {problems.map((message, i) => <small role="alert" key={i}>{message}</small>)}
     {[...unmatched].map((error, i) => <small role="alert" key={i}>{error.loc.join(".")} {error.type}</small>)}
-    {!!columns.length && <datalist id={headers}>{columns.map(name => <option key={name} value={name} />)}</datalist>}
+    {Array.from(lists, ([names, id]) => <datalist key={id} id={id}>
+      {names.map(name => <option key={name} value={name} />)}
+    </datalist>)}
     {sections}
   </div>;
 }
