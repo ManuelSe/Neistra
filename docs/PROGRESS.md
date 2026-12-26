@@ -3,7 +3,7 @@
 ## Current milestone
 [Sequence viewer #270](plans/issue-270-sequence-viewer.md) and #283–285 have focused coverage.
 C1 through C3 verified browsing, alignment and mapped selection. The v0.56.0 candidate needs full checks and specialist review.
-Restoration requires local history. No known scope blockers.
+Restoration requires local history. The legacy import correction passed focused checks.
 
 ## Previous ligand milestone
 

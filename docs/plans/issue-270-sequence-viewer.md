@@ -69,3 +69,7 @@ preflight verifies 882 registrations including 75 unchanged exclusions
 against published v0.55.0. The new read endpoint and controls require no
 schema or dependency changes. Complete candidate and exact merge checks,
 specialist review, PR, publication, closeout and cleanup remain pending.
+
+The initial release run found a missing legacy module alias. Both import
+orders now use the canonical alignment history implementation. The focused
+namespace compatibility suite passes. Repeat the full clean gate.
