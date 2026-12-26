@@ -138,8 +138,14 @@ export function ProteinSequence({ revealRef, projectId, rows, selection, onSelec
   });
   const columns = horizontal.getVirtualItems().map(item => item.index);
   const reveal = useCallback((column: number) => {
-    horizontal.scrollToIndex(column, { align: "auto" });
-  }, [horizontal]);
+    const element = scroller.current;
+    if (!element) return;
+    const start = column * STRIDE;
+    const end = start + STRIDE + LABEL_WIDTH - element.clientWidth;
+    element.scrollLeft = Math.min(start, Math.max(element.scrollLeft, end));
+    // A breakpoint may remount the viewport before its scroll event arrives.
+    useSequenceNavigationStore.getState().rememberRowScroll(projectId, mode, element.scrollLeft);
+  }, [mode, projectId]);
   const selected = useMemo(() => {
     const result = new Map<string, Set<number>>();
     for (const atom of selection.atoms) {
@@ -169,13 +175,36 @@ export function ProteinSequence({ revealRef, projectId, rows, selection, onSelec
     if (element) element.scrollTop = Math.min(sequenceScroll(projectId),
       Math.max(0, rows.length * rowHeight - element.clientHeight));
   }, [projectId, rows.length, rowHeight]);
-  // A responsive transition can briefly span the whole window while side
-  // panels move. Restore against the latest measured width at each step.
+  // The browser clamps offsets during layout, before it delivers scroll
+  // events. A temporary full-width viewport must not replace the user's
+  // intended position while side panels are mounting.
   useLayoutEffect(() => {
     const element = scroller.current;
-    if (element) element.scrollLeft = Math.min(sequenceScroll(projectId, mode),
-      Math.max(0, element.scrollWidth - element.clientWidth));
-  }, [projectId, columnCount, mode, horizontal.scrollRect?.width]);
+    if (!element) return;
+    let width = element.clientWidth;
+    let applied = 0;
+    const restore = () => {
+      width = element.clientWidth;
+      element.scrollLeft = sequenceScroll(projectId, mode);
+      applied = element.scrollLeft;
+    };
+    const remember = () => {
+      if (element.clientWidth !== width) {
+        restore();
+      } else if (element.scrollLeft !== applied) {
+        applied = element.scrollLeft;
+        useSequenceNavigationStore.getState().rememberRowScroll(projectId, mode, applied);
+      }
+    };
+    restore();
+    const observer = new ResizeObserver(restore);
+    observer.observe(element);
+    element.addEventListener("scroll", remember);
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("scroll", remember);
+    };
+  }, [projectId, columnCount, mode]);
   useLayoutEffect(() => {
     const previous = lastOwnedFocus.current;
     const removed = previous && !rows.some(row => row.key === previous.rowKey && row.residues.some(r => r.id === previous.residueId));
@@ -222,11 +251,6 @@ export function ProteinSequence({ revealRef, projectId, rows, selection, onSelec
     }} onScroll={event => {
       const navigation = useSequenceNavigationStore.getState();
       navigation.rememberScroll(projectId, event.currentTarget.scrollTop);
-      const { scrollLeft, scrollWidth, clientWidth } = event.currentTarget;
-      // Ignore browser clamping to a transiently smaller maximum on resize.
-      if (scrollLeft < scrollWidth - clientWidth || scrollLeft >= sequenceScroll(projectId, mode)) {
-        navigation.rememberRowScroll(projectId, mode, scrollLeft);
-      }
     }}>
     <div className="sequence-chain-window" style={{ height: virtualizer.getTotalSize(), width: horizontal.getTotalSize() }}>
       {virtualizer.getVirtualItems().map(item => {

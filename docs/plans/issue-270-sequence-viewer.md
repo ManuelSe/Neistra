@@ -87,3 +87,10 @@ initial test camera for the fixture span before recording invariants.
 Retain the four-pixel native identity limit, real clicks, exact selections
 and unchanged-camera assertions. Four hierarchy cases passed on a copy of
 the failed store, covering both themes and profiles.
+
+On b48598d0 hierarchy selection passed. Mobile responsive remount exposed
+a scroll race when the browser temporarily clamped the shared viewport.
+Record the keyboard destination synchronously and distinguish user motion
+from layout-driven clamping via a viewport observer. Eight repeated native
+remount checks on the copied store passed alongside 49 focused web cases,
+lint and typing. Repeat the full gate and review on the corrected commit.
