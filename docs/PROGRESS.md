@@ -64,6 +64,15 @@ The isolated editor handoff passed a pinned Chromium fixture and simulated
 recovery and admission checks. Keep #331 and both network cases open until
 their actual producer contracts and scientific fixtures are verified.
 
+The combined branch passed 393 backend checks, 71 web tests and a
+production build. Repository lint, strict backend types and 14 development
+tests passed. The [descriptor probes](plans/issue-326-molecular-states.md)
+then passed local clustering, coordinate-free state, PSA and conformer
+checks. Verified 64 focused cases including exact links to repeated parents.
+The [operator guide](INSTALLED_TOOLS.md) covers setup and recovery.
+Release qualification must use the actual released predecessor. Keep
+published packages and the remaining producer contracts open.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)

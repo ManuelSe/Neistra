@@ -1,5 +1,7 @@
 # Job Plugin Guide
 
+For the managed Host API integration, see [Installed scientific tools](INSTALLED_TOOLS.md).
+
 Status: Neistra generic job interface. Docking is not implemented in the
 core application.
 

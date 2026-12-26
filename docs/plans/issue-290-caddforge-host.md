@@ -118,7 +118,7 @@ branches and worktrees after their last use. Close #290 after integrated verific
 ## Scope and delivery ledger
 
 Each row links the issue and its plan. Unit plans own checkpoint details. At intake
-all share the base above. No candidate, PR, review, merge, release or reply yet.
+all share the base above. Implementation remains local. No PR, merge, release or closeout yet.
 All seven specialist agents passed the local panel checkpoint at 1059cbc1.
 Repeat assessments after release preparation. The installed run checkpoint uses
 Core ef91161298ba6f97cb376b45e7aef1b16e799163, locally built wheel SHA-256
@@ -135,7 +135,7 @@ The published-package checks remain open. No live Slurm allocation was used.
 | [301](https://github.com/ManuelSe/Neistra/issues/301) | 292 | [Define authorized installation and a verified scientific package catalog](issue-301-package-trust.md) | — | 292 | Local checkpoint |
 | [302](https://github.com/ManuelSe/Neistra/issues/302) | 292 | [Manage versioned micromamba environments with rollback](issue-302-managed-prefixes.md) | #301 | 292 | Local checkpoint |
 | [303](https://github.com/ManuelSe/Neistra/issues/303) | 292 | [Install, repair and remove individual plugins from Jobs](issue-303-plugin-manager.md) | #302 | 292 | Local checkpoint |
-| [304](https://github.com/ManuelSe/Neistra/issues/304) | 292 | [Offer optional OpenMM and OpenFE installation with compatibility checks](issue-304-optional-engines.md) | #302 | 292 | Planned |
+| [304](https://github.com/ManuelSe/Neistra/issues/304) | 292 | [Offer optional OpenMM and OpenFE installation with compatibility checks](issue-304-optional-engines.md) | #302 | 292 | Partial local checks |
 | [305](https://github.com/ManuelSe/Neistra/issues/305) | 292 | [Show readiness and actionable dependency failures for each target](issue-305-readiness.md) | — | 292 | Local checkpoint |
 | [293](https://github.com/ManuelSe/Neistra/issues/293) | 290 | [Browse installed tools and generate settings with explicit input roles](issue-293-tool-setup.md) | — | 293 | Local checkpoint |
 | [306](https://github.com/ManuelSe/Neistra/issues/306) | 293 | [Discover installed tools through one allowlisted CADDForge adapter](issue-306-discovery.md) | — | 293 | Local checkpoint |
@@ -152,31 +152,31 @@ The published-package checks remain open. No live Slurm allocation was used.
 | [316](https://github.com/ManuelSe/Neistra/issues/316) | 294 | [Browse and compare scientific results independently of the job monitor](issue-316-results-browser.md) | #315 | 294 | Local checkpoint |
 | [322](https://github.com/ManuelSe/Neistra/issues/322) | 296 | [Qualify ordered reference and candidate alignment with PheSA](issue-322-phesa.md) | #309, #314, #303 | 294 | Local checkpoint |
 | [345](https://github.com/ManuelSe/Neistra/issues/345) | 296 | [Prove a running Neistra accepts an unknown tool and its upgrade without a release](issue-345-live-upgrade.md) | — | 294 | Local checkpoint |
-| [295](https://github.com/ManuelSe/Neistra/issues/295) | 290 | [Support direct Slurm execution, environment packs and saved compute profiles](issue-295-slurm.md) | — | 295 | Planned |
-| [317](https://github.com/ManuelSe/Neistra/issues/317) | 295 | [Configure direct Slurm access for a personal login-node instance](issue-317-scheduler-policy.md) | — | 295 | Planned |
-| [318](https://github.com/ManuelSe/Neistra/issues/318) | 295 | [Create Slurm environment packs from managed scientific environments](issue-318-create-pack.md) | #302 | 295 | Planned |
-| [319](https://github.com/ManuelSe/Neistra/issues/319) | 295 | [Register, select and retire compatible Slurm environment packs](issue-319-pack-registry.md) | #318 | 295 | Planned |
-| [320](https://github.com/ManuelSe/Neistra/issues/320) | 295 | [Save and load reusable Local and Slurm compute profiles](issue-320-profiles.md) | — | 295 | Planned |
-| [321](https://github.com/ManuelSe/Neistra/issues/321) | 295 | [Submit, monitor and recover Slurm jobs on an existing cluster](issue-321-slurm-lifecycle.md) | #317, #319, #312 | 295 | Planned |
-| [296](https://github.com/ManuelSe/Neistra/issues/296) | 290 | [Qualify reusable workspace capabilities against installed CADDForge workflows](issue-296-qualification.md) | — | 296 | Planned |
-| [323](https://github.com/ManuelSe/Neistra/issues/323) | 296 | [Qualify table-only inputs and plot previews with CSV workflows](issue-323-tables.md) | #310 | 296 | Planned |
-| [324](https://github.com/ManuelSe/Neistra/issues/324) | 296 | [Qualify mapped structure transformations with repair and minimization](issue-324-transformations.md) | — | 296 | Planned |
-| [325](https://github.com/ManuelSe/Neistra/issues/325) | 296 | [Build a shared pose browser with exact receptor state links](issue-325-poses.md) | #315 | 296 | Planned |
-| [326](https://github.com/ManuelSe/Neistra/issues/326) | 296 | [Qualify one-to-many property, conformer and molecular state results](issue-326-molecular-states.md) | — | 296 | Planned |
-| [327](https://github.com/ManuelSe/Neistra/issues/327) | 296 | [Attach topology-linked trajectories through the shared workspace player](issue-327-trajectory-results.md) | — | 296 | Planned |
-| [328](https://github.com/ManuelSe/Neistra/issues/328) | 296 | [Qualify trajectory reuse, frame processing and time-series results](issue-328-trajectory-reuse.md) | — | 296 | Planned |
-| [329](https://github.com/ManuelSe/Neistra/issues/329) | 296 | [Qualify spatial regions, templates and atom-mapped pocket results](issue-329-spatial-inputs.md) | — | 296 | Planned |
-| [330](https://github.com/ManuelSe/Neistra/issues/330) | 296 | [Qualify structured protocol settings and uncertainty-bearing results](issue-330-protocols.md) | — | 296 | Planned |
-| [331](https://github.com/ManuelSe/Neistra/issues/331) | 296 | [Host scoped scientific editors and linked network results](issue-331-network-editors.md) | idorsia/caddforge-fep#4 | 296 | Planned |
-| [332](https://github.com/ManuelSe/Neistra/issues/332) | 296 | [Qualify model reuse, prediction tables and generated molecules](issue-332-models.md) | — | 296 | Planned |
-| [333](https://github.com/ManuelSe/Neistra/issues/333) | 296 | [Qualify scalar scientific results with units and reference conditions](issue-333-scalars.md) | — | 296 | Planned |
-| [337](https://github.com/ManuelSe/Neistra/issues/337) | 325 | [Qualify GNINA docking and score-only output](issue-337-gnina.md) | — | 296 | Planned |
-| [338](https://github.com/ManuelSe/Neistra/issues/338) | 325 | [Qualify UniDock screening and flexible receptor results](issue-338-unidock.md) | — | 296 | Planned |
-| [339](https://github.com/ManuelSe/Neistra/issues/339) | 325 | [Qualify iDockYa native ligand assignment and pose review](issue-339-idockya.md) | — | 296 | Planned |
-| [340](https://github.com/ManuelSe/Neistra/issues/340) | 331 | [Qualify Hybrid RBFE planning and reviewed network reuse](issue-340-hybrid-rbfe.md) | — | 296 | Planned |
-| [341](https://github.com/ManuelSe/Neistra/issues/341) | 331 | [Qualify SepTop RBFE editing and transformation review](issue-341-septop.md) | — | 296 | Planned |
-| [342](https://github.com/ManuelSe/Neistra/issues/342) | 296 | [Qualify scoped interactive sessions with classifier exploration](issue-342-classifier.md) | — | 296 | Planned |
-| [297](https://github.com/ManuelSe/Neistra/issues/297) | 290 | [Build a visual pipeline editor with reusable scientific job stages](issue-297-pipelines.md) | — | 297 | Planned |
-| [334](https://github.com/ManuelSe/Neistra/issues/334) | 297 | [Compose and save validated sequences of scientific tools](issue-334-sequences.md) | — | 297 | Planned |
-| [335](https://github.com/ManuelSe/Neistra/issues/335) | 297 | [Monitor durable pipeline parents and recover individual stages](issue-335-pipeline-runs.md) | #334 | 297 | Planned |
-| [336](https://github.com/ManuelSe/Neistra/issues/336) | 297 | [Edit branching pipelines visually and share reusable templates](issue-336-branching.md) | #335 | 297 | Planned |
+| [295](https://github.com/ManuelSe/Neistra/issues/295) | 290 | [Support direct Slurm execution, environment packs and saved compute profiles](issue-295-slurm.md) | — | 295 | Partial local checks |
+| [317](https://github.com/ManuelSe/Neistra/issues/317) | 295 | [Configure direct Slurm access for a personal login-node instance](issue-317-scheduler-policy.md) | — | 295 | Local checkpoint |
+| [318](https://github.com/ManuelSe/Neistra/issues/318) | 295 | [Create Slurm environment packs from managed scientific environments](issue-318-create-pack.md) | #302 | 295 | Local checkpoint |
+| [319](https://github.com/ManuelSe/Neistra/issues/319) | 295 | [Register, select and retire compatible Slurm environment packs](issue-319-pack-registry.md) | #318 | 295 | Local checkpoint |
+| [320](https://github.com/ManuelSe/Neistra/issues/320) | 295 | [Save and load reusable Local and Slurm compute profiles](issue-320-profiles.md) | — | 295 | Local checkpoint |
+| [321](https://github.com/ManuelSe/Neistra/issues/321) | 295 | [Submit, monitor and recover Slurm jobs on an existing cluster](issue-321-slurm-lifecycle.md) | #317, #319, #312 | 295 | Awaiting Host lifecycle |
+| [296](https://github.com/ManuelSe/Neistra/issues/296) | 290 | [Qualify reusable workspace capabilities against installed CADDForge workflows](issue-296-qualification.md) | — | 296 | Partial local checks |
+| [323](https://github.com/ManuelSe/Neistra/issues/323) | 296 | [Qualify table-only inputs and plot previews with CSV workflows](issue-323-tables.md) | #310 | 296 | Local checkpoint |
+| [324](https://github.com/ManuelSe/Neistra/issues/324) | 296 | [Qualify mapped structure transformations with repair and minimization](issue-324-transformations.md) | — | 296 | Awaiting producer contract |
+| [325](https://github.com/ManuelSe/Neistra/issues/325) | 296 | [Build a shared pose browser with exact receptor state links](issue-325-poses.md) | #315 | 296 | Partial local checks |
+| [326](https://github.com/ManuelSe/Neistra/issues/326) | 296 | [Qualify one-to-many property, conformer and molecular state results](issue-326-molecular-states.md) | — | 296 | Local checkpoint |
+| [327](https://github.com/ManuelSe/Neistra/issues/327) | 296 | [Attach topology-linked trajectories through the shared workspace player](issue-327-trajectory-results.md) | — | 296 | Awaiting producer contract |
+| [328](https://github.com/ManuelSe/Neistra/issues/328) | 296 | [Qualify trajectory reuse, frame processing and time-series results](issue-328-trajectory-reuse.md) | — | 296 | Awaiting producer contract |
+| [329](https://github.com/ManuelSe/Neistra/issues/329) | 296 | [Qualify spatial regions, templates and atom-mapped pocket results](issue-329-spatial-inputs.md) | — | 296 | Awaiting producer contract |
+| [330](https://github.com/ManuelSe/Neistra/issues/330) | 296 | [Qualify structured protocol settings and uncertainty-bearing results](issue-330-protocols.md) | — | 296 | Partial local checks |
+| [331](https://github.com/ManuelSe/Neistra/issues/331) | 296 | [Host scoped scientific editors and linked network results](issue-331-network-editors.md) | idorsia/caddforge-fep#4 | 296 | Partial local checks |
+| [332](https://github.com/ManuelSe/Neistra/issues/332) | 296 | [Qualify model reuse, prediction tables and generated molecules](issue-332-models.md) | — | 296 | Partial local checks |
+| [333](https://github.com/ManuelSe/Neistra/issues/333) | 296 | [Qualify scalar scientific results with units and reference conditions](issue-333-scalars.md) | — | 296 | Local checkpoint |
+| [337](https://github.com/ManuelSe/Neistra/issues/337) | 325 | [Qualify GNINA docking and score-only output](issue-337-gnina.md) | — | 296 | Awaiting producer contract |
+| [338](https://github.com/ManuelSe/Neistra/issues/338) | 325 | [Qualify UniDock screening and flexible receptor results](issue-338-unidock.md) | — | 296 | Awaiting producer contract |
+| [339](https://github.com/ManuelSe/Neistra/issues/339) | 325 | [Qualify iDockYa native ligand assignment and pose review](issue-339-idockya.md) | — | 296 | Awaiting producer contract |
+| [340](https://github.com/ManuelSe/Neistra/issues/340) | 331 | [Qualify Hybrid RBFE planning and reviewed network reuse](issue-340-hybrid-rbfe.md) | — | 296 | Awaiting producer contract |
+| [341](https://github.com/ManuelSe/Neistra/issues/341) | 331 | [Qualify SepTop RBFE editing and transformation review](issue-341-septop.md) | — | 296 | Awaiting producer contract |
+| [342](https://github.com/ManuelSe/Neistra/issues/342) | 296 | [Qualify scoped interactive sessions with classifier exploration](issue-342-classifier.md) | — | 296 | Partial local checks |
+| [297](https://github.com/ManuelSe/Neistra/issues/297) | 290 | [Build a visual pipeline editor with reusable scientific job stages](issue-297-pipelines.md) | — | 297 | Partial local checks |
+| [334](https://github.com/ManuelSe/Neistra/issues/334) | 297 | [Compose and save validated sequences of scientific tools](issue-334-sequences.md) | — | 297 | Local checkpoint |
+| [335](https://github.com/ManuelSe/Neistra/issues/335) | 297 | [Monitor durable pipeline parents and recover individual stages](issue-335-pipeline-runs.md) | #334 | 297 | Awaiting Host lifecycle |
+| [336](https://github.com/ManuelSe/Neistra/issues/336) | 297 | [Edit branching pipelines visually and share reusable templates](issue-336-branching.md) | #335 | 297 | Partial local checks |
