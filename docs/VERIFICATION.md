@@ -2099,3 +2099,10 @@ archive and previous-reader behavior, portable checks and public update results.
 covers [v0.54.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.54.0) at `a01a83fbeb0c5d7603ea96dbea1f50b8c502473e`.
 It includes correspondence and ambiguity controls, rigid batch publication,
 recovery, keyboard and touch behavior, reader checks and the installed update.
+
+## Issue #269 — Ligand superposition
+
+[Release verification](plans/issue-269-ligand-alignment.md#release-verification)
+covers [v0.55.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.55.0) at `633894a43855c07fc4c760b24fc13e0a552a770f`.
+It includes mapping and stereo controls, flexible sampling, atomic batch
+publication, keyboard and touch picking, compatibility and installed update.

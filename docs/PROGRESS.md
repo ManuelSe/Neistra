@@ -2,9 +2,12 @@
 
 ## Current milestone
 
-[Ligand superposition #269](plans/issue-269-ligand-alignment.md) includes
-#277–282. C7a passed focused checks. Next qualify the corrected v0.55.0 candidate.
-Full release and review gates remain pending.
+[Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)
+and #277–282 shipped in [v0.55.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.55.0).
+The candidate and merge passed 43 checks each. Public download, HTTPS
+installation and upgrade from v0.54.0 passed. No release blockers remain.
+Inspect ambiguous mappings and flexible changes before applying. Keep
+embedded ligands fixed. Test upgrade from this version at the next release.
 
 ## Previous protein alignment milestone
 

@@ -126,3 +126,41 @@ qualification and same-candidate reviews remain release gates.
 ## C7a — #278
 
 Additional analogue controls reproduced premature stereo filtering beside tetrahedral sites and after a priority change. The initial candidate was withdrawn. All 61 alignment checks passed after correction, including both mapping directions and conflicting stereo. Ruff and mypy passed.
+
+## Release verification
+
+[PR #348](https://github.com/ManuelSe/Neistra/pull/348) merged
+`e787b900334e85e3040c7fb953ecf7a9f3576536` as
+`633894a43855c07fc4c760b24fc13e0a552a770f` with identical trees.
+The annotated [v0.55.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.55.0) tag targets that merge.
+All six children and [#269](https://github.com/ManuelSe/Neistra/issues/269#issuecomment-8087336562) closed after public verification.
+
+Full local diff review and GitHub review completed. All seven specialist
+agents passed the final candidate. Scientific theory and implementation
+checked stereo, opposite rotamers and repeated features. Architecture
+checked preview identity and atomic writes. Performance reviewed search
+bounds and campaign results. UI and UX reviewed the corrected small-screen
+footer, keyboard operation, mixed results and Undo. Modeling reference
+reviewed the workflow and limitations.
+
+Both 43-step qualifications passed frozen installation, lint, types, build,
+migration roundtrip, native science, both cold profiles and reader checks in
+both directions for both archive suffixes. Each passed 6,440 Python tests,
+4,082 web tests and 432 desktop and 373 mobile browser cases. All 75
+inherited exclusions remained unchanged.
+
+Installed Linux checks covered HTTPS startup, upgrade and forced failure
+rollback. All four public downloads and 236 qualification members matched
+their digests. Fresh installation passed four browser journeys. Updating
+from v0.54.0 preserved five downloadable originals offline. No database
+or archive migration is needed. Restore matching store and artifact backups
+together for rollback. Strict reference-host timing and native Windows and
+macOS behavior remain unverified. Bounded searches can miss alternatives.
+See [methods and limits](../LIGAND_ALIGNMENT.md).
+
+| Download | SHA-256 |
+| --- | --- |
+| [neistra-v0.55.0-application.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.55.0/neistra-v0.55.0-application.zip) | `3f4905d76a75ab0be6abbc6b5440bc2abb4aa5bb46832bd7c35bc5f3b53bf5b7` |
+| [neistra-v0.55.0-qualification-packages.json](https://github.com/ManuelSe/Neistra/releases/download/v0.55.0/neistra-v0.55.0-qualification-packages.json) | `e2b81d19079426263db06b2ff33192cc02f61d771e96cd9025ecb8282388a8e7` |
+| [neistra-v0.55.0-qualification.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.55.0/neistra-v0.55.0-qualification.zip) | `08b94bf1b6c3f322d36764cad142e5cf79483dc0286cb7d2ca04bbd5088bb951` |
+| [neistra-v0.55.0-qualification.zip.sha256](https://github.com/ManuelSe/Neistra/releases/download/v0.55.0/neistra-v0.55.0-qualification.zip.sha256) | `240be4631ff2c3726d1ad025b1c195697d82579db1ac1a61bb7c3040a9411bf8` |
