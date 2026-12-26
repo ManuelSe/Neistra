@@ -122,3 +122,17 @@ from a working installation or result store by hand.
 
 For reproducible isolated qualification, see the
 [offline upgrade check](../tests/support/host_upgrade_ci.md).
+
+Two installed jobs may be active on this installation. A job awaiting
+submission confirmation may already be running and occupies a slot.
+When result transfer pauses, check available disk space, the size limit
+and producer availability. Retry transfer from Runs after repair. Stopping
+transfer keeps verified files, ends recovery and releases the environment
+pin. Missing files remain missing. The job is never submitted again by
+either action.
+
+For a dry run listing unsubmitted reviews on a stopped installation, use
+`python -m neistra_api.host_retention --project "$PROJECT_ID" --discard-reviews`.
+Check the list before confirming with the returned digest. Open review
+screens for those IDs will require a fresh review. Submitted, pending
+and archived records remain untouched.

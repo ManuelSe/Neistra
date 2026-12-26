@@ -14189,3 +14189,15 @@ declared frame. Do not align them to an earlier pose automatically.
 Coordinate-free products have no spatial interpretation. Preserve bounded
 column descriptions, units and frames across archive restore without
 granting access to the original installation.
+
+## D-290-RETENTION — Keep terminal transfer recovery separate from dispatch
+
+Reserve two installation-wide local job slots using durable pending markers
+under the database admission write transaction. The limit matches the two
+monitor workers. Count uncertain submissions across restarts because the
+producer may already be running. Existing jobs retain their priorities.
+A terminal result transfer failure pauses observation and keeps the original
+environment pinned. Retry the same producer job or explicitly keep partial
+results, skipping outstanding automatic import. Keep the earlier verified
+files accessible. Only a confirmed offline review cleanup may remove
+unsubmitted reviews. Exclude receipts under admission or still pending.

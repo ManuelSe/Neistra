@@ -20,7 +20,7 @@ from sqlalchemy.engine import make_url
 from .host_adapter import HostError, Payload, _unique
 from .host_artifacts import TransferError, _directory, _record, _verified
 from .host_catalog import _fingerprint
-from .host_runs import Run, path_for, save
+from .host_runs import Run, folder, locked, path_for, save
 from .settings import Settings
 
 
@@ -245,14 +245,60 @@ def retention(
         return {**plan, "dry_run": False}
 
 
+def discard_reviews(settings: Settings, project_id: str, *, confirm: str | None = None) -> Payload:
+    """Offline, explicitly confirmed cleanup of unsubmitted review receipts only."""
+    with _lease(settings.data_dir, exclusive=True):
+        root = folder(settings, project_id)
+        if (
+            _check(settings.data_dir, directory=True).st_mode & 0o022
+            or _check(root, directory=True).st_mode & 0o077
+        ):
+            raise PermissionError("Expected a protected store and private journal.")
+        receipts = {}
+        for path in sorted(root.glob("*.json")):
+            run = _journal(path)
+            if run.project_id != project_id:
+                raise ValueError("Mismatched review project.")
+            if (
+                run.status == "REVIEWED"
+                and not run.complete
+                and not run.archived
+                and not run.job
+                and not run.rows
+                and not os.path.lexists(path.with_suffix(".pending"))
+            ):
+                receipts[run.id] = _fingerprint(run.model_dump(mode="json"))
+        token = _fingerprint(["discard_reviews", str(settings.data_dir), project_id, receipts])
+        plan: Payload = {"project": project_id, "discard_reviews": list(receipts)}
+        if confirm is None:
+            return {**plan, "dry_run": True, "confirmation": token}
+        if token != confirm:
+            raise ValueError("Review plan changed. Repeat the dry run.")
+        for key, digest in receipts.items():
+            path = path_for(settings, project_id, key)
+            with locked(path) as run:
+                if _fingerprint(run.model_dump(mode="json")) != digest or os.path.lexists(
+                    path.with_suffix(".pending")
+                ):
+                    raise ValueError("Review changed.")
+                path.unlink()
+            path.with_suffix(".lock").unlink(missing_ok=True)
+        return {**plan, "dry_run": False}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", required=True)
-    parser.add_argument("--run", required=True)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--run")
+    action.add_argument("--discard-reviews", action="store_true")
     parser.add_argument("--confirm", help="Digest printed by the dry run")
     args = parser.parse_args()
     try:
-        report = retention(Settings.from_env(), args.project, args.run, confirm=args.confirm)
+        if args.discard_reviews:
+            report = discard_reviews(Settings.from_env(), args.project, confirm=args.confirm)
+        else:
+            report = retention(Settings.from_env(), args.project, args.run, confirm=args.confirm)
     except BlockingIOError:
         parser.error("Store busy. Stop the API before maintenance.")
     except (

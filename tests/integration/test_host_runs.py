@@ -452,3 +452,29 @@ def test_keep_partial_results_only_after_verified_terminal_failure(
     assert not case.path.with_suffix(".pending").exists()
     assert registry.calls.count("submit") == 1
     assert client.post(url, json={"action": "retry", "updated": failed.updated}).status_code == 409
+
+
+def test_installation_capacity_counts_uncertain_jobs_after_restart(
+    client: ApiClient, registry: Registry
+) -> None:
+    a = RunCase(client)
+    a.admit()
+    registry.fail = "submit"
+    assert a.tick().status == "UNCERTAIN"
+    registry.fail = None
+    b = RunCase(client)
+    b.admit()
+    assert b.tick().status == "RUNNING"
+    c = RunCase(client)
+    blocked = client.post(c.submit, json=c.confirm)
+    assert (
+        blocked.status_code == 409
+        and blocked.json()["detail"]["code"] == "installed_job_capacity_reached"
+    )
+    assert not c.path.with_suffix(".pending").exists()
+    assert _manager(registry.root).pinned(c.key) is None
+    assert client.post(b.details + "/cancel").status_code == 200
+    assert b.tick().complete
+    b.tick()
+    c.admit()
+    assert registry.calls.count("submit") == 2

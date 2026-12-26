@@ -63,6 +63,8 @@ class Confirmation(BaseModel):
 
 def error(exc: HostError) -> HTTPException:
     message = exc.code.replace("_", " ").capitalize() + "."
+    if exc.code == "installed_job_capacity_reached":
+        message = "Two installed jobs are active. Check Runs and retry after one finishes."
     if exc.code == "partial_import_already_present":
         message = (
             "Some records from this file are already in the project. "

@@ -175,6 +175,22 @@ def locked(path: Path) -> Iterator[Run]:
         yield read(path)
 
 
+def _require_capacity(settings: Settings, selected: Path) -> None:
+    # Admission holds the project database write transaction. Reserve capacity
+    # with the same durable markers used for startup recovery. An uncertain
+    # receipt may represent a live process and must still consume a slot.
+    remaining = 2
+    for marker in (settings.data_dir / "host-runs").glob("*/*.pending"):
+        path = marker.with_suffix(".json")
+        if path == selected:
+            continue
+        run = read(path)
+        if not run.complete and not run.retention_paused:
+            remaining -= 1
+            if remaining == 0:
+                raise HostError("installed_job_capacity_reached")
+
+
 def admit(settings: Settings, session: Session, path: Path, fingerprint: str) -> Run:
     with locked(path) as run:
         if run.archived:
@@ -195,6 +211,7 @@ def admit(settings: Settings, session: Session, path: Path, fingerprint: str) ->
             )
             if not found:
                 raise HostError("stale_review")
+            _require_capacity(settings, path)
             store = managed(settings)
             active = store.active()
             if not active or active.digest != run.environment:

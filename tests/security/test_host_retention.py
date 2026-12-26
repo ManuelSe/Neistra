@@ -201,3 +201,34 @@ def test_no_bytes_removed_on_publication_error(
     with pytest.raises(OSError):
         retention(settings, run.project_id, run.id, confirm=token)
     assert path.read_bytes() == before and file.exists()
+
+
+def test_confirm_review_cleanup_preserves_admitted_and_pending(
+    result: tuple[Settings, Run, Path, Path],
+) -> None:
+    settings, run, path, file = result
+    cleanup = host_retention.discard_reviews
+
+    def review(status: str) -> Path:
+        other = run.model_copy(
+            deep=True, update={"id": uuid4().hex, "complete": False, "status": status, "rows": []}
+        )
+        other.sources = [{"sha256": file.name}]
+        target = path_for(settings, run.project_id, other.id)
+        save(target, other)
+        return target
+
+    stale = review("REVIEWED")
+    pending = review("REVIEWED")
+    pending.with_suffix(".pending").touch()
+    active = review("UNCERTAIN")
+    plan = cleanup(settings, run.project_id)
+    assert plan["discard_reviews"] == [stale.stem] and stale.exists()
+    second = review("REVIEWED")
+    with pytest.raises(ValueError, match="plan changed"):
+        cleanup(settings, run.project_id, confirm=plan["confirmation"])
+    with running_store(settings.data_dir), pytest.raises(BlockingIOError):
+        cleanup(settings, run.project_id)
+    cleanup(settings, run.project_id, confirm=cleanup(settings, run.project_id)["confirmation"])
+    assert not stale.exists() and not second.exists()
+    assert all(p.exists() for p in [pending, active, path, file])
