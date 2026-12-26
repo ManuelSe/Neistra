@@ -28,4 +28,27 @@ Remaining descriptors with one-to-many mapping, conformer ranking and SMILES han
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Installed checkpoint
+
+Linux x86-64, Python 3.12, Core 64473fc9a52d20f2b4e3868b4759790c08e53416,
+Descriptors 0.14.0 from 55ae2f80886a1e15fbc62d6820c9e920390aa41c,
+GUI 9faff2876f687421ca87c675e9cc40c410ca4257. Private 116-package lock
+6b9abca749a4a663593d4c765b6ac862f0030c553d4c897f882e4b6377152e52.
+These are local builds. The earlier f240b71f producer returned incompatible
+review and output IDs for Dimorphite. No prefix or index heuristic is used.
+
+- The installed Playwright API case in tests/e2e/descriptor-host.spec.ts
+  verified duplicate labels and a rejected second input. Clustering retained
+  1 and 3. Dimorphite returned four variants and a failed seed, all linked
+  by reviewed ID. No row had a 3D record.
+- tests/support/host_descriptor_qualification.py checked centroids, charges,
+  variant identities and coordinate-free files. With existing SHA-verified
+  ANI2x weights on CPU it checked four regenerated SDF structures against
+  the parent graph, record positions, within-seed ranks and Hartree energies.
+  At 298.15 K, recalculation from reported samples returned 23.919662 and
+  24.344195 Å² for pentanol and ethanol. This checks legacy averaging only.
+  Unclassified atoms may have zero radius. An inaccessible weight cache
+  passed readiness but failed execution with two diagnostics and no PSA CSV.
+- Backend fixtures exercised reversed records, repeated parents, missing
+  positions and changed input evidence. The focused suite passed 64 cases.
+  Live selective import, GPU execution and published packages remain open.

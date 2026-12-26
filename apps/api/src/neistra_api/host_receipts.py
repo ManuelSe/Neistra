@@ -28,7 +28,22 @@ def _symbol(value: str) -> str:
     return value
 
 
+def _column_role(value: str) -> str:
+    if " " not in value:
+        return _symbol(value)
+    # A descriptive label may include a parenthetical qualification. Keep
+    # machine roles such as port:one_based_record on the identifier grammar.
+    if (
+        len(value) > 256
+        or re.search("[0-9a-fA-F]{32}", value)
+        or not re.fullmatch(r"\w[\w-]*(?: \w[\w-]*)*(?: \(-?\w[\w-]*(?: \w[\w-]*)*\))?", value)
+    ):
+        raise ValueError("Expected a portable column role")
+    return value
+
+
 Symbol = Annotated[str, AfterValidator(_symbol)]
+Unit = Symbol | Literal["kcal/mol", "kJ/mol", "J/mol", "mol/L", "g/mol", "Å/ps", "nm/ps"]
 Identifier = Annotated[str, Field(pattern=r"^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$")]
 
 
@@ -38,10 +53,8 @@ class _Receipt(BaseModel):
 
 class _Column(_Receipt):
     name: Symbol
-    role: Symbol
-    unit: (
-        Symbol | Literal["kcal/mol", "kJ/mol", "J/mol", "mol/L", "g/mol", "Å/ps", "nm/ps"] | None
-    ) = None
+    role: Annotated[str, AfterValidator(_column_role)]
+    unit: Unit | None = None
     ranking: Literal["ascending", "descending"] | None = None
 
 
@@ -59,12 +72,16 @@ class _File(_Receipt):
     size: int = Field(ge=0, lt=2**63)
     port: Symbol | None = None
     primary_sdf: bool = False
+    coordinate_frame: Symbol | None = Field(default=None, exclude_if=lambda value: value is None)
+    unit: Unit | None = Field(default=None, exclude_if=lambda value: value is None)
     columns: list[_Column] = Field(default_factory=list, max_length=64)
 
     @model_validator(mode="after")
     def check_format(self) -> Self:
         if self.primary_sdf and self.suffix != ".sdf":
             raise ValueError("Expected a primary SDF")
+        if not self.primary_sdf and (self.coordinate_frame is not None or self.unit is not None):
+            raise ValueError("Structure metadata requires a primary SDF")
         if self.columns and (
             self.suffix != ".csv" or len(set(c.name for c in self.columns)) != len(self.columns)
         ):
@@ -186,7 +203,15 @@ def _file(row: Payload, outputs: list[Payload]) -> _File:
             and spec.get("representation") == "structure"
             and spec.get("purpose") == "primary"
         ):
-            return _File(**{**file.model_dump(), "port": port.get("name"), "primary_sdf": True})
+            return _File(
+                **{
+                    **file.model_dump(),
+                    "port": port.get("name"),
+                    "primary_sdf": True,
+                    "coordinate_frame": spec.get("coordinate_frame"),
+                    "unit": spec.get("unit"),
+                }
+            )
         if (
             spec.get("format") == "csv"
             and file.suffix == ".csv"
@@ -283,7 +308,12 @@ def _restore(
         )
         if row.columns or row.primary_sdf:
             semantics = (
-                {"format": "sdf", "representation": "structure", "purpose": "primary"}
+                {
+                    "format": "sdf",
+                    "representation": "structure",
+                    "purpose": "primary",
+                    **row.model_dump(include={"coordinate_frame", "unit"}, exclude_none=True),
+                }
                 if row.primary_sdf
                 else {
                     "format": "csv",

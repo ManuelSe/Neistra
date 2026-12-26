@@ -148,14 +148,20 @@ def _selected_records(
     sources: list[Payload] = []
     for ordinal in ordinals:
         item = rows.get(ordinal)
-        if not item or item["warnings"] or not item["record"] or not item["joinable"]:
+        if (
+            not item
+            or item["warnings"]
+            or not item["record"]
+            or not (item["joinable"] or item.get("derived"))
+        ):
             raise HostError("unverified_record_mapping")
         record = item["record"]
         position = record["one_based_record"] - 1
         if record["index"] != index or position in selected:
             raise HostError("conflicting_import_target")
         selected.add(position)
-        sources.append(item["source"])
+        if item["source"]["entry_id"] is not None:
+            sources.append(item["source"])
         if item["reference"] and item["reference"]["entry_id"] is not None:
             sources.append(item["reference"])
     return frozenset(selected), sources
@@ -411,6 +417,8 @@ def _automatic_target(settings: Settings, run: Run) -> tuple[int, list[Payload]]
         raise HostError("unverified_record_mapping")
     frames = {item["frame"] for item in table["rows"]}
     declared = primary["semantics"].get("coordinate_frame")
+    if declared == "regenerated":
+        raise HostError("regenerated_coordinates_require_review")
     if len(frames) != 1 or (
         declared is not None
         and (

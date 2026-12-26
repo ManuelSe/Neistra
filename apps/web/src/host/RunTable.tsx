@@ -21,6 +21,7 @@ interface Page {
   rows: {
     ordinal: number;
     joinable: boolean;
+    derived?: boolean;
     values: Record<string, string>;
     warnings: string[];
     frame: string | null;
@@ -82,8 +83,9 @@ export function RunTable({ project, name, url, filesUrl, canImport, disabled, re
   const [selected, setSelected] = useState<number[]>([]);
   const current = (row: Page["rows"][number]) => !!row.source?.entry_id && !!row.source.artifact_id
     && entries.get(row.source.entry_id)?.current_artifact_id === row.source.artifact_id;
-  const eligible = (row: Page["rows"][number]) => row.record && !row.warnings.length && current(row)
-    && row.joinable && !page?.warnings.length
+  const eligible = (row: Page["rows"][number]) => row.record && !row.warnings.length
+    && (row.derived ? (!!row.source && (!row.source.entry_id || current(row))) : row.joinable && current(row))
+    && !page?.warnings.length
     && (!row.reference?.entry_id || (!!row.reference.artifact_id
       && entries.get(row.reference.entry_id)?.current_artifact_id === row.reference.artifact_id))
     && canImport(row.record.index);

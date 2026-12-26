@@ -14174,3 +14174,18 @@ pages. Resolve those exact ordinals in one bounded full-file scan. Retain
 global duplicate and record-position checks. Only sort declared rank
 columns using their stated direction, exact decimal comparisons and stable
 source order. A tie does not identify a preferred pose.
+
+## D-290-PRODUCTS — Distinguish parent and product identity
+
+A molecule can produce several states or conformers. Use an explicit source
+ID when supplied. Accept a declared one-based source record alone only for
+a single input port with a unique exact reviewed record token. Gaps remain
+gaps. A source can repeat in a coordinate-free variant table with unique
+product IDs or in a conformer table with verified SDF positions. Keep
+ambiguous links unavailable. Repetition precludes single-value joins.
+
+Require explicit selection for regenerated structures and a matching
+declared frame. Do not align them to an earlier pose automatically.
+Coordinate-free products have no spatial interpretation. Preserve bounded
+column descriptions, units and frames across archive restore without
+granting access to the original installation.

@@ -127,7 +127,10 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   const proofKey = "editor:" + storageKey + identity + ":" + project.revision;
   const accepted = proof?.revision === project.revision ? proof : undefined;
   const [automatic, setAutomatic] = useState(false);
-  const primary = tool.outputs.some(({ semantics }) => semantics?.purpose === "primary"
+  const regenerated = tool.outputs.some(({semantics}) => semantics?.coordinate_frame === "regenerated");
+  const coordinateFree = tool.outputs.some(({semantics}) =>
+    semantics && ["smi", "smiles"].includes(String(semantics.format)));
+  const primary = !regenerated && tool.outputs.some(({ semantics }) => semantics?.purpose === "primary"
     && semantics.format === "sdf" && semantics.representation === "structure");
   const [inputsValid, setInputsValid] = useState(false);
   const [settingsValid, setSettingsValid] = useState(false);
@@ -252,6 +255,8 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       <SettingsEditor columns={table.columns} schema={tool.schema} defaults={tool.defaults} groups={tool.groups} settings={providers ?? tool.settings} pendingProviders={loadingSettings}
         value={draft.settings} errors={failure?.fields} onValidityChange={setSettingsValid}
         onChange={settings => edit({ ...draft, settings })} />
+      {regenerated && <small role="note">This tool generates new coordinates. Review the new frame before importing.</small>}
+      {coordinateFree && <small role="note">SMILES outputs contain no 3D coordinates.</small>}
       {compute.controls}
       {primary && <label><input type="checkbox" checked={automatic} onChange={event => {
         setAutomatic(event.target.checked);

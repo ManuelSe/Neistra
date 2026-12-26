@@ -28,7 +28,15 @@ _MAX_COLUMNS = 64
 _MAX_VALUE = 4096
 _MAX_PAGE = 100
 _RECORD_SUFFIX = ":one_based_record"
-_IDENTITY = {"source_id", "reference_id", "coordinate_frame", "status", "derived_id"}
+_SOURCE_POSITION = "one-based source record"
+_IDENTITY = {
+    _SOURCE_POSITION,
+    "source_id",
+    "reference_id",
+    "coordinate_frame",
+    "status",
+    "derived_id",
+}
 
 
 class _Column(BaseModel):
@@ -109,8 +117,13 @@ def _links(run: Run) -> dict[str, Payload | None]:
                 and binding
                 == {"entry_id": source["entry_id"], "artifact_id": source["artifact_id"]}
             )
-        elif "upload_id" in source:
-            valid = valid and binding["upload_id"] == source["upload_id"]
+        elif "upload_id" in source or "run_id" in source:
+            keys = (
+                ("upload_id", "name", "sha256")
+                if "upload_id" in source
+                else ("run_id", "index", "name", "sha256", "format")
+            )
+            valid = valid and "asset" in evidence and binding == {k: source[k] for k in keys}
         else:
             valid = valid and evidence.get("value") == binding
         for identity in records:
@@ -204,7 +217,7 @@ def _page(
             value = row[position]
             if len(value) > _MAX_VALUE:
                 raise HostError("table_preview_limit")
-            if value and column.role in ("derived_id", "source_id"):
+            if value and column.role in ("derived_id", "source_id", _SOURCE_POSITION):
                 counts[column.role, value] += 1
             if value and column.role.endswith(_RECORD_SUFFIX):
                 result.positions[value] += 1
@@ -297,7 +310,11 @@ def result_table(
         if rank_by is not None and not rank:
             raise HostError("invalid_table_rank")
         page = _page(_read(settings, run.rows[index]), columns, offset, limit, rank, selected)
-        links = _links(run) if {"source_id", "reference_id"} & identities.keys() else {}
+        links = (
+            _links(run)
+            if {_SOURCE_POSITION, "source_id", "reference_id"} & identities.keys()
+            else {}
+        )
     except (csv.Error, KeyError, IndexError, TypeError, ValueError):
         raise HostError("invalid_result_table") from None
     # Distinct producer IDs can still identify one project entry, even across pages.
@@ -308,9 +325,22 @@ def result_table(
         if (port.get("semantics") or {}).get("role") == "reference"
     }
     warnings = []
-    if "source_id" not in identities:
+    positional = _SOURCE_POSITION in identities and "source_id" not in identities
+    if not positional and "source_id" not in identities:
         warnings.append("No source identity column. Workspace links are unavailable.")
-    if page.duplicates:
+    # A seed can produce multiple conformers. Its position identifies the
+    # parent only. The verified SDF position identifies each child separately.
+    # A coordinate-free variant has a separate product identity. Its parent
+    # can repeat for inspection, never for adopting a property or structure.
+    variants = (
+        not records
+        and {"source_id", "derived_id", "status"} <= identities.keys()
+        and any(c.role == "SMILES without coordinates" for c in columns)
+    )
+    parent_roles = {_SOURCE_POSITION}
+    if variants:
+        parent_roles.add("source_id")
+    if any(role not in parent_roles for role, _ in page.duplicates):
         warnings.append("Repeated row identities. Ambiguous links are unavailable.")
     target = None
     if records and page.positions:
@@ -321,6 +351,15 @@ def result_table(
         if target is None or page.positions != Counter(map(str, range(1, target[1] + 1))):
             warnings.append("Structure record positions could not be verified.")
             target = None
+    declared_frame = None
+    if positional and target:
+        structure = _output(run, target[0], "sdf", "structure")
+        if structure:
+            declared_frame = structure["semantics"].get("coordinate_frame")
+            if not isinstance(declared_frame, str) or not re.fullmatch(
+                r"[\w.-]{1,128}", declared_frame
+            ):
+                declared_frame = None
     rows = []
     for ordinal, values in page.values:
         issues = []
@@ -334,9 +373,22 @@ def result_table(
             elif value and c.ranking:
                 issues.append("Invalid ranked value.")
         ids = {role: values[name] for role, name in identities.items()}
-        if any((role, value) in page.duplicates for role, value in ids.items()):
+        if any(
+            (role, value) in page.duplicates
+            for role, value in ids.items()
+            if role not in parent_roles
+        ):
             issues.append("Repeated row identity.")
         source = links.get(ids.get("source_id", ""))
+        position = ids.get(_SOURCE_POSITION, "")
+        repeated = (_SOURCE_POSITION, position) in page.duplicates
+        if positional:
+            # Only a declared canonical position matching an exact, unique
+            # reviewed record token is usable. Do not index the input array.
+            if len(run.snapshot["inputs"]) == 1 and re.fullmatch(r"[1-9][0-9]*", position):
+                source = links.get(position)
+            if not source:
+                issues.append("Source position missing or ambiguous.")
         reference = links.get(ids.get("reference_id", ""))
         if "source_id" in ids and not source:
             issues.append("Source identity missing or ambiguous.")
@@ -346,31 +398,58 @@ def result_table(
             issues.append("Reference identity conflicts with the input role.")
         if source and reference and source["id"] == reference["id"]:
             issues.append("Source and reference IDs conflict.")
-        if "derived_id" in ids and not ids["derived_id"]:
+        failed_variant = variants and ids.get("status") == "failed"
+        if "derived_id" in ids and not ids["derived_id"] and not failed_variant:
             issues.append("Missing derived identity.")
         if issues:
             source = reference = None
-        frame = ids.get("coordinate_frame") or None
+        frame = ids.get("coordinate_frame") or declared_frame
         record = None
-        if ids.get("status", "succeeded") != "succeeded":
+        if ids.get("status", "succeeded") != "succeeded" and not (
+            variants and ids.get("status") == "ok"
+        ):
             issues.append("Row did not report success.")
         elif rank_by and not values[rank_by]:
             issues.append("Ranked value unavailable.")
         elif "coordinate_frame" in ids and not frame:
             issues.append("Missing coordinate frame.")
+        elif positional and target and (not declared_frame or frame != declared_frame):
+            issues.append("Unverified output coordinate frame.")
         elif target and source and not issues:
             value = values[records[0].name]
             if value:
                 record = {"index": target[0], "one_based_record": int(value)}
             else:
                 issues.append("Missing structure record.")
+        # Regenerated structures may be explicitly added as new entries.
+        # They never participate in automatic adoption or property joins by position.
+        derived = bool(
+            positional
+            and record
+            and source
+            and not issues
+            and frame == "regenerated"
+            and not run.archived
+            and (
+                source["entry_id"]
+                or any(
+                    (evidence.get("upload_id") or evidence.get("run_id"))
+                    and evidence["input"] == source["input"]
+                    and evidence["ordinal"] == source["ordinal"]
+                    for evidence in run.sources
+                )
+            )
+        )
         rows.append(
             {
                 "ordinal": ordinal,
+                "derived": derived,
                 "joinable": bool(
                     source
                     and source["entry_id"]
                     and source["artifact_id"]
+                    and not variants
+                    and not repeated
                     and entry_counts[source["entry_id"]] == 1
                     and not issues
                 ),

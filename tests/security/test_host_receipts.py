@@ -219,3 +219,106 @@ def test_mixed_inline_reference_has_no_replayable_value(tmp_path: Path) -> None:
     run.draft["inputs"]["base"] = ["different"]
     save(path, run)
     assert not portable_runs(settings, run.project_id)[0].sources
+
+
+def test_result_manifest_preserves_descriptive_roles_and_regenerated_frame(tmp_path: Path) -> None:
+    from neistra_api.trajectory_archive import ResultManifest
+
+    settings, run = _saved(tmp_path)
+    table, structures = run.snapshot["descriptor"]["outputs"]
+    columns = table["semantics"]["columns"]
+    roles = [
+        "one-based source record",
+        "rank within seed",
+        "Legacy Boltzmann PSA (unclassified atoms may have zero radius)",
+        "cluster membership (-1 indicates noise)",
+    ]
+    for field, role in zip(columns[:4], roles, strict=True):
+        field["role"] = role
+    columns[1]["ranking"] = "ascending"
+    columns[2]["unit"] = "Å²"
+    columns[-1]["role"] = "ANI energy"
+    structures["semantics"].update(coordinate_frame="regenerated", unit="Å", reusable=True)
+    run.fingerprint = _fingerprint(run.snapshot)
+    save(path_for(settings, run.project_id, run.id), run)
+    manifest = ResultManifest(
+        schema_version=8,
+        project_sha256="f" * 64,
+        entries={},
+        runs=portable_runs(settings, run.project_id),
+    )
+    encoded = manifest.model_dump_json()
+    assert "reusable" not in encoded
+    project = str(uuid4())
+    restored = ResultManifest.model_validate_json(encoded)
+    (path,) = restore_runs(settings, restored.runs, project, {}, {}, {})
+    copy = read(path)
+    assert copy.archived and not copy.review and not copy.job
+    primary = copy.snapshot["descriptor"]["outputs"][0]["semantics"]
+    assert primary == {
+        "format": "sdf",
+        "representation": "structure",
+        "purpose": "primary",
+        "coordinate_frame": "regenerated",
+        "unit": "Å",
+    }
+    preview = result_table(settings, copy, 1)
+    assert [column["role"] for column in preview["columns"][:4]] == roles
+    assert preview["columns"][1]["ranking"] == "ascending"
+    assert preview["columns"][2]["unit"] == "Å²"
+    assert preview["columns"][-1]["role"] == "ANI energy"
+    assert not any(row["joinable"] for row in preview["rows"])
+    assert portable_runs(settings, project)[0].rows == restored.runs[0].rows
+
+
+@pytest.mark.parametrize(
+    "role",
+    [
+        "source /private/path",
+        "source ../folder",
+        "source C:\\folder",
+        "a\nrecord",
+        "rank\twithin seed",
+        "record " + "a" * 32,
+        "unsafe " + "x" * 250,
+        " leading",
+        "trailing ",
+        "data port:one_based_record",
+        "source <script>",
+        "source; command",
+        "flag --option",
+        "source\u202erecord",
+    ],
+)
+def test_unsafe_column_roles_withhold_declaration(tmp_path: Path, role: str) -> None:
+    settings, run = _saved(tmp_path)
+    (receipt,) = portable_runs(settings, run.project_id)
+    data = receipt.model_dump()
+    data["rows"][1]["columns"][0]["role"] = role
+    with pytest.raises(ValidationError):
+        PortableRun.model_validate(data)
+    run.snapshot["descriptor"]["outputs"][0]["semantics"]["columns"][0]["role"] = role
+    run.fingerprint = _fingerprint(run.snapshot)
+    save(path_for(settings, run.project_id, run.id), run)
+    (safe,) = portable_runs(settings, run.project_id)
+    assert safe.model_dump()["rows"][1]["columns"] == []
+
+
+def test_structure_metadata_cannot_be_attached_to_other_files_or_hide_handles(
+    tmp_path: Path,
+) -> None:
+    settings, run = _saved(tmp_path)
+    (receipt,) = portable_runs(settings, run.project_id)
+    assert "coordinate_frame" not in receipt.model_dump()["rows"][0]
+    for index, key, value in [
+        (1, "coordinate_frame", "regenerated"),
+        (1, "unit", "Å"),
+        (0, "coordinate_frame", "/private/data"),
+        (0, "unit", "data/file"),
+        (0, "coordinate_frame", "a" * 32),
+        (0, "unit", "a" * 32),
+    ]:
+        data = receipt.model_dump()
+        data["rows"][index][key] = value
+        with pytest.raises(ValidationError):
+            PortableRun.model_validate(data)
