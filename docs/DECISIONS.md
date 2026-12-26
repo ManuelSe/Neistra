@@ -14233,3 +14233,15 @@ in the private receipt. Expose no controls or defaults for them. Continue
 to reject a required editor combined with any second editable provider,
 undeclared ownership or conflicting field list. The editor still controls
 only its explicitly declared subset and cannot grant an override.
+
+## D-290-GROUP — Preserve ordinary import history during grouped publication
+
+The project service now accepts an optional group for #314. For an absent
+group argument the same entry creates, reversed deletes and command label
+apply. For a new group, create it before the entries and delete it after
+their inverse. A pre-existing group survives. The service changes from
+`0aebc4d977bab18111c5cc9091e2af5463ad178345fb94bb0f95aaac871e8a45`
+to `7812d1f9bbbfc2de268a53e334e8cfb19036d5792b8b0f737cf04c5e9287f04e`.
+Preserve the alignment receipt, all prior transitions and the original
+generation identities. Requalify the 44 unmodified ligand controls and
+require rejection of the superseded service and unrelated source changes.

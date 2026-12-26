@@ -103,6 +103,13 @@ The [native Java probe](plans/issue-339-idockya.md) verified two retained
 poses with the complete prepared receptor. Fourteen pose regressions
 passed with typing and lint. The other docking engines remain unverified.
 
+Requalified all 44 frozen ligand cases for grouped project import. The
+original source and generation records remain unchanged. The two legacy
+namespace identity cases passed after adding aliases for 34 new modules.
+The first combined backend run exposed these issues and also used a
+different interpreter, active checkout and user launcher. Repeat with
+the required CPython 3.12.3 and isolated PATH on a fixed commit.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)
