@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from uuid import uuid4
 
@@ -15,7 +16,7 @@ from neistra_api.host_runs import Run, path_for, read, save
 from neistra_api.host_tables import has_table, result_table
 from neistra_api.settings import Settings
 
-from tests.integration.test_host_tables import _case
+from tests.integration.test_host_tables import FIXTURES, _case
 
 _PRODUCTS = (
     "\ufeffparent\tposition\tproduct\tprofile\r\n"
@@ -141,3 +142,53 @@ def test_no_format_sniffing_or_partial_bad_tsv(tmp_path: Path, case: str) -> Non
         assert portable_runs(settings, run.project_id)[0].model_dump()["rows"][1]["columns"] == []
     with pytest.raises(HostError):
         result_table(settings, run, 1, limit=1)
+
+
+@pytest.mark.parametrize("protocol", ["absolute", "relative"])
+@pytest.mark.parametrize("case", ["complete", "failed", "incomplete"])
+def test_protocol_round_trips(tmp_path: Path, protocol: str, case: str) -> None:
+    root = FIXTURES.parent / "host" / "protocols"
+    settings, run = _generated(tmp_path, (root / f"{protocol}-{case}.csv").read_text())
+    port = json.loads((root / "output.json").read_text())
+    run.snapshot["descriptor"]["outputs"] = [port]
+    run.fingerprint = _fingerprint(run.snapshot)
+    run.rows = [{**run.rows[1], "name": port["result_path_key"], "suffix": ".csv"}]
+    save(path_for(settings, run.project_id, run.id), run)
+    original = result_table(settings, run, 0)
+    assert len(original["columns"]) == 14
+    for _ in range(2):
+        (receipt,) = portable_runs(settings, run.project_id)
+        assert not receipt.metadata_omitted
+        (path,) = restore_runs(
+            settings,
+            [PortableRun.model_validate_json(receipt.model_dump_json())],
+            str(uuid4()),
+            {},
+            {},
+            {},
+        )
+        run = read(path)
+        table = result_table(settings, run, 0)
+        assert table["columns"] == original["columns"]
+        assert [row["values"] for row in table["rows"]] == [
+            row["values"] for row in original["rows"]
+        ]
+        summary = table["rows"][-1]["values"]
+        assert summary["status"] == case
+        assert summary["repeat_spread"] == ("0.63" if case == "complete" else "")
+
+
+@pytest.mark.parametrize(
+    "role", ["remark, /tmp/file", "text, " + "a" * 32, "foo:one_based_record, status", "unsafe, "]
+)
+def test_lost_table_metadata_warns(tmp_path: Path, role: str) -> None:
+    settings, run = _generated(tmp_path)
+    run.snapshot["descriptor"]["outputs"][0]["semantics"]["columns"][0]["role"] = role
+    run.fingerprint = _fingerprint(run.snapshot)
+    save(path_for(settings, run.project_id, run.id), run)
+    (receipt,) = portable_runs(settings, run.project_id)
+    assert receipt.metadata_omitted
+    (path,) = restore_runs(settings, [receipt], str(uuid4()), {}, {}, {})
+    restored = read(path)
+    assert not has_table(restored, 1)
+    assert portable_runs(settings, restored.project_id)[0].metadata_omitted

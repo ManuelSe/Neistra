@@ -64,3 +64,10 @@ unassessed convergence. These test transport and display precision only.
 Real preparation, simulation, numerical accuracy, plots and matrices
 remain unverified. The conda profile still has the pip metadata mismatch
 recorded under #304. Published-package qualification remains open.
+
+The portable table check originally lost the descriptors for status and
+repeat spread because the descriptive roles contain commas. Accept
+bounded comma-separated phrases only in column descriptions and report
+omitted metadata on unsupported tables. All 14 columns and values survived
+two receipt restores in each of the six cases. Four negative cases retain
+a visible omission warning and disable the unsafe preview.

@@ -833,3 +833,9 @@ Verified overlapping v1 and v2 workers on the same API and page. The
 pinned job retained its original bytes and defaults through the switch.
 A stale review failed and rollback preserved the completed v2 download.
 The test fixture extends only the v1 wait. See #345 for digests.
+
+### #330 · Restore typed repeat evidence
+
+Fixed silent loss of table columns with descriptive role clauses. All
+100 table, representative and receipt checks passed, including two
+restores per protocol fixture and persistent warnings for omitted columns.

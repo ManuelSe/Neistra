@@ -46,6 +46,13 @@ def _column_role(value: str) -> str:
     if len(value) <= 256 and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*:zip member", value):
         _symbol(value.partition(":")[0])
         return value
+    if ", " in value and len(value) <= 256:
+        # Descriptive clauses only. No machine roles, paths or opaque handles.
+        for clause in value.split(", "):
+            if not re.fullmatch(r"\w[\w-]*(?: \w[\w-]*)*", clause):
+                raise ValueError("Expected a portable role description")
+            _label(clause)
+        return value
     return _label(value)
 
 
@@ -390,6 +397,13 @@ def portable_runs(settings: Settings, project_id: str) -> list[PortableRun]:
                         p.get("result_path_key") == portable.name
                         and (p.get("semantics") or {}).get("representation")
                         in ("structure", "pose")
+                        for p in outputs
+                    ):
+                        omitted = True
+                    if not portable.columns and any(
+                        p.get("result_path_key") == portable.name
+                        and (p.get("semantics") or {}).get("representation") == "table"
+                        and p["semantics"].get("columns")
                         for p in outputs
                     ):
                         omitted = True
