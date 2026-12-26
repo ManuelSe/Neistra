@@ -9,14 +9,8 @@ interface Session {
 }
 interface Props {
   editor: NonNullable<Tool["editor"]>; storage: string; url: string; draft: object;
+  resumeId?: string; onSession: (id?: string) => void;
   lock: (value: boolean) => void; disabled: boolean; saved?: Proof; onSave: (proof?: Proof) => void;
-}
-
-function stored(storage: string) {
-  try {
-    const id = localStorage.getItem(storage);
-    return id && /^[a-f0-9]{32}$/.test(id) ? id : undefined;
-  } catch { return undefined; }
 }
 
 async function send(url: string, data: object): Promise<Session> {
@@ -29,8 +23,8 @@ async function send(url: string, data: object): Promise<Session> {
   return value;
 }
 
-export function ScopedEditor({ editor, storage, url, draft, lock, disabled, saved, onSave }: Props) {
-  const [id, setId] = useState(() => stored(storage));
+export function ScopedEditor({ editor, storage, url, draft, lock, disabled, saved, onSave, resumeId, onSession }: Props) {
+  const [id, setId] = useState(resumeId);
   const [view, setView] = useState<{ html: string; initial: object }>();
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -47,8 +41,9 @@ export function ScopedEditor({ editor, storage, url, draft, lock, disabled, save
   useEffect(() => { lock(!!id || busy); }, [lock, id, busy]);
   function remember(key?: string) {
     setId(key);
+    onSession(key);
     try {
-      if (key) localStorage.setItem(storage, key);
+      if (key) localStorage.setItem(storage, JSON.stringify({ id: key, draft }));
       else localStorage.removeItem(storage);
     } catch { setVolatile(true); }
   }
@@ -102,7 +97,7 @@ export function ScopedEditor({ editor, storage, url, draft, lock, disabled, save
       const session = id ? await send(url + "/" + id, { action:"resume", revision:active.current?.revision ?? 0 })
         : await send(url, draft);
       if (!/^[a-f0-9]{32}$/.test(session.id) || (id && session.id !== id)) throw new Error("Unexpected session.");
-      remember(session.id);
+      if (!id) remember(session.id);
       active.current = session;
       const html = await verifiedDocument(editor, session.document);
       setStatus(session.dirty ? "Draft restored · Save for review when ready." : "Editing");

@@ -2,8 +2,8 @@ import { ScopedEditor, type Proof } from "./ScopedEditor";
 import { useTableInput } from "./TableInput";
 import { useQuery } from "@tanstack/react-query";
 import { declaration, validResult, type ReusableResult } from "./roleBindings";
-import { useRunCompute } from "./RunCompute";
-import { useState } from "react";
+import { useRunCompute, type LocalHint } from "./RunCompute";
+import { useEffect, useState } from "react";
 import type { Project } from "../api/types";
 import { RolePicker, type RoleBindings } from "./RolePicker";
 import { SettingsEditor } from "./SettingsEditor";
@@ -19,6 +19,8 @@ interface Props {
   onSubmitted: (id: string) => void;
   disabled: boolean;
   initial?: Draft;
+  onSeedApplied?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }
 
 interface Draft {
@@ -48,6 +50,34 @@ function validInputs(value: unknown): value is RoleBindings {
         || (typeof item.entry_id === "string" && typeof item.artifact_id === "string")
         || (typeof item.upload_id === "string" && typeof item.name === "string" && typeof item.sha256 === "string");
     }));
+}
+
+interface EditorSession {
+  id: string;
+  draft?: Draft & { compute?: LocalHint; auto_import?: boolean };
+}
+
+function restoreSession(key: string): EditorSession | undefined {
+  try {
+    const text = localStorage.getItem(key);
+    if (!text) return;
+    if (/^[a-f0-9]{32}$/.test(text)) return { id: text };
+    const { id, draft } = JSON.parse(text) as EditorSession;
+    if (typeof id !== "string" || !/^[a-f0-9]{32}$/.test(id) || !draft || !validInputs(draft.inputs)
+      || object(draft.settings) !== draft.settings) return;
+    const hint = draft.compute;
+    if (hint && (hint.backend !== "local" || typeof hint.name !== "string" || !Number.isSafeInteger(hint.cpus)
+      || hint.cpus < 1 || hint.cpus > 2147483647)) return;
+    return { id, draft: { inputs: draft.inputs, settings: draft.settings,
+      compute: hint ? { name: hint.name, backend: "local", cpus: hint.cpus } : undefined,
+      auto_import: draft.auto_import === true } };
+  } catch { return; }
+}
+
+function copiedDraft(initial: Draft, tool: Tool) {
+  const migration = compareDraft({schema: {}, defaults: {}}, tool, initial.settings);
+  return { draft: { settings: migration.retained, inputs: initial.inputs },
+    notice: "Copied from a previous run. Check the current defaults and inputs.", migration };
 }
 
 function restore(key: string, identity: string, tool: Tool) {
@@ -103,16 +133,21 @@ export function ToolSetup(props: Props) {
   const { project, catalog, tool } = props;
   const identity = JSON.stringify([catalog.environment_digest, catalog.catalog_digest, tool.descriptor_fingerprint]);
   const storageKey = "neistra-draft-v1:" + JSON.stringify([project.id, tool.id]);
-  return <Setup key={storageKey + identity} {...props} identity={identity} storageKey={storageKey} />;
+  return <Setup key={storageKey + identity + (tool.editor ? project.revision : "")} {...props} identity={identity} storageKey={storageKey} />;
 }
 
-function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storageKey, identity }:
+function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storageKey, identity, onSeedApplied, onBusyChange }:
   Props & { storageKey: string; identity: string }) {
+  const proofKey = "editor:" + storageKey + identity + ":" + project.revision;
+  const [session, setSession] = useState(() => tool.editor ? restoreSession(proofKey) : undefined);
+  const [confirmImport, setConfirmImport] = useState(() => !!session?.draft?.auto_import);
   const [saved, setSaved] = useState<ReturnType<typeof restore>>(() => {
-    if (!initial) return restore(storageKey, identity, tool);
-    const migration = compareDraft({schema: {}, defaults: {}}, tool, initial.settings);
-    return { draft: { settings: migration.retained, inputs: initial.inputs },
-      notice: "Copied from a previous run. Check the current defaults and inputs.", migration };
+    if (session?.draft) return {
+      draft: { settings: session.draft.settings, inputs: session.draft.inputs },
+      notice: initial ? "An editor draft is already open. Discard it before copying a different run." : "Editor inputs restored.",
+    };
+    if (!initial || session) return restore(storageKey, identity, tool);
+    return copiedDraft(initial, tool);
   });
   const { draft, migration, notice } = saved;
   const [review, setReview] = useState<(Review & { revision: number; computeIdentity: string })>();
@@ -122,16 +157,22 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   const loadingSettings = !!tool.settings.length && !providers;
   const [failure, setFailure] = useState<Failure>();
   const [busy, setBusy] = useState<"review" | "submit">();
+  useEffect(() => {
+    if (busy) {
+      onBusyChange?.(true);
+      return () => onBusyChange?.(false);
+    }
+  }, [busy, onBusyChange]);
   const [proof, setProof] = useState<(Proof & { revision: number })>();
-  const [locked, setLocked] = useState(false);
-  const proofKey = "editor:" + storageKey + identity + ":" + project.revision;
+  const [locked, setLocked] = useState(!!session);
   const accepted = proof?.revision === project.revision ? proof : undefined;
   const [automatic, setAutomatic] = useState(false);
   const regenerated = tool.outputs.some(({semantics}) => semantics?.coordinate_frame === "regenerated");
   const coordinateFree = tool.outputs.some(({semantics}) =>
     semantics && ["smi", "smiles"].includes(String(semantics.format)));
   const primary = !regenerated && tool.outputs.some(({ semantics }) => semantics?.purpose === "primary"
-    && semantics.format === "sdf" && semantics.representation === "structure");
+    && semantics.format === "sdf" && semantics.representation === "structure"
+    && (semantics.unit == null || typeof semantics.unit === "string" && ["Å", "angstrom", "Angstrom"].includes(semantics.unit)));
   const [inputsValid, setInputsValid] = useState(false);
   const [settingsValid, setSettingsValid] = useState(false);
   const reusable = useQuery({
@@ -154,12 +195,13 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   const compute = useRunCompute(() => {
     setReview(undefined);
     setFailure(undefined);
-  });
+  }, session?.draft ? session.draft.compute ?? null : undefined);
   const reviewed = review?.revision === project.revision && review.computeIdentity === compute.identity ? review : undefined;
   const blocked = disabled || compute.blocked || !!busy || !!migration || !inputsValid || !settingsValid || !ready(planning)
     || !catalog.catalog_digest || !!tool.blockers.setup.length || tool.operation !== "batch";
 
   function edit(next: Draft) {
+    onSeedApplied?.();
     setProof(undefined);
     if (next.inputs !== draft.inputs) setLoaded(undefined);
     setReview(undefined);
@@ -173,7 +215,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   }
 
   async function request() {
-    if (blocked || (tool.editor && !accepted)) return;
+    if (blocked || confirmImport || (tool.editor && !accepted)) return;
     setFailure(undefined);
     setBusy(reviewed ? "submit" : "review");
     try {
@@ -258,11 +300,16 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       {regenerated && <small role="note">This tool generates new coordinates. Review the new frame before importing.</small>}
       {coordinateFree && <small role="note">SMILES outputs contain no 3D coordinates.</small>}
       {compute.controls}
-      {primary && <label><input type="checkbox" checked={automatic} onChange={event => {
+      {primary && !confirmImport && <label><input type="checkbox" checked={automatic} onChange={event => {
         setAutomatic(event.target.checked);
         setReview(undefined);
       }} /> Import small primary structures automatically if the project is unchanged and all records match</label>}
     </fieldset>
+    {confirmImport && !primary && <p role="alert">Automatic import is unavailable. Discard the draft before continuing.</p>}
+    {confirmImport && primary && <label><input type="checkbox" checked={false} onChange={() => {
+      setConfirmImport(false);
+      setAutomatic(true);
+    }} /> Reconfirm automatic import of eligible primary structures for this saved editor draft</label>}
     {tool.editor && <ScopedEditor key={proofKey} storage={proofKey} editor={tool.editor}
       url={`/api/v1/projects/${encodeURIComponent(project.id)}/host/editors`}
       draft={{
@@ -270,6 +317,14 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         descriptor_fingerprint: tool.descriptor_fingerprint, ...draft,
         ...(compute.hint && { compute: compute.hint }),
         ...(automatic && primary ? { auto_import:true } : {}),
+      }}
+      resumeId={session?.id} onSession={id => {
+        setSession(id ? { id, draft: { ...draft, compute: compute.hint, auto_import: primary && automatic } } : undefined);
+        if (!id) {
+          setSaved(initial ? copiedDraft(initial, tool) : { draft });
+          setConfirmImport(false);
+          setAutomatic(false);
+        }
       }}
       lock={setLocked} disabled={blocked} saved={accepted} onSave={next => {
         setReview(undefined);
@@ -287,7 +342,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
     {failure && <div role="alert">{failure.message}</div>}
     <div className="setup-actions">
       {reviewed && <button type="button" disabled={!!busy} onClick={() => setReview(undefined)}>Review again</button>}
-      <button type="button" className="setup-primary" disabled={blocked || (!!tool.editor && !accepted) ||
+      <button type="button" className="setup-primary" disabled={blocked || confirmImport || (!!tool.editor && !accepted) ||
         (!!reviewed && (!ready(local) || !!tool.blockers.execution.length || reviewed.warnings.some(w => w.blocking)))} onClick={() => void request()}>
         {busy === "review" ? "Reviewing…" : busy === "submit" ? "Submitting…" : reviewed ? "Submit" : loadingSettings ? "Load settings" : "Review"}
       </button>

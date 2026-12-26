@@ -1728,7 +1728,8 @@ export default function App() {
     select: id => setRunView(project && id !== undefined ? {project: project.id, id} : undefined),
     reuse: draft => {
       if (!project) return;
-      setRunDraft({project: project.id, draft});
+      // Each invocation is a new request, including repeated copies of the same run.
+      setRunDraft({ project: project.id, draft: { ...draft } });
       setMobilePanel(null);
       setJobDialogOpen(true);
     },

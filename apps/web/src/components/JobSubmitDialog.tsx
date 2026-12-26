@@ -58,6 +58,14 @@ function JobSetup({
   onSubmitted, initial, writeBlocked, onInstalled,
 }: JobSubmitDialogProps) {
   const [installed, setInstalled] = useState(!!initial);
+  const [toolBusy, setToolBusy] = useState(false);
+  const [visited, setVisited] = useState(!!initial);
+  const [copy, setCopy] = useState({ accepted: initial, handled: initial, generation: 0 });
+  const pending = initial && initial !== copy.handled ? initial : undefined;
+  const replacement = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (pending) replacement.current?.focus();
+  }, [pending]);
   const [projectId] = useState(project?.id);
   const panel = useRef<HTMLDivElement>(null);
   const active = !!projectId && project?.id === projectId;
@@ -148,15 +156,25 @@ function JobSetup({
     <JobPanel panel={panel} onOpenChange={onOpenChange}>
       <div className="job-sources">
         <button type="button" aria-pressed={!installed} onClick={() => setInstalled(false)}>Built-in</button>
-        <button type="button" aria-pressed={installed} onClick={() => setInstalled(true)}>Tools</button>
+        <button type="button" aria-pressed={installed} onClick={() => { setInstalled(true); setVisited(true); }}>Tools</button>
         <PluginManagerButton compact />
       </div>
-      {installed && project ? <InstalledSetup project={project} initial={initial}
+      {pending && <div className="job-sources" role="alert">
+        Replace the open tool draft with a copy from {pending.tool_id}?
+        <button type="button" ref={replacement} onClick={() => setCopy({ ...copy, handled: pending })}>Keep editing</button>
+        <button type="button" disabled={submit.isPending || toolBusy} onClick={() => {
+          setCopy({ accepted: pending, handled: pending, generation: copy.generation + 1 });
+          setVisited(true);
+          setInstalled(true);
+        }}>Replace draft</button>
+      </div>}
+      {visited && project && <InstalledSetup key={copy.generation} project={project} initial={copy.accepted} hidden={!installed} onBusyChange={setToolBusy}
         disabled={!!writeBlocked} onSubmitted={id => {
           if (!panel.current) return;
           onInstalled?.(id);
           onOpenChange(false);
-        }} /> : definitionsQuery.isLoading ? (
+        }} />}
+      {installed ? null : definitionsQuery.isLoading ? (
         <p className="empty-label">Loading job definitions...</p>
       ) : definitionsQuery.isError ? (
         <p className="inline-error" role="alert">Job definitions are unavailable.</p>

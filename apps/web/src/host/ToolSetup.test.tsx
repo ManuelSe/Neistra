@@ -1,5 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import * as Tooltip from "@radix-ui/react-tooltip";
+import { JobSubmitDialog } from "../components/JobSubmitDialog";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { molecularEntry, molecularProject } from "../test/molecular-fixtures";
 import { ToolSetup } from "./ToolSetup";
@@ -311,4 +313,116 @@ it("loads producer controls before review and requires renewed review on provide
   request.mockResolvedValueOnce(reply("2"));
   fireEvent.click(screen.getByText("Review"));
   expect(await screen.findByText("Submit")).toBeEnabled();
+});
+
+it.each([["nm", false], ["Å", true], ["angstrom", true], ["Angstrom", true], [null, true]] as const)(
+  "checks primary SDF unit %s before offering automatic import", async (unit, offered) => {
+    await setup({ ...tool, outputs: [{ name: "out", required: true, description: null, kind: "file",
+      semantics: { format: "sdf", representation: "structure", purpose: "primary", unit } }] });
+    expect(!!screen.queryByLabelText(/Import small primary/)).toBe(offered);
+  },
+);
+
+function bodyData(body: BodyInit | null | undefined): object {
+  if (typeof body !== "string") throw new Error("Missing JSON body");
+  return JSON.parse(body) as object;
+}
+
+it("guards replacement and consumes copied inputs only once across tab and catalog changes", async () => {
+  const one = { minimum: 1, maximum: 1 };
+  const active = { ...tool, inputs: [{ name: "data", required: true, description: null, kind: "text",
+    semantics: { role: "value", formats: ["text"], binding: "value", items: one, records_per_item: one,
+      ordered: false, alternative_group: null, group_rule: "at_most_one", paired_group: null,
+      constraints: [], preparation: "forbidden" } }] };
+  const current = { ...catalog, tools: [active] };
+  const client = new QueryClient();
+  client.setQueryData(["job-definitions"], []);
+  const request = vi.fn<typeof fetch>().mockImplementation(async (url, init) => {
+    if (url === "/api/v1/compute/choices") return Promise.resolve(Response.json(noProfiles));
+    if (url === "/api/v1/host/tools") return Promise.resolve(Response.json(current));
+    if (typeof url === "string" && url.endsWith("/reviews")) return Promise.resolve(Response.json(reviewed));
+    if (typeof url === "string" && url.endsWith("/reusable")) return Promise.resolve(Response.json([]));
+    const { target } = bodyData(init?.body) as { target: string };
+    return Promise.resolve(Response.json({ target, status: "ready", checks: [] }));
+  });
+  vi.stubGlobal("fetch", request);
+  const dialog = (value: string, count: number) => <QueryClientProvider client={client}>
+    <Tooltip.Provider><JobSubmitDialog open project={project} onOpenChange={vi.fn()} onSubmitted={vi.fn()}
+      initial={{ tool_id: tool.id, settings: { count }, inputs: { data: [value] } }} /></Tooltip.Provider>
+  </QueryClientProvider>;
+  const { rerender } = render(dialog("A", 1));
+  fireEvent.click(await screen.findByText("Use updated draft"));
+  rerender(dialog("B", 2));
+  expect(screen.getByLabelText("count")).toHaveValue(1);
+  fireEvent.click(screen.getByText("Keep editing"));
+  rerender(dialog("B", 2));
+  fireEvent.click(screen.getByText("Replace draft"));
+  fireEvent.click(await screen.findByText("Use updated draft"));
+  expect(screen.getByLabelText("count")).toHaveValue(2);
+  await waitFor(() => expect(screen.getByLabelText("count")).toBeEnabled());
+  fireEvent.change(screen.getByLabelText("count"), { target: { value: "3" } });
+  fireEvent.change(screen.getByLabelText("value values"), { target: { value: "C" } });
+  fireEvent.click(screen.getByText("Replace (1)"));
+  fireEvent.click(screen.getByText("Built-in"));
+  expect(screen.getByLabelText("count")).not.toBeVisible();
+  fireEvent.click(screen.getByText("Tools"));
+  expect(screen.getByLabelText("count")).toHaveValue(3);
+  act(() => { client.setQueryData(["host-tools"], { ...current, catalog_digest: "changed" }); });
+  fireEvent.click(await screen.findByText("Use updated draft"));
+  await waitFor(() => expect(screen.getByText("Review")).toBeEnabled());
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("Submit");
+  expect(bodyData(request.mock.calls.at(-1)?.[1]?.body)).toMatchObject({
+    catalog_digest: "changed", inputs: { data: ["C"] }, settings: { count: 3 },
+  });
+});
+
+vi.mock("./editorFrame", () => ({
+  verifiedDocument: () => Promise.resolve("<html></html>"),
+  connectFrame: (_element: HTMLElement, _initial: object, handlers: { ready: () => void }) => {
+    handlers.ready();
+    return { dispose: vi.fn(), flush: () => Promise.resolve() };
+  },
+}));
+
+it("restores an editor's exact compute hint and requires fresh consent for automatic import", async () => {
+  const active = { ...tool, editor: { id: "edit", title: "Example", version: 1,
+    sha256: "a".repeat(64), fields: [], sandbox: "allow-scripts" },
+    outputs: [{ name: "out", required: true, description: null, kind: "file",
+      semantics: { format: "sdf", representation: "structure", purpose: "primary" } }] };
+  const choices = { ...noProfiles, profiles: { revision: 1, default: "Default", profiles: [
+    { name: "Default", backend: "local", cpus: 1 }, { name: "Alternate", backend: "local", cpus: 3 },
+  ] } };
+  const session = { id: "a".repeat(32), revision: 1, state: {}, dirty: false, saved: false };
+  async function launch(label: string) {
+    fireEvent.click(screen.getByText(label));
+    await waitFor(() => expect(screen.getByText("Save for review")).toBeEnabled());
+  }
+  const first = await setup(active, "ready", [], choices);
+  fireEvent.change(screen.getByLabelText(/Compute profile/), { target: { value: "Alternate" } });
+  fireEvent.change(screen.getByLabelText("Thread hint for this run"), { target: { value: "5" } });
+  fireEvent.click(screen.getByLabelText(/Import small primary/));
+  first.request.mockResolvedValueOnce(Response.json(session));
+  await launch("Open editor");
+  const original = bodyData(first.request.mock.calls.at(-1)?.[1]?.body);
+  expect(original).toMatchObject({ compute: { name: "Alternate", backend: "local", cpus: 5 }, auto_import: true });
+  fireEvent.click(screen.getByText("Keep draft"));
+  await screen.findByText("Resume editor");
+  first.unmount();
+  const second = await setup(active, "ready", [], choices);
+  expect(screen.getByLabelText("Thread hint for this run")).toHaveValue(5);
+  second.request.mockResolvedValueOnce(Response.json(session))
+    .mockResolvedValueOnce(Response.json({ ...session, revision: 2, saved: true }))
+    .mockResolvedValueOnce(Response.json(reviewed));
+  await launch("Resume editor");
+  fireEvent.click(screen.getByText("Save for review"));
+  await screen.findByText("Saved for review");
+  expect(screen.getByText("Review")).toBeDisabled();
+  fireEvent.click(screen.getByLabelText(/Reconfirm automatic import/));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("Submit");
+  expect(bodyData(second.request.mock.calls.at(-1)?.[1]?.body)).toEqual({
+    ...original, editor_id: session.id, editor_revision: 2,
+  });
+  for (const key of Object.keys(localStorage)) if (key.startsWith("editor:neistra-draft-v1:")) localStorage.removeItem(key);
 });

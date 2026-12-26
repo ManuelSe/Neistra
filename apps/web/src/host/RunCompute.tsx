@@ -12,7 +12,7 @@ interface Choices {
 
 export type LocalHint = { name: string; backend: "local"; cpus: number };
 
-export function useRunCompute(onChange: () => void) {
+export function useRunCompute(onChange: () => void, frozen?: LocalHint | null) {
   const choices = useQuery({
     queryKey: ["compute-choices"],
     queryFn: async ({ signal }) => {
@@ -29,10 +29,10 @@ export function useRunCompute(onChange: () => void) {
   const registry = choices.data?.profiles;
   const profiles = registry?.profiles.filter(profile => profile.backend === "local") ?? [];
   const preferred = profiles.find(profile => profile.name === registry?.default);
-  const unavailable = selected === undefined && choices.data?.unavailable_default;
-  const name = unavailable ? "!slurm" : selected ?? preferred?.name ?? "";
-  const profile = profiles.find(item => item.name === name);
-  const cpus = Number(override ?? profile?.cpus);
+  const unavailable = frozen === undefined && selected === undefined && choices.data?.unavailable_default;
+  const name = frozen !== undefined ? frozen?.name ?? "" : unavailable ? "!slurm" : selected ?? preferred?.name ?? "";
+  const profile = frozen ?? profiles.find(item => item.name === name);
+  const cpus = Number(frozen?.cpus ?? override ?? profile?.cpus);
   const invalid = !!profile && (!Number.isSafeInteger(cpus) || cpus < 1 || cpus > 2147483647);
   const hint: LocalHint | undefined = profile && !invalid ? { name, backend: "local", cpus } : undefined;
   const allowed = choices.data?.allow_local === true;
@@ -48,6 +48,7 @@ export function useRunCompute(onChange: () => void) {
       }}>
         <option value="">Local · Runtime defaults</option>
         {stale && !unavailable && <option disabled value={name}>{name} · Unavailable</option>}
+        {frozen && !profiles.some(item => item.name === name) && <option value={name}>{name} · Saved snapshot</option>}
         {profiles.map(item => <option key={item.name} value={item.name}>
           {item.name}{item === preferred && " (default)"}
         </option>)}
@@ -56,7 +57,7 @@ export function useRunCompute(onChange: () => void) {
     </label>
     {profile && <label>Thread hint for this run
       <input type="number" min={1} max={2147483647} step={1} disabled={!allowed}
-        value={override ?? profile.cpus} aria-invalid={invalid} onChange={event => {
+        value={frozen?.cpus ?? override ?? profile.cpus} aria-invalid={invalid} onChange={event => {
           setSelected(profile.name);
           setOverride(event.target.value);
           onChange();

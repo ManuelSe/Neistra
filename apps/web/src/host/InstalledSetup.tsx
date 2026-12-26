@@ -12,9 +12,11 @@ export interface RunNavigation {
   reuse: (draft: RunDraft) => void;
 }
 
-export function InstalledSetup({ project, initial, disabled, onSubmitted }: {
+export function InstalledSetup({ project, initial, disabled, onSubmitted, hidden, onBusyChange }: {
   project: Project;
   initial?: RunDraft;
+  hidden?: boolean;
+  onBusyChange?: (busy: boolean) => void;
   disabled: boolean;
   onSubmitted: (id: string) => void;
 }) {
@@ -22,7 +24,7 @@ export function InstalledSetup({ project, initial, disabled, onSubmitted }: {
   const [seed, setSeed] = useState(initial);
   const { data, isFetching, isError } = useCatalog();
   const tool = data?.tools.find(item => item.id === choice);
-  return <div className="installed-setup">
+  return <div className="installed-setup" hidden={hidden}>
     {choice ? <>
       <div className="setup-heading">
         <button type="button" className="secondary-button compact-button" onClick={() => {
@@ -30,8 +32,8 @@ export function InstalledSetup({ project, initial, disabled, onSubmitted }: {
         }}>All tools</button>
         <strong>{tool?.title ?? choice}</strong>
       </div>
-      {tool && data ? <ToolSetup project={project} tool={tool} catalog={data} initial={seed}
-        disabled={disabled || isFetching || isError} onSubmitted={onSubmitted} /> :
+      {tool && data ? <ToolSetup project={project} tool={tool} catalog={data} initial={seed} onSeedApplied={() => setSeed(undefined)}
+        onBusyChange={onBusyChange} disabled={disabled || isFetching || isError} onSubmitted={onSubmitted} /> :
         <p role="status">{isFetching ? "Loading…" : "Tool unavailable. Check installed plugins."}</p>}
     </> : <ToolBrowser onChoose={item => setChoice(item.id)} />}
   </div>;
