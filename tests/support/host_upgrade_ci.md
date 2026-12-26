@@ -1,0 +1,42 @@
+# Manual installed-plugin CI check
+
+Use a trusted disposable Linux x86-64 runner with loopback and an executable
+`/tmp` large enough for the staged lock, two installations and their caches.
+Disable external networking. Start with a clean Git checkout, Python 3.12
+in `.venv` provisioned from the project lock, Node and cached Corepack pnpm
+from `package.json`, dependencies installed from `pnpm-lock.yaml`, the matching
+Playwright Chromium and its system libraries, curl and Git.
+
+Provide three absolute paths on that runner. Never give this job production
+credentials or a production data directory.
+
+- `CATALOG` holds an approved offline `policy.json`, `catalog.json` and
+  `artifacts/` with the Core wheel and its complete locked Linux Python 3.12
+  environment, including Conda Python and pip. Use operator-owned files
+  without redirects or group or world write permissions.
+- `CORE_SOURCE` is the local Core conformance checkout at
+  `5ab08300e535e9a3b45d130c021a6a22d75847c7`, matching the locked wheel.
+- `MICROMAMBA` is the approved local micromamba executable.
+
+Invoke this step from the repository root. Allow at least 12 minutes for
+startup, the 10-minute browser test and cleanup.
+
+```bash
+PYTHONPATH=.:apps/api/src:packages/neistra_core/src \
+  .venv/bin/python -m tests.support.run_host_upgrade \
+  --catalog "$CATALOG" --core-source "$CORE_SOURCE" --micromamba "$MICROMAMBA"
+```
+
+Append `--check-only` for an offline bootstrap check. It stages and verifies
+the locked artifacts, builds and checks both fixture wheels and resolves
+both selections. It skips installation, server startup and browser testing.
+
+The full step uses an ephemeral operator key and store, unused loopback
+ports and one Chromium worker. It rejects server reuse, skipped tests,
+repeated API launches, missing v2 completion and missing rollback. Keep
+the console summary with the checkout, Core revision, catalog digests,
+API PID, protocol and environment digests. The browser test checks page
+continuity. Raw reports may contain the temporary key and are discarded
+with the private staging directory. On failure, check the bootstrap first
+and reproduce the browser test in a trusted disposable environment.
+No job runs automatically.

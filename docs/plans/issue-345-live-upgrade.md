@@ -66,3 +66,11 @@ The sample accepts a text file. The separate live molecular case in
 `managed-host.spec.ts` covers ordered structures and undo. An active
 job across a switch is covered by a simulated producer. Integrated CI,
 published packages and live interrupted execution remain open.
+
+### Repeatable installed test
+
+The [manual CI runner](../../tests/support/host_upgrade_ci.md) passed on
+Linux x86-64 with the pinned Core source and two approved 103-package
+locks. It checked the API PID, v2 completion, downgrade and protocol 1.0.
+Both a fresh manual run and the isolated CI recipe passed. No production
+credentials, shared data or published-package assurance required for this test.
