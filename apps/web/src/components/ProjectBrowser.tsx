@@ -370,7 +370,20 @@ export function ProjectBrowser({
     setDetailsEntryId(entry.id);
   }, [project]);
   const drag = useGroupDrag(project, actions.busy ?? false, onMoveMembership);
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  const [groupOverrides, setGroupOverrides] = useState<Map<string, boolean>>(new Map());
+  const collapsedGroups = useMemo(() => {
+    const collapsed = new Set<string>();
+    for (const entry of project?.entries ?? []) {
+      const origin = entry.user_metadata?.import;
+      if (entry.group_id && origin && typeof origin === "object" && "run_id" in origin
+        && "entry_id" in origin && origin.entry_id === entry.id) collapsed.add(entry.group_id);
+    }
+    for (const [id, hide] of groupOverrides) {
+      if (hide) collapsed.add(id);
+      else collapsed.delete(id);
+    }
+    return collapsed;
+  }, [project?.entries, groupOverrides]);
   const canonicalEntries = useMemo(() => new Map<string, Entry>((project?.entries ?? []).map(entry => [entry.id, entry])), [project?.entries]);
   const entries = useMemo(() => filters.projection.matchingIds.flatMap(id => {
     const entry = canonicalEntries.get(id);
@@ -408,12 +421,7 @@ export function ProjectBrowser({
           : "No matching structures";
 
   const toggleGroup = (groupId: string) =>
-    setCollapsedGroups((current) => {
-      const next = new Set(current);
-      if (next.has(groupId)) next.delete(groupId);
-      else next.add(groupId);
-      return next;
-    });
+    setGroupOverrides(current => new Map(current).set(groupId, !collapsedGroups.has(groupId)));
 
   const groupHeading = (
     id: string,

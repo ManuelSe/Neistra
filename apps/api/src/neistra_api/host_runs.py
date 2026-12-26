@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
@@ -48,6 +48,8 @@ class Run(BaseModel):
     error: str | None = None
     complete: bool = False
     archived: bool = False
+    import_state: Literal["off", "pending", "importing", "imported", "review", "skipped"] = "off"
+    import_error: str | None = None
     cancel: bool = False
     created: float = Field(default_factory=time.time)
     updated: float = Field(default_factory=time.time)
@@ -66,11 +68,14 @@ class Run(BaseModel):
                     "error",
                     "complete",
                     "archived",
+                    "import_state",
+                    "import_error",
                     "cancel",
                     "created",
                     "updated",
                 }
             ),
+            "auto_import": self.draft.get("auto_import") is True and not self.archived,
             "tool_id": self.draft["tool_id"],
             "revision": self.draft["expected_revision"],
         }
@@ -175,12 +180,42 @@ def _receipt(host: HostSession, run: Run) -> Payload:
     return receipt
 
 
-def advance(settings: Settings, path: Path) -> None:
+def _finish_import(
+    settings: Settings,
+    path: Path,
+    run: Run,
+    factory: Callable[[], Session] | None,
+    *,
+    recovery: bool,
+) -> None:
+    if run.import_state not in {"pending", "importing"}:
+        return
+    if run.status != "COMPLETED" or run.cancel or run.draft.get("auto_import") is not True:
+        run.import_state = "skipped"
+    elif factory is None:
+        run.import_state = "review"
+        run.import_error = "workspace_unavailable"
+    else:
+        from .host_incorporation import automatic_import
+
+        # Journal intent before opening a project transaction. A subsequent
+        # monitor may reconcile the commit, but must never replay a mutation.
+        if not recovery:
+            run.import_state = "importing"
+            save(path, run)
+        with factory() as session:
+            automatic_import(session, settings, run, recovery=recovery)
+    save(path, run)
+
+
+def advance(settings: Settings, path: Path, factory: Callable[[], Session] | None = None) -> None:
     """One bounded observation. An unacknowledged call always uses its original key."""
     with locked(path) as run:
         if run.archived:
             path.with_suffix(".pending").unlink(missing_ok=True)
             return
+        if run.complete:
+            _finish_import(settings, path, run, factory, recovery=True)
         try:
             store = managed(settings)
             if run.status == "REVIEWED" or run.complete:
@@ -190,6 +225,8 @@ def advance(settings: Settings, path: Path) -> None:
                 return
             if run.status == "QUEUED" and run.cancel:
                 run.status = "CANCELLED"
+                if run.import_state == "pending":
+                    run.import_state = "skipped"
                 run.complete = True
                 save(path, run)
                 store.unpin(run.id)
@@ -254,4 +291,5 @@ def advance(settings: Settings, path: Path) -> None:
                     run.status = "UNCERTAIN"
         save(path, run)
         if run.complete:
+            _finish_import(settings, path, run, factory, recovery=False)
             store.unpin(run.id)

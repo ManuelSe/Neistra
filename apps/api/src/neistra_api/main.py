@@ -565,7 +565,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         recover_sources(app_settings, factory)
         with factory() as session:
             recover_exports(ProjectArchiveService(session, app_settings))
-        installed_monitor = asyncio.create_task(monitor(app_settings))
+        installed_monitor = asyncio.create_task(monitor(app_settings, factory))
         sweeper = asyncio.create_task(sweep_drafts())
         try:
             yield

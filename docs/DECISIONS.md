@@ -14048,3 +14048,23 @@ Retain installation journals, verified result content and managed input
 copies with the database. A missing runtime must leave historical results
 readable and unfinished jobs visibly unresolved. Preserve the launcher's
 strict backup file checks.
+
+## D-290-ADOPTION — Keep scientific success independent of project writes
+
+Use the journal's original key, review and fingerprint for read-only lookup
+after an uncertain dispatch followed by cancellation. Keep the runtime pinned
+until resolved. Older producers without lookup require reconciliation.
+
+Offer automatic incorporation per review, off by default. Require an unchanged
+revision and one unambiguous primary SDF at most 1 MiB, 100 structures and
+10,000 atoms, with every position linked to a current source. These conservative
+limits bound background work. Review larger or ambiguous results manually.
+Journal intent before writing. Recovery may confirm a committed group but must
+never restore an undone group. Preserve each retained file for deliberate reuse.
+
+Keep prior input identity scoped to one project, run, row, name, format and
+digest. Reverify bytes and the producer's binding on every review. Only typed
+structure SDF and table CSV outputs are eligible. Compare up to 500 table rows
+where declared methods, settings, environment, units, frames and inputs match.
+Show missing units on ranked values. Retain producer order and reject ambiguous
+pairs. Limit browsing to 100 rows per page and 10,000 journals per project.

@@ -16,7 +16,14 @@ A fresh isolated install also passed both managed browser cases including
 manifest inspection. Verified 164 archive and host cases, 88 typed backend
 files and 24 focused web tests. Schema 8 carries portable terminal results.
 The standalone backup excludes private executables and working directories.
-Extend record provenance, archive recovery and compute targets. Published
+The current local panel candidate passed seven specialist reviews. Type checking
+and 15 movement cases passed after correcting an unsupported test option.
+A pinned Core ef911612 installation recovered the original job by lookup and
+reported an unknown submission as unobserved. Desktop Chromium verified a
+collapsed result group, undo, project Results navigation and prior output reuse.
+Focused runs passed 152 backend cases and 50 web cases, including opt-in
+automatic import, conservative comparison and restart safety. Verify retention
+cleanup, additional input types, property joins and compute targets. Published
 packages and release qualification remain open. The sequence release has priority.
 
 ## Previous ligand milestone

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CopyPlus, Download, RefreshCw } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { ImportResult, Project } from "../api/types";
 import { Modal } from "../components/Modal";
 import type { RoleBindings } from "./roleBindings";
@@ -32,6 +32,8 @@ interface Summary {
   cancel: boolean;
   complete: boolean;
   archived?: boolean;
+  import_state?: "off" | "pending" | "importing" | "imported" | "review" | "skipped";
+  import_error?: string | null;
   created: number;
   updated: number;
 }
@@ -59,6 +61,10 @@ async function request<T>(url: string, options: RequestInit): Promise<T> {
 
 function timestamp(seconds: number) {
   return new Date(seconds * 1000).toLocaleString();
+}
+
+function updating(run: Summary) {
+  return !run.complete || run.import_state === "pending" || run.import_state === "importing";
 }
 
 function canCancel(run: Summary) {
@@ -164,6 +170,13 @@ function RunDetails({ run, actions, url, onReuse }: {
     retry: false,
     onSettled: () => client.invalidateQueries({ queryKey: ["installed-runs", actions.project.id] }),
   });
+  const owner = actions.project.id;
+  useEffect(() => {
+    if (run.import_state === "imported") {
+      void client.invalidateQueries({ queryKey: ["project", owner] });
+      void client.invalidateQueries({ queryKey: ["projects"] });
+    }
+  }, [client, owner, run.id, run.import_state]);
   const requested = run.cancel || cancel.data?.cancel;
   return <>
     <div className="run-heading">
@@ -181,6 +194,10 @@ function RunDetails({ run, actions, url, onReuse }: {
         }}><CopyPlus size={14} /> New draft</button>}
     </div>
     <small>Updated {timestamp(run.updated)} · Revision {run.revision}</small>
+    {run.import_state && run.import_state !== "off" && <div role="status">
+      Automatic import · {run.import_state === "review" ? "review required" : run.import_state}
+      {run.import_error && " · " + run.import_error.replaceAll("_", " ")}
+    </div>}
     {run.status === "UNCERTAIN" && <div role="alert">Submission unconfirmed. Wait for recovery before starting another run.</div>}
     {!run.complete && !canCancel(run) && !run.cancel && <div role="status">Checking results…</div>}
     {requested && !run.complete && <div role="status">Cancellation requested. Waiting for confirmation.</div>}
@@ -221,7 +238,7 @@ export function InstalledRuns({ selectedId, onSelect, onReuse, ...actions }: Pro
     queryKey: key,
     queryFn: ({ signal }) => request<Summary[]>(path, { signal }),
     retry: false,
-    refetchInterval: query => query.state.data?.some(run => !run.complete) ? 3000 : 15000,
+    refetchInterval: query => query.state.data?.some(updating) ? 3000 : 15000,
   });
   const runs = (list.data ?? []).filter(run =>
     [run.id, run.tool_id, run.status].join(" ").toLowerCase().includes(filter.toLowerCase().trim()));
@@ -232,7 +249,7 @@ export function InstalledRuns({ selectedId, onSelect, onReuse, ...actions }: Pro
     queryFn: ({ signal }) => request<Details>(url, { signal }),
     enabled: !!current,
     retry: false,
-    refetchInterval: query => query.state.data?.complete ? false : 3000,
+    refetchInterval: query => query.state.data && !updating(query.state.data) ? false : 3000,
   });
   return <div className="jobs-workspace installed-runs">
     <div className="jobs-list-pane">

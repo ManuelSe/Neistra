@@ -113,6 +113,9 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   const [review, setReview] = useState<(Review & { revision: number })>();
   const [failure, setFailure] = useState<Failure>();
   const [busy, setBusy] = useState<"review" | "submit">();
+  const [automatic, setAutomatic] = useState(false);
+  const primary = tool.outputs.some(({ semantics }) => semantics?.purpose === "primary"
+    && semantics.format === "sdf" && semantics.representation === "structure");
   const [inputsValid, setInputsValid] = useState(false);
   const [settingsValid, setSettingsValid] = useState(false);
   const reusable = useQuery({
@@ -161,6 +164,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         const result = await post<Review>(url, {
           expected_revision: project.revision, tool_id: tool.id, catalog_digest: catalog.catalog_digest,
           descriptor_fingerprint: tool.descriptor_fingerprint, ...draft,
+          ...(automatic && primary ? { auto_import: true } : {}),
         });
         setReview({ ...result, revision: project.revision });
       }
@@ -197,6 +201,10 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       <SettingsEditor schema={tool.schema} defaults={tool.defaults} groups={tool.groups} settings={tool.settings}
         value={draft.settings} errors={failure?.fields} onValidityChange={setSettingsValid}
         onChange={settings => edit({ ...draft, settings })} />
+      {primary && <label><input type="checkbox" checked={automatic} onChange={event => {
+        setAutomatic(event.target.checked);
+        setReview(undefined);
+      }} /> Import small primary structures automatically if the project is unchanged and all records match</label>}
     </fieldset>
     {review && !reviewed && <div role="status">Project changed. Review again.</div>}
     {reviewed && <section>

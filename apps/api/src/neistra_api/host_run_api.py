@@ -17,6 +17,7 @@ from .environment_policy import Digest
 from .host_adapter import HostError, Payload
 from .host_api import _active, _public
 from .host_artifacts import TransferError, artifact_response
+from .host_comparison import browse_results, compare_tables
 from .host_incorporation import incorporate, is_primary_sdf
 from .host_reuse import reusable
 from .host_review import DraftRequest, review_draft
@@ -62,7 +63,11 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             if _active(settings) != env:
                 raise HostError("environment_changed")
             run = Run(
-                project_id=project_id, environment=env.digest, draft=draft.model_dump(), **result
+                project_id=project_id,
+                environment=env.digest,
+                draft=draft.model_dump(),
+                import_state="pending" if draft.auto_import else "off",
+                **result,
             )
             effective = run.snapshot["settings"]
             _public(effective)
@@ -96,6 +101,48 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             raise error(exc) from None
         except (OSError, ValueError):
             raise error(HostError("check_run_before_resubmitting")) from None
+
+    @router.get("/results")
+    def browse(
+        project_id: str,
+        tool_id: str | None = None,
+        entry_id: str | None = None,
+        after: float | None = None,
+        before: float | None = None,
+        offset: int = 0,
+        limit: int = 50,
+        session: Session = Depends(session_dependency),
+    ) -> Payload:
+        _project(session, project_id)
+        session.rollback()
+        try:
+            return browse_results(
+                settings, project_id, tool_id=tool_id, entry_id=entry_id,
+                after=after, before=before, offset=offset, limit=limit,
+            )
+        except HostError as exc:
+            raise error(exc) from None
+
+    @router.get("/results/compare")
+    def compare(
+        project_id: str,
+        left_id: str,
+        left_index: int,
+        right_id: str,
+        right_index: int,
+        offset: int = 0,
+        limit: int = 50,
+        session: Session = Depends(session_dependency),
+    ) -> Payload:
+        _project(session, project_id)
+        session.rollback()
+        try:
+            return compare_tables(
+                settings, project_id, left_id, left_index, right_id, right_index,
+                offset=offset, limit=limit,
+            )
+        except HostError as exc:
+            raise error(exc) from None
 
     @router.get("/reusable")
     def reusable_files(
@@ -225,25 +272,25 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
     return router
 
 
-def _tick(settings: Settings, path: Path) -> None:
+def _tick(settings: Settings, path: Path, factory: Callable[[], Session] | None = None) -> None:
     try:
         if path.resolve() != path:
             raise ValueError
-        advance(settings, path)
+        advance(settings, path, factory)
     except BlockingIOError:
         return
     except (HostError, ValueError, OSError, HTTPException, RuntimeError):
         logging.getLogger(__name__).warning("Unable to refresh an installed job. Retrying.")
 
 
-async def monitor(settings: Settings) -> None:
+async def monitor(settings: Settings, factory: Callable[[], Session]) -> None:
     root = settings.data_dir / "host-runs"
     while True:
         pending = await asyncio.to_thread(lambda: list(root.glob("*/*.pending")))
         for start in range(0, len(pending), 2):
             await asyncio.gather(
                 *(
-                    asyncio.to_thread(_tick, settings, marker.with_suffix(".json"))
+                    asyncio.to_thread(_tick, settings, marker.with_suffix(".json"), factory)
                     for marker in pending[start : start + 2]
                 )
             )

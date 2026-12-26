@@ -82,9 +82,14 @@ test("review ordered molecular roles and inspect an installed run", async ({ pag
   await results.getByRole("button", { name: /Review import of merged_aligned/ }).click();
   await page.getByRole("button", { name: "Import structures", exact: true }).click();
   await expect(page.locator(".viewer-status")).toContainText("7 loaded");
+  await expect(page.getByRole("button", { name: /^Expand descriptors\/phesa/ })).toBeVisible();
   await page.getByRole("button", { name: /^Undo:/ }).click();
   await expect(page.locator(".viewer-status")).toContainText("4 loaded");
   await expect(results.getByRole("link").first()).toBeVisible();
+  await page.getByRole("button", { name: "Results", exact: true }).click();
+  const browser = page.getByRole("table", { name: "Project results" });
+  await expect(browser.getByRole("row")).toHaveCount(2);
+  await browser.getByRole("button", { name: /^descriptors\/phesa/ }).click();
   await results.getByRole("button", { name: "New draft" }).click();
   await dialog.getByRole("button", { name: "Use updated draft" }).click();
   const candidates = dialog.getByRole("group", { name: /^candidate ·/ });

@@ -139,3 +139,21 @@ it("offers matching prior results, restores them and submits exact artifact bind
   if (typeof body !== "string") throw new Error("Missing review request");
   expect((JSON.parse(body) as { inputs: unknown }).inputs).toEqual({ data: [binding] });
 });
+
+it("requires fresh review for an automatic import and leaves it off in the next session", async () => {
+  const active = { ...tool, outputs: [{ name: "out", required: true, description: null, kind: "file",
+    semantics: { format: "sdf", representation: "structure", purpose: "primary" } }] };
+  const { request, unmount } = await setup(active);
+  request.mockResolvedValueOnce(Response.json(reviewed));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("Submit");
+  fireEvent.click(screen.getByLabelText(/Import small primary/));
+  expect(screen.queryByText("Submit")).toBeNull();
+  request.mockResolvedValueOnce(Response.json(reviewed));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("Submit");
+  expect(request.mock.calls.at(-1)?.[1]?.body).toContain('"auto_import":true');
+  unmount();
+  await setup(active);
+  expect(screen.getByLabelText(/Import small primary/)).not.toBeChecked();
+});

@@ -37,6 +37,7 @@ class DraftRequest(BaseModel):
     descriptor_fingerprint: Digest
     settings: Payload
     inputs: RoleBindings
+    auto_import: bool = False
 
 
 def _settings(value: object) -> None:

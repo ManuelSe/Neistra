@@ -1,3 +1,4 @@
+import { ResultBrowser } from "../host/ResultBrowser";
 import { InstalledRuns } from "../host/InstalledRuns";
 import type { RunNavigation } from "../host/InstalledSetup";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,6 +44,8 @@ export function JobsPanel({
 }: JobsPanelProps) {
   const queryClient = useQueryClient();
   const projectId = project?.id;
+  const [resultsProject, setResultsProject] = useState<string>();
+  const browsing = resultsProject === projectId && runs?.selected === null;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailTab, setDetailTab] = useState<"overview" | "logs" | "results">("overview");
   const [cancelJob, setCancelJob] = useState<Job | null>(null);
@@ -132,18 +135,25 @@ export function JobsPanel({
   if (runs && runs.selected !== undefined) return <div className="jobs-workspace installed-view">
     <div className="job-sources">
       <button type="button" onClick={() => runs.select(undefined)}>Built-in</button>
-      <strong>Runs</strong>
+      <button type="button" aria-pressed={!browsing} onClick={() => setResultsProject(undefined)}>Runs</button>
+      <button type="button" aria-pressed={browsing} onClick={() => {
+        setResultsProject(project.id);
+        runs.select(null);
+      }}>Results</button>
       <button type="button" onClick={onNewJob}>New</button>
     </div>
-    <InstalledRuns key={project.id} project={project} selectedId={runs.selected}
+    {browsing ? <ResultBrowser key={project.id} project={project} onOpen={id => {
+      setResultsProject(undefined);
+      runs.select(id);
+    }} /> : <InstalledRuns key={project.id} project={project} selectedId={runs.selected}
       onSelect={runs.select} onReuse={runs.reuse}
-      {...{ writeBlocked, assertWritable, onProjectUpdate, onNotice }} />
+      {...{ writeBlocked, assertWritable, onProjectUpdate, onNotice }} />}
   </div>;
   return (
     <div className="jobs-workspace">
       <div className="jobs-list-pane">
         <div className="jobs-toolbar">
-          {runs ? <button type="button" className="secondary-button compact-button" onClick={() => runs.select(null)}>Runs</button> : <strong>Jobs</strong>}
+          {runs ? <button type="button" className="secondary-button compact-button" onClick={() => { setResultsProject(undefined); runs.select(null); }}>Runs</button> : <strong>Jobs</strong>}
           <PluginManagerButton compact />
           <button type="button" className="secondary-button compact-button" onClick={onNewJob}>
             <Plus size={14} /> New

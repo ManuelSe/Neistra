@@ -8,14 +8,15 @@ from uuid import NAMESPACE_URL, uuid5
 from neistra_core.adapters import AdapterError
 from neistra_core.artifacts import ArtifactRecord, LocalArtifactStore
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from .host_adapter import HostError
+from .host_adapter import HostError, Payload
 from .host_artifacts import TransferError, _directory, _open, _record
 from .host_catalog import _fingerprint
 from .host_runs import Run, path_for, read
 from .import_export import ImportExportService, ImportLimitError, UploadPayload, safe_filename_stem
-from .models import StructureEntry
+from .models import Project, StructureEntry
 from .project_publication import lock_project_publication
 from .project_service import ImportGroup, ProjectService, RevisionConflictError
 from .schemas import ImportRead
@@ -111,6 +112,20 @@ def incorporate(
 ) -> ImportRead:
     """One manual selection, with one group per run and one import command per file."""
     run = read(path_for(settings, project_id, key))
+    return _import(session, settings, run, index, expected_revision)
+
+
+def _import(
+    session: Session,
+    settings: Settings,
+    run: Run,
+    index: int,
+    expected_revision: int,
+    *,
+    links: list[Payload] | None = None,
+    recovery: bool = False,
+) -> ImportRead:
+    project_id, key = run.project_id, run.id
     if not is_primary_sdf(run, index) or run.fingerprint != _fingerprint(run.snapshot):
         raise HostError("ineligible_structure_result")
     row = run.rows[index]
@@ -129,6 +144,12 @@ def incorporate(
             "sha256": record.sha256,
         },
     )
+    if recovery:
+        assert links is not None
+        existing = _existing(session, project_id, group, len(links))
+        if not existing:
+            raise HostError("import_interrupted_review_again")
+        return existing
     service = ImportExportService(session, settings)
     payload = UploadPayload(f"{safe_filename_stem(row['name'])}.sdf", _content(settings, record))
     try:
@@ -136,10 +157,35 @@ def incorporate(
     except (AdapterError, ImportLimitError) as exc:
         raise HostError(exc.code) from None
 
+    if links is not None:
+        structures = prepared[0].structures
+        if len(structures) != len(links):
+            raise HostError("unverified_record_mapping")
+        if sum(len(s.atoms) for s in structures) > 10_000:
+            raise HostError("large_result_review_required")
+        if any(w.blocking for s in structures for w in s.warnings):
+            raise HostError("structure_warnings_review_required")
+
     # Parsing and content verification run before taking the workspace writer lock.
     lock_project_publication(session, project_id)
     session.expire_all()
     try:
+        if links is not None:
+            revision = session.scalar(select(Project.revision).where(Project.id == project_id))
+            if revision != expected_revision:
+                raise HostError("project_changed_review_again")
+            ids = {link["entry_id"] for link in links}
+            current = dict(
+                session.execute(
+                    select(StructureEntry.id, StructureEntry.current_artifact_id).where(
+                        StructureEntry.project_id == project_id, StructureEntry.id.in_(ids)
+                    )
+                )
+                .tuples()
+                .all()
+            )
+            if any(current.get(link["entry_id"]) != link["artifact_id"] for link in links):
+                raise HostError("source_changed_review_again")
         existing = _existing(session, project_id, group, len(prepared[0].structures))
         if existing:
             if expected_revision > existing.project.revision:
@@ -149,3 +195,85 @@ def incorporate(
     finally:
         # Native import commits its command. Release the lock on replays and errors.
         session.rollback()
+
+
+def _automatic_target(settings: Settings, run: Run) -> tuple[int, list[Payload]]:
+    """Require the producer's exact source-to-record mapping, never title or order."""
+    from .host_tables import result_table
+
+    candidates = [i for i in range(len(run.rows)) if is_primary_sdf(run, i)]
+    if len(candidates) != 1 or run.error:
+        raise HostError("select_primary_structure_result")
+    index = candidates[0]
+    row = run.rows[index]
+    if row["record"]["size"] > 1024 * 1024:
+        raise HostError("large_result_review_required")
+    ports = run.snapshot["descriptor"]["outputs"]
+    primary = next(port for port in ports if port["result_path_key"] == row["name"])
+    role = primary["name"] + ":one_based_record"
+    manifests = [
+        port["result_path_key"]
+        for port in ports
+        if any(c.get("role") == role for c in (port.get("semantics") or {}).get("columns", []))
+    ]
+    tables = [
+        i
+        for i, item in enumerate(run.rows)
+        if item.get("kind") == "artifact" and item["name"] in manifests
+    ]
+    if len(manifests) != 1 or len(tables) != 1:
+        raise HostError("unverified_record_mapping")
+    table = result_table(settings, run, tables[0], limit=100)
+    if table["total"] > 100:
+        raise HostError("large_result_review_required")
+    if table["warnings"] or not table["rows"]:
+        raise HostError("unverified_record_mapping")
+    links = {}
+    for item in table["rows"]:
+        source, record = item["source"], item["record"]
+        if (
+            item["warnings"]
+            or not source
+            or not source["entry_id"]
+            or not source["artifact_id"]
+            or not record
+            or record["index"] != index
+        ):
+            raise HostError("unverified_record_mapping")
+        links[record["one_based_record"]] = source
+    if sorted(links) != list(range(1, table["total"] + 1)):
+        raise HostError("unverified_record_mapping")
+    return index, [links[i] for i in sorted(links)]
+
+
+def automatic_import(session: Session, settings: Settings, run: Run, *, recovery: bool) -> None:
+    """Set a separate adoption outcome. Never turn retention success into a failed run."""
+    try:
+        index, links = _automatic_target(settings, run)
+        _import(
+            session,
+            settings,
+            run,
+            index,
+            run.draft["expected_revision"],
+            links=links,
+            recovery=recovery,
+        )
+    except HostError as exc:
+        run.import_error = exc.code
+    except RevisionConflictError:
+        run.import_error = "project_changed_review_again"
+    except (
+        SQLAlchemyError,
+        OSError,
+        LookupError,
+        TypeError,
+        ValueError,
+        RuntimeError,
+        AttributeError,
+    ):
+        run.import_error = "unable_to_import_result"
+    else:
+        run.import_state = "imported"
+        return
+    run.import_state = "review"
