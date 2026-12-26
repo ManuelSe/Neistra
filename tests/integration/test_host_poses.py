@@ -67,6 +67,10 @@ def _example(client: ApiClient, case: str = "normal") -> tuple[str, str]:
         second = first
     a = f"mol,p1,1,models,2,common,{policy},{first}.pdb,{first},,-1,8\n"
     b = f"mol,p2,2,models,1,common,{policy},{second}.pdb,{second},,-7,2\n"
+    if case == "gap":
+        b = b.replace(",p2,2,", ",p2,3,")
+    if case == "role":
+        a = a.replace("mol,", "receptor,")
     if case == "duplicate":
         b = b.replace(",p2,", ",p1,")
     if case == "record":
@@ -145,7 +149,8 @@ def test_exact_pose_preview_and_one_group(client: ApiClient, case: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "case", ["record", "duplicate", "frame", "mismatch", "checksum", "unsafe", "scores"]
+    "case",
+    ["gap", "role", "record", "duplicate", "frame", "mismatch", "checksum", "unsafe", "scores"],
 )
 def test_ambiguous_scene_remains_unavailable(client: ApiClient, case: str) -> None:
     project, url = _example(client, case)

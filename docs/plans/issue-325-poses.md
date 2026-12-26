@@ -39,3 +39,28 @@ Keep #325 open. Core 7d83e39f declares receptor policies but these installed
 results have no verified coupled receptor-state manifest. Do not import a
 pose as an independent primary structure or infer receptor state by index.
 Await idorsia/caddforge-docking#1 and upstream record associations.
+
+### Paired result checkpoint
+
+Superseding the availability note above, Docking 603388a13601834b294e8ba085035c4442555d11
+exposes an explicit pose CSV, SDF ports and receptor-state ZIP. The installed
+Host command fixture in tests/support/host_pose_qualification.py ran on
+Linux x86-64 with Python 3.12 and environment digest
+4ff4b87689aca23e938588347fcd5919904783aca53d810e10005f2345b0f0bd.
+
+- #337 verified two GNINA fixture poses, separate score directions and
+  score-only success through submission, retention and resolution.
+- #338 verified unavailable UniDock commands, GPU and preparation tools.
+  No GPU execution. Synthetic flexible pairs used distinct receptor bytes.
+- #339 verified a separate native role and Java readiness using a command
+  fixture. The producer returns one score and one pose per successful
+  ligand. The engine itself was unavailable. All three tools rejected
+  duplicate uploaded SDF titles. Workspace pose exports assign opaque
+  title IDs on private copies and retain exact entry provenance.
+
+Verified bounded preview, static deduplication, selective paired import,
+one undo and archive restore using synthetic projects. Corrupt digests,
+unsafe ZIP members, ambiguous identities, duplicate positions, different
+frames and missing ranks disable pairing. PDBQT receptor pairs remain
+download-only. Coordinate-box entry uses producer settings. Typed workspace
+selection to box conversion and live engine qualification remain open.

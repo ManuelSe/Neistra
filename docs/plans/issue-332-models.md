@@ -51,3 +51,16 @@ Ridge through both Model Zoo and Model Factory returned 5.8 and 2.6.
 Simple GP returned 5.96579 and 1.96167. Original IDs and fitted model hashes
 were checked separately. The client now offers column choices from the
 declared ports. The probe still excluded ANNalog with missing_contract.
+
+### Generated molecule checkpoint
+
+ML 78e8f8b2cc734e9adf803a917f9a2085fb14ace6, Python 3.12 on Linux x86-64,
+ANNalog 1.0.6. The installed probe in tests/support/host_analogue_qualification.py
+rejected a missing engine on 270df880, then used verified local packages
+and bundled weights in the isolated overlay
+52dd5841b542dd79e81cd83d8e77ad2de58971d7325e3a50a364f388846108c3.
+Two identical seeds with IDs a and b produced 20 products each in this
+CPU fixture. Checked the nested exclusion file, model digests, contiguous
+ranks, SMILES, 2D records and empty generation with rejection audit.
+Accepted and rejected TSV rows retain read-only seed links. Generated 2D
+files remain download-only. No GPU or published builds qualified.

@@ -8,6 +8,7 @@ import io
 import re
 import stat
 import zipfile
+import zlib
 from collections import Counter
 from dataclasses import dataclass
 from uuid import NAMESPACE_URL, uuid5
@@ -135,7 +136,20 @@ def _collection(settings: Settings, run: Run, index: int) -> Collection:
         data = dict(zip(header, fields, strict=True))
         entries.append({role: data[name] for role, name in names.items()})
     ids = Counter(e[_POSE] for e in entries if e[_POSE])
-    ranks = Counter((e[_SOURCE], e[_RANK]) for e in entries)
+    rank_sets: dict[str, list[str]] = {}
+    for e in entries:
+        if e[_POSE]:
+            rank_sets.setdefault(e[_SOURCE], []).append(e[_RANK])
+    invalid_ranks = {
+        key
+        for key, values in rank_sets.items()
+        if set(values) != {str(i) for i in range(1, len(values) + 1)}
+    }
+    ligand_inputs = {
+        p["name"]
+        for p in run.snapshot["descriptor"]["inputs"]
+        if (p.get("semantics") or {}).get("role") in ("ligand", "ligand_multisdf")
+    }
     positions = Counter((e[_PORT], e[_POSITION]) for e in entries if e[_PORT])
     ports = {k for k, _ in positions}
     if len(ports) > 4:
@@ -148,13 +162,17 @@ def _collection(settings: Settings, run: Run, index: int) -> Collection:
         try:
             bundle, _ = _artifact(run, member.split(":")[0], "zip", "artifact")
             receptors = _states(settings, _content(settings, ArtifactRecord(**bundle["record"])))
-        except (HostError, zipfile.BadZipFile, RuntimeError, OSError, ValueError):
+        except (HostError, zipfile.BadZipFile, zlib.error, RuntimeError, OSError, ValueError):
             warnings.append("Receptor archive unavailable or invalid. Paired scenes disabled.")
-    for key in ports:
+    budget = min(settings.max_structure_file_bytes, 100 * 1024**2)
+    for key in sorted(ports):
         try:
             row, spec = _artifact(run, key, "sdf", "pose")
             if spec.get("unit") != "Å" or spec.get("receptor") not in ("static", "flexible"):
                 raise HostError("unsupported_pose_declaration")
+            budget -= row["record"]["size"]
+            if budget < 0:
+                raise HostError("pose_table_limit")
             blocks: list[bytes] = []
             for block in _records(_content(settings, ArtifactRecord(**row["record"]))):
                 if len(blocks) >= 20000:
@@ -179,7 +197,7 @@ def _collection(settings: Settings, run: Run, index: int) -> Collection:
         problems = []
         rank = int(e[_RANK]) if re.fullmatch("[1-9][0-9]{0,8}", e[_RANK]) else None
         position = int(e[_POSITION]) if key in poses else None
-        if not link or not _ID.fullmatch(source):
+        if not link or link["input"] not in ligand_inputs or not _ID.fullmatch(source):
             problems.append("Unknown or ambiguous source.")
         if e[_ERROR]:
             problems.append(
@@ -189,7 +207,7 @@ def _collection(settings: Settings, run: Run, index: int) -> Collection:
             not _ID.fullmatch(pose)
             or ids[pose] != 1
             or not rank
-            or ranks[source, e[_RANK]] != 1
+            or source in invalid_ranks
             or not position
         ):
             problems.append("Pose identity, rank or record unavailable.")
