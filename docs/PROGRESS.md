@@ -50,6 +50,10 @@ Follow-up to the seven read-only units above. Prior-review checks allow
 all 129 fields in the static fixture. Verified 28 backend and 15 web cases.
 No live network or free energy protocol run is implied.
 
+The isolated editor handoff passed a pinned Chromium fixture and simulated
+recovery and admission checks. Keep #331 and both network cases open until
+their actual producer contracts and scientific fixtures are verified.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)

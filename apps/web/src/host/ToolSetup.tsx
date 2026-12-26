@@ -1,3 +1,4 @@
+import { ScopedEditor, type Proof } from "./ScopedEditor";
 import { useTableInput } from "./TableInput";
 import { useQuery } from "@tanstack/react-query";
 import { declaration, validResult, type ReusableResult } from "./roleBindings";
@@ -120,6 +121,10 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   const loadingSettings = !!tool.settings.length && !providers;
   const [failure, setFailure] = useState<Failure>();
   const [busy, setBusy] = useState<"review" | "submit">();
+  const [proof, setProof] = useState<(Proof & { revision: number })>();
+  const [locked, setLocked] = useState(false);
+  const proofKey = "editor:" + storageKey + identity + ":" + project.revision;
+  const accepted = proof?.revision === project.revision ? proof : undefined;
   const [automatic, setAutomatic] = useState(false);
   const primary = tool.outputs.some(({ semantics }) => semantics?.purpose === "primary"
     && semantics.format === "sdf" && semantics.representation === "structure");
@@ -147,6 +152,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
     || !catalog.catalog_digest || !!tool.blockers.setup.length || tool.operation !== "batch";
 
   function edit(next: Draft) {
+    setProof(undefined);
     if (next.inputs !== draft.inputs) setLoaded(undefined);
     setReview(undefined);
     setFailure(undefined);
@@ -159,7 +165,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   }
 
   async function request() {
-    if (blocked) return;
+    if (blocked || (tool.editor && !accepted)) return;
     setFailure(undefined);
     setBusy(reviewed ? "submit" : "review");
     try {
@@ -167,6 +173,10 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         const job = await post<{ id: string }>(`${url}/${encodeURIComponent(reviewed.id)}/submit`,
           { fingerprint: reviewed.fingerprint });
         setReview(undefined);
+        if (tool.editor) {
+          try { localStorage.removeItem(proofKey); } catch { /* No persisted link. */ }
+          setProof(undefined);
+        }
         onSubmitted(job.id);
       } else {
         // Resolve the current producer defaults before applying any restored
@@ -177,6 +187,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         const result = await post<Review>(url, {
           expected_revision: project.revision, tool_id: tool.id, catalog_digest: catalog.catalog_digest,
           descriptor_fingerprint: tool.descriptor_fingerprint, ...payload,
+          ...(accepted ? {editor_id:accepted.editor_id, editor_revision:accepted.editor_revision} : {}),
           ...(providers && loaded ? { settings_review_id: loaded.id } : {}),
           ...(automatic && primary ? { auto_import: true } : {}),
         });
@@ -225,7 +236,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       {[...tool.blockers.setup, ...tool.blockers.execution].map((issue, index) =>
         <div key={index}>{issue.replaceAll("_", " ")}</div>)}
     </div>
-    <fieldset className="setup-controls" disabled={disabled || !!busy || !!migration}>
+    <fieldset className="setup-controls" disabled={disabled || locked || !!busy || !!migration}>
       {reusable.isError && <div role="status">Prior results unavailable.
         <button type="button" onClick={() => void reusable.refetch()}>Retry</button>
       </div>}
@@ -240,6 +251,18 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         setReview(undefined);
       }} /> Import small primary structures automatically if the project is unchanged and all records match</label>}
     </fieldset>
+    {tool.editor && <ScopedEditor key={proofKey} storage={proofKey} editor={tool.editor}
+      url={`/api/v1/projects/${encodeURIComponent(project.id)}/host/editors`}
+      draft={{
+        expected_revision: project.revision, tool_id: tool.id, catalog_digest: catalog.catalog_digest,
+        descriptor_fingerprint: tool.descriptor_fingerprint, ...draft,
+        ...(automatic && primary ? { auto_import:true } : {}),
+      }}
+      lock={setLocked} disabled={blocked} saved={accepted} onSave={next => {
+        setReview(undefined);
+        setFailure(undefined);
+        setProof(next ? {...next, revision:project.revision} : undefined);
+      }} />}
     {review && !reviewed && <div role="status">Project changed. Review again.</div>}
     {reviewed && <section>
       <strong>Effective settings</strong>
@@ -251,7 +274,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
     {failure && <div role="alert">{failure.message}</div>}
     <div className="setup-actions">
       {reviewed && <button type="button" disabled={!!busy} onClick={() => setReview(undefined)}>Review again</button>}
-      <button type="button" className="setup-primary" disabled={blocked ||
+      <button type="button" className="setup-primary" disabled={blocked || (!!tool.editor && !accepted) ||
         (!!reviewed && (!ready(local) || !!tool.blockers.execution.length || reviewed.warnings.some(w => w.blocking)))} onClick={() => void request()}>
         {busy === "review" ? "Reviewing…" : busy === "submit" ? "Submitting…" : reviewed ? "Submit" : loadingSettings ? "Load settings" : "Review"}
       </button>

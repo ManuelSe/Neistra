@@ -14131,3 +14131,15 @@ Accept a finite magnitude only at the exact path and literal unit of an
 editable quantity within the same producer review context. Check project,
 inputs, descriptor, environment, revision, engine and normalized value.
 Keep general file and path restrictions in place.
+
+## D-290-EDITOR — One scoped settings session per required editor
+
+Negotiate editor.v1 explicitly. Only mount the hash-verified document of a
+trusted installed plugin, using a script-only iframe sandbox, restrictive CSP
+and a dedicated message channel. The frame receives state but no API client,
+handles or submission authority. Keep producer evidence and input bindings
+private. Serialize revisions, drain changes before save, reserve the reviewed
+revision for one run and reject stale or expired receipts. Save never submits.
+A sandbox does not make an untrusted installation safe. Preserve the operator
+approval boundary. Combining an editor with a second settings provider is
+unsupported in this version.

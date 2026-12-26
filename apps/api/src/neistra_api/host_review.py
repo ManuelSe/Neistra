@@ -14,6 +14,7 @@ from typing import BinaryIO
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from . import host_editors
 from .environment_policy import Digest
 from .host_adapter import HostEnvironment, HostError, HostSession, Payload
 from .host_api import _public, _tool
@@ -40,6 +41,8 @@ class DraftRequest(BaseModel):
     settings: Payload
     inputs: RoleBindings
     auto_import: bool = False
+    editor_id: host_editors.Key | None = None
+    editor_revision: host_editors.Revision | None = None
     settings_review_id: str | None = Field(default=None, pattern="^[a-f0-9]{32}$")
 
 
@@ -251,93 +254,148 @@ def _verify(
         raise HostError("invalid_review") from None
 
 
-def review_draft(
-    session: Session, settings: Settings, project_id: str, draft: DraftRequest, env: HostEnvironment
-) -> Payload:
-    """Return private review evidence. Expose only an approved projection to clients."""
-    _check_revision(session, project_id, draft.expected_revision)
+def _capture(
+    session: Session,
+    settings: Settings,
+    project_id: str,
+    host: HostSession,
+    tool: Payload,
+    draft: DraftRequest,
+    ports: dict[str, Payload],
+) -> tuple[Payload, dict[str, list[Payload]], list[Payload], list[Payload]]:
     sources: list[Payload] = []
     warnings: list[Payload] = []
     handles: dict[str, list[str]] = {}
     expected: dict[str, list[Payload]] = {}
+    for name, bindings in draft.inputs.items():
+        handles[name] = []
+        expected[name] = []
+        role = ports[name]["role"]
+        for ordinal, item in enumerate(bindings):
+            source: Payload = {"input": name, "role": role, "ordinal": ordinal}
+            if isinstance(item, str):
+                handles[name].append(item)
+                expected[name].append({"value": item})
+                source.update(sha256=hashlib.sha256(item.encode()).hexdigest())
+            else:
+                if isinstance(item, EntryBinding):
+                    capture = capture_molecular_snapshot(
+                        session,
+                        settings,
+                        project_id=project_id,
+                        expected_revision=draft.expected_revision,
+                        binding=item,
+                        role=role,
+                        ordinal=ordinal,
+                    )
+                    warnings.extend(
+                        {**source, **warning.model_dump(mode="json")}
+                        for warning in capture.warnings
+                    )
+                    source.update(
+                        entry_id=capture.entry_id,
+                        artifact_id=capture.artifact_id,
+                        artifact_sha256=capture.artifact_sha256,
+                        original_artifact_id=capture.original_artifact_id,
+                        original_sha256=capture.original_sha256,
+                        original_record_index=capture.original_record_index,
+                        atom_ids=list(capture.atom_ids),
+                        sha256=capture.sha256,
+                    )
+                    asset = _upload(
+                        host,
+                        io.BytesIO(capture.data),
+                        len(capture.data),
+                        ".sdf",
+                        capture.sha256,
+                    )
+                elif isinstance(item, ResultBinding):
+                    if item.format not in ports[name]["formats"]:
+                        raise HostError("incompatible_result")
+                    source.update(item.model_dump())
+                    rules = tool["spec"].get("retained_inputs", {}).get(name)
+                    if rules is not None:
+                        asset = resolve_retained(host, settings, project_id, item, rules)
+                    else:
+                        data = result_bytes(settings, project_id, item)
+                        asset = _upload(
+                            host, io.BytesIO(data), len(data), "." + item.format, item.sha256
+                        )
+                elif isinstance(item, UploadBinding):
+                    source.update(item.model_dump())
+                    asset = _managed(host, settings, project_id, item)
+                else:
+                    raise HostError("invalid_binding")
+                handles[name].append(asset["handle"])
+                expected[name].append({"asset": asset})
+            sources.append(source)
+    request = {
+        "tool": draft.tool_id,
+        "descriptor": draft.descriptor_fingerprint,
+        "settings": draft.settings,
+        "inputs": handles,
+    }
+    return request, expected, sources, warnings
+
+
+def review_draft(
+    session: Session,
+    settings: Settings,
+    project_id: str,
+    draft: DraftRequest,
+    env: HostEnvironment,
+    *,
+    start_editor: bool = False,
+) -> Payload:
+    """Return private review evidence. Expose only an approved projection to clients."""
+    _check_revision(session, project_id, draft.expected_revision)
     with HostSession(env) as host:
         tool = _catalog(host).resolve(
             draft.tool_id, draft.catalog_digest, draft.descriptor_fingerprint
         )
         receipt = _prior_settings(settings, project_id, draft, env, tool)
         ports = _ports(tool, draft, receipt)
-        for name, bindings in draft.inputs.items():
-            handles[name] = []
-            expected[name] = []
-            role = ports[name]["role"]
-            for ordinal, item in enumerate(bindings):
-                source: Payload = {"input": name, "role": role, "ordinal": ordinal}
-                if isinstance(item, str):
-                    handles[name].append(item)
-                    expected[name].append({"value": item})
-                    source.update(sha256=hashlib.sha256(item.encode()).hexdigest())
-                else:
-                    if isinstance(item, EntryBinding):
-                        capture = capture_molecular_snapshot(
-                            session,
-                            settings,
-                            project_id=project_id,
-                            expected_revision=draft.expected_revision,
-                            binding=item,
-                            role=role,
-                            ordinal=ordinal,
-                        )
-                        warnings.extend(
-                            {**source, **warning.model_dump(mode="json")}
-                            for warning in capture.warnings
-                        )
-                        source.update(
-                            entry_id=capture.entry_id,
-                            artifact_id=capture.artifact_id,
-                            artifact_sha256=capture.artifact_sha256,
-                            original_artifact_id=capture.original_artifact_id,
-                            original_sha256=capture.original_sha256,
-                            original_record_index=capture.original_record_index,
-                            atom_ids=list(capture.atom_ids),
-                            sha256=capture.sha256,
-                        )
-                        asset = _upload(
-                            host,
-                            io.BytesIO(capture.data),
-                            len(capture.data),
-                            ".sdf",
-                            capture.sha256,
-                        )
-                    elif isinstance(item, ResultBinding):
-                        if item.format not in ports[name]["formats"]:
-                            raise HostError("incompatible_result")
-                        source.update(item.model_dump())
-                        rules = tool["spec"].get("retained_inputs", {}).get(name)
-                        if rules is not None:
-                            asset = resolve_retained(host, settings, project_id, item, rules)
-                        else:
-                            data = result_bytes(settings, project_id, item)
-                            asset = _upload(
-                                host, io.BytesIO(data), len(data), "." + item.format, item.sha256
-                            )
-                    elif isinstance(item, UploadBinding):
-                        source.update(item.model_dump())
-                        asset = _managed(host, settings, project_id, item)
-                    else:
-                        raise HostError("invalid_binding")
-                    handles[name].append(asset["handle"])
-                    expected[name].append({"asset": asset})
-                sources.append(source)
-        result = host.request(
-            "review",
-            {
-                "tool": draft.tool_id,
-                "descriptor": draft.descriptor_fingerprint,
-                "settings": draft.settings,
-                "inputs": handles,
-            },
-        )
-        _verify(result, tool, sources, expected)
+        spec = _tool(tool).get("editor")
+        if start_editor:
+            if not spec or draft.editor_id is not None or draft.editor_revision is not None:
+                raise HostError("unsupported_editor")
+        elif bool(spec) != (draft.editor_id is not None) or bool(spec) != (
+            draft.editor_revision is not None
+        ):
+            raise HostError("editor_required" if spec else "unexpected_editor")
+        if draft.editor_id:
+            with host_editors.locked_editor(settings, project_id, draft.editor_id) as (_, editor):
+                editor.check(project_id, env.digest, draft.model_dump())
+                if editor.reserved or editor.spec != spec or not editor.view.draft:
+                    raise HostError("stale_editor")
+                sources, warnings = editor.sources, editor.warnings
+                result = host.request("review", editor.view.draft)
+                _verify(result, tool, sources, editor.expected)
+                editor.verify(result["snapshot"])
+        else:
+            request, expected, sources, warnings = _capture(
+                session, settings, project_id, host, tool, draft, ports
+            )
+            if start_editor:
+                assert spec is not None
+                public = host_editors.start(
+                    settings,
+                    host,
+                    project_id,
+                    env,
+                    draft.model_dump(),
+                    spec,
+                    request,
+                    expected,
+                    sources,
+                    warnings,
+                )
+                _check_revision(session, project_id, draft.expected_revision)
+                return public
+            result = host.request("review", request)
+            _verify(result, tool, sources, expected)
+            if "editor" in result["snapshot"]:
+                raise HostError("unexpected_editor")
         if receipt:
             # A reviewed quantity must still be declared in the new catalog and
             # survive normalization exactly, including its dimensional suffix.

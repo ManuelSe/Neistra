@@ -26,6 +26,7 @@ Method = Literal[
     "download",
     "validate",
     "prepare",
+    "editor",
     "review",
     "submit",
     "lookup",

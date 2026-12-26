@@ -3,6 +3,7 @@ import type { RoleInput } from "./roleBindings";
 import { object, type Data } from "./settingsSchema";
 
 export interface Tool {
+  editor?: { id: string; title: string; version: number; sha256: string; fields: string[]; sandbox: string };
   id: string;
   title: string;
   description: string;
