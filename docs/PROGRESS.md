@@ -4,7 +4,9 @@
 
 [Dynamic tools #290](plans/issue-290-caddforge-host.md) covers 53 descendants.
 Intake verified native membership and dependencies. Begin with #291 and #298–300.
-Implementation and qualification are pending. Use pinned builds while publication
+[Host transport #306](plans/issue-306-discovery.md) passed 14 process cases
+and a pinned three-record alignment run. Connect authorized installation and Jobs.
+Browser adoption and release qualification remain pending. Use pinned builds while publication
 checks remain open. Report simulated scheduler coverage and unavailable engines
 separately. The preceding sequence work has release priority.
 

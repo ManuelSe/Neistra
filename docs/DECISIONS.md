@@ -13971,3 +13971,13 @@ valid correspondences before their geometry was checked. Search the graph
 without either filter. Enforce orientation on each actual embedding using
 the mapped substituents and tetrahedral volumes. Refuse an unsupported
 maximum scaffold and disclose that a smaller scaffold is not retried.
+
+## D-290-HOST — Keep installed scientific code in its selected environment
+
+Extend D-009 and D-036 with one operator-approved Host subprocess. Keep the
+built-in startup registry intact. Negotiate capabilities independently of
+package versions. Bind each discovery snapshot to a trusted immutable environment
+and protocol. Carry source, contract and descriptor identity through review.
+Isolate bad descriptors, enforce bounded framing and timeouts, and never replay
+a request after a lost reply. Preserve a durable submission key before dispatch.
+The current transport uses POSIX process groups. Qualify other targets separately.
