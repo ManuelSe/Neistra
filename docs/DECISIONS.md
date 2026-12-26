@@ -14096,3 +14096,10 @@ Export selected entry metadata at a checked project revision. Keep raw
 CSV and JSON downloads intact. Plot only finite observations on the
 displayed page, retain nested field paths and exclude executable reports.
 Interpret scalar results together with their original settings and files.
+
+## D-290-PROFILES — Separate tested combinations from availability
+
+Read optional package presets from the same trusted platform lock as the
+packages. Show tested Python versions for context. Continue enforcing
+compatibility independently. Only a fresh producer check can report
+current engine readiness.

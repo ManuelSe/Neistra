@@ -337,3 +337,31 @@ def test_invalid_workbench_evidence(api: tuple[TestClient, Store], override: Pay
     assert "private" not in response.text
     assert not response.json()["tools"]
     assert "invalid_public_descriptor" in response.json()["diagnostics"]
+
+
+def test_administrator_java_recheck_without_environment_change(
+    api: tuple[TestClient, Store],
+) -> None:
+    client, store = api
+    requirement = {
+        "name": "java",
+        "kind": "executable",
+        "versions": ">=17",
+        "required": True,
+        "administrator": True,
+        "remedy": "Ask your administrator for Java 17 or newer.",
+    }
+    for status, overall, observed in [("missing", "blocked", None), ("ready", "ready", "21.0.10")]:
+        store.report = {
+            "target": "local",
+            "status": overall,
+            "checks": [{"requirement": requirement, "status": status, "observed": observed}],
+        }
+        response = client.post(PROBE, json=REQUEST)
+        assert response.headers["Cache-Control"] == "no-store"
+        assert response.json()["status"] == overall
+        assert response.json()["checks"] == [
+            {**requirement, "status": status, "observed": observed}
+        ]
+    assert store.calls == [{"tool": "test/tool", "target": "local"}] * 2
+    assert store.digest == DIGEST

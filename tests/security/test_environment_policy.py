@@ -306,3 +306,66 @@ def test_distinct_conda_and_wheel_namespaces(tmp_path: Path, release: dict[str, 
     _pin(tmp_path, release)
     with pytest.raises(ValueError):
         _load(tmp_path)
+
+
+def test_environment_profiles_are_pinned_compatible_presets(
+    tmp_path: Path, release: dict[str, Any]
+) -> None:
+    release["packages"].extend(
+        [
+            _package("openmm", "engine", python_min="3.10", conflicts=["openfe"]),
+            _package("openfe", "engine", python_min="3.11", requires=["helper"]),
+        ]
+    )
+    release["profiles"] = [
+        {"id": "mm", "title": "OpenMM", "package_ids": ["openmm"], "tested_python": ["3.12"]},
+        {"id": "fe", "title": "OpenFE", "package_ids": ["openfe"]},
+    ]
+    _pin(tmp_path, release)
+    catalog = _load(tmp_path)
+    mm, fe = catalog.profiles
+    assert mm.tested_python == ("3.12",) and fe.tested_python == ()
+    # Evidence does not restrict otherwise compatible targets.
+    for profile, expected in [
+        (mm, ["caddforge-core", "openmm"]),
+        (fe, ["caddforge-core", "helper", "lib", "openfe"]),
+    ]:
+        selection = _selection(catalog, *profile.package_ids)
+        packages = catalog.select(selection, platform="linux-64", python="3.11", host_api=1)
+        assert [p.package_id for p in packages] == expected
+    with pytest.raises(ValueError, match="Unsupported Python"):
+        catalog.select(
+            _selection(catalog, "openfe"), platform="linux-64", python="3.10", host_api=1
+        )
+    with pytest.raises(ValueError, match="Unsupported release platform"):
+        catalog.select(
+            _selection(catalog, "openmm"), platform="osx-arm64", python="3.12", host_api=1
+        )
+    with pytest.raises(ValueError, match="Conflicting"):
+        catalog.select(
+            _selection(catalog, "openmm", "openfe"), platform="linux-64", python="3.12", host_api=1
+        )
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {"id": "../engine"},
+        {"title": "https://host"},
+        {"package_ids": ["unknown"]},
+        {"package_ids": ["sample"]},
+        {"package_ids": ["helper", "optional"]},
+        {"package_ids": ["optional", "optional"]},
+        {"package_ids": ["optional", "sample"]},
+        {"tested_python": ["3.13"]},
+        {"tested_python": ["3.12", "3.12"]},
+        {"command": "other"},
+    ],
+)
+def test_environment_rejects_untrusted_profiles(
+    tmp_path: Path, release: dict[str, Any], patch: dict[str, Any]
+) -> None:
+    release["profiles"] = [{"id": "a", "title": "Engine", "package_ids": ["optional"], **patch}]
+    _pin(tmp_path, release)
+    with pytest.raises(ValueError):
+        _load(tmp_path)

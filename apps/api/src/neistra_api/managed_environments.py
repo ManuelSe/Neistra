@@ -32,6 +32,10 @@ JobId = Annotated[str, Field(min_length=1, max_length=256)]
 _MAX_REGISTRY = 64 * 1024**2
 
 
+class EngineArtifactError(ValueError):
+    """Report the approved engine ID without exposing storage paths or raw errors."""
+
+
 class EnvironmentVersion(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
@@ -262,8 +266,19 @@ class ManagedEnvironments:
             work.mkdir(mode=0o700)
             staged = work / "staged"
             staged.mkdir(mode=0o700)
-            artifacts = tuple((p, stage_artifact(self.directory, p, staged)) for p in packages)
-            self.build(work / "prefix", artifacts)
+            artifacts = []
+            for package in packages:
+                try:
+                    path = stage_artifact(self.directory, package, staged)
+                except (OSError, ValueError):
+                    if package.kind != "engine":
+                        raise
+                    raise EngineArtifactError(
+                        f"Could not stage {package.package_id}. Ask the operator to check the "
+                        "locked engine file and available disk space."
+                    ) from None
+                artifacts.append((package, path))
+            self.build(work / "prefix", tuple(artifacts))
             shutil.rmtree(staged)
         self._probe(version)
         if load_policy(self.directory) != policy:

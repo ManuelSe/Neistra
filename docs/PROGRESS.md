@@ -33,6 +33,10 @@ diagnostics, reopening and plotting a retained numeric table. The scoped
 gate passed 207 backend cases, 33 web cases, lint, types and build. Further
 scientific qualification and published-package checks remain open.
 
+Optional environment presets and recovery passed 104 backend and nine
+manager tests using fixtures. Await live profiles. Discovery rejected
+missing scientific contracts without suppressing other installed tools.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)

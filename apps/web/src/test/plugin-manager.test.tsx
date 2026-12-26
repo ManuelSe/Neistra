@@ -153,3 +153,70 @@ it("requires a state refresh after an uncertain change and never retries the mut
   expect(fetchMock).toHaveBeenCalledTimes(4);
   expect(fetchMock).toHaveBeenLastCalledWith("/api/v1/environments/state", expect.anything());
 });
+
+const profiled: EnvironmentState = {
+  ...state,
+  catalog: { ...state.catalog, profiles: [
+    { id: "one", title: "Dynamics", package_ids: ["md", "openmm"], tested_python: ["3.12"] },
+    { id: "two", title: "Alternative engine", package_ids: ["new-engine"], tested_python: ["3.11"] },
+    { id: "extra", title: "Research profile", package_ids: ["md", "new-engine"], tested_python: [] },
+  ] },
+  active: old, versions: [{
+    digest: old, external: false, package_ids: ["base", "openmm"], platform: "linux-x86_64", python: "3.11",
+    engines: [{ package_id: "openmm", version: "0.9", qualification: "unknown" }],
+  }],
+};
+
+it("uses trusted profiles as independent editable selections and sends only pinned package IDs", async () => {
+  const { user, fetchMock } = await connect(Response.json(profiled));
+  const chooser = screen.getByLabelText("Environment profile");
+  expect(chooser).toHaveValue("");
+  await user.selectOptions(chooser, "one");
+  expect(screen.getByText(/linux-x86_64 · Tested with Python 3.12/)).toBeVisible();
+  expect(check(/openmm/)).toBeChecked();
+  expect(check(/runtime/)).toBeDisabled();
+  await user.selectOptions(chooser, "two");
+  expect(check(/new-engine/)).toBeChecked();
+  expect(check(/openmm/)).not.toBeChecked();
+  expect(check(/md/)).not.toBeChecked();
+  expect(screen.getByText(/Python 3.12 not listed as tested/)).toBeVisible();
+  expect(button("Review changes")).toBeEnabled();
+  await user.click(check(/openmm/));
+  expect(chooser).toHaveValue("");
+  expect(button("Review changes")).toBeDisabled();
+  await user.selectOptions(chooser, "extra");
+  expect(screen.getByText("linux-x86_64 · Qualification unknown")).toBeVisible();
+  fetchMock.mockResolvedValueOnce(Response.json({ packages: [...packages.slice(0, 4), packages[5]] }));
+  await user.click(button("Review changes"));
+  expect(fetchMock).toHaveBeenLastCalledWith("/api/v1/environments/preview", expect.objectContaining({
+    body: JSON.stringify({ catalog_sha256: hash, package_ids: ["md", "new-engine"] }),
+  }));
+  expect(screen.getByText(/No longer active after this change · openmm/)).toBeVisible();
+  await user.click(button("Back"));
+  expect(chooser).toHaveValue("extra");
+  await user.click(screen.getByText(/Environment versions/));
+  expect(screen.getByText("linux-x86_64 · Python 3.11")).toBeVisible();
+  expect(screen.getByText("openmm 0.9 · Qualification unknown")).toBeVisible();
+});
+
+it("refreshes catalog profiles, preserves the active engine on failed installation and rechecks readiness", async () => {
+  const { user, fetchMock, invalidate } = await connect(Response.json(state));
+  expect(screen.queryByLabelText("Environment profile")).toBeNull();
+  invalidate.mockClear();
+  fetchMock.mockResolvedValueOnce(Response.json(profiled));
+  await user.click(button("Refresh environments and tool readiness"));
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ["host-tools"] });
+  await user.selectOptions(screen.getByLabelText("Environment profile"), "two");
+  const operation = { stage: "failed", error: "Optional package unavailable." };
+  fetchMock.mockResolvedValueOnce(Response.json({ packages: [packages[0], packages[5]] }))
+    .mockResolvedValueOnce(Response.json(operation))
+    .mockResolvedValueOnce(Response.json({ ...profiled, operation }));
+  await user.click(button("Review changes"));
+  await user.click(button("Confirm install"));
+  expect(screen.getByRole("alert")).toHaveTextContent("Optional package unavailable.");
+  expect(screen.getByText("Active · cccccccccccc")).toBeVisible();
+  expect(screen.getByLabelText("Environment profile")).toHaveValue("two");
+  await user.click(button("Start fresh"));
+  expect(screen.getByLabelText("Environment profile")).toHaveValue("");
+  expect(check(/new-engine/)).not.toBeChecked();
+});

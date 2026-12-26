@@ -100,3 +100,59 @@ def test_environment_management_http(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert settled()["active"] == first
     post("remove", digest=second)
     assert [v["digest"] for v in settled()["versions"]] == [first]
+
+
+def test_environment_engine_profiles_refresh_recovery_and_history(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = _client(tmp_path, monkeypatch)
+    directory = tmp_path / "trust"
+    catalog = json.loads((directory / "catalog.json").read_bytes())
+    policy = json.loads((directory / "policy.json").read_bytes())
+
+    def post(action: str, **body: object) -> dict[str, Any]:
+        response = client.post(_BASE + action, headers=_HEADERS, json=body)
+        assert response.status_code in (200, 202), response.text
+        assert str(tmp_path) not in response.text
+        value = response.json()
+        assert isinstance(value, dict)
+        return value
+
+    def install(package: str) -> dict[str, Any]:
+        post("install", catalog_sha256=policy["catalog_sha256"], package_ids=[package])
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            result = post("state")
+            if result["operation"]["stage"] in ("failed", "completed"):
+                return result
+            time.sleep(0.01)
+        raise AssertionError("No terminal operation state")
+
+    assert post("state")["catalog"]["profiles"] == []
+    catalog["profiles"] = []
+    for engine in ("openmm", "openfe", "future-engine"):
+        filename = engine.replace("-", "_") + "-1.0-py3-none-any.whl"
+        catalog["packages"].append(
+            {**catalog["packages"][0], "package_id": engine, "kind": "engine", "filename": filename}
+        )
+        catalog["profiles"].append({"id": engine, "title": engine, "package_ids": [engine]})
+        raw = json.dumps(catalog).encode()
+        _write(directory / "catalog.json", raw)
+        policy["catalog_sha256"] = hashlib.sha256(raw).hexdigest()
+        _write(directory / "policy.json", json.dumps(policy).encode())
+        state = post("state")
+        assert state["catalog"]["profiles"][-1]["id"] == engine
+        if engine == "openfe":
+            failed = install(engine)
+            assert failed["operation"]["stage"] == "failed"
+            assert "openfe" in failed["operation"]["error"]
+            assert failed["active"] == state["active"] and failed["versions"] == state["versions"]
+        _write(directory / "artifacts" / filename, b"1.0")
+        installed = install(engine)
+        assert installed["operation"]["stage"] == "completed"
+        version = installed["versions"][-1]
+        assert version["platform"] == "linux-64" and version["python"] == "3.12"
+        assert version["engines"] == [
+            {"package_id": engine, "version": "1.0", "qualification": "unknown"}
+        ]
+        assert installed["versions"][:-1] == state["versions"]

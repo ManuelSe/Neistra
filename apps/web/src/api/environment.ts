@@ -10,9 +10,19 @@ export interface LockedPackage {
   conflicts: string[];
 }
 
+export interface EnvironmentProfile {
+  id: string;
+  title: string;
+  package_ids: string[];
+  tested_python: string[];
+}
+
 export interface EnvironmentVersion {
   digest: string;
   external: boolean;
+  platform?: string;
+  python?: string;
+  engines?: Pick<LockedPackage, "package_id" | "version" | "qualification">[];
   package_ids: string[];
 }
 
@@ -22,7 +32,7 @@ export interface Operation {
 }
 
 export interface EnvironmentState {
-  catalog: { catalog_sha256: string; platform: string; packages: LockedPackage[] };
+  catalog: { catalog_sha256: string; platform: string; packages: LockedPackage[]; profiles?: EnvironmentProfile[] };
   platform: string;
   python: string;
   active: string | null;
