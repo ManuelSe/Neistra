@@ -20,8 +20,11 @@ test("discover an unknown distribution, upgrade and restore it without reloading
     form.append("expected_revision", "0");
     form.append("generate_3d", "true");
     form.append("infer_bonds", "true");
-    const bytes = readFileSync("tests/fixtures/editing/ethanol-3d.mol");
-    for (let i = 0; i < 2; i++) form.append("files", new Blob([bytes]), "same.mol");
+    const mol = readFileSync("tests/fixtures/editing/ethanol-3d.mol", "utf8")
+      .replace("Prepared ethanol", "Same title");
+    // Two distinct records with identical titles reveal any swapped payloads.
+    form.append("files", new Blob([mol]), "same.mol");
+    form.append("files", new Blob([mol.replace(" O   0", " N   0")]), "same.mol");
     const imported = await request.post("/api/v1/projects/" + project.id + "/imports", { multipart: form });
     expect(imported.ok()).toBe(true);
     entries.push(...(await imported.json()).project.entries.reverse());
@@ -123,6 +126,15 @@ test("discover an unknown distribution, upgrade and restore it without reloading
     for (const [index, entry] of entries.entries()) {
       await expect(rows.nth(index + 1).getByRole("button", { name: new RegExp("Select source .*" + entry.id) })).toBeVisible();
     }
+    const download = detail.getByRole("link", { name: "Download structures" });
+    const file = await request.get((await download.getAttribute("href"))!);
+    expect(file.ok()).toBe(true);
+    const records = (await file.text()).split("$$$$").filter(record => record.trim());
+    expect(records).toHaveLength(2);
+    const elements = records.map(record => record.split("\n")
+      .filter(line => /^\s*-?\d+\.\d+\s+-?\d+\.\d+\s+-?\d+\.\d+\s+\w/.test(line))
+      .map(line => line.trim().split(/\s+/)[3]).filter(atom => atom !== "H").sort());
+    expect(elements).toEqual([["C", "C", "N"], ["C", "C", "O"]]);
     await detail.getByRole("button", { name: /Review import of structures/ }).click();
     await page.getByRole("button", { name: "Import structures", exact: true }).click();
     await expect(page.locator(".viewer-status")).toContainText("4 loaded");

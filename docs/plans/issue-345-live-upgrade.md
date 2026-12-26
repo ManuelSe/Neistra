@@ -108,3 +108,11 @@ and 0579d6cde4d7c8a65dfb383fced6bd1496bfc149bba607a0e4ab56dcee962d64.
 The original upstream sample remains available through the direct builder.
 This test verifies binding and incorporation. PheSA remains the independent
 alignment case.
+
+A second pass replaced identical input molecules with two same-title
+structures distinguished by a terminal O or N. The downloaded SDF
+contained C,C,N then C,C,O, the requested reverse order. This also
+checked payload order independently from the row-to-entry links. Protocol
+1.0, one API PID 1335041, client 6f31d2c4. Fresh environment digests
+b5ce9c2a8f85d40ea6a08e87efa3c43d21e6b358d49c9c0c5b2e00bfb547696d
+and 9137856b6672032a68c26f14ca4f02b697006e3d3f75f6d0d54c390ed284d873.
