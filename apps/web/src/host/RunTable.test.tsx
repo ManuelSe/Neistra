@@ -13,7 +13,7 @@ const run = {
     { kind: "artifact", name: "Generic", suffix: ".csv", available: true },
     { kind: "artifact", name: "Quality", suffix: ".csv", available: true, table: true },
   ],
-  logs: [], warnings: [], effective: {}, sources: [],
+  draft: { compute: null }, logs: [], warnings: [], effective: {}, sources: [],
 };
 const url = `/api/v1/projects/${project.id}/host/runs/run1/files`;
 const row = {

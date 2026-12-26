@@ -1,0 +1,15 @@
+.table-input { min-width: 0; }
+.table-input :is(select, table) { max-width: 100%; }
+.table-input summary { cursor: pointer; }
+.table-input [role=region] { overflow: auto; max-height: 12rem; }
+.table-input th { position: sticky; top: 0; background: var(--surface-muted); }
+.table-input :is(td, th) {
+  text-align: left;
+  min-width: 7rem;
+  max-width: 18rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--border);
+}
+.table-input small { display: block; font-weight: 400; }

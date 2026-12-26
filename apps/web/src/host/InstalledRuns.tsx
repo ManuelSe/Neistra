@@ -1,3 +1,4 @@
+import { NumericReport } from "./ResultPreview";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CopyPlus, Download, RefreshCw } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
@@ -40,7 +41,7 @@ interface Summary {
 }
 
 type Result = { name: string; kind: "metric"; value: string | boolean | number }
-  | { name: string; kind: "artifact"; available: boolean; suffix?: string; incorporable?: boolean; table?: boolean };
+  | { name: string; kind: "artifact"; available: boolean; suffix?: string; incorporable?: boolean; table?: boolean; report?: boolean };
 
 interface Details extends Summary {
   rows: Result[];
@@ -115,6 +116,11 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
             <><a download href={`${url}/files/${index}`} aria-label={`Download ${row.name}`}>
               <Download size={13} /> {row.name}{row.suffix}
             </a>
+              {row.report && <button type="button" className="secondary-button compact-button run-import"
+                aria-expanded={preview === index} aria-label={`Inspect report ${row.name}`}
+                onClick={() => setPreview(preview === index ? undefined : index)}>
+                {preview === index ? "Hide values" : "View values"}
+              </button>}
               {row.table === true &&
                 <button type="button" className="secondary-button compact-button run-import"
                   aria-expanded={preview === index} aria-label={`Inspect table ${row.name}`}
@@ -130,6 +136,8 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
                   }}>Import…</button>}
             </> : "Unavailable"}</td>
         </tr>
+        {row.kind === "artifact" && row.available && row.report && preview === index &&
+          <tr><td colSpan={2}><NumericReport url={`${url}/files/${index}/report`} /></td></tr>}
         {row.kind === "artifact" && row.available && row.table === true && preview === index &&
           <tr><td colSpan={2}><RunTable project={project} url={`${url}/files/${index}/table`}
             name={row.name} filesUrl={`${url}/files`} /></td></tr>}

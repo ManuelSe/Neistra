@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { molecularProject } from "../test/molecular-fixtures";
+import { molecularEntry, molecularProject } from "../test/molecular-fixtures";
 import { ToolSetup } from "./ToolSetup";
 import type { Catalog, Tool } from "./toolCatalog";
 
@@ -27,9 +27,15 @@ afterEach(() => {
 
 const noProfiles = { profiles: { revision: 0, default: null, profiles: [] }, allow_local: true, allow_slurm: false };
 
-async function setup(active = tool, local = "ready", reusable: unknown[] = [], choices: unknown = noProfiles) {
+const preview = {
+  columns: [{ name: "atom_count", numeric: true, missing: 1 }, { name: "name", numeric: false, missing: 0 }],
+  total: 2, rows: [["12", "Sample"], ["", "Other"]], warnings: ["One missing value."],
+};
+
+async function setup(active = tool, local = "ready", reusable: unknown[] = [], choices: unknown = noProfiles, workspace = project) {
   const request = vi.fn<typeof fetch>().mockImplementation(async (url, init) => {
     if (url === "/api/v1/compute/choices") return Promise.resolve(Response.json(choices));
+    if (url === `/api/v1/projects/${workspace.id}/host/tables/preview`) return Promise.resolve(Response.json(preview));
     if (url === `/api/v1/projects/${project.id}/host/reusable`) return Promise.resolve(Response.json(reusable));
     const { target } = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as { target: string };
     return Promise.resolve(Response.json({ target, status: target === "local" ? local : "ready", checks: [] }));
@@ -39,7 +45,7 @@ async function setup(active = tool, local = "ready", reusable: unknown[] = [], c
   const onSubmitted = vi.fn();
   const form = (next = active, revision = project.revision) =>
     <QueryClientProvider client={client}>
-      <ToolSetup project={{ ...project, revision }} tool={next} catalog={catalog} onSubmitted={onSubmitted} disabled={false} />
+      <ToolSetup project={{ ...workspace, revision }} tool={next} catalog={catalog} onSubmitted={onSubmitted} disabled={false} />
     </QueryClientProvider>;
   const view = render(form());
   await screen.findByText(/Planning · ready/);
@@ -220,4 +226,61 @@ it("invalidates review when saved profiles change and keeps an override tied to 
   expect(screen.getByText("Review")).toBeDisabled();
   fireEvent.change(screen.getByLabelText("Compute profile"), { target: { value: "New" } });
   expect(screen.getByLabelText("Thread hint for this run")).toHaveValue(3);
+});
+
+const scalar = { minimum: 1, maximum: 1 };
+const csvTool = {
+  ...tool, inputs: [{
+    name: "measurements", required: true, kind: "tabular_scores", description: null,
+    semantics: { role: "observations", formats: ["csv", "tsv"], binding: "file",
+      items: scalar, records_per_item: scalar, ordered: false, alternative_group: null,
+      group_rule: "at_most_one", paired_group: null, constraints: ["Choose finite observations."], preparation: "forbidden" },
+  }], schema: { properties: { requested_column: { type: "string" } } }, defaults: { requested_column: "old" },
+};
+const csv = { upload_id: "snapshot", name: "data.csv", sha256: "abc" };
+
+it("suggests actual headers in table-only projects and defers scientific validation to review", async () => {
+  const { request } = await setup(csvTool);
+  fireEvent.click(screen.getByText("Input requirements"));
+  expect(screen.getByText("Choose finite observations.")).toBeVisible();
+  request.mockResolvedValueOnce(Response.json(csv));
+  fireEvent.change(screen.getByLabelText("observations upload"), {
+    target: { files: [new File(["atom_count,name\n12,Sample"], csv.name)] },
+  });
+  fireEvent.click(await screen.findByText("Assign (1)"));
+  fireEvent.click(await screen.findByText(/Preview · 2 rows/));
+  expect(screen.getByText("Numeric · 1 missing")).toBeVisible();
+  expect(screen.getByText("Sample")).toBeVisible();
+  expect(screen.getByText("One missing value.")).toBeVisible();
+  expect(screen.getByText(/Column absent/)).toBeVisible();
+  const field = screen.getByLabelText<HTMLInputElement>("requested_column");
+  expect(field.list?.options[0].value).toBe("atom_count");
+  fireEvent.change(field, { target: { value: "atom_count" } });
+  expect(screen.queryByText(/Column absent/)).toBeNull();
+  request.mockResolvedValueOnce(Response.json(reviewed));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("Submit");
+  expect(request).toHaveBeenLastCalledWith(`/api/v1/projects/${project.id}/host/reviews`, expect.objectContaining({
+    body: expect.stringContaining('"settings":{"requested_column":"atom_count"}') as string,
+  }));
+});
+
+it("exports explicit entries in order, assigns the snapshot, and surfaces preview failure with retry", async () => {
+  const workspace = molecularProject(["b", "a"].map(id => molecularEntry(id, "Same", "ligand", null)));
+  const { request } = await setup(csvTool, "ready", [], noProfiles, workspace);
+  fireEvent.change(screen.getByLabelText("observations source"), { target: { value: "properties" } });
+  fireEvent.change(screen.getByLabelText("observations property rows"), { target: { value: "all" } });
+  request.mockResolvedValueOnce(Response.json(csv));
+  fireEvent.click(screen.getByText("Export CSV (2)"));
+  await screen.findByText("Assign (1)");
+  expect(request).toHaveBeenLastCalledWith(`/api/v1/projects/${project.id}/host/tables/export`, expect.objectContaining({
+    body: JSON.stringify({ expected_revision: workspace.revision, entry_ids: ["b", "a"] }),
+  }));
+  request.mockResolvedValueOnce(Response.json({ detail: { message: "Malformed table row." } }, { status: 422 }));
+  fireEvent.click(screen.getByText("Assign (1)"));
+  await screen.findByText("Malformed table row.");
+  fireEvent.click(screen.getByText("Retry preview"));
+  await screen.findByText(/Preview · 2 rows/);
+  expect(request).toHaveBeenLastCalledWith(`/api/v1/projects/${project.id}/host/tables/preview`,
+    expect.objectContaining({ body: JSON.stringify({ binding: csv }) }));
 });

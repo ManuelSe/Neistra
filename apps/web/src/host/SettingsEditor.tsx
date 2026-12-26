@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useState, type ReactNode } from "react";
 import { RotateCcw, X } from "lucide-react";
 import {
   choices, initial, issue, items, kind, label, object, own, patch, prepare, unsupportedControl, variants,
@@ -15,6 +15,7 @@ interface Props {
   onChange: (value: Data) => void;
   onValidityChange: (ok: boolean) => void;
   errors?: FieldError[];
+  columns?: string[];
 }
 
 function MapKey({ title, data, add }: { title: string; data: Data; add: (key: string) => void }) {
@@ -38,7 +39,8 @@ function section(spec: Data, children: ReactNode, invalid: boolean) {
     : <fieldset><legend>{title}</legend>{content}</fieldset>;
 }
 
-export function SettingsEditor({ schema, defaults, settings, groups, value, onChange, onValidityChange, errors = [] }: Props) {
+export function SettingsEditor({ schema, defaults, settings, groups, value, onChange, onValidityChange, columns = [], errors = [] }: Props) {
+  const headers = useId();
   const { properties, values, problems } = prepare(schema, defaults, settings);
   const effective = { ...values, ...value };
   const unmatched = new Set(errors);
@@ -60,6 +62,9 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
     messages.forEach(error => unmatched.delete(error));
     if ((message && (!unsupported || active || required)) || messages.length) invalid++;
     const attributes = { "aria-label": title, "aria-invalid": invalid > before };
+    // Conventional names are a hint only. The installed parser owns column validation.
+    const suggest = columns.length > 0 && type === "string"
+      && path.some(part => typeof part === "string" && /(?:^|_)columns?$/i.test(part));
     let control: ReactNode;
     if (!unsupported && type === "object" && current === undefined && (!required || options.length > 1)) {
       control = options.length === 1 && <button type="button" onClick={() => change(initial(selected))}>Set {title}</button>;
@@ -106,7 +111,7 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
       control = <input {...attributes} type="checkbox" checked={current === true} onChange={e => change(e.target.checked)} />;
     } else if (!unsupported && type !== "null") {
       const numeric = type === "integer" || type === "number";
-      control = <input {...attributes} type={numeric ? "number" : "text"} step={type === "integer" ? 1 : "any"}
+      control = <input {...attributes} list={suggest ? headers : undefined} type={numeric ? "number" : "text"} step={type === "integer" ? 1 : "any"}
         value={typeof current === "number" || typeof current === "string" ? current : ""}
         onChange={e => change(numeric && e.target.value !== "" ? e.target.valueAsNumber : e.target.value)} />;
     }
@@ -125,6 +130,8 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
           onClick={() => change(undefined)}>{removable ? <X size={13} /> : <RotateCcw size={13} />}</button>}
       </div>
       {spec.description ? <details><summary>Help for {title}</summary>{label(spec.description)}</details> : null}
+      {suggest && typeof current === "string" && current && !columns.includes(current) &&
+        <small>Column absent from the preview. Check the name before review.</small>}
       {message && <small>{message}</small>}
       {messages.map((error, i) => <small role="alert" key={i}>{error.type}</small>)}
       {(type === "object" || type === "array") && <div className="setting-nested">{control}</div>}
@@ -162,6 +169,7 @@ export function SettingsEditor({ schema, defaults, settings, groups, value, onCh
   return <div className="host-settings">
     {problems.map((message, i) => <small role="alert" key={i}>{message}</small>)}
     {[...unmatched].map((error, i) => <small role="alert" key={i}>{error.loc.join(".")} {error.type}</small>)}
+    {!!columns.length && <datalist id={headers}>{columns.map(name => <option key={name} value={name} />)}</datalist>}
     {sections}
   </div>;
 }

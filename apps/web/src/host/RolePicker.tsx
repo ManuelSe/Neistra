@@ -18,6 +18,7 @@ interface Props {
   onChange: (value: RoleBindings) => void;
   onValidityChange: (ok: boolean) => void;
   reusable?: ReusableResult[];
+  exportProperties?: (ids: string[]) => Promise<UploadBinding>;
   upload?: (file: File) => Promise<UploadBinding>;
 }
 
@@ -53,8 +54,9 @@ function resultKey(result: ReusableResult) {
   return JSON.stringify([result.run_id, result.index, result.sha256]);
 }
 
-function RoleEditor({ input, spec, sources, items, update, upload, reusable = [] }: {
+function RoleEditor({ input, spec, sources, items, update, upload, exportProperties, reusable = [] }: {
   input: RoleInput; spec: Spec; sources: Sources["sources"]; items: Items;
+  exportProperties?: Props["exportProperties"];
   reusable?: ReusableResult[]; update: (next: Items) => void; upload: Props["upload"];
 }) {
   const [source, setSource] = useState(spec.workspace ? "rows" : upload ? "upload" : "");
@@ -67,14 +69,18 @@ function RoleEditor({ input, spec, sources, items, update, upload, reusable = []
   const [files, setFiles] = useState<UploadBinding[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const properties = !!exportProperties && spec.formats.includes("csv") && !spec.inline;
+  const exporting = properties && source === "properties";
+  const [scope, setScope] = useState("rows");
+  const entries = scope === "all" ? Array.from(sources).filter(([key]) => key.startsWith("entry-")).flatMap(([, option]) => option.entries) : sources.get(scope)?.entries ?? [];
   const uploading = !spec.inline && source === "upload";
   const records = sources.get(source)?.entries.map(snapshot) ?? [];
   const values = text.split(/\r?\n/).filter(line => line.trim());
-  const count = prior ? 1 : spec.inline ? values.length : uploading ? files.length : records.length;
+  const count = prior ? 1 : spec.inline ? values.length : uploading || exporting ? files.length : records.length;
   const max = spec.items.maximum ?? Infinity;
   const incompatible = !spec.inline && !uploading && records.includes(null);
   const first = items[0];
-  const sameSource = spec.inline || (first && typeof first === "object" && (prior ? "run_id" in first : uploading ? "upload_id" in first : "entry_id" in first));
+  const sameSource = spec.inline || (first && typeof first === "object" && (prior ? "run_id" in first : uploading || exporting ? "upload_id" in first : "entry_id" in first));
   const disabled = !count || incompatible || count > max || busy;
   const label = spec.role;
 
@@ -98,39 +104,68 @@ function RoleEditor({ input, spec, sources, items, update, upload, reusable = []
     }
   }
 
+  async function stageExport() {
+    if (!exportProperties || !entries.length) return;
+    setBusy(true);
+    setFiles([]);
+    setError("");
+    try {
+      setFiles([await exportProperties(entries.map(entry => entry.id))]);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not export properties.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function assign(append: boolean) {
-    const additions = prior ? [prior] : spec.inline ? values : uploading ? files : records.filter(record => record !== null);
+    const additions = prior ? [prior] : spec.inline ? values : uploading || exporting ? files : records.filter(record => record !== null);
     update(append ? [...items, ...additions] as Items : additions);
     setText("");
     setFiles([]);
   }
 
-  if (spec.unsupported || (!spec.inline && !spec.workspace && !upload && !options.length))
+  if (spec.unsupported || (!spec.inline && !spec.workspace && !upload && !properties && !options.length))
     return <span>Binding unavailable for {input.name}.</span>;
   return <>
     {spec.inline ? <textarea rows={max === 1 ? 1 : 2} aria-label={`${label} values`}
       placeholder={max === 1 ? "Enter value" : "One value per line"}
       value={text} onChange={event => setText(event.target.value)} /> :
-      (spec.workspace || options.length > 0) && <select aria-label={`${label} source`} value={sources.has(source) || uploading || selected ? source : ""}
-        disabled={busy} onChange={event => setSource(event.target.value)}>
+      (spec.workspace || properties || options.length > 0) && <select aria-label={`${label} source`} value={sources.has(source) || exporting || uploading || selected ? source : ""}
+        disabled={busy} onChange={event => { setSource(event.target.value); setFiles([]); setError(""); }}>
         <option value="" disabled>Choose source</option>
         {spec.workspace && Array.from(sources, ([id, option]) => <option key={id} value={id}>
           {option.label} ({option.entries.length})
         </option>)}
         {upload && <option value="upload">Upload files</option>}
+        {properties && <option value="properties">Export entry properties</option>}
         {options.length > 0 && <optgroup label="Prior results">
           {options.map(result => <option key={resultKey(result)} value={resultKey(result)}>
             {result.name} · {result.format} · {result.tool_id} · {new Date(result.created * 1000).toLocaleString()} · {result.run_id.slice(0, 8)}
           </option>)}
         </optgroup>}
       </select>}
+    {exporting && <div className="role-actions">
+      <select aria-label={`${label} property rows`} disabled={busy}
+        value={scope === "all" || sources.has(scope) ? scope : ""}
+        onChange={event => { setScope(event.target.value); setFiles([]); setError(""); }}>
+        <option value="" disabled>Choose entries</option>
+        <option value="all">All entries</option>
+        {Array.from(sources, ([key, group]) => <option key={key} value={key}>
+          {group.label} ({group.entries.length})
+        </option>)}
+      </select>
+      <button type="button" disabled={busy || !entries.length} onClick={() => void stageExport()}>
+        Export CSV ({entries.length})
+      </button>
+    </div>}
     {uploading && <input type="file" aria-label={`${label} upload`} disabled={busy} multiple={max > 1}
       accept={spec.formats.map(format => "." + format).join(",")}
       onChange={event => { void stageFiles(Array.from(event.target.files ?? [])); event.target.value = ""; }} />}
-    {uploading && files.length > 0 && <span>{files.map(file => file.name).join(", ")}</span>}
+    {(uploading || exporting) && files.length > 0 && <span>{files.map(file => file.name).join(", ")}</span>}
     <div className="role-actions">
       <button type="button" disabled={disabled} onClick={() => assign(false)}>
-        {busy ? "Uploading…" : items.length ? "Replace" : "Assign"} ({count})
+        {busy ? "Preparing…" : items.length ? "Replace" : "Assign"} ({count})
       </button>
       {items.length > 0 && max > 1 && <button type="button"
         disabled={disabled || !sameSource || count + items.length > max}
@@ -142,7 +177,7 @@ function RoleEditor({ input, spec, sources, items, update, upload, reusable = []
   </>;
 }
 
-function RoleGroup({ inputs, value, onChange, upload, reusable, sources, labels }: Pick<Props, "inputs" | "value" | "onChange" | "upload" | "reusable"> & Sources) {
+function RoleGroup({ inputs, value, onChange, upload, reusable, exportProperties, sources, labels }: Pick<Props, "inputs" | "value" | "onChange" | "upload" | "reusable" | "exportProperties"> & Sources) {
   const [choice, setChoice] = useState(inputs[0].name);
   const assigned = inputs.filter(input => Object.hasOwn(value, input.name) && value[input.name]?.length);
   const input = assigned[0] ?? inputs.find(port => port.name === choice) ?? inputs[0];
@@ -171,6 +206,9 @@ function RoleGroup({ inputs, value, onChange, upload, reusable, sources, labels 
         {port.name} · {declaration(port)?.formats.join(", ")}
       </option>)}
     </select> : <span>{input.name} · {spec.formats.join(", ")}</span>}
+    {spec.constraints.length > 0 && <details><summary>Input requirements</summary>
+      <ul>{spec.constraints.map((constraint, index) => <li key={index}>{constraint}</li>)}</ul>
+    </details>}
     {input.description && <span>{input.description}</span>}
     {items.length > 0 && <>
       <ol>{items.map((item, index) => {
@@ -191,11 +229,11 @@ function RoleGroup({ inputs, value, onChange, upload, reusable, sources, labels 
       })}</ol>
       <button type="button" onClick={() => update([])}>Clear {spec.role}</button>
     </>}
-    <RoleEditor key={input.name} {...{ input, spec, sources, items, update, upload, reusable }}/>
+    <RoleEditor key={input.name} {...{ input, spec, sources, items, update, upload, reusable, exportProperties }}/>
   </fieldset>;
 }
 
-export function RolePicker({ project, inputs, value, onChange, onValidityChange, upload, reusable }: Props) {
+export function RolePicker({ project, inputs, value, onChange, onValidityChange, upload, reusable, exportProperties }: Props) {
   const sources = useSources(project);
   const issues = roleIssues(inputs, value, project);
   const valid = !issues.length;
@@ -217,7 +255,7 @@ export function RolePicker({ project, inputs, value, onChange, onValidityChange,
   }
   return <div className="role-picker">
     {Array.from(groups, ([id, ports]) => <RoleGroup key={id} inputs={ports}
-      {...{ value, onChange, upload, reusable }} {...sources}/>)}
+      {...{ value, onChange, upload, reusable, exportProperties }} {...sources}/>)}
     {overlap && <span role="status">The same structure is assigned more than once.</span>}
     {!!issues.length && <span role="status">{issues.join(" ")}</span>}
     {issues.length > 0 && Object.keys(value).length > 0 &&

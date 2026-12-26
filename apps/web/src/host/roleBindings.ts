@@ -47,10 +47,10 @@ export function declaration(input: RoleInput) {
   const inline = binding === "value" || binding === "values";
   const workspace = !inline && formats.includes("sdf") && accepts(records, 1);
   // Never infer pair keys, selector paths or constraints from display strings.
-  const unsupported = binding === "selector" || !!paired_group || !!constraints.length
+  const unsupported = binding === "selector" || !!paired_group || (inline && !!constraints.length)
     || (preparation !== "optional" && preparation !== "forbidden")
     || (inline && !accepts(records, 1));
-  return { role, formats, items, ordered, group, rule, inline, workspace, unsupported };
+  return { role, formats, items, ordered, group, rule, inline, workspace, unsupported, constraints };
 }
 
 export function snapshot(entry: Entry): EntryBinding | null {

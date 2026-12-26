@@ -14102,3 +14102,11 @@ currently admits only local jobs. Keep Slurm dispatch unavailable until it
 can review requests for that target and reconcile scheduler identities.
 An allocation probe or a locally unpacked archive cannot establish this.
 Do not convert a Slurm request to a local one or manufacture a scheduler job.
+## D-290-TABLES — Bound previews and preserve source evidence
+
+Offer column suggestions from conventional headers for user review. Leave
+scientific validation, units and transformations with the installed tool.
+Export selected entry metadata at a checked project revision. Keep raw
+CSV and JSON downloads intact. Plot only finite observations on the
+displayed page, retain nested field paths and exclude executable reports.
+Interpret scalar results together with their original settings and files.

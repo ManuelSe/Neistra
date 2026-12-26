@@ -34,6 +34,10 @@ and 35 web cases. Chromium saved a default in one browser and overrode a
 thread hint in another without changing the preset. A local worker unpacked
 a real producer-built environment. Live Slurm was unavailable. Native Slurm
 dispatch and child recovery await a compatible process contract. Keep #321 open.
+Table-only projects now accept CSV uploads. Chromium verified distribution
+diagnostics, reopening and plotting a retained numeric table. The scoped
+gate passed 207 backend cases, 33 web cases, lint, types and build. Further
+scientific qualification and published-package checks remain open.
 
 ## Previous ligand milestone
 

@@ -71,7 +71,12 @@ def _ports(tool: Payload, draft: DraftRequest) -> dict[str, Payload]:
             raise HostError("unknown_input")
         for name, items in draft.inputs.items():
             spec = ports[name]
-            if not items or not spec or spec.get("paired_group") or spec.get("constraints"):
+            if (
+                not items
+                or not spec
+                or spec.get("paired_group")
+                or (spec.get("constraints") and spec.get("binding") not in ("file", "files"))
+            ):
                 raise HostError("invalid_binding")
             if (
                 not isinstance(spec["role"], str)

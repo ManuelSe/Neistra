@@ -1,3 +1,4 @@
+import { useTableInput } from "./TableInput";
 import { useQuery } from "@tanstack/react-query";
 import { declaration, validResult, type ReusableResult } from "./roleBindings";
 import { useRunCompute } from "./RunCompute";
@@ -112,6 +113,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   });
   const { draft, migration, notice } = saved;
   const [review, setReview] = useState<(Review & { revision: number; computeIdentity: string })>();
+  const table = useTableInput(project.id, project.revision, tool.inputs, draft.inputs);
   const [failure, setFailure] = useState<Failure>();
   const [busy, setBusy] = useState<"review" | "submit">();
   const [automatic, setAutomatic] = useState(false);
@@ -202,9 +204,10 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       {reusable.isError && <div role="status">Prior results unavailable.
         <button type="button" onClick={() => void reusable.refetch()}>Retry</button>
       </div>}
-      <RolePicker reusable={reusable.isError ? undefined : reusable.data} project={project} inputs={tool.inputs} value={draft.inputs} onValidityChange={setInputsValid}
+      <RolePicker exportProperties={table.exportProperties} reusable={reusable.isError ? undefined : reusable.data} project={project} inputs={tool.inputs} value={draft.inputs} onValidityChange={setInputsValid}
         upload={file => upload(project.id, file)} onChange={inputs => edit({ ...draft, inputs })} />
-      <SettingsEditor schema={tool.schema} defaults={tool.defaults} groups={tool.groups} settings={tool.settings}
+      {table.preview}
+      <SettingsEditor columns={table.columns} schema={tool.schema} defaults={tool.defaults} groups={tool.groups} settings={tool.settings}
         value={draft.settings} errors={failure?.fields} onValidityChange={setSettingsValid}
         onChange={settings => edit({ ...draft, settings })} />
       {compute.controls}
