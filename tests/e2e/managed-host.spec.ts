@@ -85,4 +85,14 @@ test("review ordered molecular roles and inspect an installed run", async ({ pag
   await page.getByRole("button", { name: /^Undo:/ }).click();
   await expect(page.locator(".viewer-status")).toContainText("4 loaded");
   await expect(results.getByRole("link").first()).toBeVisible();
+  await results.getByRole("button", { name: "New draft" }).click();
+  await dialog.getByRole("button", { name: "Use updated draft" }).click();
+  const candidates = dialog.getByRole("group", { name: /^candidate ·/ });
+  const source = candidates.getByLabel("candidate source");
+  const prior = source.getByRole("option", { name: /^merged_aligned_candidates_sdf/ });
+  await expect(prior).toHaveCount(1);
+  await source.selectOption({ value: (await prior.getAttribute("value"))! });
+  await candidates.getByRole("button", { name: "Replace (1)" }).click();
+  await review.click();
+  await expect(dialog.getByRole("button", { name: "Submit", exact: true })).toBeEnabled();
 });

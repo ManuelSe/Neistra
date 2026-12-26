@@ -18,11 +18,14 @@ from .environment_policy import Digest
 from .host_adapter import HostEnvironment, HostError, HostSession, Payload
 from .host_api import _public, _tool
 from .host_catalog import _catalog, _fingerprint
+from .host_reuse import ResultBinding, result_bytes
 from .host_snapshots import EntryBinding, _check_revision, capture_molecular_snapshot
 from .host_uploads import UploadBinding, resolve_upload
 from .settings import Settings
 
-type RoleBindings = dict[str, list[EntryBinding] | list[UploadBinding] | list[str]]
+type RoleBindings = dict[
+    str, list[EntryBinding] | list[UploadBinding] | list[ResultBinding] | list[str]
+]
 _CHUNK = 1024 * 1024
 
 
@@ -194,6 +197,8 @@ def _verify(
                 isinstance(r, str) and r.strip() for r in records
             ):
                 raise HostError("invalid_review")
+            if "run_id" in source and item["format"] != source["format"]:
+                raise HostError("changed_input_binding")
             if "entry_id" in source and (len(records) != 1 or item["format"] != "sdf"):
                 raise HostError("changed_input_binding")
             if not isinstance(item["format"], str) or item["format"] not in formats[key]:
@@ -259,6 +264,14 @@ def review_draft(
                             len(capture.data),
                             ".sdf",
                             capture.sha256,
+                        )
+                    elif isinstance(item, ResultBinding):
+                        if item.format not in ports[name]["formats"]:
+                            raise HostError("incompatible_result")
+                        data = result_bytes(settings, project_id, item)
+                        source.update(item.model_dump())
+                        asset = _upload(
+                            host, io.BytesIO(data), len(data), "." + item.format, item.sha256
                         )
                     elif isinstance(item, UploadBinding):
                         source.update(item.model_dump())

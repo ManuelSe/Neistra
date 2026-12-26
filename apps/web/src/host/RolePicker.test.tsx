@@ -135,3 +135,12 @@ describe("RolePicker", () => {
     }
   });
 });
+
+it("accepts prior files only as a homogeneous list matching the declared format", () => {
+  const result = { run_id: "a".repeat(32), index: 0, name: "aligned", sha256: "b".repeat(64), format: "sdf" };
+  expect(roleIssues([candidate], { y: [result, { ...result, index: 2 }] }, project)).toEqual([]);
+  expect(roleIssues([candidate], { y: [{ ...result, format: "csv" }] }, project)).toContain("Invalid item for y.");
+  expect(roleIssues([inputs[2]], { z: [result] }, project)).toContain("Invalid item for z.");
+  const mixed = { y: [result, frozen("a")] } as RoleBindings;
+  expect(roleIssues([candidate], mixed, project)).toContain("Mixed sources for y.");
+});

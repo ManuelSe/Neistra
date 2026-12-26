@@ -242,3 +242,25 @@ def test_file_only_archive_checks_cached_members(
     (restored,) = client.get(base).json()
     assert restored["archived"] and restored["complete"]
     assert client.get(base + "/" + restored["id"] + "/files/0").content == _SDF
+
+
+def test_prior_result_matches_project_output_digest_and_type(client: ApiClient) -> None:
+    from neistra_api.host_reuse import ResultBinding, result_bytes
+
+    run = _run(client)
+    settings = client.app.state.settings
+    choices = client.get(f"/api/v1/projects/{run.project_id}/host/reusable").json()
+    assert len(choices) == 3
+    item = ResultBinding.model_validate(
+        {k: v for k, v in choices[0].items() if k not in {"created", "tool_id"}}
+    )
+    assert result_bytes(settings, run.project_id, item) == _SDF
+    with pytest.raises(HostError):
+        result_bytes(settings, create_project(client)["id"], item)
+    for changes in ({"name": "additional"}, {"index": 1}, {"format": "csv"}, {"sha256": "0" * 64}):
+        with pytest.raises(HostError):
+            result_bytes(settings, run.project_id, item.model_copy(update=changes))
+    run.snapshot["descriptor"]["outputs"][0]["semantics"]["representation"] = "model"
+    save(path_for(settings, run.project_id, run.id), run)
+    with pytest.raises(HostError):
+        result_bytes(settings, run.project_id, item)

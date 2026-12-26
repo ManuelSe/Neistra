@@ -18,6 +18,7 @@ from .host_adapter import HostError, Payload
 from .host_api import _active, _public
 from .host_artifacts import TransferError, artifact_response
 from .host_incorporation import incorporate, is_primary_sdf
+from .host_reuse import reusable
 from .host_review import DraftRequest, review_draft
 from .host_runs import Run, admit, advance, folder, locked, path_for, read, save
 from .host_tables import has_table, result_table
@@ -95,6 +96,25 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             raise error(exc) from None
         except (OSError, ValueError):
             raise error(HostError("check_run_before_resubmitting")) from None
+
+    @router.get("/reusable")
+    def reusable_files(
+        project_id: str, session: Session = Depends(session_dependency)
+    ) -> list[Payload]:
+        _project(session, project_id)
+        files = []
+        for path in folder(settings, project_id).glob("*.json"):
+            run = read(path)
+            for index in range(len(run.rows)):
+                if binding := reusable(run, index):
+                    files.append(
+                        {
+                            **binding.model_dump(),
+                            "tool_id": run.draft["tool_id"],
+                            "created": run.created,
+                        }
+                    )
+        return sorted(files, key=lambda f: f["created"], reverse=True)
 
     @router.get("/runs")
     def runs(project_id: str, session: Session = Depends(session_dependency)) -> list[Payload]:

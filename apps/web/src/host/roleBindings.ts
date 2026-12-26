@@ -10,7 +10,9 @@ export interface RoleInput {
 
 export type EntryBinding = { entry_id: string; artifact_id: string };
 export type UploadBinding = { upload_id: string; name: string; sha256: string };
-export type Items = EntryBinding[] | UploadBinding[] | string[];
+export type ResultBinding = { run_id: string; index: number; name: string; sha256: string; format: string };
+export type ReusableResult = ResultBinding & { tool_id: string; created: number };
+export type Items = EntryBinding[] | UploadBinding[] | ResultBinding[] | string[];
 export type RoleBindings = Record<string, Items>;
 interface Limits { minimum: number; maximum: number | null }
 
@@ -24,6 +26,12 @@ function limits(value: unknown): value is Limits {
 const named = (value: unknown): value is string => typeof value === "string" && !!value.trim();
 const accepts = ({ minimum, maximum }: Limits, count: number) =>
   count >= minimum && (maximum === null || count <= maximum);
+
+export function validResult(value: Record<string, unknown>) {
+  return Object.keys(value).length === 5 && named(value.run_id) && named(value.name)
+    && named(value.sha256) && named(value.format) && typeof value.index === "number"
+    && Number.isSafeInteger(value.index) && value.index >= 0;
+}
 
 export function declaration(input: RoleInput) {
   if (!input.semantics) return null;
@@ -92,6 +100,8 @@ export function roleIssues(inputs: RoleInput[], value: RoleBindings, project: Pr
           issues.add(`Structure changed or removed. Replace ${name}.`);
       } else if (item && typeof item === "object" && !spec.inline && "upload_id" in item
         && named(item.upload_id) && named(item.name) && named(item.sha256)) kinds.add("upload");
+      else if (item && typeof item === "object" && !spec.inline && "run_id" in item
+        && validResult(item) && spec.formats.includes(item.format)) kinds.add("result");
       else issues.add(`Invalid item for ${name}.`);
     }
     if (kinds.size > 1) issues.add(`Mixed sources for ${name}.`);

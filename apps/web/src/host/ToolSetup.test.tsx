@@ -25,8 +25,9 @@ afterEach(() => {
   localStorage.removeItem("neistra-draft-v1:" + JSON.stringify([project.id, tool.id]));
 });
 
-async function setup(active = tool, local = "ready") {
-  const request = vi.fn<typeof fetch>().mockImplementation(async (_, init) => {
+async function setup(active = tool, local = "ready", reusable: unknown[] = []) {
+  const request = vi.fn<typeof fetch>().mockImplementation(async (url, init) => {
+    if (url === `/api/v1/projects/${project.id}/host/reusable`) return Promise.resolve(Response.json(reusable));
     const { target } = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as { target: string };
     return Promise.resolve(Response.json({ target, status: target === "local" ? local : "ready", checks: [] }));
   });
@@ -109,4 +110,32 @@ it("gates on assignment, restores file bindings, and allows planning without loc
   second.request.mockResolvedValueOnce(Response.json(reviewed));
   fireEvent.click(screen.getByText("Review"));
   expect(await screen.findByText("Submit")).toBeDisabled();
+});
+
+it("offers matching prior results, restores them and submits exact artifact bindings", async () => {
+  const one = { minimum: 1, maximum: 1 };
+  const active = { ...tool, inputs: [{
+    name: "data", required: true, kind: "file", description: null,
+    semantics: { role: "table", formats: ["csv"], binding: "files", items: { minimum: 1, maximum: null },
+      records_per_item: one, ordered: true, alternative_group: null, group_rule: "at_most_one",
+      paired_group: null, constraints: [], preparation: "forbidden" },
+  }] };
+  const binding = { run_id: "a".repeat(32), index: 4, name: "scores", sha256: "b".repeat(64), format: "csv" };
+  const result = { ...binding, tool_id: "previous/tool", created: 100 };
+  const { unmount } = await setup(active, "ready", [result, { ...result, name: "other", format: "sdf" }]);
+  const option = await screen.findByRole<HTMLOptionElement>("option", { name: /scores/ });
+  expect(screen.queryByRole("option", { name: /other/ })).toBeNull();
+  fireEvent.change(screen.getByLabelText("table source"), { target: { value: option.value } });
+  fireEvent.click(screen.getByText("Assign (1)"));
+  fireEvent.change(screen.getByLabelText("table source"), { target: { value: "upload" } });
+  expect(screen.getByText("Add")).toBeDisabled();
+  unmount();
+  const { request } = await setup(active, "ready", [result]);
+  expect(screen.getByText("scores · Run aaaaaaaa")).toBeVisible();
+  request.mockResolvedValueOnce(Response.json(reviewed));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("Submit");
+  const body = request.mock.calls.at(-1)?.[1]?.body;
+  if (typeof body !== "string") throw new Error("Missing review request");
+  expect((JSON.parse(body) as { inputs: unknown }).inputs).toEqual({ data: [binding] });
 });

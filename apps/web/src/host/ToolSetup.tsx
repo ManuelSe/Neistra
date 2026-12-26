@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { declaration, validResult, type ReusableResult } from "./roleBindings";
 import { useState } from "react";
 import type { Project } from "../api/types";
 import { RolePicker, type RoleBindings } from "./RolePicker";
@@ -37,7 +39,7 @@ function validInputs(value: unknown): value is RoleBindings {
   return object(value) === value && Object.values(object(value)).every(entries =>
     Array.isArray(entries) && entries.every((entry: unknown) => {
       const item = object(entry);
-      return typeof entry === "string"
+      return typeof entry === "string" || validResult(item)
         || (typeof item.entry_id === "string" && typeof item.artifact_id === "string")
         || (typeof item.upload_id === "string" && typeof item.name === "string" && typeof item.sha256 === "string");
     }));
@@ -113,6 +115,20 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   const [busy, setBusy] = useState<"review" | "submit">();
   const [inputsValid, setInputsValid] = useState(false);
   const [settingsValid, setSettingsValid] = useState(false);
+  const reusable = useQuery({
+    queryKey: ["reusable-results", project.id],
+    enabled: tool.inputs.some(input => {
+      const spec = declaration(input);
+      return spec && !spec.unsupported && !spec.inline;
+    }),
+    queryFn: async ({ signal }) => {
+      const response = await fetch(`/api/v1/projects/${encodeURIComponent(project.id)}/host/reusable`,
+        { signal, mode: "same-origin", cache: "no-store", redirect: "error" });
+      if (!response.ok) throw new Error("Prior results unavailable.");
+      return await response.json() as ReusableResult[];
+    },
+    retry: false,
+  });
   const planning = useReadiness(tool, catalog, "planning");
   const local = useReadiness(tool, catalog, "local");
   const url = `/api/v1/projects/${encodeURIComponent(project.id)}/host/reviews`;
@@ -160,7 +176,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   return <div className="tool-setup">
     {notice && <small role="status">{notice}</small>}
     {migration && <div role="status">
-      Installed tools changed. Review the updated draft before running.
+      {!initial && "Installed tools changed. Review the updated draft before running."}
       {!!migration.removed.length && <div>Removed fields · {migration.removed.join(", ")}</div>}
       {!!migration.changedDefaults.length && <div>Changed defaults · {migration.changedDefaults.join(", ")}</div>}
       <button type="button" onClick={() => edit(draft)}>Use updated draft</button>
@@ -173,7 +189,10 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         <div key={index}>{issue.replaceAll("_", " ")}</div>)}
     </div>
     <fieldset className="setup-controls" disabled={disabled || !!busy || !!migration}>
-      <RolePicker project={project} inputs={tool.inputs} value={draft.inputs} onValidityChange={setInputsValid}
+      {reusable.isError && <div role="status">Prior results unavailable.
+        <button type="button" onClick={() => void reusable.refetch()}>Retry</button>
+      </div>}
+      <RolePicker reusable={reusable.isError ? undefined : reusable.data} project={project} inputs={tool.inputs} value={draft.inputs} onValidityChange={setInputsValid}
         upload={file => upload(project.id, file)} onChange={inputs => edit({ ...draft, inputs })} />
       <SettingsEditor schema={tool.schema} defaults={tool.defaults} groups={tool.groups} settings={tool.settings}
         value={draft.settings} errors={failure?.fields} onValidityChange={setSettingsValid}
