@@ -128,7 +128,6 @@ class OfflineBuilder:
                     "--no-env",
                     "--always-copy",
                     "--skip-run-link-scripts",
-                    "--no-pyc",
                     "--root-prefix",
                     str(work / "cache"),
                     "--prefix",

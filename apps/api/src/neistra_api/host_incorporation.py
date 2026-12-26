@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import io
+from collections.abc import Iterator
 from uuid import NAMESPACE_URL, uuid5
 
 from neistra_core.adapters import AdapterError
@@ -15,6 +17,7 @@ from .host_adapter import HostError, Payload
 from .host_artifacts import TransferError, _directory, _open, _record
 from .host_catalog import _fingerprint
 from .host_runs import Run, path_for, read
+from .host_snapshots import EntryBinding, capture_molecular_snapshot
 from .import_export import ImportExportService, ImportLimitError, UploadPayload, safe_filename_stem
 from .models import Project, StructureEntry
 from .project_publication import lock_project_publication
@@ -82,7 +85,9 @@ def _existing(
         origin = metadata.get("import")
         if not isinstance(origin, dict) or origin.get("entry_id") != entry_id:
             continue
-        if any(origin.get(k) != v for k, v in group.provenance.items()):
+        # Membership can change after import. Legacy entries also lack this
+        # presentation hint. Neither case makes a new molecular record.
+        if any(origin.get(k) != v for k, v in group.provenance.items() if k != "group_id"):
             continue
         index = origin.get("record_index")
         if type(index) is not int or index in found or origin.get("record_count") != count:
@@ -133,12 +138,14 @@ def _import(
         record = ArtifactRecord(**row["record"])
     except TypeError:
         raise HostError("invalid_result_artifact") from None
+    group_id = str(uuid5(NAMESPACE_URL, f"neistra:project:{project_id}:run:{key}"))
     group = ImportGroup(
-        id=str(uuid5(NAMESPACE_URL, f"neistra:project:{project_id}:run:{key}")),
+        id=group_id,
         name=f"{run.draft['tool_id'][:100]} · {key[:8]}",
         provenance={
             "project_id": project_id,
             "run_id": key,
+            "group_id": group_id,
             "review_fingerprint": run.fingerprint,
             "output": row["name"],
             "sha256": record.sha256,
@@ -152,6 +159,7 @@ def _import(
         return existing
     service = ImportExportService(session, settings)
     payload = UploadPayload(f"{safe_filename_stem(row['name'])}.sdf", _content(settings, record))
+    records = list(_records(payload.data)) if links is not None else []
     try:
         prepared = service.prepare([payload], generate_3d=False, infer_bonds=False)
     except (AdapterError, ImportLimitError) as exc:
@@ -165,6 +173,7 @@ def _import(
             raise HostError("large_result_review_required")
         if any(w.blocking for s in structures for w in s.warnings):
             raise HostError("structure_warnings_review_required")
+        _verify_records(service, run, records, links)
 
     # Parsing and content verification run before taking the workspace writer lock.
     lock_project_publication(session, project_id)
@@ -195,6 +204,88 @@ def _import(
     finally:
         # Native import commits its command. Release the lock on replays and errors.
         session.rollback()
+
+
+def _records(data: bytes) -> Iterator[bytes]:
+    """Preserve exact record bytes, accepting only complete SDF separator lines."""
+    start = 0
+    stream = io.BytesIO(data)
+    for line in stream:
+        if line not in (b"$$$$\n", b"$$$$\r\n", b"$$$$"):
+            if line.strip() == b"$$$$" or b"\x00" in line:
+                raise HostError("structure_identity_unverified")
+            continue
+        end = stream.tell()
+        if end - start == len(line):
+            raise HostError("structure_identity_unverified")
+        yield data[start:end]
+        start = end
+    if not start or start != len(data):
+        raise HostError("structure_identity_unverified")
+
+
+def _explicit_3d(block: bytes) -> bool:
+    header = block.find(b"\n") + 1
+    line = block[header : header + 22]
+    return header > 0 and b"\n" not in line and line[20:] == b"3D"
+
+
+def _verify_records(
+    service: ImportExportService, run: Run, records: list[bytes], links: list[Payload]
+) -> None:
+    from .host_identity import verify_identity
+
+    dimensions: dict[str, bytes] = {}
+    if len(records) != len(links):
+        raise HostError("structure_identity_unverified")
+    evidence = {(item["input"], item["ordinal"]): item for item in run.sources}
+    if len(evidence) != len(run.sources):
+        raise HostError("structure_identity_unverified")
+    for link, output in zip(links, records, strict=True):
+        key, ordinal = link["input"], link["ordinal"]
+        source = evidence[key, ordinal]
+        snapshot = capture_molecular_snapshot(
+            service.session,
+            service.settings,
+            project_id=run.project_id,
+            expected_revision=run.draft["expected_revision"],
+            binding=EntryBinding(entry_id=link["entry_id"], artifact_id=link["artifact_id"]),
+            role=source["role"],
+            ordinal=ordinal,
+        )
+        submitted = run.snapshot["inputs"][key][ordinal]["asset"]
+        if (
+            snapshot.sha256 != submitted["sha256"]
+            or snapshot.sha256 != source["sha256"]
+            or snapshot.artifact_sha256 != source["artifact_sha256"]
+            or list(snapshot.atom_ids) != source["atom_ids"]
+            or any(w.blocking for w in snapshot.warnings)
+        ):
+            raise HostError("structure_identity_unverified")
+        # Native export sets the 3D flag on every conformer. Require affirmative
+        # geometry evidence from the original record before trusting that flag.
+        if (
+            not snapshot.original_artifact_id
+            or snapshot.original_sha256 != source["original_sha256"]
+            or snapshot.original_artifact_id != source["original_artifact_id"]
+            or snapshot.original_record_index != source["original_record_index"]
+        ):
+            raise HostError("structure_identity_unverified")
+        original_id = snapshot.original_artifact_id
+        if original_id not in dimensions:
+            original = service.artifacts.read_bounded_verified_bytes(
+                original_id, service.settings.max_structure_file_bytes
+            )
+            fmt = service.artifacts.load_normalized(snapshot.artifact_id).source.format
+            if fmt not in {"mol", "sdf"}:
+                raise HostError("structure_identity_unverified")
+            blocks = _records(original) if fmt == "sdf" else iter([original])
+            dimensions[original_id] = bytes(_explicit_3d(block) for block in blocks)
+        flags = dimensions[original_id]
+        idx = snapshot.original_record_index
+        if not 0 <= idx < len(flags) or not flags[idx] or not _explicit_3d(output):
+            raise HostError("structure_identity_unverified")
+        verify_identity(snapshot.data, output)
 
 
 def _automatic_target(settings: Settings, run: Run) -> tuple[int, list[Payload]]:
@@ -228,6 +319,20 @@ def _automatic_target(settings: Settings, run: Run) -> tuple[int, list[Payload]]
         raise HostError("large_result_review_required")
     if table["warnings"] or not table["rows"]:
         raise HostError("unverified_record_mapping")
+    frames = {item["frame"] for item in table["rows"]}
+    declared = primary["semantics"].get("coordinate_frame")
+    if len(frames) != 1 or (
+        declared is not None
+        and (
+            not isinstance(declared, str)
+            or not declared.strip()
+            or frames not in ({None}, {declared})
+        )
+    ):
+        raise HostError("structure_identity_unverified")
+    references = {item["reference"]["id"] for item in table["rows"] if item["reference"]}
+    if len(references) > 1 or any(frame is not None and not frame.strip() for frame in frames):
+        raise HostError("structure_identity_unverified")
     links = {}
     for item in table["rows"]:
         source, record = item["source"], item["record"]

@@ -376,7 +376,8 @@ export function ProjectBrowser({
     for (const entry of project?.entries ?? []) {
       const origin = entry.user_metadata?.import;
       if (entry.group_id && origin && typeof origin === "object" && "run_id" in origin
-        && "entry_id" in origin && origin.entry_id === entry.id) collapsed.add(entry.group_id);
+        && "entry_id" in origin && origin.entry_id === entry.id
+        && "group_id" in origin && origin.group_id === entry.group_id) collapsed.add(entry.group_id);
     }
     for (const [id, hide] of groupOverrides) {
       if (hide) collapsed.add(id);

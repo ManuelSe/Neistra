@@ -14068,3 +14068,22 @@ structure SDF and table CSV outputs are eligible. Compare up to 500 table rows
 where declared methods, settings, environment, units, frames and inputs match.
 Show missing units on ranked values. Retain producer order and reject ambiguous
 pairs. Limit browsing to 100 rows per page and 10,000 journals per project.
+
+## D-290-IDENTITY — Bound automatic adoption and offline removal
+
+An installed producer inverted a tetrahedral center. Independent 3D signed
+volumes and isomeric SMILES agreed. Keep every producer byte intact. For
+automatic import require explicit original and output 3D evidence, recreate
+the submitted record, match its digest and require unique heavy atom
+correspondence after ordinary hydrogen normalization. Verify stereochemistry,
+isotopes and charges, then fit a proper rotation and translation. Require RMSD
+at most √3 × 10⁻⁴ Å to account for two four-decimal SDF roundings. Leave
+flexible changes, ambiguous symmetries, unsupported chemistry, records above
+512 atoms and uncertain identity for manual inspection.
+
+Use the configured uncompressed archive limit as a per-run retention budget.
+Keep offline deletion separate from application access with a shared store
+lease and an exclusive maintenance lease. Publish unavailability before
+removing verified unshared content. An interruption can leave orphaned bytes.
+Never sweep unknown files. Keep Conda bytecode generation enabled so the
+existing environment packer can validate expected managed files.

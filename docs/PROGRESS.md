@@ -22,8 +22,10 @@ A pinned Core ef911612 installation recovered the original job by lookup and
 reported an unknown submission as unobserved. Desktop Chromium verified a
 collapsed result group, undo, project Results navigation and prior output reuse.
 Focused runs passed 152 backend cases and 50 web cases, including opt-in
-automatic import, conservative comparison and restart safety. Verify retention
-cleanup, additional input types, property joins and compute targets. Published
+automatic import, conservative comparison and restart safety. Retention
+cleanup and chemistry checks passed 191 backend cases and 40 repeated web
+cases. See [identity evidence](plans/issue-322-phesa.md). Verify additional
+input types, property joins and compute targets. Published
 packages and release qualification remain open. The sequence release has priority.
 
 ## Previous ligand milestone
