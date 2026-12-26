@@ -14087,3 +14087,18 @@ lease and an exclusive maintenance lease. Publish unavailability before
 removing verified unshared content. An interruption can leave orphaned bytes.
 Never sweep unknown files. Keep Conda bytecode generation enabled so the
 existing environment packer can validate expected managed files.
+
+## D-290-COMPUTE — Apply policy before requesting compute
+
+Bind a Local profile and optional per-run native thread hint to the reviewed
+request. Keep presets on the personal instance, separate from the project.
+The site controls approved Slurm resources, shared storage and command
+locations. Profile management requires schedule permission. Expose only local
+thread preferences to job setup. A Slurm default requires an explicit change
+to Local for a local review.
+
+The [producer's process API](https://github.com/idorsia/caddforge-core/issues/3)
+currently admits only local jobs. Keep Slurm dispatch unavailable until it
+can review requests for that target and reconcile scheduler identities.
+An allocation probe or a locally unpacked archive cannot establish this.
+Do not convert a Slurm request to a local one or manufacture a scheduler job.
