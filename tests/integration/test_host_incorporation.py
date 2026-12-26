@@ -265,3 +265,28 @@ def test_prior_result_matches_project_output_digest_and_type(client: ApiClient) 
     save(path_for(settings, run.project_id, run.id), run)
     with pytest.raises(HostError):
         result_bytes(settings, run.project_id, item)
+
+
+@pytest.mark.parametrize(
+    "frame,unit", [("input", "Å"), ("input", "nm"), ("transformed", "Å"), (None, None)]
+)
+def test_separate_pdb_requires_explicit_frame_and_units(
+    client: ApiClient, frame: str | None, unit: str | None
+) -> None:
+    run = _run(client, (FIXTURES / "protein_editing.pdb").read_bytes())
+    run.rows[0]["suffix"] = ".pdb"
+    run.snapshot["descriptor"]["outputs"][0]["semantics"].update(
+        format="pdb", coordinate_frame=frame, unit=unit
+    )
+    run.fingerprint = _fingerprint(run.snapshot)
+    save(path_for(client.app.state.settings, run.project_id, run.id), run)
+    assert not is_primary_sdf(run, 0)
+    if frame != "input" or unit != "Å":
+        with pytest.raises(HostError, match="ineligible_structure_result"):
+            _add(client, run)
+        return
+    added = _add(client, run)
+    (entry,) = added.project.entries
+    assert entry.source_format == "pdb"
+    assert entry.user_metadata["import"]["sha256"] == run.rows[0]["record"]["sha256"]
+    assert _add(client, run, 1).imported_entry_ids == [entry.id]

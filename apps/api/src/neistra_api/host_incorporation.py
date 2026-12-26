@@ -51,13 +51,29 @@ def sdf_warning(run: Run, index: int) -> str | None:
 
 
 def _primary_sdf(run: Run, index: int) -> Payload | None:
+    return _primary_structure(run, index, "sdf")
+
+
+def is_input_frame_pdb(run: Run, index: int) -> bool:
+    """Separate copy only. The frame declaration does not establish atom identity."""
+    spec = _primary_structure(run, index, "pdb")
+    return bool(
+        spec
+        and not run.error
+        and not run.cancel
+        and spec.get("coordinate_frame") == "input"
+        and spec.get("unit") in ("Å", "angstrom", "Angstrom")
+    )
+
+
+def _primary_structure(run: Run, index: int, fmt: str) -> Payload | None:
     if not run.complete or run.status != "COMPLETED" or not 0 <= index < len(run.rows):
         return None
     row = run.rows[index]
     if (
         row.get("kind") != "artifact"
         or row.get("available") is not True
-        or row.get("suffix") != ".sdf"
+        or row.get("suffix") != f".{fmt}"
         or not row.get("record")
     ):
         return None
@@ -69,7 +85,7 @@ def _primary_sdf(run: Run, index: int) -> Payload | None:
     if (
         isinstance(declaration, dict)
         and declaration.get("purpose") == "primary"
-        and declaration.get("format") == "sdf"
+        and declaration.get("format") == fmt
         and declaration.get("representation") == "structure"
     ):
         return dict(declaration)
@@ -226,7 +242,8 @@ def _import(
     selection: tuple[frozenset[int], list[Payload]] | None = None,
 ) -> ImportRead:
     project_id, key = run.project_id, run.id
-    if not is_primary_sdf(run, index) or run.fingerprint != _fingerprint(run.snapshot):
+    pdb = links is None and selection is None and not recovery and is_input_frame_pdb(run, index)
+    if not (pdb or is_primary_sdf(run, index)) or run.fingerprint != _fingerprint(run.snapshot):
         raise HostError("ineligible_structure_result")
     row = run.rows[index]
     try:
@@ -253,7 +270,9 @@ def _import(
             raise HostError("import_interrupted_review_again")
         return existing
     service = ImportExportService(session, settings)
-    payload = UploadPayload(f"{safe_filename_stem(row['name'])}.sdf", _content(settings, record))
+    payload = UploadPayload(
+        f"{safe_filename_stem(row['name'])}{row['suffix']}", _content(settings, record)
+    )
     records = list(_records(payload.data)) if links is not None else []
     try:
         prepared = service.prepare([payload], generate_3d=False, infer_bonds=False)

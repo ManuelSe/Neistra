@@ -20,7 +20,7 @@ from .host_adapter import HostError, Payload
 from .host_api import _active
 from .host_artifacts import TransferError, artifact_response
 from .host_comparison import browse_results, compare_tables
-from .host_incorporation import incorporate, is_primary_sdf, sdf_warning
+from .host_incorporation import incorporate, is_input_frame_pdb, is_primary_sdf, sdf_warning
 from .host_reports import has_report, numeric_report
 from .host_reuse import retained_only, reusable
 from .host_review import DraftRequest, review_draft
@@ -69,6 +69,11 @@ class Confirmation(BaseModel):
 
 def error(exc: HostError) -> HTTPException:
     message = exc.code.replace("_", " ").capitalize() + "."
+    if exc.code == "workspace_pdb_unavailable":
+        message = (
+            "Choose an unchanged, single-model PDB entry or upload the exact PDB to use. "
+            "The original file could not be verified against this entry."
+        )
     if exc.code == "installed_job_capacity_reached":
         message = "Two installed jobs are active. Check Runs and retry after one finishes."
     if exc.code == "partial_import_already_present":
@@ -302,7 +307,7 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
                 row["poses"] = True
             elif has_table(run, index):
                 row["table"] = True
-            if is_primary_sdf(run, index):
+            if is_primary_sdf(run, index) or is_input_frame_pdb(run, index):
                 row["incorporable"] = True
             elif warning := sdf_warning(run, index):
                 row["import_warning"] = warning

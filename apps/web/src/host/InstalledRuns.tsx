@@ -183,6 +183,10 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
     <Modal open={!!selection} title="Import structures?" description={selection?.file}
       onOpenChange={open => { if (!open && !incorporate.isPending) setSelection(undefined); }}>
       <p>Add structures from {run.tool_id} to {project.name} as an undoable group.</p>
+      {selection?.file.endsWith(".pdb") && <p role="note">
+        Input frame · Å · Separate copy. Atom identities may have changed. Check the producer’s
+        reports for changes to residues, hydrogens and bonds. The original entry stays unchanged.
+      </p>}
       {selection?.ordinals && <p>Table rows {selection.ordinals.join(", ")} · Add missing records in file order.</p>}
       <p role="note">Check the output geometry, charge and stereochemistry before use. Imported records keep the producer’s coordinates.</p>
       {changed ? <p role="alert">Project changed during review. Close and review the import again.</p> :
