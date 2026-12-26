@@ -42,6 +42,13 @@ def _label(value: str) -> str:
     return value
 
 
+def _column_role(value: str) -> str:
+    if len(value) <= 256 and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*:zip member", value):
+        _symbol(value.partition(":")[0])
+        return value
+    return _label(value)
+
+
 Symbol = Annotated[str, AfterValidator(_symbol)]
 Label = Annotated[str, AfterValidator(_label)]
 Unit = Symbol | Literal["kcal/mol", "kJ/mol", "J/mol", "mol/L", "g/mol", "Å/ps", "nm/ps"]
@@ -54,7 +61,7 @@ class _Receipt(BaseModel):
 
 class _Column(_Receipt):
     name: Symbol
-    role: Label
+    role: Annotated[str, AfterValidator(_column_role)]
     unit: Unit | None = None
     ranking: Literal["ascending", "descending"] | None = None
 
@@ -73,6 +80,10 @@ class _File(_Receipt):
     size: int = Field(ge=0, lt=2**63)
     port: Symbol | None = None
     primary_sdf: bool = False
+    receptor: Literal["static", "flexible"] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    zip_artifact: bool = Field(default=False, exclude_if=lambda v: not v)
     coordinate_frame: Symbol | None = Field(default=None, exclude_if=lambda value: value is None)
     unit: Unit | None = Field(default=None, exclude_if=lambda value: value is None)
     columns: list[_Column] = Field(default_factory=list, max_length=64)
@@ -81,8 +92,19 @@ class _File(_Receipt):
     def check_format(self) -> Self:
         if self.primary_sdf and self.suffix != ".sdf":
             raise ValueError("Expected a primary SDF")
-        if not self.primary_sdf and (self.coordinate_frame is not None or self.unit is not None):
-            raise ValueError("Structure metadata requires a primary SDF")
+        if self.receptor is not None:
+            if (
+                self.primary_sdf
+                or self.suffix != ".sdf"
+                or not self.port
+                or not self.coordinate_frame
+                or not self.unit
+            ):
+                raise ValueError("Invalid pose declaration")
+        elif not self.primary_sdf and (self.coordinate_frame is not None or self.unit is not None):
+            raise ValueError("Structure metadata requires an SDF")
+        if self.zip_artifact and (self.suffix != ".zip" or not self.port):
+            raise ValueError("Invalid archive declaration")
         if self.columns and (
             self.suffix != ".csv" or len(set(c.name for c in self.columns)) != len(self.columns)
         ):
@@ -237,18 +259,30 @@ def _file(row: Payload, outputs: list[Payload]) -> _File:
         if (
             spec.get("format") == "sdf"
             and file.suffix == ".sdf"
-            and spec.get("representation") == "structure"
-            and spec.get("purpose") == "primary"
+            and (
+                (spec.get("representation") == "structure" and spec.get("purpose") == "primary")
+                or (
+                    spec.get("representation") == "pose"
+                    and spec.get("receptor") in ("static", "flexible")
+                )
+            )
         ):
             return _File(
                 **{
                     **file.model_dump(),
                     "port": port.get("name"),
-                    "primary_sdf": True,
+                    "primary_sdf": spec["representation"] == "structure",
+                    "receptor": spec.get("receptor"),
                     "coordinate_frame": spec.get("coordinate_frame"),
                     "unit": spec.get("unit"),
                 }
             )
+        if (
+            spec.get("format") == "zip"
+            and file.suffix == ".zip"
+            and spec.get("representation") == "artifact"
+        ):
+            return _File(**{**file.model_dump(), "port": port.get("name"), "zip_artifact": True})
         if (
             spec.get("format") == "csv"
             and file.suffix == ".csv"
@@ -367,22 +401,33 @@ def _restore(
                 "record": asdict(_record(row.size, row.sha256, row.size)),
             }
         )
-        if row.columns or row.primary_sdf:
-            semantics = (
-                {
-                    "format": "sdf",
-                    "representation": "structure",
-                    "purpose": "primary",
-                    **row.model_dump(include={"coordinate_frame", "unit"}, exclude_none=True),
-                }
-                if row.primary_sdf
-                else {
-                    "format": "csv",
-                    "representation": "table",
-                    "columns": [c.model_dump() for c in row.columns],
-                }
-            )
-            outputs.append({"name": row.port, "result_path_key": row.name, "semantics": semantics})
+        semantics: Payload
+        if row.receptor is not None:
+            semantics = {
+                "format": "sdf",
+                "representation": "pose",
+                "receptor": row.receptor,
+                "coordinate_frame": row.coordinate_frame,
+                "unit": row.unit,
+            }
+        elif row.zip_artifact:
+            semantics = {"format": "zip", "representation": "artifact"}
+        elif row.primary_sdf:
+            semantics = {
+                "format": "sdf",
+                "representation": "structure",
+                "purpose": "primary",
+                **row.model_dump(include={"coordinate_frame", "unit"}, exclude_none=True),
+            }
+        elif row.columns:
+            semantics = {
+                "format": "csv",
+                "representation": "table",
+                "columns": [c.model_dump() for c in row.columns],
+            }
+        else:
+            continue
+        outputs.append({"name": row.port, "result_path_key": row.name, "semantics": semantics})
     sources = []
     inputs: Payload = {}
     bindings: Payload = {}
@@ -444,6 +489,33 @@ def _restore(
     )
 
 
+def _pose_origin(receipt: PortableRun, manifest: _File, origin: Payload) -> bool:
+    # Remap historical provenance only. Display and import independently check
+    # the manifest rows, member digests and corresponding structure records.
+    if sum(c.role == "one-based pose record" for c in manifest.columns) != 1:
+        return False
+    digest = origin.get("receptor_sha256")
+    if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
+        return False
+    if origin.get("role") == "receptor":
+        return True
+    position = origin.get("sdf_record")
+    return (
+        origin.get("role") == "pose"
+        and type(position) is int
+        and position > 0
+        and all(
+            isinstance(origin.get(k), str) and bool(origin[k]) for k in ("pose_id", "source_id")
+        )
+        and any(
+            isinstance(file, _File)
+            and file.receptor is not None
+            and file.name == origin.get("pose_port")
+            for file in receipt.rows
+        )
+    )
+
+
 def remap_incorporation(
     metadata: Payload,
     runs: list[PortableRun],
@@ -465,9 +537,9 @@ def remap_incorporation(
             and origin.get("entry_id") in entry_ids
             and any(
                 isinstance(row, _File)
-                and row.primary_sdf
                 and row.sha256 == origin.get("sha256")
                 and row.name == origin.get("output")
+                and (row.primary_sdf or _pose_origin(receipt, row, origin))
                 for row in receipt.rows
             )
         ):
