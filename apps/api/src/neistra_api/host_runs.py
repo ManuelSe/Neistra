@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from .compute_policy import require_local
 from .environment_api import managed
 from .environment_policy import Digest
 from .host_adapter import PROTOCOL, HostError, HostSession, Payload
@@ -136,6 +137,7 @@ def admit(settings: Settings, session: Session, path: Path, fingerprint: str) ->
             raise HostError("stale_review")
         if run.status != "REVIEWED":
             return run
+        require_local(settings)
         # Serialize with project writers only for admission. No molecular history.
         revision = run.draft["expected_revision"]
         try:
@@ -251,6 +253,8 @@ def advance(settings: Settings, path: Path, factory: Callable[[], Session] | Non
                 save(path, run)
             return
         try:
+            if not run.job and not run.cancel:
+                require_local(settings)
             if run.status == "QUEUED":
                 run.status = "DISPATCHING"
                 save(path, run)

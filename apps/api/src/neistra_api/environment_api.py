@@ -12,11 +12,14 @@ from threading import Lock, Thread
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict
 
+from .compute_policy import require_local
 from .environment_builder import OfflineBuilder
 from .environment_policy import (
     Digest,
+    EnvironmentPolicy,
     LockedPackage,
     PackageSelection,
+    Permission,
     ReleaseCatalog,
     load_catalog,
     load_policy,
@@ -143,43 +146,59 @@ class Access:
             raise _error(409, str(exc)) from None
 
 
+def authorize_operator(
+    settings: Settings, request: Request, response: Response, action: Permission
+) -> EnvironmentPolicy:
+    response.headers["Cache-Control"] = "no-store"
+    headers = request.headers
+    origin = f"{request.url.scheme}://{headers.get('host', '')}"
+    denied = _error(403, "Use the instance management key on an authorized connection.")
+    if (
+        not request.client
+        or len(headers.getlist("host")) != 1
+        or headers.getlist("origin") != [origin]
+        or (settings.standalone_origin and origin != settings.standalone_origin)
+        or any(
+            key.startswith("x-forwarded") or key in {"via", "forwarded", "x-real-ip"}
+            for key in headers
+        )
+        or len(headers.getlist("x-neistra-management")) != 1
+    ):
+        raise denied
+    if not settings.environment_policy:
+        raise _error(503, "Plugin management is not configured on this instance.")
+    try:
+        policy = load_policy(settings.environment_policy)
+        policy.authorize(
+            token=headers.get("x-neistra-management"),
+            peer=request.client.host,
+            secure=request.url.scheme == "https",
+            action=action,
+        )
+        return policy
+    except PermissionError:
+        raise denied from None
+    except (ValueError, OSError):
+        raise _error(503, "Check the operator policy and storage permissions.") from None
+
+
 def environment_router(settings: Settings) -> APIRouter:
     router = APIRouter(prefix="/api/v1/environments")
     management = Management()
 
     def authorize(request: Request, response: Response) -> Access:
-        response.headers["Cache-Control"] = "no-store"
-        headers = request.headers
-        origin = f"{request.url.scheme}://{headers.get('host', '')}"
-        denied = _error(403, "Use the instance management key on an authorized connection.")
-        if (
-            not request.client
-            or len(headers.getlist("host")) != 1
-            or headers.getlist("origin") != [origin]
-            or (settings.standalone_origin and origin != settings.standalone_origin)
-            or any(
-                key.startswith("x-forwarded") or key in {"via", "forwarded", "x-real-ip"}
-                for key in headers
-            )
-            or len(headers.getlist("x-neistra-management")) != 1
-        ):
-            raise denied
-        if not settings.environment_policy:
-            raise _error(503, "Plugin management is not configured on this instance.")
+        policy = authorize_operator(settings, request, response, "manage")
+        assert settings.environment_policy is not None
         try:
-            policy = load_policy(settings.environment_policy)
-            policy.authorize(
-                token=headers.get("x-neistra-management"),
-                peer=request.client.host,
-                secure=request.url.scheme == "https",
-            )
             return Access(managed(settings), load_catalog(settings.environment_policy, policy))
-        except PermissionError:
-            raise denied from None
         except (ValueError, OSError):
-            raise _error(
-                503, "Check the operator policy, catalog digest and storage permissions."
-            ) from None
+            raise _error(503, "Check the catalog digest and storage permissions.") from None
+
+    def check_build() -> None:
+        try:
+            require_local(settings, build=True)
+        except HostError as exc:
+            raise _error(403, exc.code.replace("_", " ").capitalize()) from None
 
     @router.post("/state")
     def state(access: Access = Depends(authorize)) -> dict[str, object]:
@@ -213,10 +232,12 @@ def environment_router(settings: Settings) -> APIRouter:
     @router.post("/install", status_code=202)
     def install(selection: PackageSelection, access: Access = Depends(authorize)) -> Operation:
         access.select(selection)
+        check_build()
         return management.start("installing", lambda: access.store.install(selection))
 
     @router.post("/repair", status_code=202)
     def repair(version: VersionRequest, access: Access = Depends(authorize)) -> Operation:
+        check_build()
         return management.start("repairing", lambda: access.store.repair(version.digest))
 
     @router.post("/rollback", status_code=202)

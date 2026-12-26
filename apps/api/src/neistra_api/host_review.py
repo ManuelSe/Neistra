@@ -14,6 +14,7 @@ from typing import BinaryIO
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from .compute_policy import require_local
 from .environment_policy import Digest
 from .host_adapter import HostEnvironment, HostError, HostSession, Payload
 from .host_api import _public, _tool
@@ -215,6 +216,7 @@ def review_draft(
 ) -> Payload:
     """Return private review evidence. Expose only an approved projection to clients."""
     _check_revision(session, project_id, draft.expected_revision)
+    require_local(settings)
     sources: list[Payload] = []
     warnings: list[Payload] = []
     handles: dict[str, list[str]] = {}

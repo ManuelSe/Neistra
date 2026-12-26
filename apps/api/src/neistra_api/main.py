@@ -59,6 +59,7 @@ from neistra_api.archive_service import (
     read_project_archive,
 )
 from neistra_api.chemistry_inspection import ChemistryRead, ChemistryRequest, inspect_chemistry
+from neistra_api.compute_api import compute_router
 from neistra_api.contact_service import ContactReadCoordinator, ContactReadError
 from neistra_api.coordinate_service import CoordinateService
 from neistra_api.database import Base, create_database_engine, create_session_factory
@@ -2021,6 +2022,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(trajectory_routes)
     app.include_router(settings_router(app_settings))
     app.include_router(environment_router(app_settings))
+    app.include_router(compute_router(app_settings))
     app.include_router(host_router(app_settings))
     app.include_router(run_router(app_settings, session_dependency))
     app.include_router(upload_router(app_settings, session_dependency))

@@ -1,3 +1,4 @@
+import { ComputeButton } from "../host/ComputeDialog";
 import { ResultBrowser } from "../host/ResultBrowser";
 import { InstalledRuns } from "../host/InstalledRuns";
 import type { RunNavigation } from "../host/InstalledSetup";
@@ -140,6 +141,7 @@ export function JobsPanel({
         setResultsProject(project.id);
         runs.select(null);
       }}>Results</button>
+      <ComputeButton />
       <button type="button" onClick={onNewJob}>New</button>
     </div>
     {browsing ? <ResultBrowser key={project.id} project={project} onOpen={id => {
@@ -154,6 +156,7 @@ export function JobsPanel({
       <div className="jobs-list-pane">
         <div className="jobs-toolbar">
           {runs ? <button type="button" className="secondary-button compact-button" onClick={() => { setResultsProject(undefined); runs.select(null); }}>Runs</button> : <strong>Jobs</strong>}
+          <ComputeButton />
           <PluginManagerButton compact />
           <button type="button" className="secondary-button compact-button" onClick={onNewJob}>
             <Plus size={14} /> New

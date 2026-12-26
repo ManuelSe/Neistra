@@ -1,0 +1,44 @@
+.compute-dialog {
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.compute-dialog,
+.compute-dialog fieldset > div:not([hidden]),
+.compute-dialog form,
+.compute-dialog section {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr);
+}
+.compute-dialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.compute-dialog .compute-actions {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.compute-dialog .compute-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  gap: var(--space-2);
+}
+.compute-dialog label { min-width: 0; }
+.compute-dialog :is(input:not([type=checkbox]), select, button:not(.primary-button)) {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 5px;
+  max-width: 100%;
+}
+.compute-dialog label :is(input:not([type=checkbox]), select) { display: block; width: 100%; margin-top: 3px; }
+.compute-dialog button { cursor: pointer; }
+.compute-dialog button[aria-pressed=true], .compute-dialog button:not(.primary-button):enabled:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.compute-dialog button:disabled { opacity: .55; cursor: default; }
+.compute-dialog [role=alert] { color: var(--danger); }
+.compute-dialog small { color: var(--text-soft); font-size: var(--text-xs); }
+.compute-dialog section { border-top: 1px solid var(--border); padding-top: 8px; }
