@@ -14087,3 +14087,12 @@ lease and an exclusive maintenance lease. Publish unavailability before
 removing verified unshared content. An interruption can leave orphaned bytes.
 Never sweep unknown files. Keep Conda bytecode generation enabled so the
 existing environment packer can validate expected managed files.
+
+## D-290-TABLES — Bound previews and preserve source evidence
+
+Offer column suggestions from conventional headers for user review. Leave
+scientific validation, units and transformations with the installed tool.
+Export selected entry metadata at a checked project revision. Keep raw
+CSV and JSON downloads intact. Plot only finite observations on the
+displayed page, retain nested field paths and exclude executable reports.
+Interpret scalar results together with their original settings and files.

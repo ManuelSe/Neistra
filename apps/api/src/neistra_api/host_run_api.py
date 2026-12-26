@@ -19,6 +19,7 @@ from .host_api import _active, _public
 from .host_artifacts import TransferError, artifact_response
 from .host_comparison import browse_results, compare_tables
 from .host_incorporation import incorporate, is_primary_sdf
+from .host_reports import has_report, numeric_report
 from .host_reuse import reusable
 from .host_review import DraftRequest, review_draft
 from .host_runs import Run, admit, advance, folder, locked, path_for, read, save
@@ -117,8 +118,14 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         session.rollback()
         try:
             return browse_results(
-                settings, project_id, tool_id=tool_id, entry_id=entry_id,
-                after=after, before=before, offset=offset, limit=limit,
+                settings,
+                project_id,
+                tool_id=tool_id,
+                entry_id=entry_id,
+                after=after,
+                before=before,
+                offset=offset,
+                limit=limit,
             )
         except HostError as exc:
             raise error(exc) from None
@@ -138,8 +145,14 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         session.rollback()
         try:
             return compare_tables(
-                settings, project_id, left_id, left_index, right_id, right_index,
-                offset=offset, limit=limit,
+                settings,
+                project_id,
+                left_id,
+                left_index,
+                right_id,
+                right_index,
+                offset=offset,
+                limit=limit,
             )
         except HostError as exc:
             raise error(exc) from None
@@ -190,6 +203,8 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         run = current(project_id, key, session)
         rows = [{k: v for k, v in row.items() if k != "record"} for row in run.rows]
         for index, row in enumerate(rows):
+            if has_report(run, index):
+                row["report"] = True
             if has_table(run, index):
                 row["table"] = True
             if is_primary_sdf(run, index):
@@ -218,6 +233,15 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
                 return run.summary()
         except BlockingIOError:
             raise error(HostError("monitor_busy_retry_cancellation")) from None
+
+    @router.get("/runs/{key}/files/{index}/report")
+    def report(
+        project_id: str, key: str, index: int, session: Session = Depends(session_dependency)
+    ) -> Payload:
+        try:
+            return numeric_report(settings, current(project_id, key, session), index)
+        except HostError as exc:
+            raise error(exc) from None
 
     @router.get("/runs/{key}/files/{index}/table")
     def table(

@@ -1,3 +1,4 @@
+import { SeriesPlot } from "./ResultPreview";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import type { Entry, Project } from "../api/types";
@@ -84,6 +85,7 @@ export function RunTable({ project, name, url, filesUrl }: Props) {
     {query.isError && <div role="alert">{query.error.message} Download the original file or
       <button type="button" className="secondary-button compact-button" onClick={() => void query.refetch()}>Retry</button>
     </div>}
+    {page && <SeriesPlot columns={page.columns} rows={page.rows} />}
     {page?.warnings.map((message, i) => <div key={i} role="alert">{message}</div>)}
     {page && <div className="run-grid" tabIndex={0} role="region" aria-label={`Scroll ${name}`}>
       <table aria-label={name}>

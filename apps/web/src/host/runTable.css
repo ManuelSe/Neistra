@@ -35,3 +35,7 @@
 .run-table td:last-child { min-width: 14rem; }
 .run-table small { display: block; font-weight: 400; }
 .run-table button { margin-inline: var(--space-1); }
+.series-preview { margin-block: var(--space-2); }
+.series-preview summary { cursor: pointer; }
+.series-preview select { max-width: 12rem; }
+.series-preview svg { display: block; width: 100%; max-height: 250px; }

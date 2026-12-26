@@ -28,6 +28,11 @@ cases. See [identity evidence](plans/issue-322-phesa.md). Verify additional
 input types, property joins and compute targets. Published
 packages and release qualification remain open. The sequence release has priority.
 
+Table-only projects now accept CSV uploads. Chromium verified distribution
+diagnostics, reopening and plotting a retained numeric table. The scoped
+gate passed 207 backend cases, 33 web cases, lint, types and build. Further
+scientific qualification and published-package checks remain open.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)
