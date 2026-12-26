@@ -48,7 +48,7 @@ export function InteractionPanel(props: InteractionPanelProps) {
   }, [open, panelNode, position]);
 
   return <Dialog.Root open={open} onOpenChange={value => props.onOpenChange(value)} modal={false}>
-    <Dialog.Portal><Dialog.Content aria-modal="false" ref={attachContent} className="dialog-content interaction-panel" data-collapsed={collapsed || undefined} aria-describedby={undefined}
+    <Dialog.Portal><Dialog.Content aria-modal="false" ref={attachContent} className="dialog-content interaction-panel" data-compact-panel={collapsed || undefined} data-collapsed={collapsed || undefined} aria-describedby={undefined}
       onInteractOutside={event => event.preventDefault()}
       onEscapeKeyDown={event => { if (event.isComposing || event.keyCode === 229 || !content.current?.contains(document.activeElement)) event.preventDefault(); }}
       onKeyDownCapture={event => {

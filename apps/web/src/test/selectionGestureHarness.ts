@@ -44,16 +44,22 @@ export function projectionJitterEvidence(engine: MolstarEngine) { return project
  * chooses a confirmed pixel within four CSS pixels; the test still sends a
  * trusted native click and independently checks exact application selection.
  */
-export function atomPickPixel(engine: MolstarEngine, projected: { x: number; y: number }, expected: AtomReference) {
+export function atomPickPixel(engine: MolstarEngine, projected: { x: number; y: number }, expected: AtomReference, interior = false) {
   const native = engine as unknown as { plugin: PluginUIContext; referencesFromLoci: (loci: Loci) => AtomReference[] };
   const canvas = native.plugin.canvas3d!;
+  const matches = (x: number, y: number) => {
+    const hit = canvas.identify(Vec2.create(x, y));
+    const atoms = native.referencesFromLoci(canvas.getLoci(hit?.id).loci);
+    return atoms.length === 1 && atoms[0].structure_id === expected.structure_id && atoms[0].atom_id === expected.atom_id;
+  };
   for (let radius = 0; radius <= 4; radius++) {
     for (let dx = -radius; dx <= radius; dx++) for (let dy = -radius; dy <= radius; dy++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
       const x = Math.round(projected.x) + dx, y = Math.round(projected.y) + dy;
-      const hit = canvas.identify(Vec2.create(x, y));
-      const atoms = native.referencesFromLoci(canvas.getLoci(hit?.id).loci);
-      if (atoms.length === 1 && atoms[0].structure_id === expected.structure_id && atoms[0].atom_id === expected.atom_id) return { x, y };
+      if (!matches(x, y)) continue;
+      // A native click can round a fractional canvas origin in either axis.
+      if (interior && ![-1, 0, 1].every(i => [-1, 0, 1].every(j => matches(x + i, y + j)))) continue;
+      return { x, y };
     }
   }
   throw new Error(`No native pixel for ${expected.structure_id}:${expected.atom_id} within four CSS pixels of its projection`);

@@ -14003,7 +14003,7 @@ pins separately from activation, so rollback never retargets an admitted job.
 Retire the registry entry before deleting owned files. Track interrupted work
 for recovery and leave external registrations under operator ownership.
 
-## D-291 — Workspace panel placement
+## D-290-PANELS — Workspace panel placement
 
 Extend the D-257 and D-262 tool layouts with one grip in each floating
 tool. Retain each tool's existing portal, first-use anchor, draft owner,

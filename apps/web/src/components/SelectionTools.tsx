@@ -178,7 +178,7 @@ function SelectionToolsContent(props: SelectionToolsProps) {
     };
   }, [props.open, props.visit, props.noticeVisible, position]);
   return <Dialog.Content ref={content} className="dialog-content selection-tools" aria-modal="false" data-workspace-tool="selection"
-    data-selection-tools-collapsed={collapsed || undefined}
+    data-compact-panel={collapsed || undefined} data-selection-tools-collapsed={collapsed || undefined}
     onFocusCapture={event => raiseWorkspaceTool(event.currentTarget, event.target)}
     onKeyDown={event => {
       if (!ownsWorkspaceToolEscape(event.nativeEvent, event.currentTarget)) return;
