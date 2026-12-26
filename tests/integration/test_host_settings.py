@@ -76,7 +76,12 @@ def test_provider_projection_keeps_only_portable_controls() -> None:
                 "description": "/private/help",
                 "value": 2,
             },
-            {"path": "rate", "unit": "1 / ps", "value": "1.0 1 / ps", "schema": {"type": "number"}},
+            {
+                "path": "rate",
+                "unit": "1 / other",
+                "value": "1.0 1 / other",
+                "schema": {"type": "number"},
+            },
         ],
     }
     snapshot = {
@@ -90,3 +95,68 @@ def test_provider_projection_keeps_only_portable_controls() -> None:
     (result,) = reviewed_settings(snapshot)
     assert result["fields"] == [{"path": "step", "schema": {"type": "number"}, "value": 2}]
     assert result["warnings"] and "rate" in result["warnings"][0]
+
+
+def test_review_quantity_authorization(client: ApiClient, registry: Registry) -> None:  # noqa: F811
+    from neistra_api.host_runs import path_for, read, save
+
+    registry.tool["workbench"]["settings"] = [{"config_field": "options", "title": "Protocol"}]
+    unit = "kilojoule_per_mole / nanometer ** 2"
+    path = "protocol.force"
+    field = {"path": path, "schema": {"type": "number"}, "unit": unit, "default": "1.0 " + unit}
+    catalog = {"version": 1, "engine_version": "1.0", "fields": [field]}
+
+    def inject(snapshot: Payload) -> None:
+        snapshot["workbench"] = {"settings": {"options": catalog}}
+
+    registry.hook = inject
+    project = create_project(client)["id"]
+    url = f"/api/v1/projects/{project}/host/reviews"
+    draft = _draft({}).model_dump()
+    original = client.post(url, json=draft)
+    assert original.status_code == 201, original.text
+    receipt = original.json()
+    assert receipt["producer_settings"][0]["fields"][0]["unit"] == unit
+    quantity = "-1.25e+01 " + unit
+    draft["settings"] = {"options": {path: quantity}}
+    assert client.post(url, json=draft).status_code == 409
+    draft["settings_review_id"] = receipt["id"]
+    result = client.post(url, json=draft)
+    assert result.status_code == 201, result.text
+    assert result.json()["effective"] == draft["settings"]
+    assert client.post(url, json={**draft, "settings_review_id": "0" * 32}).status_code == 409
+    other = create_project(client, "Other")["id"]
+    assert client.post(url.replace(project, other), json=draft).status_code == 409
+    for mapping in [
+        {path: "1.2 1 / picosecond"},
+        {path: "1.2 /tmp/abc"},
+        {path: "1e999 " + unit},
+        {path: "nan " + unit},
+        {path: quantity + "\n"},
+        {path: quantity + "; extra"},
+        {path: quantity + " / second"},
+        {path: "1.0"},
+        {path: [quantity]},
+        {"elsewhere": quantity},
+        {"protocol": {"force": quantity}},
+        {path: quantity, "other": "/private/file"},
+    ]:
+        response = client.post(url, json={**draft, "settings": {"options": mapping}})
+        assert response.status_code == 409, mapping
+    catalog["engine_version"] = "2.0"
+    assert client.post(url, json=draft).status_code == 409
+    catalog["engine_version"] = "1.0"
+    journal = path_for(client.app.state.settings, project, receipt["id"])
+    source = read(journal)
+    for key, value in (
+        ("catalog_digest", "1" * 64),
+        ("descriptor_fingerprint", "1" * 64),
+        ("expected_revision", 1),
+    ):
+        altered = source.model_copy(deep=True)
+        altered.draft[key] = value
+        save(journal, altered)
+        assert client.post(url, json=draft).status_code == 409
+    for key, value in (("archived", True), ("environment", "1" * 64), ("fingerprint", "1" * 64)):
+        save(journal, source.model_copy(update={key: value}))
+        assert client.post(url, json=draft).status_code == 409

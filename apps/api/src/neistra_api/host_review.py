@@ -19,6 +19,8 @@ from .host_adapter import HostEnvironment, HostError, HostSession, Payload
 from .host_api import _public, _tool
 from .host_catalog import _catalog, _fingerprint
 from .host_reuse import ResultBinding, resolve_retained, result_bytes
+from .host_runs import path_for, read
+from .host_settings import checked_settings, public_effective, reviewed_settings
 from .host_snapshots import EntryBinding, _check_revision, capture_molecular_snapshot
 from .host_uploads import UploadBinding, resolve_upload
 from .settings import Settings
@@ -38,6 +40,7 @@ class DraftRequest(BaseModel):
     settings: Payload
     inputs: RoleBindings
     auto_import: bool = False
+    settings_review_id: str | None = Field(default=None, pattern="^[a-f0-9]{32}$")
 
 
 def _settings(value: object) -> None:
@@ -54,14 +57,42 @@ def _settings(value: object) -> None:
             _settings(child)
 
 
-def _ports(tool: Payload, draft: DraftRequest) -> dict[str, Payload]:
+def _prior_settings(
+    settings: Settings, project: str, draft: DraftRequest, env: HostEnvironment, tool: Payload
+) -> Payload | None:
+    if not draft.settings_review_id:
+        return None
+    try:
+        prior = read(path_for(settings, project, draft.settings_review_id))
+    except (HostError, OSError, ValueError):
+        raise HostError("stale_settings_review") from None
+    if (
+        prior.status != "REVIEWED"
+        or prior.archived
+        or prior.environment != env.digest
+        or prior.fingerprint != _fingerprint(prior.snapshot)
+        or prior.snapshot.get("descriptor") != tool
+        or any(
+            prior.draft.get(key) != getattr(draft, key)
+            for key in ("expected_revision", "tool_id", "catalog_digest", "descriptor_fingerprint")
+        )
+        or prior.draft.get("inputs") != draft.model_dump()["inputs"]
+        or not reviewed_settings(prior.snapshot)
+    ):
+        raise HostError("stale_settings_review")
+    return prior.snapshot
+
+
+def _ports(
+    tool: Payload, draft: DraftRequest, receipt: Payload | None = None
+) -> dict[str, Payload]:
     try:
         public = _tool(tool)
         if public["operation"] != "batch" or public["blockers"]["setup"]:
             raise HostError("unsupported_operation")
         if draft.settings.keys() - public["schema"]["properties"].keys():
             raise HostError("unmanaged_setting")
-        _settings(draft.settings)
+        _settings(checked_settings(draft.settings, receipt) if receipt else draft.settings)
         ports = {port["name"]: port["semantics"] for port in public["inputs"]}
         if len(ports) != len(public["inputs"]) or draft.inputs.keys() - ports.keys():
             raise HostError("unknown_input")
@@ -193,7 +224,7 @@ def _verify(
         }
         if snapshot["settings"].keys() - editable:
             raise HostError("invalid_review")
-        _public(snapshot["settings"])
+        public_effective(snapshot)
         formats = {
             p["name"]: p["semantics"]["formats"] for p in tool["inputs"] if p["name"] in expected
         }
@@ -233,7 +264,8 @@ def review_draft(
         tool = _catalog(host).resolve(
             draft.tool_id, draft.catalog_digest, draft.descriptor_fingerprint
         )
-        ports = _ports(tool, draft)
+        receipt = _prior_settings(settings, project_id, draft, env, tool)
+        ports = _ports(tool, draft, receipt)
         for name, bindings in draft.inputs.items():
             handles[name] = []
             expected[name] = []
@@ -306,6 +338,22 @@ def review_draft(
             },
         )
         _verify(result, tool, sources, expected)
+        if receipt:
+            # A reviewed quantity must still be declared in the new catalog and
+            # survive normalization exactly, including its dimensional suffix.
+            fresh = result["snapshot"]
+            _settings(checked_settings(draft.settings, fresh))
+            for old, new in zip(reviewed_settings(receipt), reviewed_settings(fresh), strict=True):
+                if any(old[k] != new[k] for k in ("engine_version", "engine_name", "source")):
+                    raise HostError("stale_settings_review")
+                key = old["config_field"]
+                submitted = draft.settings.get(key)
+                if isinstance(submitted, dict):
+                    for path, quantity in submitted.items():
+                        if isinstance(quantity, str) and "/" in quantity:
+                            effective = fresh["settings"].get(key)
+                            if not isinstance(effective, dict) or effective.get(path) != quantity:
+                                raise HostError("invalid_review")
     _check_revision(session, project_id, draft.expected_revision)
     return {
         "review": result["review"],

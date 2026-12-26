@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from .environment_policy import Digest
 from .host_adapter import HostError, Payload
-from .host_api import _active, _public
+from .host_api import _active
 from .host_artifacts import TransferError, artifact_response
 from .host_comparison import browse_results, compare_tables
 from .host_incorporation import incorporate, is_primary_sdf
@@ -24,7 +24,7 @@ from .host_reports import has_report, numeric_report
 from .host_reuse import retained_only, reusable
 from .host_review import DraftRequest, review_draft
 from .host_runs import Run, admit, advance, folder, locked, path_for, read, save
-from .host_settings import reviewed_settings
+from .host_settings import public_effective, reviewed_settings
 from .host_tables import has_table, result_table
 from .host_uploads import _project
 from .project_service import InvalidProjectOperationError, RevisionConflictError
@@ -91,7 +91,7 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
                 **result,
             )
             effective = run.snapshot["settings"]
-            _public(effective)
+            public_effective(run.snapshot)
             providers = reviewed_settings(run.snapshot)
             save(path_for(settings, project_id, run.id), run)
             return {

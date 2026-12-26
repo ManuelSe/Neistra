@@ -226,7 +226,7 @@ it("loads producer controls before review and requires renewed review on provide
   const { request } = await setup({ ...tool, settings, schema: { properties: { options: { type: "object" } } } });
   const reply = (version: string) => Response.json({ ...reviewed, producer_settings: [{
     ...settings[0], version: 1, engine_version: version, source: "installed",
-    fields: [{ path: "duration", label: "Duration", unit: "ps", schema: { type: "number" }, default: "2 ps" }],
+    fields: [{ path: "duration", label: "Duration", unit: "1 / ps", schema: { type: "number" }, default: "2 1 / ps" }],
   }] });
   request.mockResolvedValueOnce(reply("1"));
   fireEvent.click(screen.getByText("Load settings"));
@@ -236,7 +236,8 @@ it("loads producer controls before review and requires renewed review on provide
   request.mockResolvedValueOnce(reply("2"));
   fireEvent.click(screen.getByText("Review"));
   await screen.findByText(/settings provider changed/);
-  expect(request.mock.calls.at(-1)?.[1]?.body).toContain('"duration":"3 ps"');
+  expect(request.mock.calls.at(-1)?.[1]?.body).toContain('"duration":"3 1 / ps"');
+  expect(request.mock.calls.at(-1)?.[1]?.body).toContain('"settings_review_id":"review1"');
   expect(screen.queryByText("Submit")).toBeNull();
   request.mockResolvedValueOnce(reply("2"));
   fireEvent.click(screen.getByText("Load settings"));

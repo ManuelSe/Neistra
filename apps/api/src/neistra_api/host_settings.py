@@ -2,8 +2,50 @@
 
 from __future__ import annotations
 
+import math
+import re
+
 from .host_adapter import HostError, Payload
 from .host_api import _public, _schema
+
+# Deliberately small vocabulary. A field declaration must match literally,
+# and neither paths nor expressions are evaluated.
+_COMPOUND = re.compile(
+    r"(?:1 / (?:second|millisecond|microsecond|nanosecond|picosecond|femtosecond|s|ms|us|ns|ps|fs)"
+    r"|(?:kilojoule_per_mole|kilocalorie_per_mole) / (?:nanometer|angstrom|radian) [*][*] 2)"
+)
+_MAGNITUDE = re.compile(r"[+-]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)(?:[Ee][+-]?[0-9]+)?")
+
+
+def _quantity(value: object, unit: str) -> bool:
+    if not isinstance(value, str):
+        return False
+    magnitude, _, suffix = value.partition(" ")
+    return (
+        suffix == unit
+        and len(magnitude) <= 64
+        and bool(_MAGNITUDE.fullmatch(magnitude))
+        and math.isfinite(float(magnitude))
+    )
+
+
+def _compound(field: Payload) -> bool:
+    unit = field.get("unit")
+    schema = field["schema"]
+    return (
+        isinstance(unit, str)
+        and bool(_COMPOUND.fullmatch(unit))
+        and bool(
+            re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*(?:[.][A-Za-z_][A-Za-z_0-9]*)*", field["path"])
+        )
+        and schema.get("type") == "number"
+        and not schema.get("readOnly")
+        and not schema.get("format")
+        and "const" not in schema
+        and "enum" not in schema
+        and ("value" in field or "default" in field)
+        and all(_quantity(field[key], unit) for key in ("default", "value") if key in field)
+    )
 
 
 def _names(value: object) -> list[str]:
@@ -44,10 +86,8 @@ def _project(spec: Payload, catalog: Payload) -> Payload:
     warnings = list(_names(catalog.get("warnings", [])))
     controls = []
     for field in fields:
-        # Compound unit strings cannot be entered through path-free settings.
-        # Leave the producer in control of those defaults.
         unit = field.get("unit")
-        if isinstance(unit, str) and ("/" in unit or "\\" in unit):
+        if isinstance(unit, str) and ("/" in unit or "\\" in unit) and not _compound(field):
             warnings.append(f"{field['path']} uses an unsupported unit. Its value is unchanged.")
             continue
         controls.append(_control(field))
@@ -76,7 +116,12 @@ def _project(spec: Payload, catalog: Payload) -> Payload:
         "fields": controls,
         "schedules": schedules,
     }
-    _public(result)
+    _public({k: v for k, v in result.items() if k != "fields"})
+    for control in controls:
+        if _compound(control):
+            _public({k: v for k, v in control.items() if k not in ("unit", "value", "default")})
+        else:
+            _public(control)
     return result
 
 
@@ -103,3 +148,29 @@ def reviewed_settings(snapshot: Payload) -> list[Payload]:
         return [_project(spec, catalogs[spec["config_field"]]) for spec in specs]
     except (KeyError, ValueError, TypeError, AttributeError, RecursionError):
         raise HostError("invalid_review") from None
+
+
+def checked_settings(values: Payload, receipt: Payload) -> Payload:
+    """Return a validation copy with only exact attested quantities removed."""
+    checked = dict(values)
+    for provider in reviewed_settings(receipt):
+        key = provider["config_field"]
+        mapping = values.get(key)
+        if not isinstance(mapping, dict):
+            continue
+        remaining = dict(mapping)
+        for field in provider["fields"]:
+            path = field["path"]
+            if path in mapping and _compound(field):
+                unit = field["unit"]
+                if not _quantity(mapping[path], unit):
+                    raise HostError("unmanaged_setting")
+                _public(path)
+                remaining.pop(path)
+        checked[key] = remaining
+    return checked
+
+
+def public_effective(snapshot: Payload) -> None:
+    """Validate public effective values without relaxing general path checks."""
+    _public(checked_settings(snapshot["settings"], snapshot))

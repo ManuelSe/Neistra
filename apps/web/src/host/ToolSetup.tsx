@@ -33,6 +33,7 @@ interface Review {
 }
 
 interface Failure {
+  code?: string;
   message: string;
   fields?: FieldError[];
 }
@@ -114,7 +115,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
   const { draft, migration, notice } = saved;
   const table = useTableInput(project.id, project.revision, tool.inputs, draft.inputs);
   const [review, setReview] = useState<(Review & { revision: number })>();
-  const [loaded, setLoaded] = useState<{ revision: number; settings: Data[] }>();
+  const [loaded, setLoaded] = useState<{ revision: number; id: string; settings: Data[] }>();
   const providers = loaded?.revision === project.revision ? loaded.settings : undefined;
   const loadingSettings = !!tool.settings.length && !providers;
   const [failure, setFailure] = useState<Failure>();
@@ -176,6 +177,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         const result = await post<Review>(url, {
           expected_revision: project.revision, tool_id: tool.id, catalog_digest: catalog.catalog_digest,
           descriptor_fingerprint: tool.descriptor_fingerprint, ...payload,
+          ...(providers && loaded ? { settings_review_id: loaded.id } : {}),
           ...(automatic && primary ? { auto_import: true } : {}),
         });
         if (tool.settings.length) {
@@ -186,7 +188,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
             return;
           }
           if (!providers) {
-            setLoaded({ revision: project.revision, settings: resolved });
+            setLoaded({ revision: project.revision, id: result.id, settings: resolved });
             return;
           }
           if (resolved.some((spec, i) => spec.engine_version !== providers[i].engine_version
@@ -199,6 +201,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         setReview({ ...result, revision: project.revision });
       }
     } catch (reason) {
+      if (reason instanceof SetupFailure && reason.detail.code === "stale_settings_review") setLoaded(undefined);
       setFailure(reason instanceof SetupFailure ? reason.detail : {
         message: reviewed ? "Submission unconfirmed. Check Runs before retrying." : "Review unavailable. Retry when connected.",
       });

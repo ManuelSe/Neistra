@@ -46,6 +46,10 @@ An installed model and derivative passed the retained-source API test.
 Verified 222 backend, 39 web and 14 additional issuance cases, with lint,
 types and build. Interactive sessions and four ML contracts remain open.
 
+Follow-up to the seven read-only units above. Prior-review checks allow
+all 129 fields in the static fixture. Verified 28 backend and 15 web cases.
+No live network or free energy protocol run is implied.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)
