@@ -27,6 +27,7 @@ _MAX_ROWS = 20_000
 _MAX_COLUMNS = 64
 _MAX_VALUE = 4096
 _MAX_PAGE = 100
+_DELIMITERS = {"csv": ",", "tsv": "\t"}
 _RECORD_SUFFIX = ":one_based_record"
 _SOURCE_POSITION = "one-based source record"
 _IDENTITY = {
@@ -72,9 +73,16 @@ def _output(run: Run, index: int, fmt: str, representation: str) -> Payload | No
     return ports[0]
 
 
+def _table(run: Run, index: int) -> Payload | None:
+    for fmt in _DELIMITERS:
+        if port := _output(run, index, fmt, "table"):
+            return port
+    return None
+
+
 def has_table(run: Run, index: int) -> bool:
     """Offer previews only for producer-declared, retained table schemas."""
-    port = _output(run, index, "csv", "table")
+    port = _table(run, index)
     return port is not None and bool(port["semantics"].get("columns"))
 
 
@@ -140,6 +148,21 @@ def _links(run: Run) -> dict[str, Payload | None]:
     return result
 
 
+def _seed_sources(run: Run) -> set[tuple[str, int]]:
+    ports = run.snapshot["descriptor"].get("inputs", [])
+    counts = Counter(port["name"] for port in ports)
+    seeds = {
+        port["name"]
+        for port in ports
+        if (port.get("semantics") or {}).get("role") == "seed" and counts[port["name"]] == 1
+    }
+    return {
+        (source["input"], source["ordinal"])
+        for source in run.sources
+        if source.get("role") == "seed" and source["input"] in seeds
+    }
+
+
 def _structure(settings: Settings, run: Run, port_name: str) -> tuple[int, int] | None:
     matches = [
         i
@@ -190,10 +213,11 @@ def _page(
     limit: int,
     rank: _Column | None,
     selected: frozenset[int] | None,
+    delimiter: str,
 ) -> _Page:
     # Scan all rows even on the first page. Duplicates on other pages invalidate joins.
     data = data.removeprefix(b"\xef\xbb\xbf")
-    reader = csv.reader(_lines(data), strict=True)
+    reader = csv.reader(_lines(data), delimiter=delimiter, strict=True)
     header = next(reader, [])
     if not header or len(header) > 256 or len(set(header)) != len(header):
         raise HostError("invalid_table_header")
@@ -240,7 +264,7 @@ def _page(
             # Re-read the same verified bytes. Retain at most a page of full rows.
             wanted = set(order)
             matched = {}
-            reader = csv.reader(_lines(data), strict=True)
+            reader = csv.reader(_lines(data), delimiter=delimiter, strict=True)
             next(reader)
             for ordinal, row in enumerate(reader, 1):
                 if ordinal in wanted:
@@ -292,7 +316,7 @@ def result_table(
     if _fingerprint(run.snapshot) != run.fingerprint:
         raise HostError("result_snapshot_mismatch")
     try:
-        port = _output(run, index, "csv", "table")
+        port = _table(run, index)
         assert port is not None
         specs = port["semantics"]["columns"]
         if len(specs) > _MAX_COLUMNS:
@@ -309,7 +333,18 @@ def result_table(
         rank = next((c for c in columns if c.name == rank_by and c.ranking), None)
         if rank_by is not None and not rank:
             raise HostError("invalid_table_rank")
-        page = _page(_read(settings, run.rows[index]), columns, offset, limit, rank, selected)
+        delimiter = _DELIMITERS[port["semantics"]["format"]]
+        page = _page(
+            _read(settings, run.rows[index]), columns, offset, limit, rank, selected, delimiter
+        )
+        # A repeated seed ID identifies the reviewed parent, never a generated
+        # record. Neither output order nor within-seed rank is a structure index.
+        roles = {column.role for column in columns}
+        seed_report = "source_id" in identities and (
+            {"product SMILES", "one-based rank within seed"} <= roles
+            or {"raw candidate", "rejection reason"} <= roles
+        )
+        seed_sources = _seed_sources(run) if seed_report else set()
         links = (
             _links(run)
             if {_SOURCE_POSITION, "source_id", "reference_id"} & identities.keys()
@@ -338,12 +373,12 @@ def result_table(
         and any(c.role == "SMILES without coordinates" for c in columns)
     )
     parent_roles = {_SOURCE_POSITION}
-    if variants:
+    if variants or seed_report:
         parent_roles.add("source_id")
     if any(role not in parent_roles for role, _ in page.duplicates):
         warnings.append("Repeated row identities. Ambiguous links are unavailable.")
     target = None
-    if records and page.positions:
+    if records and page.positions and not seed_report:
         try:
             target = _structure(settings, run, records[0].role.removesuffix(_RECORD_SUFFIX))
         except HostError:
@@ -366,13 +401,17 @@ def result_table(
     rows = []
     for ordinal, values in page.values:
         issues = []
+        omitted_product = False
         for c in columns:
             value = values[c.name]
             if c.ranking and value and _finite(value):
                 continue
             if re.search(r"[/\\]|[0-9a-fA-F]{32}|[\x00-\x08\x0b-\x1f]", value):
                 values[c.name] = ""
-                issues.append("Private value omitted.")
+                if seed_report and c.role in ("product SMILES", "raw candidate"):
+                    omitted_product = True
+                else:
+                    issues.append("Private value omitted.")
             elif value and c.ranking:
                 issues.append("Invalid ranked value.")
         ids = {role: values[name] for role, name in identities.items()}
@@ -393,6 +432,8 @@ def result_table(
             if not source:
                 issues.append("Source position missing or ambiguous.")
         reference = links.get(ids.get("reference_id", ""))
+        if seed_report and source and (source["input"], source["ordinal"]) not in seed_sources:
+            issues.append("Source identity conflicts with the seed role.")
         if "source_id" in ids and not source:
             issues.append("Source identity missing or ambiguous.")
         if "reference_id" in ids and not reference:
@@ -406,6 +447,8 @@ def result_table(
             issues.append("Missing derived identity.")
         if issues:
             source = reference = None
+        if omitted_product:
+            issues.append("Private value omitted.")
         frame = ids.get("coordinate_frame") or declared_frame
         record = None
         if ids.get("status", "succeeded") != "succeeded" and not (
@@ -456,6 +499,7 @@ def result_table(
                     and source["entry_id"]
                     and source["artifact_id"]
                     and not variants
+                    and not seed_report
                     and not repeated
                     and entry_counts[source["entry_id"]] == 1
                     and not issues

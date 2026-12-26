@@ -84,7 +84,9 @@ class _File(_Receipt):
         default=None, exclude_if=lambda v: v is None
     )
     zip_artifact: bool = Field(default=False, exclude_if=lambda v: not v)
-    coordinate_frame: Symbol | None = Field(default=None, exclude_if=lambda value: value is None)
+    coordinate_frame: Symbol | Literal["generated 2D"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     unit: Unit | None = Field(default=None, exclude_if=lambda value: value is None)
     columns: list[_Column] = Field(default_factory=list, max_length=64)
 
@@ -98,6 +100,7 @@ class _File(_Receipt):
                 or self.suffix != ".sdf"
                 or not self.port
                 or not self.coordinate_frame
+                or self.coordinate_frame == "generated 2D"
                 or not self.unit
             ):
                 raise ValueError("Invalid pose declaration")
@@ -106,7 +109,8 @@ class _File(_Receipt):
         if self.zip_artifact and (self.suffix != ".zip" or not self.port):
             raise ValueError("Invalid archive declaration")
         if self.columns and (
-            self.suffix != ".csv" or len(set(c.name for c in self.columns)) != len(self.columns)
+            self.suffix not in (".csv", ".tsv")
+            or len(set(c.name for c in self.columns)) != len(self.columns)
         ):
             raise ValueError("Invalid table declaration")
         return self
@@ -212,7 +216,9 @@ def _sources(run: Run) -> list[_Source]:
             if "asset" in item:
                 if source["sha256"] != item["asset"]["sha256"]:
                     return []
-                if "upload_id" in source and binding["upload_id"] != source["upload_id"]:
+                if "upload_id" in source and binding != {
+                    k: source[k] for k in ("upload_id", "name", "sha256")
+                }:
                     return []
             elif (
                 entry
@@ -284,8 +290,8 @@ def _file(row: Payload, outputs: list[Payload]) -> _File:
         ):
             return _File(**{**file.model_dump(), "port": port.get("name"), "zip_artifact": True})
         if (
-            spec.get("format") == "csv"
-            and file.suffix == ".csv"
+            spec.get("format") in ("csv", "tsv")
+            and file.suffix == "." + spec["format"]
             and spec.get("representation") == "table"
         ):
             return _File(
@@ -421,7 +427,7 @@ def _restore(
             }
         elif row.columns:
             semantics = {
-                "format": "csv",
+                "format": row.suffix[1:],
                 "representation": "table",
                 "columns": [c.model_dump() for c in row.columns],
             }
@@ -492,7 +498,10 @@ def _restore(
 def _pose_origin(receipt: PortableRun, manifest: _File, origin: Payload) -> bool:
     # Remap historical provenance only. Display and import independently check
     # the manifest rows, member digests and corresponding structure records.
-    if sum(c.role == "one-based pose record" for c in manifest.columns) != 1:
+    if (
+        manifest.suffix != ".csv"
+        or sum(c.role == "one-based pose record" for c in manifest.columns) != 1
+    ):
         return False
     digest = origin.get("receptor_sha256")
     if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
@@ -539,7 +548,10 @@ def remap_incorporation(
                 isinstance(row, _File)
                 and row.sha256 == origin.get("sha256")
                 and row.name == origin.get("output")
-                and (row.primary_sdf or _pose_origin(receipt, row, origin))
+                and (
+                    (row.primary_sdf and row.coordinate_frame != "generated 2D")
+                    or _pose_origin(receipt, row, origin)
+                )
                 for row in receipt.rows
             )
         ):
