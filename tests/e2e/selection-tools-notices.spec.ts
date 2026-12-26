@@ -91,6 +91,7 @@ for (const value of ["light", "dark"] as const) for (const height of [320, 360])
     const importedMessage = await message(page).textContent(); expect(importedMessage).toBeTruthy();
     await theme(page, value); await page.setViewportSize({ width: 320, height });
     const tools = await openSelectionTools(page), input = tools.getByRole("textbox", { name: "Value", exact: true });
+    await tools.getByRole("button", { name: "Move Selection tools", exact: true }).press("ArrowUp");
     await input.fill("retained query");
     const first = await coexistence(page, tools);
     await info.attach(`undismissed-warning-selection-${value}-${height}`, { body: await page.screenshot(), contentType: "image/png" });
@@ -111,6 +112,7 @@ for (const value of ["light", "dark"] as const) {
   test(`keeps one Selection draft through growing Save errors and genuine transient expiry (${value})`, async ({ page, request }, info) => {
     const baseline = await importedWarning(page, request, `Selection error ${value}`); await theme(page, value);
     const tools = await openSelectionTools(page), input = tools.getByRole("textbox", { name: "Value", exact: true });
+    await tools.getByRole("button", { name: "Move Selection tools", exact: true }).press("ArrowUp");
     await input.fill("same open draft");
     const inputNode = await input.elementHandle(), toolNode = await tools.elementHandle();
     const savePath = `/api/v1/projects/${baseline.id}/save`, matchesSave = (url: URL) => url.pathname === savePath;

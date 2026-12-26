@@ -45,7 +45,7 @@ export function useLigandPicking(scene: LigandScene, active: boolean,
       if (event.key !== "Escape" || event.defaultPrevented || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       // Placement and picking both listen at window capture. Dismiss the grip first.
       const placement = document.activeElement?.closest(".panel-placement");
-      if (placement?.querySelector('.panel-grip[aria-expanded="true"]')) return;
+      if (placement?.querySelector('.panel-grip:is([aria-expanded="true"], [data-dragging])')) return;
       event.preventDefault(); event.stopPropagation();
       latest.current.stop();
     }

@@ -32,3 +32,20 @@ their established compact coordination. Browser runs covered native surface
 preview movement, alignment and job setup. After correcting the Edit scroll
 area and supplying the locked AmberTools prefix, 19 accessibility and compact
 cases passed with one platform skip. Repeat notice stacking and full gates.
+
+## Placement corrections
+
+Initial specialist checks found that a placed panel retained its expanded
+height in compact modes and could cover a warning or lose its header under
+one. Preserve the expanded rectangle, measure compact modes independently
+and fit around the visible warning without rewriting the preference. Use
+44 px placement targets with coarse pointers. The focused rerun passed
+134 unit cases and 34 desktop and mobile browser cases.
+
+Placement capture now takes priority over Escape for an active ligand pick.
+The native regression opens and dismisses the placement controls, starts a
+drag, cancels it, then assigns a mobile and ordered pairs. An ordinary pick
+after closing the tool selected a neighbor on desktop even in a control
+without the new drag sequence. Require the same exact atom across a 3 by 3
+native pick region before sending the test click. Both desktop and mobile
+passed with exact identity assertions. Production picking is unchanged.

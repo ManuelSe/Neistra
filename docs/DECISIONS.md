@@ -13972,7 +13972,7 @@ without either filter. Enforce orientation on each actual embedding using
 the mapped substituents and tetrahedral volumes. Refuse an unsupported
 maximum scaffold and disclose that a smaller scaffold is not retried.
 
-## D-291 — Workspace panel placement
+## D-290-PANELS — Workspace panel placement
 
 Extend the D-257 and D-262 tool layouts with one grip in each floating
 tool. Retain each tool's existing portal, first-use anchor, draft owner,

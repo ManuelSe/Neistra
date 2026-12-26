@@ -211,7 +211,7 @@ function ToolContent(props: MeasurementToolProps) {
     } else setOrdering(true);
   };
 
-  return <Dialog.Content ref={content} className={`dialog-content measurement-tool${minimized ? " measurement-tool-minimized" : ""}`}
+  return <Dialog.Content ref={content} data-compact-panel={minimized || undefined} className={`dialog-content measurement-tool${minimized ? " measurement-tool-minimized" : ""}`}
     aria-modal="false" data-workspace-tool="measurements"
     onFocusCapture={event => raiseWorkspaceTool(event.currentTarget, event.target)}
     onKeyDown={event => {

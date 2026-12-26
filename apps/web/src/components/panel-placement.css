@@ -5,9 +5,11 @@
   width: var(--panel-width) !important;
   max-width: var(--panel-width) !important;
   max-height: var(--panel-height) !important;
-  height: var(--panel-height) !important;
+
   min-width: 0 !important;
 }
+[data-movable][data-placed]:not([data-compact-panel], [data-folded]) { height: var(--panel-height) !important; }
+[data-movable][data-compact-panel] { height: auto !important; }
 [data-movable]:not([data-raised]) { z-index: 40 !important; }
 [data-movable][data-raised] { z-index: 43 !important; }
 [data-movable][data-folded] { grid-template-rows: auto !important; height: auto !important; min-height: 0 !important; overflow: hidden !important; }
@@ -35,4 +37,8 @@
 
 [data-movable] .panel-placement:has(.panel-adjust) {
   max-width: 100%; flex-wrap: wrap; gap: 2px;
+}
+
+@media (pointer: coarse) {
+  [data-movable] .panel-placement button { min-width: 44px; min-height: 44px; }
 }

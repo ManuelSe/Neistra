@@ -15,6 +15,14 @@ test("move two workspace tools independently and keep the selection draft", asyn
   expect((await tools.boundingBox())!.x).toBe(start.x + 16);
   await grip.press("Shift+ArrowRight");
   expect((await tools.boundingBox())!.width).toBe(start.width + 16);
+  const large = (await tools.boundingBox())!;
+  await tools.getByRole("button", { name: "Collapse selection tools" }).click();
+  expect((await tools.boundingBox())!.height).toBeLessThan(large.height / 2);
+  await grip.press("ArrowRight");
+  await tools.getByRole("button", { name: "Expand selection tools" }).click();
+  expect((await tools.boundingBox())!.height).toBeCloseTo(large.height, 0);
+  await grip.press("ArrowLeft");
+  await expect(value).toHaveValue("C");
   await page.getByRole("button", { name: "Measurements", exact: true }).click();
   const measurements = page.getByRole("dialog", { name: "Measurements", exact: true });
   const move = measurements.getByRole("button", { name: "Move Measurements", exact: true });

@@ -6,7 +6,8 @@
 The local #291 checkpoint adds shared placement to inspection, editing,
 alignment and job setup panels. Web lint, types, build and 4,090 unit tests
 passed. Browser checks found obscured Edit controls and incorrect notice
-stacking. Both layouts changed. Complete narrow-window retesting, integrated
+stacking. After corrections, 34 browser cases and both ligand pick runs passed.
+Complete integrated
 qualification and specialist review before publication. Use pinned builds while publication
 checks remain open. Report simulated scheduler coverage and unavailable engines
 separately. The preceding sequence work has release priority.

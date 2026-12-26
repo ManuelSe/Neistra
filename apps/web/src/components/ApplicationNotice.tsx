@@ -70,11 +70,15 @@ export function ApplicationNotice({ notice, setNotice, reserveSelectionSpace = f
     const element = message.current;
     if (!element) return;
     element.scrollTop = 0;
+    const refit = () => window.dispatchEvent(new Event("neistra:notice-layout"));
+    const bounds = new ResizeObserver(refit);
+    if (root.current) bounds.observe(root.current);
+    refit();
     const measure = () => setScrollable(element.scrollHeight > element.clientHeight);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); bounds.disconnect(); };
   }, [notice]);
 
   useEffect(() => {

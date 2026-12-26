@@ -20,7 +20,14 @@ interface Drag {
 function paint(panel: HTMLElement, preferred: PanelRect | null) {
   panel.toggleAttribute("data-placed", !!preferred);
   if (!preferred) return;
-  const rect = fitPanel(preferred, panelViewport());
+  const view = panelViewport();
+  const rect = fitPanel(preferred, view);
+  const notice = document.querySelector("[data-application-notice]")?.getBoundingClientRect();
+  if (notice && notice.width && notice.height && notice.bottom > view.top
+    && notice.top < view.top + view.height && notice.right > rect.left && notice.left < rect.left + rect.width) {
+    rect.top = Math.max(rect.top, notice.bottom + 8);
+    rect.height = Math.max(1, Math.min(rect.height, view.top + view.height - rect.top - 8));
+  }
   for (const [key, value] of Object.entries(rect)) {
     panel.style.setProperty(`--panel-${key}`, `${value}px`);
   }
@@ -56,6 +63,15 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
     refit();
     root.addEventListener("pointerdown", raise, true);
     root.addEventListener("focusin", raise);
+    const rememberHeight = () => {
+      if (!root.matches("[data-folded], [data-compact-panel]")) {
+        beforeFold.current = root.getBoundingClientRect().height;
+      }
+    };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(rememberHeight);
+    observer?.observe(root);
+    rememberHeight();
+    window.addEventListener("neistra:notice-layout", refit);
     window.addEventListener("resize", refit);
     const viewport = window.visualViewport;
     viewport?.addEventListener("scroll", refit);
@@ -65,6 +81,8 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
       drag.current = null;
       root.removeEventListener("pointerdown", raise, true);
       root.removeEventListener("focusin", raise);
+      observer?.disconnect();
+      window.removeEventListener("neistra:notice-layout", refit);
       window.removeEventListener("resize", refit);
       viewport?.removeEventListener("scroll", refit);
       viewport?.removeEventListener("resize", refit);
@@ -86,6 +104,7 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
       event.stopPropagation();
       const current = drag.current;
       drag.current = null;
+      grip.current.removeAttribute("data-dragging");
       if (current?.frame !== undefined) cancelAnimationFrame(current.frame);
       if (current && grip.current.hasPointerCapture(current.pointer)) {
         ignoreClick.current = true;
@@ -110,11 +129,16 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
     } catch { /* Keep the current placement usable in a private browser. */ }
   }
 
+  function expanded(height: number) {
+    if (!folded && !panel.current?.hasAttribute("data-compact-panel")) return height;
+    return preferred.current?.height ?? (beforeFold.current || Math.min(480, panelViewport().height - 16));
+  }
+
   function adjust(dx: number, dy: number, sizing: boolean) {
     const root = panel.current;
     if (!root) return;
     const { left, top, width, height } = root.getBoundingClientRect();
-    const expandedHeight = folded ? preferred.current?.height ?? beforeFold.current : height;
+    const expandedHeight = expanded(height);
     settle(fitPanel(sizing
       ? { left, top, width: width + dx, height: expandedHeight + dy }
       : { left: left + dx, top: top + dy, width, height: expandedHeight }, panelViewport()));
@@ -124,6 +148,7 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
     const current = drag.current;
     if (!current) return;
     drag.current = null;
+    grip.current?.removeAttribute("data-dragging");
     if (current.frame !== undefined) cancelAnimationFrame(current.frame);
     if (commit && current.pending) settle(current.pending);
     else if (panel.current) paint(panel.current, preferred.current);
@@ -153,6 +178,7 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
         event.stopPropagation();
         event.currentTarget.focus({ preventScroll: true });
         event.currentTarget.setPointerCapture(event.pointerId);
+        event.currentTarget.setAttribute("data-dragging", "");
         drag.current = { x: event.clientX, y: event.clientY, pointer: event.pointerId,
           start: panel.current.getBoundingClientRect() };
       }}
@@ -164,7 +190,7 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
         ignoreClick.current = true;
         const { left, top, width, height } = active.start;
         active.pending = fitPanel({ left: left + dx, top: top + dy, width,
-          height: folded ? preferred.current?.height ?? beforeFold.current : height }, panelViewport(), true);
+          height: expanded(height) }, panelViewport(), true);
         if (active.frame === undefined) active.frame = requestAnimationFrame(() => {
           active.frame = undefined;
           if (panel.current && active.pending) paint(panel.current, active.pending);
@@ -176,7 +202,7 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
     </button>
     {collapsible && <button type="button" aria-label={`${folded ? "Expand" : "Collapse"} ${name}`}
       aria-expanded={!folded} onClick={() => {
-        if (!folded && panel.current) beforeFold.current = panel.current.getBoundingClientRect().height;
+        if (!folded && panel.current && !panel.current.hasAttribute("data-compact-panel")) beforeFold.current = panel.current.getBoundingClientRect().height;
         setFolded(!folded);
       }}>
       {folded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
