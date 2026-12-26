@@ -35,6 +35,7 @@ def test_alignment_preview_replay_and_mixed_failure(client: ApiClient) -> None:
     assert preview["patches"][0]["entry_id"] == mob
     assert preview["reports"][mob]["fit"]["rmsd"] < 1e-8
     assert _artifact_command_counts(client) == before
+    assert client.get(endpoint + "/current").json() is None
     params["preview_digest"] = preview["digest"]
     assert client.post(endpoint, json={**params, "copies": False}).status_code == 422
     assert _artifact_command_counts(client) == before
@@ -42,6 +43,51 @@ def test_alignment_preview_replay_and_mixed_failure(client: ApiClient) -> None:
     assert applied.status_code == 200, applied.text
     assert len(applied.json()["project"]["entries"]) == 4
     assert client.post(endpoint, json=params).status_code == 409
+
+    current = endpoint + "/current"
+    response = client.get(current)
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    confirmed = response.json()
+    entries = {e["id"]: e for e in applied.json()["project"]["entries"]}
+    (copy_id,) = entries.keys() - {ref, mob, short}
+    report = preview["reports"][mob]
+    assert confirmed["command_id"]
+    assert confirmed == {
+        "revision": 2,
+        "command_id": confirmed["command_id"],
+        "reference_id": ref,
+        "reference_artifact_id": entries[ref]["current_artifact_id"],
+        "mobiles": [
+            {
+                "output_entry_id": copy_id,
+                "output_artifact_id": entries[copy_id]["current_artifact_id"],
+                "fit": {
+                    "method": report["method"],
+                    "mapping": report["mapping"],
+                    "atom_pairs": report["atom_pairs"],
+                    "fit": {"retained": report["fit"]["retained"]},
+                },
+            }
+        ],
+    }
+    assert client.post(url + "/history/undo", json={"expected_revision": 2}).is_success
+    assert client.get(current).json() is None
+    assert client.post(url + "/history/redo", json={"expected_revision": 3}).is_success
+    assert client.get(current).json() == {**confirmed, "revision": 4}
+    for revision, entry_id in enumerate([mob, copy_id], start=4):
+        assert client.post(
+            f"{url}/entries/{entry_id}/visibility",
+            json={"expected_revision": revision, "value": False},
+        ).is_success
+        expected = {**confirmed, "revision": 5} if entry_id == mob else None
+        assert client.get(current).json() == expected
+    assert client.post(url + "/history/undo", json={"expected_revision": 6}).is_success
+    assert client.get(current).json() == {**confirmed, "revision": 7}
+    assert client.delete(f"{url}/entries/{copy_id}?expected_revision=7").is_success
+    assert client.get(current).json() is None
+    assert client.post(url + "/history/undo", json={"expected_revision": 8}).is_success
+    assert client.get(current).json() == {**confirmed, "revision": 9}
 
 
 def test_batch_admission_counts_repeated_artifacts(client: ApiClient) -> None:

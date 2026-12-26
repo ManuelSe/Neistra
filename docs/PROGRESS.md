@@ -1,6 +1,12 @@
 # Neistra Progress
 
 ## Current milestone
+[Sequence viewer #270](plans/issue-270-sequence-viewer.md) and #283–285 have focused coverage.
+C1 through C3 verified browsing, alignment and mapped selection. The v0.56.0 candidate needs full checks and specialist review.
+Restoration requires local history. Legacy import, native picking and scroll restoration corrections passed focused checks.
+
+## Previous ligand milestone
+
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)
 and #277–282 shipped in [v0.55.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.55.0).

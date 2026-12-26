@@ -5,6 +5,8 @@ interface SequenceNavigation {
   projectId: string | null;
   focus: SequenceFocus | null;
   restoreFocus: boolean;
+  preferredHeight: number | null;
+  resize: (projectId: string, height: number | null) => void;
   scrollTop: number;
   scrollLeft: Record<string, number>;
   setProject: (projectId: string | null) => void;
@@ -17,10 +19,11 @@ interface SequenceNavigation {
 
 // Session navigation only; neither molecular payloads nor selection live here.
 export const useSequenceNavigationStore = create<SequenceNavigation>(set => ({
-  projectId: null, focus: null, restoreFocus: false, scrollTop: 0, scrollLeft: {},
+  projectId: null, focus: null, restoreFocus: false, preferredHeight: null, scrollTop: 0, scrollLeft: {},
   setProject: projectId => set(state => state.projectId === projectId ? state : {
-    projectId, focus: null, restoreFocus: false, scrollTop: 0, scrollLeft: {},
+    projectId, focus: null, restoreFocus: false, preferredHeight: null, scrollTop: 0, scrollLeft: {},
   }),
+  resize: (projectId, preferredHeight) => set(state => state.projectId === projectId ? { preferredHeight } : state),
   rememberFocus: (projectId, focus) => set(state => state.projectId === projectId ? { focus } : state),
   setRestoreFocus: (projectId, restoreFocus) => set(state => state.projectId === projectId ? { restoreFocus } : state),
   rememberScroll: (projectId, scrollTop) => set(state => state.projectId === projectId ? { scrollTop } : state),
