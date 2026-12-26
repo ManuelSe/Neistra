@@ -189,6 +189,10 @@ class ManagedEnvironments:
         registry = self._read()
         return registry.version(registry.active) if registry.active else None
 
+    def snapshot(self) -> tuple[str | None, tuple[EnvironmentVersion, ...]]:
+        registry = self._read()
+        return registry.active, registry.versions
+
     def versions(self) -> tuple[EnvironmentVersion, ...]:
         return self._read().versions
 
@@ -278,11 +282,13 @@ class ManagedEnvironments:
         with self._transaction():
             return self._install(selection, external=True)
 
-    def repair(self) -> EnvironmentVersion:
+    def repair(self, expected: str | None = None) -> EnvironmentVersion:
         with self._transaction():
             version = self.active()
             if version is None or version.external:
                 raise ValueError("Repair requires an active managed environment.")
+            if expected is not None and version.digest != expected:
+                raise ValueError("Active version changed. Review the current installation.")
             return self._install(version.selection, external=False)
 
     def rollback(self, digest: str) -> EnvironmentVersion:

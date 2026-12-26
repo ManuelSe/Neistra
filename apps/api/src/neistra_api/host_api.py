@@ -1,0 +1,324 @@
+"""Public installed tool metadata and target-local readiness for workspace clients."""
+
+from __future__ import annotations
+
+import re
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from .environment_api import managed
+from .environment_policy import Digest
+from .host_adapter import HostEnvironment, HostError, HostSession, Payload
+from .host_catalog import HostCatalogCache
+from .settings import Settings
+
+Target = Literal["planning", "local", "allocated"]
+
+
+class ReadinessRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    tool_id: str = Field(min_length=3, max_length=512)
+    catalog_digest: Digest
+    descriptor_fingerprint: Digest
+    target: Target
+
+
+class Requirement(BaseModel):
+    model_config = ConfigDict(strict=True)
+    name: str
+    kind: str
+    versions: str
+    required: bool
+    administrator: bool
+    remedy: str
+
+
+class Observation(BaseModel):
+    model_config = ConfigDict(strict=True)
+    requirement: Requirement
+    observed: str | None
+    status: Literal["ready", "missing", "incompatible", "failed", "timeout", "unknown"]
+
+
+class Report(BaseModel):
+    model_config = ConfigDict(strict=True)
+    target: Target
+    status: Literal["ready", "blocked", "unknown"]
+    checks: list[Observation]
+    reason: str | None = None
+
+
+def _active(settings: Settings) -> HostEnvironment:
+    try:
+        store = managed(settings)
+    except HTTPException:
+        raise HostError("not_configured") from None
+    active = store.active()
+    if not active:
+        raise HostError("no_active_environment")
+    prefix = store.prefix(active.digest)
+    python = prefix / "bin/python"
+    root = settings.data_dir / "host-workspaces" / active.digest
+    if not python.resolve(strict=True).is_relative_to(prefix) or root.resolve() != root:
+        raise HostError("invalid_environment")
+    return HostEnvironment(python, root, active.digest)
+
+
+def _public(value: object) -> None:
+    """Reject path-bearing declaration data, including nested defaults and keys."""
+    if isinstance(value, str):
+        if value.startswith("#/$defs/") and re.fullmatch(r"#/\$defs/[\w.-]+", value):
+            return
+        if re.search(
+            r"(?:^|[\s(\[=:'\"])(?:/|\.{1,2}/|~/|[a-zA-Z]:[\\/])|\\\\|[\x00-\x08]",
+            value,
+        ):
+            raise ValueError("Nonportable metadata")
+    elif isinstance(value, list):
+        for item in value:
+            _public(item)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            _public(key)
+            _public(item)
+
+
+def _schema(schema: Payload, editable: set[str]) -> Payload:
+    properties = {k: v for k, v in schema.get("properties", {}).items() if k in editable}
+    definitions: Payload = {}
+
+    def visit(value: object) -> None:
+        if isinstance(value, dict):
+            if "$ref" in value:
+                ref = value["$ref"]
+                if not isinstance(ref, str) or not ref.startswith("#/$defs/"):
+                    raise ValueError("Unsupported schema reference")
+                key = ref.removeprefix("#/$defs/")
+                if key not in definitions:
+                    definitions[key] = schema["$defs"][key]
+                    visit(definitions[key])
+            for child in value.values():
+                visit(child)
+        elif isinstance(value, list):
+            for item in value:
+                visit(item)
+
+    visit(properties)
+    return {
+        "type": "object",
+        "properties": properties,
+        "$defs": definitions,
+        "required": [name for name in schema.get("required", []) if name in editable],
+    }
+
+
+def _groups(groups: list[Payload], names: dict[str, str]) -> list[Payload]:
+    result = []
+    for group in groups:
+        fields = [names[k] for k in group["fields"] if k in names]
+        if not fields:
+            continue
+        result.append(
+            {
+                "title": group["title"],
+                "description": group.get("description", ""),
+                "advanced": group.get("advanced", False),
+                "step": group.get("step", "method"),
+                "fields": fields,
+                "show_when": {names[k]: v for k, v in group.get("show_when", {}).items()},
+            }
+        )
+    return result
+
+
+def _port(port: Payload) -> Payload:
+    declaration = {key: port[key] for key in ("name", "kind", "required")}
+    declaration["description"] = port.get("description")
+    semantics = port.get("semantics")
+    if semantics is not None:
+        keys = (
+            "role",
+            "formats",
+            "binding",
+            "items",
+            "records_per_item",
+            "ordered",
+            "alternative_group",
+            "group_rule",
+            "paired_group",
+            "preparation",
+            "constraints",
+            "format",
+            "representation",
+            "purpose",
+            "ordering",
+            "columns",
+            "unit",
+            "coordinate_frame",
+            "topology_port",
+            "receptor",
+            "reusable",
+        )
+        semantics = {k: semantics[k] for k in keys if k in semantics}
+    declaration["semantics"] = semantics
+    return declaration
+
+
+def _tool(tool: Payload) -> Payload:
+    workbench = tool.get("workbench", {})
+    editable = {k for k in tool["spec"]["editable"] if tool["ownership"].get(k) == "client"}
+    names = {k: k for k in editable}
+    inputs = {p["config_field"]: p["name"] for p in tool["inputs"]}
+    public = {
+        "id": tool["id"],
+        "title": workbench.get("title") or tool["id"],
+        "description": workbench.get("description") or "",
+        "descriptor_fingerprint": tool["descriptor_fingerprint"],
+        "operation": tool["spec"]["operation"],
+        "provider": {k: tool["provider"][k] for k in ("distribution", "version")},
+        "schema": _schema(tool["schema"], editable),
+        "defaults": {k: v for k, v in tool["defaults"].items() if k in editable},
+        "inputs": [_port(p) for p in tool["inputs"]],
+        "outputs": [_port(p) for p in tool["outputs"]],
+        "groups": _groups(workbench.get("groups", []), names),
+        "settings": [
+            {"config_field": s["config_field"], "title": s["title"]}
+            for s in workbench.get("settings", [])
+            if s["config_field"] in editable
+        ],
+        "input_choices": [
+            {
+                "id": choice["id"],
+                "title": choice["title"],
+                "alternatives": _groups(choice["alternatives"], names | inputs),
+            }
+            for choice in workbench.get("input_choices", [])
+        ],
+        "blockers": {k: tool["blockers"][k] for k in ("setup", "execution", "results")},
+    }
+    _public(public)
+    return public
+
+
+def _report(target: Target, raw: Payload) -> Payload:
+    report = Report.model_validate(raw)
+    if report.target != target or (
+        report.status == "ready"
+        and any(c.requirement.required and c.status != "ready" for c in report.checks)
+    ):
+        raise ValueError("Inconsistent readiness")
+    reason = None
+    if report.reason == "undeclared_target":
+        reason = "The provider has not declared requirements for this target."
+    elif report.status == "unknown":
+        reason = "Ask the administrator to verify this target before running."
+    elif report.status == "blocked":
+        reason = "Resolve the required dependencies before running."
+    checks = []
+    for check in report.checks:
+        item = check.requirement.model_dump()
+        item.update(status=check.status, observed=check.observed)
+        try:
+            _public(item)
+        except ValueError:
+            item.update(
+                name="Dependency",
+                kind="unknown",
+                versions="",
+                observed=None,
+                remedy="Ask the administrator to check this dependency.",
+            )
+        checks.append(item)
+    return {"target": target, "status": report.status, "reason": reason, "checks": checks}
+
+
+def _unknown(target: Target, reason: str) -> Payload:
+    return {"target": target, "status": "unknown", "reason": reason, "checks": []}
+
+
+def _stale() -> HTTPException:
+    return HTTPException(
+        409,
+        detail={
+            "code": "stale_catalog",
+            "message": "The installed tools changed. Refresh and review the tool again.",
+        },
+    )
+
+
+def host_router(settings: Settings) -> APIRouter:
+    router = APIRouter(prefix="/api/v1/host")
+    cache = HostCatalogCache()
+
+    @router.get("/tools")
+    def tools(response: Response) -> Payload:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            env = _active(settings)
+            catalog = cache.discover(env)
+            if _active(settings) != env:
+                raise HostError("environment_changed")
+        except (HostError, ValueError, OSError, RuntimeError) as exc:
+            cache.invalidate()
+            code = exc.code if isinstance(exc, HostError) else "host_unavailable"
+            return {
+                "catalog_digest": None,
+                "environment_digest": None,
+                "tools": [],
+                "diagnostics": [code],
+            }
+        diagnostics = [
+            d["code"] if re.fullmatch(r"[a-z_0-9]{1,96}", d["code"]) else "provider_failed"
+            for d in catalog.diagnostics
+        ]
+        visible = []
+        for tool in catalog.tools:
+            try:
+                visible.append(_tool(tool))
+            except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+                diagnostics.append("invalid_public_descriptor")
+        return {
+            "catalog_digest": catalog.digest,
+            "environment_digest": env.digest,
+            "tools": visible,
+            "diagnostics": diagnostics,
+        }
+
+    @router.post("/readiness")
+    def readiness(request: ReadinessRequest, response: Response) -> Payload:
+        response.headers["Cache-Control"] = "no-store"
+        target = request.target
+        try:
+            env = _active(settings)
+            catalog = cache.discover(env)
+            tool = catalog.resolve(
+                request.tool_id, request.catalog_digest, request.descriptor_fingerprint
+            )
+            _tool(tool)
+        except (HostError, ValueError, OSError, RuntimeError, KeyError, TypeError, AttributeError):
+            raise _stale() from None
+        if target == "allocated":
+            return _unknown(target, "Check readiness on an allocated worker before running.")
+        if "readiness" not in catalog.capabilities:
+            return _unknown(
+                target, "Ask the administrator to install a host with readiness support."
+            )
+        try:
+            with HostSession(env) as session:
+                result = session.request("readiness", {"tool": tool["id"], "target": target})
+            report = _report(target, result)
+        except (HostError, ValueError, OSError, RuntimeError) as exc:
+            if isinstance(exc, HostError) and exc.code == "host_timeout":
+                report = _unknown(target, "The check timed out. Retry or ask the administrator.")
+            else:
+                report = _unknown(target, "Could not check this target. Ask the administrator.")
+        try:
+            if _active(settings) != env:
+                raise _stale()
+        except (HostError, ValueError, OSError, RuntimeError):
+            raise _stale() from None
+        return report
+
+    return router

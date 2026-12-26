@@ -3,16 +3,14 @@
 ## Current milestone
 
 [Dynamic tools #290](plans/issue-290-caddforge-host.md) covers 53 descendants.
-Intake verified native membership and dependencies. Begin with #291 and #298–300.
-[Host transport #306](plans/issue-306-discovery.md) passed 14 process cases
-and a pinned three-record alignment run. Connect authorized installation and Jobs.
-Browser adoption and release qualification remain pending. Use pinned builds while publication
-[Package policy #301](plans/issue-301-package-trust.md) passed 45 isolated cases.
-[Environment transactions #302](plans/issue-302-managed-prefixes.md) passed
-interruption, repair, pin and rollback tests with isolated fixtures. Connect the
-management API, Jobs and real producer qualification next.
-checks remain open. Report simulated scheduler coverage and unavailable engines
-separately. The preceding sequence work has release priority.
+The local environment checkpoint connects operator-authorized Jobs management,
+pinned offline installation, managed project uploads and Host discovery.
+The 99 backend and 20 web cases passed. Chromium installed a 104-package
+Linux x86-64 environment and discovered the selected plugin without restart.
+The package cache was assembled from pinned wheels and Conda artifacts.
+Published packages, live upgrades, engine profiles and release qualification
+remain open. Next integrate setup, admission and run reconciliation. Preserve
+the sequence release priority and separate scheduler simulation from live tests.
 
 ## Previous ligand milestone
 

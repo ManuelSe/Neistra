@@ -19,9 +19,10 @@ export default defineConfig({
     port: 5173,
     // The development data directory may be inside the workspace. Retain
     // Vite's default exclusions and keep installation grants out of /@fs/.
-    fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/trajectories/**"] },
+    fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/trajectories/**", "**/host-uploads/**", "**/host-workspaces/**", "**/scientific-environments/**"] },
     proxy: {
       "/api/v1/settings/trajectories": { target: apiTarget, changeOrigin: false },
+      "/api/v1/environments": { target: apiTarget, changeOrigin: false },
       "/api": apiTarget,
       "/ws": {
         target: apiTarget,

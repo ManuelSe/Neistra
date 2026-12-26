@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ApiError, jobApi } from "../api/client";
 import type { Job, Project } from "../api/types";
 import { Modal } from "./Modal";
+import { PluginManagerButton } from "./PluginManager";
 import { activateTabFromKeyboard } from "./tabKeyboard";
 
 interface JobsPanelProps {
@@ -130,6 +131,7 @@ export function JobsPanel({
       <div className="jobs-list-pane">
         <div className="jobs-toolbar">
           <strong>Jobs</strong>
+          <PluginManagerButton compact />
           <button type="button" className="secondary-button compact-button" onClick={onNewJob}>
             <Plus size={14} /> New
           </button>

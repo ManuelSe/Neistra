@@ -286,3 +286,23 @@ def test_environment_redirects(tmp_path: Path, release: dict[str, Any]) -> None:
     source.hardlink_to(outside / package.filename)
     with pytest.raises(ValueError):
         stage_artifact(tmp_path, package, tmp_path)
+
+
+def test_distinct_conda_and_wheel_namespaces(tmp_path: Path, release: dict[str, Any]) -> None:
+    packages = release["packages"]
+    packages.extend(
+        [
+            _package("tzdata", "dependency"),
+            _package(
+                "conda-tzdata", "dependency", artifact_type="conda", filename="tzdata-1.0-a.conda"
+            ),
+        ]
+    )
+    _pin(tmp_path, release)
+    assert len(_load(tmp_path).packages) == 7
+    packages.append(
+        _package("conda-lib", "dependency", artifact_type="conda", filename="lib-1.0-a.conda")
+    )
+    _pin(tmp_path, release)
+    with pytest.raises(ValueError):
+        _load(tmp_path)

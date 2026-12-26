@@ -44,6 +44,8 @@ class Settings:
     # Assigned by the launcher only. Generic ASGI deployments need operator proof.
     standalone_origin: str | None = None
     local_settings: bool = False
+    environment_policy: Path | None = None
+    micromamba: Path | None = None
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -56,11 +58,15 @@ class Settings:
         )
         if "neistra.ligand_properties" in allowlist:
             default_targets += ",neistra_api.ligand_property_plugin:plugin"
+        policy = environment_string("ENVIRONMENT_POLICY", "").strip()
+        micromamba = environment_string("MICROMAMBA", "").strip()
         root = environment_string("TRAJECTORY_ROOT", "").strip()
         if root and not Path(root).is_absolute():
             raise ValueError("NEISTRA_TRAJECTORY_ROOT must be an absolute directory")
         return cls(
             trajectory_root=Path(root) if root else None,
+            environment_policy=Path(policy) if policy else None,
+            micromamba=Path(micromamba) if micromamba else None,
             data_dir=data_dir,
             database_url=database_url,
             auto_create_schema=boolean_setting("AUTO_CREATE_SCHEMA"),

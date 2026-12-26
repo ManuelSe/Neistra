@@ -28,4 +28,17 @@ Add Manage plugins with transitive dependencies, optional engine selection, size
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local integration evidence
+
+Jobs exposes Manage plugins through a separate operator key. The API verifies
+same origin, actual peer, transport, permission and catalog pin. A successful
+change invalidates discovery. Progress identifies the current transaction.
+Only approved cached packages can be selected. A Conda dependency can use
+a conda- prefix to disambiguate a Python distribution with the same name.
+
+The disposable Linux x86-64 browser test in tests/e2e/managed-host.spec.ts
+used Python 3.12.16, micromamba 2.9.0 and the #306 pinned wheels. It selected
+Descriptors and GUI services and verified PheSA discovery through the same API.
+Run with a disposable store, operator policy, NEISTRA_TEST_OPERATOR_KEY pointing
+to a temporary key file and Playwright tracing off. Never use production keys.
+Upgrade, rollback and published builds remain to qualify.

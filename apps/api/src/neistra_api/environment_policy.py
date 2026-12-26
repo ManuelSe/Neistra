@@ -99,9 +99,16 @@ class LockedPackage(_Record):
         else:
             pattern = r"([A-Za-z0-9_-]+)-([^-]+)-[\w.]+\.(?:conda|tar\.bz2)"
         match = re.fullmatch(pattern, self.filename)
+        # Conda data packages and Python distributions may share a name.
+        names: set[str] = set()
+        if match:
+            name = re.sub("[-_]+", "-", match[1].lower().strip("_"))
+            names.add(name)
+            if self.artifact_type == "conda" and self.kind == "dependency":
+                names.add(f"conda-{name}")
         if (
             not match
-            or re.sub("[-_]+", "-", match[1].lower().strip("_")) != self.package_id
+            or self.package_id not in names
             or match[2] != self.version
             or ".." in self.filename
         ):
@@ -119,6 +126,13 @@ class _Manifest(_Record):
     @model_validator(mode="after")
     def _check_lock(self) -> Self:
         ids = {p.package_id for p in self.packages}
+        identities = {
+            (p.artifact_type, re.sub("[-_]+", "-", p.filename.rsplit("-", 2)[0].lower().strip("_")))
+            for p in self.packages
+            if p.artifact_type == "conda"
+        }
+        if len(identities) != sum(p.artifact_type == "conda" for p in self.packages):
+            raise ValueError("Repeated Conda package.")
         if len(ids) != len(self.packages) or self.host_api_min > self.host_api_max:
             raise ValueError("Ambiguous package lock or invalid Host API range.")
         if sum(p.kind == "core" for p in self.packages) != 1:
