@@ -18,10 +18,22 @@ from tests.support.api_client import ApiClient
 
 
 def _example(client: ApiClient, case: str = "normal") -> tuple[str, str]:
-    run = _run(client)
+    flag = b"2D" if case == "depiction" else b"3D"
+    poses = (
+        (FIXTURES / "molecules.sdf")
+        .read_bytes()
+        .replace(b"  MolWeave", b"  MolWeave".ljust(20) + flag)
+    )
+    if flag == b"3D":
+        poses = poses.replace(b"    0.0000 C ", b"    0.2000 C ")
+    run = _run(client, poses)
     settings = client.app.state.settings
     data = (FIXTURES / "ligand_conect.pdb").read_bytes()
+    if case == "models":
+        data = (FIXTURES / "protein_models_altloc.pdb").read_bytes()
     other = data.replace(b"1.250", b"1.210")
+    if case == "models":
+        other = (FIXTURES / "ligand_conect.pdb").read_bytes()
     first, second = (hashlib.sha256(b).hexdigest() for b in (data, other))
     archive = BytesIO()
     with ZipFile(archive, "w") as z:
@@ -154,7 +166,19 @@ def test_exact_pose_preview_and_one_group(client: ApiClient, case: str) -> None:
 
 @pytest.mark.parametrize(
     "case",
-    ["gap", "role", "record", "duplicate", "frame", "mismatch", "checksum", "unsafe", "scores"],
+    [
+        "models",
+        "depiction",
+        "gap",
+        "role",
+        "record",
+        "duplicate",
+        "frame",
+        "mismatch",
+        "checksum",
+        "unsafe",
+        "scores",
+    ],
 )
 def test_ambiguous_scene_remains_unavailable(client: ApiClient, case: str) -> None:
     project, url = _example(client, case)

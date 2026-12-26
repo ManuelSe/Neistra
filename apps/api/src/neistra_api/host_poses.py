@@ -102,6 +102,12 @@ class Collection:
     warnings: list[str]
 
 
+def _depiction(block: bytes) -> bool:
+    start = block.find(b"\n") + 1
+    header = block[start : start + 22]
+    return start > 0 and b"\n" not in header and header[20:].upper() == b"2D"
+
+
 def _collection(settings: Settings, run: Run, index: int) -> Collection:
     port = _output(run, index, "csv", "table")
     if not port or _fingerprint(run.snapshot) != run.fingerprint:
@@ -185,6 +191,12 @@ def _collection(settings: Settings, run: Run, index: int) -> Collection:
             specs[key] = spec
         except HostError:
             warnings.append("Pose file, units or record positions could not be verified.")
+    ambiguous = {
+        name
+        for name, body in receptors.items()
+        if name.endswith(".pdb")
+        and sum(line.startswith(b"MODEL ") for line in io.BytesIO(body)) > 1
+    }
     links = _links(run)
     rows = []
     metrics = [c for c in columns if c.ranking and c.role != _RANK]
@@ -220,10 +232,13 @@ def _collection(settings: Settings, run: Run, index: int) -> Collection:
             problems.append("Coordinate frame or receptor policy mismatch.")
         elif (
             e[member] not in receptors
+            or e[member] in ambiguous
             or e[member].split(".")[0] != digest
             or e[member].endswith(".pdbqt")
         ):
             problems.append("Matching supported receptor state unavailable.")
+        elif position is not None and _depiction(poses[key][position - 1]):
+            problems.append("2D pose record. Download only.")
         values = {}
         for c in metrics:
             value = e[c.role]
@@ -328,7 +343,9 @@ def _prepare(
         files = service.prepare(payloads, generate_3d=False, infer_bonds=False)
     except (AdapterError, ImportLimitError) as exc:
         raise HostError(exc.code) from None
-    if len(files) != len(payloads) or any(len(f.structures) != 1 for f in files):
+    if len(files) != len(payloads) or any(
+        len(f.structures) != 1 or len(f.structures[0].conformers) != 1 for f in files
+    ):
         raise HostError("ambiguous_pose_structure")
     if any(w.blocking for f in files for w in f.structures[0].warnings):
         raise HostError("blocking_structure_warning")
@@ -353,7 +370,11 @@ def pdb_preview(session: Session, settings: Settings, run: Run, index: int) -> P
         raise HostError(exc.code) from None
     except (TypeError, ValueError):
         raise HostError("invalid_result_artifact") from None
-    if len(files) != 1 or len(files[0].structures) != 1:
+    if (
+        len(files) != 1
+        or len(files[0].structures) != 1
+        or len(files[0].structures[0].conformers) != 1
+    ):
         raise HostError("ambiguous_structure")
     return _scene(list(files))
 
