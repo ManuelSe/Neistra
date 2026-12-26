@@ -15,3 +15,9 @@ Prefer verified identity, then useful scaffold coverage on both sides, then supp
 Run `uv run pytest tests/scientific/test_ligand_alignment_automatic.py` plus the affected checks in the parent plan. Record results
 in the parent ledger before release. Include the integrated browser and API
 cases for user-visible behavior. Commit as `feat(alignment): select and explain a method per mobile`.
+
+## Delivery
+
+Released in [v0.55.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.55.0) through [PR #348](https://github.com/ManuelSe/Neistra/pull/348).
+See the [integrated evidence](issue-269-ligand-alignment.md#release-verification)
+and [issue closeout](https://github.com/ManuelSe/Neistra/issues/281#issuecomment-8087334294).
