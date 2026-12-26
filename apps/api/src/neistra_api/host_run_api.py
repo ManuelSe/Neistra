@@ -419,15 +419,44 @@ def _tick(settings: Settings, path: Path, factory: Callable[[], Session] | None 
         logging.getLogger(__name__).warning("Unable to refresh an installed job. Retrying.")
 
 
+_POLL_SECONDS = 3.0
+
+
 async def monitor(settings: Settings, factory: Callable[[], Session]) -> None:
+    """Refresh at most two distinct jobs, independently of slow transfers."""
     root = settings.data_dir / "host-runs"
-    while True:
-        pending = await asyncio.to_thread(lambda: list(root.glob("*/*.pending")))
-        for start in range(0, len(pending), 2):
-            await asyncio.gather(
-                *(
+    loop = asyncio.get_running_loop()
+    active: dict[asyncio.Task[None], Path] = {}
+    ready_at: dict[Path, float] = {}
+    try:
+        while True:
+            pending = await asyncio.to_thread(lambda: list(root.glob("*/*.pending")))
+            ready_at = {path: ready_at.get(path, 0) for path in pending}
+            now = loop.time()
+            timeout = _POLL_SECONDS
+            for marker in sorted(pending, key=ready_at.__getitem__):
+                if len(active) >= 2:
+                    break
+                if marker in active.values():
+                    continue
+                delay = ready_at[marker] - now
+                if delay > 0:
+                    timeout = min(timeout, delay)
+                    break
+                task = asyncio.create_task(
                     asyncio.to_thread(_tick, settings, marker.with_suffix(".json"), factory)
-                    for marker in pending[start : start + 2]
                 )
+                active[task] = marker
+            if not active:
+                await asyncio.sleep(timeout)
+                continue
+            done, _ = await asyncio.wait(
+                active, timeout=timeout, return_when=asyncio.FIRST_COMPLETED
             )
-        await asyncio.sleep(3)
+            for task in done:
+                ready_at[active.pop(task)] = loop.time() + _POLL_SECONDS
+                task.result()
+    finally:
+        # Cancelling a to_thread await cannot stop the worker. Finish all
+        # bounded calls before the API releases its store lease and database.
+        await asyncio.gather(*active, return_exceptions=True)
