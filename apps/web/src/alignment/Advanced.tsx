@@ -60,7 +60,7 @@ function names(source: StructureProjection, atoms: boolean) {
   return result;
 }
 
-function PairChoice({ label, items, selected, choose, used }: {
+export function PairChoice({ label, items, selected, choose, used }: {
   label: string; items: Map<number, string>; selected: number; choose: (id: number) => void; used: number[];
 }) {
   const [filter, setFilter] = useState("");

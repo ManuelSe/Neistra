@@ -69,7 +69,7 @@ export interface AtomPickLeaseRequest {
 
 export interface ViewerMeasurementTarget {
   reference: AtomReference;
-  /** One-based draft slot (1–4); gaps retain their target roles. */
+  /** One-based measurement slot or ligand pair number. */
   index: number;
   source: ViewerStructure;
 }
@@ -114,6 +114,7 @@ export interface MolecularViewer {
   setSelection(atoms: AtomReference[]): void;
   setPickingGranularity(granularity: SelectionGranularity): void;
   acquireAtomPickLease?(request: AtomPickLeaseRequest): () => void;
+  setAlignmentTargets?(targets: readonly ViewerMeasurementTarget[]): Promise<void>;
   setMeasurementTargets?(targets: readonly ViewerMeasurementTarget[]): Promise<void>;
   setMeasurements(measurements: ViewerMeasurement[]): Promise<void>;
   setInteractions(interactions: InteractionRecord[], options?: InteractionDisplayOptions): Promise<void>;

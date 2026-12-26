@@ -211,6 +211,12 @@ class LazyMolstarViewer implements MolecularViewer {
     else release();
   }
 
+  setAlignmentTargets(targets: readonly ViewerMeasurementTarget[]): Promise<void> {
+    // Only a mounted, current scene can supply alignment pick targets.
+    if (this.disposed || !this.mounted || !this.engine?.setAlignmentTargets) return Promise.resolve();
+    return this.engine.setAlignmentTargets(targets);
+  }
+
   setMeasurementTargets(targets: readonly ViewerMeasurementTarget[]): Promise<void> {
     if (this.disposed) return Promise.resolve();
     if (targets.length > 4 || targets.some(target => !Number.isInteger(target.index) || target.index < 1 || target.index > 4)

@@ -336,7 +336,7 @@ class RdkitLigandEditor:
         )
         indices = self._atom_indices(structure, requested)
         place_coordinates = has_observed_coordinates(structure)
-        mol = self._qualified_chemistry_mol(structure, "Hydrogen addition")
+        mol = self.qualified_chemistry_mol(structure, "Hydrogen addition")
         if place_coordinates:
             self._check_stereo_conformers(structure, mol)
         before_count = mol.GetNumAtoms()
@@ -487,7 +487,7 @@ class RdkitLigandEditor:
 
         try:
             for structure in (before, after):
-                mol = self._qualified_chemistry_mol(structure, "Hydrogen removal")
+                mol = self.qualified_chemistry_mol(structure, "Hydrogen removal")
                 index_by_id = {
                     bond.id: len(structure.atoms) + index
                     for index, bond in enumerate(structure.bonds)
@@ -708,7 +708,7 @@ class RdkitLigandEditor:
         )
         selected_indices = set(self._atom_indices(structure, selected_ids).values())
         self._require_observed_coordinates(structure, "Coordinate cleanup")
-        mol = self._qualified_chemistry_mol(structure, "Coordinate cleanup")
+        mol = self.qualified_chemistry_mol(structure, "Coordinate cleanup")
         self._check_stereo_conformers(structure, mol)
         chosen: Literal["MMFF", "UFF"]
         properties: Any | None = None
@@ -800,7 +800,8 @@ class RdkitLigandEditor:
             if issue is not None:
                 raise InvalidLigandEditError(f"Conformer {frame.id}: {issue[1]}; no change saved")
 
-    def _qualified_chemistry_mol(self, structure: NormalizedStructureV1, operation: str) -> Any:
+    @staticmethod
+    def qualified_chemistry_mol(structure: NormalizedStructureV1, operation: str) -> Any:
         if any(atom.formal_charge is None or atom.alternate_location for atom in structure.atoms):
             raise InvalidLigandEditError(
                 f"{operation} requires known formal charges and resolved atom sites"

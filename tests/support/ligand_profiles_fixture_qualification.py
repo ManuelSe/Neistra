@@ -36,7 +36,7 @@ QUALIFICATION_MODEL_EDITOR_SHA256 = (
 )
 LIGAND_EDITOR = "packages/neistra_core/src/neistra_core/editing/ligand.py"
 QUALIFICATION_LIGAND_EDITOR_SHA256 = (
-    "253b293c81363dd4ae88f9d9c1ea63209d779d6e8073972d4de4c6828234990d"
+    "702de75d1c530a4fa136ff7912013ad1f8a07c840e1f10de35d765315ee30d06"
 )
 PROJECT_SERVICE = "apps/api/src/neistra_api/project_service.py"
 GENERATION_PROJECT_SERVICE_SHA256 = (
@@ -178,9 +178,11 @@ def qualification_provenance(
         "qualification_coordinate_availability_source": {
             "path": LIGAND_EDITOR,
             "sha256": QUALIFICATION_LIGAND_EDITOR_SHA256,
-            "previous_sha256": "d3624c8a36f7d5c2cf69e8876ccbd902cc75966ef5ef379d04e73e014785ccd6",
-            "previous_decision": "D-265 #163 coordinate availability",
-            "decision": "D-295 #225 retain chemical choices and H intent",
+            "coordinate_sha256": "d3624c8a36f7d5c2cf69e8876ccbd902cc75966ef5ef379d04e73e014785ccd6",
+            "coordinate_decision": "D-265 #163 coordinate availability",
+            "previous_sha256": "253b293c81363dd4ae88f9d9c1ea63209d779d6e8073972d4de4c6828234990d",
+            "previous_decision": "D-295 #225 retain chemical choices and H intent",
+            "decision": "D-269-ALIGN #278 share the qualified graph projection",
         },
         "reviewed_edit_service_evolution": {
             "path": EDIT_SERVICE,

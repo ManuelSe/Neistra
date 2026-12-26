@@ -2,6 +2,12 @@
 
 ## Current milestone
 
+[Ligand superposition #269](plans/issue-269-ligand-alignment.md) includes
+#277–282. C7a passed focused checks. Next qualify the corrected v0.55.0 candidate.
+Full release and review gates remain pending.
+
+## Previous protein alignment milestone
+
 [Protein alignment #268](plans/issue-268-protein-alignment.md#release-verification)
 and all six children (#271–276) shipped in [v0.54.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.54.0).
 Both the reviewed candidate and the exact merge passed 43 checks. Public

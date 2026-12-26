@@ -285,6 +285,22 @@ a binding site around a reference ligand. Inspect **Preview**, then **Apply**
 in place or create aligned copies. **Cancel** discards the preview. See
 [fit limitations](docs/SCIENTIFIC_LIMITATIONS.md#workspace-protein-alignment).
 
+### Superimpose small molecules
+
+Open **Alignment options → Ligand Superposition**. Choose a fixed reference
+and check the standalone molecules to move. To compare with a bound pose,
+choose its complex and then the specific ligand. The complex stays fixed.
+The protein pin and the primary **Align** button keep their usual behavior.
+
+Start with **Automatic** and **Rigid**, then choose **Preview**. Inspect
+warnings and each mobile’s method in **Details**. If any mobile fails,
+correct it or remove it and preview again. **Apply** moves the existing
+entries unless you choose copies. **Undo** restores the whole batch.
+
+Use **Flexible** only to explore changes to mobile conformations. Review
+the internal changes before applying. A close fit does not establish a
+binding mode. See [methods, scores and limits](docs/LIGAND_ALIGNMENT.md).
+
 ## Shared view
 
 One camera is shared across molecules and projects and restored when Neistra

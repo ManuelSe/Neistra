@@ -13937,3 +13937,37 @@ the cancellable preview. A change to unrelated atom selection affects
 the history snapshot only. Explicit region IDs stay in the fit digest.
 Reserve the workspace preview while computing or presenting alignment so
 another operation cannot replace the displayed pose before Apply.
+
+## D-269-ALIGN — Keep the reference complex fixed
+
+Only included static standalone small molecules can move. Permit a specific
+embedded ligand as a fixed reference. Bind its candidate key, resolver input
+hash, artifact and membership to server evidence independently of protein
+pins and durable roles. Never move a complex or substitute a capped species
+for the observed ligand. This preserves the physical boundary while allowing
+a direct comparison against a bound pose.
+
+Keep mixed previews reviewable. Require explicit narrowing or correction and
+a new preview before atomic publication. Preserve all conformers under one
+rigid transform. Flexible sampling changes only the active mobile frame,
+with explicit disclosure. Keep transient progress outside fit identity so
+deterministic recomputation can protect Apply.
+
+### D-269-ALIGN — Fit rotamers using the best proper rotation
+
+Opposite torsions can favor an improper unconstrained optimum even in an
+achiral compound. For ligand mappings use the determinant-corrected rotation
+and report the residual. Preserve the stricter refusal for protein fits.
+Check tetrahedral geometry and the relative sides of corresponding alkene
+substituents. E/Z priority can change across analogues. Restrict the atom
+chirality search flag to graphs containing chiral atoms because applying
+it unconditionally lost a matching alkene in the pinned toolkit.
+
+### D-269-ALIGN — Check stereo after finding the common graph
+
+This supersedes the conditional chirality search flag above. Three additional
+analogue controls showed that either preliminary stereo filter could discard
+valid correspondences before their geometry was checked. Search the graph
+without either filter. Enforce orientation on each actual embedding using
+the mapped substituents and tetrahedral volumes. Refuse an unsupported
+maximum scaffold and disclose that a smaller scaffold is not retried.

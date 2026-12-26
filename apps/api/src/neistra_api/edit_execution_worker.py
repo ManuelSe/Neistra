@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from multiprocessing.connection import Connection
 from pathlib import Path
 
@@ -73,9 +74,20 @@ def run_edit_child(connection: Connection, operation_directory: str, manifest_js
             raise ValueError("Invalid editing input descriptor")
         data = read_verified_file(directory, manifest)
         if json.loads(data).get("kind") == "alignment":
-            from neistra_api.alignment_compute import compute_alignment
+            from neistra_api.alignment_compute import AlignmentProgress, compute_alignment
 
-            output = compute_alignment(directory, data)
+            last_update = -1.0
+
+            def progress(value: AlignmentProgress) -> None:
+                nonlocal last_update
+                now = time.monotonic()
+                if now - last_update >= 0.25:
+                    connection.send_bytes(
+                        _control_bytes({"kind": "alignment_progress", "value": value.model_dump()})
+                    )
+                    last_update = now
+
+            output = compute_alignment(directory, data, progress)
             connection.send_bytes(
                 _control_bytes({"kind": "result", "output": output.model_dump(mode="json")})
             )

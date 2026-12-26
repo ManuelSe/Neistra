@@ -219,6 +219,7 @@ export class MolstarEngine implements MolecularViewer {
   private consumedAtomPickDispatch = 0;
   private atomPickDispatchSerial = 0;
   private measurementTargets: readonly ViewerMeasurementTarget[] = [];
+  private targetOwner: "measurement" | "alignment" = "measurement";
   private measurementTargetEpoch = 0;
   private measurementTargetRefs = new Map<string, { setState(state: { visible: boolean; pickable: boolean }): void }>();
   private pendingSelection: AtomReference[] = [];
@@ -672,6 +673,20 @@ export class MolstarEngine implements MolecularViewer {
   setMeasurementTargets(targets: readonly ViewerMeasurementTarget[]): Promise<void> {
     if (targets.length > 4 || targets.some(target => !Number.isInteger(target.index) || target.index < 1 || target.index > 4)
       || new Set(targets.map(target => target.index)).size !== targets.length) return Promise.reject(new Error("Measurement targets require at most four distinct numbered slots."));
+    return this.setNumberedTargets("measurement", targets);
+  }
+
+  setAlignmentTargets(targets: readonly ViewerMeasurementTarget[]): Promise<void> {
+    if (targets.length > 256 || targets.some(target => !Number.isInteger(target.index) || target.index < 1 || target.index > 128)
+      || new Set(targets.map(t => JSON.stringify([t.reference.structure_id, t.index]))).size !== targets.length)
+      return Promise.reject(new Error("Alignment markers require distinct pair numbers per entry."));
+    return this.setNumberedTargets("alignment", targets);
+  }
+
+  private setNumberedTargets(owner: "measurement" | "alignment", targets: readonly ViewerMeasurementTarget[]): Promise<void> {
+    // A retiring draft must never erase a different tool's newly acquired labels.
+    if (!targets.length && this.targetOwner !== owner) return Promise.resolve();
+    this.targetOwner = owner;
     const qualified = this.sourceReadyForAtomPicking() ? targets.filter(target => {
       const source = this.structures.find(item => item.entryId === target.reference.structure_id);
       return source?.artifactId && source.artifactId === target.source.artifactId && source.normalized === target.source.normalized

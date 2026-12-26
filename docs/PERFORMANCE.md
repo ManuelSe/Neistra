@@ -1137,3 +1137,26 @@ between paths. The probe checked native representation parameters before
 and after preview, coordinate identity, five full-style seeks and, at 6,006
 atoms, pixel changes and repeatable native picking in both modes. The
 installed 99.87 GB results above used full styles.
+
+### Ligand superposition (#269)
+
+Local capacity observations with Python 3.12, a frozen environment, single
+native threads and a disposable SQLite project used the molecules in
+`tests/fixtures/ligand-alignment`. Times include worker startup, fitting
+and API response through the in-process ASGI transport. They exclude browser
+rendering. The first and repeated requests used the same input revision
+and yielded the same digest. Apply recomputed the fit and created copies.
+
+| Anchor reference and mobile batch | First preview (s) | Repeat (s) | Apply (s) | Peak sampled child RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Automatic, Pose, Analogue, PivalicAcid and Anchor | 2.24 | 2.31 | 2.30 | 232 |
+| Identical, 24 copies of Pose | 2.57 | 2.53 | 2.62 | 231 |
+| Automatic, two Pose and Analogue pairs, eight flexible samples each | 2.85 | 2.41 | 2.58 | 239 |
+
+These engineering observations preceded final scientific corrections and
+do not qualify reference-host timing. Concurrent health reads took at most
+3.4 ms in this sample. Three preview disconnects followed by immediate
+reuse are covered in the API suite. One worker prepares the reference once
+and coalesces progress updates to at most four per second. Enforce the
+existing worker memory and time limits as well as the batch and per-method
+bounds in [the API](API.md#ligand-superposition-269).

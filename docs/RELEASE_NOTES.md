@@ -1,5 +1,29 @@
 # Neistra Release Notes
 
+## 0.55.0 — Compare ligand poses in the workspace
+
+Open **Alignment options → Ligand Superposition**. Compare standalone
+small molecules with one fixed reference, including a specific ligand
+inside a complex. Automatic chooses per mobile. Use Details to inspect
+the mapping, method, scores and warnings. Try explicit atom pairs, a
+common scaffold, shape, chemical features or pharmacophores.
+
+Rigid keeps conformations intact. Flexible samples the active mobile
+conformation only. Inspect the proposed internal change before Apply.
+Correct or remove failed mobiles and preview again. Apply in place or
+create aligned copies. One Undo restores the batch. Protein alignment
+keeps its independent reference and primary action.
+
+Results depend on the chemical state and the bounded search. Similarity
+cannot establish binding mode or affinity. Flexible sampling requires
+resolved stereo and supported force-field parameters. Macrocycles and
+moving ligands within complexes are outside this workflow. See
+[methods and limits](LIGAND_ALIGNMENT.md).
+
+No database or archive migration is needed. Original uploads are retained.
+Temporary previews and pair drafts are local to the current workspace visit.
+Back up the complete store and artifacts together before updating.
+
 ## 0.53.0 — Configure trajectory storage and recover missing bonds
 
 Use the **Settings** gear or **Configure storage** in Import trajectory.

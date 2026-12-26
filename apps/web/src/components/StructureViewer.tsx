@@ -1,4 +1,6 @@
 import { useContext } from "react";
+import { AlignmentContext } from "../alignment/reference";
+import { LigandPanel } from "../alignment/LigandPanel";
 import { AlignmentPreview } from "../alignment/workflow";
 import { AlignButton } from "../alignment/AlignButton";
 import type { Entry } from "../api/types";
@@ -204,6 +206,7 @@ export function StructureViewer({
     const atoms = requestedSelection.atoms.filter(atom => included.has(atom.structure_id));
     return atoms.length === requestedSelection.atoms.length ? requestedSelection : { ...requestedSelection, atoms };
   }, [included, requestedSelection]);
+  const ligandPanel = useContext(AlignmentContext)?.ligandPanel;
   const alignmentPreview = useContext(AlignmentPreview);
   const coordinatePreview = alignmentPreview?.[0] ?? (requestedPreview && included.has(requestedPreview.entry_id) ? requestedPreview : null);
   const toolsCollapsed = useWorkspaceStore(state => state.viewerToolsCollapsed);
@@ -1181,6 +1184,11 @@ export function StructureViewer({
         </div>
       ) : null}
     </div>
+    {ligandPanel && <LigandPanel project={project} state={ligandPanel} scene={{
+      viewer: viewerRef.current, sources: viewerStructures,
+      ready: !loading && !viewerError && interactionViewReady && !inspectionPaused,
+      releaseMeasurements: () => measurementSession?.cancelAcquisition("Atom picking stopped for alignment."),
+    }}/>}
     {visibleEntries.some(entry => entry.trajectory) && <TrajectoryDock project={project}
       selected={selection.atoms.filter(item => item.structure_id === activeTrajectoryId).map(item => item.atom_id)} entryId={activeTrajectoryId ?? ""}
       viewer={viewerRef.current} ready={!loading && !viewerError && interactionViewReady}

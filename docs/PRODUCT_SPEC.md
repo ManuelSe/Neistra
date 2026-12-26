@@ -165,6 +165,7 @@ Support:
 * Rotate selected atoms around a configurable pivot.
 * Numerical translation and rotation through the retained transform model and API. Keep the existing movement step/angle controls; omit the standalone generic numerical-transform widget.
 * Protein superposition using selected atoms or backbone atoms through the retained model and API. Quick Align and Protein Alignment add automatic and explicit regional fitting for included static proteins under #268.
+* Ligand Superposition (#269) with an independent standalone or embedded fixed reference, included standalone mobiles, rigid or explicit flexible preview, per-mobile results and atomic in-place or copy output.
 * Undo and redo for all coordinate-changing operations.
 
 ## Measurements and inspection
