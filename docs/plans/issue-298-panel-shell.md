@@ -27,4 +27,9 @@ Define a shared panel shell with an accessible title bar, pointer and keyboard m
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+The grip supports pointer capture, arrow keys, Shift to resize, Home to
+reset, and click controls for touch or switch access. The rectangle is
+stored only after an adjustment. Unit cases cover corrupt storage, fitting
+and edge snapping. The two-panel browser test covers independent movement,
+collapse, reopening, reset and viewport changes. Continue interruption,
+touch and narrow-window qualification.

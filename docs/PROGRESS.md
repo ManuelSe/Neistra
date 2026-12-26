@@ -3,6 +3,8 @@
 ## Current milestone
 
 [Dynamic tools #290](plans/issue-290-caddforge-host.md) covers 53 descendants.
+The local movable tool checkpoint passed web lint, types, build and 4,090 unit
+tests. Browser checks now cover interrupted placement and notice stacking.
 The local environment checkpoint connects operator-authorized Jobs management,
 pinned offline installation, managed project uploads and Host discovery.
 The 99 backend and 20 web cases passed. Chromium installed a 104-package

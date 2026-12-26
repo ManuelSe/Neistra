@@ -14002,3 +14002,18 @@ atomic registry replacement. Repair produces a fresh identity. Persist run
 pins separately from activation, so rollback never retargets an admitted job.
 Retire the registry entry before deleting owned files. Track interrupted work
 for recovery and leave external registrations under operator ownership.
+
+## D-291 — Workspace panel placement
+
+Extend the D-257 and D-262 tool layouts with one grip in each floating
+tool. Retain each tool's existing portal, first-use anchor, draft owner,
+picking lease and close semantics. The browser profile is the user and device
+boundary in a personal installation. Store a validated preferred rectangle
+per tool in local storage. Refit for the visual viewport without overwriting
+that preference. Layout changes belong outside project history and archives.
+
+Promote a panel on focus or pointer activation below notices and modal
+drawers. Collapse leaves the tool mounted and hides the body from focus.
+Keep existing specialized compact modes where the viewer needs separate
+proposal controls. Edit uses a single scrollable body below its persistent
+header because nested scrolling obscured focused controls at small sizes.

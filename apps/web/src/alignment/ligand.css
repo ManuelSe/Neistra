@@ -51,6 +51,4 @@
 }
 @media (max-width: 760px), (max-height: 560px) {
   .ligand-panel[data-compact] { max-height: max(130px, 35dvh); gap: 5px; padding: 8px; }
-  .ligand-panel[data-compact="picking"] header,
-  .ligand-panel[data-compact="review"] header:not(:has(button)) { display: none; }
 }

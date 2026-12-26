@@ -1,5 +1,6 @@
 import { viewerReturnTarget } from "./workspaceToolFocus";
 import * as Dialog from "@radix-ui/react-dialog";
+import { PanelPlacement } from "./PanelPlacement";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { IconButton } from "./IconButton";
@@ -47,7 +48,7 @@ export function SelectionPalette({ open, onOpenChange, children, count, restoreF
     return () => { window.removeEventListener("resize", position); observer?.disconnect(); };
   }, [open, position, anchorNode]);
   return <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
-    <Dialog.Portal><Dialog.Content ref={content} className="dialog-content selection-palette"
+    <Dialog.Portal><Dialog.Content aria-modal="false" ref={content} className="dialog-content selection-palette"
       aria-describedby={undefined}
       onInteractOutside={(event) => event.preventDefault()}
       onEscapeKeyDown={(event) => {
@@ -73,6 +74,7 @@ export function SelectionPalette({ open, onOpenChange, children, count, restoreF
       <div className="dialog-heading">
         <div><Dialog.Title>Style selection</Dialog.Title>
           <span className="selection-style-summary">{count} {count === 1 ? "atom" : "atoms"}</span></div>
+        <PanelPlacement name="Style selection" />
         <Dialog.Close asChild><IconButton label="Close dialog"><X size={18} /></IconButton></Dialog.Close>
       </div>
       {children}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type Ref } from "react";
 import type { AtomReference, Entry, StructureProjection, SurfaceAppearance, SurfaceChange, SurfaceObject } from "../api/types";
 import type { SurfaceIdentity } from "../viewer/surface/objects";
 import { assignedSeeds, entryLabel, otherSurfaces, sameSeed } from "../surfaces/pocketSeeds";
@@ -6,7 +6,13 @@ import { usePocketSeeds } from "../surfaces/usePocketSeeds";
 import { capturedFragmentSource, surfaceSourceAtoms } from "../selection/surfaceSources";
 import { draftSource, previewDisposition, sameAppearance, sourceDraftProblem, sourceFingerprint, surfaceObjectKey, type SurfaceManagerSession } from "../surfaces/surfaceManagerSession";
 
+export interface AppearanceGesture {
+  leavePlacement: (event: FocusEvent) => void;
+  escape: (event: KeyboardEvent) => void;
+}
+
 interface Props {
+  placementGesture?: Ref<AppearanceGesture>;
   projectId: string;
   session: SurfaceManagerSession;
   entries: readonly Entry[];
@@ -212,11 +218,27 @@ export function SurfaceEditor(props: Props) {
   const escapeGesture = (event: KeyboardEvent) => {
     if (event.key === "Escape" && gesture.current) { event.preventDefault(); event.stopPropagation(); cancel(); }
   };
+  // Temporarily moving focus to layout controls must leave the preview intact.
+  const previewInput = useRef<EventTarget | null>(null);
   const finishOnBlur = (event: FocusEvent, invalid = false) => {
     const target = event.relatedTarget;
+    if (target instanceof Element && target.closest(".surface-manager-header .panel-placement")) {
+      previewInput.current = event.currentTarget;
+      return;
+    }
     if (invalid || target instanceof Element && target.closest('.surface-object-label, [aria-label="Close surfaces"], [aria-label="Create surface"]')) cancel();
     else void commit();
   };
+  useImperativeHandle(props.placementGesture, () => ({
+    escape: escapeGesture,
+    leavePlacement(event) {
+      if (!previewInput.current || event.relatedTarget instanceof Element
+        && event.relatedTarget.closest(".surface-manager-header .panel-placement")) return;
+      const input = previewInput.current;
+      previewInput.current = null;
+      if (event.relatedTarget !== input) finishOnBlur(event, input === opacityInput.current && Boolean(inputError));
+    },
+  }));
   return <div className="surface-object-editor surface-details-editor">
     <fieldset aria-disabled={blocked}><legend>Appearance</legend>
       <label>Color scheme<select aria-label="Surface color scheme" value={appearance.color_by} aria-disabled={blocked}

@@ -42,7 +42,10 @@ export function useLigandPicking(scene: LigandScene, active: boolean,
   useEffect(() => {
     if (!active) return;
     function escape(event: KeyboardEvent) {
-      if (event.key !== "Escape" || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      // Placement and picking both listen at window capture. Dismiss the grip first.
+      const placement = document.activeElement?.closest(".panel-placement");
+      if (placement?.querySelector('.panel-grip[aria-expanded="true"]')) return;
       event.preventDefault(); event.stopPropagation();
       latest.current.stop();
     }

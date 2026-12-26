@@ -27,4 +27,8 @@ Give scientists room to work on visible structures while keeping tools open. Est
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+See the launch audits in #299 and #300. Selection and Measurements retain
+their established compact coordination. Browser runs covered native surface
+preview movement, alignment and job setup. After correcting the Edit scroll
+area and supplying the locked AmberTools prefix, 19 accessibility and compact
+cases passed with one platform skip. Repeat notice stacking and full gates.

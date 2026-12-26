@@ -1,3 +1,4 @@
+import { PanelPlacement } from "./PanelPlacement";
 import { viewerReturnTarget } from "./workspaceToolFocus";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { IconButton } from "./IconButton";
@@ -65,7 +66,7 @@ export function MinimizationPanel({ workflow: w, unavailable, onOpen }: {
       aria-disabled={!w.open && !canReveal && !!unavailable} aria-haspopup="dialog" aria-expanded={w.open}
       onClick={() => { if (w.open) close(); else if (canReveal || !unavailable) { onOpen(); void w.show(); } }}><Zap size={16} aria-hidden="true" /></IconButton>
     <Dialog.Root open={w.open} onOpenChange={open => { if (!open) close(); }} modal={false}>
-      <Dialog.Portal><Dialog.Content ref={panel} className="minimization-panel" tabIndex={-1}
+      <Dialog.Portal><Dialog.Content ref={panel} className="minimization-panel" aria-modal="false" tabIndex={-1}
         onInteractOutside={event => event.preventDefault()}
         onEscapeKeyDown={event => { if (!canClose || !panel.current?.contains(document.activeElement)) event.preventDefault(); }}
         onOpenAutoFocus={event => { event.preventDefault(); returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; position(); panel.current?.focus(); }}
@@ -76,7 +77,11 @@ export function MinimizationPanel({ workflow: w, unavailable, onOpen }: {
           const target = returnFocus.current;
           viewerReturnTarget(target?.isConnected && target !== document.body ? target : launcher.current)?.focus();
         }}>
-        <div className="minimization-heading"><Dialog.Title>Minimize selection</Dialog.Title><button type="button" aria-label="Close minimization" disabled={!canClose} onClick={close}><X size={17} /></button></div>
+        <div className="minimization-heading">
+          <Dialog.Title>Minimize selection</Dialog.Title>
+          <button type="button" aria-label="Close minimization" disabled={!canClose} onClick={close}><X size={17} /></button>
+          <PanelPlacement name="Minimization" />
+        </div>
         <Dialog.Description>{recovery ? "Check the recorded coordinate application. Closing this panel keeps recovery available." : w.isQuick ? !expandHydrogens ? "Only captured selected atoms move. Unselected atoms stay fixed." : "Selected atoms and attached terminal hydrogens move. Unselected binding-site atoms stay fixed." : "Only captured selected atoms move. Every included unselected atom, including H, stays fixed."}</Dialog.Description>
         {recovery ? <PublicationRecovery workflow={w} /> : draft && w.isQuick ? <QuickSetup workflow={w} working={working} /> : draft ? <>
           <p className="minimization-capture">Captured selection: <strong>{selectedCount} atoms</strong>. Later selection changes do not retarget this calculation.</p>

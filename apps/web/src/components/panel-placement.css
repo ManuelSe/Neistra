@@ -1,0 +1,38 @@
+[data-movable][data-placed] {
+  position: fixed !important;
+  inset: var(--panel-top) auto auto var(--panel-left) !important;
+  transform: none !important;
+  width: var(--panel-width) !important;
+  max-width: var(--panel-width) !important;
+  max-height: var(--panel-height) !important;
+  height: var(--panel-height) !important;
+  min-width: 0 !important;
+}
+[data-movable]:not([data-raised]) { z-index: 40 !important; }
+[data-movable][data-raised] { z-index: 43 !important; }
+[data-movable][data-folded] { grid-template-rows: auto !important; height: auto !important; min-height: 0 !important; overflow: hidden !important; }
+[data-movable][data-folded] > :not(:has(.panel-placement)) { display: none !important; }
+[data-movable] .panel-placement { display: inline-flex; flex: none; align-items: center; gap: 1px; }
+[data-movable] .panel-placement button {
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-soft); background: transparent;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  padding: 3px; min-width: 28px; min-height: 32px; height: 32px;
+}
+[data-movable] .panel-placement button:is(:hover, [aria-pressed="true"]) {
+  background: var(--surface-hover); color: var(--text); border-color: var(--border);
+}
+[data-movable] .panel-placement button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.panel-placement .panel-grip { touch-action: none; cursor: grab; user-select: none; }
+.panel-placement .panel-grip:active { cursor: grabbing; }
+.panel-adjust {
+  display: flex; align-items: center; flex-wrap: wrap;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow);
+}
+[data-movable] > :has(> .panel-placement) { flex-wrap: wrap; }
+.selection-tools-heading:has(.panel-placement) { position: relative; z-index: 2; }
+.measurement-tool-heading:has(.panel-placement) { flex-wrap: wrap; }
+
+[data-movable] .panel-placement:has(.panel-adjust) {
+  max-width: 100%; flex-wrap: wrap; gap: 2px;
+}

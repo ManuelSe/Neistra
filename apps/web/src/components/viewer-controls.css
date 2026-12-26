@@ -1,0 +1,9 @@
+.viewer-controls-title {
+  position: sticky;
+  top: -10px;
+  background: var(--surface);
+  z-index: 1;
+  padding-block: 4px;
+}
+
+.viewer-controls-title h2 { margin: 0; font-size: var(--text-md); }

@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { PanelPlacement } from "./PanelPlacement";
 import {
   Frame,
   Layers3,
@@ -24,6 +25,7 @@ import {
   representationStyles,
 } from "../viewer/settings";
 import { IconButton } from "./IconButton";
+import "./viewer-controls.css";
 
 interface ViewerControlsProps {
   collapsed?: boolean;
@@ -103,7 +105,7 @@ export function ViewerControls(props: ViewerControlsProps) {
         {open ? <X size={17} /> : <Layers3 size={17} />}
       </IconButton>
       <Dialog.Root modal={false} open={open && !props.collapsed} onOpenChange={setOpen}>
-        <Dialog.Portal><Dialog.Content ref={setPanel} className="viewer-controls-panel" aria-describedby={undefined}
+        <Dialog.Portal><Dialog.Content aria-modal="false" ref={setPanel} className="viewer-controls-panel" aria-describedby={undefined}
           onInteractOutside={event => event.preventDefault()}
           onEscapeKeyDown={event => { if (!panel?.contains(document.activeElement)) event.preventDefault(); }}
           onOpenAutoFocus={event => {
@@ -114,7 +116,11 @@ export function ViewerControls(props: ViewerControlsProps) {
             event.preventDefault();
             if (document.activeElement === document.body && !launcher.current?.closest('[data-tools-collapsed="true"]')) launcher.current?.focus();
           }}>
-          <Dialog.Title className="sr-only">Viewer controls</Dialog.Title>
+          <div className="viewer-control-heading viewer-controls-title">
+            <Dialog.Title>Viewer controls</Dialog.Title>
+            <PanelPlacement name="Viewer controls" />
+            <Dialog.Close asChild><IconButton label="Close display panel"><X size={17} /></IconButton></Dialog.Close>
+          </div>
           {active && settings ? <>
           <div className="viewer-control-heading">
             <strong>Display</strong>

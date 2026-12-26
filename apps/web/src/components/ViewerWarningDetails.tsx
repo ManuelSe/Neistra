@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { PanelPlacement } from "./PanelPlacement";
 import { AlertCircle, AlertTriangle, Info, X } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { Entry, MolecularWarning } from "../api/types";
@@ -85,6 +86,7 @@ export function ViewerWarningDetails({ entries, returnFocus }: {
       }}>
       <div className="dialog-heading">
         <Dialog.Title>Structure warnings</Dialog.Title>
+        <PanelPlacement name="Structure warnings" />
         <Dialog.Close asChild><button type="button" className="icon-button" aria-label="Close structure warnings">
           <X size={18} aria-hidden="true" />
         </button></Dialog.Close>

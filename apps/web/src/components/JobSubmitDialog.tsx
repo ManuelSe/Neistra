@@ -1,8 +1,13 @@
+import * as Dialog from "@radix-ui/react-dialog";
+import { X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ApiError, jobApi } from "../api/client";
 import type { Job, JobDefinition, Project } from "../api/types";
-import { Modal } from "./Modal";
+import { IconButton } from "./IconButton";
+import { PanelPlacement } from "./PanelPlacement";
+import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape } from "./workspaceToolFocus";
+import "./job-submit-panel.css";
 
 interface JobSubmitDialogProps {
   open: boolean;
@@ -33,22 +38,36 @@ function errorMessage(error: unknown) {
   return error instanceof ApiError ? error.message : "The job could not be submitted.";
 }
 
-export function JobSubmitDialog({
-  open,
+export function JobSubmitDialog(props: JobSubmitDialogProps) {
+  return props.open ? <JobSetup {...props} /> : null;
+}
+
+interface ReviewedInput {
+  id: string;
+  artifact: string;
+}
+
+function JobSetup({
   project,
   onOpenChange,
   onSubmitted,
 }: JobSubmitDialogProps) {
+  const [projectId] = useState(project?.id);
+  const panel = useRef<HTMLDivElement>(null);
+  const active = !!projectId && project?.id === projectId;
+  useLayoutEffect(() => {
+    if (!active) onOpenChange(false);
+  }, [active, onOpenChange]);
   const definitionsQuery = useQuery({
     queryKey: ["job-definitions"],
     queryFn: jobApi.definitions,
-    enabled: open,
+    enabled: active,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
   const [jobType, setJobType] = useState("");
   const [parameters, setParameters] = useState<Record<string, unknown>>({});
-  const [selected, setSelected] = useState<Record<string, string[]>>({});
+  const [selected, setSelected] = useState<Record<string, ReviewedInput[]>>({});
   const query = useQueryClient();
   const [removed, setRemoved] = useState(false);
   const definitions = (definitionsQuery.data ?? []).filter(item => !["coordinates.minimize", "coordinates.quick_minimize"].includes(item.job_type));
@@ -56,30 +75,32 @@ export function JobSubmitDialog({
     definitions.find((item) => item.job_type === jobType) ?? definitions[0];
 
   useEffect(() => {
-    if (!open || !definition) return;
+    if (!definition) return;
     if (jobType !== definition.job_type) setJobType(definition.job_type);
     setRemoved(false);
     setParameters(initialParameters(definition));
     setSelected(Object.fromEntries(definition.input_roles.map((role) => [role.role, []])));
-  }, [definition, jobType, open]);
+  }, [definition, jobType]);
 
   const inputs = useMemo(
     () =>
       definition?.input_roles.flatMap((role) =>
-        (selected[role.role] ?? []).map((entry_id) => ({
+        (selected[role.role] ?? []).map(({ id }) => ({
           role: role.role,
-          entry_id,
+          entry_id: id,
         })),
       ) ?? [],
     [definition, selected],
   );
   useLayoutEffect(() => {
-    if (!open || !project || !inputs.length) return;
+    if (!active || !project || !inputs.length) return;
     const prune = (current: Project) => {
-      const eligible = new Set(current.entries.filter(entry => entry.visible && entry.current_artifact_id).map(entry => entry.id));
-      if (inputs.every(input => eligible.has(input.entry_id))) return;
-      setSelected(values => Object.fromEntries(Object.entries(values).map(([role, ids]) =>
-        [role, ids.filter(id => eligible.has(id))])));
+      // A modeless draft must never silently switch to an edited artifact.
+      const artifacts = new Map(current.entries.filter(entry => entry.visible).map(entry => [entry.id, entry.current_artifact_id]));
+      const retained = (input: ReviewedInput) => artifacts.get(input.id) === input.artifact;
+      if (Object.values(selected).every(items => items.every(retained))) return;
+      setSelected(values => Object.fromEntries(Object.entries(values).map(([role, items]) =>
+        [role, items.filter(retained)])));
       setRemoved(true);
     };
     prune(project);
@@ -90,7 +111,7 @@ export function JobSubmitDialog({
       const current = query.getQueryData<Project>(["project", project.id]);
       if (current) prune(current);
     });
-  }, [inputs, open, project, query]);
+  }, [active, inputs, project, query, selected]);
   const rolesValid = inputs.every(input => project?.entries.some(entry => entry.id === input.entry_id && entry.visible)) && (
     definition?.input_roles.every((role) => {
       const count = selected[role.role]?.length ?? 0;
@@ -104,6 +125,10 @@ export function JobSubmitDialog({
       }
     },
     onSuccess: (job) => {
+      if (!panel.current?.isConnected) {
+        void query.invalidateQueries({ queryKey: ["jobs", job.project_id] });
+        return;
+      }
       onSubmitted(job);
       onOpenChange(false);
     },
@@ -112,13 +137,9 @@ export function JobSubmitDialog({
   const setParameter = (name: string, value: unknown) =>
     setParameters((current) => ({ ...current, [name]: value }));
 
+  if (!active) return null;
   return (
-    <Modal
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Run job"
-      description="Choose an installed job definition, immutable structure inputs, and parameters."
-    >
+    <JobPanel panel={panel} onOpenChange={onOpenChange}>
       {definitionsQuery.isLoading ? (
         <p className="empty-label">Loading job definitions...</p>
       ) : definitionsQuery.isError ? (
@@ -144,7 +165,7 @@ export function JobSubmitDialog({
             </select>
           </label>
           <p className="job-definition-description">{definition?.description}</p>
-          {removed && <p role="status">Unavailable inputs were removed. Check the remaining selections.</p>}
+          {removed && <p role="status">Unavailable inputs were removed. Review changed structures and remaining selections.</p>}
           {definition?.input_roles.map((role) => {
             const eligible =
               project?.entries.filter(
@@ -165,16 +186,16 @@ export function JobSubmitDialog({
                     <label key={entry.id}>
                       <input
                         type="checkbox"
-                        checked={chosen.includes(entry.id)}
-                        disabled={!chosen.includes(entry.id) && chosen.length >= role.maximum}
-                        onChange={(event) =>
-                          setSelected((current) => ({
-                            ...current,
-                            [role.role]: event.target.checked
-                              ? [...chosen, entry.id]
-                              : chosen.filter((id) => id !== entry.id),
-                          }))
-                        }
+                        checked={chosen.some(item => item.id === entry.id)}
+                        disabled={!chosen.some(item => item.id === entry.id) && chosen.length >= role.maximum}
+                        onChange={(event) => {
+                          const artifact = entry.current_artifact_id;
+                          if (!artifact) return;
+                          const next = event.target.checked
+                            ? [...chosen, { id: entry.id, artifact }]
+                            : chosen.filter(item => item.id !== entry.id);
+                          setSelected(current => ({ ...current, [role.role]: next }));
+                        }}
                       />
                       <span>{entry.name}</span>
                       <small>{entry.structure_type}</small>
@@ -256,6 +277,64 @@ export function JobSubmitDialog({
           </div>
         </form>
       )}
-    </Modal>
+    </JobPanel>
+  );
+}
+
+function JobPanel({ panel, onOpenChange, children }: {
+  panel: RefObject<HTMLDivElement | null>;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  const launcher = useRef<HTMLElement | null>(null);
+  return (
+    <Dialog.Root open modal={false} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Content
+          ref={panel}
+          className="dialog-content job-submit-panel"
+          aria-modal="false"
+          data-workspace-tool="job-setup"
+          onInteractOutside={event => event.preventDefault()}
+          onEscapeKeyDown={event => deferWorkspaceToolEscape(event, eventDialog(event, panel.current))}
+          onKeyDown={event => {
+            if (!ownsWorkspaceToolEscape(event.nativeEvent, event.currentTarget)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            onOpenChange(false);
+          }}
+          onKeyDownCapture={event => {
+            // Keep native Tab traversal between the draft and the workspace.
+            if (event.key === "Tab") event.stopPropagation();
+          }}
+          onOpenAutoFocus={event => {
+            event.preventDefault();
+            const trigger = document.activeElement;
+            launcher.current = trigger instanceof HTMLButtonElement ? trigger : null;
+            const root = panel.current;
+            (root?.querySelector("select") ?? root?.querySelector("h2"))?.focus({ preventScroll: true });
+          }}
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            if (document.activeElement !== document.body) return;
+            const trigger = launcher.current?.isConnected ? launcher.current
+              : document.querySelector<HTMLElement>('button[aria-label="Jobs"]');
+            if (!trigger?.closest('[hidden], [inert], [aria-hidden="true"]')) trigger?.focus();
+          }}
+        >
+          <div className="dialog-heading">
+            <Dialog.Title tabIndex={-1}>Run job</Dialog.Title>
+            <PanelPlacement name="Run job" />
+            <Dialog.Close asChild>
+              <IconButton label="Close dialog"><X size={18} /></IconButton>
+            </Dialog.Close>
+          </div>
+          <Dialog.Description className="sr-only">
+            Choose an installed job definition, immutable structure inputs, and parameters.
+          </Dialog.Description>
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

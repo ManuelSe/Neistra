@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, jobApi } from "../api/client";
 import type { Job, JobDefinition, JobEvent } from "../api/types";
@@ -263,6 +263,103 @@ describe("jobs", () => {
     await user.click(screen.getByRole("button", { name: "Import" }));
     await waitFor(() => expect(notice).toHaveBeenCalledWith("error", "Open the job's project before importing its result."));
     expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("retains a modeless job draft across workspace interaction and movement, then returns focus", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(jobApi, "definitions").mockResolvedValue([definition]);
+    function Workspace() {
+      const [open, setOpen] = useState(false);
+      return <>
+        <button onClick={() => setOpen(true)}>Jobs</button>
+        <button>Workspace action</button>
+        <JobSubmitDialog open={open} project={molecularProject()} onOpenChange={setOpen} onSubmitted={vi.fn()} />
+      </>;
+    }
+    renderWithQuery(<Workspace />);
+    const launcher = screen.getByRole("button", { name: "Jobs" });
+    await user.click(launcher);
+    const dialog = await screen.findByRole("dialog", { name: "Run job" });
+    expect(dialog).toHaveAttribute("aria-modal", "false");
+    const ligand = await screen.findByLabelText(/^Ligand/);
+    await user.click(ligand);
+    const steps = screen.getByLabelText("Steps");
+    await user.clear(steps);
+    await user.type(steps, "9");
+    await user.click(screen.getByRole("button", { name: "Workspace action" }));
+    await user.keyboard("{Escape}");
+    expect(dialog).toBeVisible();
+    const grip = screen.getByRole("button", { name: "Move Run job" });
+    grip.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(dialog).toHaveAttribute("data-placed");
+    await user.keyboard("{Home}");
+    await user.click(screen.getByRole("button", { name: "Collapse Run job" }));
+    expect(dialog).toHaveAttribute("data-folded");
+    await user.click(screen.getByRole("button", { name: "Expand Run job" }));
+    expect(ligand).toBeChecked();
+    expect(steps).toHaveValue(9);
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(launcher).toHaveFocus());
+    expect(dialog).not.toBeInTheDocument();
+  });
+
+  it("requires reassignment after a modeless input changes and retires the draft on project switch", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(jobApi, "definitions").mockResolvedValue([definition]);
+    const onOpenChange = vi.fn();
+    const client = new QueryClient();
+    const project = molecularProject();
+    const setup = (current: typeof project) =>
+      <QueryClientProvider client={client}><Tooltip.Provider>
+        <JobSubmitDialog open project={current} onOpenChange={onOpenChange} onSubmitted={vi.fn()} />
+      </Tooltip.Provider></QueryClientProvider>;
+    const { rerender } = render(setup(project));
+    const ligand = await screen.findByLabelText(/^Ligand/);
+    await user.click(ligand);
+    const edited = { ...project, revision: project.revision + 1, entries: project.entries.map(entry =>
+      entry.id === "ligand" ? { ...entry, current_artifact_id: "edited" } : entry) };
+    rerender(setup(edited));
+    expect(ligand).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Queue job" })).toBeDisabled();
+    await user.click(ligand);
+    expect(screen.getByRole("button", { name: "Queue job" })).toBeEnabled();
+    rerender(setup({ ...edited, id: "other" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    client.clear();
+  });
+
+  it("returns to Jobs after a compact launcher retires and keeps a reopened draft on late success", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(jobApi, "definitions").mockResolvedValue([definition]);
+    let acknowledge!: (result: Job) => void;
+    const reply = new Promise<Job>(resolve => { acknowledge = resolve; });
+    vi.spyOn(jobApi, "submit").mockReturnValue(reply);
+    const submitted = vi.fn();
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    function CompactJobs() {
+      const [open, setOpen] = useState(false);
+      return <>
+        <button aria-label="Jobs" onClick={() => setOpen(true)}>Jobs</button>
+        {!open && <button onClick={() => setOpen(true)}>New</button>}
+        <JobSubmitDialog open={open} project={molecularProject()} onOpenChange={setOpen} onSubmitted={submitted} />
+      </>;
+    }
+    render(<QueryClientProvider client={client}><Tooltip.Provider><CompactJobs /></Tooltip.Provider></QueryClientProvider>);
+    const jobs = screen.getByRole("button", { name: "Jobs" });
+    await user.click(screen.getByRole("button", { name: "New" }));
+    await user.click(await screen.findByLabelText(/^Ligand/));
+    await user.click(screen.getByRole("button", { name: "Queue job" }));
+    await user.click(screen.getByRole("button", { name: "Close dialog" }));
+    await waitFor(() => expect(jobs).toHaveFocus());
+    await user.click(jobs);
+    await act(async () => { acknowledge(job("queued")); await reply; });
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["jobs", "project-1"] }));
+    expect(submitted).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Run job" })).toBeVisible();
+    client.clear();
   });
 
   it("retires job inputs across a batched exclusion and reinclusion", async () => {
