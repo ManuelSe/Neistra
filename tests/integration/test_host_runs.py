@@ -39,6 +39,8 @@ class Registry(Producer):
         self.snapshot: Payload = {}
         self.calls: list[str] = []
         self.intents: dict[str, Payload] = {}
+        self.capabilities: set[str] = set()
+        self.observation: Payload = {"job": "registry-id", "phase": "submitted"}
         self.fail: str | None = None
         self.status = "RUNNING"
         self.root = root
@@ -59,6 +61,11 @@ class Registry(Producer):
             if method == "review":
                 self.snapshot = reply["snapshot"]
             return reply
+        if method == "lookup":
+            assert params == self.intents[params["key"]]
+            if self.fail:
+                raise HostError(self.fail)
+            return self.observation
         if method == "submit":
             assert params["fingerprint"] == _fingerprint(self.snapshot)
             assert params["review"] == "e" * 32
@@ -356,3 +363,59 @@ def test_monitor_lock_does_not_lose_cancellation(client: ApiClient, registry: Re
     assert client.post(case.details + "/cancel").json()["cancel"]
     assert case.tick().status == "CANCELLED"
     assert not registry.intents
+
+
+@pytest.mark.parametrize("phase", ["prepared", "preparation_failed", "submitted"])
+def test_cancellation_after_lost_acknowledgement(
+    client: ApiClient, registry: Registry, phase: str
+) -> None:
+    case = RunCase(client)
+    case.admit()
+    registry.fail = "submit"
+    uncertain = case.tick()
+    assert uncertain.status == "UNCERTAIN" and not uncertain.job
+    registry.fail = None
+    assert client.post(case.details + "/cancel").json()["cancel"]
+    unavailable = case.tick()
+    assert unavailable.error == "cancellation_lookup_unavailable"
+    assert unavailable.status == "UNCERTAIN" and not unavailable.complete
+    assert registry.calls.count("lookup") == 0
+    assert _manager(registry.root).pinned(case.key) == registry.version
+
+    registry.capabilities.add("lookup")
+    registry.observation = {"phase": "unobserved"}
+    pending = case.tick()
+    assert pending.status == "UNCERTAIN" and pending.error == "submission_unobserved"
+    assert not pending.job and pending.cancel and not pending.complete
+    assert case.path.with_suffix(".pending").is_file()
+    assert _manager(registry.root).pinned(case.key) == registry.version
+
+    registry.observation = {"phase": phase, "job": "registry-id"}
+    registry.fail = "key_conflict"
+    conflict = case.tick()
+    assert conflict.error == "key_conflict" and not conflict.complete
+    registry.fail = None
+    terminal = case.tick()
+    assert terminal.status == "CANCELLED" and terminal.complete
+    assert terminal.job == "registry-id"
+    assert registry.calls.count("submit") == 1
+    assert registry.calls.count("lookup") == 3
+    assert registry.calls.count("cancel") == 1
+    assert _manager(registry.root).pinned(case.key) is None
+
+
+def test_cancel_after_dispatch_journal_before_first_send(
+    client: ApiClient, registry: Registry
+) -> None:
+    case = RunCase(client)
+    case.admit()
+    with host_runs.locked(case.path) as run:
+        run.status = "DISPATCHING"
+        host_runs.save(case.path, run)
+    assert client.post(case.details + "/cancel").json()["cancel"]
+    for _ in range(2):
+        unresolved = case.tick()
+        assert unresolved.status == "UNCERTAIN" and unresolved.cancel and not unresolved.complete
+        assert unresolved.error == "cancellation_lookup_unavailable"
+    assert not registry.intents and "submit" not in registry.calls
+    assert _manager(registry.root).pinned(case.key) == registry.version

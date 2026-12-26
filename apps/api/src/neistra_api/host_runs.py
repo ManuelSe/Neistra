@@ -158,6 +158,23 @@ def admit(settings: Settings, session: Session, path: Path, fingerprint: str) ->
         return run
 
 
+def _receipt(host: HostSession, run: Run) -> Payload:
+    if not run.cancel:
+        return host.request("submit", run.request)
+
+    # Replaying even an identical submit can launch a job if the first attempt
+    # never arrived. Cancellation may only observe the exact durable request.
+    if "lookup" not in host.capabilities:
+        raise HostError("cancellation_lookup_unavailable")
+    receipt = host.request("lookup", run.request)
+    if receipt == {"phase": "unobserved"}:
+        # An in-flight submission can still arrive. Retain the pin and recheck.
+        raise HostError("submission_unobserved")
+    if receipt.get("phase") not in ("prepared", "preparation_failed", "submitted"):
+        raise HostError("submission_uncertain")
+    return receipt
+
+
 def advance(settings: Settings, path: Path) -> None:
     """One bounded observation. An unacknowledged call always uses its original key."""
     with locked(path) as run:
@@ -202,7 +219,7 @@ def advance(settings: Settings, path: Path) -> None:
                 save(path, run)
             with HostSession(env, timeout=60) as host:
                 if not run.job:
-                    receipt = host.request("submit", run.request)
+                    receipt = _receipt(host, run)
                     if not isinstance(receipt.get("job"), str) or not receipt["job"]:
                         raise HostError("submission_uncertain")
                     run.job = receipt["job"]
@@ -224,7 +241,7 @@ def advance(settings: Settings, path: Path) -> None:
         except HostError as exc:
             run.error = exc.code
             if not run.job and run.status != "QUEUED":
-                if exc.code in {
+                if not run.cancel and exc.code in {
                     "stale_review",
                     "unknown_review",
                     "stale_descriptor",

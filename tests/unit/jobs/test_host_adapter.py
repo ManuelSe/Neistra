@@ -42,6 +42,11 @@ while True:
             "max_frame": 256 if mode == "small" else 2097152,
             "capabilities": [] if mode == "missing" else ["catalog", "submit", "shell"],
         }
+        if mode == "lookup":
+            response["result"]["capabilities"].append("lookup")
+    elif method == "lookup":
+        assert set(request["params"]) == {"key", "review", "fingerprint"}
+        response["result"] = {"phase": "unobserved"}
     elif method == "shutdown":
         if mode == "lost_shutdown":
             break
@@ -282,3 +287,19 @@ def test_private_root(environment: HostEnvironment) -> None:
     environment.root.chmod(0o755)
     with pytest.raises(HostError, match="private_workspace_required"):
         HostCatalogCache().discover(environment)
+
+
+def test_lookup_only_after_negotiation(environment: HostEnvironment) -> None:
+    params = {"key": "k", "review": "e" * 32, "fingerprint": "f" * 64}
+    with HostSession(environment) as session, pytest.raises(HostError, match="unsupported_method"):
+        session.request("lookup", params)
+    (environment.root / "mode").write_text("lookup")
+    with HostSession(environment) as session:
+        assert session.request("lookup", params) == {"phase": "unobserved"}
+    assert (environment.root / "requests").read_text().splitlines() == [
+        "hello",
+        "shutdown",
+        "hello",
+        "lookup",
+        "shutdown",
+    ]

@@ -28,6 +28,7 @@ Method = Literal[
     "prepare",
     "review",
     "submit",
+    "lookup",
     "status",
     "cancel",
     "logs",
