@@ -144,3 +144,34 @@ it("accepts prior files only as a homogeneous list matching the declared format"
   const mixed = { y: [result, frozen("a")] } as RoleBindings;
   expect(roleIssues([candidate], mixed, project)).toContain("Mixed sources for y.");
 });
+
+it("allows only declared producer outputs by tool, key and format and blocks unrestricted alternatives", async () => {
+  const user = userEvent.setup();
+  const restricted = { ...candidate, semantics: { ...candidate.semantics, formats: ["csv", "sdf"] },
+    retained_sources: [{ tool: "x/generate", result_path_key: "allowed" }] };
+  const binding = { run_id: "a".repeat(32), index: 1, name: "allowed", sha256: "b".repeat(64), format: "sdf" };
+  const result = { ...binding, tool_id: "x/generate", created: 100, retained_only: true };
+  const reusable = [result, { ...result, name: "wrong" }, { ...result, tool_id: "wrong/tool" },
+    { ...result, format: "wrong-format" }];
+  const onChange = vi.fn();
+  const upload = vi.fn();
+  const props = { project, onChange, upload, exportProperties: vi.fn(), onValidityChange: vi.fn() };
+  const { rerender } = render(<RolePicker {...props} inputs={[restricted]} value={{}} reusable={reusable} />);
+  expect(screen.queryByLabelText("candidate upload")).toBeNull();
+  expect(screen.queryByText("Upload files")).toBeNull();
+  expect(screen.queryByText("Export entry properties")).toBeNull();
+  expect(screen.queryByText(/Selected rows/)).toBeNull();
+  expect(screen.queryByText(/wrong/)).toBeNull();
+  await user.selectOptions(screen.getByLabelText("candidate source"), screen.getByRole("option", { name: /allowed/ }));
+  await user.click(screen.getByText("Assign (1)"));
+  expect(onChange).toHaveBeenCalledWith({ y: [binding] });
+  expect(roleIssues([restricted], { y: [binding] }, project, [result])).toEqual([]);
+  expect(roleIssues([restricted], { y: [frozen("a")] }, project, [result])).toHaveLength(1);
+  expect(roleIssues([restricted], { y: [{ upload_id: "x", name: "allowed", sha256: "hash" }] }, project)).toHaveLength(1);
+  rerender(<RolePicker {...props} inputs={[restricted]} value={{ y: [binding] }} reusable={reusable.slice(1)} />);
+  expect(screen.getByText(/No matching retained result/)).toHaveTextContent("x/generate · allowed");
+  expect(props.onValidityChange).toHaveBeenLastCalledWith(false);
+  rerender(<RolePicker {...props} inputs={[candidate]} value={{ y: [binding] }} reusable={[result]} />);
+  expect(screen.queryByRole("option", { name: /allowed/ })).toBeNull();
+  expect(screen.getByText(/Prior result unavailable/)).toBeVisible();
+});

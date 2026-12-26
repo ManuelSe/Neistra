@@ -85,3 +85,18 @@ it("detects removed fields and changed defaults without overwriting explicit nul
     removed: ["removed"], changedDefaults: ["count", "level"], retained: { count: null, level: false },
   });
 });
+
+it("keeps target checks accessible when session dispatch is unsupported", async () => {
+  const session = { ...tool, operation: "session", title: "Interactive", blockers: { setup: [], execution: [], results: [] } };
+  const request = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ ...catalog, tools: [session] }))
+    .mockResolvedValueOnce(Response.json({ target: "planning", status: "ready", checks: [] }));
+  vi.stubGlobal("fetch", request);
+  const onChoose = vi.fn();
+  render(<QueryClientProvider client={new QueryClient()}><ToolBrowser onChoose={onChoose} /></QueryClientProvider>);
+  expect(await screen.findByText("Interactive")).toBeDisabled();
+  expect(screen.getByText(/Interactive sessions are unavailable/)).toHaveTextContent("Target readiness");
+  fireEvent.click(screen.getByText("Target readiness"));
+  await screen.findByText("ready");
+  expect(screen.getByText("Interactive")).toBeDisabled();
+  expect(onChoose).not.toHaveBeenCalled();
+});

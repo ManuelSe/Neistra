@@ -42,6 +42,10 @@ and coupled schedules. The integrated subset passed 36 backend cases and
 24 web cases with strict typing. Seven unsupported composite units were
 left unchanged in a static catalog probe. Live protocol qualification remains open.
 
+An installed model and derivative passed the retained-source API test.
+Verified 222 backend, 39 web and 14 additional issuance cases, with lint,
+types and build. Interactive sessions and four ML contracts remain open.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)

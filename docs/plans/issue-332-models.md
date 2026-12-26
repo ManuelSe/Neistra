@@ -29,3 +29,15 @@ ML training, prediction, PCA and ANNalog. Keep model provenance, safe artifact r
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
 Intake only. Implementation, validation, review, publication and closeout pending.
+
+## Installed classifier evidence
+
+Linux x86-64, Python 3.12.16, Core 7d83e39f, ML 538b72e1, XGBoost 2.0.3,
+Descriptors afd13ebf. Using 40 synthetic rows with one feature, the installed
+probe exercised logistic classification, reordered predictions and two
+threshold derivatives. The retained-host Playwright API test trained and
+edited through the application, rejected direct upload and cross-project
+reuse and verified original and derivative hashes. Fourteen isolation
+cases cover changed handles, jobs, attempts, environment and project.
+Simple GP, PCA, Model Factory and ANNalog still returned missing_contract.
+Await idorsia/caddforge-ml#3 and idorsia/caddforge-ml#4 for remaining cases.

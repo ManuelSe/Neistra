@@ -18,7 +18,7 @@ from .environment_policy import Digest
 from .host_adapter import HostEnvironment, HostError, HostSession, Payload
 from .host_api import _public, _tool
 from .host_catalog import _catalog, _fingerprint
-from .host_reuse import ResultBinding, result_bytes
+from .host_reuse import ResultBinding, resolve_retained, result_bytes
 from .host_snapshots import EntryBinding, _check_revision, capture_molecular_snapshot
 from .host_uploads import UploadBinding, resolve_upload
 from .settings import Settings
@@ -65,6 +65,11 @@ def _ports(tool: Payload, draft: DraftRequest) -> dict[str, Payload]:
         ports = {port["name"]: port["semantics"] for port in public["inputs"]}
         if len(ports) != len(public["inputs"]) or draft.inputs.keys() - ports.keys():
             raise HostError("unknown_input")
+        for port in public["inputs"]:
+            if "retained_sources" in port and any(
+                not isinstance(item, ResultBinding) for item in draft.inputs.get(port["name"], [])
+            ):
+                raise HostError("retained_result_required")
         for name, items in draft.inputs.items():
             spec = ports[name]
             if (
@@ -274,11 +279,15 @@ def review_draft(
                     elif isinstance(item, ResultBinding):
                         if item.format not in ports[name]["formats"]:
                             raise HostError("incompatible_result")
-                        data = result_bytes(settings, project_id, item)
                         source.update(item.model_dump())
-                        asset = _upload(
-                            host, io.BytesIO(data), len(data), "." + item.format, item.sha256
-                        )
+                        rules = tool["spec"].get("retained_inputs", {}).get(name)
+                        if rules is not None:
+                            asset = resolve_retained(host, settings, project_id, item, rules)
+                        else:
+                            data = result_bytes(settings, project_id, item)
+                            asset = _upload(
+                                host, io.BytesIO(data), len(data), "." + item.format, item.sha256
+                            )
                     elif isinstance(item, UploadBinding):
                         source.update(item.model_dump())
                         asset = _managed(host, settings, project_id, item)

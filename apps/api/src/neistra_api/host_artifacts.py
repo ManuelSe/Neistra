@@ -33,10 +33,20 @@ class TransferError(Exception):
         super().__init__(code)
 
 
+class ResultProducer(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+    tool: str = Field(min_length=1, max_length=512)
+    job: str = Field(min_length=1, max_length=512)
+    attempt: str | None = Field(max_length=512)
+    result_path_key: str = Field(min_length=1, max_length=256)
+    sha256: Digest
+
+
 class HostAsset(BaseModel):
     """Manifest from an authorized result row, never a client-selected handle."""
 
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+    producer: ResultProducer | None = Field(default=None, exclude_if=lambda v: v is None)
     handle: str = Field(pattern=r"^[0-9a-f]{32}$")
     suffix: str = Field(pattern=r"^(?:\.[a-zA-Z0-9_-]{1,16}){0,2}$")
     sha256: Digest

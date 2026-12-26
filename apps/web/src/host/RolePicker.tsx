@@ -6,7 +6,7 @@ import { groupLabels } from "../groups/membership";
 import { useNavigationStore } from "../store/navigation";
 import { useSelectionStore } from "../store/selection";
 import { included } from "../structures/workspace";
-import { declaration, roleIssues, snapshot, type Items, type ReusableResult, type RoleBindings, type RoleInput, type UploadBinding } from "./roleBindings";
+import { acceptsResult, declaration, roleIssues, snapshot, type Items, type ReusableResult, type RoleBindings, type RoleInput, type UploadBinding } from "./roleBindings";
 import "./rolePicker.css";
 
 export type { RoleBindings, RoleInput, UploadBinding } from "./roleBindings";
@@ -59,8 +59,8 @@ function RoleEditor({ input, spec, sources, items, update, upload, exportPropert
   exportProperties?: Props["exportProperties"];
   reusable?: ReusableResult[]; update: (next: Items) => void; upload: Props["upload"];
 }) {
-  const [source, setSource] = useState(spec.workspace ? "rows" : upload ? "upload" : "");
-  const options = spec.inline ? [] : reusable.filter(result => spec.formats.includes(result.format));
+  const [source, setSource] = useState(spec.workspace ? "rows" : upload && !spec.retained ? "upload" : "");
+  const options = reusable.filter(result => acceptsResult(spec, result));
   const selected = options.find(result => resultKey(result) === source);
   const prior = selected && {
     run_id: selected.run_id, index: selected.index, name: selected.name, sha256: selected.sha256, format: selected.format,
@@ -69,12 +69,12 @@ function RoleEditor({ input, spec, sources, items, update, upload, exportPropert
   const [files, setFiles] = useState<UploadBinding[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const properties = !!exportProperties && spec.formats.includes("csv") && !spec.inline;
+  const properties = !spec.retained && !!exportProperties && spec.formats.includes("csv") && !spec.inline;
   const exporting = properties && source === "properties";
   const [scope, setScope] = useState("rows");
   const entries = scope === "all" ? Array.from(sources).filter(([key]) => key.startsWith("entry-")).flatMap(([, option]) => option.entries) : sources.get(scope)?.entries ?? [];
-  const uploading = !spec.inline && source === "upload";
-  const records = sources.get(source)?.entries.map(snapshot) ?? [];
+  const uploading = !spec.retained && !spec.inline && source === "upload";
+  const records = spec.workspace ? sources.get(source)?.entries.map(snapshot) ?? [] : [];
   const values = text.split(/\r?\n/).filter(line => line.trim());
   const count = prior ? 1 : spec.inline ? values.length : uploading || exporting ? files.length : records.length;
   const max = spec.items.maximum ?? Infinity;
@@ -125,6 +125,10 @@ function RoleEditor({ input, spec, sources, items, update, upload, exportPropert
     setFiles([]);
   }
 
+  if (spec.retained && !options.length)
+    return <span role="status">No matching retained result for {input.name}. {spec.retained.length ?
+      `Complete a run producing ${spec.retained.map(item => item.tool + " · " + item.result_path_key).join(" or ")} (${spec.formats.join(", ")}).`
+      : "Check the installed provider for supported sources."}</span>;
   if (spec.unsupported || (!spec.inline && !spec.workspace && !upload && !properties && !options.length))
     return <span>Binding unavailable for {input.name}.</span>;
   return <>
@@ -137,7 +141,7 @@ function RoleEditor({ input, spec, sources, items, update, upload, exportPropert
         {spec.workspace && Array.from(sources, ([id, option]) => <option key={id} value={id}>
           {option.label} ({option.entries.length})
         </option>)}
-        {upload && <option value="upload">Upload files</option>}
+        {upload && !spec.retained && <option value="upload">Upload files</option>}
         {properties && <option value="properties">Export entry properties</option>}
         {options.length > 0 && <optgroup label="Prior results">
           {options.map(result => <option key={resultKey(result)} value={resultKey(result)}>
@@ -235,7 +239,7 @@ function RoleGroup({ inputs, value, onChange, upload, reusable, exportProperties
 
 export function RolePicker({ project, inputs, value, onChange, onValidityChange, upload, reusable, exportProperties }: Props) {
   const sources = useSources(project);
-  const issues = roleIssues(inputs, value, project);
+  const issues = roleIssues(inputs, value, project, reusable ?? []);
   const valid = !issues.length;
   useLayoutEffect(() => { onValidityChange(valid); }, [valid, onValidityChange]);
   const groups = new Map<string, RoleInput[]>();

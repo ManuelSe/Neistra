@@ -208,7 +208,7 @@ def _tool(tool: Payload) -> Payload:
     editable = {k for k in tool["spec"]["editable"] if tool["ownership"].get(k) == "client"}
     names = {k: k for k in editable}
     inputs = {p["config_field"]: p["name"] for p in tool["inputs"]}
-    public = {
+    public: Payload = {
         "id": tool["id"],
         "title": workbench.get("title") or tool["id"],
         "description": workbench.get("description") or "",
@@ -236,6 +236,25 @@ def _tool(tool: Payload) -> Payload:
         ],
         "blockers": {k: tool["blockers"][k] for k in ("setup", "execution", "results")},
     }
+    retained = tool["spec"].get("retained_inputs", {})
+    if not isinstance(retained, dict) or retained.keys() - inputs.values():
+        raise ValueError("Invalid retained ports")
+    for port in public["inputs"]:
+        if port["name"] not in retained:
+            continue
+        rules = retained[port["name"]]
+        if (
+            not isinstance(rules, list)
+            or not rules
+            or any(
+                not isinstance(rule, dict)
+                or set(rule) != {"tool", "result_path_key"}
+                or not all(isinstance(v, str) and 0 < len(v) <= 512 for v in rule.values())
+                for rule in rules
+            )
+        ):
+            raise ValueError("Invalid retained sources")
+        port["retained_sources"] = rules
     _public(public)
     return public
 

@@ -6,8 +6,10 @@ from neistra_core.artifacts import ArtifactRecord
 from pydantic import BaseModel, ConfigDict, Field
 
 from .environment_policy import Digest
-from .host_adapter import HostError
+from .host_adapter import HostError, HostSession, Payload
+from .host_catalog import _fingerprint
 from .host_incorporation import _content
+from .host_monitor import _results
 from .host_runs import Run, path_for, read
 from .settings import Settings
 
@@ -31,12 +33,19 @@ def reusable(run: Run, index: int) -> ResultBinding | None:
     ports = [p for p in outputs if p.get("result_path_key") == row["name"]]
     if len(ports) != 1 or not isinstance(spec := ports[0].get("semantics"), dict):
         return None
-    # Opaque models and unknown artifacts must remain download-only.
+    # Opaque files require a producer issuance. Never send their bytes as uploads.
     fmt = spec.get("format")
     if not isinstance(fmt, str):
         return None
     if (fmt, spec.get("representation")) not in (("sdf", "structure"), ("csv", "table")):
-        return None
+        if not (
+            spec.get("representation") == "artifact"
+            and spec.get("reusable") is True
+            and row.get("issuance")
+            and run.job
+            and not run.archived
+        ):
+            return None
     if row.get("suffix") != f".{fmt}":
         return None
     return ResultBinding(
@@ -48,4 +57,54 @@ def result_bytes(settings: Settings, project: str, item: ResultBinding) -> bytes
     run = read(path_for(settings, project, item.run_id))
     if reusable(run, item.index) != item:
         raise HostError("stale_result")
+    if retained_only(run, item.index):
+        raise HostError("retained_result_required")
     return _content(settings, ArtifactRecord(**run.rows[item.index]["record"]))
+
+
+def retained_only(run: Run, index: int) -> bool:
+    name = run.rows[index]["name"]
+    return any(
+        p["result_path_key"] == name and p["semantics"]["representation"] == "artifact"
+        for p in run.snapshot["descriptor"]["outputs"]
+    )
+
+
+def resolve_retained(
+    host: HostSession, settings: Settings, project: str, item: ResultBinding, rules: list[Payload]
+) -> Payload:
+    """Resolve an issued handle only inside the original installation and project."""
+    run = read(path_for(settings, project, item.run_id))
+    if (
+        run.archived
+        or not run.job
+        or run.environment != host.environment.digest
+        or run.project_id != project
+        or reusable(run, item.index) != item
+        or run.fingerprint != _fingerprint(run.snapshot)
+        or {"tool": run.draft["tool_id"], "result_path_key": item.name} not in rules
+    ):
+        raise HostError("incompatible_retained_source")
+    row = run.rows[item.index]
+    if not row.get("issuance"):
+        raise HostError("retained_result_required")
+    # Check the application copy independently of the producer's private workspace.
+    _content(settings, ArtifactRecord(**row["record"]))
+    rows = _results(host, run.job, run.status, run.snapshot)
+    if item.index >= len(rows):
+        raise HostError("stale_result")
+    live = rows[item.index]
+    asset = live.get("asset")
+    if (
+        live.get("name") != item.name
+        or not asset
+        or not asset.producer
+        or asset.producer.tool != run.draft["tool_id"]
+        or asset.suffix != row["suffix"]
+        or asset.size != row["record"]["size"]
+        or asset.sha256 != item.sha256
+        or _fingerprint(asset.model_dump()) != row["issuance"]
+    ):
+        raise HostError("stale_result")
+    manifest: Payload = asset.model_dump()
+    return manifest

@@ -14114,3 +14114,13 @@ only missing records. Never silently recreate a partially undone import.
 Use the reviewed provider catalog to edit structured settings. Preserve
 unsupported defaults, require another review after edits and invalidate
 stale controls when the provider changes.
+
+## D-290-ISSUANCE — Resolve restricted producer outputs without model uploads
+
+A content digest identifies data but does not grant authority to reuse an
+opaque serialized model. Keep only a fingerprint of the issuance in the
+private run journal. Require the original project, active installation,
+completed run, producer rule, reviewed snapshot and exact manifest from a
+fresh result lookup. Require the producer to verify the handle on review.
+Never deserialize this data in Neistra. Missing or archived issuances do
+not authorize new restricted inputs.

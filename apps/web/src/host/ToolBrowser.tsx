@@ -97,7 +97,7 @@ export function ToolBrowser({ onChoose }: Props) {
           <button type="button" aria-label={`Favorite ${tool.title}`} aria-pressed={stars.has(tool.id)}
             onClick={() => toggle(tool.id)}><Star size={15} /></button>
           <button type="button" className="tool-choose"
-            disabled={query.isFetching || !catalog.catalog_digest || !!tool.blockers.setup.length}
+            disabled={query.isFetching || !catalog.catalog_digest || !!tool.blockers.setup.length || tool.operation === "session"}
             onClick={() => onChoose(tool, catalog)}>{tool.title}</button>
           <small>{tool.provider.version}</small>
         </div>
@@ -105,8 +105,11 @@ export function ToolBrowser({ onChoose }: Props) {
           Settings provider · {tool.workbench_provider.distribution} {tool.workbench_provider.version} {tool.workbench_provider.status.replaceAll("_", " ")}
         </small>}
         {tool.description && <div>{tool.description}</div>}
-        <small>Setup · {status(tool.blockers.setup)}<br />
-          Execution · {status(tool.blockers.execution)}<br />
+        {tool.operation === "session" && <small>
+          Interactive sessions are unavailable. Check Target readiness for dependencies and choose a supported batch alternative.
+        </small>}
+        <small>Setup · {tool.operation === "session" ? "unavailable" : status(tool.blockers.setup)}<br />
+          Execution · {tool.operation === "session" ? "unavailable" : status(tool.blockers.execution)}<br />
           Results · {status(tool.blockers.results)}</small>
         <button type="button" aria-expanded={checking === tool.id} onClick={() => setChecking(
           checking === tool.id ? undefined : tool.id)}>Target readiness</button>
