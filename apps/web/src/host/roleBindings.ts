@@ -6,12 +6,13 @@ export interface RoleInput {
   description: string | null;
   required: boolean;
   semantics: Record<string, unknown> | null;
+  retained_sources?: { tool: string; result_path_key: string }[];
 }
 
 export type EntryBinding = { entry_id: string; artifact_id: string };
 export type UploadBinding = { upload_id: string; name: string; sha256: string };
 export type ResultBinding = { run_id: string; index: number; name: string; sha256: string; format: string };
-export type ReusableResult = ResultBinding & { tool_id: string; created: number };
+export type ReusableResult = ResultBinding & { tool_id: string; created: number; retained_only?: boolean };
 export type Items = EntryBinding[] | UploadBinding[] | ResultBinding[] | string[];
 export type RoleBindings = Record<string, Items>;
 interface Limits { minimum: number; maximum: number | null }
@@ -45,12 +46,21 @@ export function declaration(input: RoleInput) {
     || (binding !== "file" && binding !== "files" && binding !== "value" && binding !== "values" && binding !== "selector")
     || ((binding === "file" || binding === "value") && items.maximum !== 1)) return null;
   const inline = binding === "value" || binding === "values";
-  const workspace = !inline && formats.includes("sdf") && accepts(records, 1);
+  const retained = input.retained_sources;
+  if (retained !== undefined && (inline || !Array.isArray(retained)
+    || !retained.every(source => source && named(source.tool) && named(source.result_path_key)))) return null;
+  const workspace = !retained && !inline && formats.includes("sdf") && accepts(records, 1);
   // Never infer pair keys, selector paths or constraints from display strings.
   const unsupported = binding === "selector" || !!paired_group || (inline && !!constraints.length)
     || (preparation !== "optional" && preparation !== "forbidden")
     || (inline && !accepts(records, 1));
-  return { role, formats, items, ordered, group, rule, inline, workspace, unsupported, constraints };
+  return { role, formats, items, ordered, group, rule, inline, workspace, unsupported, constraints, retained };
+}
+
+export function acceptsResult(spec: NonNullable<ReturnType<typeof declaration>>, result: ReusableResult) {
+  if (spec.inline || spec.unsupported || !spec.formats.includes(result.format)) return false;
+  return spec.retained === undefined ? !result.retained_only : spec.retained.some(source =>
+    source.tool === result.tool_id && source.result_path_key === result.name);
 }
 
 export function snapshot(entry: Entry): EntryBinding | null {
@@ -59,7 +69,7 @@ export function snapshot(entry: Entry): EntryBinding | null {
     ? { entry_id: entry.id, artifact_id: entry.current_artifact_id } : null;
 }
 
-export function roleIssues(inputs: RoleInput[], value: RoleBindings, project: Project): string[] {
+export function roleIssues(inputs: RoleInput[], value: RoleBindings, project: Project, reusable?: ReusableResult[]): string[] {
   const entries = new Map(project.entries.map(entry => [entry.id, entry]));
   const groups = new Map<string, { rule: string; count: number }>();
   const names = new Set(inputs.map(input => input.name));
@@ -98,11 +108,16 @@ export function roleIssues(inputs: RoleInput[], value: RoleBindings, project: Pr
         const entry = entries.get(item.entry_id);
         if (!entry || !item.artifact_id || snapshot(entry)?.artifact_id !== item.artifact_id)
           issues.add(`Structure changed or removed. Replace ${name}.`);
-      } else if (item && typeof item === "object" && !spec.inline && "upload_id" in item
+      } else if (item && typeof item === "object" && !spec.inline && !spec.retained && "upload_id" in item
         && named(item.upload_id) && named(item.name) && named(item.sha256)) kinds.add("upload");
       else if (item && typeof item === "object" && !spec.inline && "run_id" in item
-        && validResult(item) && spec.formats.includes(item.format)) kinds.add("result");
-      else issues.add(`Invalid item for ${name}.`);
+        && validResult(item) && spec.formats.includes(item.format)) {
+        kinds.add("result");
+        if ((spec.retained || reusable) && !reusable?.some(result =>
+          result.run_id === item.run_id && result.index === item.index && result.sha256 === item.sha256
+          && result.name === item.name && result.format === item.format && acceptsResult(spec, result)))
+          issues.add(`Prior result unavailable or incompatible. Replace ${name}.`);
+      } else issues.add(`Invalid item for ${name}.`);
     }
     if (kinds.size > 1) issues.add(`Mixed sources for ${name}.`);
   }

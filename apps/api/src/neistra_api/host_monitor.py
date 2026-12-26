@@ -126,7 +126,17 @@ def _results(session: HostSession, job: str, status: str, snapshot: Payload) -> 
                     raise HostError("invalid_result_artifact")
                 row["available"] = item["available"]
                 if item["available"]:
-                    row["asset"] = HostAsset.model_validate(item["asset"])
+                    asset = HostAsset.model_validate(item["asset"])
+                    producer = asset.producer
+                    if producer and (
+                        producer.job != job
+                        or producer.tool != snapshot["descriptor"]["id"]
+                        or producer.result_path_key != name
+                        or producer.sha256 != asset.sha256
+                        or status != "COMPLETED"
+                    ):
+                        raise HostError("invalid_result_producer")
+                    row["asset"] = asset
             rows.append(row)
     return rows
 
@@ -185,6 +195,8 @@ def poll(
                 return report
             remaining_bytes -= record.size
             row.update(record=asdict(record), suffix=asset.suffix)
+            if asset.producer:
+                row["issuance"] = _fingerprint(asset.model_dump())
             required.discard(row["name"])
         elif row.get("available") is False:
             report["error"] = "result_artifact_unavailable"

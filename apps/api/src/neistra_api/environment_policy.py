@@ -116,12 +116,22 @@ class LockedPackage(_Record):
         return self
 
 
+class EngineProfile(_Record):
+    """An operator-reviewed preset, scoped to this catalog's platform and lock."""
+
+    id: PackageId
+    title: str = Field(max_length=96, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9 ._()+-]*$")
+    package_ids: tuple[PackageId, ...] = Field(min_length=1, max_length=256)
+    tested_python: tuple[PythonVersion, ...] = Field(default=(), max_length=32)
+
+
 class _Manifest(_Record):
     schema_version: int = Field(ge=1, le=1)
     platform: str = Field(pattern=r"^[a-z0-9]+-[a-z0-9_]+$", max_length=40)
     host_api_min: int = Field(ge=1)
     host_api_max: int = Field(ge=1)
     packages: tuple[LockedPackage, ...] = Field(min_length=1, max_length=4096)
+    profiles: tuple[EngineProfile, ...] = Field(default=(), max_length=64)
 
     @model_validator(mode="after")
     def _check_lock(self) -> Self:
@@ -140,7 +150,42 @@ class _Manifest(_Record):
         for package in self.packages:
             if not ids.issuperset(package.requires) or not ids.issuperset(package.conflicts):
                 raise ValueError("Unknown package reference in release lock.")
+        if len({p.id for p in self.profiles}) != len(self.profiles):
+            raise ValueError("Repeated engine profile.")
+        for profile in self.profiles:
+            packages = self._closure(profile.package_ids)
+            if not any(p.kind == "engine" for p in packages):
+                raise ValueError("An engine profile must include an engine.")
+            lower = max(_minor(p.python_min) for p in packages)
+            upper = min(_minor(p.python_max) for p in packages)
+            if (
+                lower > upper
+                or len(set(profile.tested_python)) != len(profile.tested_python)
+                or any(not lower <= _minor(v) <= upper for v in profile.tested_python)
+            ):
+                raise ValueError("Inconsistent Python qualification for engine profile.")
         return self
+
+    def _closure(self, package_ids: tuple[str, ...]) -> tuple[LockedPackage, ...]:
+        index = {p.package_id: p for p in self.packages}
+        selected = set(package_ids)
+        if len(selected) != len(package_ids) or not selected.issubset(index):
+            raise ValueError("Duplicate or unknown package ID.")
+        if any(index[key].kind == "dependency" for key in selected):
+            raise ValueError("Dependencies cannot be selected directly.")
+        selected.update(p.package_id for p in self.packages if p.kind == "core")
+        pending = list(selected)
+        while pending:
+            package = index[pending.pop()]
+            for dependency in package.requires:
+                if dependency not in selected:
+                    selected.add(dependency)
+                    pending.append(dependency)
+        result = tuple(p for p in self.packages if p.package_id in selected)
+        for package in result:
+            if not selected.isdisjoint(package.conflicts):
+                raise ValueError(f"Conflicting package selection for {package.package_id}.")
+        return result
 
 
 class ReleaseCatalog(_Manifest):
@@ -154,26 +199,10 @@ class ReleaseCatalog(_Manifest):
         if platform != self.platform or not self.host_api_min <= host_api <= self.host_api_max:
             raise ValueError("Unsupported release platform or Host API.")
         minor = _minor(python)
-        index = {p.package_id: p for p in self.packages}
-        selected = set(selection.package_ids)
-        if len(selected) != len(selection.package_ids) or not selected.issubset(index):
-            raise ValueError("Duplicate or unknown package ID.")
-        if any(index[key].kind == "dependency" for key in selected):
-            raise ValueError("Dependencies cannot be selected directly.")
-        selected.update(p.package_id for p in self.packages if p.kind == "core")
-        pending = list(selected)
-        while pending:
-            package = index[pending.pop()]
+        result = self._closure(selection.package_ids)
+        for package in result:
             if not _minor(package.python_min) <= minor <= _minor(package.python_max):
                 raise ValueError(f"Unsupported Python version for {package.package_id}.")
-            for dependency in package.requires:
-                if dependency not in selected:
-                    selected.add(dependency)
-                    pending.append(dependency)
-        result = tuple(p for p in self.packages if p.package_id in selected)
-        for package in result:
-            if not selected.isdisjoint(package.conflicts):
-                raise ValueError(f"Conflicting package selection for {package.package_id}.")
         return result
 
 

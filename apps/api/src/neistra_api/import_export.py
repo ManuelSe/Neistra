@@ -357,7 +357,16 @@ class ImportExportService:
         prepared: list[PreparedFile],
         *,
         group: ImportGroup | None = None,
+        record_indices: frozenset[int] | None = None,
     ) -> ImportRead:
+        if record_indices is not None and (
+            len(prepared) != 1
+            or not group
+            or not record_indices
+            or any(not 0 <= i < len(prepared[0].structures) for i in record_indices)
+            or any(s.source.record_index != i for i, s in enumerate(prepared[0].structures))
+        ):
+            raise InvalidProjectOperationError("Invalid record selection.")
         project = self.session.get(Project, project_id)
         if project is None:
             raise ProjectNotFoundError(project_id)
@@ -374,6 +383,9 @@ class ImportExportService:
                 prepared_file.media_type,
             )
             for record_number, structure in enumerate(prepared_file.structures, start=1):
+                # Keep the original bytes, source record positions and total file count.
+                if record_indices is not None and record_number - 1 not in record_indices:
+                    continue
                 normalized_filename = (
                     f"{safe_filename_stem(prepared_file.filename)}-{record_number}.normalized.json"
                 )

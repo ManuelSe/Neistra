@@ -27,7 +27,7 @@ from .environment_policy import (
 from .host_adapter import PROTOCOL, HostEnvironment, HostError
 from .host_catalog import HostCatalogCache
 from .host_runtime import runtime_root
-from .managed_environments import ManagedEnvironments
+from .managed_environments import EngineArtifactError, ManagedEnvironments
 from .settings import Settings
 
 
@@ -71,6 +71,8 @@ class Management:
                     stage="failed",
                     error=f"Host verification failed ({exc.code}). Check the installed packages.",
                 )
+            except EngineArtifactError as exc:
+                result = Operation(stage="failed", error=str(exc))
             except (ValueError, OSError, RuntimeError) as exc:
                 if (
                     isinstance(exc, ValueError)
@@ -207,7 +209,18 @@ def environment_router(settings: Settings) -> APIRouter:
             operation = management.status()
             active, history = store.snapshot()
             versions = [
-                {"digest": v.digest, "package_ids": v.selection.package_ids, "external": v.external}
+                {
+                    "digest": v.digest,
+                    "package_ids": v.selection.package_ids,
+                    "external": v.external,
+                    "platform": v.platform,
+                    "python": v.python,
+                    "engines": [
+                        p.model_dump(include={"package_id", "version", "qualification"})
+                        for p in v.packages
+                        if p.kind == "engine"
+                    ],
+                }
                 for v in history
             ]
         except (ValueError, OSError):

@@ -156,6 +156,10 @@ function ManagementSession() {
             <div>
               <strong>{version === active ? "Active · " : ""}{version.external ? "External" : "Managed"} · {version.digest.slice(0, 12)}</strong>
               <div>{version.package_ids.join(", ")}</div>
+              {version.platform && version.python && <small>{version.platform} · Python {version.python}</small>}
+              {version.engines?.map(engine => <small key={engine.package_id}>
+                {engine.package_id} {engine.version} · {engine.qualification === "tested" ? "Tested" : "Qualification unknown"}
+              </small>)}
             </div>
             {version === active ? !version.external &&
               <IconButton label="Repair active environment" disabled={blocked}
@@ -206,7 +210,9 @@ interface PackagesProps {
 }
 
 function Packages({ state, active, disabled, preview }: PackagesProps) {
-  const { packages, catalog_sha256 } = state.catalog;
+  const { packages, catalog_sha256, profiles = [] } = state.catalog;
+  const [preset, setPreset] = useState("");
+  const profile = profiles.find(item => item.id === preset);
   const [selected, setSelected] = useState(() => {
     const installed = new Set(active?.package_ids);
     return packages.filter(item => installed.has(item.package_id) &&
@@ -231,8 +237,26 @@ function Packages({ state, active, disabled, preview }: PackagesProps) {
     <div className="plugin-row">
       <strong>{active ? `Active · ${active.digest.slice(0, 12)}` : "No active environment"}</strong>
       <button type="button" className="secondary-button compact-button" disabled={disabled}
-        onClick={() => setSelected([])}>Start fresh</button>
+        onClick={() => { setPreset(""); setSelected([]); }}>Start fresh</button>
     </div>
+    {!!profiles.length && <div className="plugin-profile">
+      <label>Environment profile
+        <select value={preset} disabled={disabled} onChange={event => {
+          const next = profiles.find(item => item.id === event.target.value);
+          setPreset(event.target.value);
+          if (next) setSelected(next.package_ids);
+        }}>
+          <option value="">Custom selection</option>
+          {profiles.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+        </select>
+      </label>
+      {profile ? <small>
+        {state.catalog.platform} · {profile.tested_python.length
+          ? `Tested with Python ${profile.tested_python.join(", ")}` : "Qualification unknown"}
+        {profile.tested_python.length > 0 && !profile.tested_python.includes(state.python) &&
+          ` · Python ${state.python} not listed as tested`}
+      </small> : <small>Choosing a profile replaces the selections below.</small>}
+    </div>}
     <div className="plugin-packages">
       {(["core", "plugin", "gui", "engine", "dependency"] as const).map(kind => {
         const items = packages.filter(item => item.kind === kind &&
@@ -246,7 +270,10 @@ function Packages({ state, active, disabled, preview }: PackagesProps) {
             const locked = required.has(id);
             return <label className="plugin-row" key={id}>
               <input type="checkbox" checked={included.has(id)} disabled={locked}
-                onChange={event => setSelected(event.target.checked ? [...selected, id] : selected.filter(x => x !== id))} />
+                onChange={event => {
+                  setPreset("");
+                  setSelected(event.target.checked ? [...selected, id] : selected.filter(x => x !== id));
+                }} />
               <span>{id} {item.version}
                 {required.has(id) && <> <LockKeyhole aria-hidden size={12} /> Required</>}
                 {item.kind === "engine" &&

@@ -29,3 +29,13 @@ Qualify optional OpenMM and OpenFE installations separately by operating system 
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
 Intake only. Implementation, validation, review, publication and closeout pending.
+
+## Local evidence
+
+Versioned catalog profiles expose editable package sets and tested Python
+versions independently of compatibility. On Linux x86-64, 104 backend and
+nine manager cases passed. Synthetic OpenMM, OpenFE and unknown profile
+locks test optional staging, compatibility, failed offline acquisition and
+recovery. Java readiness recheck uses a simulated producer. Real package
+matrices remain open in idorsia/caddforge-bundle#1, caddforge-md#9 and
+caddforge-fep#5. No live OpenMM or OpenFE qualification claimed.

@@ -29,3 +29,11 @@ Treat Explore Classifier as a personal interactive session with explicit lifecyc
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
 Intake only. Implementation, validation, review, publication and closeout pending.
+
+## Local status
+
+See [installed evidence](issue-332-models.md). Readiness reports missing
+streamlit.session.v1. The session is disabled and offers target diagnostics.
+The installed finite threshold operation accepted an issued model, retained
+the original and rejected an invalid class. This does not qualify interactive
+launch, cleanup or recovery. No untrusted model uploads are supported.

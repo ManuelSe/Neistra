@@ -43,6 +43,22 @@ Pipeline drafts support explicit links and portable templates. Local checks
 passed 214 backend and 60 web cases, types, lint and build. Chromium saved
 and reopened an installed CSV stage and verified portable export. Pipeline
 dispatch awaits a producer lifecycle contract.
+Optional environment presets and recovery passed 104 backend and nine
+manager tests using fixtures. Await live profiles. Discovery rejected
+missing scientific contracts without suppressing other installed tools.
+
+Added exact entry matches, selective record import, reviewed provider fields
+and coupled schedules. The integrated subset passed 36 backend cases and
+24 web cases with strict typing. Seven unsupported composite units were
+left unchanged in a static catalog probe. Live protocol qualification remains open.
+
+An installed model and derivative passed the retained-source API test.
+Verified 222 backend, 39 web and 14 additional issuance cases, with lint,
+types and build. Interactive sessions and four ML contracts remain open.
+
+Follow-up to the seven read-only units above. Prior-review checks allow
+all 129 fields in the static fixture. Verified 28 backend and 15 web cases.
+No live network or free energy protocol run is implied.
 
 ## Previous ligand milestone
 

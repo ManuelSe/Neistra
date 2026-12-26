@@ -29,3 +29,14 @@ Use PheSA as the first vertical slice. The seven initial scientific plugins prov
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
 Intake only. Implementation, validation, review, publication and closeout pending.
+
+### Producer isolation
+
+On Python 3.12.16 with Core ef911612, Descriptors 3d0e1394, MD 950f3687
+and Docking 64ef4cd7, tests.support.host_molecule_availability verified
+that six molecular tools lacking Host contracts remained unavailable while
+PheSA stayed discoverable. The MD and docking wheels were installed for
+discovery without optional engines. Keep #324–329 and #337–339 open
+pending contracts and positive scientific checks. See idorsia/caddforge-md#7,
+#8 and #9 in that repository, idorsia/caddforge-docking#1 and
+idorsia/caddforge-descriptors#2.

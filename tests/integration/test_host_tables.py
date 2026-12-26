@@ -258,3 +258,13 @@ def test_long_row_is_rejected_before_unbounded_field_count(tmp_path: Path) -> No
     settings, run = _case(tmp_path, "," * 70_000)
     with pytest.raises(HostError, match="table_preview_limit"):
         result_table(settings, run, 1)
+
+
+def test_entry_matches_require_one_successful_relationship_across_pages(tmp_path: Path) -> None:
+    settings, run = _case(tmp_path)
+    rows = result_table(settings, run, 1)["rows"]
+    assert [row["joinable"] for row in rows] == [True, False, True]
+    run.sources[2]["entry_id"] = "entry-first"
+    run.draft["inputs"]["test"][2]["entry_id"] = "entry-first"
+    assert not result_table(settings, run, 1, limit=1)["rows"][0]["joinable"]
+    assert not result_table(settings, run, 1, offset=2)["rows"][0]["joinable"]

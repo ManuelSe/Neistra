@@ -6,23 +6,25 @@ import asyncio
 import logging
 from collections.abc import Callable
 from pathlib import Path
+from typing import Annotated, Self
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from neistra_core.artifacts import ArtifactRecord, LocalArtifactStore
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
 from .environment_policy import Digest
 from .host_adapter import HostError, Payload
-from .host_api import _active, _public
+from .host_api import _active
 from .host_artifacts import TransferError, artifact_response
 from .host_comparison import browse_results, compare_tables
 from .host_incorporation import incorporate, is_primary_sdf
 from .host_reports import has_report, numeric_report
-from .host_reuse import reusable
+from .host_reuse import retained_only, reusable
 from .host_review import DraftRequest, review_draft
 from .host_runs import Run, admit, advance, folder, locked, path_for, read, save
+from .host_settings import public_effective, reviewed_settings
 from .host_tables import has_table, result_table
 from .host_uploads import _project
 from .project_service import InvalidProjectOperationError, RevisionConflictError
@@ -33,6 +35,18 @@ from .settings import Settings
 class Incorporation(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     expected_revision: int = Field(ge=0)
+    table_index: int | None = Field(default=None, ge=0)
+    ordinals: list[Annotated[int, Field(ge=1, le=20000)]] | None = Field(
+        default=None, min_length=1, max_length=50
+    )
+
+    @model_validator(mode="after")
+    def _selection(self) -> Self:
+        if self.model_fields_set & {"table_index", "ordinals"} and (
+            self.table_index is None or self.ordinals is None
+        ):
+            raise ValueError("Provide a table index and row ordinals together.")
+        return self
 
 
 class Confirmation(BaseModel):
@@ -41,11 +55,17 @@ class Confirmation(BaseModel):
 
 
 def error(exc: HostError) -> HTTPException:
+    message = exc.code.replace("_", " ").capitalize() + "."
+    if exc.code == "partial_import_already_present":
+        message = (
+            "Some records from this file are already in the project. "
+            "Select the remaining rows in the results table or undo the earlier import."
+        )
     return HTTPException(
         404 if exc.code == "unknown_run" else 409,
         detail={
             "code": exc.code,
-            "message": exc.code.replace("_", " ").capitalize() + ".",
+            "message": message,
             "fields": exc.fields,
         },
     )
@@ -71,13 +91,15 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
                 **result,
             )
             effective = run.snapshot["settings"]
-            _public(effective)
+            public_effective(run.snapshot)
+            providers = reviewed_settings(run.snapshot)
             save(path_for(settings, project_id, run.id), run)
             return {
                 "id": run.id,
                 "fingerprint": run.confirmation,
                 "compute": run.draft.get("compute"),
                 "effective": effective,
+                **({"producer_settings": providers} if providers else {}),
                 "warnings": run.warnings,
             }
         except HostError as exc:
@@ -171,6 +193,7 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
                     files.append(
                         {
                             **binding.model_dump(),
+                            **({"retained_only": True} if retained_only(run, index) else {}),
                             "tool_id": run.draft["tool_id"],
                             "created": run.created,
                         }
@@ -202,7 +225,9 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         project_id: str, key: str, session: Session = Depends(session_dependency)
     ) -> Payload:
         run = current(project_id, key, session)
-        rows = [{k: v for k, v in row.items() if k != "record"} for row in run.rows]
+        rows = [
+            {k: v for k, v in row.items() if k not in ("record", "issuance")} for row in run.rows
+        ]
         for index, row in enumerate(rows):
             if has_report(run, index):
                 row["report"] = True
@@ -269,7 +294,16 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
     ) -> ImportRead:
         _project(session, project_id)
         try:
-            return incorporate(session, settings, project_id, key, index, body.expected_revision)
+            return incorporate(
+                session,
+                settings,
+                project_id,
+                key,
+                index,
+                body.expected_revision,
+                table_index=body.table_index,
+                ordinals=body.ordinals,
+            )
         except HostError as exc:
             raise error(exc) from None
         except RevisionConflictError:

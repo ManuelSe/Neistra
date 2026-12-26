@@ -22,7 +22,7 @@ from .import_export import ImportExportService, ImportLimitError, UploadPayload,
 from .models import Project, StructureEntry
 from .project_publication import lock_project_publication
 from .project_service import ImportGroup, ProjectService, RevisionConflictError
-from .schemas import ImportRead
+from .schemas import ImportRead, ProjectRead
 from .settings import Settings
 
 
@@ -71,9 +71,9 @@ def _content(settings: Settings, record: ArtifactRecord) -> bytes:
         raise HostError("invalid_result_artifact") from None
 
 
-def _existing(
+def _existing_records(
     session: Session, project_id: str, group: ImportGroup, count: int
-) -> ImportRead | None:
+) -> dict[int, str]:
     # Entries may be renamed or regrouped. Copies carry the original provenance
     # but their new IDs must never stand in for the imported records.
     found: dict[int, str] = {}
@@ -87,24 +87,79 @@ def _existing(
             continue
         # Membership can change after import. Legacy entries also lack this
         # presentation hint. Neither case makes a new molecular record.
-        if any(origin.get(k) != v for k, v in group.provenance.items() if k != "group_id"):
+        if any(origin.get(k) != group.provenance[k] for k in ("run_id", "output")):
             continue
+        if any(origin.get(k) != v for k, v in group.provenance.items() if k != "group_id"):
+            raise HostError("conflicting_import_target")
         index = origin.get("record_index")
-        if type(index) is not int or index in found or origin.get("record_count") != count:
+        if (
+            type(index) is not int
+            or index in found
+            or not 0 <= index < count
+            or type(origin.get("record_count")) is not int
+            or origin["record_count"] != count
+        ):
             raise HostError("ambiguous_import_records")
         found[index] = entry_id
-    if not found:
-        return None
-    if len(found) != count or sorted(found) != list(range(count)):
-        raise HostError("partial_import_already_present")
-    project = ProjectService(session).get_project(project_id)
-    ids = set(found.values())
+    return found
+
+
+def _response(project: ProjectRead, ordered: list[str]) -> ImportRead:
+    ids = set(ordered)
     warnings = [
         warning for entry in project.entries if entry.id in ids for warning in entry.warnings
     ]
-    return ImportRead(
-        project=project, imported_entry_ids=[found[i] for i in range(count)], warnings=warnings
+    return ImportRead(project=project, imported_entry_ids=ordered, warnings=warnings)
+
+
+def _existing(
+    session: Session, project_id: str, group: ImportGroup, count: int
+) -> ImportRead | None:
+    found = _existing_records(session, project_id, group, count)
+    if not found:
+        return None
+    if len(found) != count:
+        raise HostError("partial_import_already_present")
+    return _response(
+        ProjectService(session).get_project(project_id), [found[i] for i in range(count)]
     )
+
+
+def _selected_records(
+    settings: Settings, run: Run, index: int, table_index: int, ordinals: list[int]
+) -> tuple[frozenset[int], list[Payload]]:
+    from .host_tables import result_table
+
+    pages = {(ordinal - 1) // 50 for ordinal in ordinals}
+    if (
+        not ordinals
+        or len(pages) != 1
+        or min(ordinals) < 1
+        or len(set(ordinals)) != len(ordinals)
+        or run.error
+        or run.cancel
+        or not is_primary_sdf(run, index)
+    ):
+        raise HostError("invalid_record_selection")
+    table = result_table(settings, run, table_index, offset=pages.pop() * 50, limit=50)
+    if table["warnings"]:
+        raise HostError("unverified_record_mapping")
+    rows = {item["ordinal"]: item for item in table["rows"]}
+    selected: set[int] = set()
+    sources: list[Payload] = []
+    for ordinal in ordinals:
+        item = rows.get(ordinal)
+        if not item or item["warnings"] or not item["record"] or not item["joinable"]:
+            raise HostError("unverified_record_mapping")
+        record = item["record"]
+        position = record["one_based_record"] - 1
+        if record["index"] != index or position in selected:
+            raise HostError("conflicting_import_target")
+        selected.add(position)
+        sources.append(item["source"])
+        if item["reference"] and item["reference"]["entry_id"] is not None:
+            sources.append(item["reference"])
+    return frozenset(selected), sources
 
 
 def incorporate(
@@ -114,10 +169,18 @@ def incorporate(
     key: str,
     index: int,
     expected_revision: int,
+    *,
+    table_index: int | None = None,
+    ordinals: list[int] | None = None,
 ) -> ImportRead:
     """One manual selection, with one group per run and one import command per file."""
     run = read(path_for(settings, project_id, key))
-    return _import(session, settings, run, index, expected_revision)
+    if table_index is None and ordinals is None:
+        return _import(session, settings, run, index, expected_revision)
+    if table_index is None or ordinals is None:
+        raise HostError("invalid_record_selection")
+    selection = _selected_records(settings, run, index, table_index, ordinals)
+    return _import(session, settings, run, index, expected_revision, selection=selection)
 
 
 def _import(
@@ -129,6 +192,7 @@ def _import(
     *,
     links: list[Payload] | None = None,
     recovery: bool = False,
+    selection: tuple[frozenset[int], list[Payload]] | None = None,
 ) -> ImportRead:
     project_id, key = run.project_id, run.id
     if not is_primary_sdf(run, index) or run.fingerprint != _fingerprint(run.snapshot):
@@ -165,6 +229,10 @@ def _import(
     except (AdapterError, ImportLimitError) as exc:
         raise HostError(exc.code) from None
 
+    if selection is not None and len(prepared[0].structures) != sum(
+        1 for _ in _records(payload.data)
+    ):
+        raise HostError("unverified_record_mapping")
     if links is not None:
         structures = prepared[0].structures
         if len(structures) != len(links):
@@ -183,7 +251,9 @@ def _import(
             revision = session.scalar(select(Project.revision).where(Project.id == project_id))
             if revision != expected_revision:
                 raise HostError("project_changed_review_again")
-            ids = {link["entry_id"] for link in links}
+        sources = selection[1] if selection is not None else links
+        if sources is not None:
+            ids = {link["entry_id"] for link in sources}
             current = dict(
                 session.execute(
                     select(StructureEntry.id, StructureEntry.current_artifact_id).where(
@@ -193,8 +263,29 @@ def _import(
                 .tuples()
                 .all()
             )
-            if any(current.get(link["entry_id"]) != link["artifact_id"] for link in links):
+            if any(
+                not link["artifact_id"] or current.get(link["entry_id"]) != link["artifact_id"]
+                for link in sources
+            ):
                 raise HostError("source_changed_review_again")
+        if selection is not None:
+            requested = selection[0]
+            count = len(prepared[0].structures)
+            if not requested.issubset(range(count)):
+                raise HostError("unverified_record_mapping")
+            found = _existing_records(session, project_id, group, count)
+            missing = requested.difference(found)
+            if missing:
+                added = service.commit_import(
+                    project_id, expected_revision, prepared, group=group, record_indices=missing
+                )
+                found.update(zip(sorted(missing), added.imported_entry_ids, strict=True))
+                project = added.project
+            else:
+                project = ProjectService(session).get_project(project_id)
+                if expected_revision > project.revision:
+                    raise RevisionConflictError(project.revision)
+            return _response(project, [found[i] for i in sorted(requested)])
         existing = _existing(session, project_id, group, len(prepared[0].structures))
         if existing:
             if expected_revision > existing.project.revision:

@@ -74,6 +74,8 @@ function canCancel(run: Summary) {
 }
 
 interface Selection {
+  table_index?: number;
+  ordinals?: number[];
   index: number;
   file: string;
   revision: number;
@@ -85,18 +87,19 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
   const [selection, setSelection] = useState<Selection>();
   const incorporate = useMutation({
     retry: false,
-    mutationFn: ({ index, revision }: Selection) => {
+    mutationFn: ({ index, revision, table_index, ordinals }: Selection) => {
       if (writeBlocked || revision !== project.revision) throw new Error("Review the current project before importing.");
       assertWritable?.(project.id);
       return request<ImportResult>(`${url}/files/${index}/incorporate`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expected_revision: revision }),
+        body: JSON.stringify({ expected_revision: revision, table_index, ordinals }),
       });
     },
-    onSuccess: result => {
+    onSuccess: (result, request) => {
       onProjectUpdate(result.project);
       const count = result.imported_entry_ids.length;
-      const message = count ? `Imported ${count} ${count === 1 ? "entry" : "entries"}.` : "No new entries added.";
+      const message = request.ordinals ? (result.project.revision === request.revision
+        ? "Selected records already present." : "Added missing records to the result group.") : count ? `Imported ${count} ${count === 1 ? "entry" : "entries"}.` : "No new entries added.";
       onNotice("success", [message, ...result.warnings.map(item => item.message)].join(" "));
       setSelection(undefined);
     },
@@ -140,7 +143,19 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
           <tr><td colSpan={2}><NumericReport url={`${url}/files/${index}/report`} /></td></tr>}
         {row.kind === "artifact" && row.available && row.table === true && preview === index &&
           <tr><td colSpan={2}><RunTable project={project} url={`${url}/files/${index}/table`}
-            name={row.name} filesUrl={`${url}/files`} /></td></tr>}
+            name={row.name} filesUrl={`${url}/files`} key={project.revision}
+            canImport={target => {
+              const file = rows[target];
+              return file?.kind === "artifact" && file.available && file.incorporable === true;
+            }}
+            disabled={writeBlocked || incorporate.isPending}
+            review={(target, ordinals) => {
+              const file = rows[target];
+              if (file?.kind !== "artifact" || !file.incorporable) return;
+              incorporate.reset();
+              setSelection({ index: target, table_index: index, ordinals,
+                file: file.name + (file.suffix ?? ""), revision: project.revision });
+            }} /></td></tr>}
         </Fragment>)}</tbody>
     </table>
     {incorporate.data?.warnings.map((warning, index) =>
@@ -148,6 +163,7 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
     <Modal open={!!selection} title="Import structures?" description={selection?.file}
       onOpenChange={open => { if (!open && !incorporate.isPending) setSelection(undefined); }}>
       <p>Add structures from {run.tool_id} to {project.name} as an undoable group.</p>
+      {selection?.ordinals && <p>Table rows {selection.ordinals.join(", ")} · Add missing records in file order.</p>}
       <p role="note">Check the output geometry, charge and stereochemistry before use. Imported records keep the producer’s coordinates.</p>
       {changed ? <p role="alert">Project changed during review. Close and review the import again.</p> :
         run.revision !== project.revision && <p role="alert">

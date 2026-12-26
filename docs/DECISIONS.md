@@ -14120,3 +14120,37 @@ cardinality. Defer scientific validation to the producer. Export only numeric
 and boolean overrides. Replace project inputs, compute profiles and other
 overrides with placeholders. Drafts remain local to this installation.
 Never simulate durable parent recovery by submitting independent jobs.
+## D-290-PROFILES — Separate tested combinations from availability
+
+Read optional package presets from the same trusted platform lock as the
+packages. Show tested Python versions for context. Continue enforcing
+compatibility independently. Only a fresh producer check can report
+current engine readiness.
+
+## D-290-ROW — Select records against retained producer evidence
+
+Resolve table ordinals on the server and verify the original file and current
+entry identity. Restrict selection to one page and one output per command.
+Keep the complete original SDF, its original record indices and total. Append
+only missing records. Never silently recreate a partially undone import.
+
+Use the reviewed provider catalog to edit structured settings. Preserve
+unsupported defaults, require another review after edits and invalidate
+stale controls when the provider changes.
+
+## D-290-ISSUANCE — Resolve restricted producer outputs without model uploads
+
+A content digest identifies data but does not grant authority to reuse an
+opaque serialized model. Keep only a fingerprint of the issuance in the
+private run journal. Require the original project, active installation,
+completed run, producer rule, reviewed snapshot and exact manifest from a
+fresh result lookup. Require the producer to verify the handle on review.
+Never deserialize this data in Neistra. Missing or archived issuances do
+not authorize new restricted inputs.
+
+## D-290-QUANTITY — Validate a compound unit against prior review
+
+Accept a finite magnitude only at the exact path and literal unit of an
+editable quantity within the same producer review context. Check project,
+inputs, descriptor, environment, revision, engine and normalized value.
+Keep general file and path restrictions in place.

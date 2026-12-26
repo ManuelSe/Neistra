@@ -107,8 +107,14 @@ export function issue(schema: Data, value: unknown, required: boolean) {
   const type = kind(schema);
   if (value === undefined) return required ? "Required" : "";
   if (!matches(schema, value)) return "Invalid value";
+  if (Array.isArray(value)) {
+    if (typeof schema.minItems === "number" && value.length < schema.minItems) return `Minimum ${schema.minItems} items`;
+    if (typeof schema.maxItems === "number" && value.length > schema.maxItems) return `Maximum ${schema.maxItems} items`;
+  }
   if (typeof value === "number") {
     if (!Number.isFinite(value) || (type === "integer" && !Number.isSafeInteger(value))) return "Invalid number";
+    if (typeof schema.exclusiveMinimum === "number" && value <= schema.exclusiveMinimum) return "Above minimum required";
+    if (typeof schema.exclusiveMaximum === "number" && value >= schema.exclusiveMaximum) return "Below maximum required";
     if (typeof schema.minimum === "number" && value < schema.minimum) return `Minimum ${schema.minimum}`;
     if (typeof schema.maximum === "number" && value > schema.maximum) return `Maximum ${schema.maximum}`;
   }
@@ -116,7 +122,7 @@ export function issue(schema: Data, value: unknown, required: boolean) {
 }
 
 // Provider paths are literal dictionary keys. Never expand them into object paths.
-export function prepare(schema: Data, defaults: Data, settings: Data[]) {
+export function prepare(schema: Data, defaults: Data, settings: Data[], pendingProviders = false) {
   const properties = { ...object(schema.properties) };
   const values = { ...defaults };
   for (const [key, field] of Object.entries(properties)) {
@@ -128,7 +134,7 @@ export function prepare(schema: Data, defaults: Data, settings: Data[]) {
     const fields = items(spec.fields).map(object);
     for (const managed of items(spec.managed_fields)) delete properties[label(managed)];
     if (!own(properties, key) || !fields.length || fields.some(field => !field.path || !field.schema)) {
-      problems.push(`${label(spec.title, key)} needs a settings provider.`);
+      if (!pendingProviders) problems.push(`${label(spec.title, key)} needs a settings provider.`);
       delete properties[key];
       continue;
     }
