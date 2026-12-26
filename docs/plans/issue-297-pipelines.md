@@ -29,3 +29,15 @@ Later milestone. Build a simple visual graph with connected typed ports and the 
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
 Intake only. Implementation, validation, review, publication and closeout pending.
+
+## Local evidence
+
+Jobs opens a movable stage editor. One project draft, at most 32 ordinary
+stages. Fixtures cover branching, cycles, removed stages, changed producers,
+stale projects, compute hints, template placeholders and unsupported imports.
+Chromium verified a real installed distribution tool, CSV binding, save,
+reopen and template export without the filename. File annotations can be
+reviewed on direct inputs. Do not link constrained inputs automatically.
+Built-ins, scatter/reduce and execution remain unavailable. Upstream confirmed
+that durable pipeline parent status, recovery and cancellation are outside
+the current Host contract in idorsia/caddforge-core#3. Keep #335 open.

@@ -14110,3 +14110,13 @@ Export selected entry metadata at a checked project revision. Keep raw
 CSV and JSON downloads intact. Plot only finite observations on the
 displayed page, retain nested field paths and exclude executable reports.
 Interpret scalar results together with their original settings and files.
+
+## D-290-GRAPH — Separate pipeline design and dispatch
+
+Save one bounded draft per project with its own revision and explicit tool
+fingerprints. Use a topological sequence with multiple typed edges to earlier
+nodes. Require a required, reusable, compatible output with unambiguous
+cardinality. Defer scientific validation to the producer. Export only numeric
+and boolean overrides. Replace project inputs, compute profiles and other
+overrides with placeholders. Drafts remain local to this installation.
+Never simulate durable parent recovery by submitting independent jobs.

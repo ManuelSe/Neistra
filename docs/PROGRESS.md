@@ -39,6 +39,11 @@ diagnostics, reopening and plotting a retained numeric table. The scoped
 gate passed 207 backend cases, 33 web cases, lint, types and build. Further
 scientific qualification and published-package checks remain open.
 
+Pipeline drafts support explicit links and portable templates. Local checks
+passed 214 backend and 60 web cases, types, lint and build. Chromium saved
+and reopened an installed CSV stage and verified portable export. Pipeline
+dispatch awaits a producer lifecycle contract.
+
 ## Previous ligand milestone
 
 [Ligand superposition #269](plans/issue-269-ligand-alignment.md#release-verification)

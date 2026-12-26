@@ -1,3 +1,4 @@
+import { PipelineEditor } from "../host/PipelineEditor";
 import { ComputeButton } from "../host/ComputeDialog";
 import { ResultBrowser } from "../host/ResultBrowser";
 import { InstalledRuns } from "../host/InstalledRuns";
@@ -141,6 +142,7 @@ export function JobsPanel({
         setResultsProject(project.id);
         runs.select(null);
       }}>Results</button>
+      <PipelineEditor key={project.id} {...{ project, writeBlocked, assertWritable }} />
       <ComputeButton />
       <button type="button" onClick={onNewJob}>New</button>
     </div>
@@ -156,6 +158,7 @@ export function JobsPanel({
       <div className="jobs-list-pane">
         <div className="jobs-toolbar">
           {runs ? <button type="button" className="secondary-button compact-button" onClick={() => { setResultsProject(undefined); runs.select(null); }}>Runs</button> : <strong>Jobs</strong>}
+          <PipelineEditor key={project.id} {...{ project, writeBlocked, assertWritable }} />
           <ComputeButton />
           <PluginManagerButton compact />
           <button type="button" className="secondary-button compact-button" onClick={onNewJob}>

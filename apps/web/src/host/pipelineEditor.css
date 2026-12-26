@@ -1,0 +1,56 @@
+.dialog-content.pipeline-editor {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, calc(100vw - 24px));
+  max-height: calc(100vh - 40px);
+  overflow: hidden;
+  font-size: var(--text-sm);
+}
+.pipeline-editor .dialog-heading { flex: none; gap: var(--space-1); padding: var(--space-2); }
+.pipeline-editor .dialog-heading h2 { margin-right: auto; }
+.pipeline-editor > p { margin: var(--space-2); color: var(--text-soft); }
+.pipeline-body { overflow: auto; padding: var(--space-2); overflow-wrap: anywhere; }
+.pipeline-work {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: var(--space-2);
+}
+.pipeline-actions { display: flex; gap: var(--space-1); flex-wrap: wrap; align-items: center; }
+.pipeline-actions :is(select, input, strong) { flex: 1 1 140px; }
+.pipeline-body :is(input, select, button) {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px;
+}
+.pipeline-body button, .pipeline-body summary { cursor: pointer; }
+.pipeline-body button:disabled { cursor: default; opacity: .5; }
+.pipeline-body button:hover:enabled { background: var(--surface-hover); }
+.pipeline-body [role=alert] { color: var(--danger); }
+.pipeline-graph {
+  display: flex;
+  gap: var(--space-2);
+  overflow: auto;
+  max-height: 220px;
+  background: var(--surface-muted);
+  border-radius: var(--radius-md);
+}
+.pipeline-graph > div {
+  display: flex;
+  flex: 0 0 12rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+}
+.pipeline-graph button { text-align: left; }
+.pipeline-graph small { display: block; color: var(--text-soft); }
+.pipeline-graph button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); }
+.jobs-toolbar:has([aria-label="Pipelines"]) { padding-inline: var(--space-1); }
+.jobs-toolbar:has([aria-label="Pipelines"]) .compact-button { padding-inline: var(--space-1); }
