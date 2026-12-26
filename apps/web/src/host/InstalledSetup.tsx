@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Project } from "../api/types";
 import type { RoleBindings } from "./roleBindings";
 import { ToolBrowser } from "./ToolBrowser";
@@ -24,10 +24,24 @@ export function InstalledSetup({ project, initial, disabled, onSubmitted, hidden
   const [seed, setSeed] = useState(initial);
   const { data, isFetching, isError } = useCatalog();
   const tool = data?.tools.find(item => item.id === choice);
-  return <div className="installed-setup" hidden={hidden}>
-    {choice ? <>
+  const origin = useRef<HTMLButtonElement>(null);
+  const browser = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const previous = useRef(choice);
+  useLayoutEffect(() => {
+    if (choice === previous.current) return;
+    previous.current = choice;
+    if (choice) back.current?.focus();
+    else if (origin.current?.isConnected && !origin.current.disabled) origin.current.focus();
+    else browser.current?.querySelector("input")?.focus();
+  }, [choice]);
+  return <>
+    <div className="installed-setup" ref={browser} hidden={hidden || !!choice}>
+      <ToolBrowser origin={origin} onChoose={item => setChoice(item.id)} />
+    </div>
+    {choice && <div className="installed-setup" hidden={hidden}>
       <div className="setup-heading">
-        <button type="button" className="secondary-button compact-button" onClick={() => {
+        <button type="button" ref={back} className="secondary-button compact-button" onClick={() => {
           setChoice(undefined); setSeed(undefined);
         }}>All tools</button>
         <strong>{tool?.title ?? choice}</strong>
@@ -35,6 +49,6 @@ export function InstalledSetup({ project, initial, disabled, onSubmitted, hidden
       {tool && data ? <ToolSetup project={project} tool={tool} catalog={data} initial={seed} onSeedApplied={() => setSeed(undefined)}
         onBusyChange={onBusyChange} disabled={disabled || isFetching || isError} onSubmitted={onSubmitted} /> :
         <p role="status">{isFetching ? "Loading…" : "Tool unavailable. Check installed plugins."}</p>}
-    </> : <ToolBrowser onChoose={item => setChoice(item.id)} />}
-  </div>;
+    </div>}
+  </>;
 }

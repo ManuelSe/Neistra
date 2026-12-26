@@ -1,3 +1,5 @@
+import { InstalledSetup } from "./InstalledSetup";
+import { molecularProject } from "../test/molecular-fixtures";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -99,4 +101,37 @@ it("keeps target checks accessible when session dispatch is unsupported", async 
   await screen.findByText("ready");
   expect(screen.getByText("Interactive")).toBeDisabled();
   expect(onChoose).not.toHaveBeenCalled();
+});
+
+it("returns to the filtered tool, falling back to search if the catalog changed", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(["host-tools"], catalog);
+  vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation((url, init) => {
+    if (url === "/api/v1/compute/choices") return Promise.resolve(Response.json({
+      profiles: { revision: 0, default: null, profiles: [] }, allow_local: true, allow_slurm: false,
+    }));
+    if (url === "/api/v1/host/readiness") {
+      const { target } = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as { target: string };
+      return Promise.resolve(Response.json({ target, status: "ready", checks: [] }));
+    }
+    return Promise.resolve(Response.json([]));
+  }));
+  render(<QueryClientProvider client={client}>
+    <InstalledSetup project={molecularProject([])} disabled={false} onSubmitted={vi.fn()} />
+  </QueryClientProvider>);
+  const search = screen.getByRole("searchbox");
+  fireEvent.change(search, { target: { value: "physical" } });
+  const button = screen.getByRole("button", { name: "Novel" });
+  button.focus();
+  fireEvent.click(button);
+  expect(screen.getByText("All tools")).toHaveFocus();
+  fireEvent.click(screen.getByText("All tools"));
+  expect(button).toHaveFocus();
+  expect(search).toHaveValue("physical");
+  fireEvent.click(button);
+  client.setQueryData(["host-tools"], { ...catalog, tools: [] });
+  await screen.findByText(/Tool unavailable/);
+  fireEvent.click(screen.getByText("All tools"));
+  expect(search).toHaveFocus();
+  expect(search).toHaveValue("physical");
 });

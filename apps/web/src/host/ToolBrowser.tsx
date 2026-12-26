@@ -1,5 +1,5 @@
 import { RefreshCw, Star } from "lucide-react";
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import { useCatalog, useReadiness, type Catalog, type Target, type Tool } from "./toolCatalog";
 import "./toolBrowser.css";
 
@@ -47,10 +47,11 @@ function TargetCheck({ tool, catalog }: { tool: Tool; catalog: Catalog }) {
 }
 
 interface Props {
+  origin?: RefObject<HTMLButtonElement | null>;
   onChoose: (tool: Tool, catalog: Catalog) => void;
 }
 
-export function ToolBrowser({ onChoose }: Props) {
+export function ToolBrowser({ onChoose, origin }: Props) {
   const query = useCatalog();
   const catalog = query.data;
   const [filter, setFilter] = useState("");
@@ -98,7 +99,10 @@ export function ToolBrowser({ onChoose }: Props) {
             onClick={() => toggle(tool.id)}><Star size={15} /></button>
           <button type="button" className="tool-choose"
             disabled={query.isFetching || !catalog.catalog_digest || !!tool.blockers.setup.length || tool.operation === "session"}
-            onClick={() => onChoose(tool, catalog)}>{tool.title}</button>
+            onClick={event => {
+              if (origin) origin.current = event.currentTarget;
+              onChoose(tool, catalog);
+            }}>{tool.title}</button>
           <small>{tool.provider.version}</small>
         </div>
         {tool.workbench_provider && <small>

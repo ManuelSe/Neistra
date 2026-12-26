@@ -160,7 +160,7 @@ function JobSetup({
         <PluginManagerButton compact />
       </div>
       {pending && <div className="job-sources" role="alert">
-        Replace the open tool draft with a copy from {pending.tool_id}?
+        <span>Replace the open tool draft with a copy from {pending.tool_id}?</span>
         <button type="button" ref={replacement} onClick={() => setCopy({ ...copy, handled: pending })}>Keep editing</button>
         <button type="button" disabled={submit.isPending || toolBusy} onClick={() => {
           setCopy({ accepted: pending, handled: pending, generation: copy.generation + 1 });
@@ -366,7 +366,7 @@ function JobPanel({ panel, onOpenChange, children }: {
           <Dialog.Description className="sr-only">
             Choose an installed job definition, immutable structure inputs, and parameters.
           </Dialog.Description>
-          {children}
+          <div className="job-panel-body">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
