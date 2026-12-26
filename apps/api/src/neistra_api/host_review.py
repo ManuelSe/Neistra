@@ -89,6 +89,54 @@ def _prior_settings(
     return prior.snapshot
 
 
+def _check_counts(ports: list[Payload], inputs: RoleBindings) -> None:
+    """Reject invalid choices before any snapshot, result or upload is staged."""
+    groups: dict[str, tuple[str, int]] = {}
+    for port in ports:
+        spec = port["semantics"]
+        name = port["name"]
+        group = spec.get("alternative_group")
+        if group is not None:
+            rule = spec["group_rule"]
+            if (
+                not isinstance(group, str)
+                or not group.strip()
+                or rule
+                not in (
+                    "exactly_one",
+                    "at_most_one",
+                )
+            ):
+                raise HostError("invalid_descriptor")
+            prior, count = groups.get(group, (rule, 0))
+            if prior != rule:
+                raise HostError("invalid_descriptor")
+            groups[group] = (rule, count + int(name in inputs))
+        if name not in inputs:
+            if port["required"] and group is None:
+                raise HostError("missing_input")
+            continue
+        limits = spec["items"]
+        low, high = limits["minimum"], limits["maximum"]
+        if (
+            type(low) is not int
+            or low < 0
+            or (high is not None and (type(high) is not int or high < max(low, 1)))
+        ):
+            raise HostError("invalid_descriptor")
+        size = len(inputs[name])
+        if (
+            not size
+            or size < low
+            or (high is not None and size > high)
+            or (spec["binding"] in ("file", "value", "selector") and (size != 1 or high != 1))
+        ):
+            raise HostError("invalid_binding")
+    for rule, count in groups.values():
+        if count > 1 or (rule == "exactly_one" and count != 1):
+            raise HostError("invalid_input_choice")
+
+
 def _ports(
     tool: Payload, draft: DraftRequest, receipt: Payload | None = None
 ) -> dict[str, Payload]:
@@ -102,6 +150,7 @@ def _ports(
         ports = {port["name"]: port["semantics"] for port in public["inputs"]}
         if len(ports) != len(public["inputs"]) or draft.inputs.keys() - ports.keys():
             raise HostError("unknown_input")
+        _check_counts(public["inputs"], draft.inputs)
         for port in public["inputs"]:
             if "retained_sources" in port and any(
                 not isinstance(item, ResultBinding) for item in draft.inputs.get(port["name"], [])
@@ -109,15 +158,12 @@ def _ports(
                 raise HostError("retained_result_required")
         for name, items in draft.inputs.items():
             spec = ports[name]
-            if spec and spec.get("binding") == "selector":
-                if not spec.get("scalar_file") or len(items) != 1:
+            if spec.get("binding") == "selector":
+                if not spec.get("scalar_file"):
                     raise HostError("invalid_binding")
                 spec = {**spec, "binding": "file"}
-            if (
-                not items
-                or not spec
-                or spec.get("paired_group")
-                or (spec.get("constraints") and spec.get("binding") not in ("file", "files"))
+            if spec.get("paired_group") or (
+                spec.get("constraints") and spec.get("binding") not in ("file", "files")
             ):
                 raise HostError("invalid_binding")
             if (

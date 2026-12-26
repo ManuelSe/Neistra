@@ -36,7 +36,12 @@ class Producer:
                 "config_field": name,
                 "kind": "file",
                 "required": False,
-                "semantics": {"role": role, "binding": binding, "formats": [fmt]},
+                "semantics": {
+                    "role": role,
+                    "binding": binding,
+                    "formats": [fmt],
+                    "items": {"minimum": 1, "maximum": None if binding == "files" else 1},
+                },
             }
             for name, role, binding, fmt in (
                 ("records", "candidate", "files", "sdf"),
@@ -45,6 +50,7 @@ class Producer:
             )
         ]
         self.assets: dict[str, Payload] = {}
+        self.upload_requests = 0
         self.buffer = bytearray()
         self.hook: Callable[[Payload], None] | None = None
         self.catalog = HostCatalog(self.env.digest, (1, 0), frozenset(), (self.tool,), (), "c" * 64)
@@ -57,6 +63,7 @@ class Producer:
 
     def request(self, method: str, params: Payload) -> Payload:
         if method == "upload":
+            self.upload_requests += 1
             assert params["offset"] == len(self.buffer)
             if self.buffer:
                 assert params["upload"] == "a" * 32
@@ -199,13 +206,20 @@ def test_review_rejects_unmanaged_and_stale_bindings(client: ApiClient, producer
     assert not producer.assets
 
 
-def test_scalar_selector_review(client: ApiClient, producer: Producer) -> None:
-    project = create_project(client)["id"]
-    binding = client.post(
+def _table_upload(client: ApiClient, project: str) -> Payload:
+    response = client.post(
         f"/api/v1/projects/{project}/host/uploads?name=data.csv",
         headers={"Content-Type": "application/octet-stream"},
         content=b"id,x\n1,2\n",
-    ).json()
+    )
+    assert response.status_code == 201
+    binding: Payload = response.json()
+    return binding
+
+
+def test_scalar_selector_review(client: ApiClient, producer: Producer) -> None:
+    project = create_project(client)["id"]
+    binding = _table_upload(client, project)
     port = producer.tool["inputs"][2]
     producer.tool["ownership"]["source"] = "input"
     port.update(config_field="source", runtime_selector="source.table.path")
@@ -240,3 +254,50 @@ def test_scalar_selector_review(client: ApiClient, producer: Producer) -> None:
     producer.tool["inputs"][0]["config_field"] = "source"
     with pytest.raises(HostError, match="invalid_binding"):
         _review(client, producer, project, draft)
+
+
+def test_counts_before_staging(client: ApiClient, producer: Producer) -> None:
+    project = create_project(client)["id"]
+    binding = _table_upload(client, project)
+    _, text, points = producer.tool["inputs"]
+    for count in (0, 2, 100):
+        with pytest.raises(HostError, match="invalid_binding"):
+            _review(client, producer, project, _draft({"points": [binding] * count}))
+    with pytest.raises(HostError, match="invalid_binding"):
+        _review(client, producer, project, _draft({"points": [binding], "text": ["C", "N"]}))
+    points["semantics"].update(binding="files", items={"minimum": 2, "maximum": 3})
+    for count in (1, 4):
+        with pytest.raises(HostError, match="invalid_binding"):
+            _review(client, producer, project, _draft({"points": [binding] * count}))
+    text["required"] = True
+    with pytest.raises(HostError, match="missing_input"):
+        _review(client, producer, project, _draft({"points": [binding, binding]}))
+    assert producer.upload_requests == 0
+    result = _review(client, producer, project, _draft({"points": [binding] * 3, "text": ["C"]}))
+    assert len(result["sources"]) == 4
+    assert producer.upload_requests == 3
+
+
+def test_choices_before_staging(client: ApiClient, producer: Producer) -> None:
+    project = create_project(client)["id"]
+    binding = _table_upload(client, project)
+    records, text, points = producer.tool["inputs"]
+    for port in (records, text):
+        port["required"] = True
+        port["semantics"].update(alternative_group="source", group_rule="exactly_one")
+    with pytest.raises(HostError, match="invalid_input_choice"):
+        _review(client, producer, project, _draft({"points": [binding]}))
+    text["semantics"]["group_rule"] = "at_most_one"
+    with pytest.raises(HostError, match="invalid_descriptor"):
+        _review(client, producer, project, _draft({"points": [binding], "text": ["C"]}))
+    for port in (records, text, points):
+        port["semantics"].update(alternative_group="source", group_rule="at_most_one")
+    with pytest.raises(HostError, match="invalid_input_choice"):
+        _review(client, producer, project, _draft({"points": [binding], "text": ["C"]}))
+    assert producer.upload_requests == 0
+    assert _review(client, producer, project, _draft({}))["sources"] == []
+    for port in (records, text, points):
+        port["semantics"]["group_rule"] = "exactly_one"
+    result = _review(client, producer, project, _draft({"points": [binding]}))
+    assert len(result["sources"]) == 1
+    assert producer.upload_requests == 1
