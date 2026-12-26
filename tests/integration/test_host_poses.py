@@ -34,10 +34,16 @@ def _example(client: ApiClient, case: str = "normal") -> tuple[str, str]:
     other = data.replace(b"1.250", b"1.210")
     if case == "models":
         other = (FIXTURES / "ligand_conect.pdb").read_bytes()
+    suffix = ".pdb"
+    if case == "receptor_depiction":
+        suffix = ".sdf"
+        data = (FIXTURES / "ethanol.mol").read_bytes().replace(
+            b"  MolWeave", b"  MolWeave".ljust(20) + b"2D"
+        ) + b"$$$$\n"
     first, second = (hashlib.sha256(b).hexdigest() for b in (data, other))
     archive = BytesIO()
     with ZipFile(archive, "w") as z:
-        z.writestr(first + ".pdb", data if case != "checksum" else other)
+        z.writestr(first + suffix, data if case != "checksum" else other)
         z.writestr(second + ".pdb", other)
         if case == "unsafe":
             z.writestr("../outside", data)
@@ -77,7 +83,7 @@ def _example(client: ApiClient, case: str = "normal") -> tuple[str, str]:
     policy = "static" if case == "static" else "flexible"
     if case == "static":
         second = first
-    a = f"mol,p1,1,models,2,common,{policy},{first}.pdb,{first},,-1,8\n"
+    a = f"mol,p1,1,models,2,common,{policy},{first}{suffix},{first},,-1,8\n"
     b = f"mol,p2,2,models,1,common,{policy},{second}.pdb,{second},,-7,2\n"
     if case == "gap":
         b = b.replace(",p2,2,", ",p2,3,")
@@ -169,6 +175,7 @@ def test_exact_pose_preview_and_one_group(client: ApiClient, case: str) -> None:
     [
         "models",
         "depiction",
+        "receptor_depiction",
         "gap",
         "role",
         "record",

@@ -194,8 +194,11 @@ def _collection(settings: Settings, run: Run, index: int) -> Collection:
     ambiguous = {
         name
         for name, body in receptors.items()
-        if name.endswith(".pdb")
-        and sum(line.startswith(b"MODEL ") for line in io.BytesIO(body)) > 1
+        if (
+            name.endswith(".pdb")
+            and sum(line.startswith(b"MODEL ") for line in io.BytesIO(body)) > 1
+        )
+        or (name.endswith(".sdf") and _depiction(body))
     }
     links = _links(run)
     rows = []
