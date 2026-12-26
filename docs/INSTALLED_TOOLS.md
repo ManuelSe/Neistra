@@ -165,3 +165,9 @@ Use an explicit ligand atom map only with the exact matching complex and
 ligand files. Upload both files directly if workspace export changes a
 checksum. PDB serials start at one and template indices start at zero.
 A one-to-one list still needs producer validation of chemistry and coverage.
+
+**Depends on inputs** indicates that an unavailable dependency is needed
+only for certain assignments. Check the local status after assigning files.
+A prepared topology may remove automatic preparation requirements. Supply
+the complete matching parameter, coordinate and mapping set. A successful
+readiness check does not establish parameter validity or convergence.

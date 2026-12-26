@@ -59,3 +59,23 @@ Upstream review accepted a malformed atom map. No invalid job was submitted.
 The client checks one-to-one references and exact input digests before review.
 The producer retains chemistry and completeness checks. Explicit force-field
 control for the minimizer and cofactor qualification remain open.
+
+### Conditional preparation follow-up
+
+Pinned Core `04a99bb06a821a7f0c336ccdba1cc0d56c29ccdf` and MD
+`6601a3c0acc7c0b73805eb402b832bcb137c3480` (merged as `8b4627b7`).
+Wheel SHA-256 in that order
+`2ee196bef597aff3af0695a93b5eb36649ee9c1eef2a98610091a0c0a5563c01`
+and `21b3d5b80a6b403cfa7106f5dbc9f2e81925a2ffef43aba8aa123df2bba83653`.
+This supersedes the earlier automatic preparation and malformed map findings.
+Automatic preparation review blocked without AmberTools. With AmberTools
+24.8 all four conditional checks passed. The bounded CPU run again reached
+the iteration limit with three quality flags.
+
+Prepared Amber input removes those four requirements. The producer accepted
+placeholder files at review. Their parameters were never executed or verified.
+The automatic profile is fixed. Repair accepts an explicit XML list.
+Map review now rejects missing fields, duplicate pairs and mismatched
+digests. A nonexistent serial and index still passed provider validation.
+Neistra additionally verifies mapped serials and original template indices
+including explicit hydrogens, and rejects mismatched elements before review.
