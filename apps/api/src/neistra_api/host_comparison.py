@@ -137,6 +137,7 @@ def _measurements(
     settings: Settings, run: Run, index: int
 ) -> tuple[list[Payload], dict[str, Payload]]:
     table = result_table(settings, run, index, limit=_PAGE)
+    product = next((c["name"] for c in table["columns"] if c["role"] == "derived_id"), None)
     columns = [c for c in table["columns"] if c["unit"] or c["ranking"]]
     if not columns or not table["total"]:
         raise HostError("no_declared_measurements")
@@ -157,6 +158,7 @@ def _measurements(
                 raise HostError("invalid_measurement")
             rows[source["id"]] = {
                 "source": source,
+                "product": row["values"][product] if product else None,
                 "reference": row["reference"],
                 "frame": row["frame"],
                 "measurement": {"ordinal": row["ordinal"], "status": run.status, "values": values},
@@ -207,11 +209,14 @@ def compare_tables(
             y = b[identity]
             if x["source"] != y["source"] or x["reference"] != y["reference"]:
                 raise HostError("incompatible_input_identities")
+            if x["product"] != y["product"]:
+                raise HostError("incompatible_product_identities")
             if x["frame"] != y["frame"]:
                 raise HostError("incompatible_coordinate_frames")
             rows.append(
                 {
                     "source": x["source"],
+                    "product": x["product"],
                     "reference": x["reference"],
                     "frame": x["frame"],
                     "left": x["measurement"],

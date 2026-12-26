@@ -41,7 +41,7 @@ interface Summary {
 }
 
 type Result = { name: string; kind: "metric"; value: string | boolean | number }
-  | { name: string; kind: "artifact"; available: boolean; suffix?: string; incorporable?: boolean; table?: boolean; report?: boolean };
+  | { name: string; kind: "artifact"; available: boolean; suffix?: string; incorporable?: boolean; import_warning?: string; table?: boolean; report?: boolean };
 
 interface Details extends Summary {
   rows: Result[];
@@ -130,6 +130,7 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
                   onClick={() => setPreview(preview === index ? undefined : index)}>
                   {preview === index ? "Hide table" : "View table"}
                 </button>}
+              {row.import_warning && <small>{row.import_warning}</small>}
               {row.incorporable === true &&
                 <button type="button" className="secondary-button compact-button run-import"
                   disabled={writeBlocked || incorporate.isPending} aria-label={`Review import of ${row.name}`}

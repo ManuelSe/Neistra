@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .environment_policy import Digest
 from .host_adapter import HostError, HostSession, Payload
 from .host_catalog import _fingerprint
-from .host_incorporation import _content
+from .host_incorporation import _content, supported_sdf_unit
 from .host_monitor import _results
 from .host_runs import Run, path_for, read
 from .settings import Settings
@@ -36,6 +36,8 @@ def reusable(run: Run, index: int) -> ResultBinding | None:
     # Opaque files require a producer issuance. Never send their bytes as uploads.
     fmt = spec.get("format")
     if not isinstance(fmt, str):
+        return None
+    if fmt == "sdf" and not supported_sdf_unit(spec):
         return None
     if (fmt, spec.get("representation")) not in (("sdf", "structure"), ("csv", "table")):
         if not (

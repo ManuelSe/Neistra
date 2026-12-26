@@ -45,6 +45,7 @@ interface Comparison extends Page {
   rows: {
     source: Link;
     reference: Link | null;
+    product?: string | null;
     frame: string | null;
     left: Measurement;
     right: Measurement;
@@ -129,6 +130,7 @@ function Compare({ project, onOpen, path, left, right, back }: Props & {
           {[row.left, row.right].map((value, index) => <tr key={index}>
             {index === 0 && <td rowSpan={2}>
               {locate(row.source)}{row.reference && locate(row.reference)}
+              {row.product && <small>Product · {row.product}</small>}
               {row.frame && <small>Frame · {row.frame}</small>}
             </td>}
             <th scope="row">{index ? "B" : "A"} · {value.ordinal} · {value.status}</th>

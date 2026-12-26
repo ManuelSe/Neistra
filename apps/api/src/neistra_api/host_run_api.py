@@ -20,7 +20,7 @@ from .host_adapter import HostError, Payload
 from .host_api import _active
 from .host_artifacts import TransferError, artifact_response
 from .host_comparison import browse_results, compare_tables
-from .host_incorporation import incorporate, is_primary_sdf
+from .host_incorporation import incompatible_sdf_unit, incorporate, is_primary_sdf
 from .host_reports import has_report, numeric_report
 from .host_reuse import retained_only, reusable
 from .host_review import DraftRequest, review_draft
@@ -284,6 +284,8 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
                 row["table"] = True
             if is_primary_sdf(run, index):
                 row["incorporable"] = True
+            elif incompatible_sdf_unit(run, index):
+                row["import_warning"] = "Download only. Import requires coordinates in angstroms."
         return {
             **run.summary(),
             "rows": rows,

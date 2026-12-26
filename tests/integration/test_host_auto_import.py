@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from neistra_api import host_run_api, host_runs
 from neistra_api.host_catalog import _fingerprint
+from neistra_api.host_reuse import reusable
 from neistra_api.host_runs import Run, path_for, read, save
 from neistra_core.artifacts import LocalArtifactStore
 
@@ -67,6 +68,8 @@ def _queue(client: ApiClient, host: Registry, patch: pytest.MonkeyPatch, case: s
             "semantics": {"format": "sdf", "representation": "structure", "purpose": "primary"},
         },
     ]
+    if case == "wrong-unit":
+        host.tool["outputs"][1]["semantics"]["unit"] = "nm"
     if case == "declared-frame":
         host.tool["outputs"][1]["semantics"]["coordinate_frame"] = "different"
     base = f"/api/v1/projects/{project['id']}"
@@ -94,6 +97,8 @@ def _queue(client: ApiClient, host: Registry, patch: pytest.MonkeyPatch, case: s
     if case == "trailing":
         sdf += b"\n"
     manifest = b"id,frame,record\nrecords:1,aligned,2\nrecords:0,aligned,1\n"
+    if case == "regenerated":
+        manifest = manifest.replace(b"aligned", b"regenerated")
     if case == "frame":
         manifest = manifest.replace(b"aligned", b"other", 1)
     if case == "stale-digest":
@@ -149,6 +154,8 @@ def _tick(client: ApiClient, path: Path) -> Run:
     "case",
     [
         "off",
+        "regenerated",
+        "wrong-unit",
         "stale",
         "unknown",
         "ambiguous",
@@ -187,6 +194,22 @@ def test_ineligible_import_leaves_run_and_workspace_intact(
     base = f"/api/v1/projects/{run.project_id}"
     assert len(client.get(base).json()["entries"]) == 2
     assert client.get(base + f"/host/runs/{run.id}/files/1").status_code == 200
+    if case == "regenerated":
+        assert run.import_error == "regenerated_coordinates_require_review"
+    if case in ("wrong-unit", "declared-frame"):
+        url = base + f"/host/runs/{run.id}"
+        revision = client.get(base).json()["revision"]
+        body = {"expected_revision": revision}
+        if case == "wrong-unit":
+            assert reusable(run, 1) is None
+            assert "angstroms" in client.get(url).json()["rows"][1]["import_warning"]
+            assert client.post(url + "/files/1/incorporate", json=body).status_code == 409
+        assert (
+            client.post(
+                url + "/files/1/incorporate", json={**body, "table_index": 0, "ordinals": [1]}
+            ).status_code
+            == 409
+        )
     assert _tick(client, path).import_state == run.import_state
 
 

@@ -26,9 +26,24 @@ from .schemas import ImportRead, ProjectRead
 from .settings import Settings
 
 
+def supported_sdf_unit(spec: Payload) -> bool:
+    """The native SDF reader interprets unlabelled coordinates as angstroms."""
+    return spec.get("unit") in (None, "Å", "angstrom", "Angstrom")
+
+
 def is_primary_sdf(run: Run, index: int) -> bool:
+    spec = _primary_sdf(run, index)
+    return spec is not None and supported_sdf_unit(spec)
+
+
+def incompatible_sdf_unit(run: Run, index: int) -> bool:
+    spec = _primary_sdf(run, index)
+    return spec is not None and not supported_sdf_unit(spec)
+
+
+def _primary_sdf(run: Run, index: int) -> Payload | None:
     if not run.complete or run.status != "COMPLETED" or not 0 <= index < len(run.rows):
-        return False
+        return None
     row = run.rows[index]
     if (
         row.get("kind") != "artifact"
@@ -36,18 +51,20 @@ def is_primary_sdf(run: Run, index: int) -> bool:
         or row.get("suffix") != ".sdf"
         or not row.get("record")
     ):
-        return False
+        return None
     outputs = run.snapshot.get("descriptor", {}).get("outputs", [])
     ports = [port for port in outputs if port.get("result_path_key") == row.get("name")]
     if len(ports) != 1:
-        return False
+        return None
     declaration = ports[0].get("semantics")
-    return (
+    if (
         isinstance(declaration, dict)
         and declaration.get("purpose") == "primary"
         and declaration.get("format") == "sdf"
         and declaration.get("representation") == "structure"
-    )
+    ):
+        return dict(declaration)
+    return None
 
 
 def _content(settings: Settings, record: ArtifactRecord) -> bytes:
@@ -417,7 +434,7 @@ def _automatic_target(settings: Settings, run: Run) -> tuple[int, list[Payload]]
         raise HostError("unverified_record_mapping")
     frames = {item["frame"] for item in table["rows"]}
     declared = primary["semantics"].get("coordinate_frame")
-    if declared == "regenerated":
+    if declared == "regenerated" or "regenerated" in frames:
         raise HostError("regenerated_coordinates_require_review")
     if len(frames) != 1 or (
         declared is not None

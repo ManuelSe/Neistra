@@ -82,6 +82,7 @@ def test_comparison_matches_opaque_keys_across_reordered_results(tmp_path: Path)
     assert result["method"]["settings"] == {"mode": "relative"}
     assert result["columns"][0]["unit"] == "kcal/mol"
     (row,) = result["rows"]
+    assert row["product"] == "A"
     assert row["source"]["entry_id"] == "entry-third" and row["reference"]["id"] == "t"
     assert row["left"] == {
         "ordinal": 1,
@@ -99,6 +100,7 @@ def test_comparison_matches_opaque_keys_across_reordered_results(tmp_path: Path)
         ("status", "completed_runs"),
         ("archive", "archived_method"),
         ("settings", "methods"),
+        ("product", "product_identities"),
         ("frame", "frames"),
         ("units", "units"),
         ("method", "methods"),
@@ -112,6 +114,8 @@ def test_comparison_matches_opaque_keys_across_reordered_results(tmp_path: Path)
 def test_refuse_unsafe_comparison(tmp_path: Path, change: str, reason: str) -> None:
     settings, left = _run(tmp_path)
     first = _FIRST
+    if change == "product":
+        first = first.replace("A,", "X,")
     if change == "frame":
         first = first.replace("measured", "local")
     if change == "duplicate":

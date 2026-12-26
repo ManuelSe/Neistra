@@ -352,13 +352,16 @@ def result_table(
             warnings.append("Structure record positions could not be verified.")
             target = None
     declared_frame = None
-    if positional and target:
+    invalid_frame = False
+    if target:
         structure = _output(run, target[0], "sdf", "structure")
         if structure:
             declared_frame = structure["semantics"].get("coordinate_frame")
-            if not isinstance(declared_frame, str) or not re.fullmatch(
-                r"[\w.-]{1,128}", declared_frame
+            if declared_frame is not None and (
+                not isinstance(declared_frame, str)
+                or not re.fullmatch(r"[\w.-]{1,128}", declared_frame)
             ):
+                invalid_frame = True
                 declared_frame = None
     rows = []
     for ordinal, values in page.values:
@@ -411,9 +414,13 @@ def result_table(
             issues.append("Row did not report success.")
         elif rank_by and not values[rank_by]:
             issues.append("Ranked value unavailable.")
-        elif "coordinate_frame" in ids and not frame:
+        elif "coordinate_frame" in ids and not ids["coordinate_frame"]:
             issues.append("Missing coordinate frame.")
-        elif positional and target and (not declared_frame or frame != declared_frame):
+        elif target and (
+            invalid_frame
+            or (positional and not declared_frame)
+            or (declared_frame is not None and frame != declared_frame)
+        ):
             issues.append("Unverified output coordinate frame.")
         elif target and source and not issues:
             value = values[records[0].name]
