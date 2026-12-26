@@ -69,6 +69,11 @@ class Confirmation(BaseModel):
 
 def error(exc: HostError) -> HTTPException:
     message = exc.code.replace("_", " ").capitalize() + "."
+    if exc.code == "invalid_ligand_atom_map":
+        message = (
+            "Provide a one-to-one atom map matching the exact complex and ligand files. "
+            "Check the file checksums, PDB serials and zero-based template indices."
+        )
     if exc.code == "workspace_pdb_unavailable":
         message = (
             "Choose an unchanged, single-model PDB entry or upload the exact PDB to use. "

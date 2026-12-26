@@ -20,6 +20,7 @@ from .compute_profiles import ComputeProfile
 from .environment_policy import Digest
 from .host_adapter import HostEnvironment, HostError, HostSession, Payload
 from .host_api import _public, _tool
+from .host_atom_map import check_atom_map
 from .host_catalog import _catalog, _fingerprint
 from .host_reuse import ResultBinding, resolve_retained, result_bytes
 from .host_runs import path_for, read, validate_compute
@@ -493,6 +494,11 @@ def _capture(
                 handles[name].append(asset["handle"])
                 expected[name].append({"asset": asset})
             sources.append(source)
+    for name, values in draft.inputs.items():
+        if ports[name]["role"] == "ligand_atom_map" and ports[name]["formats"] == ["json"]:
+            if len(values) != 1 or not isinstance(values[0], UploadBinding):
+                raise HostError("invalid_ligand_atom_map")
+            check_atom_map(settings, project_id, values[0], sources)
     request = {
         "tool": draft.tool_id,
         "descriptor": draft.descriptor_fingerprint,
