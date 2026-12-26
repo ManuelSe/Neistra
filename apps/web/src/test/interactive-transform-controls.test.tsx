@@ -40,7 +40,7 @@ it("shares keyboard steps with one Apply and restores launcher focus after Cance
   await waitFor(() => expect(screen.getByRole("group", { name: "Move selection canvas" })).toHaveFocus());
   await user.keyboard("{ArrowRight}{ArrowUp}");
   await user.click(screen.getByRole("button", { name: "Inspect entry" }));
-  const grip = screen.getByRole("button", { name: "Move Entry details", exact: true });
+  const grip = screen.getByRole("button", { name: "Move Entry details" });
   act(() => grip.focus());
   await user.keyboard("{Enter}");
   await user.keyboard("{Escape}");
