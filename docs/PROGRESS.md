@@ -10,7 +10,8 @@ stacking. After corrections, 34 browser cases and both ligand pick runs passed.
 After integrating #350, lint, type checks, build and 4,100 web tests
 passed. The browser run passed 57 cases. The remaining zoom check passed
 eight repeats after waiting for the compact layout and using keyboard
-navigation. Complete qualification and specialist review before publication.
+navigation. The v0.57.0 candidate needs full qualification and final
+specialist review before publication. No project migration is required.
 
 ## Previous sequence milestone
 

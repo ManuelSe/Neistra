@@ -62,3 +62,12 @@ Wait for the compact layout with both entries loaded and tab into Help
 from Mode. Keep the tooltip, zoom, help, preview and target-size assertions.
 Four desktop and four touch repeats passed. Complete release checks remain
 pending the preceding release.
+
+### Release candidate
+
+Prepare v0.57.0 as an additive minor release. The panel controls
+and local placement preferences require no project migration. The
+comparison base b2dd7e91 includes the verified sequence release receipt.
+Verified the published v0.56.0 predecessor and asset hashes. Preflight
+found 886 browser registrations, including four additions. Require the
+complete 43-step gate on the candidate and again on the merged commit.
