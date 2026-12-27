@@ -55,3 +55,8 @@ continuity. Raw reports may contain the temporary key and are discarded
 with the private staging directory. On failure, check the bootstrap first
 and reproduce the browser test in a trusted disposable environment.
 No job runs automatically.
+
+On failure the runner reports only line numbers matching test stack
+frames. If the report is missing or contains no matching frame, check
+the local test server and launch prerequisites. Do not upload the raw
+JSON or enable recording.

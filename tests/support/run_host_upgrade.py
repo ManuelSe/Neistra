@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import platform
+import re
 import shutil
 import socket
 import subprocess
@@ -95,6 +96,16 @@ def evidence(policy: Path, store: Path) -> None:
     print(f"PASS api_pid={int(pid)} protocol={protocol} v1={digests['1']} v2={digests['2']}")
 
 
+def failure_location(report: Path) -> str:
+    """Only print line numbers from test frames. Reports can contain operator keys."""
+    try:
+        raw = report.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return "no browser report"
+    frames = re.findall(r"host-upgrade[.]spec[.]ts:([0-9]{1,5}):[0-9]{1,5}\b", raw)
+    return "spec lines " + ", ".join(dict.fromkeys(frames)) if frames else "no spec frame"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog", type=Path, required=True)
@@ -138,7 +149,10 @@ def main() -> None:
             stderr=subprocess.DEVNULL,
         )
         if result.returncode:
-            raise SystemExit(f"Chromium upgrade check failed (exit {result.returncode}).")
+            location = failure_location(root / "result.json")
+            raise SystemExit(
+                f"Chromium upgrade check failed (exit {result.returncode}, {location})."
+            )
         evidence(policy, store)
 
 

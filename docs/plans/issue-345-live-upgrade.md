@@ -116,3 +116,10 @@ checked payload order independently from the row-to-entry links. Protocol
 1.0, one API PID 1335041, client 6f31d2c4. Fresh environment digests
 b5ce9c2a8f85d40ea6a08e87efa3c43d21e6b358d49c9c0c5b2e00bfb547696d
 and 9137856b6672032a68c26f14ca4f02b697006e3d3f75f6d0d54c390ed284d873.
+
+The combined sequence and installed-tool client e3d255cc had one early
+Chromium failure with no retained diagnostic. Two fresh runs passed with
+API PIDs 1994420 and 1995739 respectively. The second used the updated
+runner, which retains only test line numbers on failure. Both used
+protocol 1.0 and the same two catalog hashes. The original failure cause
+is unresolved. Repeat on the final release candidate.
