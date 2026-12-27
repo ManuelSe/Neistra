@@ -878,3 +878,23 @@ alignment history endpoint, fitted sequence context and installed run
 navigation. Lint and types passed, as did 4,209 web tests, the production
 build and 400 focused backend checks. No changes to pick tolerances or
 alignment semantics. Verify installed workflows before release preparation.
+
+### Published Host API qualification for #290
+
+The upstream delivery closed all 25 children. Verified PyPI wheel hashes,
+installed the six packages below with the editor fixture on Linux x86-64
+Python 3.12, and checked dependency metadata. Discovery returned 16
+declarations plus the fixture. The scoped editor and partial alignment
+probes passed. The protocol supports local batches. Standalone scheduler
+and pipeline capabilities do not provide the missing Host lifecycle.
+The published-package browser and wider producer checks remain open.
+
+```text
+Package Version Tag-commit Wheel-SHA256
+caddforge-core 0.27.0 5cb1e672b5e8944c1379784dc66314a1f1210a7a b18885be76bdb980f9f521accae7f6f675dfd25ee6d1548edcfaeaae89cbad4e
+caddforge-datascience 0.6.0 239c77c64dddc46924d5cc1fd3b8dbddf143e517 b28cf82f5373e753796b0ac8b1ebc6423c560e848a8c1fb9323a9662f1954aba
+caddforge-descriptors 0.15.0 48c907d296b0796b56723e1d04c6753f098d41d4 d5c881514ea06fa1a056c5fc7c32a486ae36d353f748e007b7b62999e0596cd3
+caddforge-gui 0.12.0 4e94dad348a64cce92938ff92c3bb450ae26b247 647d9264a9417c7143600d583d503cb74b4236a3d4ffdae42b811f92e88d61ca
+caddforge-ml 0.6.0 5c113c7bc15ab5c73b2beb832d380e127f0755e4 8563db79c08fdf77005c89db9405e9263f7ad3b42b31166cda002b4a8c11c1a6
+caddforge-qm 0.4.0 00a7f7e7c76f32d1f8fce59b6fc967251e4b8a14 8e2134537fc12a01d5a638229115d83adc9c5fb0df35ae8c0bf2f5c4f029ac09
+```

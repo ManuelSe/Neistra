@@ -48,4 +48,11 @@ at 3d0e1394efbff2def99ab6f287cde3ae6abdf9ee. Locally built wheel SHA-256
 `76a081b3900c63feb956087e448b4e9eb1de585156b1829c183460f79e3e6421`.
 The probe verifies missing Java, order, partial failure, duplicate labels,
 score associations, edited reference geometry, hashes, stereo, restart and
-cancellation. Recheck the released distribution when available.
+cancellation. The released distribution was checked separately below.
+
+The published Descriptors 0.15.0 wheel passed the same partial-alignment
+probe on Linux x86-64 with Java 21, Core 0.27.0 and GUI 0.12.0. The
+observed ethanol and chiral zwitterion matched the expected isomeric
+structures. The reader reported 2D tags on records with nonzero Z
+coordinates and treated them as 3D. The environment digest was
+`2ffc3ad74f98c78f3605140f47cfbb28d7bf46c2a7387a0771af11c2c416c062`.

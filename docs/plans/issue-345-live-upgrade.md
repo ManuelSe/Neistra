@@ -123,3 +123,9 @@ API PIDs 1994420 and 1995739 respectively. The second used the updated
 runner, which retains only test line numbers on failure. Both used
 protocol 1.0 and the same two catalog hashes. The original failure cause
 is unresolved. Repeat on the final release candidate.
+
+The published Core 0.27.0 distribution supersedes the development pin for
+new runs. The test module changed. Both extracted producer sources and
+the two deterministic wheel hashes match the earlier fixture. Bootstrap
+passed against two 112-package locks. Repeat the full live run with
+the published wheel before release.

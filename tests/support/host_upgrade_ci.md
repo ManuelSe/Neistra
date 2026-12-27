@@ -11,11 +11,11 @@ Provide three absolute paths on that runner. Never give this job production
 credentials or a production data directory.
 
 - `CATALOG` holds an approved offline `policy.json`, `catalog.json` and
-  `artifacts/` with the Core wheel and its complete locked Linux Python 3.12
+  `artifacts/` with the published Core 0.27.0 wheel and its locked Linux Python 3.12
   environment, including Conda Python and pip. Use operator-owned files
   without redirects or group or world write permissions.
 - `CORE_SOURCE` is the local Core conformance checkout at
-  `5ab08300e535e9a3b45d130c021a6a22d75847c7`, matching the locked wheel.
+  `5cb1e672b5e8944c1379784dc66314a1f1210a7a`, matching the locked wheel.
 - `MICROMAMBA` is the approved local micromamba executable.
 
 Invoke this step from the repository root. Allow at least 12 minutes for
