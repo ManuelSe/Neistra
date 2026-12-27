@@ -56,3 +56,51 @@ test("move two workspace tools independently and keep the selection draft", asyn
   await page.setViewportSize({ width: 320, height: 600 });
   await expect.poll(async () => (await tools.boundingBox())!.width).toBeLessThanOrEqual(304);
 });
+
+test("recover wrapped placement controls after minimum sizing and reopening", async ({ page, request }, info) => {
+  await prepare(page, request, ["tests/fixtures/editing/ethanol-3d.mol"], "Minimum placement");
+  await page.setViewportSize({ width: 320, height: 700 });
+  const dismiss = page.getByRole("button", { name: "Dismiss message" });
+  if (await dismiss.isVisible()) await dismiss.click();
+  const mobile = info.project.name === "mobile-chromium";
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const activate = (name: string) => mobile ? button(name).tap() : button(name).click();
+  const reachable = async (name: string) => {
+    await expect(button(name)).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => button(name).evaluate(node => {
+      const b = node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+    })).toBe(true);
+  };
+  for (const [name, body] of [["Selection tools", ".selection-tools-body"], ["Edit molecule", ".edit-tool-body"]]) {
+    if (name === "Selection tools") await openSelectionTools(page);
+    else await activate(name);
+    const grip = button("Move " + name);
+    for (let i = 0; i < 35; i++) await grip.press("Shift+ArrowUp");
+    for (let i = 0; i < 3; i++) await grip.press("Shift+ArrowLeft");
+    await expect.poll(() => page.locator(body).evaluate(node => node.clientHeight)).toBeGreaterThanOrEqual(44);
+    await activate("Move " + name);
+    await reachable("Reset position");
+    await activate("Reset position");
+    if (name === "Selection tools") await closeSelectionTools(page);
+    else await activate("Close molecular editor");
+  }
+  await activate("Jobs");
+  const steps = page.getByLabel("Steps", { exact: true });
+  await steps.fill("17");
+  await page.setViewportSize({ width: 320, height: 320 });
+  await activate("Move Run job");
+  await activate("Resize");
+  for (let i = 0; i < 12; i++) await activate("Resize up");
+  await reachable("Reset position");
+  await reachable("Close dialog");
+  await activate("Move Run job");
+  await expect(steps).toHaveValue("17");
+  await activate("Close dialog");
+  await activate("Jobs");
+  await activate("Collapse Run job");
+  await activate("Move Run job");
+  await reachable("Reset position");
+  await activate("Reset position");
+  await expect(page.getByRole("dialog", { name: "Run job" })).not.toHaveAttribute("data-placed");
+});

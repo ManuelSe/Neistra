@@ -102,3 +102,17 @@ Reserve message space above viewer information, keep the bottom anchor,
 and remove the duplicate atom prompt. Both profiles passed the four
 narrow and actual zoom checks. The remaining mobile files passed 43
 cases with two exclusions. Full qualification remains required.
+
+Two preflight refusals stopped before test execution. Retain both. See
+D-290-HOST for the new host proof. The adapter refused missing, duplicated,
+changed and additional identities in both inventory and closure tests.
+A live test excluding the fifth instance also failed as expected.
+
+Specialist review found buttons clipped at minimum size. Reserve the
+rendered header and space for a full action, including after wrapping
+and restoration. The new minimum-size case runs on both profiles,
+bringing the inventory to 890. A reused camera also put a residue
+behind the toolbar or on a different chain. Use the planar fixture
+camera with the tools collapsed for the native pick, then restore them.
+Six repetitions, all 56 affected browser cases, web lint, types, 4,100
+tests and build passed. Repeat full qualification on the new commit.

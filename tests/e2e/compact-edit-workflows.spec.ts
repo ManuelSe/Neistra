@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Project, StructureProjection } from "../../apps/web/src/api/types";
 import { prepare, frameFixture, cyanPixels } from "./support/interactions";
-import { observe, previewState, selectPair } from "./support/modeling";
+import { framePlanarResidues, observe, previewState, selectPair } from "./support/modeling";
 async function selectAtom(page: Page, entryId: string, mobile: boolean, ids = [1]) {
   await selectPair(page, entryId, ids, mobile);
 }
@@ -252,12 +252,14 @@ test("recovers an Undo-partial residue only through explicit current-target sele
   expect(before.residues.find(residue => residue.id === residueId)?.name).toBe("ALA"); expect(cb).toBeDefined();
   if (info.project.name === "mobile-chromium") await page.getByRole("combobox", { name: "Viewer picking mode" }).selectOption("residue");
   else await page.getByRole("button", { name: "Pick residues", exact: true }).click();
-  const point = await page.evaluate(async coordinates => {
-    const modulePath = "/src/test/molecularEditHarness.ts", { observeEditPicks } = await import(/* @vite-ignore */ modulePath);
-    const observation = await observeEditPicks(window.interactionEngines.at(-1)!); const point = observation.point(coordinates); observation.dispose(); return point;
-  }, anchor.coordinates);
+  // The projected atom can fall under a wrapped toolbar. Pick on the exposed canvas.
+  await page.getByRole("button", { name: "Collapse viewer tools" }).click();
+  await observe(page);
+  await framePlanarResidues(page);
+  const point = await page.evaluate(coords => window.editingPicks.point(coords), anchor.coordinates);
   await page.locator(".molstar-host canvas").first().click({ position: point });
   await expect(page.locator(".viewer-status")).toContainText(`/ ${members.length} selected`);
+  await page.getByRole("button", { name: "Restore viewer tools" }).click();
   const launcher = page.getByRole("button", { name: "Edit molecule", exact: true }), panel = page.getByRole("dialog", { name: "Edit molecule", exact: true });
   await launcher.click(); await panel.getByRole("button", { name: "Residues", exact: true }).click();
   await panel.getByRole("button", { name: "Mutate residue to GLY", exact: true }).click();

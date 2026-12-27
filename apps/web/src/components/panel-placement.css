@@ -43,3 +43,7 @@
   [data-movable] .panel-placement button { min-width: 44px; min-height: 44px; }
 }
 .movement-panel[data-movable] .panel-placement button { min-width: 44px; min-height: 44px; }
+
+/* On very short displays even the expanded placement header can exceed
+   the viewport. Keep all of its buttons reachable by touch and keyboard. */
+[data-movable]:has(.panel-adjust) { overflow-y: auto !important; overscroll-behavior: contain; }

@@ -21,6 +21,9 @@ native bond targeting correction passed twelve repetitions.
 After two runs timed out, mobile accessibility checks found a notice
 covering Measurement targets. Corrected the layout and passed four
 zoom cases and 43 remaining mobile cases with two exclusions.
+Reviewed minimum sizes now preserve wrapped controls. All 56 focused
+browser cases passed after fixing the residue fixture orientation.
+See D-290-HOST for the two preflight refusals and new inventory.
 Repeat the complete gate on the corrected commit.
 
 ## Previous sequence milestone
