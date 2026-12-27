@@ -1,3 +1,4 @@
+import { SequenceFitContext } from "./alignment/useSequenceFit";
 import { AlignmentPreview, useAlignment } from "./alignment/workflow";
 import { AlignmentContext, useAlignmentReference } from "./alignment/reference";
 import { useRecordingSelections } from "./trajectory/selection";
@@ -1795,6 +1796,7 @@ export default function App() {
 
         <AlignmentContext value={alignmentWorkflow.controls}>
         <AlignmentPreview value={alignmentWorkflow.preview}>
+        <SequenceFitContext value={alignmentWorkflow.sequenceFit}>
         {alignmentWorkflow.panel}
         {editAttempt.identity?.kind === "alignment" && editBlocked && !alignmentWorkflow.panel && !alignmentWorkflow.controls.ligandPanel && (
           <aside className="alignment-panel" aria-label="Alignment recovery">
@@ -2067,6 +2069,7 @@ export default function App() {
             </PanelGroup>
           )}
         </div>
+        </SequenceFitContext>
         </AlignmentPreview>
         </AlignmentContext>
       </div>

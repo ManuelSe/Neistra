@@ -98,6 +98,7 @@ test("aligns two whole complexes to a pin while a standalone ligand is selected,
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Aligned 2 to Beta/)).toBeVisible({ timeout: 30000 });
   await expect(page.locator(".viewer-status")).toContainText("/ 1 selected");
+  await expect(button(page, "Alignment")).toHaveAttribute("aria-pressed", "true");
   const aligned = await current(request, p.id);
   expect(aligned.revision).toBe(p.revision + 1);
   const after = await structures(request, aligned);
@@ -116,6 +117,7 @@ test("aligns two whole complexes to a pin while a standalone ligand is selected,
   }
   await button(page, "Undo").click();
   await expect.poll(async () => artifacts(await current(request, p.id))).toEqual(artifacts(p));
+  await expect(button(page, "Alignment")).toHaveCount(0);
   await button(page, "Alignment options").press("Enter");
   await expect(page.getByRole("menuitem", { name: "Quick Align" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -177,6 +179,7 @@ test("cancels ordered manual pairs and fits a mobile without a ligand to a refer
   expect(displacement(fixed, global, site)).toBeGreaterThan(0.5);
   await button(page, "Undo").click();
   await expect.poll(async () => artifacts(await current(request, p.id))).toEqual(artifacts(p));
+  await expect(button(page, "Alignment")).toHaveCount(0);
   await advanced(page);
   await page.getByRole("combobox", { name: "Fit region", exact: true }).selectOption("manual-residues");
   for (let i = 0; i < 3; i++) {
@@ -258,4 +261,51 @@ test("recovers an aligned copy after a lost Apply response without replay", asyn
   await expect(button(page, "Align")).toHaveAccessibleDescription("Align 2 proteins to Alpha (automatic)");
   expect((await current(request, p.id)).entries).toHaveLength(3);
   expect(submissions).toBe(1);
+});
+
+test("inspects mapped rows and adds counterparts without changing ordinary sequence gestures", async ({ page, request }, info) => {
+  test.setTimeout(150000);
+  const p = await open(page, request, { Alpha: fixture(0), Beta: fixture(7), Gamma: fixture(-4) });
+  const viewer = page.getByRole("region", { name: "Protein sequence viewer" });
+  const alignment = viewer.getByRole("button", { name: "Alignment", exact: true });
+  const sequence = viewer.getByRole("button", { name: "Sequence", exact: true });
+  const cells = viewer.locator(".sequence-residue");
+  await button(page, "Align").click();
+  await expect(alignment).toHaveAttribute("aria-pressed", "true", { timeout: 30000 });
+  await button(page, "Dismiss alignment").click();
+  await expect(viewer.locator(".sequence-chain-row")).toHaveCount(3);
+  await cells.first().click();
+  await expect(viewer.locator('.sequence-residue[aria-pressed="true"]')).toHaveCount(1);
+  await button(page, "Add counterparts").press("Enter");
+  await expect(viewer.locator('.sequence-residue[aria-pressed="true"]')).toHaveCount(3);
+  await page.screenshot({ path: info.outputPath("alignment-light.png") });
+  await button(page, "Use dark theme").click();
+  await page.screenshot({ path: info.outputPath("alignment-dark.png") });
+  await button(page, "Alignment key").click();
+  await expect(page.getByRole("region", { name: "Alignment details" })).toContainText("Excluded from fit");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("region", { name: "Alignment details" })).toHaveCount(0);
+  await sequence.click();
+  await expect(sequence).toHaveAttribute("aria-pressed", "true");
+  await alignment.press("Enter");
+  await cells.first().press("End");
+  await button(page, "Reveal selected residue").click();
+  await expect(cells.first()).toBeFocused();
+  await page.getByRole("button", { name: /^Undo: Align/ }).click();
+  await expect(alignment).toHaveCount(0);
+  await expect(cells.first()).toBeVisible();
+  await page.getByRole("button", { name: /^Redo: Align/ }).click();
+  await expect(alignment).toBeVisible();
+  await page.reload();
+  await expect(alignment).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Collapse sequences").click();
+  await button(page, "Align").click();
+  await expect(button(page, "Dismiss alignment")).toBeVisible({ timeout: 30000 });
+  await expect(button(page, "Expand sequences")).toBeVisible();
+  await button(page, "Dismiss alignment").click();
+  await button(page, "Hide sequences").click();
+  await button(page, "Align").click();
+  await expect(button(page, "Dismiss alignment")).toBeVisible({ timeout: 30000 });
+  await expect(viewer).toHaveCount(0);
+  expect((await current(request, p.id)).entries).toHaveLength(3);
 });

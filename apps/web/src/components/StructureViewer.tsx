@@ -1209,7 +1209,7 @@ export function StructureViewer({
         target?.focus({ preventScroll: true });
       }} />
       : <ViewerInspection key={project.id} {...inspectionProps} />}
-    <SequenceViewer projectId={project.id} rows={sequenceRows} selection={selection}
+    <SequenceViewer onAdd={operand => onViewerSelection(operand, "add")} projectId={project.id} rows={sequenceRows} selection={selection}
       loading={structureQueries.some((query, index) => query.isPending || query.isPlaceholderData
         || !isCompleteProjection(query.data, visibleEntries[index].id, visibleEntries[index].current_artifact_id))}
       failed={structureQueries.some(query => query.isError)} onSelectResidue={onSelectResidue}

@@ -1,4 +1,5 @@
 import { PanelPlacement } from "../components/PanelPlacement";
+import { useSequenceFit } from "./useSequenceFit";
 import { createContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { definitelyUnapplied, type EditAttemptController } from "../editing/attempt";
@@ -44,6 +45,7 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
   controls: AlignmentControls, sort: EntrySort, selection: Selection, mutate: (run: () => Promise<Project>) => Promise<Project>,
   attempts: EditAttemptController, check: (owner: string) => Promise<void>,
   undo: () => void, blocked: boolean, onReserve: (reserved: boolean) => void) {
+  const sequenceFit = useSequenceFit(project, visit, controls.entries.length >= 2);
   const [session, set] = useState<Session | null>(null);
   const [phase, setPhase] = useState<"preview" | "apply" | null>(null);
   const [progressId, setProgressId] = useState<string>();
@@ -134,6 +136,9 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
         return submitted.project;
       });
       if (owns()) {
+        if (reviewed.kind === "protein" && reviewed.result) {
+          sequenceFit.confirm(next, reviewed.draft.reference_id, reviewed.result.reports);
+        }
         const done = { ...reviewed, advanced: false, committed: next.revision, message: undefined };
         if (done.result) done.result = { ...done.result, patches: [] };
         set(done);
@@ -193,6 +198,7 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
       onLigand: startLigand, ligandPanel,
       onQuick: () => start(false), onAdvanced: () => start(true) },
     preview,
+    sequenceFit: sequenceFit.display,
     panel: state?.kind === "protein" && <aside data-floating-panel className="alignment-panel" data-preview={preview ? expanded ? "expanded" : "compact" : undefined} aria-label="Protein alignment results"
       tabIndex={-1} ref={panel} onKeyDown={e => {
         if (e.key === "Escape") { e.stopPropagation(); close(); }

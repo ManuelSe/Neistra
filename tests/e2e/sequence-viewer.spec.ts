@@ -110,7 +110,14 @@ test("navigates long rows without selecting or following unrelated selection and
   const last = row.getByRole("button", { name: /^GLY 100 ·/ });
   await expect(last).toBeFocused();
   expect(await selected(page)).toEqual([]);
-  const horizontal = await row.locator(".sequence-residue-scroll").evaluate(element => element.scrollLeft);
+  const viewport = sequence(page).locator(".sequence-residue-scroll");
+  const horizontal = await viewport.evaluate(element => element.scrollLeft);
+  const labels = sequence(page).locator(".sequence-chain-name");
+  const left = await viewport.evaluate(element => element.getBoundingClientRect().left);
+  expect(await labels.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().left))).toEqual([left, left]);
+  const sameColumn = sequence(page).getByRole("button", { name: /^GLY 100 · chain B/ });
+  await expect(sameColumn).toBeVisible();
+  expect((await sameColumn.boundingBox())!.x).toEqual((await last.boundingBox())!.x);
   expect(horizontal).toBeGreaterThan(0);
   await last.press("Enter"); expect(await selected(page)).toHaveLength(3);
   await last.press("Home"); await expect(first).toBeFocused();
@@ -120,24 +127,23 @@ test("navigates long rows without selecting or following unrelated selection and
   expect(await selected(page)).toHaveLength(300);
   await page.getByRole("button", { name: "Collapse sequences", exact: true }).click();
   await page.getByRole("button", { name: "Expand sequences", exact: true }).click();
-  await expect(sequence(page).locator(".sequence-chain-row").first().locator(".sequence-residue-scroll")).toHaveJSProperty("scrollLeft", 0);
+  await expect(viewport).toHaveJSProperty("scrollLeft", 0);
   await sequence(page).getByRole("button", { name: /^GLY 1 · chain B/ }).focus();
   await page.keyboard.press("End");
-  const second = sequence(page).locator(".sequence-chain-row").nth(1).locator(".sequence-residue-scroll");
-  const saved = await second.evaluate(element => element.scrollLeft);
+  const saved = await viewport.evaluate(element => element.scrollLeft);
   const target = info.project.name === "chromium" ? { width: 700, height: 800 } : { width: 1200, height: 800 };
   await page.setViewportSize(target);
   await expect(sequence(page).getByRole("button", { name: /^GLY 100 · chain B/ })).toBeFocused();
-  await expect.poll(() => sequence(page).locator(".sequence-chain-row").nth(1).locator(".sequence-residue-scroll").evaluate((element, saved) => element.scrollLeft === Math.min(saved, element.scrollWidth - element.clientWidth), saved)).toBe(true);
+  await expect.poll(() => viewport.evaluate((element, saved) => element.scrollLeft === Math.min(saved, element.scrollWidth - element.clientWidth), saved)).toBe(true);
   await sequence(page).getByRole("button", { name: /^GLY 100 · chain B/ }).click();
-  const before = await second.evaluate(element => element.scrollLeft);
+  const before = await viewport.evaluate(element => element.scrollLeft);
   // Trusted entry selection elsewhere must leave sequence browsing in place.
   const compact = await page.getByRole("button", { name: "Project browser", exact: true }).isVisible();
   if (compact) await page.getByRole("button", { name: "Project browser", exact: true }).click();
   await page.locator(".entry-select").first().click();
   if (compact) await page.keyboard.press("Escape");
   expect(await selected(page)).toHaveLength(600);
-  expect(await second.evaluate(element => element.scrollLeft)).toBe(before);
+  expect(await viewport.evaluate(element => element.scrollLeft)).toBe(before);
 });
 
 test("bounds virtual DOM and complete selection for a displayed 10000-residue protein", async ({ page, request }, info) => {
@@ -170,7 +176,7 @@ test("bounds virtual DOM and complete selection for a displayed 10000-residue pr
   const metrics = await page.evaluate(() => {
     const scroller = document.querySelector<HTMLElement>(".sequence-residue-scroll")!;
     return { mounted: document.querySelectorAll(".sequence-residue").length,
-      bound: Math.ceil(scroller.clientWidth / 52) + 16 + 1,
+      bound: Math.ceil(scroller.clientWidth / 44) + 16 + 1,
       longest: Math.max(0, ...(window as unknown as { sequenceTasks: number[] }).sequenceTasks) };
   });
   expect(metrics.mounted).toBeLessThanOrEqual(metrics.bound);
@@ -184,11 +190,25 @@ test("scrolls a bounded stack of many displayed protein chains", async ({ page, 
   test.setTimeout(120000);
   await setup(page, request, 4, 24);
   const scroller = sequence(page).getByRole("list", { name: "Displayed protein chains", exact: true });
+  const grip = sequence(page).getByRole("separator", { name: "Resize sequence viewer" });
+  await grip.press("Home");
+  const minimum = await scroller.evaluate(element => element.offsetHeight);
+  await grip.press("ArrowUp");
+  await expect.poll(() => scroller.evaluate(element => element.offsetHeight)).toBeGreaterThan(minimum);
+  const handle = (await grip.boundingBox())!;
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + 80);
+  await page.mouse.up();
+  await expect.poll(() => scroller.evaluate(element => element.offsetHeight)).toBe(minimum);
+  await grip.press("End");
+  const limit = await sequence(page).evaluate(element => element.parentElement!.clientHeight / 3);
+  expect((await sequence(page).boundingBox())!.height).toBeLessThanOrEqual(limit + 1);
   await sequence(page).getByRole("button", { name: /^GLY 10 · chain A/ }).focus();
   for (let i = 0; i < 23; i++) await page.keyboard.press("ArrowDown");
   await expect(sequence(page).getByRole("button", { name: /^GLY 10 · chain X/ })).toBeFocused();
   expect(await selected(page)).toEqual([]);
   const metrics = await scroller.evaluate(element => ({ mounted: element.querySelectorAll(".sequence-chain-row").length,
-    bound: Math.ceil(element.clientHeight / (matchMedia("(any-pointer: coarse), (max-width: 840px)").matches ? 64 : 52)) + 8 + 1, scroll: element.scrollTop }));
+    bound: Math.ceil(element.clientHeight / (matchMedia("(any-pointer: coarse), (max-width: 840px)").matches ? 48 : 40)) + 8 + 1, scroll: element.scrollTop }));
   expect(metrics.mounted).toBeLessThanOrEqual(metrics.bound); expect(metrics.scroll).toBeGreaterThan(0);
 });
