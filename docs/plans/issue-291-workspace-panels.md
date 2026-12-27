@@ -71,3 +71,11 @@ comparison base b2dd7e91 includes the verified sequence release receipt.
 Verified the published v0.56.0 predecessor and asset hashes. Preflight
 found 886 browser registrations, including four additions. Require the
 complete 43-step gate on the candidate and again on the merged commit.
+
+The first gate stopped at the desktop editor focus sequence. The two
+new header controls precede More editing tools in Edit and Create surface
+in Surfaces. Check both Move and Collapse focus stops explicitly before
+continuing each existing keyboard journey. The focused rerun passed
+21 cases with one existing desktop-only exclusion. The interrupted
+campaign also reported a worker teardown deadline. Keep the deadline
+and repeat the complete gate on the corrected commit.
