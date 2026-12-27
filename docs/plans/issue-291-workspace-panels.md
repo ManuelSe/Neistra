@@ -86,3 +86,11 @@ scrollable and preserve Selection placement on dismissal. Keep the
 movement tool's 44 px targets. The focused browser run passed 39 cases
 with five existing exclusions. The additional short-window case runs
 on both profiles, bringing the inventory to 888 registrations.
+
+The third gate passed 436 desktop cases before mobile zoom exposed a
+19 px Edit body under a wrapped heading. Measure the heading at its
+rendered width and reserve a full touch target. Both themes passed three
+repetitions on each profile. The broader mobile check also reproduced
+an empty native pick at the exact bond midpoint before opening Edit.
+Wait for framing and click 45% along the same bond. Twelve repeats
+passed with the original native hit, endpoint, camera and order checks.

@@ -33,6 +33,7 @@ test("keeps eleven fragment tiles and both hydrogen controls contained through v
             if (!body || !panel || panel.scrollHeight > panel.clientHeight + 1) return false;
             const heading = panel.querySelector(".edit-persistent-heading")!.getBoundingClientRect();
             if (body.getBoundingClientRect().top < heading.bottom) return false;
+            if (body.clientHeight < node.getBoundingClientRect().height) return false;
             for (let parent = node.parentElement; parent && parent !== panel; parent = parent.parentElement) {
               if (parent !== body && /auto|scroll/.test(getComputedStyle(parent).overflowY)
                 && parent.scrollHeight > parent.clientHeight) return false;

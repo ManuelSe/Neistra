@@ -15,6 +15,9 @@ specialist review before publication. No project migration is required.
 Two qualification runs found keyboard order and notice overlap issues.
 After correction, the focused keyboard suite passed 21 cases with one
 exclusion and the notice and zoom suite passed 39 with five exclusions.
+The next run passed desktop and found a clipped mobile editor at 2×.
+After measuring the heading, six zoom repetitions passed. A separate
+native bond targeting correction passed twelve repetitions.
 Repeat the complete gate on the corrected commit.
 
 ## Previous sequence milestone
