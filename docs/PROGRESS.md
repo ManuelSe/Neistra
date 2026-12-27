@@ -1,10 +1,18 @@
 # Neistra Progress
 
 ## Current milestone
-
 [Dynamic tools #290](plans/issue-290-caddforge-host.md) covers 53 descendants.
-The local movable tool checkpoint passed web lint, types, build and 4,090 unit
-tests. Browser checks now cover interrupted placement and notice stacking.
+The local #291 checkpoint adds shared placement to inspection, editing,
+alignment and job setup panels. Web lint, types, build and 4,090 unit tests
+passed. Browser checks found obscured Edit controls and incorrect notice
+stacking. After corrections, 34 browser cases and both ligand pick runs passed.
+After integrating #350, lint, type checks, build and 4,100 web tests
+passed. The browser run passed 57 cases. The remaining zoom check passed
+eight repeats after waiting for the compact layout and using keyboard
+navigation. Complete qualification and specialist review before publication.
+Use pinned builds while published-package checks remain open. Report simulated scheduler coverage and unavailable engines
+separately. The preceding sequence work has release priority.
+
 Jobs now supports private offline installation, generated setup, explicit
 roles, review, local runs, verified downloads and manual primary SDF import.
 Local checks passed 192 backend cases and strict types. Desktop Chromium
@@ -113,6 +121,13 @@ the required CPython 3.12.3 and isolated PATH on a fixed commit.
 Ranked representative browsing passed 66 backend and 17 web cases and a
 restored-run Chromium check. See [trajectory results](plans/issue-328-trajectory-reuse.md)
 for source clock limits.
+
+## Previous sequence milestone
+
+[Sequence viewer #270](plans/issue-270-sequence-viewer.md) merged in
+PR #350. Retain confirmed correspondence for browsing and mapped
+selection across floating alignment panel placement. Restoration still
+requires local history. Predecessor release checks remain open.
 
 ## Previous ligand milestone
 
@@ -855,3 +870,11 @@ copy import, one undo, downloads, live worker overlap and rollback. The
 isolated backend run at 15b0ddc2 passed 6,995 cases. Both skipped
 micromamba cases passed in the 15-case rerun with its executable present.
 Subsequent focused evidence is recorded under #330 and #345. No release yet.
+
+### #290 · Sequence integration in the installed-tool workspace
+
+Integrated #350 through the panel checkpoint ca802ae1. Preserve the
+alignment history endpoint, fitted sequence context and installed run
+navigation. Lint and types passed, as did 4,209 web tests, the production
+build and 400 focused backend checks. No changes to pick tolerances or
+alignment semantics. Verify installed workflows before release preparation.

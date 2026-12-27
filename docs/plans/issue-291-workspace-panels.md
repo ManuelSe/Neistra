@@ -49,3 +49,16 @@ after closing the tool selected a neighbor on desktop even in a control
 without the new drag sequence. Require the same exact atom across a 3 by 3
 native pick region before sending the test click. Both desktop and mobile
 passed with exact identity assertions. Production picking is unchanged.
+
+### Sequence integration
+
+Integrated master 85996f22 from #350. Keep the fitted sequence display
+and panel placement in the same alignment workflow. Lint, TypeScript,
+4,100 web tests and the production build passed. Of 58 focused browser
+cases, 57 passed and the 200% ligand tooltip check timed out. A direct
+focus jump scrolled the clipped panel, which dismisses the tooltip.
+A repeat also exposed a menu opened during the compact workspace remount.
+Wait for the compact layout with both entries loaded and tab into Help
+from Mode. Keep the tooltip, zoom, help, preview and target-size assertions.
+Four desktop and four touch repeats passed. Complete release checks remain
+pending the preceding release.

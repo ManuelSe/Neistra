@@ -89,7 +89,7 @@ if TYPE_CHECKING:
     from neistra_api.host_receipts import PortableRun
 
 ARCHIVE_SCHEMA_VERSION = 6
-APPLICATION_VERSION = "0.55.0"
+APPLICATION_VERSION = "0.56.0"
 MANIFEST_PATH = "manifest.json"
 _PENDING_MEDIA_TYPE = "application/vnd.neistra.pending-growth+json"
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")

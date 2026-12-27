@@ -1,5 +1,24 @@
 # Neistra Release Notes
 
+## 0.56.0 — Inspect aligned protein sequences
+
+Drag the sequence header grip to resize the dock. Scroll all displayed
+chains together with entry and chain labels fixed. Use **Reveal selected
+residue** to find a 3D pick without losing your place on every selection.
+
+After fitting proteins, switch between **Alignment** and **Sequence**.
+The expanded viewer shows fitted correspondence automatically. Hidden and
+collapsed viewers stay closed. Open the alignment key for gap and substitution
+marks. Inspect fit support on individual residues. **Add counterparts**
+extends a selection through verified mappings, skipping ambiguous partners.
+
+The read-only current alignment API uses existing local history. Reopen
+requires an applied fit and matching included outputs. A no-change fit
+has session evidence only. Archives omit undo history. Database, archive
+and dependency versions are unchanged. Keep a complete store backup for
+rollback. No missing loops are reconstructed. See the
+[sequence guide](SEQUENCE_VIEWER.md) for selection and display details.
+
 ## 0.55.0 — Compare ligand poses in the workspace
 
 Open **Alignment options → Ligand Superposition**. Compare standalone

@@ -135,9 +135,9 @@ the observed chains of displayed proteins. Browse and select residues with the
 same modifiers as Components and the viewer. Collapse or hide sequences
 independently of Properties / History / Jobs; the viewer toolbar restores them.
 Rows retain whole-chain context while any part is displayed, without inventing
-missing residues or including nonprotein polymers. Released in
-[v0.26.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.26.0); the approved
-feature plan records qualification and scope.
+missing residues or including nonprotein polymers. Resize the dock or scroll chains
+together. After fitting proteins, switch to Alignment to inspect the
+confirmed residue pairs and add mapped counterparts to a selection.
 
 ### Workspace and viewer controls
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -179,6 +180,8 @@ def test_batch_reopens_and_replays_exact_artifacts(client: ApiClient, copies: bo
             restarted, restarted.get(archive["artifact"]["download_url"]).content
         )["project"]
         assert restored["history"]["retained_commands"] == 0
+        path = f"/api/v1/projects/{restored['id']}/alignments/current"
+        assert restarted.get(path).json() is None
         assert sorted(e["current_artifact_id"] for e in restored["entries"]) == sorted(
             e["current_artifact_id"] for e in reopened["entries"]
         )
@@ -250,3 +253,60 @@ def test_identical_inputs_keep_noop_history_and_copy_ligand_identity_separate(
     assert len({role.instance_id for role in roles}) == len(roles) == 4
     assert all(role.status == "resolved" for role in roles)
     assert len({e.name for e in result.entries if " copy" in e.name}) == 2
+
+
+def test_latest_protein_receipt_rejects_stale_or_invalid_batches(client: ApiClient) -> None:
+    project, prepared = _workspace(client, "protein_editing.pdb", "protein_editing.pdb")
+    url = f"/api/v1/projects/{project['id']}/alignments/current"
+    assert client.get("/api/v1/projects/unknown/alignments/current").status_code == 404
+    # Exercise the publication/read boundary with hand-specified correspondence.
+    for item in prepared:
+        item.receipt.update(
+            mapping=[[1, 1]],
+            atom_pairs=[[1, 1], [2, 2], [3, 3], [4, 4]],
+            fit={"retained": [0, 2, 3]},
+        )
+    result = _publish(client, project, prepared)
+    confirmed = client.get(url).json()
+    assert confirmed["revision"] == result.revision
+    reopened = ApiClient(create_app(client.app.state.settings))
+    try:
+        assert reopened.get(url).json() == confirmed
+    finally:
+        reopened.app.state.engine.dispose()
+    assert [m["output_entry_id"] for m in confirmed["mobiles"]] == [
+        item.entry_id for item in prepared
+    ]
+
+    with client.app.state.session_factory() as session:
+        command = session.get(CommandRecord, confirmed["command_id"])
+        assert command
+        mobile = session.get(StructureEntry, prepared[0].entry_id)
+        assert mobile
+        artifact_id = mobile.current_artifact_id
+        mobile.current_artifact_id = prepared[0].artifact_id
+        session.commit()
+        assert client.get(url).json() is None
+        mobile.current_artifact_id = artifact_id
+
+        # A later ligand fit with the same command type does not replace it.
+        ligand = {"fit": {"method": "manual", "requested_method": "manual"}}
+        later = CommandRecord(
+            id="second-fit",
+            project_id=project["id"],
+            position=command.position + 1,
+            command_type=command.command_type,
+            description="Second fit",
+            forward_actions=[{"alignment": {"mobiles": [ligand]}}],
+            inverse_actions=[],
+        )
+        session.add(later)
+        session.commit()
+        assert client.get(url).json() == confirmed
+
+        # An invalid newer protein receipt cannot silently revive an older fit.
+        latest = deepcopy(command.forward_actions)
+        latest[0]["alignment"]["mobiles"][1]["fit"]["fit"]["retained"] = [0, 1, 4]
+        later.forward_actions = latest
+        session.commit()
+        assert client.get(url).json() is None
