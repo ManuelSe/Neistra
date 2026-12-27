@@ -94,3 +94,11 @@ repetitions on each profile. The broader mobile check also reproduced
 an empty native pick at the exact bond midpoint before opening Edit.
 Wait for framing and click 45% along the same bond. Twelve repeats
 passed with the original native hit, endpoint, camera and order checks.
+
+The next two attempts timed out at different desktop cases under load.
+Keep all deadlines unchanged. The sixth run passed desktop but found
+a notice obscuring the collapse button in Measurement targets at 320 px.
+Reserve message space above viewer information, keep the bottom anchor,
+and remove the duplicate atom prompt. Both profiles passed the four
+narrow and actual zoom checks. The remaining mobile files passed 43
+cases with two exclusions. Full qualification remains required.

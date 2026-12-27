@@ -19,13 +19,13 @@ interface Drag {
 
 function paint(panel: HTMLElement, preferred: PanelRect | null) {
   panel.toggleAttribute("data-placed", !!preferred);
-  const details = panel.matches(":is(.component-details, .entry-details):not([aria-modal=true])");
+  const details = panel.matches(":is(.component-details, .entry-details, .viewer-info-dialog):not([aria-modal=true])");
   if (!preferred && !details) return;
   const view = panelViewport();
   const notice = (details || panel.matches(".selection-tools"))
     && document.querySelector("[data-application-notice]")?.getBoundingClientRect();
   if (!preferred) {
-    // Center the reading dialog in the unobscured area until the notice clears.
+    // Constrain the reading dialog to the unobscured area until the notice clears.
     if (notice && notice.height && notice.bottom > view.top && notice.top < view.top + view.height) {
       panel.style.setProperty("--details-clearance", `${notice.bottom}px`);
     } else panel.style.removeProperty("--details-clearance");
