@@ -16,9 +16,9 @@ C0 validates relative links and staged whitespace, commits plans only and checks
 
 | Stage | Essential outcome | Requires | Evidence |
 | --- | --- | --- | --- |
-| C1 [#283](https://github.com/ManuelSe/Neistra/issues/283) | [Browse displayed protein chains](issue-283-sequence-browsing.md) | C0 | Implemented, see child checks |
-| C2 [#284](https://github.com/ManuelSe/Neistra/issues/284) | [Inspect confirmed structural correspondence](issue-284-aligned-sequences.md) | C1 | Implemented, see child checks |
-| C3 [#285](https://github.com/ManuelSe/Neistra/issues/285) | [Select corresponding residues](issue-285-corresponding-selection.md) | C2 | Implemented, see child checks |
+| C1 [#283](https://github.com/ManuelSe/Neistra/issues/283) | [Browse displayed protein chains](issue-283-sequence-browsing.md) | C0 | [Closed #283](https://github.com/ManuelSe/Neistra/issues/283#issuecomment-8110755943) |
+| C2 [#284](https://github.com/ManuelSe/Neistra/issues/284) | [Inspect confirmed structural correspondence](issue-284-aligned-sequences.md) | C1 | [Closed #284](https://github.com/ManuelSe/Neistra/issues/284#issuecomment-8110757095) |
+| C3 [#285](https://github.com/ManuelSe/Neistra/issues/285) | [Select corresponding residues](issue-285-corresponding-selection.md) | C2 | [Closed #285](https://github.com/ManuelSe/Neistra/issues/285#issuecomment-8110758259) |
 
 ## Integration and scope
 
@@ -94,3 +94,24 @@ Record the keyboard destination synchronously and distinguish user motion
 from layout-driven clamping via a viewport observer. Eight repeated native
 remount checks on the copied store passed alongside 49 focused web cases,
 lint and typing. Repeat the full gate and review on the corrected commit.
+
+## Release verification
+
+[Closed #270](https://github.com/ManuelSe/Neistra/issues/270#issuecomment-8110759429) and all three children on 2026-12-27.
+[PR #350](https://github.com/ManuelSe/Neistra/pull/350) merged the reviewed candidate
+`4c8fd9da03a244f1a085290beba5396d69f99f67` into master at
+`85996f22571dfafaf1b2671be7471dbd19f54b59` with identical trees.
+The verified annotated tag [v0.56.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.56.0) targets that merge.
+
+The local review covered the full diff from the recorded base. All seven
+specialist agents returned PASS on the same candidate across scientific
+theory, scientific implementation, architecture, performance, UI, UX and
+modeling reference. Automated GitHub review raised no findings. No review
+threads remained open. Narrow layouts can truncate the chain count.
+Rows and actions remain accessible, so further label changes are optional.
+
+Both clean runs passed all 43 checks after the import, picking fixture
+and scroll corrections above. Public downloads and installation passed.
+See the [verification record](../VERIFICATION.md#sequence-viewer-release).
+No required work remains. Reopen uses only verified local applied history.
+No-change fits are session-only and archives omit undo history.
