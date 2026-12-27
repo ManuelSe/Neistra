@@ -2106,3 +2106,28 @@ recovery, keyboard and touch behavior, reader checks and the installed update.
 covers [v0.55.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.55.0) at `633894a43855c07fc4c760b24fc13e0a552a770f`.
 It includes mapping and stereo controls, flexible sampling, atomic batch
 publication, keyboard and touch picking, compatibility and installed update.
+
+## Sequence viewer release
+
+On 2026-12-27 the [integrated plan](plans/issue-270-sequence-viewer.md#release-verification)
+shipped through [PR #350](https://github.com/ManuelSe/Neistra/pull/350) in [v0.56.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.56.0).
+Both the final candidate and the exact tagged merge passed all 43 checks
+each, including 6,441 Python, 4,092 web and 14 supervisor tests.
+Of 882 browser registrations, 433 desktop and 374 mobile cases passed
+with the same 75 exclusions. Previous readers passed. Database 0021,
+archive 7 and dependency versions are unchanged.
+
+The published release matched its notes and four asset digests. Anonymous
+downloads matched SHA-256, the application ZIP passed its integrity check
+and the qualification manifest matched the merge and all 236 members
+by size and digest. Fresh HTTPS installation, restart, offline access
+and upgrade from v0.55.0 passed on Linux. The exact merge also passed
+rollback checks. Strict reference-host timing
+and native Windows and macOS execution remain unverified.
+
+| Public file | SHA-256 |
+| --- | --- |
+| [neistra-v0.56.0-application.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.56.0/neistra-v0.56.0-application.zip) | `889f9d021b0d8bd935e5a77b3e50116190bc6115ba19a7feb52836229867894e` |
+| [neistra-v0.56.0-qualification-packages.json](https://github.com/ManuelSe/Neistra/releases/download/v0.56.0/neistra-v0.56.0-qualification-packages.json) | `e9f912479e8de2046f077bb34feb2ee8d0b8b66233ff315682416542a6b8b8f0` |
+| [neistra-v0.56.0-qualification.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.56.0/neistra-v0.56.0-qualification.zip) | `76448cfe77d4006c0d6240a6245bb86f6ce79da7c7fc1ec60e31afaddcf6da81` |
+| [neistra-v0.56.0-qualification.zip.sha256](https://github.com/ManuelSe/Neistra/releases/download/v0.56.0/neistra-v0.56.0-qualification.zip.sha256) | `8f7e76660de6e5d00e2f7da24a3dedffdd1ef5c29d4092106fcf2e67d720b39e` |

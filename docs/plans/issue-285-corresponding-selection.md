@@ -19,3 +19,10 @@ and touch access to the key. Retain stable row references, index selected
 targets, defer operand construction and expose the key by click or tap.
 Web lint, types and 49 focused tests passed. Rerun affected native checks
 before final qualification.
+
+## Release verification
+
+[Closed #285](https://github.com/ManuelSe/Neistra/issues/285#issuecomment-8110758259) in [v0.56.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.56.0) through [PR #350](https://github.com/ManuelSe/Neistra/pull/350).
+Checkpoint `54eaf26a` and subsequent corrections passed the
+[integrated checks](issue-270-sequence-viewer.md#release-verification).
+Reveal, counterpart selection and stale-result protection passed. Reopen falls back to Sequence without verified local history.
