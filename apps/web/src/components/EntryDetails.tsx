@@ -17,6 +17,9 @@ export function EntryDetails({ entry, onClose, onReturnFocus, onTrajectoryFiles 
   const inDrawer = useMediaQuery("(max-width: 840px)");
   return <Dialog.Root modal={inDrawer} open={Boolean(entry)} onOpenChange={open => { if (!open) onClose(); }}>
     <Dialog.Portal><Dialog.Content aria-modal={inDrawer} ref={content} className="dialog-content entry-details" aria-describedby={undefined}
+      onInteractOutside={event => {
+        if (!inDrawer && event.target instanceof Element && event.target.closest("[data-application-notice]")) event.preventDefault();
+      }}
       onOpenAutoFocus={event => { event.preventDefault(); content.current?.focus(); }}
       onCloseAutoFocus={event => {
         event.preventDefault();
@@ -29,7 +32,7 @@ export function EntryDetails({ entry, onClose, onReturnFocus, onTrajectoryFiles 
         <PanelPlacement collapsible={!inDrawer} name="Entry details" />
         <Dialog.Close asChild><IconButton label="Close entry details"><X size={18} /></IconButton></Dialog.Close>
       </div>
-      {entry ? <div className="entry-details-body">
+      {entry ? <div className="entry-details-body" role="region" aria-label="Entry information" tabIndex={0}>
         <dl>
           <dt>Name</dt><dd>{entry.name}</dd>
           <dt>Description</dt><dd>{entry.description || "None"}</dd>

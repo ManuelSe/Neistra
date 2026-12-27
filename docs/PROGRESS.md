@@ -12,6 +12,10 @@ passed. The browser run passed 57 cases. The remaining zoom check passed
 eight repeats after waiting for the compact layout and using keyboard
 navigation. The v0.57.0 candidate needs full qualification and final
 specialist review before publication. No project migration is required.
+Two qualification runs found keyboard order and notice overlap issues.
+After correction, the focused keyboard suite passed 21 cases with one
+exclusion and the notice and zoom suite passed 39 with five exclusions.
+Repeat the complete gate on the corrected commit.
 
 ## Previous sequence milestone
 

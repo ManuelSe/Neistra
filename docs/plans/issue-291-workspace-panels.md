@@ -79,3 +79,10 @@ continuing each existing keyboard journey. The focused rerun passed
 21 cases with one existing desktop-only exclusion. The interrupted
 campaign also reported a worker teardown deadline. Keep the deadline
 and repeat the complete gate on the corrected commit.
+
+The second gate caught an obscured Collapse control during recovery.
+Reserve notice space for nonmodal details, keep the body keyboard
+scrollable and preserve Selection placement on dismissal. Keep the
+movement tool's 44 px targets. The focused browser run passed 39 cases
+with five existing exclusions. The additional short-window case runs
+on both profiles, bringing the inventory to 888 registrations.

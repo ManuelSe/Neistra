@@ -7,3 +7,13 @@
   align-items: center;
   gap: 4px;
 }
+
+:is(.entry-details, .component-details)[data-movable]:not([data-placed], [aria-modal="true"]) {
+  top: calc(50% + var(--details-clearance, 0px) / 2);
+  max-height: calc(100dvh - var(--details-clearance, 0px) - 32px);
+}
+
+/* Keep room for the header and keyboard-scrollable body on short displays. */
+body:has(:is(.entry-details, .component-details)[data-movable]:not([aria-modal="true"])) .notice {
+  max-height: min(240px, var(--notice-available-height), max(60px, calc(100dvh - var(--notice-top) - 160px)));
+}

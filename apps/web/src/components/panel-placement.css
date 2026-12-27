@@ -42,3 +42,4 @@
 @media (pointer: coarse) {
   [data-movable] .panel-placement button { min-width: 44px; min-height: 44px; }
 }
+.movement-panel[data-movable] .panel-placement button { min-width: 44px; min-height: 44px; }
