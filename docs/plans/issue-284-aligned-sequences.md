@@ -16,3 +16,10 @@ per-reference chain blocks. Ruff, mypy and 74 targeted integration tests
 passed with seven batch cases checked again after adding reopen coverage.
 Web lint, types and 46 focused tests passed including seven projection
 oracles. The multicomplex Apply and undo scenario passed both profiles.
+
+## Release verification
+
+[Closed #284](https://github.com/ManuelSe/Neistra/issues/284#issuecomment-8110757095) in [v0.56.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.56.0) through [PR #350](https://github.com/ManuelSe/Neistra/pull/350).
+Checkpoint `a18ef1e9` and subsequent corrections passed the
+[integrated checks](issue-270-sequence-viewer.md#release-verification).
+Current-output mapping, fit support, Apply and undo passed. Legacy imports resolve the same history types.
