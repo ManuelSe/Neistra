@@ -898,3 +898,9 @@ caddforge-gui 0.12.0 4e94dad348a64cce92938ff92c3bb450ae26b247 647d9264a9417c7143
 caddforge-ml 0.6.0 5c113c7bc15ab5c73b2beb832d380e127f0755e4 8563db79c08fdf77005c89db9405e9263f7ad3b42b31166cda002b4a8c11c1a6
 caddforge-qm 0.4.0 00a7f7e7c76f32d1f8fce59b6fc967251e4b8a14 8e2134537fc12a01d5a638229115d83adc9c5fb0df35ae8c0bf2f5c4f029ac09
 ```
+
+Published Core passed the live upgrade and rollback with one API process.
+Published selective installs passed two management and five workflow
+browser cases. See [#296](plans/issue-296-qualification.md) for the
+partial engine and planning evidence, missing dependencies and the
+metadata warning. Complete integrated release qualification remains open.

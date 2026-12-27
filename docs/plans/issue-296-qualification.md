@@ -86,3 +86,38 @@ withheld execution. An open case lists the expected check only.
 
 MD discovery used the [MD #11 build](issue-328-trajectory-reuse.md). Five
 missing contracts were reported independently of the seven available tools.
+
+## Published wheels on Linux x86-64
+
+Client 936f1972, Python 3.12, Host API 1.0. Selective combinations only.
+The six base pins are in the [progress record](../PROGRESS.md). The
+additional PyPI wheel versions, tag commits and SHA-256 digests follow.
+
+```text
+caddforge-docking 0.9.0 ceb9a59745379ca75ce2c90c9e72c2a200500e5b 44b40483a043395fae0e0e87e2f95a2ade12b43c99564bd0c71fb96559f3a7c8
+caddforge-fep 0.12.0 8864fcc8cd99fab50884778b063f606d78ea7727 161c5dc9b45ebfb6e12edaa83c0f1dadf1e8e87d5888c601feaaae1c6e4892d2
+caddforge-md 0.16.0 71bdf9261d1325353abaa4a9d83a6216e94c8812 f74ed004aa19cc1dfc5af8d153b68de1c09d5252ac5b7901693e6481bbf7a54b
+```
+
+- Chromium installed Descriptors and GUI, discovered PheSA without restart,
+  and tested ordered roles, import and undo. Cluster and variant links,
+  draft save and resume, pipeline restoration, retained classifier reuse
+  and distribution diagnostics passed. The first editor save assertion
+  timed out under load. All five cases passed on the unchanged rerun.
+  ANI was excluded from this published-wheel run.
+- A restricted MD and Docking environment passed DCD and XTC time mapping,
+  frame extraction and representatives, repair, bounded CPU minimization,
+  native Java iDockYa paired scenes and fixture pose checks. UniDock was
+  blocked. GNINA was simulated. GRAND and Inducia validation did not
+  execute either engine. The environment lacked caddforge-unidock-tools,
+  pdb4amber, plumed and gemmi. This is partial evidence only.
+- FEP on a Python overlay failed local readiness. A fresh locked Conda
+  environment with OpenFE 1.13.0 passed absolute review, invalid temperature
+  and schedule rejection, SepTop and Hybrid network planning, editor scope,
+  frozen network reuse and changed overrides. No sampling. Pip reported
+  missing openff-forcefields despite a Conda record for 2026.11.0.
+  Keep the metadata warning visible when reproducing this combination.
+
+These runs do not qualify the entire bundle, a GPU, a live scheduler or
+production deployment. The Core declaration for pipeline/run still lacks
+a Host execution contract.

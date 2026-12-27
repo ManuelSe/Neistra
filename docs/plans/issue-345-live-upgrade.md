@@ -129,3 +129,9 @@ new runs. The test module changed. Both extracted producer sources and
 the two deterministic wheel hashes match the earlier fixture. Bootstrap
 passed against two 112-package locks. Repeat the full live run with
 the published wheel before release.
+
+Client 936f1972 passed the full Chromium run with published Core 0.27.0
+and the two pinned example producers. One API process (2829082) spanned
+the live upgrade and rollback. The two environment digests were
+`00bf9ce80a2b25fab7c95b586bb2cc5480a9fa5e096c283f1de3db482bd5a001`
+and `1fce3009244b27405d7cbaa081cf52a7e308fd90b2445cd2b8e27d32857dc10b`.
