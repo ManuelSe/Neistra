@@ -27,4 +27,4 @@ Add shareable templates, validated import/export and a simple visual node editor
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+See the [pipeline evidence](issue-297-pipelines.md). Release checks and closeout remain open.

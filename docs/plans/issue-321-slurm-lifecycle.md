@@ -29,4 +29,10 @@ Live allocation is outside the gate by owner decision. Report site behavior as u
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+See the [program ledger](issue-290-caddforge-host.md). Release checks and closeout remain open.
+
+## Integration status
+
+The [compute checks](issue-295-slurm.md) verify policy and simulated unpack.
+Host submission only supports local work. Do not mark scheduler dispatch,
+outage recovery or child cancellation complete. Live allocation is waived.

@@ -13,6 +13,133 @@ Next qualify installation, generated tool setup and recoverable runs together.
 The published Host API supports local batches. Scheduler dispatch and durable
 pipeline recovery remain open.
 
+The integrated v0.58.0 candidate combines #292–294 with local compute,
+scientific workflows and pipeline drafts. The [published checks](plans/issue-296-qualification.md)
+cover selected installations. Four panel cases and both unconfigured Jobs
+cases passed on the merged workspace branch. For both suffixes v0.57.0
+rejected schema 8 without adding a project. The new reader restored exact
+result bytes. Next run the full gate and review against the release base.
+
+Review of [PR #354](https://github.com/ManuelSe/Neistra/pull/354) found
+that automatic imports could leave the active project stale outside run
+details. The workspace now observes pending imports through the shared run
+list. Desktop and mobile Chromium verified an out-of-band project write,
+refresh with no run details mounted and one undo. Focused tests cover
+project changes, delayed admission, archived runs and retry after errors.
+The upgrade fixture now checks for the saved file directly after reopening.
+Repeat full qualification and specialist review on the corrected commit.
+
+### Earlier adapter checkpoints
+
+Jobs now supports private offline installation, generated setup, explicit
+roles, review, local runs, verified downloads and manual primary SDF import.
+Local checks passed 192 backend cases and strict types. Desktop Chromium
+installed a pinned plugin, submitted four ordered structures, imported the
+three aligned outputs and undid once. A separate [upgrade run](plans/issue-345-live-upgrade.md)
+discovered an unknown tool, upgraded it and restored it without navigation.
+Core 5ab08300 reported GUI 0.11.0 ready. A directory result remained unavailable.
+A fresh isolated install also passed both managed browser cases including
+manifest inspection. Verified 164 archive and host cases, 88 typed backend
+files and 24 focused web tests. Schema 8 carries portable terminal results.
+The standalone backup excludes private executables and working directories.
+The current local panel candidate passed seven specialist reviews. Type checking
+and 15 movement cases passed after correcting an unsupported test option.
+A pinned Core ef911612 installation recovered the original job by lookup and
+reported an unknown submission as unobserved. Desktop Chromium verified a
+collapsed result group, undo, project Results navigation and prior output reuse.
+Focused runs passed 152 backend cases and 50 web cases, including opt-in
+automatic import, conservative comparison and restart safety. Retention
+cleanup and chemistry checks passed 191 backend cases and 40 repeated web
+cases. See [identity evidence](plans/issue-322-phesa.md). Verify additional
+input types, property joins and compute targets. Published
+packages and release qualification remain open. The sequence release has priority.
+
+The local [compute checkpoint](plans/issue-295-slurm.md) adds operator policy,
+managed environment packs and saved presets. Focused checks passed 69 backend
+and 35 web cases. Chromium saved a default in one browser and overrode a
+thread hint in another without changing the preset. A local worker unpacked
+a real producer-built environment. Live Slurm was unavailable. Native Slurm
+dispatch and child recovery await a compatible process contract. Keep #321 open.
+Table-only projects now accept CSV uploads. Chromium verified distribution
+diagnostics, reopening and plotting a retained numeric table. The scoped
+gate passed 207 backend cases, 33 web cases, lint, types and build. Further
+scientific qualification and published-package checks remain open.
+
+Pipeline drafts support explicit links and portable templates. Local checks
+passed 214 backend and 60 web cases, types, lint and build. Chromium saved
+and reopened an installed CSV stage and verified portable export. Pipeline
+dispatch awaits a producer lifecycle contract.
+Optional environment presets and recovery passed 104 backend and nine
+manager tests using fixtures. Native profile evidence follows. Discovery rejected
+missing scientific contracts without suppressing other installed tools.
+
+Added exact entry matches, selective record import, reviewed provider fields
+and coupled schedules. The integrated subset passed 36 backend cases and
+24 web cases with strict typing. Seven unsupported composite units were
+left unchanged in a static catalog probe. Live protocol qualification remains open.
+
+An installed model and derivative passed the retained-source API test.
+Verified 222 backend, 39 web and 14 additional issuance cases, with lint,
+types and build. Interactive sessions and four ML contracts remain open.
+
+Follow-up to the seven read-only units above. Prior-review checks allow
+all 129 fields in the static fixture. Verified 28 backend and 15 web cases.
+No live network or free energy protocol run is implied.
+
+The isolated editor handoff passed a pinned Chromium fixture and simulated
+recovery and admission checks. Keep #331 and both network cases open until
+their actual producer contracts and scientific fixtures are verified.
+
+The combined branch passed 393 backend checks, 71 web tests and a
+production build. Repository lint, strict backend types and 14 development
+tests passed. The [descriptor probes](plans/issue-326-molecular-states.md)
+then passed local clustering, coordinate-free state, PSA and conformer
+checks. Verified 64 focused cases including exact links to repeated parents.
+The [operator guide](INSTALLED_TOOLS.md) covers setup and recovery.
+Release qualification must use the actual released predecessor. Keep
+published packages and the remaining producer contracts open.
+
+After interim reviews, corrected transfer recovery, admission limits,
+metric and frame handling, draft recovery and template reuse. Integrated
+checks passed 413 backend cases and 81 web cases, lint, types and build.
+Pose review passed 50 backend and 85 web checks. Trajectory checks passed
+68 backend and 88 web cases. Separate PDB adoption passed 13 backend and
+eight web cases. Workspace PDB input passed 49 backend and 44 web checks.
+Next verify region review. Live GPU docking and simulation remain untested.
+Scheduler dispatch and durable pipeline execution still need upstream support.
+
+The [initial inventory](plans/issue-296-qualification.md) distinguishes
+all 32 installed, simulated and outstanding cases. The next integrated
+run passed 486 backend checks, 94 web tests, lint, types and build. Four
+installed Chromium workflows passed against the populated test store.
+Fixed compact control clipping, search and focus recovery, pose source
+navigation and advancing log excerpts. Follow-up checks passed 28 archive
+and pose cases and 28 trajectory cases. Confirmed native element identity,
+optional templates and two archive cycles with workflow frames. The installed
+minimization check reached the iteration limit. Review the remaining Host
+contracts and recheck the released predecessor before publication.
+
+Both [network editors](plans/issue-331-network-editors.md) passed local
+plan publication with native OpenFE. The test checked scoped saves, stale
+revisions and the exact selected transformation and archive digest. Protocol
+overrides remain private when the producer owns them. Sampling, analysis,
+published packages and other live targets remain unverified.
+
+The [native Java probe](plans/issue-339-idockya.md) verified two retained
+poses with the complete prepared receptor. Fourteen pose regressions
+passed with typing and lint. The other docking engines remain unverified.
+
+Requalified all 44 frozen ligand cases for grouped project import. The
+original source and generation records remain unchanged. The two legacy
+namespace identity cases passed after adding aliases for 34 new modules.
+The first combined backend run exposed these issues and also used a
+different interpreter, active checkout and user launcher. Repeat with
+the required CPython 3.12.3 and isolated PATH on a fixed commit.
+
+Ranked representative browsing passed 66 backend and 17 web cases and a
+restored-run Chromium check. See [trajectory results](plans/issue-328-trajectory-reuse.md)
+for source clock limits.
+
 ## Previous sequence milestone
 
 [Sequence viewer #270](plans/issue-270-sequence-viewer.md#release-verification)
@@ -723,3 +850,77 @@ None for the verified v0.41.0 release.
 Track the terminal issue records and owned-branch cleanup in the linked
 GitHub issues. [#163](https://github.com/ManuelSe/Neistra/issues/163) ·
 [#11](https://github.com/ManuelSe/Neistra/issues/11)
+
+### #290 · Protocol review with retained plans
+
+Pinned FEP 5d61251b and OpenFE 1.13.0 passed two Chromium editor cases
+and both plan publications. The API rejected unissued network uploads,
+checked the locked selection and digest, and reviewed repeat overrides.
+The absolute settings probe rejected wrong dimensions and inconsistent
+schedules. Six synthetic complete, failed and incomplete tables passed
+in the 28-case table suite. See #330 and #331 for pins and limitations.
+No sampling, convergence or published package claim. Continue #345
+active-job qualification while the independent release takes precedence.
+
+### #345 · Active installed upgrade
+
+Verified overlapping v1 and v2 workers on the same API and page. The
+pinned job retained its original bytes and defaults through the switch.
+A stale review failed and rollback preserved the completed v2 download.
+The test fixture extends only the v1 wait. See #345 for digests.
+
+### #330 · Restore typed repeat evidence
+
+Fixed silent loss of table columns with descriptive role clauses. All
+100 table, representative and receipt checks passed, including two
+restores per protocol fixture and persistent warnings for omitted columns.
+
+### #330 · Producer review boundary
+
+Reject malformed review envelopes before confirmation. Legacy flat
+summaries may echo matching effective settings only. Block confirmation
+when unsafe rows would be omitted. Editor, settings, review and run
+checks passed 57 cases. Release qualification remains open.
+
+### #345 · Molecular update in the installed test
+
+Added an ordered molecular role and linked manifest to the test update.
+One Chromium navigation verified source IDs despite duplicate labels,
+copy import, one undo, downloads, live worker overlap and rollback. The
+isolated backend run at 15b0ddc2 passed 6,995 cases. Both skipped
+micromamba cases passed in the 15-case rerun with its executable present.
+Subsequent focused evidence is recorded under #330 and #345. No release yet.
+
+### #290 · Sequence integration in the installed-tool workspace
+
+Integrated #350 through the panel checkpoint ca802ae1. Preserve the
+alignment history endpoint, fitted sequence context and installed run
+navigation. Lint and types passed, as did 4,209 web tests, the production
+build and 400 focused backend checks. No changes to pick tolerances or
+alignment semantics. Verify installed workflows before release preparation.
+
+### Published Host API qualification for #290
+
+The upstream delivery closed all 25 children. Verified PyPI wheel hashes,
+installed the six packages below with the editor fixture on Linux x86-64
+Python 3.12, and checked dependency metadata. Discovery returned 16
+declarations plus the fixture. The scoped editor and partial alignment
+probes passed. The protocol supports local batches. Standalone scheduler
+and pipeline capabilities do not provide the missing Host lifecycle.
+The published-package browser and wider producer checks remain open.
+
+```text
+Package Version Tag-commit Wheel-SHA256
+caddforge-core 0.27.0 5cb1e672b5e8944c1379784dc66314a1f1210a7a b18885be76bdb980f9f521accae7f6f675dfd25ee6d1548edcfaeaae89cbad4e
+caddforge-datascience 0.6.0 239c77c64dddc46924d5cc1fd3b8dbddf143e517 b28cf82f5373e753796b0ac8b1ebc6423c560e848a8c1fb9323a9662f1954aba
+caddforge-descriptors 0.15.0 48c907d296b0796b56723e1d04c6753f098d41d4 d5c881514ea06fa1a056c5fc7c32a486ae36d353f748e007b7b62999e0596cd3
+caddforge-gui 0.12.0 4e94dad348a64cce92938ff92c3bb450ae26b247 647d9264a9417c7143600d583d503cb74b4236a3d4ffdae42b811f92e88d61ca
+caddforge-ml 0.6.0 5c113c7bc15ab5c73b2beb832d380e127f0755e4 8563db79c08fdf77005c89db9405e9263f7ad3b42b31166cda002b4a8c11c1a6
+caddforge-qm 0.4.0 00a7f7e7c76f32d1f8fce59b6fc967251e4b8a14 8e2134537fc12a01d5a638229115d83adc9c5fb0df35ae8c0bf2f5c4f029ac09
+```
+
+Published Core passed the live upgrade and rollback with one API process.
+Published selective installs passed two management and five workflow
+browser cases. See [#296](plans/issue-296-qualification.md) for the
+partial engine and planning evidence, missing dependencies and the
+metadata warning. Complete integrated release qualification remains open.

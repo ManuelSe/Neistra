@@ -1,4 +1,4 @@
-"""Schema 7 wraps a bounded project archive and streams only managed sources."""
+"""Stream managed sources (schema 7) and retained results (schema 8)."""
 
 from __future__ import annotations
 
@@ -11,10 +11,12 @@ import zipfile
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import IO, BinaryIO, Literal, cast
 
+from neistra_core.artifacts import LocalArtifactStore
 from neistra_core.molecular import NormalizedStructureV1
-from pydantic import Field, model_validator
+from pydantic import Field, TypeAdapter, model_validator
 from uuid6 import uuid7
 
 from neistra_api.archive_service import (
@@ -27,6 +29,8 @@ from neistra_api.archive_service import (
     build_project_archive,
     read_project_archive,
 )
+from neistra_api.host_artifacts import TransferError, _directory, _open, adopt_run_file
+from neistra_api.host_receipts import PortableRun, portable_runs, result_files
 from neistra_api.settings import Settings
 from neistra_api.trajectory_presentation import StoredPlayback
 from neistra_api.trajectory_store import TrajectoryStore
@@ -41,19 +45,28 @@ Cancel = Callable[[], bool] | None
 Descriptors = dict[str, TrajectoryDescriptor]
 
 
-class TrajectoryManifest(ManifestModel):
-    schema_version: Literal[7] = 7
+class _Envelope(ManifestModel):
     project_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
-    entries: Descriptors = Field(min_length=1)
+    entries: Descriptors
     presentations: dict[str, StoredPlayback] = Field(default_factory=dict)
 
     @model_validator(mode="after")
-    def validate_presentations(self) -> TrajectoryManifest:
+    def validate_presentations(self) -> _Envelope:
         for entry, playback in self.presentations.items():
             if entry not in self.entries:
                 raise ValueError("Unknown trajectory in playback settings")
             playback.validate_for(self.entries[entry])
         return self
+
+
+class TrajectoryManifest(_Envelope):
+    schema_version: Literal[7] = 7
+    entries: Descriptors = Field(min_length=1)
+
+
+class ResultManifest(_Envelope):
+    schema_version: Literal[8] = 8
+    runs: list[PortableRun] = Field(min_length=1)
 
 
 def _invalid(message: str) -> ArchiveValidationError:
@@ -167,8 +180,14 @@ def _check_space(folder: Path, required: int) -> None:
 
 
 def _copy(src: IO[bytes], dst: IO[bytes], source: TrajectorySource, cancelled: Cancel) -> None:
+    _verified_copy(src, dst, source.size, source.sha256, cancelled)
+
+
+def _verified_copy(
+    src: IO[bytes], dst: IO[bytes], size: int, sha256: str, cancelled: Cancel
+) -> None:
     digest = hashlib.sha256()
-    remaining = source.size
+    remaining = size
     while remaining:
         check_cancelled(cancelled)
         chunk = src.read(min(_CHUNK, remaining))
@@ -177,7 +196,7 @@ def _copy(src: IO[bytes], dst: IO[bytes], source: TrajectorySource, cancelled: C
         digest.update(chunk)
         dst.write(chunk)
         remaining -= len(chunk)
-    if src.read(1) or digest.hexdigest() != source.sha256:
+    if src.read(1) or digest.hexdigest() != sha256:
         raise _invalid("Managed source content failed verification.")
 
 
@@ -188,28 +207,38 @@ def write_archive(
     settings: Settings,
     cancelled: Cancel = None,
     presentations: dict[str, StoredPlayback] | None = None,
-) -> None:
+) -> Literal[7, 8]:
     check_cancelled(cancelled)
     validate_entries(project, entries)
+    runs = portable_runs(settings, project.manifest.source_project_id)
+    files = result_files(runs)
     limits = ArchiveLimits.from_settings(settings)
     copies = [s for s in _sources(entries).values() if s.mode == "copy"]
-    if len(copies) + 2 > limits.max_members:
+    if len(copies) + len(files) + 2 > limits.max_members:
         raise _invalid("Too many managed source members.")
     inner = build_project_archive(project, limits)
     if len(inner) > limits.max_archive_bytes:
         raise _invalid("The ordinary project data exceeds the project archive limit.")
-    envelope = (
-        TrajectoryManifest(
-            project_sha256=hashlib.sha256(inner).hexdigest(),
-            entries=entries,
-            presentations=presentations or {},
+    digest = hashlib.sha256(inner).hexdigest()
+    manifest: TrajectoryManifest | ResultManifest
+    if runs:
+        manifest = ResultManifest(
+            project_sha256=digest, entries=entries, presentations=presentations or {}, runs=runs
         )
-        .model_dump_json()
-        .encode()
-    )
+    else:
+        manifest = TrajectoryManifest(
+            project_sha256=digest, entries=entries, presentations=presentations or {}
+        )
+    envelope = manifest.model_dump_json().encode()
     if len(envelope) > limits.max_manifest_bytes:
         raise _invalid("Trajectory manifest exceeds the metadata limit.")
-    estimated = len(inner) + len(envelope) + sum(s.size for s in copies) + 512 * (3 + len(copies))
+    estimated = (
+        len(inner)
+        + len(envelope)
+        + sum(s.size for s in copies)
+        + sum(files.values())
+        + 512 * (3 + len(copies) + len(files))
+    )
     if estimated > _MAX_ARCHIVE:
         raise _invalid("Trajectory archive exceeds 1 TiB.")
     _check_space(path.parent, estimated)
@@ -219,6 +248,18 @@ def write_archive(
         with stream, zipfile.ZipFile(stream, "w", allowZip64=True) as archive:
             archive.writestr(_MARKER, envelope)
             archive.writestr(_PROJECT, inner)
+            for sha, size in files.items():
+                try:
+                    with (
+                        _directory(
+                            settings.data_dir / "host-results", ["artifacts", "sha256", sha[:2]]
+                        ) as directory,
+                        _open(directory, sha, size) as src,
+                        archive.open("results/" + sha, "w", force_zip64=True) as dst,
+                    ):
+                        _verified_copy(src, dst, size, sha, cancelled)
+                except (TransferError, OSError) as exc:
+                    raise _invalid("Retained result missing or changed.") from exc
             for source in copies:
                 try:
                     original = TrajectoryStore(settings).resolve(source)
@@ -233,6 +274,7 @@ def write_archive(
                     _copy(src, dst, source, cancelled)
         check_cancelled(cancelled)
         cleanup.pop_all()
+    return manifest.schema_version
 
 
 def _check_directory(path: Path | IO[bytes], limits: ArchiveLimits) -> None:
@@ -260,7 +302,15 @@ def restore_archive(
     path: Path | IO[bytes],
     settings: Settings,
     cancelled: Cancel = None,
-) -> Iterator[tuple[PreparedArchive, Descriptors, dict[str, StoredPlayback], Callable[[], None]]]:
+) -> Iterator[
+    tuple[
+        PreparedArchive,
+        Descriptors,
+        dict[str, StoredPlayback],
+        Callable[[], None],
+        list[PortableRun],
+    ]
+]:
     """Keep newly allocated copies only after the importing transaction commits."""
     limits = ArchiveLimits.from_settings(settings)
     check_cancelled(cancelled)
@@ -286,17 +336,48 @@ def restore_archive(
                     or archive.getinfo(_PROJECT).file_size > limits.max_archive_bytes
                 ):
                     raise _invalid("Project or manifest exceeds its ordinary size limit.")
-                manifest = TrajectoryManifest.model_validate_json(archive.read(_MARKER))
+                manifest: TrajectoryManifest | ResultManifest = TypeAdapter(
+                    TrajectoryManifest | ResultManifest
+                ).validate_json(archive.read(_MARKER))
+                runs = manifest.runs if isinstance(manifest, ResultManifest) else []
+                files = result_files(runs)
                 sources = _sources(manifest.entries)
                 copies = [s for s in sources.values() if s.mode == "copy"]
-                if names != {_PROJECT, _MARKER, *map(_member, copies)}:
+                if names != {
+                    _PROJECT,
+                    _MARKER,
+                    *map(_member, copies),
+                    *("results/" + sha for sha in files),
+                }:
                     raise _invalid("Missing or undeclared trajectory members.")
                 inner = archive.read(_PROJECT)
                 if hashlib.sha256(inner).hexdigest() != manifest.project_sha256:
                     raise _invalid("Project checksum mismatch.")
                 project = read_project_archive(inner, limits)
                 validate_entries(project, manifest.entries)
-                _check_space(settings.data_dir, sum(s.size for s in copies) + len(inner))
+                if any(run.project_id != project.manifest.source_project_id for run in runs):
+                    raise _invalid("Result receipt belongs to another project.")
+                total = sum(s.size for s in copies) + len(inner) + sum(files.values())
+                if total > _MAX_ARCHIVE:
+                    raise _invalid("Project exceeds archive capacity.")
+                _check_space(settings.data_dir, total + max(files.values(), default=0))
+                for sha, size in files.items():
+                    member = archive.getinfo("results/" + sha)
+                    if member.file_size != size:
+                        raise _invalid("Retained result size differs from receipt.")
+                    # Verify every archived byte independently, even on a local cache hit.
+                    with TemporaryDirectory(dir=settings.data_dir) as temp:
+                        target = Path(temp) / sha
+                        with archive.open(member) as source_stream, target.open("xb") as output:
+                            _verified_copy(source_stream, output, size, sha, cancelled)
+                        adopt_run_file(
+                            LocalArtifactStore(settings.data_dir / "host-results"),
+                            target.parent,
+                            sha,
+                            size=size,
+                            sha256=sha,
+                            remaining_bytes=size,
+                        )
                 # Never import an existing local grant or follow an archived path.
                 fresh = {
                     key: source.model_copy(update={"id": str(uuid7())})
@@ -328,7 +409,14 @@ def restore_archive(
                 _validate_copies(project, entries, store, cancelled)
         except ArchiveValidationError:
             raise
-        except (KeyError, ValueError, zipfile.BadZipFile, NotImplementedError, EOFError) as exc:
+        except (
+            TransferError,
+            KeyError,
+            ValueError,
+            zipfile.BadZipFile,
+            NotImplementedError,
+            EOFError,
+        ) as exc:
             raise _invalid("Invalid trajectory ZIP, descriptor or checksum.") from exc
         check_cancelled(cancelled)
 
@@ -337,4 +425,4 @@ def restore_archive(
             for item in copies:
                 store.publish(fresh[item.id])
 
-        yield project, entries, manifest.presentations, committed
+        yield project, entries, manifest.presentations, committed, runs

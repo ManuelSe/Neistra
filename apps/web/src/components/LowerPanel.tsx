@@ -1,3 +1,4 @@
+import type { RunNavigation } from "../host/InstalledSetup";
 import { basisLabel, displayPoint, usePresentedFrames } from "../trajectory/presented";
 import { useQueries } from "@tanstack/react-query";
 import { BriefcaseBusiness, ChevronDown, History, TableProperties } from "lucide-react";
@@ -19,6 +20,7 @@ interface LowerPanelProps {
   onSelection: (selection: Selection) => void;
   tab: LowerPanelTab;
   onTabChange: (tab: LowerPanelTab) => void;
+  runs?: RunNavigation;
   onNewJob: () => void;
   onInspectMinimization?: (jobId: string) => void;
   onProjectUpdate: (project: Project) => void;
@@ -34,7 +36,7 @@ export function LowerPanel({
   onSelection,
   tab,
   onTabChange,
-  onNewJob,
+  onNewJob, runs,
   onInspectMinimization,
   onProjectUpdate,
   onNotice,
@@ -113,6 +115,7 @@ export function LowerPanel({
           project={project}
           assertWritable={assertWritable}
           writeBlocked={writeBlocked}
+          runs={runs}
           onNewJob={onNewJob}
           onInspectMinimization={onInspectMinimization}
           onProjectUpdate={onProjectUpdate}

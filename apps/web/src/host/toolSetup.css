@@ -1,0 +1,55 @@
+.tool-setup {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+.tool-setup .setup-controls {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+  border: none;
+}
+.tool-setup .setup-checks {
+  color: var(--text-soft);
+  font-size: var(--text-xs);
+}
+.tool-setup [role="alert"] { color: var(--danger); }
+.tool-setup dl > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.tool-setup dd { font-family: var(--font-data); margin: 0; }
+.tool-setup .setup-actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
+.tool-setup > div button {
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.tool-setup .setup-actions .setup-primary {
+  background: var(--action);
+  color: var(--on-action);
+  border-color: var(--action);
+}
+.tool-setup button:disabled { opacity: .6; cursor: default; }
+.scoped-editor { display: grid; gap: var(--space-2); min-width: 0; }
+.scoped-editor iframe { border: 0; width: 100%; background: var(--surface); height: 12rem; }
+.scoped-editor .editor-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.workspace-box label {
+  display: block;
+  margin-top: var(--space-2);
+}
+.workspace-box :is(select, input[type="number"]) {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+.workspace-box summary { cursor: pointer; }

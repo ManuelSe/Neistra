@@ -1,3 +1,5 @@
+import { useAutomaticImports } from "./host/runQueries";
+import type { RunDraft, RunNavigation } from "./host/InstalledSetup";
 import { SequenceFitContext } from "./alignment/useSequenceFit";
 import { AlignmentPreview, useAlignment } from "./alignment/workflow";
 import { AlignmentContext, useAlignmentReference } from "./alignment/reference";
@@ -207,6 +209,8 @@ export default function App() {
   const [archiveImportDialogOpen, setArchiveImportDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [exportEntry, setExportEntry] = useState<Entry | null>(null);
+  const [runView, setRunView] = useState<{ project: string; id: string | null }>();
+  const [runDraft, setRunDraft] = useState<{ project: string; draft: RunDraft }>();
   const [jobDialogOpen, setJobDialogOpen] = useState(false);
   const [lowerTab, setLowerTab] = useState<LowerPanelTab>("properties");
   const [entryName, setEntryName] = useState("");
@@ -394,6 +398,7 @@ export default function App() {
     },
   });
   const project = projectQuery.data;
+  useAutomaticImports(project);
   const activeTrajectory = playerId === undefined
     ? project?.entries.find(item => item.visible && item.trajectory)
     : includedEntry(project, playerId);
@@ -1721,6 +1726,18 @@ export default function App() {
     isCurrent: editIsCurrent,
   };
 
+  const runs: RunNavigation = {
+    selected: runView && runView.project === project?.id ? runView.id : undefined,
+    select: id => setRunView(project && id !== undefined ? {project: project.id, id} : undefined),
+    reuse: draft => {
+      if (!project) return;
+      // Each invocation is a new request, including repeated copies of the same run.
+      setRunDraft({ project: project.id, draft: { ...draft } });
+      setMobilePanel(null);
+      setJobDialogOpen(true);
+    },
+  };
+
   return (
     <Tooltip.Provider delayDuration={350}>
       <div className="app-shell">
@@ -1892,6 +1909,7 @@ export default function App() {
                         onSelection={replaceSelection}
                         tab={lowerTab}
                         onTabChange={setLowerTab}
+                        runs={runs}
                         onNewJob={() => { setMobilePanel(null); setJobDialogOpen(true); }}
                         onInspectMinimization={jobId => { if (project) { setMobilePanel(null); useMinimizationStore.getState().inspect(project.id, jobId); } }}
                         onProjectUpdate={(next) => {
@@ -2017,6 +2035,7 @@ export default function App() {
                         onSelection={replaceSelection}
                         tab={lowerTab}
                         onTabChange={setLowerTab}
+                        runs={runs}
                         onNewJob={() => setJobDialogOpen(true)}
                         onInspectMinimization={jobId => { if (project) { setMobilePanel(null); useMinimizationStore.getState().inspect(project.id, jobId); } }}
                         onProjectUpdate={(next) => {
@@ -2227,8 +2246,17 @@ export default function App() {
       <JobSubmitDialog
         open={jobDialogOpen}
         project={project}
-        onOpenChange={setJobDialogOpen}
+        initial={runDraft && runDraft.project === project?.id ? runDraft.draft : undefined}
+        writeBlocked={publicationBlocked}
+        onOpenChange={open => { setJobDialogOpen(open); if (!open) setRunDraft(undefined); }}
+        onInstalled={id => {
+          runs.select(id);
+          setLowerTab("jobs");
+          if (compact) openMobilePanel("history");
+          else lowerRef.current?.expand();
+        }}
         onSubmitted={(job) => {
+          runs.select(undefined);
           queryClient.setQueryData(["job", job.id], job);
           void queryClient.invalidateQueries({ queryKey: ["jobs", job.project_id] });
           setLowerTab("jobs");

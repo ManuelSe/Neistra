@@ -30,4 +30,11 @@ Use recorded producer evidence if unavailable and identify the live target as un
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+See the [editor prerequisites](issue-331-network-editors.md). Release checks and closeout remain open.
+
+The [installed editor probe](issue-331-network-editors.md) verified plan
+publication and exact edge identity. Sampling and analysis remain open.
+
+The [retained plan checks](issue-331-network-editors.md) subsequently
+verified reuse and repeat changes through a fresh review. The live
+sampling and scientific analysis checks remain open.

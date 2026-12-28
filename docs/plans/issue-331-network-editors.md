@@ -28,4 +28,53 @@ Hybrid RBFE and SepTop editor handoff, retained bundles, child diagnostics and n
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+See the [program ledger](issue-290-caddforge-host.md). Release checks and closeout remain open.
+
+## Synthetic editor handoff
+
+On Linux x86-64 and Python 3.12.16 with Core 7d83e39f and GUI 9faff287,
+tests/support/host_editor_fixture.py built an installed editor from the pinned
+upstream handoff test. Chromium verified parent DOM isolation, rejected save,
+dirty resume, reload, explicit save and review, and cancellation. No submission
+was made in the browser. Simulated producer tests exercised stale hashes,
+lost acknowledgement, reservation and competing admissions. The producer subsequently delivered planning via
+[idorsia/caddforge-fep#4](https://github.com/idorsia/caddforge-fep/issues/4).
+
+## Installed network editors
+
+On the [native profile](issue-304-optional-engines.md) use Host 1.0 with these
+source revisions and corresponding wheel SHA-256 values.
+
+| Distribution | Source | Wheel |
+| --- | --- | --- |
+| Core 0.26.1 | `04a99bb06a821a7f0c336ccdba1cc0d56c29ccdf` | `2ee196bef597aff3af0695a93b5eb36649ee9c1eef2a98610091a0c0a5563c01` |
+| GUI 0.11.0 | `6b2224339c204c55fe9754944ab2e9242fb4d5e1` | `19ab8565b14e35a12ee7ab18bb1fa0f85414195e728dab4a8c6588dff29868bf` |
+| FEP 0.11.0 | `6b82670e5cb641b6788c7dbf8bf7a5bdaf18639f` | `5e1ac44ded889e8e875f909338cf77f8d52f9321444cac6da9f7f080bdbda992` |
+
+Run `python -m tests.support.host_network_qualification PYTHON DIGEST` from
+the Neistra test environment with the repository and pytest source paths
+on PYTHONPATH. The fixture injects the isolated installation into Neistra's
+review API, then submits the saved receipt directly through the Host.
+For each planner it supplies one synthetic PDB and two aligned SDF ligands,
+checks both input hashes, rejects an empty selection, resumes dirty state,
+saves one edge, rejects a stale revision and verifies the exact published
+ZIP digest, ligand IDs and edge ID. No simulation was requested. Retained
+reuse, failed legs, estimates and uncertainty remain open.
+
+The two Chromium cases in `tests/installed/network-host.spec.ts` passed using
+the same injected prefix. Set NEISTRA_NETWORK_TEST_SDF to an absolute
+two-ligand SDF path from the probe for a configured instance. Both rendered
+two molecular diagrams, recovered an unchecked edge, saved the restored
+edge, reached confirmation and discarded the draft. The browser did not
+submit. The Host regression subset passed 291 cases.
+
+### Retained plans with separate settings
+
+Using the [updated builds](issue-330-protocols.md), both Chromium cases
+passed again. The API probe published each plan, rejected an upload in
+the retained role, bound the issued network to a frozen editor and
+verified its SHA-256 and selected edge. After discarding that editor a
+fresh session used the previous settings receipt and reviewed two repeats.
+Hybrid returned 59 controls and SepTop 168 with two schedules. An earlier
+Hybrid revision lacked a settings schema version. It failed closed and
+the producer fixed the omission. No sampling was submitted.

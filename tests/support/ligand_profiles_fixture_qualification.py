@@ -49,6 +49,9 @@ PREVIOUS_PROJECT_SERVICE_SHA256 = (
     "f416c88ad712ad58dabe7b53b6b03774d99e9de49c0a9847c7e071e31796193f"
 )
 QUALIFICATION_PROJECT_SERVICE_SHA256 = (
+    "7812d1f9bbbfc2de268a53e334e8cfb19036d5792b8b0f737cf04c5e9287f04e"
+)
+ALIGNMENT_PROJECT_SERVICE_SHA256 = (
     "0aebc4d977bab18111c5cc9091e2af5463ad178345fb94bb0f95aaac871e8a45"
 )
 TRAJECTORY_PROJECT_SERVICE_SHA256 = (
@@ -221,7 +224,9 @@ def qualification_provenance(
             "trajectory_qualification_sha256": TRAJECTORY_PROJECT_SERVICE_SHA256,
             "trajectory_decision": "D-314 #242 trajectory bindings and protected project history",
             "scope": "Preserve static fixture edits and undo across copy and receipt changes",
-            "decision": "D-268-ALIGN #272 reversible alignment publication",
+            "alignment_qualification_sha256": ALIGNMENT_PROJECT_SERVICE_SHA256,
+            "alignment_decision": "D-268-ALIGN #272 reversible alignment publication",
+            "decision": "D-290-GROUP #314 optional grouped import with one inverse",
         },
         "qualification_driver": {"path": str(HERE), "sha256": frozen.sha(HERE.read_bytes())},
         "fixtures": artifacts,

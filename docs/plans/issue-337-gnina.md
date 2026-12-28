@@ -30,4 +30,10 @@ Use recorded producer evidence if unavailable and identify the live target as un
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local qualification
+
+Pinned docking 603388a1. See [shared evidence](issue-325-poses.md).
+
+The installed GNINA adapter with a command fixture returned exact pose
+records and a score-only row without a pose. No native engine run.
+Release checks and publication remain open.

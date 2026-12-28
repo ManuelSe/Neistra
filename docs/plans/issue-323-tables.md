@@ -28,4 +28,15 @@ CSV Scatter and distribution diagnostics with zero molecular entries, table snap
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+See the [program ledger](issue-290-caddforge-host.md). Release checks and closeout remain open.
+
+## Local evidence
+
+Linux x86-64, Python 3.12.16, Core ef911612 and Data Science a8653629.
+Run tests.support.host_table_qualification against the installed interpreter
+and environment digest. Check distribution and scatter outputs, filtered
+source rows, invalid data, restart and downloaded reports. In Chromium,
+table-host.spec.ts uploaded eight values to an empty project, ran
+distribution diagnostics, reopened and plotted the retained quantiles.
+Headers are suggestions. Only entry summaries can currently be exported.
+No interactive HTML is executed. Published qualification remains open.

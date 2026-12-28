@@ -11,7 +11,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path, PurePosixPath
-from typing import IO, Any, Literal
+from typing import IO, TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
 from neistra_core.artifacts import LocalArtifactStore
@@ -85,8 +85,11 @@ from neistra_api.viewer_state import (
 )
 
 ARCHIVE_MEDIA_TYPE = "application/vnd.molweave.project+zip"
+if TYPE_CHECKING:
+    from neistra_api.host_receipts import PortableRun
+
 ARCHIVE_SCHEMA_VERSION = 6
-APPLICATION_VERSION = "0.57.0"
+APPLICATION_VERSION = "0.58.0"
 MANIFEST_PATH = "manifest.json"
 _PENDING_MEDIA_TYPE = "application/vnd.neistra.pending-growth+json"
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -492,6 +495,7 @@ def _upgrade_v2_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
 class ArchiveBuildInput:
     manifest: CurrentManifest
     contents: dict[str, bytes]
+    envelope_version: Literal[7, 8] = 7
 
 
 @dataclass(frozen=True, slots=True)
@@ -679,6 +683,11 @@ class ProjectArchiveService:
             StructureEntry.project_id == project_id, StructureEntry.trajectory.is_not(None)
         ).first() is not None
 
+    def streamed_archive(self, project_id: str) -> bool:
+        from neistra_api.host_receipts import has_portable_runs
+
+        return self.has_trajectories(project_id) or has_portable_runs(self.settings, project_id)
+
     def export_source(self, project_id: str) -> ArchiveBuildInput:
         return self._export_source(project_id, None)
 
@@ -694,8 +703,8 @@ class ProjectArchiveService:
             for row in self.session.query(TrajectoryPresentation).filter_by(project_id=project_id)
             if row.entry_id in descriptors
         }
-        write_archive(path, source, descriptors, self.settings, cancelled, presentations)
-        return source
+        version = write_archive(path, source, descriptors, self.settings, cancelled, presentations)
+        return ArchiveBuildInput(source.manifest, source.contents, version)
 
     def import_trajectory_archive(
         self, path: Path | IO[bytes], cancelled: Callable[[], bool] | None = None,
@@ -703,8 +712,10 @@ class ProjectArchiveService:
         from neistra_api.trajectory_archive import restore_archive
 
         with restore_archive(path, self.settings, cancelled) as result:
-            prepared, descriptors, presentations, committed = result
-            return self._import_archive(prepared, descriptors, cancelled, committed, presentations)
+            prepared, descriptors, presentations, committed, runs = result
+            return self._import_archive(
+                prepared, descriptors, cancelled, committed, presentations, runs
+            )
 
     def _export_source(
         self, project_id: str, descriptors: dict[str, TrajectoryDescriptor] | None
@@ -962,17 +973,20 @@ class ProjectArchiveService:
         )
 
     def import_archive(self, prepared: PreparedArchive) -> ArchiveImportRead:
-        return self._import_archive(prepared, {}, None, None, {})
+        return self._import_archive(prepared, {}, None, None, {}, [])
 
     def _import_archive(
         self, prepared: PreparedArchive, descriptors: dict[str, TrajectoryDescriptor],
         cancelled: Callable[[], bool] | None, committed: Callable[[], object] | None,
         presentations: dict[str, StoredPlayback],
+        runs: list[PortableRun],
     ) -> ArchiveImportRead:
+        from neistra_api.host_receipts import remap_incorporation, restore_runs
         from neistra_api.trajectory_archive import check_cancelled, validate_entries
 
         validate_entries(prepared, descriptors)
         manifest = prepared.manifest
+        receipts: list[Path] = []
         try:
             published_by_path = {}
             for record in manifest.files:
@@ -1004,6 +1018,21 @@ class ProjectArchiveService:
                     settings=playback.model_dump(mode="json"), revision=1,
                 ))
             group_ids = {item.id: str(uuid7()) for item in manifest.groups}
+            receipt_fingerprints: dict[str, str] = {}
+            artifact_ids = {a.sha256: a.id for a in published_by_path.values()}
+            if runs:
+                for entry in manifest.entries:
+                    if entry.current_file:
+                        current_artifact = published_by_path[entry.current_file]
+                        artifact_ids[f"{entry.id}:{current_artifact.sha256}"] = current_artifact.id
+                try:
+                    receipts = restore_runs(
+                        self.settings, runs, project.id, entry_ids, group_ids, artifact_ids
+                    )
+                except ValueError as exc:
+                    raise ArchiveValidationError(
+                        "invalid_results", "Invalid installed job receipt."
+                    ) from exc
             selection_ids = {item.id: str(uuid7()) for item in manifest.saved_selections}
             measurement_ids = {item.id: str(uuid7()) for item in manifest.measurements}
             scene_ids = {item.id: str(uuid7()) for item in manifest.scenes}
@@ -1073,7 +1102,10 @@ class ProjectArchiveService:
                         )),
                         visible=entry.visible,
                         locked=entry.locked,
-                        user_metadata=deepcopy(entry.user_metadata),
+                        user_metadata=remap_incorporation(
+                            entry.user_metadata, runs, project.id, entry_ids, artifact_ids,
+                            receipt_fingerprints,
+                        ) if runs else deepcopy(entry.user_metadata),
                         ligand_designation=designation,
                         job_links=[job_ids[item] for item in entry.job_links],
                         generated_results=[result_ids[item] for item in entry.generated_results],
@@ -1255,10 +1287,13 @@ class ProjectArchiveService:
             project.modified_at = manifest.modified_at
             check_cancelled(cancelled)
             self.session.commit()
+            receipts.clear()
             if committed:
                 committed()
         except BaseException:
             self.session.rollback()
+            for receipt in receipts:
+                receipt.unlink(missing_ok=True)
             raise
         return ArchiveImportRead(
             project=project_read(self.session, project),

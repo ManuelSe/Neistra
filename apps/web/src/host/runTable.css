@@ -1,0 +1,41 @@
+.run-table {
+  min-width: 0;
+  background: var(--surface);
+  padding: var(--space-1);
+}
+.run-table .run-page {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-end: var(--space-1);
+}
+.run-table .run-grid {
+  max-height: 320px;
+  overflow: auto;
+}
+.run-table table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.run-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-muted);
+}
+.run-table :is(td, th) {
+  min-width: 9rem;
+  max-width: 24rem;
+  vertical-align: top;
+  white-space: pre-wrap;
+}
+.run-table th:first-child { min-width: 3rem; }
+.run-table td:last-child { min-width: 14rem; }
+.run-table small { display: block; font-weight: 400; }
+.run-table button { margin-inline: var(--space-1); }
+.series-preview { margin-block: var(--space-2); }
+.series-preview summary { cursor: pointer; }
+.series-preview select { max-width: 12rem; }
+.series-preview svg { display: block; width: 100%; max-height: 250px; }

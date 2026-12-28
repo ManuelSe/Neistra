@@ -1,0 +1,6 @@
+edge_id,source_id,target_id,leg,repeat_id,status,requested,estimate,mbar_error,repeat_spread,correction,correction_A,correction_B,convergence
+abfe,7,,complex,1,failed,2,1.0,0.22,,0.4,0.2,0.3,unassessed
+abfe,7,,complex,2,failed,2,2.0,0.22,,0.4,0.2,0.3,unassessed
+abfe,7,,solvent,1,failed,2,4.0,0.22,,0.4,0.2,0.3,unassessed
+abfe,7,,solvent,2,failed,2,5.0,0.22,,0.4,0.2,0.3,unassessed
+abfe,7,,overall,,failed,2,,,,,,,unassessed

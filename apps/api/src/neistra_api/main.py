@@ -60,10 +60,18 @@ from neistra_api.archive_service import (
     read_project_archive,
 )
 from neistra_api.chemistry_inspection import ChemistryRead, ChemistryRequest, inspect_chemistry
+from neistra_api.compute_api import compute_router
 from neistra_api.contact_service import ContactReadCoordinator, ContactReadError
 from neistra_api.coordinate_service import CoordinateService
 from neistra_api.database import Base, create_database_engine, create_session_factory
 from neistra_api.edit_execution import EditExecutionController, EditExecutionError
+from neistra_api.environment_api import environment_router
+from neistra_api.host_api import host_router
+from neistra_api.host_csv import csv_router
+from neistra_api.host_pipelines import pipeline_router
+from neistra_api.host_retention import running_store
+from neistra_api.host_run_api import monitor, run_router
+from neistra_api.host_uploads import upload_router
 from neistra_api.import_export import (
     ArtifactIntegrityError,
     ArtifactNotFoundError,
@@ -557,15 +565,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        with running_store(app_settings.data_dir.resolve()):
+            async with services():
+                yield
+
+    @asynccontextmanager
+    async def services() -> AsyncIterator[None]:
         if app_settings.auto_create_schema:
             Base.metadata.create_all(engine)
         recover_sources(app_settings, factory)
         with factory() as session:
             recover_exports(ProjectArchiveService(session, app_settings))
+        installed_monitor = asyncio.create_task(monitor(app_settings, factory))
         sweeper = asyncio.create_task(sweep_drafts())
         try:
             yield
         finally:
+            installed_monitor.cancel()
+            with suppress(asyncio.CancelledError):
+                await installed_monitor
             sweeper.cancel()
             with suppress(asyncio.CancelledError):
                 await sweeper
@@ -577,7 +595,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Neistra API",
-        version="0.57.0",
+        version="0.58.0",
         lifespan=lifespan,
         openapi_url="/api/v1/openapi.json",
         docs_url="/api/docs",
@@ -1871,7 +1889,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> ArchiveExportRead:
         service = ProjectArchiveService(session, app_settings)
         try:
-            if service.has_trajectories(project_id):
+            if await run_in_threadpool(service.streamed_archive, project_id):
                 def cancelled() -> bool:
                     return (
                         payload.operation_id in app.state.cancelled_exports
@@ -2020,6 +2038,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router)
     app.include_router(trajectory_routes)
     app.include_router(settings_router(app_settings))
+    app.include_router(environment_router(app_settings))
+    app.include_router(compute_router(app_settings))
+    app.include_router(host_router(app_settings))
+    app.include_router(pipeline_router(app_settings, session_dependency))
+    app.include_router(csv_router(app_settings, session_dependency))
+    app.include_router(run_router(app_settings, session_dependency))
+    app.include_router(upload_router(app_settings, session_dependency))
     app.include_router(interaction_router(app_settings, session_dependency))
     from neistra_api.quick_minimization import quick_router
 

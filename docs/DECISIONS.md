@@ -13982,6 +13982,37 @@ fits transient and avoid changing archives. Use entry and artifact identity
 for the fixed reference and actual outputs, including copies. Keep mapped
 residues distinct from fit support and never infer absent loops.
 
+## D-290-ADAPTER — Keep installed scientific code in its selected environment
+
+Extend D-009 and D-036 with one operator-approved Host subprocess. Keep the
+built-in startup registry intact. Negotiate capabilities independently of
+package versions. Bind each discovery snapshot to a trusted immutable environment
+and protocol. Carry source, contract and descriptor identity through review.
+Isolate bad descriptors, enforce bounded framing and timeouts, and never replay
+a request after a lost reply. Preserve a durable submission key before dispatch.
+The current transport uses POSIX process groups. Qualify other targets separately.
+
+## D-290-TRUST — Require explicit authority for environment changes
+
+Extend D-009 and D-036 for local and personal remote instances. Keep existing
+built-ins allowlisted. An operator separately authorizes management and scheduling.
+An ordinary LAN connection or possession of project files grants neither.
+Resolve package IDs against operator-pinned metadata stored outside releases and
+project archives. Verify platform, dependency closure, compatibility, sizes and
+hashes before consuming private staged copies. Never accept installer commands,
+URLs or prefixes from browser requests. Until upstream release locks are available,
+the operator owns the local lock and artifact inventory. See the
+[policy contract](plans/issue-301-package-trust.md).
+
+## D-290-PREFIX — Publish an environment by changing the active digest
+
+Conda packages may embed the installation path. Build in the final immutable
+location and keep it unpublished until verification succeeds. Publish by
+atomic registry replacement. Repair produces a fresh identity. Persist run
+pins separately from activation, so rollback never retargets an admitted job.
+Retire the registry entry before deleting owned files. Track interrupted work
+for recovery and leave external registrations under operator ownership.
+
 ## D-290-PANELS — Workspace panel placement
 
 Extend the D-257 and D-262 tool layouts with one grip in each floating
@@ -13997,6 +14028,255 @@ Keep existing specialized compact modes where the viewer needs separate
 proposal controls. Edit uses a single scrollable body below its persistent
 header because nested scrolling obscured focused controls at small sizes.
 
+## D-290-RUNS — Admission and reconciliation of installed runs
+
+Local Host work uses installation-owned versioned records outside the molecular
+history and the built-in worker queue. A reviewed record is inert until a
+revision-guarded submission persists its identity and pins an environment.
+Only the exact same key, review and fingerprint may reconcile an interrupted
+call under the producer's durable idempotency contract. Record uncertainty and
+retain the pin when the producer cannot identify a submitted job. Never create
+a new submission on a polling error.
+
+Monitor outside the event loop and independent of open browsers. Keep approved
+prefixes pinned until result retention completes. Only committed portable results
+belong in project archives. Never export credentials, executable paths or live
+registry handles. The private journal has its own schema guard and requires no
+change to molecular tables. Archive integration must still be qualified.
+
+## D-290-PORTABLE — Portable receipts and runtime isolation
+
+Extend the streamed project envelope only for retained external results.
+Use schema 8, retain schema 7 for trajectory-only envelopes and keep ordinary
+projects compatible. Require a fresh identity and verify each member through
+the archive stream even if its content hash is present locally. Never restore
+an executable request, live producer handle or installation credential.
+
+Conda and producer workspaces may contain symbolic links. Keep these private
+runtime directories outside the store copied by the standalone launcher.
+Retain installation journals, verified result content and managed input
+copies with the database. A missing runtime must leave historical results
+readable and unfinished jobs visibly unresolved. Preserve the launcher's
+strict backup file checks.
+
+## D-290-ADOPTION — Keep scientific success independent of project writes
+
+Use the journal's original key, review and fingerprint for read-only lookup
+after an uncertain dispatch followed by cancellation. Keep the runtime pinned
+until resolved. Older producers without lookup require reconciliation.
+
+Offer automatic incorporation per review, off by default. Require an unchanged
+revision and one unambiguous primary SDF at most 1 MiB, 100 structures and
+10,000 atoms, with every position linked to a current source. These conservative
+limits bound background work. Review larger or ambiguous results manually.
+Journal intent before writing. Recovery may confirm a committed group but must
+never restore an undone group. Preserve each retained file for deliberate reuse.
+
+Keep prior input identity scoped to one project, run, row, name, format and
+digest. Reverify bytes and the producer's binding on every review. Only typed
+structure SDF and table CSV outputs are eligible. Compare up to 500 table rows
+where declared methods, settings, environment, units, frames and inputs match.
+Show missing units on ranked values. Retain producer order and reject ambiguous
+pairs. Limit browsing to 100 rows per page and 10,000 journals per project.
+
+## D-290-IDENTITY — Bound automatic adoption and offline removal
+
+An installed producer inverted a tetrahedral center. Independent 3D signed
+volumes and isomeric SMILES agreed. Keep every producer byte intact. For
+automatic import require explicit original and output 3D evidence, recreate
+the submitted record, match its digest and require unique heavy atom
+correspondence after ordinary hydrogen normalization. Verify stereochemistry,
+isotopes and charges, then fit a proper rotation and translation. Require RMSD
+at most √3 × 10⁻⁴ Å to account for two four-decimal SDF roundings. Leave
+flexible changes, ambiguous symmetries, unsupported chemistry, records above
+512 atoms and uncertain identity for manual inspection.
+
+Use the configured uncompressed archive limit as a per-run retention budget.
+Keep offline deletion separate from application access with a shared store
+lease and an exclusive maintenance lease. Publish unavailability before
+removing verified unshared content. An interruption can leave orphaned bytes.
+Never sweep unknown files. Keep Conda bytecode generation enabled so the
+existing environment packer can validate expected managed files.
+
+## D-290-COMPUTE — Apply policy before requesting compute
+
+Bind a Local profile and optional per-run native thread hint to the reviewed
+request. Keep presets on the personal instance, separate from the project.
+The site controls approved Slurm resources, shared storage and command
+locations. Profile management requires schedule permission. Expose only local
+thread preferences to job setup. A Slurm default requires an explicit change
+to Local for a local review.
+
+The [producer's process API](https://github.com/idorsia/caddforge-core/issues/3)
+currently admits only local jobs. Keep Slurm dispatch unavailable until it
+can review requests for that target and reconcile scheduler identities.
+An allocation probe or a locally unpacked archive cannot establish this.
+Do not convert a Slurm request to a local one or manufacture a scheduler job.
+## D-290-TABLES — Bound previews and preserve source evidence
+
+Offer column suggestions from conventional headers for user review. Leave
+scientific validation, units and transformations with the installed tool.
+Export selected entry metadata at a checked project revision. Keep raw
+CSV and JSON downloads intact. Plot only finite observations on the
+displayed page, retain nested field paths and exclude executable reports.
+Interpret scalar results together with their original settings and files.
+
+## D-290-GRAPH — Separate pipeline design and dispatch
+
+Save one bounded draft per project with its own revision and explicit tool
+fingerprints. Use a topological sequence with multiple typed edges to earlier
+nodes. Require a required, reusable, compatible output with unambiguous
+cardinality. Defer scientific validation to the producer. Export only numeric
+and boolean overrides. Replace project inputs, compute profiles and other
+overrides with placeholders. Drafts remain local to this installation.
+Never simulate durable parent recovery by submitting independent jobs.
+## D-290-PROFILES — Separate tested combinations from availability
+
+Read optional package presets from the same trusted platform lock as the
+packages. Show tested Python versions for context. Continue enforcing
+compatibility independently. Only a fresh producer check can report
+current engine readiness.
+
+## D-290-ROW — Select records against retained producer evidence
+
+Resolve table ordinals on the server and verify the original file and current
+entry identity. Restrict selection to one page and one output per command.
+Keep the complete original SDF, its original record indices and total. Append
+only missing records. Never silently recreate a partially undone import.
+
+Use the reviewed provider catalog to edit structured settings. Preserve
+unsupported defaults, require another review after edits and invalidate
+stale controls when the provider changes.
+
+## D-290-ISSUANCE — Resolve restricted producer outputs without model uploads
+
+A content digest identifies data but does not grant authority to reuse an
+opaque serialized model. Keep only a fingerprint of the issuance in the
+private run journal. Require the original project, active installation,
+completed run, producer rule, reviewed snapshot and exact manifest from a
+fresh result lookup. Require the producer to verify the handle on review.
+Never deserialize this data in Neistra. Missing or archived issuances do
+not authorize new restricted inputs.
+
+## D-290-QUANTITY — Validate a compound unit against prior review
+
+Accept a finite magnitude only at the exact path and literal unit of an
+editable quantity within the same producer review context. Check project,
+inputs, descriptor, environment, revision, engine and normalized value.
+Keep general file and path restrictions in place.
+
+## D-290-EDITOR — One scoped settings session per required editor
+
+Negotiate editor.v1 explicitly. Only mount the hash-verified document of a
+trusted installed plugin, using a script-only iframe sandbox, restrictive CSP
+and a dedicated message channel. The frame receives state but no API client,
+handles or submission authority. Keep producer evidence and input bindings
+private. Serialize revisions, drain changes before save, reserve the reviewed
+revision for one run and reject stale or expired receipts. Save never submits.
+A sandbox does not make an untrusted installation safe. Preserve the operator
+approval boundary. Combining an editor with a second settings provider is
+unsupported in this version.
+
+## D-290-RANK — Preserve absolute ordinals in ranked previews
+
+A 50-record selection on one displayed page can span multiple original
+pages. Resolve those exact ordinals in one bounded full-file scan. Retain
+global duplicate and record-position checks. Only sort declared rank
+columns using their stated direction, exact decimal comparisons and stable
+source order. A tie does not identify a preferred pose.
+
+## D-290-PRODUCTS — Distinguish parent and product identity
+
+A molecule can produce several states or conformers. Use an explicit source
+ID when supplied. Accept a declared one-based source record alone only for
+a single input port with a unique exact reviewed record token. Gaps remain
+gaps. A source can repeat in a coordinate-free variant table with unique
+product IDs or in a conformer table with verified SDF positions. Keep
+ambiguous links unavailable. Repetition precludes single-value joins.
+
+Require explicit selection for regenerated structures and a matching
+declared frame. Do not align them to an earlier pose automatically.
+Coordinate-free products have no spatial interpretation. Preserve bounded
+column descriptions, units and frames across archive restore without
+granting access to the original installation.
+
+## D-290-RETENTION — Keep terminal transfer recovery separate from dispatch
+
+Reserve two installation-wide local job slots using durable pending markers
+under the database admission write transaction. The limit matches the two
+monitor workers. Count uncertain submissions across restarts because the
+producer may already be running. Existing jobs retain their priorities.
+A terminal result transfer failure pauses observation and keeps the original
+environment pinned. Retry the same producer job or explicitly keep partial
+results, skipping outstanding automatic import. Keep the earlier verified
+files accessible. Only a confirmed offline review cleanup may remove
+unsubmitted reviews. Exclude receipts under admission or still pending.
+
+## D-290-MAPPING — Keep reviewed output and input identities distinct
+
+Verify the unchanged single-model PDB before supplying original bytes.
+A PDB in the input frame and angstroms can enter a separate result group.
+A shared frame or alias report cannot establish atom correspondence.
+Automatic incorporation stays limited to the stricter SDF identity checks.
+
+Match both trajectory files and the producer map before native attachment
+review. Preserve file timing and confirm original atom order. A count check
+cannot detect every permutation. Reject mixed sources for paired reuse.
+
+## D-290-SELECTION — Verify selected frames against their source
+
+For untransformed frame selections, check all declared source indices,
+times, simulation steps, atom identities and decoded coordinates against
+the original recording. Bound synchronous verification to 4,096 frames
+and ten million source atom positions. Retain downloads for larger outputs.
+A representative structure digest alone cannot identify the source time.
+A standalone workflow PDB in Å can be previewed and added independently
+without claiming that it shares the original frame. A ligand atom map must
+identify both staged files by digest with one-to-one serial and index pairs.
+Leave chemical matching, completeness and preparation with the producer.
+
+## D-290-EDITOR-OWNERSHIP — Standalone settings outside the editor
+
+Clarify D-290-EDITOR. A producer can list standalone settings that it owns
+and excludes from the current operation's editable fields. Preserve these
+in the private receipt. Expose no controls or defaults for them. Continue
+to reject a required editor combined with any second editable provider,
+undeclared ownership or conflicting field list. The editor still controls
+only its explicitly declared subset and cannot grant an override.
+
+## D-290-GROUP — Preserve ordinary import history during grouped publication
+
+The project service now accepts an optional group for #314. For an absent
+group argument the same entry creates, reversed deletes and command label
+apply. For a new group, create it before the entries and delete it after
+their inverse. A pre-existing group survives. The service changes from
+`0aebc4d977bab18111c5cc9091e2af5463ad178345fb94bb0f95aaac871e8a45`
+to `7812d1f9bbbfc2de268a53e334e8cfb19036d5792b8b0f737cf04c5e9287f04e`.
+Preserve the alignment receipt, all prior transitions and the original
+generation identities. Requalify the 44 unmodified ligand controls and
+require rejection of the superseded service and unrelated source changes.
+
+## D-290-REPRESENTATIVES — Run-scoped representative previews
+
+Keep ranked representatives inside their existing portable run. Verify
+the complete mapping, bounded regular PDB member set, hashes and primary
+PDB equality. Schema 8 retains these bytes and the PDB and ZIP declarations.
+On restore require matching output names and the full mapping shape before
+showing results. The same PDB can occur at different times in different
+runs. Report producer frame, clock and population without asserting a local
+trajectory match. Preview does not move the workspace or change import scope.
+
+## D-290-EDITOR-RECEIPTS — Freeze separate reviewed settings with editor inputs
+
+Extend D-290-EDITOR-OWNERSHIP for disjoint editable object maps. The
+installed descriptors separate edge selection from protocol overrides.
+Reject overlapping ownership. An override requires a prior settings
+receipt on editor creation and the same scope through confirmation.
+Discard the old editor explicitly before applying changes and save a
+new review. Project only bounded scalar review rows and warning text.
+Block submission when a review detail cannot be shown safely. Preserve
+the original snapshot for execution. Preparation, planning and sampling
+remain separate producer operations.
 ## D-290-HOST — Pin the current signing service during qualification
 
 2026-12-27. For this host and qualification epoch only, supersede the

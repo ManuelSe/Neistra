@@ -1,13 +1,20 @@
+import { PipelineEditor } from "../host/PipelineEditor";
+import { ComputeButton } from "../host/ComputeDialog";
+import { ResultBrowser } from "../host/ResultBrowser";
+import { InstalledRuns } from "../host/InstalledRuns";
+import type { RunNavigation } from "../host/InstalledSetup";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, Download, FileInput, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError, jobApi } from "../api/client";
 import type { Job, Project } from "../api/types";
 import { Modal } from "./Modal";
+import { PluginManagerButton } from "./PluginManager";
 import { activateTabFromKeyboard } from "./tabKeyboard";
 
 interface JobsPanelProps {
   project: Project | undefined;
+  runs?: RunNavigation;
   onNewJob: () => void;
   onInspectMinimization?: (jobId: string) => void;
   onProjectUpdate: (project: Project) => void;
@@ -30,7 +37,7 @@ function isTerminalJob(job: Job | undefined): job is Job {
 
 export function JobsPanel({
   project,
-  onNewJob,
+  onNewJob, runs,
   onInspectMinimization,
   onProjectUpdate,
   onNotice,
@@ -39,6 +46,8 @@ export function JobsPanel({
 }: JobsPanelProps) {
   const queryClient = useQueryClient();
   const projectId = project?.id;
+  const [resultsProject, setResultsProject] = useState<string>();
+  const browsing = resultsProject === projectId && runs?.selected === null;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailTab, setDetailTab] = useState<"overview" | "logs" | "results">("overview");
   const [cancelJob, setCancelJob] = useState<Job | null>(null);
@@ -125,11 +134,33 @@ export function JobsPanel({
   );
 
   if (!project) return <p className="empty-label">Open a project to inspect jobs.</p>;
+  if (runs && runs.selected !== undefined) return <div className="jobs-workspace installed-view">
+    <div className="job-sources">
+      <button type="button" onClick={() => runs.select(undefined)}>Built-in</button>
+      <button type="button" aria-pressed={!browsing} onClick={() => setResultsProject(undefined)}>Runs</button>
+      <button type="button" aria-pressed={browsing} onClick={() => {
+        setResultsProject(project.id);
+        runs.select(null);
+      }}>Results</button>
+      <PipelineEditor key={project.id} {...{ project, writeBlocked, assertWritable }} />
+      <ComputeButton />
+      <button type="button" onClick={onNewJob}>New</button>
+    </div>
+    {browsing ? <ResultBrowser key={project.id} project={project} onOpen={id => {
+      setResultsProject(undefined);
+      runs.select(id);
+    }} /> : <InstalledRuns key={project.id} project={project} selectedId={runs.selected}
+      onSelect={runs.select} onReuse={runs.reuse}
+      {...{ writeBlocked, assertWritable, onProjectUpdate, onNotice }} />}
+  </div>;
   return (
     <div className="jobs-workspace">
       <div className="jobs-list-pane">
         <div className="jobs-toolbar">
-          <strong>Jobs</strong>
+          {runs ? <button type="button" className="secondary-button compact-button" onClick={() => { setResultsProject(undefined); runs.select(null); }}>Runs</button> : <strong>Jobs</strong>}
+          <PipelineEditor key={project.id} {...{ project, writeBlocked, assertWritable }} />
+          <ComputeButton />
+          <PluginManagerButton compact />
           <button type="button" className="secondary-button compact-button" onClick={onNewJob}>
             <Plus size={14} /> New
           </button>

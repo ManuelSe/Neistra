@@ -28,4 +28,39 @@ ML training, prediction, PCA and ANNalog. Keep model provenance, safe artifact r
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+See the [program ledger](issue-290-caddforge-host.md). Release checks and closeout remain open.
+
+## Installed classifier evidence
+
+Linux x86-64, Python 3.12.16, Core 7d83e39f, ML 538b72e1, XGBoost 2.0.3,
+Descriptors afd13ebf. Using 40 synthetic rows with one feature, the installed
+probe exercised logistic classification, reordered predictions and two
+threshold derivatives. The retained-host Playwright API test trained and
+edited through the application, rejected direct upload and cross-project
+reuse and verified original and derivative hashes. Fourteen isolation
+cases cover changed handles, jobs, attempts, environment and project.
+Simple GP, PCA, Model Factory and ANNalog still returned missing_contract.
+Await idorsia/caddforge-ml#3 and idorsia/caddforge-ml#4 for remaining cases.
+
+### Additional pinned producer
+
+ML 69d4bbe4 with Core 7d83e39f on the same Python and OS supersedes the
+missing training contracts above. The installed Host training probe confirmed
+a PCA variance ratio of 0.9 and reordered prediction IDs 003 then 001.
+Ridge through both Model Zoo and Model Factory returned 5.8 and 2.6.
+Simple GP returned 5.96579 and 1.96167. Original IDs and fitted model hashes
+were checked separately. The client now offers column choices from the
+declared ports. The probe still excluded ANNalog with missing_contract.
+
+### Generated molecule checkpoint
+
+ML 78e8f8b2cc734e9adf803a917f9a2085fb14ace6, Python 3.12 on Linux x86-64,
+ANNalog 1.0.6. The installed probe in tests/support/host_analogue_qualification.py
+rejected a missing engine on 270df880, then used verified local packages
+and bundled weights in the isolated overlay
+52dd5841b542dd79e81cd83d8e77ad2de58971d7325e3a50a364f388846108c3.
+Two identical seeds with IDs a and b produced 20 products each in this
+CPU fixture. Checked the nested exclusion file, model digests, contiguous
+ranks, SMILES, 2D records and empty generation with rejection audit.
+Accepted and rejected TSV rows retain read-only seed links. Generated 2D
+files remain download-only. No GPU or published builds qualified.

@@ -1,0 +1,270 @@
+"""One observation of a previously correlated producer job. Never submit from here."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import asdict
+
+from neistra_core.artifacts import LocalArtifactStore
+
+from .host_adapter import HostError, HostSession, Payload
+from .host_artifacts import HostAsset, TransferError, adopt_host_asset
+from .host_catalog import _fingerprint
+
+_TERMINAL = {"COMPLETED", "FAILED", "CANCELLED"}
+_PAGE = 100
+_MAX_ROWS = 4096
+_LOG_SOURCES = 8
+_LOG_BYTES = 8192
+_PRIVATE = re.compile(r"[/\\]|[0-9a-fA-F]{32}|[\x00-\x08\x0b-\x1f]")
+_SECRET = re.compile(r"secret|password|credential|api[._ -]?key|token|authorization|bearer", re.I)
+
+
+def _excerpt(text: str, *, clipped: bool, incomplete: bool, lines: int) -> list[str]:
+    # Never redact fragments independently. The missing part of a line could
+    # contain the only path separator or credential label.
+    if len(text) > _LOG_BYTES:
+        text = text[-_LOG_BYTES:]
+        clipped = True
+    if clipped:
+        text = text.partition("\n")[2]
+    if incomplete:
+        text = text.rpartition("\n")[0]
+    visible = [line for line in text.split("\n") if line]
+    result = []
+    if incomplete:
+        lines -= 1
+    if clipped or len(visible) > lines:
+        result.append("Log excerpt truncated.")
+        lines -= 1
+    for line in visible[-lines:]:
+        private = _PRIVATE.search(line.rstrip("\r")) or _SECRET.search(line)
+        result.append("[private log line]" if private else line.rstrip("\r")[:1024])
+    if incomplete:
+        result.append("Log excerpt truncated.")
+    return result
+
+
+def _log_page(
+    session: HostSession, job: str, index: int, offset: int, limit: int
+) -> tuple[str, int, int, bool]:
+    reply = session.request("logs", {"job": job, "offset": offset, "limit": limit, "source": index})
+    text = reply.get("text")
+    count = reply.get("count")
+    end = reply.get("next", offset)
+    if (
+        not isinstance(text, str)
+        or len(text) > limit
+        or type(count) is not int
+        or count <= index
+        or type(reply.get("source")) is not int
+        or reply["source"] != index
+        or type(end) is not int
+        or not offset <= end <= offset + limit
+        or end >= 2**63
+        or ("next" in reply and len(text) > end - offset)
+    ):
+        raise HostError("invalid_log_page")
+    return text, count, end, "next" in reply
+
+
+def _logs(
+    session: HostSession, job: str, previous: list[int], *, terminal: bool
+) -> tuple[list[str], list[int]]:
+    """Slide a bounded excerpt over each source. Persist byte positions only."""
+    logs: list[str] = []
+    offsets = previous.copy()
+    # Read overlapping data so that an idle file still shows its latest lines.
+    # A terminal observation has one last opportunity to catch up with a burst.
+    limit = 65536 if terminal else _LOG_BYTES
+    for index in range(_LOG_SOURCES):
+        prior = previous[index] if index < len(previous) else 0
+        offset = max(0, prior - _LOG_BYTES // 2)
+        try:
+            text, count, end, paged = _log_page(session, job, index, offset, limit)
+            if end < prior:
+                logs.append("Log source truncated.")
+                if offset:
+                    offset = 0
+                    text, count, end, paged = _log_page(session, job, index, offset, limit)
+        except HostError as error:
+            if error.code == "invalid_log_page":
+                logs.append("Invalid log source.")
+            elif error.code != "invalid_log":
+                logs.append("Log source unavailable.")
+            break
+        if index == len(offsets):
+            offsets.append(end)
+        else:
+            offsets[index] = end
+        full = end - offset == limit
+        logs.extend(
+            _excerpt(
+                text,
+                clipped=bool(offset),
+                incomplete=(full or (not terminal and paged))
+                and bool(text)
+                and not text.endswith("\n"),
+                lines=256 // min(count, _LOG_SOURCES),
+            )
+        )
+        if index + 1 == count:
+            del offsets[count:]
+            break
+    else:
+        logs.append("Additional log sources omitted.")
+    return logs, offsets
+
+
+def _status(reply: Payload, job: str) -> str:
+    status = reply.get("status")
+    if (
+        reply.get("job") != job
+        or not isinstance(status, str)
+        or status not in _TERMINAL | {"PENDING", "RUNNING"}
+    ):
+        raise HostError("invalid_job_status")
+    return status
+
+
+def _results(session: HostSession, job: str, status: str, snapshot: Payload) -> list[Payload]:
+    """Verify the complete manifest before downloading any result."""
+    digest = _fingerprint(snapshot)
+    declared = {port["result_path_key"] for port in snapshot["descriptor"]["outputs"]}
+    seen: set[tuple[str, str]] = set()
+    rows: list[Payload] = []
+    total = None
+    while total is None or len(rows) < total:
+        try:
+            page = session.request("results", {"job": job, "offset": len(rows), "limit": _PAGE})
+        except HostError as exc:
+            if rows and exc.code == "no_committed_result":
+                raise HostError("result_manifest_changed") from None
+            raise
+        if page.get("status") != status or _fingerprint(page.get("snapshot")) != digest:
+            raise HostError("result_snapshot_mismatch")
+        count = page.get("total")
+        batch = page.get("rows")
+        if (
+            type(count) is not int
+            or not 0 <= count <= _MAX_ROWS
+            or (total is not None and total != count)
+            or not isinstance(batch, list)
+            or len(batch) > _PAGE
+            or len(rows) + len(batch) > count
+            or (not batch and count)
+        ):
+            raise HostError("invalid_result_page")
+        total = count
+        for item in batch:
+            if not isinstance(item, dict):
+                raise HostError("invalid_result_row")
+            kind, name = item.get("kind"), item.get("name")
+            if (
+                kind not in ("metric", "artifact")
+                or not isinstance(name, str)
+                or not 0 < len(name) <= 256
+                or _PRIVATE.search(name)
+                or (kind, name) in seen
+            ):
+                raise HostError("invalid_result_row")
+            seen.add((kind, name))
+            row: Payload = {"kind": kind, "name": name}
+            if kind == "metric":
+                value = item.get("value")
+                if isinstance(value, str):
+                    if len(value) > 1024:
+                        raise HostError("oversized_result_metric")
+                    if _PRIVATE.search(value):
+                        value = "[private value]"
+                elif type(value) not in (int, float, bool):
+                    raise HostError("invalid_result_metric")
+                row["value"] = value
+            else:
+                if name not in declared or type(item.get("available")) is not bool:
+                    raise HostError("invalid_result_artifact")
+                row["available"] = item["available"]
+                if item["available"]:
+                    asset = HostAsset.model_validate(item["asset"])
+                    producer = asset.producer
+                    if producer and (
+                        producer.job != job
+                        or producer.tool != snapshot["descriptor"]["id"]
+                        or producer.result_path_key != name
+                        or producer.sha256 != asset.sha256
+                        or status != "COMPLETED"
+                    ):
+                        raise HostError("invalid_result_producer")
+                    row["asset"] = asset
+            rows.append(row)
+    return rows
+
+
+def poll(
+    session: HostSession,
+    job: str,
+    snapshot: Payload,
+    store: LocalArtifactStore,
+    *,
+    cancel: bool = False,
+    remaining_bytes: int,
+    log_offsets: list[int] | None = None,
+) -> Payload:
+    """Return producer state separately from retention. Persist before releasing a pin."""
+    cancel_error = None
+    if cancel:
+        try:
+            cancellation = session.request("cancel", {"job": job})
+        except HostError as exc:
+            # A rejected cancellation does not imply that the job stopped.
+            cancel_error = exc.code
+        else:
+            _status(cancellation, job)
+    status = _status(session.request("status", {"job": job}), job)
+    logs, offsets = _logs(session, job, log_offsets or [], terminal=status in _TERMINAL)
+    report: Payload = {
+        "status": status,
+        "logs": logs,
+        "log_offsets": offsets,
+        "rows": [],
+        "complete": False,
+        "error": cancel_error,
+    }
+    if status not in _TERMINAL:
+        return report
+    try:
+        required = {
+            p["result_path_key"] for p in snapshot["descriptor"]["outputs"] if p["required"]
+        }
+        rows = _results(session, job, status, snapshot)
+    except HostError as error:
+        report["error"] = error.code
+        report["complete"] = (
+            status in {"FAILED", "CANCELLED"} and error.code == "no_committed_result"
+        )
+        return report
+    except (KeyError, ValueError, TypeError):
+        report["error"] = "invalid_result_manifest"
+        return report
+
+    for row in rows:
+        asset = row.pop("asset", None)
+        if asset is not None:
+            try:
+                record = adopt_host_asset(store, session, asset, remaining_bytes=remaining_bytes)
+            except (TransferError, HostError) as error:
+                report["error"] = error.code
+                return report
+            remaining_bytes -= record.size
+            row.update(record=asdict(record), suffix=asset.suffix)
+            if asset.producer:
+                row["issuance"] = _fingerprint(asset.model_dump())
+            required.discard(row["name"])
+        elif row.get("available") is False:
+            report["error"] = "result_artifact_unavailable"
+        report["rows"].append(row)
+    if required and status == "COMPLETED":
+        report["error"] = "missing_required_result"
+        return report
+    report["complete"] = True
+    return report

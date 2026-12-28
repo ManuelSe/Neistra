@@ -25,8 +25,15 @@ Anyone who can reach a network instance can read or modify its data.
 Neistra, formerly MolWeave, is a local, single-user molecular project workspace for importing,
 viewing, selecting, measuring, editing, converting, and organizing protein and
 small-molecule structures. It includes durable projects, undo/redo, portable
-archives, and an allowlisted background-job plugin system. Docking, PDBQT, and
-complete protein preparation are deliberately not included.
+archives and built-in background jobs.
+
+To use an [installed scientific tool](https://github.com/ManuelSe/Neistra/blob/master/docs/INSTALLED_TOOLS.md),
+open **Jobs → Tools**. The operator first configures a trusted offline
+catalog and an isolated environment. Use **Manage plugins** to review
+and activate packages. Choose a compatible tool, assign inputs in order,
+review settings and warnings, then submit locally. Inspect files and
+source links before importing results. External engines are optional and
+require separate installation. Built-in jobs work without this setup.
 
 To [inspect a simulation](docs/FORMAT_MATRIX.md#pairing-and-locating-recordings),
 open **Import structures → Import trajectory**. Pair a PDB or PRMTOP

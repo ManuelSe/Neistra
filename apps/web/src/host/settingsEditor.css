@@ -1,0 +1,49 @@
+.host-settings {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.host-settings fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  min-width: 0;
+  padding: var(--space-2);
+}
+
+.host-settings legend, .host-settings summary {
+  font-weight: 600;
+}
+
+.host-settings summary { cursor: pointer; }
+.host-settings [role="alert"], .setting-field small { color: var(--danger); display: block; }
+
+.setting-field { margin-block: var(--space-1); }
+.setting-field details { color: var(--text-soft); font-size: var(--text-xs); }
+.setting-nested { padding-inline-start: var(--space-3); }
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.setting-row span { flex: 1 1 40%; }
+
+.host-settings :is(input, select, button) {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1);
+}
+.setting-row input:not([type="checkbox"]) { flex: 1 1 6rem; width: 6rem; }
+.host-settings button { display: inline-flex; align-items: center; cursor: pointer; }
+.host-settings button:disabled { opacity: .5; cursor: default; }
+.host-settings button:hover { background: var(--surface-hover); }
+.host-settings [aria-invalid="true"] { border-color: var(--danger); }

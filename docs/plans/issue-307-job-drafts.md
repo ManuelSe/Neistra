@@ -28,4 +28,8 @@ Build searchable Tools and Runs in Jobs, favorites, draft recovery, readiness an
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local checkpoint
+
+Jobs opens Tools in the movable setup panel. Search, favorites and target checks use the negotiated catalog. The #345 browser run verified migration for added and removed fields, defaults and enum options. Drafts are per browser, project and tool. Metadata for producer-specific migration instructions was unavailable.
+
+Integrated review, release and closeout are pending.

@@ -28,4 +28,17 @@ QM transfer free energy with ligand and solvent roles, backend readiness, refere
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+See the [program ledger](issue-290-caddforge-host.md). Release checks and closeout remain open.
+
+## Local protocol test
+
+Linux x86-64, Python 3.12.16, Core ef911612 and QM 875860e6. Run
+tests.support.host_scalar_qualification with the isolated Python executable
+and digest. The PySCF 2.9.0 smoke case uses methane and ethanol, 298.15 K,
+0.789 g/mL, one conformer and STO-3G without optimization. It checks the
+standard state, direction, conditions, units and surface hashes. A successful
+run reported −0.07705 kcal/mol. This tiny case tests transport only.
+Missing xTB, invalid basis and missing density must not report success.
+The native calculation failed with the default 8 MiB process stack and
+also failed on one retry at 64 MiB. Treat native stability as open.
+No process limit changes are made by Neistra.

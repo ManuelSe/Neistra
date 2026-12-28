@@ -27,4 +27,4 @@ List compatible approved packs, register existing administrator packs, validate 
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+See the [compute evidence](issue-295-slurm.md). Release checks and closeout remain open.

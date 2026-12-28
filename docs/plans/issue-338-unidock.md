@@ -30,4 +30,10 @@ Use recorded producer evidence if unavailable and identify the live target as un
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local qualification
+
+Pinned docking 603388a1. See [shared evidence](issue-325-poses.md).
+
+The UniDock probe reported unavailable tooling. Paired receptor
+archive and selective import tests use fixtures. Live GPU screening is untested.
+Release checks and publication remain open.

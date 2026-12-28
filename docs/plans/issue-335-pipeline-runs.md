@@ -27,4 +27,10 @@ Submit through CADDForge's durable pipeline parent. Show stage progress, logs, f
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+See the [program ledger](issue-290-caddforge-host.md). Release checks and closeout remain open.
+
+## Integration status
+
+[Pipeline drafts](issue-297-pipelines.md) are available locally.
+The Host API lacks durable parent submission and recovery. Keep execution
+unavailable and retain the two-stage restart test as an open requirement.

@@ -89,7 +89,7 @@ export function TopBar({
         </IconButton>
         <IconButton
           label="Export"
-          disabled={!project?.entries.length || readBusy}
+          disabled={!project || readBusy}
           onClick={onExport}
         >
           <FileOutput size={18} />

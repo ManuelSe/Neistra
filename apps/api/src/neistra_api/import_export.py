@@ -30,6 +30,7 @@ from neistra_api.models import Artifact, Project, StructureEntry
 from neistra_api.project_publication import lock_project_publication
 from neistra_api.project_service import (
     EntryNotFoundError,
+    ImportGroup,
     InvalidProjectOperationError,
     ProjectNotFoundError,
     ProjectService,
@@ -354,7 +355,24 @@ class ImportExportService:
         project_id: str,
         expected_revision: int,
         prepared: list[PreparedFile],
+        *,
+        group: ImportGroup | None = None,
+        record_indices: frozenset[int] | None = None,
+        file_origins: list[dict[str, Any]] | None = None,
     ) -> ImportRead:
+        if file_origins is not None and (
+            not group or len(file_origins) != len(prepared) or record_indices is not None
+            or any(origin.keys() & group.provenance.keys() for origin in file_origins)
+        ):
+            raise InvalidProjectOperationError("Invalid file provenance.")
+        if record_indices is not None and (
+            len(prepared) != 1
+            or not group
+            or not record_indices
+            or any(not 0 <= i < len(prepared[0].structures) for i in record_indices)
+            or any(s.source.record_index != i for i, s in enumerate(prepared[0].structures))
+        ):
+            raise InvalidProjectOperationError("Invalid record selection.")
         project = self.session.get(Project, project_id)
         if project is None:
             raise ProjectNotFoundError(project_id)
@@ -364,13 +382,16 @@ class ImportExportService:
         now = datetime.now(UTC)
         entry_states: list[dict[str, Any]] = []
         warnings: list[MolecularWarning] = []
-        for prepared_file in prepared:
+        for file_index, prepared_file in enumerate(prepared):
             original = self.artifacts.publish(
                 prepared_file.data,
                 prepared_file.filename,
                 prepared_file.media_type,
             )
             for record_number, structure in enumerate(prepared_file.structures, start=1):
+                # Keep the original bytes, source record positions and total file count.
+                if record_indices is not None and record_number - 1 not in record_indices:
+                    continue
                 normalized_filename = (
                     f"{safe_filename_stem(prepared_file.filename)}-{record_number}.normalized.json"
                 )
@@ -383,7 +404,7 @@ class ImportExportService:
                 entry_states.append(
                     {
                         "id": entry_id,
-                        "group_id": None,
+                        "group_id": group.id if group else None,
                         "name": structure.title[:160],
                         "description": None,
                         "structure_type": structure.structure_type,
@@ -412,7 +433,15 @@ class ImportExportService:
                         "viewer_settings": imported_viewer_settings(),
                         "visible": True,
                         "locked": False,
-                        "user_metadata": {},
+                        "user_metadata": {
+                            "import": {
+                                **group.provenance,
+                                **(file_origins[file_index] if file_origins else {}),
+                                "entry_id": entry_id,
+                                "record_index": structure.source.record_index,
+                                "record_count": len(prepared_file.structures),
+                            }
+                        } if group else {},
                         "job_links": [],
                         "generated_results": [],
                         "original_artifact_id": original.id,
@@ -430,6 +459,7 @@ class ImportExportService:
             expected_revision,
             entry_states,
             len(prepared),
+            group=group,
         )
         return ImportRead(
             project=project_read,

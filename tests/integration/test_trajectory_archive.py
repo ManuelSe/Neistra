@@ -460,3 +460,28 @@ def test_disconnect_during_restore_reclaims_copies(
     assert response.status_code == 499, response.text
     assert list(location.parent.iterdir()) == [location]
     assert [p["id"] for p in client.get("/api/v1/projects").json()] == [pid]
+
+
+def test_mixed_retained_results_and_trajectory(
+    client: ApiClient, recording: tuple[ProjectArchiveService, str, Path], tmp_path: Path
+) -> None:
+    from neistra_api.host_runs import path_for, save
+
+    from tests.integration.test_host_incorporation import _SDF, _run
+
+    service, project_id, _ = recording
+    run = _run(client).model_copy(update={"project_id": project_id})
+    save(path_for(service.settings, project_id, run.id), run)
+    path = tmp_path / "mixed.neistra.zip"
+    exported = service.export_trajectory_archive(project_id, path)
+    assert exported.envelope_version == 8
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        assert len([name for name in names if name.startswith("results/")]) == 1
+        assert len([name for name in names if name.startswith("sources/")]) == 1
+    restored = service.import_trajectory_archive(path).project
+    assert any(entry.trajectory for entry in restored.entries)
+    base = f"/api/v1/projects/{restored.id}/host/runs"
+    (receipt,) = client.get(base).json()
+    assert receipt["archived"]
+    assert client.get(base + "/" + receipt["id"] + "/files/0").content == _SDF

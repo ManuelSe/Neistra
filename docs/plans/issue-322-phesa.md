@@ -28,4 +28,31 @@ Deliver PheSA as the first complete local workflow. Reference plus ordered candi
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local checkpoint
+
+The live Linux browser assigned four separate duplicate-title structures, reviewed generated settings, requested merged SDF, ran locally, downloaded results, incorporated three structures and undid once. Optional directory transfer was unavailable. Edited reference, per-record provenance, partial failure and cancellation evidence remain open.
+
+Integrated review, release and closeout are pending.
+
+### Installed qualification
+
+Run `python -m tests.support.host_partial_alignment <prefix-python> <environment-digest>`
+from the locked development environment. Core ef911612, GUI 053e1c23, Java 21
+and Descriptors 277bc0a7 reproduced an S to R inversion on a chiral zwitterion.
+The determinant using the nitrogen, carbonyl carbon and methyl carbon relative
+to the alpha carbon changed from +2.4792 to −2.7080 Å³. Recompute affected
+records. Never reinterpret retained bytes with a later version.
+
+The same probe passed with the [producer correction](https://github.com/idorsia/caddforge-descriptors/pull/5)
+at 3d0e1394efbff2def99ab6f287cde3ae6abdf9ee. Locally built wheel SHA-256
+`76a081b3900c63feb956087e448b4e9eb1de585156b1829c183460f79e3e6421`.
+The probe verifies missing Java, order, partial failure, duplicate labels,
+score associations, edited reference geometry, hashes, stereo, restart and
+cancellation. The released distribution was checked separately below.
+
+The published Descriptors 0.15.0 wheel passed the same partial-alignment
+probe on Linux x86-64 with Java 21, Core 0.27.0 and GUI 0.12.0. The
+observed ethanol and chiral zwitterion matched the expected isomeric
+structures. The reader reported 2D tags on records with nonzero Z
+coordinates and treated them as 3D. The environment digest was
+`2ffc3ad74f98c78f3605140f47cfbb28d7bf46c2a7387a0771af11c2c416c062`.

@@ -27,4 +27,8 @@ Add immutable snapshots for ordered molecular inputs, managed uploads, table exp
   program workflow checks. Record exact cases, identities, failures and recovery.
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
-Intake only. Implementation, validation, review, publication and closeout pending.
+## Local checkpoint
+
+The integration cases exercise current single-conformer SDF export and readback, hashes, atom order, stereo warnings, stale revisions and chunked managed files. A zero-structure workspace ran the installed text fixture. Trajectory, table export and reusable result sources remain open.
+
+Integrated review, release and closeout are pending.

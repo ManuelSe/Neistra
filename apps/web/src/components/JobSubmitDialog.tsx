@@ -5,12 +5,17 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, 
 import { ApiError, jobApi } from "../api/client";
 import type { Job, JobDefinition, Project } from "../api/types";
 import { IconButton } from "./IconButton";
+import { InstalledSetup, type RunDraft } from "../host/InstalledSetup";
+import { PluginManagerButton } from "./PluginManager";
 import { PanelPlacement } from "./PanelPlacement";
 import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape } from "./workspaceToolFocus";
 import "./job-submit-panel.css";
 
 interface JobSubmitDialogProps {
   open: boolean;
+  initial?: RunDraft;
+  writeBlocked?: boolean;
+  onInstalled?: (id: string) => void;
   project: Project | undefined;
   onOpenChange: (open: boolean) => void;
   onSubmitted: (job: Job) => void;
@@ -50,8 +55,17 @@ interface ReviewedInput {
 function JobSetup({
   project,
   onOpenChange,
-  onSubmitted,
+  onSubmitted, initial, writeBlocked, onInstalled,
 }: JobSubmitDialogProps) {
+  const [installed, setInstalled] = useState(!!initial);
+  const [toolBusy, setToolBusy] = useState(false);
+  const [visited, setVisited] = useState(!!initial);
+  const [copy, setCopy] = useState({ accepted: initial, handled: initial, generation: 0 });
+  const pending = initial && initial !== copy.handled ? initial : undefined;
+  const replacement = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (pending) replacement.current?.focus();
+  }, [pending]);
   const [projectId] = useState(project?.id);
   const panel = useRef<HTMLDivElement>(null);
   const active = !!projectId && project?.id === projectId;
@@ -140,7 +154,27 @@ function JobSetup({
   if (!active) return null;
   return (
     <JobPanel panel={panel} onOpenChange={onOpenChange}>
-      {definitionsQuery.isLoading ? (
+      <div className="job-sources">
+        <button type="button" aria-pressed={!installed} onClick={() => setInstalled(false)}>Built-in</button>
+        <button type="button" aria-pressed={installed} onClick={() => { setInstalled(true); setVisited(true); }}>Tools</button>
+        <PluginManagerButton compact />
+      </div>
+      {pending && <div className="job-sources" role="alert">
+        <span>Replace the open tool draft with a copy from {pending.tool_id}?</span>
+        <button type="button" ref={replacement} onClick={() => setCopy({ ...copy, handled: pending })}>Keep editing</button>
+        <button type="button" disabled={submit.isPending || toolBusy} onClick={() => {
+          setCopy({ accepted: pending, handled: pending, generation: copy.generation + 1 });
+          setVisited(true);
+          setInstalled(true);
+        }}>Replace draft</button>
+      </div>}
+      {visited && project && <InstalledSetup key={copy.generation} project={project} initial={copy.accepted} hidden={!installed} onBusyChange={setToolBusy}
+        disabled={!!writeBlocked} onSubmitted={id => {
+          if (!panel.current) return;
+          onInstalled?.(id);
+          onOpenChange(false);
+        }} />}
+      {installed ? null : definitionsQuery.isLoading ? (
         <p className="empty-label">Loading job definitions...</p>
       ) : definitionsQuery.isError ? (
         <p className="inline-error" role="alert">Job definitions are unavailable.</p>
@@ -332,7 +366,7 @@ function JobPanel({ panel, onOpenChange, children }: {
           <Dialog.Description className="sr-only">
             Choose an installed job definition, immutable structure inputs, and parameters.
           </Dialog.Description>
-          {children}
+          <div className="job-panel-body">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

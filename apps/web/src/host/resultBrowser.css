@@ -1,0 +1,55 @@
+.project-results {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.project-results .results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+.project-results :is(input, select, button) {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1);
+  min-height: 26px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.project-results :is(input, select) { max-width: 15em; }
+.project-results label input { margin-inline-start: var(--space-1); }
+.project-results :is(button, summary) { cursor: pointer; }
+.project-results button:disabled { cursor: default; opacity: .6; }
+.project-results button:enabled:hover,
+.project-results button[aria-pressed=true] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.project-results small { display: block; color: var(--text-soft); }
+.project-results [role="alert"] { color: var(--danger); }
+.project-results table {
+  border-spacing: 0;
+  text-align: left;
+  width: 100%;
+}
+.project-results thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-muted);
+}
+.project-results :is(th, td) {
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--border);
+  min-width: 6em;
+  max-width: 30em;
+  overflow-wrap: anywhere;
+}
+.project-results td:first-child { min-width: 14em; }
+.project-results pre { white-space: pre-wrap; overflow-wrap: anywhere; }

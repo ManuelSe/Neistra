@@ -1,0 +1,66 @@
+.pose-browser {
+  min-width: 0;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.pose-browser .pose-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  flex-wrap: wrap;
+  margin-block: var(--space-1);
+}
+.pose-browser label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-height: 32px;
+}
+.pose-browser select {
+  min-width: 0;
+  max-width: min(15rem, 100%);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1);
+}
+.pose-grid { max-height: 320px; overflow: auto; }
+.pose-grid table { width: 100%; border-spacing: 0; }
+.pose-grid :is(td, th) {
+  min-width: 8rem;
+  vertical-align: top;
+  text-align: left;
+  white-space: normal;
+}
+.pose-grid th:first-child { min-width: 3rem; }
+.pose-grid thead th { position: sticky; top: 0; background: var(--surface-muted); }
+.pose-browser small { display: block; color: var(--text-soft); font-weight: 400; }
+.pose-grid .pose-shown { background: var(--info-soft); }
+.pose-preview {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1);
+}
+.pose-preview canvas {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  margin: auto;
+  background: var(--viewer-background);
+}
+.pose-preview .pose-controls { justify-content: center; }
+.pose-preview .pose-controls strong { flex: 1; min-width: 5rem; text-align: center; }
+.pose-preview details { font-size: var(--text-xs); margin-block: var(--space-1); }
+.pose-preview:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.pose-key { color: var(--brand); font-weight: 600; }
+.pose-key.partner { color: var(--info); }
+.pose-review { max-height: 35vh; overflow: auto; padding-left: 1.5rem; overflow-wrap: anywhere; }
+@media (any-pointer: coarse), (max-width: 840px) {
+  .pose-browser :is(button, label, select) { min-height: 44px; min-width: 44px; }
+}
+.pose-browser input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; margin: 0; }
+.pose-grid label { justify-content: center; min-width: 32px; }

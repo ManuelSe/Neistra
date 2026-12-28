@@ -1,5 +1,28 @@
 # Neistra Release Notes
 
+## 0.58.0 — Run installed scientific tools locally
+
+In **Jobs → Tools**, search compatible CADDForge plugins, assign ordered
+inputs and review settings and warnings before starting a local job.
+Reopen runs, inspect verified files and tables, and import selected
+records with undo. Supported tools can reuse earlier results. Save
+local compute preferences and draft connected stages for later review.
+
+Operators can activate, repair and roll back isolated installations.
+See the [operator guide](INSTALLED_TOOLS.md) before updating. A trusted
+offline catalog, micromamba and an operator key are required for management.
+The application ships without external scientific engines.
+
+Archives containing external results use schema 8. Older readers reject
+them. Back up the data store and private runtime together before upgrading.
+The database schema and existing formats for ordinary projects and
+trajectory-only archives are unchanged.
+
+[Qualification](plans/issue-296-qualification.md) covers selected Linux
+x86-64 environments. Slurm dispatch, pipeline execution and interactive
+classifier sessions remain unavailable. GPU engines, production free
+energy sampling and the full published bundle remain unverified.
+
 ## 0.57.0 — Arrange workspace tools
 
 Move floating inspection, editing, alignment and job setup tools using
