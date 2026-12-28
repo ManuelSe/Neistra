@@ -1,5 +1,18 @@
 # Neistra Release Notes
 
+## 0.57.0 — Arrange workspace tools
+
+Move floating inspection, editing, alignment and job setup tools using
+their header grips. Click a grip for directional controls, resizing and
+reset. Use the arrow keys to move, Shift with arrows to resize and Home
+to reset. Collapse supported tools to keep the current draft within reach.
+Each tool remembers its preferred placement in this browser profile.
+
+This release covers the workspace portion of #290. Installed scientific
+tools, compute profiles and pipeline editing remain separate work.
+Placement does not change the database, project archive or dependencies.
+No project migration is required. Keep a complete store backup for rollback.
+
 ## 0.56.0 — Inspect aligned protein sequences
 
 Drag the sequence header grip to resize the dock. Scroll all displayed

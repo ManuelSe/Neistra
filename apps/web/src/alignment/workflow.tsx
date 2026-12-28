@@ -1,3 +1,4 @@
+import { PanelPlacement } from "../components/PanelPlacement";
 import { useSequenceFit } from "./useSequenceFit";
 import { createContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
@@ -198,14 +199,22 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
       onQuick: () => start(false), onAdvanced: () => start(true) },
     preview,
     sequenceFit: sequenceFit.display,
-    panel: state?.kind === "protein" && <aside className="alignment-panel" data-preview={preview ? expanded ? "expanded" : "compact" : undefined} aria-label="Protein alignment results"
-      tabIndex={-1} ref={panel} onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); close(); } }}>
+    panel: state?.kind === "protein" && <aside data-floating-panel className="alignment-panel" data-preview={preview ? expanded ? "expanded" : "compact" : undefined} aria-label="Protein alignment results"
+      tabIndex={-1} ref={panel} onKeyDown={e => {
+        if (e.key === "Escape") { e.stopPropagation(); close(); }
+        // Enter the form directly. Shift+Tab from Reference still reaches placement.
+        if (e.key === "Tab" && !e.shiftKey && e.target === e.currentTarget) {
+          const reference = e.currentTarget.querySelector<HTMLSelectElement>(".alignment-advanced select:enabled");
+          if (reference?.getClientRects().length) { e.preventDefault(); reference.focus(); }
+        }
+      }}>
       <header>
         <strong role="status">{phase === "apply" ? "Applying alignment…" : phase ? "Aligning…" :
           finished ? state.revision === state.committed ? "Already aligned" :
           `Aligned ${state.draft.mobile_ids.length} to ${state.labels.get(state.draft.reference_id)}` :
           failed ? "No changes" : "Protein Alignment"}</strong>
         {!phase && !state.advanced && <button aria-label="Dismiss alignment" onClick={close}><X size={15}/></button>}
+        <PanelPlacement name="Protein Alignment" />
       </header>
       {state.advanced && <Advanced value={state.draft} controls={controls} disabled={!!phase}
         onChange={draft => set({ ...state, draft, message: undefined, result: undefined })}/>}

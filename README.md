@@ -139,6 +139,22 @@ missing residues or including nonprotein polymers. Resize the dock or scroll cha
 together. After fitting proteins, switch to Alignment to inspect the
 confirmed residue pairs and add mapped counterparts to a selection.
 
+### Arrange floating tools
+
+Drag the grip in a floating tool to uncover the workspace. Click or tap
+the grip for directional controls. Choose **Resize** to change size with
+those controls. With focus on the grip, use arrow keys to move, **Shift**
+with arrows to resize and **Home** to restore the default placement.
+**Escape** cancels a drag or dismisses the placement controls. Use
+**Reset position** to clear a saved placement.
+
+Where a collapse button is available, fold the tool while keeping its
+current draft. Expand it to resume. Each tool remembers its placement
+in this browser profile when local storage is available. Smaller viewports
+temporarily constrain the panel. Placement stays outside project files,
+undo history and molecular coordinates. Docked navigation and blocking
+dialogs retain their existing layouts.
+
 ### Workspace and viewer controls
 
 Select a row by name for project management. Use the selection icon on an

@@ -27,10 +27,10 @@
 .dialog-content.viewer-info-dialog {
   position: fixed; left: var(--viewer-info-left, 8px); top: auto; bottom: var(--viewer-info-bottom, 8px);
   width: min(400px, calc(100vw - 16px)); max-width: calc(100vw - 16px);
-  max-height: max(1px, calc(100dvh - var(--viewer-info-bottom, 8px) - 8px)); padding: 10px 12px; overflow: auto; overscroll-behavior: contain;
+  max-height: max(1px, calc(100dvh - var(--viewer-info-bottom, 8px) - var(--details-clearance, 0px) - 8px)); padding: 10px 12px; overflow: auto; overscroll-behavior: contain;
   transform: none; animation: fade-in 120ms ease-out; pointer-events: auto;
 }
-.viewer-info-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.viewer-info-dialog-heading { position: sticky; top: -10px; z-index: 1; background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .viewer-info-dialog-heading h2 { margin: 0; font-size: var(--text-md); }
 .viewer-info-secondary { color: var(--text-soft); font-size: var(--text-xs); line-height: 1.5; overflow-wrap: anywhere; margin: 8px 0; }
 .viewer-info-atom-chooser, .viewer-info-order-controls > label { display: grid; gap: 4px; min-width: 0; font-size: var(--text-xs); }
@@ -62,3 +62,11 @@
   text-overflow: clip;
 }
 .viewer-info-basis { color: var(--text-muted); font-size: 11px; flex: 0 0 auto; }
+
+/* Keep the anchored dialog and its scroll area usable under a long message. */
+body:has(.viewer-info-dialog[data-movable]) .notice {
+  max-height: min(240px, var(--notice-available-height), max(60px, calc(100dvh - var(--notice-top) - 420px)));
+}
+@media (max-height: 540px) {
+  body:has(.viewer-info-dialog[data-movable]) .notice { --notice-top: 8px; }
+}

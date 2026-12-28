@@ -1,0 +1,31 @@
+# Issue 332 — Qualify model reuse, prediction tables and generated molecules
+
+**Authorized within agreed scope; not individually reviewed** under the owner’s
+plan-and-deliver request for ManuelSe/Neistra [290](https://github.com/ManuelSe/Neistra/issues/290) and all descendants.
+Source [332](https://github.com/ManuelSe/Neistra/issues/332), open at intake on 2026-12-26. Base master `5b4689a6492d5cd8eadb7de7bb8362dea9c04903`.
+Direct parent [Qualify reusable workspace capabilities against installed CADDForge workflows](issue-296-qualification.md). The [program contract](issue-290-caddforge-host.md)
+governs delivery through release and closeout, exceptions, recovery and review.
+No native blockers at intake.
+
+## Essential outcome
+
+ML training, prediction, PCA and ANNalog. Keep model provenance, safe artifact reuse and generated molecule identity. Scope interactive classifier sessions separately with versioned copies.
+
+## Required verification
+
+- [ ] Use declared model compatibility, feature bindings and generated-record provenance. Treat unrecognized models as opaque files. Verify through the shared Host API without tool-specific production branches. See #296 and #345.
+- [ ] Exercise Simple GP, Model Zoo, Model Factory, PCA and ANNalog. Bind feature columns and prior model artifacts by identity. Preserve original training and seed records.
+- [ ] Verify reordered tables, missing assets, opaque model downloads and coordinate-free analogue output. Keep interactive exploration in its own issue.
+
+## Checkpoints and evidence
+
+- C0 records this plan in the program branch. Implement in `feat/issue-296-qualification`
+  after reconciling its base with released prerequisites.
+- Capability renderers, typed artifact bindings and scientific regression fixtures. Cover the listed outcomes in focused regression tests
+  with the implementation. Commit as `feat(qualification): qualify model reuse, prediction tables and generated molecules`
+  or use `test` for qualification alone.
+- Run `.venv/bin/uv run pytest -k tool_results` with the new cases and the applicable
+  program workflow checks. Record exact cases, identities, failures and recovery.
+  An empty filter supplies no evidence. Apply the full release gate to the unit.
+
+Intake only. Implementation, validation, review, publication and closeout pending.

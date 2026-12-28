@@ -1,3 +1,5 @@
+import * as Tooltip from "@radix-ui/react-tooltip";
+import { EntryDetails } from "../components/EntryDetails";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -23,8 +25,11 @@ it("shares keyboard steps with one Apply and restores launcher focus after Cance
     load: () => Promise.resolve(new Map([["protein", projection]])), commit,
     refresh: () => Promise.resolve(project), accept: vi.fn(), notice: vi.fn() };
   function Harness() {
+    const [details, setDetails] = useState(false);
     const { workflow } = useMovementSession(ports);
     return <><button type="button" onClick={() => workflow.start()}>Move selection</button>
+      <button onClick={() => setDetails(true)}>Inspect entry</button>
+      <Tooltip.Provider><EntryDetails entry={details ? project.entries[0] : undefined} onClose={() => setDetails(false)} onReturnFocus={vi.fn()} /></Tooltip.Provider>
       {workflow.state.capture ? <><MovementOverlay movement={workflow} zoom={zoom}
         view={() => ({ camera: { mode: "perspective", position: [0, 0, 10], target: [0, 0, 0], up: [0, 1, 0], radius: 5 }, height: 400, fov: Math.PI / 4 })} /><MovementControls movement={workflow} zoom={zoom} unavailableReason={null} view={() => ({ camera: { mode: "perspective", position: [0, 0, 10], target: [0, 0, 0], up: [0, 1, 0], radius: 5 }, height: 400, fov: Math.PI / 4 })} /></> : null}</>;
   }
@@ -34,6 +39,15 @@ it("shares keyboard steps with one Apply and restores launcher focus after Cance
   await user.click(launcher);
   await waitFor(() => expect(screen.getByRole("group", { name: "Move selection canvas" })).toHaveFocus());
   await user.keyboard("{ArrowRight}{ArrowUp}");
+  await user.click(screen.getByRole("button", { name: "Inspect entry" }));
+  const grip = screen.getByRole("button", { name: "Move Entry details" });
+  act(() => grip.focus());
+  await user.keyboard("{Enter}");
+  await user.keyboard("{Escape}");
+  expect(grip).toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  expect(grip).not.toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "Move selection canvas" })).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "More movement tools" }));
   await user.click(screen.getByRole("button", { name: "Translate" }));
   await user.click(screen.getByRole("button", { name: "Step right" }));

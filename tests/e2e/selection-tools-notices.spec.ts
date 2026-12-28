@@ -91,6 +91,7 @@ for (const value of ["light", "dark"] as const) for (const height of [320, 360])
     const importedMessage = await message(page).textContent(); expect(importedMessage).toBeTruthy();
     await theme(page, value); await page.setViewportSize({ width: 320, height });
     const tools = await openSelectionTools(page), input = tools.getByRole("textbox", { name: "Value", exact: true });
+    await tools.getByRole("button", { name: "Move Selection tools", exact: true }).press("ArrowUp");
     await input.fill("retained query");
     const first = await coexistence(page, tools);
     await info.attach(`undismissed-warning-selection-${value}-${height}`, { body: await page.screenshot(), contentType: "image/png" });
@@ -111,6 +112,7 @@ for (const value of ["light", "dark"] as const) {
   test(`keeps one Selection draft through growing Save errors and genuine transient expiry (${value})`, async ({ page, request }, info) => {
     const baseline = await importedWarning(page, request, `Selection error ${value}`); await theme(page, value);
     const tools = await openSelectionTools(page), input = tools.getByRole("textbox", { name: "Value", exact: true });
+    await tools.getByRole("button", { name: "Move Selection tools", exact: true }).press("ArrowUp");
     await input.fill("same open draft");
     const inputNode = await input.elementHandle(), toolNode = await tools.elementHandle();
     const savePath = `/api/v1/projects/${baseline.id}/save`, matchesSave = (url: URL) => url.pathname === savePath;
@@ -209,3 +211,55 @@ for (const value of ["light", "dark"] as const) {
     } finally { await context.close(); await rm(directory, { recursive: true, force: true }); }
   });
 }
+
+test("dismiss a long warning and resume a placed Run job draft", async ({ page, request }) => {
+  await importedWarning(page, request, "Placed job", false);
+  await page.getByRole("button", { name: "Jobs", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Run job", exact: true });
+  const steps = dialog.getByLabel("Steps");
+  await steps.fill("17");
+  await dialog.getByRole("button", { name: "Move Run job", exact: true }).press("ArrowLeft");
+  await message(page).evaluate(element => { element.textContent = element.textContent!.repeat(60); });
+  await page.setViewportSize({ width: 320, height: 320 });
+  await frames(page);
+  await notice(page).getByRole("button", { name: "Dismiss message", exact: true }).click();
+  await expect(steps).toHaveValue("17");
+  await steps.fill("18");
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test("keep reading and placement controls usable below a long warning", async ({ page, request }) => {
+  await page.setViewportSize({ width: 900, height: 365 });
+  const project = await importedWarning(page, request, "Short details", false);
+  await message(page).evaluate(element => { element.textContent = element.textContent!.repeat(60); });
+  await page.getByRole("button", { name: `Actions for ${project.entries[0].name}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: "Details", exact: true }).click();
+  const details = page.getByRole("dialog", { name: "Entry details" });
+  const body = details.getByRole("region", { name: "Entry information" });
+  const grip = details.getByRole("button", { name: "Move Entry details" });
+  const collapse = details.getByRole("button", { name: "Collapse Entry details" });
+  const dismiss = notice(page).getByRole("button", { name: "Dismiss message" });
+  const clear = async () => {
+    await expect.poll(async () => (await details.boundingBox())!.y - await notice(page).evaluate(node =>
+      node.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(7);
+    await expect.poll(async () => (await body.boundingBox())!.height).toBeGreaterThan(35);
+    await expect(collapse).toBeInViewport({ ratio: 1 });
+  };
+  await clear();
+  await grip.press("ArrowRight");
+  await page.setViewportSize({ width: 900, height: 320 });
+  await clear();
+  await collapse.click();
+  await details.getByRole("button", { name: "Expand Entry details" }).click();
+  await clear();
+  await body.press("End");
+  await expect.poll(() => body.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+  const placed = await details.boundingBox();
+  await dismiss.click();
+  await expect(notice(page)).toBeHidden();
+  await expect(grip).toBeVisible();
+  await expect.poll(async () => (await details.boundingBox())!.x).toBeCloseTo(placed!.x, 0);
+  await grip.press("Home");
+  await expect(details).not.toHaveAttribute("data-placed");
+});

@@ -1,5 +1,6 @@
 import { usePresentedFrames, basisLabel, type PresentedFrames } from "../trajectory/presented";
 import * as Dialog from "@radix-ui/react-dialog";
+import { PanelPlacement } from "./PanelPlacement";
 import { ArrowDownUp, ChevronLeft, ChevronRight, Info, ListOrdered, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AtomReference, Entry, MeasurementKind, NormalizedStructure, Selection } from "../api/types";
@@ -135,9 +136,12 @@ export function ViewerInformationStrip({ projectId = "", selection, order, struc
       </div>
     </div>
     <Dialog.Root open={open} onOpenChange={value => { if (!value) setDialog(null); }} modal={false}>
-      <Dialog.Portal><Dialog.Content ref={attachContent} className="dialog-content viewer-info-dialog"
+      <Dialog.Portal><Dialog.Content aria-modal="false" ref={attachContent} className="dialog-content viewer-info-dialog"
         onOpenAutoFocus={event => { event.preventDefault(); position(); content.current?.focus(); }}
-        onInteractOutside={() => { outsideInteraction.current = true; }}
+        onInteractOutside={event => {
+          if (event.target instanceof Element && event.target.closest("[data-application-notice]")) event.preventDefault();
+          else outsideInteraction.current = true;
+        }}
         onEscapeKeyDown={event => { if (!content.current?.contains(document.activeElement)) event.preventDefault(); }}
         onCloseAutoFocus={event => {
           event.preventDefault();
@@ -145,6 +149,7 @@ export function ViewerInformationStrip({ projectId = "", selection, order, struc
         }}>
         <div className="viewer-info-dialog-heading">
           <Dialog.Title>{dialog?.kind === "order" ? "Measurement targets" : "Atom details"}</Dialog.Title>
+          <PanelPlacement name={dialog?.kind === "order" ? "Measurement targets" : "Atom details"} />
           <Dialog.Close asChild><button type="button" className="viewer-info-action" aria-label="Close viewer information"><X size={17} aria-hidden="true" /></button></Dialog.Close>
         </div>
         {dialog?.kind === "order" ? <TargetOrder key={contextKey} atoms={selection.atoms} order={order} structures={structures} entryNames={targetNames} paused={paused}
@@ -201,7 +206,7 @@ function AtomDetails({ display, atoms, structures, entryNames, paused, active, o
   const label = (atom: AtomReference) => targetLabel(atom, structures, entryNames);
   const pageAtoms = useMemo(() => atoms.slice(page * pageSize, (page + 1) * pageSize), [atoms, page]);
   return <>
-    <Dialog.Description className="viewer-info-secondary">{paused ? "Details describe the committed selected atom. Preview values are unavailable." : "Details describe a selected atom. Hover does not change this target."}</Dialog.Description>
+    <Dialog.Description className="viewer-info-secondary">{paused ? "Details describe the committed selected atom. Preview values are unavailable." : "Hovering does not change the selected atom."}</Dialog.Description>
     {atoms.length > 1 ? <>
       <label className="viewer-info-atom-chooser">Selected atom<select value={chosen} onChange={event => setChosen(event.target.value)}>
         <option value="">Choose an atom</option>
@@ -237,7 +242,7 @@ function AtomDetails({ display, atoms, structures, entryNames, paused, active, o
         {load?.status === "failed" ? load.error : onLoadEntry && (!load || load.status === "loading") ? "Loading atom information…" : "Atom information is unavailable for the current structure."}
       </p>
       {load?.status === "failed" && entryId ? <button type="button" className="viewer-info-use-order" onClick={() => { startedLoads.current.delete(entryId); loadEntry(entryId); }}>Retry atom information</button> : null}
-    </div> : <p className="viewer-info-secondary">Choose a selected atom to inspect.</p>}
+    </div> : null}
   </>;
 }
 

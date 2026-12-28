@@ -98,6 +98,18 @@ it("lets the user pick roles independently of the protein prerequisites and disa
   expect(screen.queryByText("Excluded")).toBeNull();
   expect(screen.getByLabelText("Pose · entry 1")).toBeChecked();
   fireEvent.click(button("Pick mobile"));
+  const grip = button("Move Ligand Superposition");
+  grip.focus();
+  fireEvent.click(grip);
+  expect(grip).toHaveAttribute("aria-expanded", "true");
+  fireEvent.keyDown(grip, { key: "Escape" });
+  expect(grip).toHaveAttribute("aria-expanded", "false");
+  fireEvent.keyDown(grip, { key: "ArrowLeft" });
+  expect(screen.getByRole("complementary", { name: "Ligand Superposition" })).toHaveAttribute("data-placed");
+  fireEvent.click(button("Collapse Ligand Superposition"));
+  fireEvent.click(button("Expand Ligand Superposition"));
+  fireEvent.keyDown(grip, { key: "Home" });
+  expect(release).not.toHaveBeenCalled();
   pick("a",1);
   expect(screen.getByRole("alert")).toHaveTextContent("standalone mobile");
   pick("b",1);

@@ -1,3 +1,4 @@
+import { PanelPlacement } from "../components/PanelPlacement";
 import { CircleHelp, Crosshair, LockKeyhole, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Project } from "../api/types";
@@ -90,7 +91,7 @@ export function LigandPanel({ project, state, scene }: Props) {
   const title = !finished ? "Ligand Superposition" : committed === state.revision ? "Already aligned"
     : copies ? `Created ${ids.length} aligned ${ids.length === 1 ? "copy" : "copies"}`
       : `Aligned ${ids.length} ${ids.length === 1 ? "ligand" : "ligands"}`;
-  return <aside ref={panel} className="alignment-panel ligand-panel" aria-label="Ligand Superposition"
+  return <aside data-floating-panel ref={panel} className="alignment-panel ligand-panel" aria-label="Ligand Superposition"
     data-compact={picking || pairPicking ? "picking" : reviewing || phase ? "review" : undefined}
     tabIndex={-1} onKeyDown={e => {
       if (e.key !== "Escape") return;
@@ -102,6 +103,7 @@ export function LigandPanel({ project, state, scene }: Props) {
     <header>
       <strong role="status">{title}</strong>
       {finished && <IconButton label="Dismiss alignment" onClick={close}><X size={16}/></IconButton>}
+      <PanelPlacement name="Ligand Superposition" />
     </header>
     <div ref={feedback} tabIndex={-1} className="ligand-content">
     {editing && state.message && !picking && !pairPicking && <div role="alert">{state.message}</div>}

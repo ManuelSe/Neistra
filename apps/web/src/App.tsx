@@ -1137,8 +1137,8 @@ export default function App() {
     },
     clearCoordinatePreview, setNotice, publication, selectionTargetContext, assertPublicationWritable);
   useEffect(() => {
-    if (projectDialogOpen || createMode || newMoleculeOpen || importDialogOpen || pairing || archiveImportDialogOpen || exportDialogOpen || entryDialog || jobDialogOpen || groupDialog) useMinimizationStore.getState().dismiss();
-  }, [projectDialogOpen, createMode, newMoleculeOpen, importDialogOpen, pairing, archiveImportDialogOpen, exportDialogOpen, entryDialog, jobDialogOpen, groupDialog]);
+    if (projectDialogOpen || createMode || newMoleculeOpen || importDialogOpen || pairing || archiveImportDialogOpen || exportDialogOpen || entryDialog || groupDialog) useMinimizationStore.getState().dismiss();
+  }, [projectDialogOpen, createMode, newMoleculeOpen, importDialogOpen, pairing, archiveImportDialogOpen, exportDialogOpen, entryDialog, groupDialog]);
 
   const selectEntries = useCallback((entries: Entry[], mode: SelectionMode) => {
     if (!project) return;
@@ -1758,7 +1758,7 @@ export default function App() {
           onJobs={() => {
             setLowerTab("jobs");
             setJobDialogOpen(true);
-            if (compact) openMobilePanel("history");
+            if (compact) setMobilePanel(null);
             else lowerRef.current?.expand();
           }}
           onTheme={() => setTheme(theme === "light" ? "dark" : "light")}
@@ -1892,7 +1892,7 @@ export default function App() {
                         onSelection={replaceSelection}
                         tab={lowerTab}
                         onTabChange={setLowerTab}
-                        onNewJob={() => setJobDialogOpen(true)}
+                        onNewJob={() => { setMobilePanel(null); setJobDialogOpen(true); }}
                         onInspectMinimization={jobId => { if (project) { setMobilePanel(null); useMinimizationStore.getState().inspect(project.id, jobId); } }}
                         onProjectUpdate={(next) => {
                           updateProjectCache(next);

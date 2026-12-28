@@ -336,14 +336,14 @@ it("observes the actual portaled panel after delayed mount and repositions it wh
     view.rerender(panel(props));
     const dialog = await screen.findByRole("dialog", { name: "Interactions" });
     await waitFor(() => expect(observers.some(observer => observer.observe.mock.calls.some(call => call[0] === dialog))).toBe(true));
-    const panelObserver = observers.find(observer => observer.observe.mock.calls.some(call => call[0] === dialog))!;
+    const panelObservers = observers.filter(observer => observer.observe.mock.calls.some(call => call[0] === dialog));
     const style = vi.spyOn(dialog.style, "setProperty");
     await user.click(screen.getByText("Contacts", { selector: "summary" }));
-    act(() => { panelObserver.callback([], {} as ResizeObserver); });
+    act(() => { for (const observer of panelObservers) observer.callback([], {} as ResizeObserver); });
     expect(style).toHaveBeenCalledWith("--interaction-top", expect.stringMatching(/px$/));
     expect(style).toHaveBeenCalledWith("--interaction-left", expect.stringMatching(/px$/));
     view.unmount();
-    expect(panelObserver.disconnect).toHaveBeenCalled();
+    for (const observer of panelObservers) expect(observer.disconnect).toHaveBeenCalled();
   } finally {
     window.ResizeObserver = OriginalObserver;
   }

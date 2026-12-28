@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { PanelPlacement } from "./PanelPlacement";
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Eye, EyeOff, Focus, HelpCircle, MousePointer2, RotateCcw, X } from "lucide-react";
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import type { InteractionPanelProps } from "../interactions/panelModel";
@@ -47,7 +48,7 @@ export function InteractionPanel(props: InteractionPanelProps) {
   }, [open, panelNode, position]);
 
   return <Dialog.Root open={open} onOpenChange={value => props.onOpenChange(value)} modal={false}>
-    <Dialog.Portal><Dialog.Content ref={attachContent} className="dialog-content interaction-panel" data-collapsed={collapsed || undefined} aria-describedby={undefined}
+    <Dialog.Portal><Dialog.Content aria-modal="false" ref={attachContent} className="dialog-content interaction-panel" data-compact-panel={collapsed || undefined} data-collapsed={collapsed || undefined} aria-describedby={undefined}
       onInteractOutside={event => event.preventDefault()}
       onEscapeKeyDown={event => { if (event.isComposing || event.keyCode === 229 || !content.current?.contains(document.activeElement)) event.preventDefault(); }}
       onKeyDownCapture={event => {
@@ -78,6 +79,7 @@ export function InteractionPanel(props: InteractionPanelProps) {
           <IconButton label="Interaction help" aria-expanded={help && !collapsed} aria-controls={helpId} onClick={() => { setHelp(collapsed || !help); if (collapsed) props.onCollapsedChange(false); }}><HelpCircle size={17} /></IconButton>
           <Dialog.Close asChild><IconButton label="Close interactions"><X size={17} /></IconButton></Dialog.Close>
         </div>
+        <PanelPlacement name="Interactions" collapsible={false} />
       </div>
       {collapsed && target.mode !== "all" ? <p className="interaction-collapsed-target" title={`Target: ${target.label}`} aria-label={`Target: ${target.label}`}>{target.label}</p> : null}
       <div className="interaction-feedback" data-phase={status.phase}>

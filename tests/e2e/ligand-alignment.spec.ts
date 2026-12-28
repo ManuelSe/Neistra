@@ -365,12 +365,22 @@ test("keeps method help and preview controls reachable at desktop 200% zoom and 
     } else {
       await target.setViewportSize({ width: 320, height: 700 });
     }
+    // The zoom breakpoint remounts the workspace after devicePixelRatio changes.
+    await expect.poll(() => target.evaluate(() => innerWidth)).toBe(mobile ? 320 : 720);
+    await expect(button(target, "Project browser")).toBeVisible();
+    await expect(target.locator(".viewer-status")).toContainText("2 visible / 2 loaded");
     const panel = await open(target);
     await choice(panel, "Method").selectOption("identical");
     const help = button(panel, "Method help");
     if (mobile) await help.tap();
     else {
-      await help.focus();
+      // Follow the keyboard path into Help. Jumping straight to the clipped
+      // button scrolls its ancestor on focus, which dismisses the tooltip.
+      const mode = choice(panel, "Mode");
+      await mode.focus();
+      await expect(mode).toBeInViewport({ ratio: 1 });
+      await mode.press("Tab");
+      await expect(help).toBeFocused();
       await expect(target.getByRole("tooltip")).toContainText("Compare poses");
       await help.press("Enter");
     }
@@ -431,7 +441,7 @@ async function pick(page: Page, id: string, model: NormalizedStructure, touch: b
       const projected = window.editingPicks.point(target.coordinates);
       const ref = { structure_id: id, atom_id: target.id };
       let pixel;
-      try { pixel = atomPickPixel(engine, projected, ref); }
+      try { pixel = atomPickPixel(engine, projected, ref, true); }
       catch { continue; }
       if (document.elementFromPoint(rect.x + pixel.x, rect.y + pixel.y) === element) return { pixel, ref };
     }
@@ -463,6 +473,18 @@ test("alternates real workspace picks, corrects per-mobile pairs and releases ma
   const mobiles = panel.getByRole("group", { name: "Mobiles" });
   await button(mobiles, "None").click();
   await button(panel, "Pick mobile").click();
+  const grip = button(panel, "Move Ligand Superposition");
+  await grip.click();
+  await expect(grip).toHaveAttribute("aria-expanded", "true");
+  await grip.press("Escape");
+  await expect(grip).toHaveAttribute("aria-expanded", "false");
+  const initial = (await grip.boundingBox())!;
+  await grip.hover();
+  await page.mouse.down();
+  await page.mouse.move(initial.x - 32, initial.y + 44, { steps: 3 });
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(grip).toBeFocused();
   await activate(mob);
   await expect(mobiles.getByRole("checkbox", { name: "Pose" })).toBeChecked();
   await choice(panel, "Method").selectOption("manual");

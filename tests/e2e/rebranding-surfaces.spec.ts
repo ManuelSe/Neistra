@@ -312,6 +312,15 @@ test("keeps ambiguous classification warnings and legacy user copy visible", asy
     const details = page.getByRole("dialog", { name: "Component details" });
     await expect(details).toContainText("The available evidence does not support a narrower assignment");
     await expect(details).toContainText(warning);
+    const reading = details.getByRole("region", { name: "Component information" });
+    await reading.focus();
+    await expect(reading).toBeFocused();
+    if (await reading.evaluate(node => node.scrollHeight > node.clientHeight)) {
+      await reading.press("End");
+      await expect.poll(() => reading.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+      await reading.press("Home");
+      await expect.poll(() => reading.evaluate(node => node.scrollTop)).toBe(0);
+    }
     await review(page, info, `${theme}-component-provenance`, ".component-details");
     await page.getByRole("button", { name: "Close component details", exact: true }).click();
     await showEntries(page);

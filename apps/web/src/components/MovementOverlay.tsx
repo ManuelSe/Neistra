@@ -1,3 +1,4 @@
+import { PanelPlacement } from "./PanelPlacement";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -59,8 +60,8 @@ export function MovementOverlay({ movement, view, zoom }: {
     const modalOpen = () => document.querySelector('[role="dialog"]:not([aria-modal="false"]):not([aria-hidden="true"])') !== null;
     if (!modalOpen()) surface.current?.focus();
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || current.current.state.phase !== "active" || modalOpen()
-        || document.activeElement?.closest('[data-movement-panel], [data-viewer-warning-details], [data-workspace-tool][data-state="open"]')) return;
+      if (event.defaultPrevented || event.key !== "Escape" || current.current.state.phase !== "active" || modalOpen()
+        || document.activeElement?.closest('[data-movable], [data-movement-panel], [data-viewer-warning-details], [data-workspace-tool][data-state="open"]')) return;
       event.preventDefault();
       event.stopPropagation();
       current.current.cancel();
@@ -245,6 +246,7 @@ function MovementPanel({ panel, bar, onClose, children }: {
       }}>
       <div className="dialog-heading"><Dialog.Title>{panel === "help" ? "Movement help and scientific limits" : "More movement tools"}</Dialog.Title>
         <Dialog.Close asChild><button type="button" className="icon-button movement-action" aria-label="Close movement panel"><X size={16} aria-hidden="true" /></button></Dialog.Close>
+        <PanelPlacement name={panel === "help" ? "Movement help" : "Movement tools"} />
       </div>
       <div className="movement-panel-body">{children}</div>
     </Dialog.Content></Dialog.Portal>

@@ -13981,3 +13981,36 @@ requested by the owner. Fall back to Sequence without proof. Keep no-op
 fits transient and avoid changing archives. Use entry and artifact identity
 for the fixed reference and actual outputs, including copies. Keep mapped
 residues distinct from fit support and never infer absent loops.
+
+## D-290-PANELS — Workspace panel placement
+
+Extend the D-257 and D-262 tool layouts with one grip in each floating
+tool. Retain each tool's existing portal, first-use anchor, draft owner,
+picking lease and close semantics. The browser profile is the user and device
+boundary in a personal installation. Store a validated preferred rectangle
+per tool in local storage. Refit for the visual viewport without overwriting
+that preference. Layout changes belong outside project history and archives.
+
+Promote a panel on focus or pointer activation below notices and modal
+drawers. Collapse leaves the tool mounted and hides the body from focus.
+Keep existing specialized compact modes where the viewer needs separate
+proposal controls. Edit uses a single scrollable body below its persistent
+header because nested scrolling obscured focused controls at small sizes.
+
+## D-290-HOST — Pin the current signing service during qualification
+
+2026-12-27. For this host and qualification epoch only, supersede the
+four-instance count in D-247. The systemd user signing agent started
+before this new epoch. Its protected environment and file descriptors
+cannot be inspected. The owner delegated the choice between stopping it
+and checking five identities. Preserve the service and its cached state.
+
+Retain both preflight refusals and the historical runner. The private
+adapter binds exactly the original four instances and this fifth service
+by an immutable current-boot inventory. Check the service manager's main
+PID, command, parent, session, UID, birth and control group. Refuse drift,
+unknown inaccessible processes, live owners and open ports. Check the
+same set at launch, at each browser boundary and at final closure. Pin
+the adapter in the recipe and verify the closure again before packaging.
+Keep all four browser phases, deadlines, scientific checks and exclusions.
+The exception expires with these instances. No service is stopped.
