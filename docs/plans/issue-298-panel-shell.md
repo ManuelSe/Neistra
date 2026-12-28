@@ -33,3 +33,9 @@ stored only after an adjustment. Unit cases cover corrupt storage, fitting
 and edge snapping. The two-panel browser test covers independent movement,
 collapse, reopening, reset and viewport changes. Continue interruption,
 touch and narrow-window qualification.
+
+## Release verification
+
+[PR #352](https://github.com/ManuelSe/Neistra/pull/352) shipped this scope in [v0.57.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.57.0). [Verified outcome](https://github.com/ManuelSe/Neistra/issues/298#issuecomment-8140578854).
+
+See [the panel verification](issue-291-workspace-panels.md#release-verification).

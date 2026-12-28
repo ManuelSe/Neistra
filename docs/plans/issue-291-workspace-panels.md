@@ -116,3 +116,19 @@ behind the toolbar or on a different chain. Use the planar fixture
 camera with the tools collapsed for the native pick, then restore them.
 Six repetitions, all 56 affected browser cases, web lint, types, 4,100
 tests and build passed. Repeat full qualification on the new commit.
+
+## Release verification
+
+[PR #352](https://github.com/ManuelSe/Neistra/pull/352) shipped this scope in [v0.57.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.57.0). [Verified outcome](https://github.com/ManuelSe/Neistra/issues/291#issuecomment-8140583304).
+
+Candidate `985fa8d717ad13ff72f73c42a6f36823744f8222` and merge
+`4310b910fef7e23fae2e1933933d817e0d4b84d4` passed all 43 steps
+against v0.56.0. The seven specialist agents passed the same candidate.
+UI and workflow review confirmed the minimum-size correction, architecture
+and performance review checked lifecycle and scheduling, and both scientific
+reviews and the workflow reference review confirmed target preservation.
+GitHub review finished without findings. Stable identifiers for localized
+labels and a combined ligand movement and undo test remain optional.
+
+All three children closed after publication. No migration required.
+See [release checks](../VERIFICATION.md#workspace-panels-291).

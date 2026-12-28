@@ -2131,3 +2131,24 @@ and native Windows and macOS execution remain unverified.
 | [neistra-v0.56.0-qualification-packages.json](https://github.com/ManuelSe/Neistra/releases/download/v0.56.0/neistra-v0.56.0-qualification-packages.json) | `e9f912479e8de2046f077bb34feb2ee8d0b8b66233ff315682416542a6b8b8f0` |
 | [neistra-v0.56.0-qualification.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.56.0/neistra-v0.56.0-qualification.zip) | `76448cfe77d4006c0d6240a6245bb86f6ce79da7c7fc1ec60e31afaddcf6da81` |
 | [neistra-v0.56.0-qualification.zip.sha256](https://github.com/ManuelSe/Neistra/releases/download/v0.56.0/neistra-v0.56.0-qualification.zip.sha256) | `8f7e76660de6e5d00e2f7da24a3dedffdd1ef5c29d4092106fcf2e67d720b39e` |
+
+## Workspace panels 291
+
+[PR #352](https://github.com/ManuelSe/Neistra/pull/352) shipped in [v0.57.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.57.0). Both runs passed 6,441 backend tests,
+4,100 web tests, both cold profiles, 437 desktop and 378 mobile cases
+with the same 75 exclusions. Previous readers passed. See D-290-HOST.
+Portable measurements do not certify strict timing. Native Windows and
+macOS remain unverified.
+
+Verified all four anonymous downloads and all 237 qualification members
+by size and digest. On Linux, HTTPS startup, update discovery, offline
+restart and upgrade from v0.56.0 with a retained project passed. One
+web dependency installation failed and recovered with `neistra repair`.
+Another fresh installation passed unaided.
+
+| Public file | SHA-256 |
+| --- | --- |
+| [neistra-v0.57.0-application.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.57.0/neistra-v0.57.0-application.zip) | `0ac1862e4c0d994baad4fb2320b561ca764107706d58c3e461157dfa96e01635` |
+| [neistra-v0.57.0-qualification-packages.json](https://github.com/ManuelSe/Neistra/releases/download/v0.57.0/neistra-v0.57.0-qualification-packages.json) | `a726b3a2e19a8a9b49382b7af70586d1d6a89db8c7c97610f6b846a478a6535e` |
+| [neistra-v0.57.0-qualification.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.57.0/neistra-v0.57.0-qualification.zip) | `ac9a399f3c96b1cda762d74e780f6dfaac4c6e1c41a9bbb0eaa435ebd1f83e48` |
+| [neistra-v0.57.0-qualification.zip.sha256](https://github.com/ManuelSe/Neistra/releases/download/v0.57.0/neistra-v0.57.0-qualification.zip.sha256) | `cdad8774cf363c3e14990bd39cf30cc230e54f12f067d145c187cc7c34137619` |
