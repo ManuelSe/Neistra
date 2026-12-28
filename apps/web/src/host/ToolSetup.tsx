@@ -1,7 +1,8 @@
 import { WorkspaceBox } from "./WorkspaceBox";
 import { ScopedEditor, type Proof } from "./ScopedEditor";
 import { useTableInput } from "./TableInput";
-import { useQuery } from "@tanstack/react-query";
+import { refreshSubmittedRuns } from "./runQueries";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { declaration, validResult, type ReusableResult } from "./roleBindings";
 import { useRunCompute, type LocalHint } from "./RunCompute";
 import { useEffect, useState } from "react";
@@ -153,6 +154,7 @@ export function ToolSetup(props: Props) {
 
 function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storageKey, identity, onSeedApplied, onBusyChange }:
   Props & { storageKey: string; identity: string }) {
+  const client = useQueryClient();
   const proofKey = "editor:" + storageKey + identity + ":" + project.revision;
   const [session, setSession] = useState(() => tool.editor ? restoreSession(proofKey, tool) : undefined);
   const [confirmImport, setConfirmImport] = useState(() => !!session?.draft?.auto_import);
@@ -304,6 +306,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
         message: reviewed ? "Submission unconfirmed. Check Runs before retrying." : "Review unavailable. Retry when connected.",
       });
     } finally {
+      if (reviewed) void refreshSubmittedRuns(client, project.id);
       setBusy(undefined);
     }
   }

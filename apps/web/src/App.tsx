@@ -1,3 +1,4 @@
+import { useAutomaticImports } from "./host/runQueries";
 import type { RunDraft, RunNavigation } from "./host/InstalledSetup";
 import { SequenceFitContext } from "./alignment/useSequenceFit";
 import { AlignmentPreview, useAlignment } from "./alignment/workflow";
@@ -397,6 +398,7 @@ export default function App() {
     },
   });
   const project = projectQuery.data;
+  useAutomaticImports(project);
   const activeTrajectory = playerId === undefined
     ? project?.entries.find(item => item.visible && item.trajectory)
     : includedEntry(project, playerId);
@@ -2249,7 +2251,6 @@ export default function App() {
         onOpenChange={open => { setJobDialogOpen(open); if (!open) setRunDraft(undefined); }}
         onInstalled={id => {
           runs.select(id);
-          void queryClient.invalidateQueries({ queryKey: ["installed-runs", project?.id] });
           setLowerTab("jobs");
           if (compact) openMobilePanel("history");
           else lowerRef.current?.expand();

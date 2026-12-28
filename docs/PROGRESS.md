@@ -20,6 +20,15 @@ cases passed on the merged workspace branch. For both suffixes v0.57.0
 rejected schema 8 without adding a project. The new reader restored exact
 result bytes. Next run the full gate and review against the release base.
 
+Review of [PR #354](https://github.com/ManuelSe/Neistra/pull/354) found
+that automatic imports could leave the active project stale outside run
+details. The workspace now observes pending imports through the shared run
+list. Desktop and mobile Chromium verified an out-of-band project write,
+refresh with no run details mounted and one undo. Focused tests cover
+project changes, delayed admission, archived runs and retry after errors.
+The upgrade fixture now checks for the saved file directly after reopening.
+Repeat full qualification and specialist review on the corrected commit.
+
 ### Earlier adapter checkpoints
 
 Jobs now supports private offline installation, generated setup, explicit

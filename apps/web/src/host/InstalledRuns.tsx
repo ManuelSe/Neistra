@@ -1,7 +1,8 @@
+import { request, type Summary, updating, useRunList } from "./runQueries";
 import { NumericReport } from "./ResultPreview";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CopyPlus, Download, RefreshCw } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import type { ImportResult, Project } from "../api/types";
 import { Modal } from "../components/Modal";
 import type { LocalHint } from "./RunCompute";
@@ -27,23 +28,6 @@ interface Props extends ProjectActions {
   onReuse: (draft: Draft) => void;
 }
 
-interface Summary {
-  id: string;
-  tool_id: string;
-  environment: string;
-  revision: number;
-  status: string;
-  error: string | null;
-  cancel: boolean;
-  complete: boolean;
-  retention_paused?: boolean;
-  archived?: boolean;
-  import_state?: "off" | "pending" | "importing" | "imported" | "review" | "skipped";
-  import_error?: string | null;
-  created: number;
-  updated: number;
-}
-
 type Result = { name: string; kind: "metric"; value: string | boolean | number }
   | { name: string; kind: "artifact"; available: boolean; suffix?: string; pdb_frame?: string; representatives?: boolean; incorporable?: boolean; import_warning?: string; trajectory_pair?: boolean; poses?: boolean; table?: boolean; report?: boolean };
 
@@ -56,22 +40,8 @@ interface Details extends Summary {
   warnings: { message: string; role?: string }[];
 }
 
-async function request<T>(url: string, options: RequestInit): Promise<T> {
-  const response = await fetch(url, { ...options, mode: "same-origin", cache: "no-store", redirect: "error" });
-  if (!response.ok) {
-    const payload = await response.json().catch(() => null) as { detail?: { message?: string } } | null;
-    throw new Error(payload?.detail?.message ?? "Run service unavailable. Retry when connected.");
-  }
-  return await response.json() as T;
-}
-
 function timestamp(seconds: number) {
   return new Date(seconds * 1000).toLocaleString();
-}
-
-function updating(run: Summary) {
-  if (run.retention_paused) return false;
-  return !run.complete || run.import_state === "pending" || run.import_state === "importing";
 }
 
 function canCancel(run: Summary) {
@@ -246,13 +216,6 @@ function RunDetails({ run, actions, url, onReuse }: {
     retry: false,
     onSettled: () => client.invalidateQueries({ queryKey: ["installed-runs", actions.project.id] }),
   });
-  const owner = actions.project.id;
-  useEffect(() => {
-    if (run.import_state === "imported") {
-      void client.invalidateQueries({ queryKey: ["project", owner] });
-      void client.invalidateQueries({ queryKey: ["projects"] });
-    }
-  }, [client, owner, run.id, run.import_state]);
   const requested = run.cancel || cancel.data?.cancel;
   return <>
     <div className="run-heading">
@@ -326,12 +289,7 @@ export function InstalledRuns({ selectedId, onSelect, onReuse, ...actions }: Pro
   const path = `/api/v1/projects/${encodeURIComponent(project.id)}/host/runs`;
   const client = useQueryClient();
   const key = ["installed-runs", project.id];
-  const list = useQuery({
-    queryKey: key,
-    queryFn: ({ signal }) => request<Summary[]>(path, { signal }),
-    retry: false,
-    refetchInterval: query => query.state.data?.some(updating) ? 3000 : 15000,
-  });
+  const list = useRunList(project, true);
   const runs = (list.data ?? []).filter(run =>
     [run.id, run.tool_id, run.status].join(" ").toLowerCase().includes(filter.toLowerCase().trim()));
   // A newly admitted ID is authoritative even while the list is refreshing.

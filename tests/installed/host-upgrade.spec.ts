@@ -86,11 +86,8 @@ test("discover an unknown distribution, upgrade and restore it without reloading
     await page.getByRole("button", { name: "Jobs", exact: true }).click();
     await panel.getByRole("button", { name: "Tools", exact: true }).click();
     await panel.getByRole("button", { name: "sample/echo", exact: true }).click();
-    if (await panel.getByRole("button", { name: "Assign (1)" }).count() === 0 &&
-        !(await review.isEnabled())) {
-      await panel.getByLabel("text upload").setInputFiles({ name: "example.txt", mimeType: "text/plain", buffer: Buffer.from("test") });
-      await panel.getByRole("button", { name: "Assign (1)" }).click();
-    }
+    await expect(panel.getByRole("button", { name: "Remove example.txt", exact: true })).toBeVisible();
+    await expect(review).toBeEnabled();
   }
   const response = page.waitForResponse(r => r.url().endsWith(url + "/reviews"));
   await review.click();
