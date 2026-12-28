@@ -1,6 +1,6 @@
 # Installed scientific tools
 
-This guide covers the local integration candidate. See the [delivery
+This guide covers local batch jobs. See the [delivery
 ledger](plans/issue-290-caddforge-host.md) for outstanding qualification.
 
 ## Run and inspect a job
@@ -68,8 +68,8 @@ field names and validation. Include the matching Python major and minor,
 pip and all transitive dependencies. Use the profile's tested versions as
 qualification evidence only. The builder uses local files, verifies hashes,
 suppresses Conda link scripts and probes the completed installation.
-The tested host used Linux x86-64 and Python 3.12. Other platforms and
-published builds remain unqualified.
+The tested host used Linux x86-64 and Python 3.12. See [tested combinations](plans/issue-296-qualification.md) for published
+wheel versions and limits. Other platforms remain unqualified.
 
 Use a separately generated 32-byte random management token encoded as 64
 lowercase hexadecimal characters. Hash its ASCII representation without

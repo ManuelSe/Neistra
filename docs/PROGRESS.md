@@ -13,6 +13,15 @@ Next qualify installation, generated tool setup and recoverable runs together.
 The published Host API supports local batches. Scheduler dispatch and durable
 pipeline recovery remain open.
 
+The integrated v0.58.0 candidate combines #292–294 with local compute,
+scientific workflows and pipeline drafts. The [published checks](plans/issue-296-qualification.md)
+cover selected installations. Four panel cases and both unconfigured Jobs
+cases passed on the merged workspace branch. For both suffixes v0.57.0
+rejected schema 8 without adding a project. The new reader restored exact
+result bytes. Next run the full gate and review against the release base.
+
+### Earlier adapter checkpoints
+
 Jobs now supports private offline installation, generated setup, explicit
 roles, review, local runs, verified downloads and manual primary SDF import.
 Local checks passed 192 backend cases and strict types. Desktop Chromium
