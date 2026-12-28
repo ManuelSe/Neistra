@@ -70,3 +70,9 @@ corepack pnpm --dir apps/web exec vitest run --maxWorkers=2 \
 The browser case in `tests/e2e/surface-workflow.spec.ts` checks native opacity,
 camera, selection count, source draft and project revision around movement.
 Browser qualification, integrated review and release are pending.
+
+## Release verification
+
+[PR #352](https://github.com/ManuelSe/Neistra/pull/352) shipped this scope in [v0.57.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.57.0). [Verified outcome](https://github.com/ManuelSe/Neistra/issues/299#issuecomment-8140580284).
+
+See [the panel verification](issue-291-workspace-panels.md#release-verification).

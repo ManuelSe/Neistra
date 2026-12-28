@@ -50,3 +50,9 @@ The cases cover retention of an edited atom draft, exact residue operands and
 an active ligand pick across movement, collapse and restore. Focused ESLint
 passed for the changed editing and alignment sources and tests. Native browser
 coverage, integrated gates, specialist review and publication remain pending.
+
+## Release verification
+
+[PR #352](https://github.com/ManuelSe/Neistra/pull/352) shipped this scope in [v0.57.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.57.0). [Verified outcome](https://github.com/ManuelSe/Neistra/issues/300#issuecomment-8140581648).
+
+See [the panel verification](issue-291-workspace-panels.md#release-verification).
