@@ -17,13 +17,33 @@ interface Drag {
   pending?: PanelRect;
 }
 
+function panelHeader(panel: HTMLElement) {
+  return panel.querySelector<HTMLElement>(":scope > :has(.panel-placement)");
+}
+
 function paint(panel: HTMLElement, preferred: PanelRect | null) {
   panel.toggleAttribute("data-placed", !!preferred);
-  if (!preferred) return;
+  const details = panel.matches(":is(.component-details, .entry-details, .viewer-info-dialog):not([aria-modal=true])");
+  if (!preferred && !details) return;
   const view = panelViewport();
-  const rect = fitPanel(preferred, view);
-  // Only Selection reserves notice clearance (D-243). Other tools keep their full scroll area.
-  const notice = panel.matches(".selection-tools") && document.querySelector("[data-application-notice]")?.getBoundingClientRect();
+  const notice = (details || panel.matches(".selection-tools"))
+    && document.querySelector("[data-application-notice]")?.getBoundingClientRect();
+  if (!preferred) {
+    // Constrain the reading dialog to the unobscured area until the notice clears.
+    if (notice && notice.height && notice.bottom > view.top && notice.top < view.top + view.height) {
+      panel.style.setProperty("--details-clearance", `${notice.bottom}px`);
+    } else panel.style.removeProperty("--details-clearance");
+    return;
+  }
+  let rect = fitPanel(preferred, view);
+  // Wrap at the requested width before measuring. A stored size may come
+  // from a wider screen or a header without the adjustment controls.
+  panel.style.setProperty("--panel-width", `${rect.width}px`);
+  const heading = panelHeader(panel);
+  if (heading) {
+    const minimum = Math.ceil(heading.getBoundingClientRect().height) + 88;
+    if (minimum > rect.height) rect = fitPanel({ ...preferred, height: minimum }, view);
+  }
   if (notice && notice.width && notice.height && notice.bottom > view.top
     && notice.top < view.top + view.height && notice.right > rect.left && notice.left < rect.left + rect.width) {
     rect.top = Math.max(rect.top, notice.bottom + 8);
@@ -54,6 +74,11 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
     preferred.current = readPlacement(key);
     root.dataset.movable = name;
     const refit = () => paint(root, preferred.current);
+    const onNotice = () => {
+      // Selection keeps its clearance on dismissal to avoid shifting a live draft.
+      if (root.matches(".selection-tools") && !document.querySelector("[data-application-notice]")) return;
+      refit();
+    };
     const raise = (event: Event) => {
       if (!(event.target instanceof Element) || event.target.closest('[role="dialog"], [data-floating-panel]') !== root) return;
       for (const other of document.querySelectorAll("[data-movable][data-raised]")) {
@@ -71,8 +96,13 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
     };
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(rememberHeight);
     observer?.observe(root);
+    const heading = panelHeader(root);
+    const headerObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+      if (preferred.current && !drag.current) refit();
+    });
+    if (heading) headerObserver?.observe(heading);
     rememberHeight();
-    window.addEventListener("neistra:notice-layout", refit);
+    window.addEventListener("neistra:notice-layout", onNotice);
     window.addEventListener("resize", refit);
     const viewport = window.visualViewport;
     viewport?.addEventListener("scroll", refit);
@@ -83,7 +113,8 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
       root.removeEventListener("pointerdown", raise, true);
       root.removeEventListener("focusin", raise);
       observer?.disconnect();
-      window.removeEventListener("neistra:notice-layout", refit);
+      headerObserver?.disconnect();
+      window.removeEventListener("neistra:notice-layout", onNotice);
       window.removeEventListener("resize", refit);
       viewport?.removeEventListener("scroll", refit);
       viewport?.removeEventListener("resize", refit);
@@ -93,8 +124,11 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
   }, [key, name]);
 
   useLayoutEffect(() => {
-    panel.current?.toggleAttribute("data-folded", folded);
-  }, [folded, name]);
+    const root = panel.current;
+    if (!root) return;
+    root.toggleAttribute("data-folded", folded);
+    if (preferred.current) paint(root, preferred.current);
+  }, [folded, name, options]);
 
   // Radix listens at document capture. Retire a placement gesture first.
   useLayoutEffect(() => {

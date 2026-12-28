@@ -62,3 +62,73 @@ Wait for the compact layout with both entries loaded and tab into Help
 from Mode. Keep the tooltip, zoom, help, preview and target-size assertions.
 Four desktop and four touch repeats passed. Complete release checks remain
 pending the preceding release.
+
+### Release candidate
+
+Prepare v0.57.0 as an additive minor release. The panel controls
+and local placement preferences require no project migration. The
+comparison base b2dd7e91 includes the verified sequence release receipt.
+Verified the published v0.56.0 predecessor and asset hashes. Preflight
+found 886 browser registrations, including four additions. Require the
+complete 43-step gate on the candidate and again on the merged commit.
+
+The first gate stopped at the desktop editor focus sequence. The two
+new header controls precede More editing tools in Edit and Create surface
+in Surfaces. Check both Move and Collapse focus stops explicitly before
+continuing each existing keyboard journey. The focused rerun passed
+21 cases with one existing desktop-only exclusion. The interrupted
+campaign also reported a worker teardown deadline. Keep the deadline
+and repeat the complete gate on the corrected commit.
+
+The second gate caught an obscured Collapse control during recovery.
+Reserve notice space for nonmodal details, keep the body keyboard
+scrollable and preserve Selection placement on dismissal. Keep the
+movement tool's 44 px targets. The focused browser run passed 39 cases
+with five existing exclusions. The additional short-window case runs
+on both profiles, bringing the inventory to 888 registrations.
+
+The third gate passed 436 desktop cases before mobile zoom exposed a
+19 px Edit body under a wrapped heading. Measure the heading at its
+rendered width and reserve a full touch target. Both themes passed three
+repetitions on each profile. The broader mobile check also reproduced
+an empty native pick at the exact bond midpoint before opening Edit.
+Wait for framing and click 45% along the same bond. Twelve repeats
+passed with the original native hit, endpoint, camera and order checks.
+
+The next two attempts timed out at different desktop cases under load.
+Keep all deadlines unchanged. The sixth run passed desktop but found
+a notice obscuring the collapse button in Measurement targets at 320 px.
+Reserve message space above viewer information, keep the bottom anchor,
+and remove the duplicate atom prompt. Both profiles passed the four
+narrow and actual zoom checks. The remaining mobile files passed 43
+cases with two exclusions. Full qualification remains required.
+
+Two preflight refusals stopped before test execution. Retain both. See
+D-290-HOST for the new host proof. The adapter refused missing, duplicated,
+changed and additional identities in both inventory and closure tests.
+A live test excluding the fifth instance also failed as expected.
+
+Specialist review found buttons clipped at minimum size. Reserve the
+rendered header and space for a full action, including after wrapping
+and restoration. The new minimum-size case runs on both profiles,
+bringing the inventory to 890. A reused camera also put a residue
+behind the toolbar or on a different chain. Use the planar fixture
+camera with the tools collapsed for the native pick, then restore them.
+Six repetitions, all 56 affected browser cases, web lint, types, 4,100
+tests and build passed. Repeat full qualification on the new commit.
+
+## Release verification
+
+[PR #352](https://github.com/ManuelSe/Neistra/pull/352) shipped this scope in [v0.57.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.57.0). [Verified outcome](https://github.com/ManuelSe/Neistra/issues/291#issuecomment-8140583304).
+
+Candidate `985fa8d717ad13ff72f73c42a6f36823744f8222` and merge
+`4310b910fef7e23fae2e1933933d817e0d4b84d4` passed all 43 steps
+against v0.56.0. The seven specialist agents passed the same candidate.
+UI and workflow review confirmed the minimum-size correction, architecture
+and performance review checked lifecycle and scheduling, and both scientific
+reviews and the workflow reference review confirmed target preservation.
+GitHub review finished without findings. Stable identifiers for localized
+labels and a combined ligand movement and undo test remain optional.
+
+All three children closed after publication. No migration required.
+See [release checks](../VERIFICATION.md#workspace-panels-291).

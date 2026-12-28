@@ -30,6 +30,9 @@ export function ComponentDetails({ details, onClose, onReturnFocus }: {
   const sources = new Set(details?.components.map(component => component.classification_source));
   return <Dialog.Root modal={inDrawer} open={Boolean(details)} onOpenChange={open => { if (!open) onClose(); }}>
     <Dialog.Portal><Dialog.Content aria-modal={inDrawer} ref={content} className="dialog-content component-details" aria-describedby={undefined}
+      onInteractOutside={event => {
+        if (!inDrawer && event.target instanceof Element && event.target.closest("[data-application-notice]")) event.preventDefault();
+      }}
       onOpenAutoFocus={event => { event.preventDefault(); content.current?.focus(); }}
       onCloseAutoFocus={event => {
         event.preventDefault();
@@ -42,7 +45,7 @@ export function ComponentDetails({ details, onClose, onReturnFocus }: {
         <PanelPlacement collapsible={!inDrawer} name="Component details" />
         <Dialog.Close asChild><IconButton label="Close component details"><X size={18} /></IconButton></Dialog.Close>
       </div>
-      {details ? <div className="entry-details-body">
+      {details ? <div className="entry-details-body" role="region" aria-label="Component information" tabIndex={0}>
         <h3>{details.title}</h3><p>Entry: {details.parent}</p>
         <p>{details.components.length} components / {details.atomCount} atoms</p>
         {details.visibility ? <p>{details.visibility}</p> : null}

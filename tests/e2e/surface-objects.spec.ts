@@ -597,6 +597,10 @@ test("keeps manager controls keyboard reachable, bounded and accessible with lon
       await page.getByRole("button", { name: /^Manage surfaces/ }).focus(); await page.keyboard.press("Enter");
       await expect(manager).toBeFocused();
       await page.keyboard.press("Tab");
+      await expect(manager.getByRole("button", { name: "Move Surfaces", exact: true })).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(manager.getByRole("button", { name: "Collapse Surfaces", exact: true })).toBeFocused();
+      await page.keyboard.press("Tab");
       await expect(manager.getByRole("button", { name: "Create surface", exact: true })).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(manager.getByRole("button", { name: "Close surfaces" })).toBeFocused();

@@ -228,3 +228,38 @@ test("dismiss a long warning and resume a placed Run job draft", async ({ page, 
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(dialog).toBeHidden();
 });
+
+test("keep reading and placement controls usable below a long warning", async ({ page, request }) => {
+  await page.setViewportSize({ width: 900, height: 365 });
+  const project = await importedWarning(page, request, "Short details", false);
+  await message(page).evaluate(element => { element.textContent = element.textContent!.repeat(60); });
+  await page.getByRole("button", { name: `Actions for ${project.entries[0].name}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: "Details", exact: true }).click();
+  const details = page.getByRole("dialog", { name: "Entry details" });
+  const body = details.getByRole("region", { name: "Entry information" });
+  const grip = details.getByRole("button", { name: "Move Entry details" });
+  const collapse = details.getByRole("button", { name: "Collapse Entry details" });
+  const dismiss = notice(page).getByRole("button", { name: "Dismiss message" });
+  const clear = async () => {
+    await expect.poll(async () => (await details.boundingBox())!.y - await notice(page).evaluate(node =>
+      node.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(7);
+    await expect.poll(async () => (await body.boundingBox())!.height).toBeGreaterThan(35);
+    await expect(collapse).toBeInViewport({ ratio: 1 });
+  };
+  await clear();
+  await grip.press("ArrowRight");
+  await page.setViewportSize({ width: 900, height: 320 });
+  await clear();
+  await collapse.click();
+  await details.getByRole("button", { name: "Expand Entry details" }).click();
+  await clear();
+  await body.press("End");
+  await expect.poll(() => body.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+  const placed = await details.boundingBox();
+  await dismiss.click();
+  await expect(notice(page)).toBeHidden();
+  await expect(grip).toBeVisible();
+  await expect.poll(async () => (await details.boundingBox())!.x).toBeCloseTo(placed!.x, 0);
+  await grip.press("Home");
+  await expect(details).not.toHaveAttribute("data-placed");
+});

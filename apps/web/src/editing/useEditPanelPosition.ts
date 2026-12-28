@@ -47,7 +47,10 @@ export function useEditPanelPosition(
       }
       // On a zoomed viewport leave room for the sticky heading and a full
       // touch target even when the launcher sits below several toolbar rows.
-      let top = Math.min((anchor?.bottom ?? 60) + 6, viewportBottom - 220);
+      panel.style.width = `${width}px`;
+      const heading = panel.querySelector(".edit-persistent-heading")?.getBoundingClientRect().height ?? 0;
+      const requiredHeight = Math.max(220, heading + 104);
+      let top = Math.min((anchor?.bottom ?? 60) + 6, viewportBottom - requiredHeight);
       const notice = document.querySelector(".notice");
       if (notice !== observedNotice) {
         if (observedNotice) resize?.unobserve(observedNotice);

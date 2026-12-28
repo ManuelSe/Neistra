@@ -1,17 +1,17 @@
 # Neistra Progress
 
 ## Current milestone
+
 [Dynamic tools #290](plans/issue-290-caddforge-host.md) covers 53 descendants.
-The local #291 checkpoint adds shared placement to inspection, editing,
-alignment and job setup panels. Web lint, types, build and 4,090 unit tests
-passed. Browser checks found obscured Edit controls and incorrect notice
-stacking. After corrections, 34 browser cases and both ligand pick runs passed.
-After integrating #350, lint, type checks, build and 4,100 web tests
-passed. The browser run passed 57 cases. The remaining zoom check passed
-eight repeats after waiting for the compact layout and using keyboard
-navigation. Complete qualification and specialist review before publication.
-Use pinned builds while published-package checks remain open. Report simulated scheduler coverage and unavailable engines
-separately. The preceding sequence work has release priority.
+[Workspace panels #291](plans/issue-291-workspace-panels.md#release-verification)
+and #298–300 shipped in [v0.57.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.57.0). The candidate and exact
+merge passed all 43 steps. Anonymous checksums, fresh HTTPS installation,
+offline restart and upgrade from v0.56.0 passed. One installation needed
+`neistra repair` after a web dependency failure. A second clean install passed.
+
+Next qualify installation, generated tool setup and recoverable runs together.
+The published Host API supports local batches. Scheduler dispatch and durable
+pipeline recovery remain open.
 
 Jobs now supports private offline installation, generated setup, explicit
 roles, review, local runs, verified downloads and manual primary SDF import.
@@ -124,10 +124,12 @@ for source clock limits.
 
 ## Previous sequence milestone
 
-[Sequence viewer #270](plans/issue-270-sequence-viewer.md) merged in
-PR #350. Retain confirmed correspondence for browsing and mapped
-selection across floating alignment panel placement. Restoration still
-requires local history. Predecessor release checks remain open.
+[Sequence viewer #270](plans/issue-270-sequence-viewer.md#release-verification)
+and #283–285 shipped in [v0.56.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.56.0).
+The candidate and merge passed all 43 checks each. Public downloads, HTTPS
+installation and upgrade from v0.55.0 passed. No release blockers remain.
+Reopening requires verified local history to display an alignment.
+Test upgrade from this version at the next release.
 
 ## Previous ligand milestone
 

@@ -13982,7 +13982,7 @@ fits transient and avoid changing archives. Use entry and artifact identity
 for the fixed reference and actual outputs, including copies. Keep mapped
 residues distinct from fit support and never infer absent loops.
 
-## D-290-HOST — Keep installed scientific code in its selected environment
+## D-290-ADAPTER — Keep installed scientific code in its selected environment
 
 Extend D-009 and D-036 with one operator-approved Host subprocess. Keep the
 built-in startup registry intact. Negotiate capabilities independently of
@@ -14277,3 +14277,20 @@ new review. Project only bounded scalar review rows and warning text.
 Block submission when a review detail cannot be shown safely. Preserve
 the original snapshot for execution. Preparation, planning and sampling
 remain separate producer operations.
+## D-290-HOST — Pin the current signing service during qualification
+
+2026-12-27. For this host and qualification epoch only, supersede the
+four-instance count in D-247. The systemd user signing agent started
+before this new epoch. Its protected environment and file descriptors
+cannot be inspected. The owner delegated the choice between stopping it
+and checking five identities. Preserve the service and its cached state.
+
+Retain both preflight refusals and the historical runner. The private
+adapter binds exactly the original four instances and this fifth service
+by an immutable current-boot inventory. Check the service manager's main
+PID, command, parent, session, UID, birth and control group. Refuse drift,
+unknown inaccessible processes, live owners and open ports. Check the
+same set at launch, at each browser boundary and at final closure. Pin
+the adapter in the recipe and verify the closure again before packaging.
+Keep all four browser phases, deadlines, scientific checks and exclusions.
+The exception expires with these instances. No service is stopped.

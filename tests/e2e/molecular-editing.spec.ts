@@ -121,14 +121,16 @@ test("maps a native bond hit to canonical endpoints and changes its order from t
   const entry = project.entries[0];
   const path = `/api/v1/projects/${project.id}`;
   const projection: StructureProjection = await (await request.get(`${path}/entries/${entry.id}/structure`)).json();
-  const midpoint = [0, 1, 2].map(axis => (projection.structure.atoms[0].coordinates[axis] + projection.structure.atoms[1].coordinates[axis]) / 2) as [number, number, number];
+  // Pick inside one cylinder half, clear of the seam at the exact midpoint.
+  const bondPoint = [0, 1, 2].map(axis => 0.55 * projection.structure.atoms[0].coordinates[axis] + 0.45 * projection.structure.atoms[1].coordinates[axis]) as [number, number, number];
   const beforeCamera = await page.evaluate(async () => {
     const modulePath = "/src/test/molecularEditHarness.ts";
     const { observeEditPicks } = await import(/* @vite-ignore */ modulePath);
     window.editingPicks = await observeEditPicks(window.interactionEngines.at(-1)!);
+    await window.editingPicks.settled();
     return window.editingPicks.camera();
   });
-  const point = await page.evaluate(point => window.editingPicks.point(point), midpoint);
+  const point = await page.evaluate(point => window.editingPicks.point(point), bondPoint);
   const canvas = page.locator(".molstar-host canvas").first();
   await canvas.click({ position: point });
   await expect.poll(() => page.evaluate(() => window.editingPicks.events.some(e => e.kind === "bond-loci"))).toBe(true);

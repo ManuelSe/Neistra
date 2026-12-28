@@ -546,7 +546,7 @@ select:focus-visible,
   min-height: 0; overflow: auto; overscroll-behavior: contain; scroll-padding-block: 8px;
   margin: 0 -6px -6px; padding: 4px 6px 6px;
 }
-.molecular-edit-panel .edit-persistent-heading .dialog-heading { position: static; gap: 6px; flex-wrap: wrap; }
+.molecular-edit-panel .edit-persistent-heading .dialog-heading { position: static; gap: 2px; flex-wrap: wrap; }
 .molecular-edit-panel .edit-persistent-heading .dialog-heading > span:not(.panel-placement) { flex: 1; min-width: 0; color: var(--text-soft); overflow-wrap: anywhere; }
 .molecular-edit-panel .edit-persistent-heading .edit-target { overflow-wrap: anywhere; }
 .molecular-edit-panel .edit-persistent-heading .icon-button { min-width: 44px; min-height: 44px; }

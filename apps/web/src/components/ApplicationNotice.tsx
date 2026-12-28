@@ -68,9 +68,9 @@ export function ApplicationNotice({ notice, setNotice, reserveSelectionSpace = f
 
   useLayoutEffect(() => {
     const element = message.current;
-    if (!element) return;
-    element.scrollTop = 0;
     const refit = () => window.dispatchEvent(new Event("neistra:notice-layout"));
+    if (!element) { refit(); return; }
+    element.scrollTop = 0;
     const bounds = new ResizeObserver(refit);
     if (root.current) bounds.observe(root.current);
     refit();
