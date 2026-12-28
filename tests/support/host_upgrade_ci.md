@@ -60,3 +60,10 @@ On failure the runner reports only line numbers matching test stack
 frames. If the report is missing or contains no matching frame, check
 the local test server and launch prerequisites. Do not upload the raw
 JSON or enable recording.
+
+Other installed checks live in `tests/installed`. Use
+`corepack pnpm exec playwright test --config=playwright.installed.config.ts --list`
+to inspect the inventory. Select the specific file or case for the provisioned
+disposable environment. These checks need their own stores, policies and engine
+fixtures. A skipped case gives no qualification evidence. The standard browser
+suite exercises unconfigured operation on both desktop and mobile.

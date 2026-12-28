@@ -36,7 +36,7 @@ change invalidates discovery. Progress identifies the current transaction.
 Only approved cached packages can be selected. A Conda dependency can use
 a conda- prefix to disambiguate a Python distribution with the same name.
 
-The disposable Linux x86-64 browser test in tests/e2e/managed-host.spec.ts
+The disposable Linux x86-64 browser test in tests/installed/managed-host.spec.ts
 used Python 3.12.16, micromamba 2.9.0 and the #306 pinned wheels. It selected
 Descriptors and GUI services and verified PheSA discovery through the same API.
 Run with a disposable store, operator policy, NEISTRA_TEST_OPERATOR_KEY pointing

@@ -55,8 +55,8 @@ PYTHONPATH=.:apps/api/src:packages/neistra_core/src .venv/bin/python \
   tests/support/prepare_host_upgrade.py "$CATALOG" "$CORE_SOURCE" "$NEW_DIRECTORY"
 NEISTRA_ENVIRONMENT_POLICY="$NEW_DIRECTORY" NEISTRA_UPGRADE_TEST="$NEW_DIRECTORY" \
   NEISTRA_MICROMAMBA="$MICROMAMBA" NEISTRA_E2E_DATA_DIR="$FRESH_STORE" \
-  corepack pnpm exec playwright test tests/e2e/host-upgrade.spec.ts \
-    --workers=1 --trace off --project chromium
+  corepack pnpm exec playwright test tests/installed/host-upgrade.spec.ts \
+    --config=playwright.host-upgrade.config.ts --workers=1 --trace off --project chromium
 ```
 
 The E2E ports must be unused. These test keys are disposable. Version 1

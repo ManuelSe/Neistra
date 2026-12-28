@@ -136,7 +136,7 @@ def main() -> None:
                 "exec",
                 "playwright",
                 "test",
-                "tests/e2e/host-upgrade.spec.ts",
+                "tests/installed/host-upgrade.spec.ts",
                 "--config=playwright.host-upgrade.config.ts",
                 "--project=chromium",
                 "--workers=1",

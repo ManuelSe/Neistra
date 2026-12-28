@@ -37,7 +37,7 @@ GUI 9faff2876f687421ca87c675e9cc40c410ca4257. Private 116-package lock
 These are local builds. The earlier f240b71f producer returned incompatible
 review and output IDs for Dimorphite. No prefix or index heuristic is used.
 
-- The installed Playwright API case in tests/e2e/descriptor-host.spec.ts
+- The installed Playwright API case in tests/installed/descriptor-host.spec.ts
   verified duplicate labels and a rejected second input. Clustering retained
   1 and 3. Dimorphite returned four variants and a failed seed, all linked
   by reviewed ID. No row had a 3D record.

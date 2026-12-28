@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import base from "./playwright.config";
+import base from "./playwright.installed.config";
 
 const uvicorn = " .venv/bin/uvicorn ";
 if (!process.env.NEISTRA_UPGRADE_TEST ||
@@ -11,7 +11,6 @@ if (!process.env.NEISTRA_UPGRADE_TEST ||
 
 export default defineConfig({
   ...base,
-  use: { ...base.use, trace: "off", screenshot: "off", video: "off" },
   webServer: base.webServer.map(server => ({
     ...server,
     reuseExistingServer: false,

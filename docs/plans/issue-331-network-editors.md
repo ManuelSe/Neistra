@@ -61,7 +61,7 @@ saves one edge, rejects a stale revision and verifies the exact published
 ZIP digest, ligand IDs and edge ID. No simulation was requested. Retained
 reuse, failed legs, estimates and uncertainty remain open.
 
-The two Chromium cases in `tests/e2e/network-host.spec.ts` passed using
+The two Chromium cases in `tests/installed/network-host.spec.ts` passed using
 the same injected prefix. Set NEISTRA_NETWORK_TEST_SDF to an absolute
 two-ligand SDF path from the probe for a configured instance. Both rendered
 two molecular diagrams, recovered an unchecked edge, saved the restored
