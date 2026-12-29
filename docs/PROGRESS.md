@@ -9,16 +9,16 @@ merge passed all 43 steps. Anonymous checksums, fresh HTTPS installation,
 offline restart and upgrade from v0.56.0 passed. One installation needed
 `neistra repair` after a web dependency failure. A second clean install passed.
 
-Next qualify installation, generated tool setup and recoverable runs together.
-The published Host API supports local batches. Scheduler dispatch and durable
-pipeline recovery remain open.
+[v0.58.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.58.0) shipped local plugin management,
+generated setup, local runs, retained results and draft pipelines. The corrected
+candidate and exact merge passed all 43 steps. Public installation, offline
+restart and upgrade passed. Across both releases 30 of 53 descendants are closed.
+The [verification report](plans/issue-290-host-verification.md) lists the 23 open
+outcomes. Next verify the managed optional profile and remaining producer
+cases. Scheduler dispatch, child status and pipeline execution need upstream
+Host support.
 
-The integrated v0.58.0 candidate combines #292–294 with local compute,
-scientific workflows and pipeline drafts. The [published checks](plans/issue-296-qualification.md)
-cover selected installations. Four panel cases and both unconfigured Jobs
-cases passed on the merged workspace branch. For both suffixes v0.57.0
-rejected schema 8 without adding a project. The new reader restored exact
-result bytes. Next run the full gate and review against the release base.
+### Integrated review
 
 Review of [PR #354](https://github.com/ManuelSe/Neistra/pull/354) found
 that automatic imports could leave the active project stale outside run
@@ -27,7 +27,6 @@ list. Desktop and mobile Chromium verified an out-of-band project write,
 refresh with no run details mounted and one undo. Focused tests cover
 project changes, delayed admission, archived runs and retry after errors.
 The upgrade fixture now checks for the saved file directly after reopening.
-Repeat full qualification and specialist review on the corrected commit.
 
 ### Earlier adapter checkpoints
 
