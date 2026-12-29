@@ -12,8 +12,8 @@ offline restart and upgrade from v0.56.0 passed. One installation needed
 [v0.58.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.58.0) shipped local plugin management,
 generated setup, local runs, retained results and draft pipelines. The corrected
 candidate and exact merge passed all 43 steps. Public installation, offline
-restart and upgrade passed. Across both releases 30 of 53 descendants are closed.
-The [verification report](plans/issue-290-host-verification.md) lists the 23 open
+restart and upgrade passed. Across both releases 31 of 53 descendants are closed.
+The [verification report](plans/issue-290-host-verification.md) lists the 22 open
 outcomes. Next verify the managed optional profile and remaining producer
 cases. Scheduler dispatch, child status and pipeline execution need upstream
 Host support.

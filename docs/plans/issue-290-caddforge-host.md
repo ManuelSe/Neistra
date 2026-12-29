@@ -121,7 +121,7 @@ Each row links the issue and its plan. Unit plans own checkpoint details. At int
 all shared the base above. [PR #352](https://github.com/ManuelSe/Neistra/pull/352) delivered #291 and its three
 children in [v0.57.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.57.0). See the [release verification](issue-291-workspace-panels.md#release-verification).
 [PR #354](https://github.com/ManuelSe/Neistra/pull/354) delivered local integration in
-[v0.58.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.58.0). Across both releases 30 of 53 descendants
+[v0.58.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.58.0). Across both releases 31 of 53 descendants
 are closed. See the [verification and remaining work](issue-290-host-verification.md)
 for the evidence behind each status. These results supersede earlier checkpoint statuses in the linked plans.
 
@@ -169,7 +169,7 @@ for the evidence behind each status. These results supersede earlier checkpoint 
 | [330](https://github.com/ManuelSe/Neistra/issues/330) | 296 | [Qualify structured protocol settings and uncertainty-bearing results](issue-330-protocols.md) | — | 296 | Partial v0.58.0 |
 | [331](https://github.com/ManuelSe/Neistra/issues/331) | 296 | [Host scoped scientific editors and linked network results](issue-331-network-editors.md) | idorsia/caddforge-fep#4 | 296 | Partial v0.58.0 |
 | [332](https://github.com/ManuelSe/Neistra/issues/332) | 296 | [Qualify model reuse, prediction tables and generated molecules](issue-332-models.md) | — | 296 | [Released v0.58.0](https://github.com/ManuelSe/Neistra/issues/332#issuecomment-8171904596) |
-| [333](https://github.com/ManuelSe/Neistra/issues/333) | 296 | [Qualify scalar scientific results with units and reference conditions](issue-333-scalars.md) | — | 296 | Partial v0.58.0 |
+| [333](https://github.com/ManuelSe/Neistra/issues/333) | 296 | [Qualify scalar scientific results with units and reference conditions](issue-333-scalars.md) | — | 296 | [Released v0.58.0](https://github.com/ManuelSe/Neistra/issues/333#issuecomment-8172033159) |
 | [337](https://github.com/ManuelSe/Neistra/issues/337) | 325 | [Qualify GNINA docking and score-only output](issue-337-gnina.md) | — | 296 | [Released v0.58.0](https://github.com/ManuelSe/Neistra/issues/337#issuecomment-8171906448) |
 | [338](https://github.com/ManuelSe/Neistra/issues/338) | 325 | [Qualify UniDock screening and flexible receptor results](issue-338-unidock.md) | — | 296 | Partial v0.58.0 |
 | [339](https://github.com/ManuelSe/Neistra/issues/339) | 325 | [Qualify iDockYa native ligand assignment and pose review](issue-339-idockya.md) | — | 296 | [Released v0.58.0](https://github.com/ManuelSe/Neistra/issues/339#issuecomment-8171908219) |

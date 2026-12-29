@@ -48,6 +48,7 @@ imports outside run details. Desktop and mobile tests exercised refresh and undo
 - [#323](https://github.com/ManuelSe/Neistra/issues/323#issuecomment-8171901034) A table-only project accepted managed CSV input and displayed retained distribution quantiles after reload. The installed probes covered scatter diagnostics, filtered rows and bad data. Entry summary export is available. Interactive HTML remains disabled.
 - [#326](https://github.com/ManuelSe/Neistra/issues/326#issuecomment-8171902896) The installed descriptor checks preserved repeated parent identities, failed rows and coordinate-free states. CPU ANI fixtures verified rank, energies and selective conformer import. Repeating the selection preserved the revision. GPU execution remains untested.
 - [#332](https://github.com/ManuelSe/Neistra/issues/332#issuecomment-8171904596) Installed training checks covered Simple GP, PCA, Model Zoo and Model Factory with reordered identifiers. Retained inputs require exact issuance. Two same-label ANNalog seeds produced 40 indexed 2D products. Generated 2D files remain download-only. Interactive exploration stays in #342.
+- [#333](https://github.com/ManuelSe/Neistra/issues/333#issuecomment-8172033159) Published QM 0.4.0 and PySCF 2.9 passed two single-CPU runs on different cores with a 64 MiB stack and single-thread limits. For the methane and ethanol transport fixture at 298.15 K, the concentration and mole-fraction results were −0.07705 and −0.77202 kcal/mol. Replaying all four reports through the numeric preview retained exact values, temperature, declared units and reference context. Effective settings retain the method and state. The Host checked surface hashes and rejected missing density, zero density and unavailable xTB. An invalid basis exposed no output. Local readiness found PySCF and missing xTB. Allocated readiness remains unknown. Two earlier unrestricted native attempts failed, including one at 64 MiB. The cause is unknown. These are transport tests only. Neistra leaves process limits unchanged.
 - [#334](https://github.com/ManuelSe/Neistra/issues/334#issuecomment-8171909947) Ordinary pipeline drafts support typed links, direct inputs, compute choices and output policies. Tests rejected cycles, stale projects and incompatible bindings. Chromium reopened a saved installed stage and exported a template without the input filename. Execution awaits #335.
 - [#337](https://github.com/ManuelSe/Neistra/issues/337#issuecomment-8171906448) A controlled command fixture covered an exact multi-record pose manifest, score-only output, missing engines and distinct ranking columns. No native GNINA run was made.
 - [#339](https://github.com/ManuelSe/Neistra/issues/339#issuecomment-8171908219) A native Java CPU run returned two poses with the prepared receptor. Tests covered explicit native ligand assignment, source identity, stable inputs after selection changes and duplicate labels.
@@ -77,19 +78,12 @@ published-package matrix, live GPU runs and untested native engines remain open.
 - **#329** Spatial inputs and template validation shipped. GRAND and Inducia reached validation only. Pocket metadata and exact live atom mapping still need verification.
 - **#330** Schedules, temperatures, overrides and missing repeat handling were tested. Six producer-written fixtures preserved uncertainty and missing values through restore. Complete the remaining preparation, plot and matrix checks.
 - **#331** Scoped editors, save, discard, frozen reuse and exact bundle identity passed for both planners. Finish incomplete network result and failed-leg verification in #340 and #341.
-- **#333** The CPU probe verified units, reference state, density and retained surfaces, but the native engine was unstable. Complete the alternate concentration comparison and resolve reproducibility before claiming full qualification.
 - **#335** The installed pipeline controller lacks a Host execution contract for durable parent submission, monitoring, cancellation and reviewed recovery. A saved graph cannot yet be executed.
 - **#336** Branching drafts and template exchange with rebinding passed. Intermediate result and stage status presentation depend on #335. Built-ins and scatter/reduce remain disabled.
 - **#338** Readiness detected missing UniDock dependencies. Fixture coverage includes flexible receptor identities and bounded selection. Verify batch order, empty candidates and the complete screening workflow on a compatible producer.
 - **#340** The Hybrid planner published a frozen network and verified selected edge and bundle hashes. Complete the restored estimate and incomplete-edge checks against reference data.
 - **#341** The SepTop planner retained the exact reviewed network and reopened settings. Verify per-edge links across partial and complete analysis output.
 - **#342** A finite threshold derivative preserved the source model. The producer lacks the negotiated interactive session lifecycle. Verify concurrent and failed saves and session cleanup before claiming that scope.
-
-For #333 the published QM 0.4.0 probe accepted both concentration conventions
-at 298.15 K during review. Invalid density and missing xTB were rejected.
-Two PySCF 2.9 native attempts at the concentration calculation failed,
-including one with a 64 MiB stack. A result from the earlier pinned build
-does not establish reproducibility.
 
 For #311 the installed cancellation fixture added a same-group Python child
 to the v1 worker. Both were live before cancellation and absent afterward.
