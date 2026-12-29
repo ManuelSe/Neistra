@@ -2152,3 +2152,33 @@ Another fresh installation passed unaided.
 | [neistra-v0.57.0-qualification-packages.json](https://github.com/ManuelSe/Neistra/releases/download/v0.57.0/neistra-v0.57.0-qualification-packages.json) | `a726b3a2e19a8a9b49382b7af70586d1d6a89db8c7c97610f6b846a478a6535e` |
 | [neistra-v0.57.0-qualification.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.57.0/neistra-v0.57.0-qualification.zip) | `ac9a399f3c96b1cda762d74e780f6dfaac4c6e1c41a9bbb0eaa435ebd1f83e48` |
 | [neistra-v0.57.0-qualification.zip.sha256](https://github.com/ManuelSe/Neistra/releases/download/v0.57.0/neistra-v0.57.0-qualification.zip.sha256) | `cdad8774cf363c3e14990bd39cf30cc230e54f12f067d145c187cc7c34137619` |
+
+## Local Host release
+
+[PR #354](https://github.com/ManuelSe/Neistra/pull/354) merged as
+`442fa9283f153f6a7b0531712f0117110074205e`. Annotated tag `v0.58.0`
+has object ID `2a553f8f4d080f1452cff52b60284619f50f046c`. The corrected
+candidate and merge each passed 43 steps including 7,036 backend tests,
+4,212 web tests, 439 desktop and 380 mobile cases with 75 existing exclusions.
+Both cold profiles passed the portable gate. On the candidate 100 of 572 real
+timings missed targets, plus four deliberate control misses. Cold misses
+were 6 of 121. Strict performance remains unqualified.
+
+Earlier attempts encountered a Chromium network change, a connection reset
+and two interrupted parent processes. Fresh full runs passed with the same
+controls. Installed checks included live management and a two-version upgrade
+with published Core 0.27.0. For both archive suffixes v0.57.0 rejected schema
+8 with HTTP 422 and no project creation. The current reader restored exact
+retained bytes. Ordinary and trajectory-only archives still use schemas 6 and 7.
+
+Anonymous downloads matched the four SHA-256 digests below. All 237
+qualification members passed verification. Fresh Linux HTTPS startup,
+offline restart with a saved project and upgrade from v0.57.0 passed.
+See [workflow evidence and exclusions](plans/issue-290-host-verification.md).
+
+| Asset | SHA-256 |
+| --- | --- |
+| [neistra-v0.58.0-application.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.58.0/neistra-v0.58.0-application.zip) | `33bf73c78eb0c5225ef803a1e81e5698c58ec0fcb015118c65992faba0799d42` |
+| [neistra-v0.58.0-qualification-packages.json](https://github.com/ManuelSe/Neistra/releases/download/v0.58.0/neistra-v0.58.0-qualification-packages.json) | `c8de401aacb1ca34379010322c4c3915e8c772c7de30a736f4f6f50ff8a7ef03` |
+| [neistra-v0.58.0-qualification.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.58.0/neistra-v0.58.0-qualification.zip) | `3bb1d84459f7cc485bbe6d4e969781923fdaf9794afef3a9eeb3843144704ba8` |
+| [neistra-v0.58.0-qualification.zip.sha256](https://github.com/ManuelSe/Neistra/releases/download/v0.58.0/neistra-v0.58.0-qualification.zip.sha256) | `59d8d3327ef25f0fe10ead2392ec7ee1ba0903802f4eaa924bca2fac7f463389` |
