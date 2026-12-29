@@ -171,3 +171,19 @@ only for certain assignments. Check the local status after assigning files.
 A prepared topology may remove automatic preparation requirements. Supply
 the complete matching parameter, coordinate and mapping set. A successful
 readiness check does not establish parameter validity or convergence.
+
+## Conda package names
+
+Keep the original artifact filename, version and SHA-256. Use hyphens
+for internal periods in catalog IDs. For example, the dependency
+`atk-1.0-2.38.0-hc5c8e38_5.conda` can use `conda-atk-1-0`.
+If the same lock needs both `typing_extensions` and `typing-extensions`,
+use `conda-typing_extensions` and `conda-typing-extensions` respectively.
+Use these same IDs in dependency references. Only Conda dependencies
+can retain a native underscore spelling. Each native name may occur once.
+
+Version 0.58.0 cannot read catalogs or managed registries containing
+these new spellings. Before using them, preserve the old catalog and
+runtime data together. To return to 0.58.0, use the earlier installation
+and its matching data after jobs have stopped. Rolling back the active
+profile alone leaves version history in the registry.

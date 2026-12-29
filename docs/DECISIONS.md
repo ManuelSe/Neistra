@@ -14294,3 +14294,15 @@ same set at launch, at each browser boundary and at final closure. Pin
 the adapter in the recipe and verify the closure again before packaging.
 Keep all four browser phases, deadlines, scientific checks and exclusions.
 The exception expires with these instances. No service is stopped.
+
+## D-304 — Preserve distinct native Conda dependencies
+
+The Linux OpenFE lock requires both the hyphenated alias and its
+underscore dependency for two package pairs. The old ID normalization
+collapsed each pair and excluded the dotted name atk-1.0. Preserve
+existing IDs, allow an exact native underscore spelling only for a
+prefixed Conda dependency, and compare both native names and catalog
+identities for duplicates. Keep selection IDs, wheel rules, staged
+filenames, hashes and installed metadata checks unchanged. This fixes
+the managed installer without changing scientific defaults or project
+formats. A registry using new names needs the corrected reader.

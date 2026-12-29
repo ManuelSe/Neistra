@@ -70,7 +70,7 @@ published-package matrix, live GPU runs and untested native engines remain open.
 - **#292** Package management, rollback and readiness shipped. The optional engine locks and metadata still need the managed installation check in #304.
 - **#294** Local dispatch, retained results, comparison and grouped import shipped. The remaining lifecycle and child monitoring requirements are tracked in #312.
 - **#295** Site checks, packs and saved profiles shipped. End-to-end pack consumption, scheduler dispatch, monitoring and recovery still require #319 and #321.
-- **#296** The qualification matrix covers 32 initial tool cases by capability. Several have partial or simulated evidence. Keep the remaining transformation, trajectory, spatial, free-energy, screening and classifier outcomes open.
+- **#296** The qualification matrix covers 32 initial tool cases by capability. Several have partial or simulated evidence. Keep the remaining transformation, trajectory, spatial and free-energy outcomes open.
 - **#297** Ordinary stages, branching and sanitized template exchange are available as drafts. Native parent execution, recovery and intermediate status remain in #335 and #336.
 - **#304** Optional profile selection, failure recovery and compatibility checks passed with fixture locks. Native OpenMM and OpenFE tests used a separately provisioned environment. Reconcile the openff-forcefields metadata mismatch and verify the managed install before claiming the entire profile.
 - **#312** Run history, status, log excerpts and cancellation are independent of workspace inclusion. Host 1.0 lacks child status and heartbeat. Verify explicit handling of active work on removal and scheduler reconnection before closeout.

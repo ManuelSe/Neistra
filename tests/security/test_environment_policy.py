@@ -369,3 +369,124 @@ def test_environment_rejects_untrusted_profiles(
     _pin(tmp_path, release)
     with pytest.raises(ValueError):
         _load(tmp_path)
+
+
+@pytest.mark.parametrize("suffix", ["conda", "tar.bz2"])
+def test_dotted_conda_dependency_keeps_exact_artifact(
+    tmp_path: Path, release: dict[str, Any], suffix: str
+) -> None:
+    filename = f"atk-1.0-2.38.0-hc5c8e38_5.{suffix}"
+    packages = release["packages"]
+    packages.append(
+        _package(
+            "conda-atk-1-0",
+            "dependency",
+            version="2.38.0",
+            artifact_type="conda",
+            filename=filename,
+        )
+    )
+    packages.append(_package("engine", "engine", requires=["conda-atk-1-0"]))
+    _pin(tmp_path, release)
+    catalog = _load(tmp_path)
+    selected = catalog.select(
+        _selection(catalog, "engine"), platform="linux-64", python="3.12", host_api=1
+    )
+    assert [p.package_id for p in selected] == ["caddforge-core", "conda-atk-1-0", "engine"]
+    assert selected[1].filename == filename
+    packages.append(
+        _package("atk-1-0", "dependency", artifact_type="conda", filename="atk-1-0-1.0-a.conda")
+    )
+    _pin(tmp_path, release)
+    with pytest.raises(ValueError):
+        _load(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "atk-1..0-1.0-a.conda",
+        "atk-1.-0-1.0-a.conda",
+        "atk-1_.0-1.0-a.conda",
+        ".atk-1-0-1.0-a.conda",
+        "atk-1-0.-1.0-a.conda",
+        "atk-1.0-2.0-a.conda",
+        "atk-1.1-1.0-a.conda",
+        "atk_1.0-1.0-py3-none-any.whl",
+    ],
+)
+def test_dotted_artifact_cannot_bypass_lock(
+    tmp_path: Path, release: dict[str, Any], filename: str
+) -> None:
+    kind = "wheel" if filename.endswith(".whl") else "conda"
+    release["packages"].append(
+        _package("atk-1-0", "dependency", artifact_type=kind, filename=filename)
+    )
+    _pin(tmp_path, release)
+    with pytest.raises(ValueError):
+        _load(tmp_path)
+
+
+def test_conda_alias_requires_distinct_native_dependency(
+    tmp_path: Path, release: dict[str, Any]
+) -> None:
+    native = "conda-typing_extensions"
+    alias = "conda-typing-extensions"
+    packages = release["packages"]
+    packages.extend(
+        [
+            _package(
+                native,
+                "dependency",
+                artifact_type="conda",
+                filename="typing_extensions-1.0-a.conda",
+            ),
+            _package(
+                alias,
+                "dependency",
+                artifact_type="conda",
+                filename="typing-extensions-1.0-b.conda",
+                requires=[native],
+            ),
+            _package("engine", "engine", requires=[alias]),
+        ]
+    )
+    _pin(tmp_path, release)
+    catalog = _load(tmp_path)
+    selected = catalog.select(
+        _selection(catalog, "engine"), platform="linux-64", python="3.12", host_api=1
+    )
+    assert [p.package_id for p in selected] == ["caddforge-core", native, alias, "engine"]
+    with pytest.raises(ValueError):
+        _selection(catalog, native)
+    packages.append(
+        _package(
+            "typing-extensions",
+            "dependency",
+            artifact_type="conda",
+            filename="typing_extensions-1.0-c.conda",
+        )
+    )
+    _pin(tmp_path, release)
+    with pytest.raises(ValueError):
+        _load(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "kind, filename",
+    [
+        ("engine", "typing_extensions-1.0-a.conda"),
+        ("dependency", "typing-extensions-1.0-a.conda"),
+        ("dependency", "typing_extensions-1.0-py3-none-any.whl"),
+    ],
+)
+def test_native_name_is_only_for_matching_conda_dependencies(
+    tmp_path: Path, release: dict[str, Any], kind: str, filename: str
+) -> None:
+    artifact = "wheel" if filename.endswith(".whl") else "conda"
+    release["packages"].append(
+        _package("conda-typing_extensions", kind, artifact_type=artifact, filename=filename)
+    )
+    _pin(tmp_path, release)
+    with pytest.raises(ValueError):
+        _load(tmp_path)

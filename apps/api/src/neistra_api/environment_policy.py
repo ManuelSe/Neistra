@@ -73,8 +73,18 @@ def _minor(version: str) -> int:
     return int(version.split(".")[1])
 
 
+def _package_name(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name.lower().strip("_"))
+
+
+# Conda aliases can depend on a distinct package with an underscore in its name.
+LockedId = (
+    PackageId | Annotated[str, Field(max_length=128, pattern=r"^conda-[a-z0-9]+([-_][a-z0-9]+)*$")]
+)
+
+
 class LockedPackage(_Record):
-    package_id: PackageId
+    package_id: LockedId
     kind: Literal["core", "plugin", "engine", "gui", "dependency"]
     version: str = Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._+!]*$", max_length=96)
     revision: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
@@ -85,8 +95,8 @@ class LockedPackage(_Record):
     python_min: PythonVersion
     python_max: PythonVersion
     qualification: Literal["tested", "unknown"]
-    requires: tuple[PackageId, ...] = ()
-    conflicts: tuple[PackageId, ...] = ()
+    requires: tuple[LockedId, ...] = ()
+    conflicts: tuple[LockedId, ...] = ()
 
     @model_validator(mode="after")
     def _check_identity(self) -> Self:
@@ -97,15 +107,20 @@ class LockedPackage(_Record):
         if self.artifact_type == "wheel":
             pattern = r"([A-Za-z0-9_]+)-([^-]+)-(?:[0-9]\w*-)?[\w.]+-[\w.]+-[\w.]+\.whl"
         else:
-            pattern = r"([A-Za-z0-9_-]+)-([^-]+)-[\w.]+\.(?:conda|tar\.bz2)"
+            pattern = r"([A-Za-z0-9_.-]+)-([^-]+)-[\w.]+\.(?:conda|tar\.bz2)"
         match = re.fullmatch(pattern, self.filename)
         # Conda data packages and Python distributions may share a name.
         names: set[str] = set()
         if match:
-            name = re.sub("[-_]+", "-", match[1].lower().strip("_"))
+            if "." in match[1] and not re.fullmatch(
+                r"[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)*", match[1]
+            ):
+                raise ValueError("Invalid dotted Conda name.")
+            name = _package_name(match[1])
             names.add(name)
             if self.artifact_type == "conda" and self.kind == "dependency":
                 names.add(f"conda-{name}")
+                names.add(f"conda-{match[1]}")
         if (
             not match
             or self.package_id not in names
@@ -136,13 +151,17 @@ class _Manifest(_Record):
     @model_validator(mode="after")
     def _check_lock(self) -> Self:
         ids = {p.package_id for p in self.packages}
-        identities = {
-            (p.artifact_type, re.sub("[-_]+", "-", p.filename.rsplit("-", 2)[0].lower().strip("_")))
-            for p in self.packages
-            if p.artifact_type == "conda"
-        }
-        if len(identities) != sum(p.artifact_type == "conda" for p in self.packages):
-            raise ValueError("Repeated Conda package.")
+        native_names: set[str] = set()
+        identities: set[str] = set()
+        for package in self.packages:
+            if package.artifact_type != "conda":
+                continue
+            native = package.filename.rsplit("-", 2)[0].lower()
+            identity = native if "_" in package.package_id else _package_name(native)
+            if native in native_names or identity in identities:
+                raise ValueError("Repeated Conda package.")
+            native_names.add(native)
+            identities.add(identity)
         if len(ids) != len(self.packages) or self.host_api_min > self.host_api_max:
             raise ValueError("Ambiguous package lock or invalid Host API range.")
         if sum(p.kind == "core" for p in self.packages) != 1:
