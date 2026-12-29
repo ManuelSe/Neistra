@@ -1,5 +1,13 @@
 # Neistra Release Notes
 
+## 0.58.1 — Install optional engine dependencies
+
+Managed installations can now load Conda packages with dotted names
+and distinct underscore aliases required by OpenFE. Existing catalogs,
+projects and archives need no migration. Before adopting the new names,
+see [downgrade precautions](INSTALLED_TOOLS.md#conda-package-names).
+An operator still supplies the approved offline packages.
+
 ## 0.58.0 — Run installed scientific tools locally
 
 In **Jobs → Tools**, search compatible CADDForge plugins, assign ordered

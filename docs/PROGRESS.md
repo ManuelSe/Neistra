@@ -2,6 +2,16 @@
 
 ## Current milestone
 
+[Optional engines #304](plans/issue-304-optional-engines.md) exposed two
+catalog validation failures during managed installation. The 0.58.1
+candidate accepts internal periods and distinguishes native Conda
+dependency aliases. On Linux x86-64 with Python 3.12, both the OpenMM
+and OpenFE profiles passed offline installation, restart and rollback.
+All 93 focused checks passed. Next complete release qualification.
+No GPU or scheduler run was attempted.
+
+### Earlier local release
+
 [Dynamic tools #290](plans/issue-290-caddforge-host.md) covers 53 descendants.
 [Workspace panels #291](plans/issue-291-workspace-panels.md#release-verification)
 and #298–300 shipped in [v0.57.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.57.0). The candidate and exact
@@ -14,8 +24,8 @@ generated setup, local runs, retained results and draft pipelines. The corrected
 candidate and exact merge passed all 43 steps. Public installation, offline
 restart and upgrade passed. Across both releases 37 of 53 descendants are closed.
 The [verification report](plans/issue-290-host-verification.md) lists the 16 open
-outcomes. Next verify the managed optional profile and remaining producer
-cases. Scheduler dispatch, child status and pipeline execution need upstream
+outcomes. Remaining producer cases still need verification.
+Scheduler dispatch, child status and pipeline execution need upstream
 Host support.
 
 ### Integrated review

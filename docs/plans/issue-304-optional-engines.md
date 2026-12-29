@@ -50,3 +50,21 @@ Allocated status remained unknown. The installed openff-forcefields
 Consequently pip check reports an unsatisfied openff-toolkit requirement.
 Keep managed installation and release metadata checks open. These probes
 used an operator-built prefix. No GPU, simulation or other OS was tested.
+
+### Managed qualification on the 0.58.1 candidate
+
+The original profile failed Python dependency checks. A fresh Conda
+solve pinned OpenFF Toolkit and Toolkit Base 0.19.0 build 1 and included
+python-constraint 1.4.0. This retained the actual force field package
+and passed pip check without modifying distribution metadata.
+A 408-package offline catalog on Linux x86-64, Python 3.12, had SHA-256
+`b34ba4c35d8b14bb7d877418052c061319a3c13512ff97c3297c1a44976a7d6e`.
+The operator supplied this test catalog. It is outside the application.
+
+OpenMM 8.4.0 installed with 79 packages and no OpenFE module. Selecting
+OpenFE 1.13.0 with FEP 0.12.0, GUI 0.12.0 and Core 0.27.0 installed all
+408. Both selections passed dependency checks and reopening. Switching
+back and forward succeeded. The same full package set also passed an
+absolute protocol review with 144 fields, including rejection of invalid
+temperature and schedule inputs. No dynamics, sampling, GPU, scheduler
+or other operating system was qualified.
