@@ -2182,3 +2182,29 @@ See [workflow evidence and exclusions](plans/issue-290-host-verification.md).
 | [neistra-v0.58.0-qualification-packages.json](https://github.com/ManuelSe/Neistra/releases/download/v0.58.0/neistra-v0.58.0-qualification-packages.json) | `c8de401aacb1ca34379010322c4c3915e8c772c7de30a736f4f6f50ff8a7ef03` |
 | [neistra-v0.58.0-qualification.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.58.0/neistra-v0.58.0-qualification.zip) | `3bb1d84459f7cc485bbe6d4e969781923fdaf9794afef3a9eeb3843144704ba8` |
 | [neistra-v0.58.0-qualification.zip.sha256](https://github.com/ManuelSe/Neistra/releases/download/v0.58.0/neistra-v0.58.0-qualification.zip.sha256) | `59d8d3327ef25f0fe10ead2392ec7ee1ba0903802f4eaa924bca2fac7f463389` |
+
+## Optional engine release
+
+[PR #356](https://github.com/ManuelSe/Neistra/pull/356) merged as
+`113084c43c5cf8bcee87bd412065df74afc17997`. The annotated v0.58.1 tag
+object is `b0634e85880b6602cec4d62b1cffef724529d7a4`. The candidate and
+exact merge passed all 43 steps with 7,050 backend tests, 4,212 web tests,
+439 desktop cases, 380 mobile cases and 75 inherited exclusions.
+Both cold profiles passed the portable gate. Strict timing remains unqualified.
+
+The first merged run passed but packaging still pinned the older predecessor
+manifest. A fresh recipe used the verified v0.58.0 checksum. One attempt
+timed out in trajectory identity. After reboot another completed both browser
+suites but rejected a newly started desktop service. The final run verified
+all five service identities before launch and at closure. No timeout or
+exclusion changed. Anonymous downloads matched all four SHA-256 values and
+all 237 qualification members. Linux HTTPS startup, offline restart and
+upgrade from v0.58.0 with a saved project passed. See the [profile checks](plans/issue-304-optional-engines.md#release-verification)
+for package choices and restrictions.
+
+| Asset | SHA-256 |
+| --- | --- |
+| [neistra-v0.58.1-application.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.58.1/neistra-v0.58.1-application.zip) | `8d4f4b25b1a6dc6e0ac3e250333bb57a07c1955dbdcbeb2733b4eb8901cef32b` |
+| [neistra-v0.58.1-qualification-packages.json](https://github.com/ManuelSe/Neistra/releases/download/v0.58.1/neistra-v0.58.1-qualification-packages.json) | `3f56d0b3453d91965c47db392c0c7d2abf1dd364458bf4aabf05913a34ece604` |
+| [neistra-v0.58.1-qualification.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.58.1/neistra-v0.58.1-qualification.zip) | `a52b25b49fbf2580fefa1056c0edf0ed5fdd81191d9f7ac644def3c18626e93f` |
+| [neistra-v0.58.1-qualification.zip.sha256](https://github.com/ManuelSe/Neistra/releases/download/v0.58.1/neistra-v0.58.1-qualification.zip.sha256) | `41be2fac9195ec889a677dbc35791548761f888c16c50f8112b58be35c1e3035` |

@@ -14295,7 +14295,7 @@ the adapter in the recipe and verify the closure again before packaging.
 Keep all four browser phases, deadlines, scientific checks and exclusions.
 The exception expires with these instances. No service is stopped.
 
-## D-304 — Preserve distinct native Conda dependencies
+## D-304-CONDA — Preserve distinct native Conda dependencies
 
 The Linux OpenFE lock requires both the hyphenated alias and its
 underscore dependency for two package pairs. The old ID normalization

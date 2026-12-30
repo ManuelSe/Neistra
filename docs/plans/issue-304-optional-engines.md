@@ -61,10 +61,29 @@ A 408-package offline catalog on Linux x86-64, Python 3.12, had SHA-256
 `b34ba4c35d8b14bb7d877418052c061319a3c13512ff97c3297c1a44976a7d6e`.
 The operator supplied this test catalog. It is outside the application.
 
-OpenMM 8.4.0 installed with 79 packages and no OpenFE module. Selecting
+OpenMM 8.4.0 plus GUI installed with 79 packages and no OpenFE module. Selecting
 OpenFE 1.13.0 with FEP 0.12.0, GUI 0.12.0 and Core 0.27.0 installed all
 408. Both selections passed dependency checks and reopening. Switching
 back and forward succeeded. The same full package set also passed an
 absolute protocol review with 144 fields, including rejection of invalid
 temperature and schedule inputs. No dynamics, sampling, GPU, scheduler
 or other operating system was qualified.
+
+## Release verification
+
+[PR #356](https://github.com/ManuelSe/Neistra/pull/356) shipped in
+[v0.58.1](https://github.com/ManuelSe/Neistra/releases/tag/v0.58.1). See the [verified issue reply](https://github.com/ManuelSe/Neistra/issues/304#issuecomment-8206963064)
+and [public asset checks](../VERIFICATION.md#optional-engine-release).
+This completes the managed installation checks for [#292](https://github.com/ManuelSe/Neistra/issues/292#issuecomment-8206966094).
+The earlier metadata mismatch still applies to the original lock.
+
+All seven specialist agents passed candidate `3871f4f7` against `86663da5`.
+Architecture checked both catalog generations and registry recovery.
+Scientific implementation verified installed records and package hashes.
+Scientific theory checked protocol rejection and the limits of the evidence.
+Interface design inspected locked dependency labels and wrapping. User
+experience checked selection and restoration. Workflow reference checked
+isolation and package naming. Performance measured a 7.77 ms median
+catalog read for 408 packages over 15 warm reads. This is a local observation.
+The receipt clarifies GUI inclusion and distinguishes the decision heading
+from the earlier frame access decision. No executable code changed here.
