@@ -12,7 +12,7 @@ export interface RoleInput {
 export type EntryBinding = { entry_id: string; artifact_id: string };
 export type UploadBinding = { upload_id: string; name: string; sha256: string };
 export type ResultBinding = { run_id: string; index: number; name: string; sha256: string; format: string };
-export type ReusableResult = ResultBinding & { tool_id: string; created: number; retained_only?: boolean };
+export type ReusableResult = ResultBinding & { tool_id: string; created: number; retained_only?: boolean; pair_id?: string; replica?: string };
 export type Items = EntryBinding[] | UploadBinding[] | ResultBinding[] | string[];
 export type RoleBindings = Record<string, Items>;
 interface Limits { minimum: number; maximum: number | null }
@@ -34,13 +34,16 @@ export function validResult(value: Record<string, unknown>) {
     && Number.isSafeInteger(value.index) && value.index >= 0;
 }
 
-function singletonPair(inputs: RoleInput[], pair: string) {
+function supportedPair(inputs: RoleInput[], pair: string) {
   const members = inputs.filter(port => port.semantics?.paired_group === pair);
   return members.length === 2 && members[0].semantics?.role !== members[1].semantics?.role
-    && members.every(({ required, semantics }) => required && semantics?.binding === "file"
+    && members[0].semantics?.binding === members[1].semantics?.binding
+    && members.every(({ required, semantics }) => required && semantics
       && semantics.alternative_group === null
-      && [semantics.items, semantics.records_per_item].every(limit =>
-        limits(limit) && limit.minimum === 1 && limit.maximum === 1));
+      && limits(semantics.records_per_item) && semantics.records_per_item.minimum === 1 && semantics.records_per_item.maximum === 1
+      && limits(semantics.items) && semantics.items.minimum === 1
+      && ((semantics.binding === "file" && semantics.items.maximum === 1)
+        || (semantics.binding === "files" && semantics.ordered === true)));
 }
 
 export function declaration(input: RoleInput, inputs: RoleInput[] = []) {
@@ -64,7 +67,7 @@ export function declaration(input: RoleInput, inputs: RoleInput[] = []) {
   const workspace = pdb || (!paired_group && !retained && !inline && formats.includes("sdf") && accepts(records, 1));
   // Never infer pair keys, selector paths or constraints from display strings.
   const unsupportedSelector = binding === "selector" && (input.semantics.scalar_file !== true || items.maximum !== 1);
-  const unsupported = unsupportedSelector || (!!paired_group && !singletonPair(inputs, paired_group))
+  const unsupported = unsupportedSelector || (!!paired_group && !supportedPair(inputs, paired_group))
     || (inline && !!constraints.length)
     || (preparation !== "optional" && preparation !== "forbidden")
     || (inline && !accepts(records, 1));
@@ -73,7 +76,7 @@ export function declaration(input: RoleInput, inputs: RoleInput[] = []) {
 
 export function acceptsResult(spec: NonNullable<ReturnType<typeof declaration>>, result: ReusableResult) {
   if (spec.inline || spec.unsupported || !spec.formats.includes(result.format)) return false;
-  return spec.retained === undefined ? !result.retained_only : spec.retained.some(source =>
+  return spec.retained === undefined ? (!result.retained_only || (!!spec.pair && !!result.pair_id)) : spec.retained.some(source =>
     source.tool === result.tool_id && source.result_path_key === result.name);
 }
 
@@ -87,6 +90,8 @@ export function snapshot(entry: Entry, pdb = false): EntryBinding | null {
 export function roleIssues(inputs: RoleInput[], value: RoleBindings, project: Project, reusable?: ReusableResult[]): string[] {
   const entries = new Map(project.entries.map(entry => [entry.id, entry]));
   const pairs = new Map<string, UploadBinding | ResultBinding>();
+  const pairSizes = new Map<string, number>();
+  const issued = new Map(reusable?.map(row => [JSON.stringify([row.run_id, row.index]), row.pair_id]));
   const groups = new Map<string, { rule: string; count: number }>();
   const names = new Set(inputs.map(input => input.name));
   const issues = new Set<string>();
@@ -121,9 +126,19 @@ export function roleIssues(inputs: RoleInput[], value: RoleBindings, project: Pr
     if (spec.unsupported) issues.add(`Unsupported binding for ${name}.`);
     if (!accepts(spec.items, items.length)) issues.add(`Check the number of items for ${name}.`);
     const kinds = new Set<string>();
-    for (const item of items) {
+    if (spec.pair) {
+      if (pairSizes.has(spec.pair) && pairSizes.get(spec.pair) !== items.length)
+        issues.add(`Match the number and order of files for ${spec.pair}.`);
+      pairSizes.set(spec.pair, items.length);
+    }
+    const assigned = new Set<string>();
+    for (const [index, item] of items.entries()) {
       if (spec.pair && item && typeof item === "object" && "sha256" in item) {
-        const other = pairs.get(spec.pair);
+        const slot = JSON.stringify([spec.pair, index]);
+        const identity = "run_id" in item ? JSON.stringify([item.run_id, item.index]) : item.upload_id;
+        if (assigned.has(identity)) issues.add(`Choose distinct files for ${name}.`);
+        assigned.add(identity);
+        const other = pairs.get(slot);
         if (other) {
           if (other.sha256 === item.sha256
             || ("upload_id" in item && "upload_id" in other && item.upload_id === other.upload_id)
@@ -132,7 +147,10 @@ export function roleIssues(inputs: RoleInput[], value: RoleBindings, project: Pr
           if (("run_id" in item ? item.run_id : null) !== ("run_id" in other ? other.run_id : null))
             issues.add(`Upload both files or choose both from the same run for ${spec.pair}.`);
         }
-        pairs.set(spec.pair, item);
+        if (other && "run_id" in item && "run_id" in other
+          && issued.get(identity) !== issued.get(JSON.stringify([other.run_id, other.index])))
+          issues.add(`Match the replica at position ${index + 1} for ${spec.pair}.`);
+        pairs.set(slot, item);
         if ("upload_id" in item && (!named(item.name)
           || !spec.formats.some(format => item.name.toLowerCase().endsWith("." + format))))
           issues.add(`Choose ${spec.formats.join(" or ")} for ${spec.role}.`);

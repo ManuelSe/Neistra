@@ -2,6 +2,11 @@
 
 ## Current milestone
 
+[Scientific results #296](plans/issue-296-qualification.md#lifecycle-checkpoint)
+passed recorded trajectory, preparation, pocket mapping and diagnostic
+checks. The Host regression run passed 433 tests. Live engine limits
+and outstanding publication checks are recorded in the plan.
+
 [Scheduled jobs #295](plans/issue-321-slurm-lifecycle.md) are in local
 verification with #312 and #319. A pinned Core 0.28.0 build and simulated
 scheduler recovered a lost acknowledgement after an outage, ran two

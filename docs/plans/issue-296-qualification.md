@@ -121,3 +121,22 @@ caddforge-md 0.16.0 71bdf9261d1325353abaa4a9d83a6216e94c8812 f74ed004aa19cc1dfc5
 These runs do not qualify the entire bundle, a GPU, a live scheduler or
 production deployment. The Core declaration for pipeline/run still lacks
 a Host execution contract.
+
+## Lifecycle checkpoint
+
+Pinned Core 0.28.0, MD 0.17.0 and FEP 0.13.0 builds extend the
+earlier evidence. Keep published wheel checks separate.
+
+- Preparation review rejected a missing dependency and accepted the
+  cofactor case with AmberTools. Retained minimization output matched
+  31 atoms including nine ligand atoms. Both pocket fixtures linked
+  the selected atom to the corresponding output and original frame.
+  Partial correspondence remains visible. No live cofactor minimization
+  or pocket simulation was run in this check.
+- Recorded Plain MD, GaMD and OpenBPMD outputs passed extraction and
+  native attachment with mapped steps and times. Swapping replica inputs
+  failed even with identical bytes. For JSON topology or conflicting
+  native clocks, extract all atoms with the producer before attaching.
+- Recorded free-energy tables with 12, five and zero rows survived two
+  archive restores. Keyboard checks covered series and matrix disclosure
+  in light and dark layouts. No live sampling was attempted.

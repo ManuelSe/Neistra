@@ -192,7 +192,7 @@ def _review_text(text: str) -> None:
         raise ValueError("Private review text")
 
 
-def producer_review(snapshot: Payload) -> tuple[Payload, list[Payload]]:
+def _workbench_review(snapshot: Payload) -> tuple[Payload, list[Payload]]:
     """Project only flat review rows and warning text from a verified provider."""
     workbench = snapshot.get("workbench")
     if workbench is None:
@@ -260,3 +260,93 @@ def producer_review(snapshot: Payload) -> tuple[Payload, list[Payload]]:
             }
         )
     return result, warnings
+
+
+# Producer diagnostics can include opaque handles, internal paths and full
+# topology maps. Only these descriptive fields enter the review summary.
+_PREPARATION = frozenset(
+    """engine engine_version protocol source coordinate_unit unit frame atoms
+    receptor_atoms ligand_atoms charge formal_charge profile preparation protonation
+    mode radius autobox_padding status role stage coordinate_source schema_version
+    heavy_mapping_candidates inferred_connectivity candidate_assignments
+    equivalent_chemical_interpretations preserved_hydrogens generated_hydrogens
+    heavy_atom_max_displacement_angstrom order format clock time_unit title fields
+    count_field replicas center size receptor_bounds forcefields sampling_semantics
+    first_frame stop_frame first_time_ps interval_ps replica inputs""".split()
+)
+_SECTIONS = {"binding", "components", "ligand", "sources", "schedules", "source", "member"}
+_MAPS = {"atom_mapping", "complex_atom_mapping", "original_template_atom_mapping"}
+
+
+def producer_review(snapshot: Payload) -> tuple[Payload, list[Payload]]:
+    """Combine legacy provider rows with the reviewed input preparation evidence."""
+    result, notices = _workbench_review(snapshot)
+    readiness = snapshot.get("readiness", {})
+    if not isinstance(readiness, dict):
+        raise HostError("invalid_producer_review")
+    preparation = readiness.get("producer")
+    if preparation is None:
+        return result, notices
+    if not isinstance(preparation, dict):
+        raise HostError("invalid_producer_review")
+    omitted = False
+    count = 0
+
+    def visit(value: object, path: tuple[str, ...], field: str) -> None:
+        nonlocal omitted, count
+        if len(path) > 8 or count >= 256:
+            raise HostError("preparation_review_too_large")
+        if field in _MAPS and isinstance(value, dict):
+            path = (*path, "entries")
+            value = len(value)
+        if isinstance(value, dict):
+            for name, item in value.items():
+                if name == "warnings":
+                    if not isinstance(item, list) or len(item) > 128:
+                        raise HostError("invalid_producer_review")
+                    _, warnings = _workbench_review({"workbench": {"review": {"warnings": item}}})
+                    notices.extend(warnings)
+                    if len(notices) > 512:
+                        raise HostError("preparation_review_too_large")
+                elif name in _PREPARATION | _SECTIONS | _MAPS or (
+                    field == "components" and re.fullmatch(r"[0-9]{1,10}", name)
+                ):
+                    visit(item, (*path, name), name)
+                else:
+                    omitted = True
+            return
+        if isinstance(value, list):
+            for index, child in enumerate(value):
+                visit(child, (*path, str(index)), field)
+            return
+        label = " · ".join(path)
+        if isinstance(value, str):
+            # Preserve the component names of a fixed force-field profile.
+            if field == "profile":
+                value = value.replace(" / ", " · ")
+            try:
+                _review_text(value)
+                if (
+                    len(value) > 256
+                    or "\\" in value
+                    or ("/" in value and field not in ("forcefields", "preparation"))
+                    or any(part in ("", ".", "..") for part in value.split("/"))
+                ):
+                    raise ValueError
+            except ValueError:
+                raise HostError("nonportable_preparation_review") from None
+        elif isinstance(value, float) and not math.isfinite(value):
+            raise HostError("invalid_producer_review")
+        elif isinstance(value, int) and abs(value) >= 2**53:
+            value = str(value)
+        if label in result:
+            raise HostError("invalid_producer_review")
+        result[label] = value
+        count += 1
+
+    visit(preparation, ("Preparation",), "")
+    if omitted:
+        notices.append(
+            {"message": "Private or unrecognized preparation fields omitted.", "blocking": False}
+        )
+    return result, notices

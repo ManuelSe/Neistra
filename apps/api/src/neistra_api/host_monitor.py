@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import asdict
 from datetime import datetime
@@ -250,7 +251,13 @@ def _family(session: HostSession, job: str, *, slurm: bool) -> tuple[str, Payloa
 def _results(session: HostSession, job: str, status: str, snapshot: Payload) -> list[Payload]:
     """Verify the complete manifest before downloading any result."""
     digest = _fingerprint(snapshot)
-    declared = {port["result_path_key"] for port in snapshot["descriptor"]["outputs"]}
+    declared = {
+        port["result_path_key"]: port.get("semantics") or {}
+        for port in snapshot["descriptor"]["outputs"]
+    }
+    member_bytes = 0
+    counts: dict[str, int] = {}
+    identities: set[tuple[str, str]] = set()
     seen: set[tuple[str, str]] = set()
     rows: list[Payload] = []
     total = None
@@ -301,20 +308,62 @@ def _results(session: HostSession, job: str, status: str, snapshot: Payload) -> 
                     raise HostError("invalid_result_metric")
                 row["value"] = value
             else:
-                if name not in declared or type(item.get("available")) is not bool:
+                member = item.get("member")
+                if member is not None:
+                    if not isinstance(member, dict) or not isinstance(member.get("port"), str):
+                        raise HostError("invalid_result_member")
+                    member_bytes += len(json.dumps(member))
+                    if member_bytes > 16 * 1024**2:
+                        raise HostError("oversized_result_members")
+                port = member["port"] if member else name
+                if port not in declared or type(item.get("available")) is not bool:
                     raise HostError("invalid_result_artifact")
+                if name != port and (
+                    name in declared or "grouped-files.v1" not in session.capabilities
+                ):
+                    raise HostError("invalid_result_member")
+                counts[port] = counts.get(port, 0) + 1
+                items = declared[port].get("items") or {}
+                if not isinstance(items, dict):
+                    raise HostError("invalid_result_member")
+                maximum = items.get("maximum", 1)
+                if maximum is not None and (type(maximum) is not int or counts[port] > maximum):
+                    raise HostError("invalid_result_member")
+                if member:
+                    # Keep non-portable provenance in the journal. The producer's
+                    # full lineage is re-read and compared by issuance on reuse.
+                    row["member"] = {"port": port, "fingerprint": _fingerprint(member)}
                 row["available"] = item["available"]
                 if item["available"]:
                     asset = HostAsset.model_validate(item["asset"])
                     producer = asset.producer
+                    if member and member.get("sha256", asset.sha256) != asset.sha256:
+                        raise HostError("invalid_result_member")
                     if producer and (
-                        producer.job != job
+                        _fingerprint(producer.member) != _fingerprint(member)
+                        or producer.job != job
                         or producer.tool != snapshot["descriptor"]["id"]
                         or producer.result_path_key != name
                         or producer.sha256 != asset.sha256
                         or status != "COMPLETED"
                     ):
                         raise HostError("invalid_result_producer")
+                    if member and producer:
+                        replica = member.get("replica")
+                        if replica is not None and (
+                            not isinstance(replica, str) or not 0 < len(replica) <= 256
+                        ):
+                            raise HostError("invalid_result_member")
+                        if replica is not None:
+                            if (port, replica) in identities:
+                                raise HostError("invalid_result_member")
+                            identities.add((port, replica))
+                        row["member"].update(
+                            replica=_stage(replica),
+                            pair_id=_fingerprint(
+                                [producer.tool, producer.job, producer.attempt, replica]
+                            ),
+                        )
                     row["asset"] = asset
             rows.append(row)
     return rows
@@ -381,7 +430,7 @@ def poll(
             row.update(record=asdict(record), suffix=asset.suffix)
             if asset.producer:
                 row["issuance"] = _fingerprint(asset.model_dump())
-            required.discard(row["name"])
+            required.discard(row.get("member", {}).get("port", row["name"]))
         elif row.get("available") is False:
             report["error"] = "result_artifact_unavailable"
         report["rows"].append(row)

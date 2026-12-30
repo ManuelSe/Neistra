@@ -7,6 +7,7 @@ import io
 import json
 import math
 import tempfile
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -76,6 +77,7 @@ class TrajectoryPair:
     source_indices: tuple[int, ...]
     time_source: str
     frames: FrameIndex
+    topology_suffix: Literal[".pdb", ".prmtop"] = ".pdb"
 
 
 def _require(valid: bool) -> None:
@@ -123,10 +125,162 @@ def _records(run: Run, index: int) -> dict[str, ArtifactRecord]:
     return result
 
 
+def _simulation_ports(run: Run, index: int) -> tuple[str, str]:
+    """Resolve the declared topology port without guessing from filenames."""
+    _require(
+        run.complete
+        and not run.archived
+        and run.status == "COMPLETED"
+        and not run.error
+        and bool(run.job)
+    )
+    _require(0 <= index < len(run.rows))
+    row = run.rows[index]
+    member = row["member"]
+    _require(bool(row["issuance"] and member["pair_id"]) and row["suffix"] in (".xtc", ".dcd"))
+    outputs = run.snapshot["descriptor"]["outputs"]
+    (trajectory,) = [p for p in outputs if p["result_path_key"] == member["port"]]
+    spec = trajectory["semantics"]
+    _require(
+        spec["representation"] == "trajectory"
+        and spec["coordinate_frame"] == "simulation"
+        and spec["reusable"] is True
+    )
+    (topology,) = [p for p in outputs if p["name"] == spec["topology_port"]]
+    _require(
+        topology["semantics"]["format"] in ("pdb", "prmtop")
+        and topology["semantics"]["reusable"] is True
+    )
+    (manifest,) = [
+        p
+        for p in outputs
+        if (p.get("semantics") or {}).get("role") == "Replica timing and segment boundaries"
+        and p["semantics"]["format"] == "json"
+    ]
+    return topology["result_path_key"], manifest["result_path_key"]
+
+
+def _simulation_clock(
+    info: Payload, suffix: Suffix, count: int
+) -> Iterator[tuple[float, int | None]]:
+    _require(
+        info["trajectory_format"] == suffix[1:]
+        and info["time_unit"] == "ps"
+        and info["frame_origin"] == 0
+        and info["coordinate_unit"] == ("nm" if suffix == ".xtc" else "angstrom")
+    )
+    end = 0
+    last = -math.inf
+    stride = info.get("interval_steps")
+    parts = info["frame_time_segments"]
+    if stride is not None:
+        _require(type(stride) is int and stride > 0)
+        if "first_step" not in info:
+            _require(len(info["step_origins"]) == len(parts))
+    else:
+        _require("first_step" not in info and "step_origins" not in info)
+    for n, part in enumerate(parts):
+        begin, stop = part["first_frame"], part["stop_frame"]
+        time, interval = part["first_time_ps"], part["interval_ps"]
+        _require(
+            type(begin) is int
+            and type(stop) is int
+            and begin == end
+            and end < stop <= count
+            and all(type(v) in (int, float) and math.isfinite(v) for v in (time, interval))
+            and interval > 0
+        )
+        first = None
+        if stride is not None:
+            if "first_step" in info:
+                _require(type(info["first_step"]) is int)
+                first = info["first_step"] + begin * stride
+            else:
+                first = info["step_origins"][n]
+                _require(type(first) is int)
+        for i in range(begin, stop):
+            value = time + (i - begin) * interval
+            _require(math.isfinite(value) and value > last)
+            yield value, None if first is None or stride is None else first + (i - begin) * stride
+            last = value
+        end = stop
+    _require(end == count and end > 0)
+
+
+def _simulation_pair(settings: Settings, run: Run, index: int) -> TrajectoryPair:
+    """Use the native player only when its actual file clock agrees with the producer."""
+    top_key, manifest_key = _simulation_ports(run, index)
+    segment = run.rows[index]
+    (top,) = [
+        r
+        for r in run.rows
+        if r.get("member", {}).get("port") == top_key
+        and r["member"].get("pair_id") == segment["member"]["pair_id"]
+    ]
+    (manifest,) = [r for r in run.rows if r["name"] == manifest_key and r["kind"] == "artifact"]
+    _require(bool(top["issuance"]) and top["suffix"] in (".pdb", ".prmtop"))
+    record = ArtifactRecord(**manifest["record"])
+    _require(record.size <= 16 * 1024**2)
+    proof = json.loads(_content(settings, record).decode(), object_pairs_hook=_unique)
+    _require(
+        type(proof["version"]) is int
+        and proof["version"] == 1
+        and proof["job"] == run.job
+        and proof["status"] == run.status
+    )
+    for row in (top, segment):
+        member = proof["members"][row["name"]]
+        _require(
+            _fingerprint(member) == row["member"]["fingerprint"]
+            and member["port"] == row["member"]["port"]
+            and member["sha256"] == row["record"]["sha256"]
+        )
+    info = proof["members"][segment["name"]]
+    _require(
+        {k: v for k, v in proof["members"][top["name"]].items() if k not in ("port", "sha256")}
+        == {k: v for k, v in info.items() if k not in ("port", "sha256")}
+    )
+    suffix: Suffix = segment["suffix"]
+    topology = _content(settings, ArtifactRecord(**top["record"]))
+    data = _content(settings, ArtifactRecord(**segment["record"]))
+    with tempfile.TemporaryDirectory() as directory:
+        pdb = Path(directory) / ("pair" + top["suffix"])
+        path = Path(directory) / ("pair" + suffix)
+        pdb.write_bytes(topology)
+        path.write_bytes(data)
+        atom_count = read_topology(pdb).atom_count
+        frames = scan(path, atom_count)
+    times = frames.times_ps
+    if times is None or frames.steps is None:
+        raise ValueError("Missing recording clock")
+    for i, (expected, step) in enumerate(_simulation_clock(info, suffix, len(times))):
+        _require(
+            math.isclose(float(times[i]), expected, rel_tol=2e-7, abs_tol=1e-7)
+            and (not i or times[i] > times[i - 1])
+        )
+        _require(step is None or frames.steps[i] == step)
+    return TrajectoryPair(
+        topology,
+        data,
+        suffix,
+        tuple(range(atom_count)),
+        "Verified simulation clock",
+        frames,
+        top["suffix"],
+    )
+
+
 def has_pair(run: Run, index: int) -> bool:
     """A declaration offers validation. It grants no access to bytes."""
     try:
-        _records(run, index)
+        if (
+            0 <= index < len(run.rows)
+            and "member" in run.rows[index]
+            and run.rows[index].get("name") != "output_trajectory"
+        ):
+            _simulation_ports(run, index)
+        else:
+            _records(run, index)
         return True
     except _INVALID:
         return False
@@ -177,7 +331,10 @@ def _inputs(
     pair_ids = set()
     origins: set[str | None] = set()
     result = {}
-    for key, ext in (("topology", ".pdb"), ("trajectory", suffix)):
+    issued_pairs = set()
+    top = evidence["topology"][0]["asset"]["suffix"]
+    _require(top == ".pdb" or (selection and top in (".json", ".prmtop")))
+    for key, ext in (("topology", top), ("trajectory", suffix)):
         (port,) = [p for p in run.snapshot["descriptor"]["inputs"] if p["name"] == key]
         spec = port["semantics"]
         _require(
@@ -214,6 +371,7 @@ def _inputs(
             and asset["suffix"] == ext
         )
         if "upload_id" in binding:
+            _require(ext != ".json")
             upload = UploadBinding.model_validate(binding)
             _require(Path(upload.name).suffix.lower() == ext)
             path = resolve_upload(settings, run.project_id, upload)
@@ -232,17 +390,27 @@ def _inputs(
                 and origin.project_id == run.project_id
                 and origin.fingerprint == _fingerprint(origin.snapshot)
             )
-            _require(
-                prior.name == "output_" + ("structure" if key == "topology" else key)
-                and reusable(origin, prior.index) == prior
-            )
-            if key == "trajectory":
-                _require(has_pair(origin, prior.index))
+            _require(reusable(origin, prior.index) == prior)
+            row = origin.rows[prior.index]
+            if member := row.get("member"):
+                _require(
+                    row["issuance"] == _fingerprint(asset)
+                    and member["fingerprint"] == _fingerprint(asset["producer"]["member"])
+                )
+                issued_pairs.add(member["pair_id"])
+            else:
+                _require(
+                    ext != ".json"
+                    and prior.name == "output_" + ("structure" if key == "topology" else key)
+                )
+                if key == "trajectory":
+                    _require(has_pair(origin, prior.index))
+                issued_pairs.add(None)
             data = _content(settings, ArtifactRecord(**origin.rows[prior.index]["record"]))
             origins.add(origin.id)
         _require(len(data) == asset["size"])
         result[key] = data
-    _require(len(origins) == len(pair_ids) == 1)
+    _require(len(origins) == len(pair_ids) == 1 and len(issued_pairs) <= 1)
     return result
 
 
@@ -359,6 +527,31 @@ def _frames(data: bytes, source: FrameIndex, output: FrameIndex) -> None:
     _require(not rows.read(1))
 
 
+def _simulation_atoms(data: bytes, output: list[str], indices: list[int]) -> None:
+    """Use a full ordered PDB projection only after verifying the retained atom identities."""
+    record = json.loads(data.decode(), object_pairs_hook=_unique)
+    digest = record.pop("identity_sha256")
+    atoms = record["atoms"]
+    _require(
+        type(record["version"]) is int
+        and record["version"] == 1
+        and hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest() == digest
+        and len(atoms) == len(output)
+    )
+    for i, (atom, line) in enumerate(zip(atoms, output, strict=True)):
+        _require(
+            type(atom["index"]) is int
+            and atom["index"] == indices[i] == i
+            and atom["name"] == line[12:16].strip()
+            and atom["element"].upper() == line[76:78].strip().upper()
+            and atom["residue_name"] == line[17:21].strip()
+            and atom["residue_id"] == line[22:26].strip()
+            and atom["chain_id"].strip() == line[21:22].strip()
+            and atom["insertion_code"].strip() == line[26:27].strip()
+            and not line[16:17].strip()
+        )
+
+
 def _selection_pair(settings: Settings, run: Run, outputs: dict[str, bytes]) -> TrajectoryPair:
     """Check an untransformed selection against its original coordinates and clock."""
     suffix: Suffix = run.snapshot["inputs"]["trajectory"][0]["asset"]["suffix"]
@@ -370,6 +563,26 @@ def _selection_pair(settings: Settings, run: Run, outputs: dict[str, bytes]) -> 
     before, after = _pdb(inputs["topology"]), _pdb(topology)
     indices = mapping["source_atoms"]
     _require(isinstance(indices, list) and len(indices) == len(after) > 0)
+    evidence = run.snapshot["inputs"]
+    top = evidence["topology"][0]["asset"]["suffix"]
+    simulation = top == ".json" or (
+        top == ".prmtop" and "producer" in evidence["topology"][0]["asset"]
+    )
+    if simulation:
+        _require(
+            mapping["source_assets"]
+            == {k: [r["asset"]["sha256"] for r in rows] for k, rows in evidence.items()}
+        )
+        _require(
+            mapping["source_producers"]
+            == {k: [r["asset"].get("producer") for r in rows] for k, rows in evidence.items()}
+        )
+    if top != ".pdb":
+        if top == ".json":
+            _simulation_atoms(inputs["topology"], after, indices)
+        else:
+            _require(indices == list(range(len(after))))
+        before = after
     for i, j in enumerate(indices):
         _require(type(j) is int and 0 <= j < len(before) and (not i or indices[i - 1] < j))
         # Atom, alternate location, residue, chain, insertion and element.
@@ -392,9 +605,10 @@ def _selection_pair(settings: Settings, run: Run, outputs: dict[str, bytes]) -> 
     xyz = np.array([[float(line[j : j + 8]) for j in (30, 38, 46)] for line in after])
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        original, recording = root / "original.pdb", root / ("original" + suffix)
+        original = root / ("original.prmtop" if top == ".prmtop" else "original.pdb")
+        recording = root / ("original" + suffix)
         pdb, xtc = root / "pair.pdb", root / "pair.xtc"
-        original.write_bytes(inputs["topology"])
+        original.write_bytes(topology if top == ".json" else inputs["topology"])
         recording.write_bytes(inputs["trajectory"])
         pdb.write_bytes(topology)
         xtc.write_bytes(segment)
@@ -403,24 +617,46 @@ def _selection_pair(settings: Settings, run: Run, outputs: dict[str, bytes]) -> 
                 source.topology.atom_count == len(before)
                 and output.topology.atom_count == len(after)
             )
+            if top == ".prmtop":
+                # Amber may omit author numbers and chain IDs. Require the full
+                # ordered projection, including the original residue boundaries.
+                for site, projected in zip(
+                    source.topology.sites, output.topology.sites, strict=True
+                ):
+                    _require(
+                        (site.name, site.element, site.residue_id)
+                        == (projected.name, projected.element, projected.residue_id)
+                        and source.topology.residues[site.residue_id - 1].name
+                        == output.topology.residues[projected.residue_id - 1].name
+                    )
             a, b = source.index, output.index
             _require(len(b.offsets) == len(frames))
             if a.times_ps is None or b.times_ps is None or a.steps is None or b.steps is None:
                 raise ValueError("Missing selection clock")
             # Bound the number of isolated decoder requests and decoded coordinates.
             _require(len(frames) <= 4096 and len(frames) * len(before) <= 10_000_000)
+            if simulation:
+                info = evidence["trajectory"][0]["asset"]["producer"]["member"]
+                wanted = set(frames)
+                clock = {
+                    n: t
+                    for n, t in enumerate(_simulation_clock(info, suffix, len(a.offsets)))
+                    if n in wanted
+                }
             for i, j in enumerate(frames):
                 _require(
                     type(j) is int and 0 <= j < len(a.offsets) and (not i or frames[i - 1] < j)
                 )
-                _require(type(steps[i]) is int and steps[i] == a.steps[j] == b.steps[i])
+                expected, issued_step = clock[j] if simulation else (float(a.times_ps[j]), None)
+                step = a.steps[j] if issued_step is None else issued_step
+                _require(type(steps[i]) is int and steps[i] == step == b.steps[i])
                 _require(type(times[i]) in (float, int) and math.isfinite(times[i]))
-                _require(math.isclose(times[i], float(a.times_ps[j]), rel_tol=2e-7, abs_tol=1e-7))
+                _require(math.isclose(times[i], expected, rel_tol=2e-7, abs_tol=1e-7))
                 _require(
                     float(np.float32(times[i])) == b.times_ps[i]
                     and (not i or b.times_ps[i] > b.times_ps[i - 1])
                 )
-                if suffix == ".xtc":
+                if not simulation and suffix == ".xtc":
                     _require(a.times_ps[j] == b.times_ps[i])
                 points = output.read(i).xyz
                 _require(bool(np.allclose(source.read(j).xyz[indices], points, rtol=0, atol=0.006)))
@@ -431,7 +667,11 @@ def _selection_pair(settings: Settings, run: Run, outputs: dict[str, bytes]) -> 
                 segment,
                 ".xtc",
                 tuple(indices),
-                "XTC frame" if suffix == ".xtc" else "CHARMM DCD header",
+                "Verified simulation clock"
+                if simulation
+                else "XTC frame"
+                if suffix == ".xtc"
+                else "CHARMM DCD header",
                 b,
             )
 
@@ -439,8 +679,14 @@ def _selection_pair(settings: Settings, run: Run, outputs: dict[str, bytes]) -> 
 def resolve_pair(settings: Settings, run: Run, index: int) -> TrajectoryPair:
     """Read only the retained artifacts, without contacting the producer."""
     try:
-        records = _records(run, index)
         _require(run.fingerprint == _fingerprint(run.snapshot))
+        if (
+            0 <= index < len(run.rows)
+            and "member" in run.rows[index]
+            and run.rows[index].get("name") != "output_trajectory"
+        ):
+            return _simulation_pair(settings, run, index)
+        records = _records(run, index)
         suffix: Suffix = run.rows[index]["suffix"]
         outputs = {key: _content(settings, record) for key, record in records.items()}
         if "selection" in outputs:

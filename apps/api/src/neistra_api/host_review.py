@@ -26,7 +26,7 @@ from .host_adapter import HostEnvironment, HostError, HostSession, Payload
 from .host_api import _public, _tool
 from .host_atom_map import check_atom_map
 from .host_catalog import _catalog, _fingerprint
-from .host_reuse import ResultBinding, resolve_retained, result_bytes
+from .host_reuse import ResultBinding, RetainedCache, resolve_retained, result_bytes
 from .host_runs import path_for, read, validate_compute
 from .host_settings import checked_settings, public_effective, reviewed_settings
 from .host_snapshots import EntryBinding, _check_revision, capture_molecular_snapshot
@@ -143,48 +143,59 @@ def _check_counts(ports: list[Payload], inputs: RoleBindings) -> None:
 
 
 def _check_pairs(ports: list[Payload], inputs: RoleBindings) -> None:
-    """Only explicit, required, single-file pairs can be reviewed together."""
-    pairs: dict[str, list[tuple[str, UploadBinding | ResultBinding]]] = {}
+    """Pair ordered groups by ordinal. A digest does not identify a replica."""
+    pairs: dict[str, list[tuple[str, str, list[UploadBinding | ResultBinding]]]] = {}
     for port in ports:
         spec = port["semantics"]
         group = spec.get("paired_group")
         if group is None:
             continue
+        kind = spec["binding"]
         if (
             not isinstance(group, str)
             or not group.strip()
             or port["required"] is not True
             or spec.get("alternative_group") is not None
-            or spec["binding"] != "file"
+            or not (kind == "file" or (kind == "files" and spec.get("ordered") is True))
             or spec["items"]["minimum"] != 1
             or spec["records_per_item"] != {"minimum": 1, "maximum": 1}
         ):
             raise HostError("invalid_binding")
-        item = inputs[port["name"]][0]
-        if isinstance(item, UploadBinding):
-            fmt = Path(item.name).suffix.lower().removeprefix(".")
-        elif isinstance(item, ResultBinding):
-            fmt = item.format
-        else:
-            raise HostError("invalid_binding")
-        if fmt not in spec["formats"]:
-            raise HostError("invalid_binding")
-        pairs.setdefault(group, []).append((spec["role"], item))
+        items: list[UploadBinding | ResultBinding] = []
+        seen: set[tuple[str, int] | str] = set()
+        for item in inputs[port["name"]]:
+            identity: tuple[str, int] | str
+            if isinstance(item, UploadBinding):
+                fmt = Path(item.name).suffix.lower().removeprefix(".")
+                identity = item.upload_id
+            elif isinstance(item, ResultBinding):
+                fmt = item.format
+                identity = (item.run_id, item.index)
+            else:
+                raise HostError("invalid_binding")
+            if fmt not in spec["formats"] or identity in seen:
+                raise HostError("invalid_binding")
+            items.append(item)
+            seen.add(identity)
+        pairs.setdefault(group, []).append((spec["role"], kind, items))
     for members in pairs.values():
         if len(members) != 2:
             raise HostError("invalid_binding")
-        (role_a, first), (role_b, second) = members
-        if role_a == role_b or first.sha256 == second.sha256:
+        (role_a, kind_a, left), (role_b, kind_b, right) = members
+        if role_a == role_b or kind_a != kind_b or len(left) != len(right):
             raise HostError("invalid_binding")
-        if isinstance(first, ResultBinding) and isinstance(second, ResultBinding):
-            if first.run_id != second.run_id or first.index == second.index:
+        for first, second in zip(left, right, strict=True):
+            if first.sha256 == second.sha256:
                 raise HostError("invalid_binding")
-        elif (
-            not isinstance(first, UploadBinding)
-            or not isinstance(second, UploadBinding)
-            or first.upload_id == second.upload_id
-        ):
-            raise HostError("invalid_binding")
+            if isinstance(first, ResultBinding) and isinstance(second, ResultBinding):
+                if first.run_id != second.run_id or first.index == second.index:
+                    raise HostError("invalid_binding")
+            elif (
+                not isinstance(first, UploadBinding)
+                or not isinstance(second, UploadBinding)
+                or first.upload_id == second.upload_id
+            ):
+                raise HostError("invalid_binding")
 
 
 def _workspace_pdb(spec: Payload) -> bool:
@@ -350,7 +361,7 @@ def _verify(
             raise HostError("invalid_review")
         public_effective(snapshot)
         ports = {p["name"]: p["semantics"] for p in tool["inputs"]}
-        pair_ids: dict[str, str] = {}
+        pair_ids: dict[tuple[str, int], str] = {}
         for source in sources:
             key, index = source["input"], source["ordinal"]
             evidence = snapshot["inputs"][key][index]
@@ -374,7 +385,7 @@ def _verify(
                     len(records) != 1
                     or not isinstance(pair_id, str)
                     or not pair_id.strip()
-                    or pair_ids.setdefault(group, pair_id) != pair_id
+                    or pair_ids.setdefault((group, index), pair_id) != pair_id
                     or (
                         "upload_id" in source
                         and Path(source["name"]).suffix.lower() != "." + item["format"]
@@ -420,6 +431,8 @@ def _capture(
         for name in draft.inputs
     )
     staged: dict[str, bytes] = {}
+    retained: RetainedCache = {}
+    origins: dict[tuple[str, int], str] = {}
     for name, bindings in draft.inputs.items():
         handles[name] = []
         expected[name] = []
@@ -499,8 +512,24 @@ def _capture(
                         raise HostError("incompatible_result")
                     source.update(item.model_dump())
                     rules = tool["spec"].get("retained_inputs", {}).get(name)
-                    if rules is not None:
-                        asset = resolve_retained(host, settings, project_id, item, rules)
+                    group = ports[name].get("paired_group")
+                    issued = None
+                    if rules is not None or (
+                        group and "grouped-files.v1" in getattr(host, "capabilities", ())
+                    ):
+                        issued = resolve_retained(
+                            host, settings, project_id, item, rules, cache=retained
+                        )
+                    if group:
+                        producer = issued["producer"] if issued else {}
+                        origin = _fingerprint(
+                            [producer.get(k) for k in ("tool", "job", "attempt")]
+                            + [producer.get("member", {}).get("replica")]
+                        )
+                        if origins.setdefault((group, ordinal), origin) != origin:
+                            raise HostError("incompatible_retained_source")
+                    if issued is not None:
+                        asset = issued
                     else:
                         data = result_bytes(settings, project_id, item)
                         if check_atoms:

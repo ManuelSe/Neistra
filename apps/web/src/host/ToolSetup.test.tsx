@@ -464,7 +464,7 @@ const providerReply = {
     ...protocolTool.settings[0], version: 1, engine_version: "1", source: "installed",
     fields: [{ path: "duration", label: "Duration", unit: "1 / ps", schema: { type: "number" }, default: "2 1 / ps" }],
   }],
-  producer_review: { description: "<b>Example</b>", charged: false, count: 0, uncertainty: null },
+  producer_review: { "Preparation · components · 2 · charge": -1, description: "<b>Example</b>", charged: false, count: 0, uncertainty: null },
 };
 
 type RequestMock = ReturnType<typeof vi.fn<typeof fetch>>;
@@ -519,6 +519,8 @@ it("pins the defaults for an existing editor and requires an explicit discard be
   expect(latest(request)).toEqual({...opened,...proof});
   expect(screen.getByText("Producer review")).toBeVisible();
   expect(screen.getByText("<b>Example</b>")).toBeVisible();
+  expect(screen.getByText("Input preparation (1)")).toBeVisible();
+  expect(screen.getByText("components · 2 · charge")).toBeVisible();
   expect(screen.getByText("Unavailable")).toBeVisible();
   expect(screen.getByText("false")).toBeVisible();
   expect(screen.getByText("0")).toBeVisible();

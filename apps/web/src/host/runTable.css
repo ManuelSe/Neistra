@@ -39,3 +39,37 @@
 .series-preview summary { cursor: pointer; }
 .series-preview select { max-width: 12rem; }
 .series-preview svg { display: block; width: 100%; max-height: 250px; }
+
+.run-diagnostic {
+  display: grid;
+  margin-block: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.run-diagnostic + .run-grid :is(th, td) { white-space: nowrap; }
+.run-diagnostic summary { cursor: pointer; }
+.run-diagnostic :is(select, input, svg) { width: 100%; min-width: 0; }
+.run-diagnostic select {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1);
+  margin-block: var(--space-2);
+}
+.run-diagnostic strong { display: block; margin-block: var(--space-1); }
+.run-diagnostic svg { display: block; max-height: 230px; }
+.run-diagnostic svg g[transform] { cursor: pointer; }
+.run-table .run-diagnostic :is(th, td) {
+  text-align: right;
+  min-width: 4rem;
+  white-space: nowrap;
+  padding: var(--space-1);
+}
+.run-diagnostic th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface-muted);
+}
+.run-diagnostic thead th { z-index: 1; }
+.run-diagnostic thead th:first-child { z-index: 2; }

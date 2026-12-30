@@ -158,6 +158,23 @@ export function ToolSetup(props: Props) {
   return <Setup key={storageKey + identity + (tool.editor ? project.revision : "")} {...props} identity={identity} storageKey={storageKey} />;
 }
 
+function ReviewFields({ values }: { values: NonNullable<Review["producer_review"]> }) {
+  const prefix = "Preparation · ";
+  const rows = Object.entries(values);
+  const preparation = rows.filter(([key]) => key.startsWith(prefix));
+  const fields = (entries: typeof rows, offset = 0) => <dl>{entries.map(([key, value]) => <div key={key}>
+    <dt>{key.slice(offset)}</dt><dd>{value === null ? "Unavailable" : String(value)}</dd>
+  </div>)}</dl>;
+  return <>
+    <strong>Producer review</strong>
+    {fields(rows.filter(([key]) => !key.startsWith(prefix)))}
+    {preparation.length > 0 && <details open={preparation.length <= 12}>
+      <summary>Input preparation ({preparation.length})</summary>
+      {fields(preparation, prefix.length)}
+    </details>}
+  </>;
+}
+
 function Setup({ project, tool, catalog, onSubmitted, disabled, hidden, initial, storageKey, identity, onSeedApplied, onBusyChange }:
   Props & { storageKey: string; identity: string }) {
   const client = useQueryClient();
@@ -386,12 +403,8 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, hidden, initial,
       }} />}
     {review && !reviewed && <div role="status">{review.revision === project.revision ? "Compute profiles" : "Project"} changed. Review again.</div>}
     {reviewed && <section>
-      {reviewed.producer_review && Object.keys(reviewed.producer_review).length > 0 && <>
-        <strong>Producer review</strong>
-        <dl>{Object.entries(reviewed.producer_review).map(([key, value]) => <div key={key}>
-          <dt>{key}</dt><dd>{value === null ? "Unavailable" : String(value)}</dd>
-        </div>)}</dl>
-      </>}
+      {reviewed.producer_review && Object.keys(reviewed.producer_review).length > 0 &&
+        <ReviewFields values={reviewed.producer_review} />}
       <strong>Effective settings</strong>
       <dl>{Object.entries(reviewed.effective).map(([key, value]) => <div key={key}>
         <dt>{key}</dt><dd>{JSON.stringify(value)}</dd>

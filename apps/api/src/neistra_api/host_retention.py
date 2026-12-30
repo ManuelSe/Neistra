@@ -99,10 +99,11 @@ def _files(run: Run) -> Iterator[ArtifactRecord]:
             if "record" in row:
                 raise ValueError("Invalid unavailable output.")
             continue
+        output = row.get("member", {}).get("port", name)
         if (
             not run.archived
             and sum(
-                port["result_path_key"] == name for port in run.snapshot["descriptor"]["outputs"]
+                port["result_path_key"] == output for port in run.snapshot["descriptor"]["outputs"]
             )
             != 1
         ):
