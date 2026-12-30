@@ -325,6 +325,9 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         from .host_trajectory_map import has_pair
 
         for index, row in enumerate(rows):
+            if "pipeline" in run.snapshot and run.rows[index].get("record"):
+                row["sha256"] = run.rows[index]["record"]["sha256"]
+                continue
             if has_pair(run, index):
                 row["trajectory_pair"] = True
             if has_report(run, index):
@@ -347,6 +350,7 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             "rows": rows,
             "logs": run.logs,
             "monitor": run.monitor,
+            "stages": run.stages,
             "sources": run.sources,
             "draft": run.draft,
             "effective": run.snapshot["settings"],

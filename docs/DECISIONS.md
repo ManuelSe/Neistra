@@ -14331,3 +14331,17 @@ Limit the source to 20,000 rows and 8 MiB, with at most 256 groups.
 Display one group at a time, up to 4,096 series points or a 128 by 128
 matrix. Preserve the protocol, leg, repeat, units, axes, bounds and gaps.
 Keep the paged rows and download available for oversized or ambiguous data.
+
+## D-297 — Keep one reviewed parent and append verified stage outputs
+
+Use the native pipeline capability for a saved, bounded graph. Keep the
+producer fingerprint separate from the local receipt, which also binds
+stage-qualified names and direct input evidence. Preserve output indices
+across out-of-order completion. Verify child ownership before retention.
+The parent has no record-level mapping across stage boundaries. Keep
+downloads and checksums while withholding inferred joins and automatic
+incorporation. Archive the verified files through schema 8.
+
+Journal recovery confirmation before sending it. Cancel a queued recovery
+without dispatch. Reconcile a sent request with the parent attempt before
+retrying its exact key. A changed plan requires new confirmation.

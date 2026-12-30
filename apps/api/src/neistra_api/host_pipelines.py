@@ -29,7 +29,7 @@ from .host_runs import path_for, read, validate_compute
 from .host_snapshots import EntryBinding
 from .host_uploads import UploadBinding, resolve_upload
 from .models import Project, StructureEntry
-from .project_service import InvalidProjectOperationError
+from .project_service import InvalidProjectOperationError, RevisionConflictError
 from .settings import Settings
 from .trajectory_files import _check_path, _lock, _write_json
 
@@ -84,6 +84,10 @@ class State(_Record):
     revision: Revision
     expected_revision: Revision
     graph: Graph | None
+
+
+class Recovery(_Record):
+    fingerprint: Digest | None = None
 
 
 class _Journal(_Record):
@@ -442,7 +446,8 @@ def _errors() -> Iterator[None]:
     except HostError as exc:
         code = exc.code
     except (
-        KeyError,
+        LookupError,
+        RevisionConflictError,
         ValueError,
         TypeError,
         AttributeError,
@@ -490,6 +495,31 @@ def pipeline_router(settings: Settings, session_dependency: Callable[..., object
             _bounded(body)
             path = verify(session, project_id, body, complete=False)
             return _save(session, path, project_id, body)
+
+    @router.post("/review")
+    def review(
+        project_id: str, body: State, session: Session = Depends(session_dependency)
+    ) -> Payload:
+        from .host_pipeline_execution import review_graph
+
+        with _errors():
+            _bounded(body)
+            path = verify(session, project_id, body, complete=True)
+            if not body.graph or _load(path, project_id, body.expected_revision) != body:
+                raise HostError("save_pipeline_before_review")
+            return review_graph(settings, session, project_id, body.expected_revision, body.graph)
+
+    @router.post("/{key}/recovery")
+    def recover(
+        project_id: str, key: str, body: Recovery, session: Session = Depends(session_dependency)
+    ) -> Payload:
+        from .host_pipeline_execution import recovery
+
+        with _errors():
+            _revision(session, project_id)
+            return recovery(
+                settings, session, path_for(settings, project_id, key), body.fingerprint
+            )
 
     @router.post("/export")
     def export(

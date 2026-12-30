@@ -61,6 +61,8 @@ class Run(BaseModel):
     job: str | None = None
     scheduler_root: Digest | None = None
     monitor: Payload | None = None
+    stages: list[Payload] = Field(default_factory=list, max_length=32)
+    resume: Payload | None = None
     logs: list[str] = Field(default_factory=list)
     log_offsets: list[Annotated[int, Field(strict=True, ge=0, lt=2**63)]] = Field(
         default_factory=list, max_length=8
@@ -96,7 +98,12 @@ class Run(BaseModel):
 
     @property
     def request(self) -> Payload:
-        return {"key": self.id, "review": self.review, "fingerprint": self.fingerprint}
+        digest = (
+            _fingerprint(self.snapshot["pipeline"])
+            if "pipeline" in self.snapshot
+            else self.fingerprint
+        )
+        return {"key": self.id, "review": self.review, "fingerprint": digest}
 
     @property
     def retention_paused(self) -> bool:
@@ -124,6 +131,7 @@ class Run(BaseModel):
                     "updated",
                 }
             ),
+            "pipeline": "pipeline" in self.snapshot,
             "retention_paused": self.retention_paused,
             "auto_import": self.draft.get("auto_import") is True and not self.archived,
             "compute": self.draft.get("compute"),
@@ -328,6 +336,13 @@ def advance(settings: Settings, path: Path, factory: Callable[[], Session] | Non
                     store.unpin(run.id)
                 path.with_suffix(".pending").unlink(missing_ok=True)
                 return
+            if run.resume and run.cancel and not run.resume["sent"]:
+                run.status = run.resume["previous"]
+                run.complete = True
+                run.resume = None
+                save(path, run)
+                store.unpin(run.id)
+                return
             if run.status == "QUEUED" and run.cancel:
                 run.status = "CANCELLED"
                 if run.import_state == "pending":
@@ -376,13 +391,21 @@ def advance(settings: Settings, path: Path, factory: Callable[[], Session] | Non
             with HostSession(env, timeout=60) as host:
                 if scheduled:
                     host_scheduler.require_capabilities(host)
+                if run.resume:
+                    from .host_pipeline_execution import resume_attempt
+
+                    resume_attempt(settings, path, run, host)
                 if first:
                     # Persist the intent only after a successful handshake. Before this
                     # point connection failures are safe to retry without lookup.
                     run.status = "DISPATCHING"
                     save(path, run)
                 if not run.job:
-                    receipt = _receipt(host, run, lookup_only=scheduled and not first)
+                    receipt = _receipt(
+                        host,
+                        run,
+                        lookup_only=(scheduled or "pipeline" in run.snapshot) and not first,
+                    )
                     if not isinstance(receipt.get("job"), str) or not receipt["job"]:
                         raise HostError("submission_uncertain")
                     run.job = receipt["job"]
@@ -398,6 +421,16 @@ def advance(settings: Settings, path: Path, factory: Callable[[], Session] | Non
                     log_offsets=run.log_offsets,
                     slurm=scheduled,
                 )
+                if "pipeline" in run.snapshot:
+                    from .host_pipeline_execution import retain
+
+                    retain(
+                        host,
+                        run,
+                        LocalArtifactStore(settings.data_dir / "host-results"),
+                        settings.max_archive_uncompressed_bytes,
+                        report,
+                    )
                 run.monitor = report.get("monitor")
                 run.status = report["status"]
                 run.logs = report["logs"] or run.logs

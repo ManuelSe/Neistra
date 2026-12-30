@@ -37,6 +37,10 @@ Method = Literal[
     "cancel",
     "logs",
     "results",
+    "pipeline.capabilities",
+    "pipeline.results",
+    "pipeline.plan_resume",
+    "pipeline.resume",
 ]
 type Payload = dict[str, Any]
 

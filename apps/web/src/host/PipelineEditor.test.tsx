@@ -41,6 +41,13 @@ function change(label: string | RegExp, value: string) {
 async function open(tools = [producer, consumer]) {
   let saved: State = { graph: null, revision: 0, expected_revision: project.revision };
   const request = vi.fn<typeof fetch>().mockImplementation((url, init) => {
+    if (url === path + "/review") return Promise.resolve(Response.json({
+      id: "parent", fingerprint: "verified", warnings: [], effective: { s1: { copies: 2 } },
+    }));
+    if (url === path.replace("/pipeline", "/reviews/parent/submit")) {
+      expect(JSON.parse(init?.body as string)).toEqual({ fingerprint: "verified" });
+      return Promise.resolve(Response.json({ id: "parent" }));
+    }
     if (url === path && init?.method === "PUT") {
       const incoming = JSON.parse(init.body as string) as State;
       saved = { ...incoming, revision: incoming.revision + 1 };
@@ -63,7 +70,7 @@ async function open(tools = [producer, consumer]) {
 it("branches from a typed port, saves profiles and reopens a project draft without dispatch", async () => {
   const { state } = await open();
   expect(screen.getByRole("dialog")).toHaveAttribute("data-movable", "Pipelines");
-  expect(screen.getByText(/dispatch is unavailable/)).toBeVisible();
+  expect(screen.getByText(/review and submit linked file stages/)).toBeVisible();
   change("Pipeline name", "Linked");
   await screen.findByText(/Local · 2 threads/);
   change("Pipeline compute", "Local");
@@ -173,4 +180,19 @@ it("persists unresolved template choices and requires explicit acceptance before
   expect(screen.getByText("Export template")).toBeDisabled();
   click("Use default for protocol");
   await waitFor(() => expect(screen.getByText("Export template")).toBeEnabled());
+});
+
+it("reviews only the saved pipeline and submits its confirmed fingerprint", async () => {
+  const { request } = await open();
+  change("Pipeline name", "Saved");
+  change("Stage tool", producer.id);
+  click("Add stage");
+  expect(screen.queryByText("Review pipeline")).toBeNull();
+  click("Save draft");
+  await screen.findByText("Pipeline saved.");
+  click("Review pipeline");
+  await screen.findByText("s1 · Effective settings");
+  click("Submit pipeline");
+  await screen.findByText(/Submitted · Open Runs/);
+  expect(request.mock.calls.filter(([url]) => typeof url === "string" && url.endsWith("/submit"))).toHaveLength(1);
 });

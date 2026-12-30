@@ -28,3 +28,7 @@ Add shareable templates, validated import/export and a simple visual node editor
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
 See the [pipeline evidence](issue-297-pipelines.md). Release checks and closeout remain open.
+
+The [execution checkpoint](issue-335-pipeline-runs.md#integration-status)
+adds a frozen stage list in Runs with keyboard selection, incoming links,
+child state and stage-qualified output downloads.

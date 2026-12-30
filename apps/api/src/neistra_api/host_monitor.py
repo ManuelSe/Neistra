@@ -401,6 +401,11 @@ def poll(
         "complete": False,
         "error": cancel_error,
     }
+    if "pipeline" in snapshot:
+        if monitor is None:
+            raise HostError("pipeline_monitor_unavailable")
+        report["complete"] = status in _TERMINAL
+        return report
     if status not in _TERMINAL:
         return report
     try:

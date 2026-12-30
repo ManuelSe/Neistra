@@ -31,6 +31,18 @@ See the [program ledger](issue-290-caddforge-host.md). Release checks and closeo
 
 ## Integration status
 
-[Pipeline drafts](issue-297-pipelines.md) are available locally.
-The Host API lacks durable parent submission and recovery. Keep execution
-unavailable and retain the two-stage restart test as an open requirement.
+Local checkpoint on `feat/issue-297-pipelines`, base `b1e7ac24`.
+Core 0.28.0 at `040ad69e520467031789d1b629f21405bce3b36b` ran two
+installed fixture tools with a file link on Python 3.12 Linux. Dropping
+the submit response led to one lookup. After the API reopened, cancelling
+the second stage kept the first five-byte output. The recovery plan
+identified the first child for reuse and the second for retry. Dropping
+the resume response led to observation of the new attempt. Exactly one
+submission and one resume occurred. The first child and digest stayed
+unchanged and the second file matched three copies of the first.
+
+Regression tests include stale draft rejection, changed bytes and child
+ownership, partial preparation, queued and uncertain recovery cancellation,
+and a rejected recovery with a changed fingerprint. The UI test exercises
+saved review, effective settings and single submission. The graph uses
+one local compute target. Publication and integrated review remain open.
