@@ -111,6 +111,7 @@ def review_graph(
         ):
             raise HostError("invalid_graph_review")
         effective = {}
+        summaries = {}
         for item, original in zip(stages, graph.stages, strict=True):
             sid = item["id"]
             tool, assets, origin = expected[sid]
@@ -126,8 +127,10 @@ def review_graph(
                 assets,
             )
             effective[sid] = evidence["settings"]
-            _, notes = producer_review(evidence)
-            warnings.extend(notes)
+            summary, notes = producer_review(evidence)
+            if summary:
+                summaries[sid] = summary
+            warnings.extend({**note, "stage": sid} for note in notes)
             for source in origin:
                 name = source["input"]
                 key = f"{sid}.{name}"
@@ -164,7 +167,13 @@ def review_graph(
         },
     )
     save(path_for(settings, project, run.id), run)
-    return dict(id=run.id, fingerprint=run.confirmation, effective=effective, warnings=warnings)
+    return dict(
+        id=run.id,
+        fingerprint=run.confirmation,
+        effective=effective,
+        warnings=warnings,
+        producer_review=summaries,
+    )
 
 
 def retain(
@@ -262,13 +271,7 @@ def recovery(settings: Settings, session: Session, path: Path, confirmation: str
     from .models import Project
 
     with locked(path) as run:
-        if (
-            run.archived
-            or not run.complete
-            or run.status not in ("CANCELLED", "FAILED")
-            or "pipeline" not in run.snapshot
-            or not run.job
-        ):
+        if not run.can_review_recovery:
             raise HostError("recovery_unavailable")
         profile = run.compute
         validate_compute(settings, profile)

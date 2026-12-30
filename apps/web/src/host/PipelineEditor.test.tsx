@@ -42,7 +42,13 @@ async function open(tools = [producer, consumer]) {
   let saved: State = { graph: null, revision: 0, expected_revision: project.revision };
   const request = vi.fn<typeof fetch>().mockImplementation((url, init) => {
     if (url === path + "/review") return Promise.resolve(Response.json({
-      id: "parent", fingerprint: "verified", warnings: [], effective: { s1: { copies: 2 } },
+      id: "parent", fingerprint: "verified", warnings: [{stage: "s2", message: "Check charge"}],
+      effective: { s1: { copies: 2 }, s2: {} },
+      producer_review: {
+        s1: { "Preparation · profile": "fixed ff14SB", "Preparation · forcefields · 0": "water.xml",
+          ...Object.fromEntries(Array.from({length: 13}, (_, i) => ["Preparation · components · " + i + " · charge", -1])) },
+        s2: { "Preparation · profile": "supplied Amber", "Preparation · charge": 2 },
+      },
     }));
     if (url === path.replace("/pipeline", "/reviews/parent/submit")) {
       expect(JSON.parse(init?.body as string)).toEqual({ fingerprint: "verified" });
@@ -192,6 +198,12 @@ it("reviews only the saved pipeline and submits its confirmed fingerprint", asyn
   await screen.findByText("Pipeline saved.");
   click("Review pipeline");
   await screen.findByText("s1 · Effective settings");
+  expect(screen.getByText("fixed ff14SB")).toBeVisible();
+  expect(screen.getByText("water.xml")).toBeVisible();
+  expect(screen.getByText("supplied Amber")).toBeVisible();
+  expect(screen.getByText("s2 · Check charge")).toBeVisible();
+  expect(screen.getByText("Input preparation (13)").closest("details")).not.toHaveAttribute("open");
+  expect(screen.getByText("Input preparation (1)").closest("details")).toHaveAttribute("open");
   click("Submit pipeline");
   await screen.findByText(/Submitted · Open Runs/);
   expect(request.mock.calls.filter(([url]) => typeof url === "string" && url.endsWith("/submit"))).toHaveLength(1);

@@ -1,3 +1,5 @@
+import "./pipelineEditor.css";
+import { ReviewFields, type ProducerSummary } from "./ReviewFields";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { refreshSubmittedRuns, request, type Summary } from "./runQueries";
@@ -8,7 +10,8 @@ interface Review {
   id: string;
   fingerprint: string;
   effective: Record<string, unknown>;
-  warnings: { blocking?: boolean; message: string }[];
+  producer_review?: Record<string, ProducerSummary>;
+  warnings: { stage?: string; blocking?: boolean; message: string }[];
 }
 
 function post<T>(url: string, body: unknown) {
@@ -23,7 +26,7 @@ export function PipelineLaunch({ project, state, disabled }: {
   const base = "/api/v1/projects/" + encodeURIComponent(project) + "/host";
   const review = useMutation({ retry: false,
     mutationFn: () => post<Review>(base + "/pipeline/review", state) });
-  const submit = useMutation({ retry: false, mutationFn: (item: Review) =>
+  const submit = useMutation({ retry: false, mutationKey: ["submit-pipeline", project], mutationFn: (item: Review) =>
     post<Summary>(base + "/reviews/" + encodeURIComponent(item.id) + "/submit", { fingerprint: item.fingerprint }),
     onSettled: () => refreshSubmittedRuns(client, project) });
   const item = review.data;
@@ -33,7 +36,9 @@ export function PipelineLaunch({ project, state, disabled }: {
       {Object.entries(item.effective).map(([id, settings]) => <details key={id}>
         <summary>{id} · Effective settings</summary><pre>{JSON.stringify(settings, null, 2)}</pre>
       </details>)}
-      {item.warnings.map((warning, i) => <div key={i} role="alert">{warning.message}</div>)}
+      {Object.entries(item.producer_review ?? {}).map(([id, values]) =>
+        <ReviewFields key={id} stage={id} values={values} />)}
+      {item.warnings.map((warning, i) => <div key={i} role="alert">{warning.stage && warning.stage + " · "}{warning.message}</div>)}
     </>}
     {submit.data ? <small role="status">Submitted · Open Runs to track {submit.data.id.slice(0, 8)}.</small> :
       <div className="pipeline-actions">
@@ -57,6 +62,7 @@ interface Plan {
 }
 
 export interface PipelineDetails {
+  can_review_recovery: boolean;
   stages: { stage: string; phase: string; child: string | null }[];
   monitor?: Monitor | null;
 }
@@ -86,7 +92,9 @@ export function PipelineStatus({ graph, run, project }: {
       <small>{current.id} · {current.tool_id}</small>
       {Object.entries(current.links).map(([port, from]) => <div key={port}>{from.stage}.{from.output} → {port}</div>)}
     </>}
-    {run.complete && ["FAILED", "CANCELLED"].includes(run.status) && <>
+    {run.complete && ["FAILED", "CANCELLED"].includes(run.status) && !run.can_review_recovery &&
+      <small>Recovery unavailable. Review the saved pipeline to start a new run.</small>}
+    {run.can_review_recovery && <>
       <button type="button" disabled={plan.isPending || resume.isPending}
         onClick={() => { resume.reset(); plan.mutate(); }}>Review recovery</button>
       {plan.data && <>

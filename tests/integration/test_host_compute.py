@@ -177,6 +177,7 @@ def test_slurm_lookup_after_restart_and_operator_cancellation(
             )
             return {"status": "ready", "profiles": list(profiles)}
         if method == "review":
+            assert packs.list(registry.version)[0].pins == 0
             target.update(params["compute"])
             assert target["backend"] == "slurm"
         reply = request(method, params)
@@ -233,5 +234,28 @@ def test_slurm_lookup_after_restart_and_operator_cancellation(
     host_runs.advance(settings, path)
     assert read(path).complete and read(path).status == "CANCELLED"
     assert registry.calls.count("submit") == registry.calls.count("lookup") == 1
+    # Cancel before dispatch while the login configuration points elsewhere.
+    second = restarted.post(case.reviews, json=draft, headers=_HEADERS).json()
+    key = second["id"]
+    second_path = path_for(settings, case.project, key)
+    submit = restarted.post(
+        f"{case.reviews}/{key}/submit",
+        json={"fingerprint": second["fingerprint"]},
+        headers=_HEADERS,
+    )
+    assert submit.status_code == 202
+    assert restarted.post(f"{case.runs}/{key}/cancel", headers=_HEADERS).status_code == 200
+    original = policy.read_text()
+    alternate = tmp_path / "alternate"
+    alternate.mkdir(mode=0o700)
+    policy.write_text(json.dumps({**json.loads(original), "shared_root": str(alternate)}))
+    host_runs.advance(settings, second_path)
+    host_runs.advance(settings, second_path)
+    assert second_path.with_suffix(".pending").exists()
+    assert packs.list(registry.version)[0].pins == 1
+    policy.write_text(original)
+    host_runs.advance(settings, second_path)
+    assert not second_path.with_suffix(".pending").exists()
+    assert read(second_path).status == "CANCELLED"
     packs.retire(_PACK)
     restarted.app.state.engine.dispose()

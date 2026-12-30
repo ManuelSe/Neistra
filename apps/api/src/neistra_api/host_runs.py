@@ -114,6 +114,17 @@ class Run(BaseModel):
             and self.status in {"COMPLETED", "FAILED", "CANCELLED"}
         )
 
+    @property
+    def can_review_recovery(self) -> bool:
+        return (
+            not self.archived
+            and self.complete
+            and self.status in ("CANCELLED", "FAILED")
+            and "pipeline" in self.snapshot
+            and bool(self.job)
+            and all("record" in row for row in self.rows)
+        )
+
     def summary(self) -> Payload:
         return {
             **self.model_dump(
@@ -224,9 +235,7 @@ def admit(settings: Settings, session: Session, path: Path, fingerprint: str) ->
             )
             host_scheduler.verify(profile, run.snapshot["compute"])
             path.with_suffix(".pending").touch(mode=0o600)
-            shared = host_scheduler.prepare(settings, env, profile, version, run.id)
-            if run.scheduler_root != _fingerprint(str(shared.root)):
-                raise HostError("scheduler_workspace_changed")
+            host_scheduler.prepare(settings, env, profile, version, run.id, run.scheduler_root)
         # Serialize with project writers only for admission. No molecular history.
         revision = run.draft["expected_revision"]
         try:
@@ -331,7 +340,7 @@ def advance(settings: Settings, path: Path, factory: Callable[[], Session] | Non
             store = managed(settings)
             if run.status == "REVIEWED" or run.complete:
                 if run.scheduler_root:
-                    host_scheduler.release(settings, run.id)
+                    host_scheduler.release(settings, run.id, run.environment, run.scheduler_root)
                 if store.pinned(run.id):
                     store.unpin(run.id)
                 path.with_suffix(".pending").unlink(missing_ok=True)
@@ -350,7 +359,7 @@ def advance(settings: Settings, path: Path, factory: Callable[[], Session] | Non
                 run.complete = True
                 save(path, run)
                 if run.scheduler_root:
-                    host_scheduler.release(settings, run.id)
+                    host_scheduler.release(settings, run.id, run.environment, run.scheduler_root)
                 store.unpin(run.id)
                 return
             pinned = store.pinned(run.id)
@@ -361,7 +370,7 @@ def advance(settings: Settings, path: Path, factory: Callable[[], Session] | Non
             )
         except BlockingIOError:
             raise
-        except (OSError, HTTPException, ValueError, RuntimeError):
+        except (HostError, OSError, HTTPException, ValueError, RuntimeError):
             # A restored journal may outlive the installation. Preserve the last
             # producer state and pending marker for reconciliation, never resubmit.
             if (
@@ -475,5 +484,5 @@ def advance(settings: Settings, path: Path, factory: Callable[[], Session] | Non
         if run.complete:
             _finish_import(settings, path, run, factory, recovery=False)
             if run.scheduler_root:
-                host_scheduler.release(settings, run.id)
+                host_scheduler.release(settings, run.id, run.environment, run.scheduler_root)
             store.unpin(run.id)

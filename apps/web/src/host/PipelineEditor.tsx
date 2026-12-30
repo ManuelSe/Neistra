@@ -1,6 +1,6 @@
 import { PipelineLaunch } from "./PipelineRun";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GitBranch, X } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Project } from "../api/types";
@@ -188,6 +188,7 @@ function Editor({ project, writeBlocked, assertWritable }: Props) {
     },
   });
 
+  const submitting = useIsMutating({ mutationKey: ["submit-pipeline", project.id] });
   if (!saved.data) return <div className="pipeline-body">{saved.error ?
     <div role="alert">{saved.error.message} <button onClick={() => void saved.refetch()}>Retry</button></div>
     : "Loading pipeline…"}</div>;
@@ -218,7 +219,7 @@ function Editor({ project, writeBlocked, assertWritable }: Props) {
   }
 
   const tool = tools.find(item => item.id === adding);
-  const disabled = action.isPending || saved.isFetching;
+  const disabled = action.isPending || saved.isFetching || submitting > 0;
   return <div className="pipeline-body">
     <fieldset disabled={disabled} className="pipeline-work">
       <div className="pipeline-actions">

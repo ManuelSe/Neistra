@@ -83,14 +83,19 @@ def _site(settings: Settings) -> Site:
     return site
 
 
+def _root(settings: Settings, site: Site, digest: str) -> Path:
+    instance = hashlib.sha256(os.fsencode(settings.data_dir.resolve())).hexdigest()[:32]
+    return site.shared_root / f"host-{instance}" / digest
+
+
 def _workspace(
     settings: Settings, env: HostEnvironment, site: Site, *, create: bool
 ) -> HostEnvironment:
     if os.pathsep in str(site.command_directory) or os.pathsep in str(env.python.parent):
         raise HostError("invalid_scheduler_path")
-    instance = hashlib.sha256(os.fsencode(settings.data_dir.resolve())).hexdigest()[:32]
-    base = _private(site.shared_root / f"host-{instance}", create=create)
-    root = _private(base / env.digest, create=create)
+    root = _root(settings, site, env.digest)
+    _private(root.parent, create=create)
+    _private(root, create=create)
     return replace(env, root=root, scheduler=site, threads=1)
 
 
@@ -124,9 +129,10 @@ def prepare(
     env: HostEnvironment,
     profile: SlurmProfile,
     version: EnvironmentVersion,
-    key: str,
+    key: str | None,
+    expected_root: str | None = None,
 ) -> HostEnvironment:
-    """Acquire one review or run pin. The caller owns release after successful return."""
+    """Only journaled runs hold pins. A review cannot dispatch work."""
     site = _site(settings)
     validate_target(profile, site)
     _resources(profile)
@@ -137,6 +143,11 @@ def prepare(
             raise HostError("scheduler_partition_unavailable")
         shared = _workspace(settings, env, site, create=True)
         registry = PackRegistry(site.shared_root / "packs")
+        if key is None:
+            _bind(shared.root, profile, registry.verify(profile.pack_digest, version))
+            return shared
+        if _fingerprint(str(shared.root)) != expected_root:
+            raise HostError("scheduler_workspace_changed")
         archive = registry.pin(profile.pack_digest, key, version)
         try:
             _bind(shared.root, profile, archive)
@@ -160,10 +171,12 @@ def recover(settings: Settings, env: HostEnvironment, profile: SlurmProfile) -> 
         raise HostError("scheduler_workspace_unavailable") from None
 
 
-def release(settings: Settings, key: str) -> None:
+def release(settings: Settings, key: str, digest: str, expected_root: str) -> None:
     site = _site(settings)
     try:
         site.validate_storage(settings)
+        if _fingerprint(str(_root(settings, site, digest))) != expected_root:
+            raise HostError("scheduler_workspace_changed")
         PackRegistry(site.shared_root / "packs").unpin(key)
     except (KeyError, OSError, ValueError):
         raise HostError("scheduler_release_failed") from None

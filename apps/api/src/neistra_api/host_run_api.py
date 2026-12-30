@@ -351,6 +351,7 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             "logs": run.logs,
             "monitor": run.monitor,
             "stages": run.stages,
+            "can_review_recovery": run.can_review_recovery,
             "sources": run.sources,
             "draft": run.draft,
             "effective": run.snapshot["settings"],

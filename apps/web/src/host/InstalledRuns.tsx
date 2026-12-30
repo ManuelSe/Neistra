@@ -4,7 +4,7 @@ import { request, type Summary, updating, useRunList } from "./runQueries";
 import { NumericReport } from "./ResultPreview";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CopyPlus, Download, RefreshCw } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { ImportResult, Project } from "../api/types";
 import { Modal } from "../components/Modal";
 import type { Profile } from "./compute";
@@ -42,7 +42,7 @@ interface Details extends Summary, PipelineDetails {
   logs: string[];
   effective: Record<string, unknown>;
   sources: Record<string, unknown>[];
-  warnings: { message: string; role?: string }[];
+  warnings: { message: string; role?: string; stage?: string }[];
 }
 
 function timestamp(seconds: number) {
@@ -307,7 +307,7 @@ function RunDetails({ run, actions, url, onReuse }: {
     {cancelError && !requested && !run.complete && <div role="alert">{cancelError} Retry cancellation.</div>}
     {run.error && <div role="alert">{run.error.replaceAll("_", " ")}</div>}
     {run.warnings.map((warning, i) => <div key={i} role="alert">
-      {warning.role && `${warning.role} · `}{warning.message}
+      {warning.stage && warning.stage + " · "}{warning.role && `${warning.role} · `}{warning.message}
     </div>)}
     {run.draft.graph && <PipelineStatus run={run} graph={run.draft.graph} project={actions.project.id} />}
     {run.monitor && <RunMonitor monitor={run.monitor} />}
@@ -348,6 +348,13 @@ export function InstalledRuns({ selectedId, onSelect, onReuse, ...actions }: Pro
     retry: false,
     refetchInterval: query => query.state.data && !updating(query.state.data) ? false : 3000,
   });
+  // Another client can resume a terminal parent without changing its ID.
+  const latest = list.data?.find(run => run.id === currentId);
+  const stale = !!latest && !!detail.data && !updating(detail.data) && latest.updated > detail.data.updated;
+  const { refetch } = detail;
+  useEffect(() => {
+    if (stale) void refetch({ cancelRefetch: false });
+  }, [stale, list.dataUpdatedAt, refetch]);
   return <div className="jobs-workspace installed-runs">
     <div className="jobs-list-pane">
       <div className="jobs-toolbar">
@@ -374,12 +381,12 @@ export function InstalledRuns({ selectedId, onSelect, onReuse, ...actions }: Pro
       {outside && <p role="status">Showing selected run outside the filtered list.{" "}
         <button type="button" className="secondary-button compact-button" onClick={() => setFilter("")}>Clear search</button>
       </p>}
-      {currentId && detail.isError && <div role="alert">Run details unavailable. {detail.data && "Showing last observation. "}
+      {currentId && detail.isError && <div role="alert">Run details unavailable. {detail.data && !stale && "Showing last observation. "}
         <button className="secondary-button compact-button" type="button" disabled={detail.isFetching}
           onClick={() => void detail.refetch()}>Check status</button>
       </div>}
-      {currentId && detail.isPending && <p role="status">Loading details…</p>}
-      {currentId && detail.data && <RunDetails key={project.id + currentId + (detail.data.complete ? "-terminal" : "")} actions={actions}
+      {currentId && (detail.isPending || (stale && !detail.isError)) && <p role="status">Loading details…</p>}
+      {currentId && detail.data && !stale && <RunDetails key={project.id + currentId + (detail.data.complete ? "-terminal" : "")} actions={actions}
         run={detail.data} url={url} onReuse={onReuse} />}
 
     </div>

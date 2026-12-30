@@ -261,12 +261,18 @@ class PackRegistry:
                 if re.fullmatch("[0-9a-f]{64}", p.name)
             )
 
-    def pin(self, digest: str, job_id: str, version: EnvironmentVersion) -> Path:
+    def verify(self, digest: str, version: EnvironmentVersion) -> Path:
+        """Review may race retirement. Admission always verifies again and pins."""
         candidate = self._record(digest, version, {})
         if candidate.issue:
             raise ValueError(candidate.issue)
         # Stream large archives outside the lock, then recheck identity under it.
-        _verify(self.root / digest / _ARCHIVE, digest, candidate.size_bytes)
+        archive = self.root / digest / _ARCHIVE
+        _verify(archive, digest, candidate.size_bytes)
+        return archive
+
+    def pin(self, digest: str, job_id: str, version: EnvironmentVersion) -> Path:
+        self.verify(digest, version)
         with self._exclusive("registry.lock"):
             pins = self._pins()
             pack = self._record(digest, version, pins)

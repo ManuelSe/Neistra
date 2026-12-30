@@ -14,6 +14,7 @@ from neistra_api.compute_packs import Pack, PackRegistry, _stamp, _Stored
 from neistra_api.compute_profiles import SlurmProfile
 from neistra_api.environment_policy import PackageSelection
 from neistra_api.host_adapter import HostEnvironment, HostError, HostSession, _launch
+from neistra_api.host_catalog import _fingerprint
 from neistra_api.host_scheduler import (
     prepare,
     recover,
@@ -96,7 +97,7 @@ def test_slurm_workspace_and_pins(
     installation: tuple[Settings, HostEnvironment, PackRegistry], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings, env, registry = installation
-    shared = prepare(settings, env, _PROFILE, _VERSION, "review")
+    shared = prepare(settings, env, _PROFILE, _VERSION, None)
     assert shared.root.parent.parent == registry.root.parent and shared.root != env.root
     assert shared.scheduler
     monkeypatch.setenv("USER", "someone-else")
@@ -111,20 +112,26 @@ def test_slurm_workspace_and_pins(
         str(shared.root),
         "",
     ]
-    assert registry.list(_VERSION)[0].pins == 1
-    release(settings, "review")
+    assert registry.list(_VERSION)[0].pins == 0
+    expected = _fingerprint(str(shared.root))
+    with pytest.raises(HostError, match="scheduler_workspace_changed"):
+        prepare(settings, env, _PROFILE, _VERSION, "new", "b" * 64)
+    assert not registry.list(_VERSION)[0].pins
     resource = selection(_PROFILE)["profile"]
     documents = shared.root / "profiles.json"
     initial = json.loads(documents.read_bytes())
     assert initial[resource]["archive"] == str(registry.root / _PACK / "environment.tar.gz")
-    assert prepare(settings, env, _PROFILE, _VERSION, "active") == shared
+    assert prepare(settings, env, _PROFILE, _VERSION, "active", expected) == shared
     other = _PROFILE.model_copy(update={"cache": False, "cpus": 2})
-    assert prepare(settings, env, other, _VERSION, "other") == shared
+    assert prepare(settings, env, other, _VERSION, "other", expected) == shared
     current = json.loads(documents.read_bytes())
     assert current[resource] == initial[resource]
     assert current[selection(other)["profile"]]["cache"] is False
     assert registry.list(_VERSION)[0].pins == 2
-    release(settings, "other")
+    with pytest.raises(HostError, match="scheduler_workspace_changed"):
+        release(settings, "other", env.digest, "b" * 64)
+    assert registry.list(_VERSION)[0].pins == 2
+    release(settings, "other", env.digest, expected)
     with pytest.raises(ValueError, match="pinned"):
         registry.retire(_PACK)
     (shared.scheduler.command_directory / "sinfo").unlink()
@@ -134,7 +141,7 @@ def test_slurm_workspace_and_pins(
     (shared.scheduler.command_directory / "sbatch").chmod(0o777)
     with pytest.raises(HostError, match="scheduler_command_unavailable"):
         _launch(shared)
-    release(settings, "active")
+    release(settings, "active", env.digest, expected)
     registry.retire(_PACK)
 
 
@@ -150,13 +157,13 @@ def test_slurm_policy_and_failed_publication(
     ]
     for changes, code in cases:
         with pytest.raises(HostError, match=code):
-            prepare(settings, env, _PROFILE.model_copy(update=changes), _VERSION, "review")
-    shared = prepare(settings, env, _PROFILE, _VERSION, "review")
-    release(settings, "review")
+            prepare(settings, env, _PROFILE.model_copy(update=changes), _VERSION, None)
+    shared = prepare(settings, env, _PROFILE, _VERSION, None)
+    expected = _fingerprint(str(shared.root))
     path = shared.root / "profiles.json"
     path.write_text(json.dumps({selection(_PROFILE)["profile"]: {"archive": "other"}}))
     with pytest.raises(HostError, match="invalid_scheduler_profiles"):
-        prepare(settings, env, _PROFILE, _VERSION, "failed")
+        prepare(settings, env, _PROFILE, _VERSION, "failed", expected)
     assert not registry.list(_VERSION)[0].pins
 
 

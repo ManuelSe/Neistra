@@ -1,3 +1,4 @@
+import { ReviewFields } from "./ReviewFields";
 import { WorkspaceBox } from "./WorkspaceBox";
 import { ScopedEditor, type Proof } from "./ScopedEditor";
 import { useTableInput } from "./TableInput";
@@ -156,23 +157,6 @@ export function ToolSetup(props: Props) {
   const identity = JSON.stringify([catalog.environment_digest, catalog.catalog_digest, tool.descriptor_fingerprint]);
   const storageKey = "neistra-draft-v1:" + JSON.stringify([project.id, tool.id]);
   return <Setup key={storageKey + identity + (tool.editor ? project.revision : "")} {...props} identity={identity} storageKey={storageKey} />;
-}
-
-function ReviewFields({ values }: { values: NonNullable<Review["producer_review"]> }) {
-  const prefix = "Preparation · ";
-  const rows = Object.entries(values);
-  const preparation = rows.filter(([key]) => key.startsWith(prefix));
-  const fields = (entries: typeof rows, offset = 0) => <dl>{entries.map(([key, value]) => <div key={key}>
-    <dt>{key.slice(offset)}</dt><dd>{value === null ? "Unavailable" : String(value)}</dd>
-  </div>)}</dl>;
-  return <>
-    <strong>Producer review</strong>
-    {fields(rows.filter(([key]) => !key.startsWith(prefix)))}
-    {preparation.length > 0 && <details open={preparation.length <= 12}>
-      <summary>Input preparation ({preparation.length})</summary>
-      {fields(preparation, prefix.length)}
-    </details>}
-  </>;
 }
 
 function Setup({ project, tool, catalog, onSubmitted, disabled, hidden, initial, storageKey, identity, onSeedApplied, onBusyChange }:

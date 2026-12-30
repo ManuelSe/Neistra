@@ -1,10 +1,14 @@
 # Neistra Progress
 
 ## Current milestone
+
 The integrated [Host lifecycle](plans/issue-290-host-verification.md#integrated-lifecycle-checks)
-passed 443 backend and 115 web tests plus simulated scheduler and
+passed 511 backend and 116 web tests plus simulated scheduler and
 installed pipeline recovery checks. Next verify the public packages and
 complete specialist review and release qualification for 0.59.0.
+Review corrections protect pack retirement across interruptions, keep
+preparation profiles visible and refresh recovered parents across clients.
+The upstream MD Host suite passed 66 tests with recorded inputs.
 
 [Scientific results #296](plans/issue-296-qualification.md#lifecycle-checkpoint)
 passed recorded trajectory, preparation, pocket mapping and diagnostic

@@ -234,6 +234,7 @@ reduce. Leave automatic stage import off. A pipeline file does not establish
 which original record produced each row, so the parent offers downloads
 without automatic workspace links or comparison.
 
+Removing retained intermediate files disables recovery for that parent.
 After a failed or cancelled run, restore its original environment if needed
 and choose **Review recovery**. Inspect which stages will be reused or
 retried before confirming. A stale plan requires a new review. During

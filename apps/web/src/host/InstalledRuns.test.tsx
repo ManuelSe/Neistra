@@ -315,3 +315,28 @@ it("keeps Slurm cancellation pending while showing uncertain child status, pack 
   expect(client.getMutationCache().getAll()).toHaveLength(0);
   expect(screen.queryByText("CANCELLED")).toBeNull();
 });
+
+it("reconciles another client's recovery of the same terminal parent after a failed read", async () => {
+  const parent = { ...run, status: "FAILED", can_review_recovery: true, stages: [], rows: [run.rows[2]],
+    draft: { ...run.draft, graph: { name: "Saved", stages: [{id: "a", tool_id: "tool", links: {}}] } } };
+  const { client, request } = setup(parent);
+  await screen.findByText("Review recovery");
+  const queryKey = ["installed-runs", project.id];
+  const resuming = { ...parent, can_review_recovery: false, status: "RESUMING", complete: false, updated: 201 };
+  request.mockResolvedValueOnce(Response.json([resuming])).mockRejectedValueOnce(new Error("offline"));
+  await client.invalidateQueries({ queryKey, exact: true });
+  await screen.findByText("Check status");
+  expect(screen.queryByText("Review recovery")).toBeNull();
+  const live = { ...resuming, status: "RUNNING", updated: 202 };
+  request.mockResolvedValueOnce(Response.json([live])).mockResolvedValueOnce(Response.json(live));
+  await client.invalidateQueries({ queryKey, exact: true });
+  await screen.findByText("Cancel");
+  expect(screen.getByRole("link", { name: "Download Opaque" })).toBeVisible();
+  const done = { ...parent, can_review_recovery: false, status: "COMPLETED", updated: 203,
+    rows: [...parent.rows, { ...run.rows[2], name: "Final" }] };
+  request.mockResolvedValueOnce(Response.json(done));
+  await client.invalidateQueries({ queryKey: [...queryKey, run.id] });
+  await screen.findByRole("link", { name: "Download Final" });
+  expect(screen.getAllByRole("link")).toHaveLength(2);
+  expect(request.mock.calls.every(([, init]) => !init?.method)).toBe(true);
+});

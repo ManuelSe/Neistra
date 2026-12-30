@@ -8,12 +8,9 @@ import io
 import os
 import re
 import stat
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import BinaryIO
-from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
@@ -571,22 +568,15 @@ def _capture(
     return request, expected, sources, warnings
 
 
-@contextmanager
 def _review_environment(
     settings: Settings, env: HostEnvironment, profile: ComputeProfile | None
-) -> Iterator[HostEnvironment]:
+) -> HostEnvironment:
     if not isinstance(profile, SlurmProfile):
-        yield replace(env, threads=profile.cpus) if profile else env
-        return
+        return replace(env, threads=profile.cpus) if profile else env
     version = managed(settings).active()
     if not version or version.digest != env.digest:
         raise HostError("environment_changed")
-    key = uuid4().hex
-    shared = host_scheduler.prepare(settings, env, profile, version, key)
-    try:
-        yield shared
-    finally:
-        host_scheduler.release(settings, key)
+    return host_scheduler.prepare(settings, env, profile, version, None)
 
 
 def review_draft(
@@ -604,7 +594,8 @@ def review_draft(
     profile = draft.compute if isinstance(draft.compute, SlurmProfile) else None
     if profile and (start_editor or draft.editor_id):
         raise HostError("slurm_editor_unavailable")
-    with _review_environment(settings, env, draft.compute) as target, HostSession(target) as host:
+    target = _review_environment(settings, env, draft.compute)
+    with HostSession(target) as host:
         if profile:
             host_scheduler.require_capabilities(host)
             login = host.request("readiness", {"target": "login"})
