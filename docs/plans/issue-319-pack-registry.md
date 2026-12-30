@@ -28,3 +28,10 @@ List compatible approved packs, register existing administrator packs, validate 
   An empty filter supplies no evidence. Apply the full release gate to the unit.
 
 See the [compute evidence](issue-295-slurm.md). Release checks and closeout remain open.
+
+### Scheduled runs checkpoint
+
+The [integrated checks](issue-321-slurm-lifecycle.md#integration-status)
+cover pack use, operator authorization, monitor updates, restart and
+cancellation on a simulated scheduler. Public package qualification and
+release review remain open.

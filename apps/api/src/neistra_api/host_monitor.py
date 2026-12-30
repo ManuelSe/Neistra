@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import asdict
+from datetime import datetime
 
 from neistra_core.artifacts import LocalArtifactStore
 
@@ -127,6 +128,125 @@ def _status(reply: Payload, job: str) -> str:
     return status
 
 
+def _stage(value: object) -> str | None:
+    if (
+        isinstance(value, str)
+        and 0 < len(value) <= 128
+        and value.isprintable()
+        and not (_PRIVATE.search(value) or _SECRET.search(value))
+    ):
+        return value
+    return None
+
+
+def _observation(row: Payload, job: str) -> Payload:
+    """Project only public status fields. Keep registry handles and worker reports private."""
+    scheduler = row.get("scheduler_id")
+    telemetry = row.get("telemetry")
+    heartbeat = row.get("heartbeat")
+    if (
+        type(row.get("uncertain")) is not bool
+        or telemetry not in ("current", "stale", "unavailable")
+        or (
+            scheduler is not None
+            and (not isinstance(scheduler, str) or not re.fullmatch(r"[0-9]{1,24}", scheduler))
+        )
+    ):
+        raise HostError("invalid_job_status")
+    try:
+        stamp = (
+            datetime.fromisoformat(heartbeat)
+            if isinstance(heartbeat, str) and len(heartbeat) <= 40 and heartbeat[10:11] == "T"
+            else None
+        )
+    except ValueError:
+        stamp = None
+    if stamp is None or stamp.tzinfo is None or telemetry == "unavailable":
+        heartbeat = None
+        telemetry = "unavailable"
+    else:
+        heartbeat = stamp.isoformat(timespec="milliseconds")
+    return {
+        "job": _fingerprint(job)[:16],
+        "status": _status(row, job),
+        "stage": _stage(row.get("stage")),
+        "scheduler_id": scheduler,
+        "uncertain": row["uncertain"],
+        "telemetry": telemetry,
+        "heartbeat": heartbeat,
+    }
+
+
+def _family(session: HostSession, job: str, *, slurm: bool) -> tuple[str, Payload | None]:
+    if "monitor.v1" not in getattr(session, "capabilities", ()):
+        if slurm:
+            raise HostError("scheduler_monitor_unavailable")
+        return _status(session.request("status", {"job": job}), job), None
+
+    children: list[Payload] = []
+    seen = {job}
+    identity = None
+    while True:
+        offset = len(children)
+        reply = session.request("status", {"job": job, "offset": offset, "limit": _PAGE})
+        parent = _observation(reply, job)
+        count = reply.get("child_count")
+        batch = reply.get("children")
+        pin = reply.get("pin")
+        if (
+            type(count) is not int
+            or not 0 <= count <= _MAX_ROWS
+            or not isinstance(batch, list)
+            or len(batch) != min(_PAGE, count - offset)
+            or (slurm and pin not in ("held", "retirable"))
+            or (not slurm and pin is not None)
+        ):
+            raise HostError("invalid_monitor_page")
+        # A transition during pagination must be re-observed before releasing either pin.
+        observed = (
+            reply.get("attempt"),
+            parent["status"],
+            parent["scheduler_id"],
+            parent["uncertain"],
+            pin,
+            count,
+        )
+        if identity is not None and identity != observed:
+            raise HostError("changed_monitor_page")
+        identity = observed
+        for child in batch:
+            key = child.get("job") if isinstance(child, dict) else None
+            if not isinstance(key, str) or not 0 < len(key) <= 512 or key in seen:
+                raise HostError("invalid_monitor_page")
+            seen.add(key)
+            children.append(
+                {
+                    **_observation(child, key),
+                    "pipeline_stage": _stage(child.get("pipeline_stage")),
+                }
+            )
+        if len(children) == count:
+            break
+
+    worker = reply.get("worker")
+    cache = worker.get("cache") if isinstance(worker, dict) else None
+    parent.update(
+        children=children,
+        pin=pin,
+        cache=cache if cache in ("installed", "reused", "private") else None,
+    )
+    status: str = parent["status"]
+    if status in _TERMINAL and (
+        parent["uncertain"]
+        or (slurm and (pin != "retirable" or not parent["scheduler_id"]))
+        or any(c["uncertain"] or c["status"] not in _TERMINAL for c in children)
+    ):
+        # A terminal journal state with an error would pause retention and stop polling.
+        status = "UNCERTAIN"
+        parent.update(status=status, uncertain=True)
+    return status, parent
+
+
 def _results(session: HostSession, job: str, status: str, snapshot: Payload) -> list[Payload]:
     """Verify the complete manifest before downloading any result."""
     digest = _fingerprint(snapshot)
@@ -207,6 +327,7 @@ def poll(
     store: LocalArtifactStore,
     *,
     cancel: bool = False,
+    slurm: bool = False,
     remaining_bytes: int,
     log_offsets: list[int] | None = None,
 ) -> Payload:
@@ -220,10 +341,11 @@ def poll(
             cancel_error = exc.code
         else:
             _status(cancellation, job)
-    status = _status(session.request("status", {"job": job}), job)
+    status, monitor = _family(session, job, slurm=slurm)
     logs, offsets = _logs(session, job, log_offsets or [], terminal=status in _TERMINAL)
     report: Payload = {
         "status": status,
+        "monitor": monitor,
         "logs": logs,
         "log_offsets": offsets,
         "rows": [],

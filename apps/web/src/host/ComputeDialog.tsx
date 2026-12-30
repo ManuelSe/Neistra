@@ -120,7 +120,8 @@ function Packs({ state, execute }: { state: ComputeState; execute: (command: Com
         <strong>{pack.source} · {pack.size_bytes.toLocaleString()} bytes · {pack.pins} pinned</strong>
         <div>SHA-256 · {pack.digest}</div>
         <small>Environment · {pack.environment_digest}</small>
-        {pack.issue && <div role="alert">{pack.issue}</div>}
+        {pack.issue && <div role="alert">{pack.issue.replaceAll("_", " ")}</div>}
+        {pack.pins > 0 && <small>Retirement waits for all runs to release this pack.</small>}
         {inUse && <small>Referenced by a profile.</small>}
         {retire === pack.digest ? <div className="compute-actions">
           <button type="button" onClick={() => setRetire("")}>Keep</button>
@@ -223,6 +224,7 @@ function ProfileForm({ state, selected, save }: {
       </>}
       <label><input ref={defaultBox} name="default" type="checkbox" defaultChecked={active?.name === registry.default} />Default</label>
     </div>
+    {backend === "slurm" && <small>For dispatch use one node, one task, block distribution, no quality of service and no constraint.</small>}
     {backend === "slurm" && !available.length && <small>Create or register a compatible pack in Environments.</small>}
     {issue && <div role="alert">{issue}</div>}
     <div className="compute-actions">

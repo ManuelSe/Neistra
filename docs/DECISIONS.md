@@ -14306,3 +14306,19 @@ identities for duplicates. Keep selection IDs, wheel rules, staged
 filenames, hashes and installed metadata checks unchanged. This fixes
 the managed installer without changing scientific defaults or project
 formats. A registry using new names needs the corrected reader.
+
+## D-295 — Separate scheduled workspaces and reconcile submitted intents
+
+Keep local Host roots unchanged. Bind Slurm to a private, shared root for
+the installation and environment. Store the root fingerprint with the
+review. Reject a changed root on dispatch or reconnect. Bind the approved
+resource tuple to a content-derived name in the producer profile registry.
+Recheck operator authority at review, submission and cancellation. Retain
+the pack and installation while the family is active or unconfirmed.
+
+Once a scheduled submission may have reached the producer, only look up
+the saved intent. A lost acknowledgement cannot justify a second scheduler
+request. Keep observations separate from completion. Keep opaque identifiers
+private, project the scheduler ID and show child aliases. The optional
+monitor and root fields belong to the installation journal. Portable
+schema 8 stays unchanged. Use matching store backups for rollback.

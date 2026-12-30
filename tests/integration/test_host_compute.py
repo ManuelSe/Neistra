@@ -28,8 +28,7 @@ def test_slurm_never_runs_locally(client: ApiClient, registry: Registry) -> None
         "pack_digest": "b" * 64,
     }
     response = client.post(case.reviews, json={**case.draft, "compute": resource})
-    assert response.status_code == 409
-    assert response.json()["detail"]["code"] == "slurm_dispatch_unavailable"
+    assert response.status_code == 403
     resource["backend"] = "local"
     assert client.post(case.reviews, json={**case.draft, "compute": resource}).status_code == 422
     assert registry.calls == []
@@ -114,3 +113,125 @@ def test_thread_hints_only_in_selected_child(
     assert process.returncode == 0
     assert json.loads(data) == [None if threads is None else str(threads)] * len(keys)
     assert all(os.environ[key] == "8" for key in keys)
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux login node")
+def test_slurm_lookup_after_restart_and_operator_cancellation(
+    tmp_path: Path, registry: Registry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace
+
+    from neistra_api.compute_packs import Pack, PackRegistry, _stamp, _Stored
+    from neistra_api.database import Base
+    from neistra_api.host_adapter import Payload
+    from neistra_api.main import create_app
+
+    from tests.integration.test_compute_api import _site
+    from tests.integration.test_environment_api import _HEADERS
+    from tests.unit.test_host_scheduler import _PACK, _PROFILE
+
+    site, _ = _site(tmp_path)
+    settings = replace(site, database_url=f"sqlite:///{tmp_path}/jobs.db")
+    policy = tmp_path / "policy/compute.json"
+    policy.write_text(json.dumps({**json.loads(policy.read_text()), "allow_local": True}))
+    settings.data_dir.mkdir()
+    app = create_app(settings)
+    Base.metadata.create_all(app.state.engine)
+    client = ApiClient(app)
+    case = RunCase(client)
+    monkeypatch.setattr(host_review, "managed", lambda _: _manager(tmp_path))
+    packs = PackRegistry(tmp_path / "shared/packs")
+    archive = packs.root / _PACK / "environment.tar.gz"
+    archive.parent.mkdir(mode=0o700)
+    archive.write_bytes(b"fixture")
+    checksum = Path(f"{archive}.sha256")
+    checksum.write_text(_PACK)
+    archive.chmod(0o600)
+    checksum.chmod(0o600)
+    pack = Pack(
+        digest=_PACK,
+        environment_digest=registry.version.digest,
+        source="administrator",
+        size_bytes=7,
+    )
+    record = archive.parent / "pack.json"
+    record.write_text(_Stored(pack=pack, stamp=_stamp(archive)).model_dump_json())
+    record.chmod(0o600)
+    draft = {**case.draft, "compute": _PROFILE.model_dump()}
+    assert client.post(case.reviews, json=draft).status_code == 403
+    unsupported = client.post(case.reviews, json=draft, headers=_HEADERS)
+    assert unsupported.json()["detail"]["code"] == "slurm_dispatch_unavailable"
+    assert packs.list(registry.version)[0].pins == 0
+
+    registry.capabilities.update(
+        {"slurm.v1", "monitor.v1", "packs.v1", "readiness", "submit", "lookup", "status", "cancel"}
+    )
+    request = registry.request
+    target: Payload = {}
+
+    def simulate(method: str, params: Payload) -> Payload:
+        if method == "readiness":
+            assert params == {"target": "login"}
+            profiles = json.loads(
+                next(packs.root.parent.glob("host-*/*/profiles.json")).read_text()
+            )
+            return {"status": "ready", "profiles": list(profiles)}
+        if method == "review":
+            target.update(params["compute"])
+            assert target["backend"] == "slurm"
+        reply = request(method, params)
+        if method == "status":
+            reply.update(
+                uncertain=False,
+                scheduler_id="700",
+                child_count=0,
+                children=[],
+                telemetry="unavailable",
+                pin="retirable" if registry.status == "CANCELLED" else "held",
+            )
+        return reply
+
+    def snapshot(value: Payload) -> None:
+        value["compute"] = {
+            **target,
+            "resources": dict(
+                account="lab",
+                partition="short",
+                cpus=1,
+                gpus=0,
+                minutes=60,
+                memory_mb=1024,
+                cache=True,
+                sha256=_PACK,
+            ),
+            "pack": {"sha256": _PACK, "sidecar_verified": True},
+        }
+
+    registry.hook = snapshot
+    monkeypatch.setattr(registry, "request", simulate)
+    review = client.post(case.reviews, json=draft, headers=_HEADERS)
+    assert review.status_code == 201, review.text
+    key = review.json()["id"]
+    path = path_for(settings, case.project, key)
+    url = f"{case.reviews}/{key}/submit"
+    body = {"fingerprint": review.json()["fingerprint"]}
+    assert client.post(url, json=body).status_code == 403
+    assert client.post(url, json=body, headers=_HEADERS).status_code == 202
+    registry.fail = "submit"
+    host_runs.advance(settings, path)
+    assert read(path).status == "UNCERTAIN"
+    with pytest.raises(ValueError, match="pinned"):
+        packs.retire(_PACK)
+    app.state.engine.dispose()
+    restarted = ApiClient(create_app(settings))
+    registry.fail = None
+    host_runs.advance(settings, path)
+    detail = f"{case.runs}/{key}"
+    assert restarted.get(detail).json()["monitor"]["scheduler_id"] == "700"
+    assert restarted.post(detail + "/cancel").status_code == 403
+    assert restarted.post(detail + "/cancel", headers=_HEADERS).status_code == 200
+    host_runs.advance(settings, path)
+    assert read(path).complete and read(path).status == "CANCELLED"
+    assert registry.calls.count("submit") == registry.calls.count("lookup") == 1
+    packs.retire(_PACK)
+    restarted.app.state.engine.dispose()

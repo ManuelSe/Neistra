@@ -8,13 +8,14 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from neistra_core.artifacts import ArtifactRecord, LocalArtifactStore
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
 from . import host_editors, host_poses, host_representatives
+from .environment_api import authorize_operator
 from .environment_policy import Digest
 from .host_adapter import HostError, Payload
 from .host_api import _active
@@ -99,15 +100,22 @@ def error(exc: HostError) -> HTTPException:
 def run_router(settings: Settings, session_dependency: Callable[..., object]) -> APIRouter:
     router = APIRouter(prefix="/api/v1/projects/{project_id}/host")
 
+    def check_target(request: Request, response: Response, draft: DraftRequest | Run) -> None:
+        profile = draft.compute
+        if profile and profile.backend == "slurm":
+            authorize_operator(settings, request, response, "schedule")
+
     @router.post("/editors", status_code=201)
     def start_editor(
         project_id: str,
         draft: DraftRequest,
+        request: Request,
         response: Response,
         session: Session = Depends(session_dependency),
     ) -> Payload:
         response.headers["Cache-Control"] = "no-store"
         try:
+            check_target(request, response, draft)
             env = _active(settings)
             result = review_draft(session, settings, project_id, draft, env, start_editor=True)
             if _active(settings) != env:
@@ -149,9 +157,14 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
 
     @router.post("/reviews", status_code=201)
     def review(
-        project_id: str, draft: DraftRequest, session: Session = Depends(session_dependency)
+        project_id: str,
+        draft: DraftRequest,
+        request: Request,
+        response: Response,
+        session: Session = Depends(session_dependency),
     ) -> Payload:
         try:
+            check_target(request, response, draft)
             env = _active(settings)
             result = review_draft(session, settings, project_id, draft, env)
             if _active(settings) != env:
@@ -190,10 +203,13 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         project_id: str,
         key: str,
         body: Confirmation,
+        request: Request,
+        response: Response,
         session: Session = Depends(session_dependency),
     ) -> Payload:
         try:
             _project(session, project_id)
+            check_target(request, response, read(path_for(settings, project_id, key)))
             return admit(
                 settings, session, path_for(settings, project_id, key), body.fingerprint
             ).summary()
@@ -328,6 +344,7 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             **run.summary(),
             "rows": rows,
             "logs": run.logs,
+            "monitor": run.monitor,
             "sources": run.sources,
             "draft": run.draft,
             "effective": run.snapshot["settings"],
@@ -353,12 +370,17 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
 
     @router.post("/runs/{key}/cancel")
     def cancel(
-        project_id: str, key: str, session: Session = Depends(session_dependency)
+        project_id: str,
+        key: str,
+        request: Request,
+        response: Response,
+        session: Session = Depends(session_dependency),
     ) -> Payload:
         current(project_id, key, session)
         path = path_for(settings, project_id, key)
         try:
             with locked(path) as run:
+                check_target(request, response, run)
                 if not run.complete and not run.retention_paused:
                     run.cancel = True
                     save(path, run)

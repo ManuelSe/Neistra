@@ -46,7 +46,7 @@ export function InstalledSetup({ project, initial, disabled, onSubmitted, hidden
         }}>All tools</button>
         <strong>{tool?.title ?? choice}</strong>
       </div>
-      {tool && data ? <ToolSetup project={project} tool={tool} catalog={data} initial={seed} onSeedApplied={() => setSeed(undefined)}
+      {tool && data ? <ToolSetup hidden={hidden} project={project} tool={tool} catalog={data} initial={seed} onSeedApplied={() => setSeed(undefined)}
         onBusyChange={onBusyChange} disabled={disabled || isFetching || isError} onSubmitted={onSubmitted} /> :
         <p role="status">{isFetching ? "Loading…" : "Tool unavailable. Check installed plugins."}</p>}
     </div>}

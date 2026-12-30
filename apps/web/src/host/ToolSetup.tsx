@@ -4,7 +4,8 @@ import { useTableInput } from "./TableInput";
 import { refreshSubmittedRuns } from "./runQueries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { declaration, validResult, type ReusableResult } from "./roleBindings";
-import { useRunCompute, type LocalHint } from "./RunCompute";
+import type { Profile } from "./compute";
+import { useRunCompute } from "./RunCompute";
 import { useEffect, useState } from "react";
 import type { Project } from "../api/types";
 import { RolePicker, type RoleBindings } from "./RolePicker";
@@ -20,6 +21,7 @@ interface Props {
   catalog: Catalog;
   onSubmitted: (id: string) => void;
   disabled: boolean;
+  hidden?: boolean;
   initial?: Draft;
   onSeedApplied?: () => void;
   onBusyChange?: (busy: boolean) => void;
@@ -55,7 +57,7 @@ function validInputs(value: unknown): value is RoleBindings {
     }));
 }
 
-type EditorDraft = Draft & { compute?: LocalHint; auto_import?: boolean; settings_review_id?: string };
+type EditorDraft = Draft & { compute?: Profile; auto_import?: boolean; settings_review_id?: string };
 
 interface EditorSession {
   id: string;
@@ -88,7 +90,7 @@ function restoreSession(key: string, tool: Tool): EditorSession | undefined {
 function copiedDraft(initial: Draft, tool: Tool) {
   const migration = compareDraft({schema: {}, defaults: {}}, tool, initial.settings);
   return { draft: { settings: migration.retained, inputs: initial.inputs },
-    notice: "Copied from a previous run. Check the current defaults and inputs.", migration };
+    notice: "Copied from a previous run. Check the compute profile, defaults and inputs.", migration };
 }
 
 function restore(key: string, identity: string, tool: Tool) {
@@ -112,13 +114,17 @@ class SetupFailure extends Error {
   constructor(readonly detail: Failure) { super(detail.message); }
 }
 
-async function post<T>(url: string, data: Data): Promise<T> {
+async function post<T>(url: string, data: Data, operatorKey?: string): Promise<T> {
   const response = await fetch(url, {
-    method: "POST", mode: "same-origin", redirect: "error",
-    headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
+    method: "POST", mode: "same-origin", redirect: "error", cache: "no-store",
+    headers: { "Content-Type": "application/json", ...(operatorKey && { "X-Neistra-Management": operatorKey }) }, body: JSON.stringify(data),
   });
   if (!response.ok) {
-    const payload = await response.json().catch(() => null) as { detail?: Failure } | null;
+    const body = await response.text();
+    let payload: { detail?: Failure } | undefined;
+    try {
+      payload = JSON.parse(operatorKey ? body.replaceAll(operatorKey, "••••") : body) as { detail?: Failure };
+    } catch { /* Use a generic failure for non-JSON responses. */ }
     if (typeof payload?.detail?.message === "string") throw new SetupFailure(payload.detail);
     throw new SetupFailure({ message: "Request failed. Check the draft and retry." });
   }
@@ -152,7 +158,7 @@ export function ToolSetup(props: Props) {
   return <Setup key={storageKey + identity + (tool.editor ? project.revision : "")} {...props} identity={identity} storageKey={storageKey} />;
 }
 
-function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storageKey, identity, onSeedApplied, onBusyChange }:
+function Setup({ project, tool, catalog, onSubmitted, disabled, hidden, initial, storageKey, identity, onSeedApplied, onBusyChange }:
   Props & { storageKey: string; identity: string }) {
   const client = useQueryClient();
   const proofKey = "editor:" + storageKey + identity + ":" + project.revision;
@@ -208,12 +214,12 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
     retry: false,
   });
   const planning = useReadiness(tool, catalog, "planning");
-  const local = useReadiness(tool, catalog, "local");
   const url = `/api/v1/projects/${encodeURIComponent(project.id)}/host/reviews`;
   const compute = useRunCompute(() => {
     setReview(undefined);
     setFailure(undefined);
-  }, session?.draft ? session.draft.compute ?? null : undefined);
+  }, session?.draft?.compute?.backend === "local" ? session.draft.compute : session?.draft ? null : undefined, !!tool.editor, hidden);
+  const local = useReadiness(compute.scheduled ? undefined : tool, catalog, "local");
   const reviewed = review?.revision === project.revision && review.computeIdentity === compute.identity ? review : undefined;
   const blocked = disabled || compute.blocked || !!busy || !!migration || !inputsValid || !settingsValid || !ready(planning, draft.inputs)
     || !catalog.catalog_digest || !!tool.blockers.setup.length || tool.operation !== "batch";
@@ -263,7 +269,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
     try {
       if (reviewed) {
         const job = await post<{ id: string }>(`${url}/${encodeURIComponent(reviewed.id)}/submit`,
-          { fingerprint: reviewed.fingerprint });
+          { fingerprint: reviewed.fingerprint }, compute.operatorKey);
         setReview(undefined);
         if (tool.editor) {
           try { localStorage.removeItem(proofKey); } catch { /* No persisted link. */ }
@@ -273,7 +279,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
       } else {
         const result = await post<Review>(url, {
           ...payload, ...(accepted && { editor_id: accepted.editor_id, editor_revision: accepted.editor_revision }),
-        });
+        }, compute.operatorKey);
         if (tool.settings.length) {
           const resolved = result.producer_settings;
           if (!resolved || resolved.length !== tool.settings.length || tool.settings.some((spec, i) =>
@@ -321,7 +327,8 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
     </div>}
     <div className="setup-checks">
       <Check inputs={draft.inputs} label="Planning" query={planning} />
-      <Check inputs={draft.inputs} label="Local" query={local} />
+      {compute.scheduled ? <div>Slurm · Worker requirements checked on allocation</div> :
+        <Check inputs={draft.inputs} label="Local" query={local} />}
       {tool.operation !== "batch" && <div>This operation needs a different setup workflow.</div>}
       {[...tool.blockers.setup, ...tool.blockers.execution].map((issue, index) =>
         <div key={index}>{issue.replaceAll("_", " ")}</div>)}
@@ -395,7 +402,7 @@ function Setup({ project, tool, catalog, onSubmitted, disabled, initial, storage
     <div className="setup-actions">
       {reviewed && <button type="button" disabled={!!busy} onClick={() => setReview(undefined)}>Review again</button>}
       <button type="button" className="setup-primary" disabled={blocked || confirmImport || (!!tool.editor && !accepted) ||
-        (!!reviewed && (!ready(local, draft.inputs) || !!tool.blockers.execution.length || reviewed.warnings.some(w => w.blocking)))} onClick={() => void request()}>
+        (!!reviewed && ((!compute.scheduled && !ready(local, draft.inputs)) || !!tool.blockers.execution.length || reviewed.warnings.some(w => w.blocking)))} onClick={() => void request()}>
         {busy === "review" ? "Reviewing…" : busy === "submit" ? "Submitting…" : reviewed ? "Submit" : loadingSettings ? "Load settings" : "Review"}
       </button>
     </div>

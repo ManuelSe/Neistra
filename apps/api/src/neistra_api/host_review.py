@@ -8,15 +8,19 @@ import io
 import os
 import re
 import stat
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import BinaryIO
+from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from . import host_editors
-from .compute_profiles import ComputeProfile
+from . import host_editors, host_scheduler
+from .compute_profiles import ComputeProfile, SlurmProfile
+from .environment_api import managed
 from .environment_policy import Digest
 from .host_adapter import HostEnvironment, HostError, HostSession, Payload
 from .host_api import _public, _tool
@@ -319,7 +323,11 @@ def _managed(
 
 
 def _verify(
-    result: Payload, tool: Payload, sources: list[Payload], expected: dict[str, list[Payload]]
+    result: Payload,
+    tool: Payload,
+    sources: list[Payload],
+    expected: dict[str, list[Payload]],
+    profile: SlurmProfile | None = None,
 ) -> None:
     try:
         _token(result["review"])
@@ -327,12 +335,14 @@ def _verify(
         if (
             result["fingerprint"] != _fingerprint(snapshot)
             or snapshot["descriptor"] != tool
-            or snapshot["compute"] != "local"
+            or (profile is None and snapshot["compute"] != "local")
             or not isinstance(snapshot["settings"], dict)
             or snapshot["inputs"].keys() != expected.keys()
             or any(len(snapshot["inputs"][k]) != len(v) for k, v in expected.items())
         ):
             raise HostError("invalid_review")
+        if profile is not None:
+            host_scheduler.verify(profile, snapshot["compute"])
         editable = {
             key for key in tool["spec"]["editable"] if tool["ownership"].get(key) == "client"
         }
@@ -532,6 +542,24 @@ def _capture(
     return request, expected, sources, warnings
 
 
+@contextmanager
+def _review_environment(
+    settings: Settings, env: HostEnvironment, profile: ComputeProfile | None
+) -> Iterator[HostEnvironment]:
+    if not isinstance(profile, SlurmProfile):
+        yield replace(env, threads=profile.cpus) if profile else env
+        return
+    version = managed(settings).active()
+    if not version or version.digest != env.digest:
+        raise HostError("environment_changed")
+    key = uuid4().hex
+    shared = host_scheduler.prepare(settings, env, profile, version, key)
+    try:
+        yield shared
+    finally:
+        host_scheduler.release(settings, key)
+
+
 def review_draft(
     session: Session,
     settings: Settings,
@@ -544,9 +572,20 @@ def review_draft(
     """Return private review evidence. Expose only an approved projection to clients."""
     _check_revision(session, project_id, draft.expected_revision)
     validate_compute(settings, draft.compute)
-    if draft.compute is not None:
-        env = replace(env, threads=draft.compute.cpus)
-    with HostSession(env) as host:
+    profile = draft.compute if isinstance(draft.compute, SlurmProfile) else None
+    if profile and (start_editor or draft.editor_id):
+        raise HostError("slurm_editor_unavailable")
+    with _review_environment(settings, env, draft.compute) as target, HostSession(target) as host:
+        if profile:
+            host_scheduler.require_capabilities(host)
+            login = host.request("readiness", {"target": "login"})
+            names = login.get("profiles")
+            if (
+                login.get("status") != "ready"
+                or not isinstance(names, list)
+                or host_scheduler.selection(profile)["profile"] not in names
+            ):
+                raise HostError("login_not_ready")
         tool = _catalog(host).resolve(
             draft.tool_id, draft.catalog_digest, draft.descriptor_fingerprint
         )
@@ -592,8 +631,10 @@ def review_draft(
                 )
                 _check_revision(session, project_id, draft.expected_revision)
                 return public
+            if profile:
+                request["compute"] = host_scheduler.selection(profile)
             result = host.request("review", request)
-            _verify(result, tool, sources, expected)
+            _verify(result, tool, sources, expected, profile)
             if "editor" in result["snapshot"]:
                 raise HostError("unexpected_editor")
         if receipt:
@@ -614,6 +655,7 @@ def review_draft(
                                 raise HostError("invalid_review")
     _check_revision(session, project_id, draft.expected_revision)
     return {
+        **({"scheduler_root": _fingerprint(str(target.root))} if profile else {}),
         "review": result["review"],
         "fingerprint": result["fingerprint"],
         "snapshot": result["snapshot"],
