@@ -129,7 +129,7 @@ def prepare(
     env: HostEnvironment,
     profile: SlurmProfile,
     version: EnvironmentVersion,
-    key: str | None,
+    journal: Path | None,
     expected_root: str | None = None,
 ) -> HostEnvironment:
     """Only journaled runs hold pins. A review cannot dispatch work."""
@@ -143,11 +143,13 @@ def prepare(
             raise HostError("scheduler_partition_unavailable")
         shared = _workspace(settings, env, site, create=True)
         registry = PackRegistry(site.shared_root / "packs")
-        if key is None:
+        if journal is None:
             _bind(shared.root, profile, registry.verify(profile.pack_digest, version))
             return shared
         if _fingerprint(str(shared.root)) != expected_root:
             raise HostError("scheduler_workspace_changed")
+        journal.with_suffix(".pending").touch(mode=0o600)
+        key = journal.stem
         archive = registry.pin(profile.pack_digest, key, version)
         try:
             _bind(shared.root, profile, archive)

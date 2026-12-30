@@ -257,5 +257,19 @@ def test_slurm_lookup_after_restart_and_operator_cancellation(
     host_runs.advance(settings, second_path)
     assert not second_path.with_suffix(".pending").exists()
     assert read(second_path).status == "CANCELLED"
+    stale = [restarted.post(case.reviews, json=draft, headers=_HEADERS).json() for _ in range(2)]
+    policy.write_text(json.dumps({**json.loads(original), "shared_root": str(alternate)}))
+    for previous in stale:
+        response = restarted.post(
+            f"{case.reviews}/{previous['id']}/submit",
+            json={"fingerprint": previous["fingerprint"]},
+            headers=_HEADERS,
+        )
+        assert response.status_code == 409
+        marker = path_for(settings, case.project, previous["id"]).with_suffix(".pending")
+        assert not marker.exists()
+        # Even interrupted pre-admission cleanup cannot reserve a dispatch slot.
+        marker.touch(mode=0o600)
+    assert restarted.post(case.submit, json=case.confirm).status_code == 202
     packs.retire(_PACK)
     restarted.app.state.engine.dispose()

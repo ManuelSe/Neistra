@@ -208,7 +208,9 @@ def _require_capacity(settings: Settings, selected: Path) -> None:
         if path == selected:
             continue
         run = read(path)
-        if not run.complete and not run.retention_paused:
+        # A marker can precede admission while the archive is verified.
+        # Only the serialized transition out of REVIEWED takes a slot.
+        if run.status != "REVIEWED" and not run.complete and not run.retention_paused:
             remaining -= 1
             if remaining == 0:
                 raise HostError("installed_job_capacity_reached")
@@ -234,8 +236,7 @@ def admit(settings: Settings, session: Session, path: Path, fingerprint: str) ->
                 settings.data_dir, store.prefix(run.environment), run.environment
             )
             host_scheduler.verify(profile, run.snapshot["compute"])
-            path.with_suffix(".pending").touch(mode=0o600)
-            host_scheduler.prepare(settings, env, profile, version, run.id, run.scheduler_root)
+            host_scheduler.prepare(settings, env, profile, version, path, run.scheduler_root)
         # Serialize with project writers only for admission. No molecular history.
         revision = run.draft["expected_revision"]
         try:

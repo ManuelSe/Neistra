@@ -115,15 +115,18 @@ def test_slurm_workspace_and_pins(
     assert registry.list(_VERSION)[0].pins == 0
     expected = _fingerprint(str(shared.root))
     with pytest.raises(HostError, match="scheduler_workspace_changed"):
-        prepare(settings, env, _PROFILE, _VERSION, "new", "b" * 64)
+        prepare(settings, env, _PROFILE, _VERSION, registry.root / "new.json", "b" * 64)
     assert not registry.list(_VERSION)[0].pins
     resource = selection(_PROFILE)["profile"]
     documents = shared.root / "profiles.json"
     initial = json.loads(documents.read_bytes())
     assert initial[resource]["archive"] == str(registry.root / _PACK / "environment.tar.gz")
-    assert prepare(settings, env, _PROFILE, _VERSION, "active", expected) == shared
+    assert (
+        prepare(settings, env, _PROFILE, _VERSION, registry.root / "active.json", expected)
+        == shared
+    )
     other = _PROFILE.model_copy(update={"cache": False, "cpus": 2})
-    assert prepare(settings, env, other, _VERSION, "other", expected) == shared
+    assert prepare(settings, env, other, _VERSION, registry.root / "other.json", expected) == shared
     current = json.loads(documents.read_bytes())
     assert current[resource] == initial[resource]
     assert current[selection(other)["profile"]]["cache"] is False
@@ -163,7 +166,7 @@ def test_slurm_policy_and_failed_publication(
     path = shared.root / "profiles.json"
     path.write_text(json.dumps({selection(_PROFILE)["profile"]: {"archive": "other"}}))
     with pytest.raises(HostError, match="invalid_scheduler_profiles"):
-        prepare(settings, env, _PROFILE, _VERSION, "failed", expected)
+        prepare(settings, env, _PROFILE, _VERSION, registry.root / "failed.json", expected)
     assert not registry.list(_VERSION)[0].pins
 
 
