@@ -34,6 +34,10 @@ outcome essential, subject to the following owner decisions.
 
 ## Delivery units and acceptance
 
+The remaining #294–297 checkpoints share the Host run journal, monitor
+and file retention path. Integrate them for one compatibility and release
+check on `feat/issue-290-host-lifecycle`. See the [lifecycle evidence](issue-290-host-verification.md#integrated-lifecycle-checks).
+
 C0 persists plans and project progress only. Check links, graph, naming and
 `git diff --cached --check`, push the planning branch and verify its SHA.
 Start the first unit from C0 and carry these plans into master with that PR.
