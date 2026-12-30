@@ -14322,3 +14322,17 @@ request. Keep observations separate from completion. Keep opaque identifiers
 private, project the scheduler ID and show child aliases. The optional
 monitor and root fields belong to the installation journal. Portable
 schema 8 stays unchanged. Use matching store backups for rollback.
+
+## D-297 — Keep one reviewed parent and append verified stage outputs
+
+Use the native pipeline capability for a saved, bounded graph. Keep the
+producer fingerprint separate from the local receipt, which also binds
+stage-qualified names and direct input evidence. Preserve output indices
+across out-of-order completion. Verify child ownership before retention.
+The parent has no record-level mapping across stage boundaries. Keep
+downloads and checksums while withholding inferred joins and automatic
+incorporation. Archive the verified files through schema 8.
+
+Journal recovery confirmation before sending it. Cancel a queued recovery
+without dispatch. Reconcile a sent request with the parent attempt before
+retrying its exact key. A changed plan requires new confirmation.

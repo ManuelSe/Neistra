@@ -54,3 +54,7 @@
 .pipeline-graph button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); }
 .jobs-toolbar:has([aria-label="Pipelines"]) { padding-inline: var(--space-1); }
 .jobs-toolbar:has([aria-label="Pipelines"]) .compact-button { padding-inline: var(--space-1); }
+
+.pipeline-launch { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.pipeline-launch pre { white-space: pre-wrap; max-height: 10rem; overflow: auto; }
+.pipeline-launch button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -2px; }

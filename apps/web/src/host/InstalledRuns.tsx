@@ -1,3 +1,5 @@
+import { PipelineStatus, type PipelineDetails } from "./PipelineRun";
+import type { Graph } from "./pipelineGraph";
 import { request, type Summary, updating, useRunList } from "./runQueries";
 import { NumericReport } from "./ResultPreview";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -31,11 +33,11 @@ interface Props extends ProjectActions {
 }
 
 type Result = { name: string; kind: "metric"; value: string | boolean | number }
-  | { name: string; kind: "artifact"; available: boolean; suffix?: string; pdb_frame?: string; representatives?: boolean; incorporable?: boolean; import_warning?: string; trajectory_pair?: boolean; poses?: boolean; table?: boolean; report?: boolean };
+  | { name: string; kind: "artifact"; available: boolean; sha256?: string; suffix?: string; pdb_frame?: string; representatives?: boolean; incorporable?: boolean; import_warning?: string; trajectory_pair?: boolean; poses?: boolean; table?: boolean; report?: boolean };
 
-interface Details extends Summary {
+interface Details extends Summary, PipelineDetails {
   rows: Result[];
-  draft: Draft & { compute?: Profile | null };
+  draft: Draft & { compute?: Profile | null; graph?: Graph };
   monitor?: Monitor | null;
   logs: string[];
   effective: Record<string, unknown>;
@@ -100,6 +102,7 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
             <><a download href={`${url}/files/${index}`} aria-label={`Download ${row.name}`}>
               <Download size={13} /> {row.name}{row.suffix}
             </a>
+              {row.sha256 && <details><summary>SHA-256</summary><code style={{ overflowWrap: "anywhere" }}>{row.sha256}</code></details>}
               {row.report && <button type="button" className="secondary-button compact-button run-import"
                 aria-expanded={preview === index} aria-label={`Inspect report ${row.name}`}
                 onClick={() => setPreview(preview === index ? undefined : index)}>
@@ -271,7 +274,7 @@ function RunDetails({ run, actions, url, onReuse }: {
         <Ban size={14} /> Cancel
       </button>}
       {run.archived && <span>Archived</span>}
-      {run.complete && !run.archived && <button type="button" className="secondary-button compact-button"
+      {run.complete && !run.archived && !run.draft.graph && <button type="button" className="secondary-button compact-button"
         onClick={() => {
           const { tool_id, settings, inputs } = run.draft;
           onReuse({ tool_id, settings, inputs });
@@ -306,6 +309,7 @@ function RunDetails({ run, actions, url, onReuse }: {
     {run.warnings.map((warning, i) => <div key={i} role="alert">
       {warning.role && `${warning.role} · `}{warning.message}
     </div>)}
+    {run.draft.graph && <PipelineStatus run={run} graph={run.draft.graph} project={actions.project.id} />}
     {run.monitor && <RunMonitor monitor={run.monitor} />}
     <Results run={run} url={url} actions={actions} />
     <details><summary>Logs</summary><pre>{run.logs.join("\n") || "No logs available."}</pre></details>
@@ -375,7 +379,7 @@ export function InstalledRuns({ selectedId, onSelect, onReuse, ...actions }: Pro
           onClick={() => void detail.refetch()}>Check status</button>
       </div>}
       {currentId && detail.isPending && <p role="status">Loading details…</p>}
-      {currentId && detail.data && <RunDetails key={project.id + currentId} actions={actions}
+      {currentId && detail.data && <RunDetails key={project.id + currentId + (detail.data.complete ? "-terminal" : "")} actions={actions}
         run={detail.data} url={url} onReuse={onReuse} />}
 
     </div>

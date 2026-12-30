@@ -217,3 +217,25 @@ confirmation before retiring a pack. Remove references from saved profiles
 first. Retirement removes the registered archive. It leaves private Host
 copies and worker caches in place. Only clean those after confirming no
 pending or recoverable jobs use them. A live site test remains outstanding.
+
+## Pipeline runs
+
+In Jobs → Pipelines, connect compatible file outputs to later inputs.
+Save the draft before choosing **Review pipeline**. Check effective settings,
+links and warnings, then choose **Submit pipeline**. Follow the parent in
+Runs. Select a stage to inspect the incoming connections. Download verified
+intermediate outputs by stage and port. Their checksums are available
+alongside each download.
+
+Use one local compute profile for this workflow. Each stage needs declared
+single-file inputs and at least one required file output. The supported
+graph excludes custom editors, custom publishers, built-ins, scatter and
+reduce. Leave automatic stage import off. A pipeline file does not establish
+which original record produced each row, so the parent offers downloads
+without automatic workspace links or comparison.
+
+After a failed or cancelled run, restore its original environment if needed
+and choose **Review recovery**. Inspect which stages will be reused or
+retried before confirming. A stale plan requires a new review. During
+an outage allow the existing monitor to reconnect. A new pipeline starts
+a separate run.

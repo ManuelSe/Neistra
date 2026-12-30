@@ -38,6 +38,5 @@ stale projects, compute hints, template placeholders and unsupported imports.
 Chromium verified a real installed distribution tool, CSV binding, save,
 reopen and template export without the filename. File annotations can be
 reviewed on direct inputs. Do not link constrained inputs automatically.
-Built-ins, scatter/reduce and execution remain unavailable. Upstream confirmed
-that durable pipeline parent status, recovery and cancellation are outside
-the current Host contract in idorsia/caddforge-core#3. Keep #335 open.
+Built-ins and scatter/reduce remain disabled. See the [execution evidence](issue-335-pipeline-runs.md#integration-status)
+for ordinary linked files, recovery and retained stages.
