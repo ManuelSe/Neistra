@@ -121,7 +121,7 @@ Each row links the issue and its plan. Unit plans own checkpoint details. At int
 all shared the base above. [PR #352](https://github.com/ManuelSe/Neistra/pull/352) delivered #291 and its three
 children in [v0.57.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.57.0). See the [release verification](issue-291-workspace-panels.md#release-verification).
 [PR #354](https://github.com/ManuelSe/Neistra/pull/354) delivered local integration in
-[v0.58.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.58.0). Across both releases 37 of 53 descendants
+[v0.58.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.58.0). [v0.58.1](https://github.com/ManuelSe/Neistra/releases/tag/v0.58.1) completed managed optional installations. Across all three releases 39 of 53 descendants
 are closed. See the [verification and remaining work](issue-290-host-verification.md)
 for the evidence behind each status. These results supersede earlier checkpoint statuses in the linked plans.
 
@@ -131,11 +131,11 @@ for the evidence behind each status. These results supersede earlier checkpoint 
 | [298](https://github.com/ManuelSe/Neistra/issues/298) | 291 | [Build an accessible movable panel with persistent placement](issue-298-panel-shell.md) | — | 291 | Released v0.57.0 |
 | [299](https://github.com/ManuelSe/Neistra/issues/299) | 291 | [Migrate styling, surfaces and inspection tools to movable panels](issue-299-inspection-panels.md) | #298 | 291 | Released v0.57.0 |
 | [300](https://github.com/ManuelSe/Neistra/issues/300) | 291 | [Migrate molecular editing, minimization and job setup panels](issue-300-editing-panels.md) | #298 | 291 | Released v0.57.0 |
-| [292](https://github.com/ManuelSe/Neistra/issues/292) | 290 | [Manage scientific plugins and isolated environments from Neistra](issue-292-environments.md) | — | 292 | Partial v0.58.0 |
+| [292](https://github.com/ManuelSe/Neistra/issues/292) | 290 | [Manage scientific plugins and isolated environments from Neistra](issue-292-environments.md) | — | 292 | [Released v0.58.1](https://github.com/ManuelSe/Neistra/issues/292#issuecomment-8206966094) |
 | [301](https://github.com/ManuelSe/Neistra/issues/301) | 292 | [Define authorized installation and a verified scientific package catalog](issue-301-package-trust.md) | — | 292 | [Released v0.58.0](https://github.com/ManuelSe/Neistra/issues/301#issuecomment-8171868258) |
 | [302](https://github.com/ManuelSe/Neistra/issues/302) | 292 | [Manage versioned micromamba environments with rollback](issue-302-managed-prefixes.md) | #301 | 292 | [Released v0.58.0](https://github.com/ManuelSe/Neistra/issues/302#issuecomment-8171870094) |
 | [303](https://github.com/ManuelSe/Neistra/issues/303) | 292 | [Install, repair and remove individual plugins from Jobs](issue-303-plugin-manager.md) | #302 | 292 | [Released v0.58.0](https://github.com/ManuelSe/Neistra/issues/303#issuecomment-8171875198) |
-| [304](https://github.com/ManuelSe/Neistra/issues/304) | 292 | [Offer optional OpenMM and OpenFE installation with compatibility checks](issue-304-optional-engines.md) | #302 | 292 | Partial v0.58.0 |
+| [304](https://github.com/ManuelSe/Neistra/issues/304) | 292 | [Offer optional OpenMM and OpenFE installation with compatibility checks](issue-304-optional-engines.md) | #302 | 292 | [Released v0.58.1](https://github.com/ManuelSe/Neistra/issues/304#issuecomment-8206963064) |
 | [305](https://github.com/ManuelSe/Neistra/issues/305) | 292 | [Show readiness and actionable dependency failures for each target](issue-305-readiness.md) | — | 292 | [Released v0.58.0](https://github.com/ManuelSe/Neistra/issues/305#issuecomment-8171871796) |
 | [293](https://github.com/ManuelSe/Neistra/issues/293) | 290 | [Browse installed tools and generate settings with explicit input roles](issue-293-tool-setup.md) | — | 293 | [Released v0.58.0](https://github.com/ManuelSe/Neistra/issues/293#issuecomment-8171913900) |
 | [306](https://github.com/ManuelSe/Neistra/issues/306) | 293 | [Discover installed tools through one allowlisted CADDForge adapter](issue-306-discovery.md) | — | 293 | [Released v0.58.0](https://github.com/ManuelSe/Neistra/issues/306#issuecomment-8171873499) |

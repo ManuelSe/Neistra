@@ -60,6 +60,12 @@ imports outside run details. Desktop and mobile tests exercised refresh and undo
 - [#342](https://github.com/ManuelSe/Neistra/issues/342#issuecomment-8172133054) Qualified the finite threshold-editing alternative with published ML 0.6.0. The interactive session contract was unavailable and explicitly rejected, with the threshold operation offered instead. Three edits were observed running concurrently. After the Host client closed and reopened, two independently versioned derivatives linked to the unchanged original by SHA-256. An invalid class exposed no result. Ordinary Host processes exited on normal close and simulated interruption. No interactive server was launched or qualified.
 - [#345](https://github.com/ManuelSe/Neistra/issues/345#issuecomment-8171893705) The offline integration runner installed an unknown plugin, changed its schema with work active, rejected stale review and restored v1. One browser navigation and API PID 2016059 covered the merged client, Core 0.27.0 and Host 1.0. Both 112-package locks completed their own jobs. The v2 molecular extension checked reversed duplicate names, download, import and undo. The runner requires a provisioned private catalog.
 
+## Optional profiles
+
+[Release verification for v0.58.1](issue-304-optional-engines.md#release-verification)
+supersedes the original managed installation limitations for #292 and #304.
+The operator fixture qualified Linux x86-64 on Python 3.12.
+
 ## Open outcomes
 
 These issues still require implementation or evidence. The live allocation
@@ -67,12 +73,10 @@ exception applies to real cluster tests. Local simulation remains necessary.
 Published Core 0.27.0 and Host 1.0 passed selected local workflows. The full
 published-package matrix, live GPU runs and untested native engines remain open.
 
-- **#292** Package management, rollback and readiness shipped. The optional engine locks and metadata still need the managed installation check in #304.
 - **#294** Local dispatch, retained results, comparison and grouped import shipped. The remaining lifecycle and child monitoring requirements are tracked in #312.
 - **#295** Site checks, packs and saved profiles shipped. End-to-end pack consumption, scheduler dispatch, monitoring and recovery still require #319 and #321.
 - **#296** The qualification matrix covers 32 initial tool cases by capability. Several have partial or simulated evidence. Keep the remaining transformation, trajectory, spatial and free-energy outcomes open.
 - **#297** Ordinary stages, branching and sanitized template exchange are available as drafts. Native parent execution, recovery and intermediate status remain in #335 and #336.
-- **#304** Optional profile selection, failure recovery and compatibility checks passed with fixture locks. Native OpenMM and OpenFE tests used a separately provisioned environment. Reconcile the openff-forcefields metadata mismatch and verify the managed install before claiming the entire profile.
 - **#312** Run history, status, log excerpts and cancellation are independent of workspace inclusion. Host 1.0 lacks child status and heartbeat. Verify explicit handling of active work on removal and scheduler reconnection before closeout.
 - **#319** Registration, checksums, pinning and retirement passed with a local pack. Cache selection is stored. Verify shared visibility and active scheduler-job pinning and reuse through #321.
 - **#321** The local pack test covered unpack and imports. Host 1.0 exposes local jobs only. Direct submission, scheduler identifiers, outage recovery and descendant cancellation still need a supported lifecycle and simulated end-to-end verification. The live allocation exception does not cover this missing behavior.

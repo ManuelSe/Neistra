@@ -2,13 +2,15 @@
 
 ## Current milestone
 
-[Optional engines #304](plans/issue-304-optional-engines.md) exposed two
-catalog validation failures during managed installation. The 0.58.1
-candidate accepts internal periods and distinguishes native Conda
-dependency aliases. On Linux x86-64 with Python 3.12, both the OpenMM
-and OpenFE profiles passed offline installation, restart and rollback.
-All 93 focused checks passed. Next complete release qualification.
-No GPU or scheduler run was attempted.
+[Optional engines #304](plans/issue-304-optional-engines.md#release-verification)
+and #292 shipped in [v0.58.1](https://github.com/ManuelSe/Neistra/releases/tag/v0.58.1).
+The installer accepts internal periods and distinguishes native Conda
+dependency aliases. The candidate and exact merge passed 43 steps. Public
+installation, offline restart and upgrade passed. The [delivery ledger](plans/issue-290-caddforge-host.md)
+now records 39 of 53 descendants closed. The 14 open outcomes include
+scheduler and pipeline lifecycle gaps, child monitoring and remaining
+scientific workflow checks. Next verify producer contracts before enabling
+those operations. No GPU, simulation or scheduler qualification.
 
 ### Earlier local release
 
@@ -22,8 +24,8 @@ offline restart and upgrade from v0.56.0 passed. One installation needed
 [v0.58.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.58.0) shipped local plugin management,
 generated setup, local runs, retained results and draft pipelines. The corrected
 candidate and exact merge passed all 43 steps. Public installation, offline
-restart and upgrade passed. Across both releases 37 of 53 descendants are closed.
-The [verification report](plans/issue-290-host-verification.md) lists the 16 open
+restart and upgrade passed. At this point 37 of 53 descendants were closed.
+The [verification report](plans/issue-290-host-verification.md) records the open
 outcomes. Remaining producer cases still need verification.
 Scheduler dispatch, child status and pipeline execution need upstream
 Host support.
