@@ -215,7 +215,10 @@ def retain(
                 )
             ):
                 raise HostError("invalid_stage_result")
-            alias = _fingerprint(row["job"])[:16] if row["job"] else None
+            job = row.get("job")
+            if job is not None and (not isinstance(job, str) or not 0 < len(job) <= 512):
+                raise HostError("invalid_stage_result")
+            alias = _fingerprint(job)[:16] if job else None
             child = children.get(alias)
             if phase == "completed" and (
                 not child or child["status"] != "COMPLETED" or child["pipeline_stage"] != sid

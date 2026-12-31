@@ -178,7 +178,9 @@ def _observation(row: Payload, job: str) -> Payload:
     }
 
 
-def _family(session: HostSession, job: str, *, slurm: bool) -> tuple[str, Payload | None]:
+def _family(
+    session: HostSession, job: str, *, slurm: bool, stage_ids: set[str]
+) -> tuple[str, Payload | None]:
     if "monitor.v1" not in getattr(session, "capabilities", ()):
         if slurm:
             raise HostError("scheduler_monitor_unavailable")
@@ -220,10 +222,14 @@ def _family(session: HostSession, job: str, *, slurm: bool) -> tuple[str, Payloa
             if not isinstance(key, str) or not 0 < len(key) <= 512 or key in seen:
                 raise HostError("invalid_monitor_page")
             seen.add(key)
+            # Only exact IDs from the reviewed graph are public structural fields.
+            stage = child.get("pipeline_stage")
             children.append(
                 {
                     **_observation(child, key),
-                    "pipeline_stage": _stage(child.get("pipeline_stage")),
+                    "pipeline_stage": (
+                        stage if isinstance(stage, str) and stage in stage_ids else _stage(stage)
+                    ),
                 }
             )
         if len(children) == count:
@@ -390,7 +396,8 @@ def poll(
             cancel_error = exc.code
         else:
             _status(cancellation, job)
-    status, monitor = _family(session, job, slurm=slurm)
+    stages = snapshot.get("pipeline", {}).get("graph", {}).get("stages", [])
+    status, monitor = _family(session, job, slurm=slurm, stage_ids={s["id"] for s in stages})
     logs, offsets = _logs(session, job, log_offsets or [], terminal=status in _TERMINAL)
     report: Payload = {
         "status": status,

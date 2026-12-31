@@ -144,3 +144,29 @@ def test_slurm_rejects_invalid_or_inconsistent_pages(tmp_path: Path, override: P
     with pytest.raises(HostError):
         host.tick()
     assert "results" not in host.requests
+
+
+def test_pipeline_ids_match_review_without_unmasking_private_status(tmp_path: Path) -> None:
+    host = Registry(tmp_path)
+    host.parent.update(pin=None, status="RUNNING")
+    host.children = [
+        {
+            "job": f"child-{index}",
+            "status": "RUNNING",
+            "uncertain": False,
+            "telemetry": "unavailable",
+            "stage": "secret",
+            "pipeline_stage": name,
+        }
+        for index, name in enumerate(["tokenize", "secret", "secret-value", "token=private"])
+    ]
+    report = poll(
+        cast(HostSession, host),
+        "private-parent",
+        {"pipeline": {"graph": {"stages": [{"id": "tokenize"}, {"id": "secret"}]}}},
+        host.store,
+        remaining_bytes=1024,
+    )
+    rows = report["monitor"]["children"]
+    assert [row["pipeline_stage"] for row in rows] == ["tokenize", "secret", None, None]
+    assert all(row["stage"] is None for row in rows)

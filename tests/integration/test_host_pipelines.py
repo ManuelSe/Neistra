@@ -328,6 +328,17 @@ def test_pipeline_retention_rechecks_completed_stage_identity(
     retain(host, run, store, 10000, report)
     run.rows = report["rows"]
     assert run.rows[0]["name"] == "a.out"
+    assert "error" not in report
+    assert run.stages[1] == dict(stage="b", phase="preparing", child=None)
+    rows[1]["phase"] = "failed"
+    report.update(status="FAILED", complete=True)
+    retain(host, run, store, 10000, report)
+    assert report["complete"] and run.stages[1]["phase"] == "failed"
+    rows[1]["phase"] = "completed"
+    retain(host, run, store, 10000, report)
+    assert not report["complete"] and report.pop("error") == "unconfirmed_stage_owner"
+    rows[1]["phase"] = "preparing"
+    report.update(status="RUNNING", complete=False)
     retain(host, run, store, 10000, report)
     assert registry.calls.count("download") == 1
     report["monitor"]["children"][0]["pipeline_stage"] = "b"
