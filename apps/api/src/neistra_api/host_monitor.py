@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import asdict
+from datetime import datetime
 
 from neistra_core.artifacts import LocalArtifactStore
 
@@ -127,10 +129,141 @@ def _status(reply: Payload, job: str) -> str:
     return status
 
 
+def _stage(value: object) -> str | None:
+    if (
+        isinstance(value, str)
+        and 0 < len(value) <= 128
+        and value.isprintable()
+        and not (_PRIVATE.search(value) or _SECRET.search(value))
+    ):
+        return value
+    return None
+
+
+def _observation(row: Payload, job: str) -> Payload:
+    """Project only public status fields. Keep registry handles and worker reports private."""
+    scheduler = row.get("scheduler_id")
+    telemetry = row.get("telemetry")
+    heartbeat = row.get("heartbeat")
+    if (
+        type(row.get("uncertain")) is not bool
+        or telemetry not in ("current", "stale", "unavailable")
+        or (
+            scheduler is not None
+            and (not isinstance(scheduler, str) or not re.fullmatch(r"[0-9]{1,24}", scheduler))
+        )
+    ):
+        raise HostError("invalid_job_status")
+    try:
+        stamp = (
+            datetime.fromisoformat(heartbeat)
+            if isinstance(heartbeat, str) and len(heartbeat) <= 40 and heartbeat[10:11] == "T"
+            else None
+        )
+    except ValueError:
+        stamp = None
+    if stamp is None or stamp.tzinfo is None or telemetry == "unavailable":
+        heartbeat = None
+        telemetry = "unavailable"
+    else:
+        heartbeat = stamp.isoformat(timespec="milliseconds")
+    return {
+        "job": _fingerprint(job)[:16],
+        "status": _status(row, job),
+        "stage": _stage(row.get("stage")),
+        "scheduler_id": scheduler,
+        "uncertain": row["uncertain"],
+        "telemetry": telemetry,
+        "heartbeat": heartbeat,
+    }
+
+
+def _family(
+    session: HostSession, job: str, *, slurm: bool, stage_ids: set[str]
+) -> tuple[str, Payload | None]:
+    if "monitor.v1" not in getattr(session, "capabilities", ()):
+        if slurm:
+            raise HostError("scheduler_monitor_unavailable")
+        return _status(session.request("status", {"job": job}), job), None
+
+    children: list[Payload] = []
+    seen = {job}
+    identity = None
+    while True:
+        offset = len(children)
+        reply = session.request("status", {"job": job, "offset": offset, "limit": _PAGE})
+        parent = _observation(reply, job)
+        count = reply.get("child_count")
+        batch = reply.get("children")
+        pin = reply.get("pin")
+        if (
+            type(count) is not int
+            or not 0 <= count <= _MAX_ROWS
+            or not isinstance(batch, list)
+            or len(batch) != min(_PAGE, count - offset)
+            or (slurm and pin not in ("held", "retirable"))
+            or (not slurm and pin is not None)
+        ):
+            raise HostError("invalid_monitor_page")
+        # A transition during pagination must be re-observed before releasing either pin.
+        observed = (
+            reply.get("attempt"),
+            parent["status"],
+            parent["scheduler_id"],
+            parent["uncertain"],
+            pin,
+            count,
+        )
+        if identity is not None and identity != observed:
+            raise HostError("changed_monitor_page")
+        identity = observed
+        for child in batch:
+            key = child.get("job") if isinstance(child, dict) else None
+            if not isinstance(key, str) or not 0 < len(key) <= 512 or key in seen:
+                raise HostError("invalid_monitor_page")
+            seen.add(key)
+            # Only exact IDs from the reviewed graph are public structural fields.
+            stage = child.get("pipeline_stage")
+            children.append(
+                {
+                    **_observation(child, key),
+                    "pipeline_stage": (
+                        stage if isinstance(stage, str) and stage in stage_ids else _stage(stage)
+                    ),
+                }
+            )
+        if len(children) == count:
+            break
+
+    worker = reply.get("worker")
+    cache = worker.get("cache") if isinstance(worker, dict) else None
+    parent.update(
+        children=children,
+        pin=pin,
+        cache=cache if cache in ("installed", "reused", "private") else None,
+    )
+    status: str = parent["status"]
+    if status in _TERMINAL and (
+        parent["uncertain"]
+        or (slurm and (pin != "retirable" or not parent["scheduler_id"]))
+        or any(c["uncertain"] or c["status"] not in _TERMINAL for c in children)
+    ):
+        # A terminal journal state with an error would pause retention and stop polling.
+        status = "UNCERTAIN"
+        parent.update(status=status, uncertain=True)
+    return status, parent
+
+
 def _results(session: HostSession, job: str, status: str, snapshot: Payload) -> list[Payload]:
     """Verify the complete manifest before downloading any result."""
     digest = _fingerprint(snapshot)
-    declared = {port["result_path_key"] for port in snapshot["descriptor"]["outputs"]}
+    declared = {
+        port["result_path_key"]: port.get("semantics") or {}
+        for port in snapshot["descriptor"]["outputs"]
+    }
+    member_bytes = 0
+    counts: dict[str, int] = {}
+    identities: set[tuple[str, str]] = set()
     seen: set[tuple[str, str]] = set()
     rows: list[Payload] = []
     total = None
@@ -181,20 +314,62 @@ def _results(session: HostSession, job: str, status: str, snapshot: Payload) -> 
                     raise HostError("invalid_result_metric")
                 row["value"] = value
             else:
-                if name not in declared or type(item.get("available")) is not bool:
+                member = item.get("member")
+                if member is not None:
+                    if not isinstance(member, dict) or not isinstance(member.get("port"), str):
+                        raise HostError("invalid_result_member")
+                    member_bytes += len(json.dumps(member))
+                    if member_bytes > 16 * 1024**2:
+                        raise HostError("oversized_result_members")
+                port = member["port"] if member else name
+                if port not in declared or type(item.get("available")) is not bool:
                     raise HostError("invalid_result_artifact")
+                if name != port and (
+                    name in declared or "grouped-files.v1" not in session.capabilities
+                ):
+                    raise HostError("invalid_result_member")
+                counts[port] = counts.get(port, 0) + 1
+                items = declared[port].get("items") or {}
+                if not isinstance(items, dict):
+                    raise HostError("invalid_result_member")
+                maximum = items.get("maximum", 1)
+                if maximum is not None and (type(maximum) is not int or counts[port] > maximum):
+                    raise HostError("invalid_result_member")
+                if member:
+                    # Keep non-portable provenance in the journal. The producer's
+                    # full lineage is re-read and compared by issuance on reuse.
+                    row["member"] = {"port": port, "fingerprint": _fingerprint(member)}
                 row["available"] = item["available"]
                 if item["available"]:
                     asset = HostAsset.model_validate(item["asset"])
                     producer = asset.producer
+                    if member and member.get("sha256", asset.sha256) != asset.sha256:
+                        raise HostError("invalid_result_member")
                     if producer and (
-                        producer.job != job
+                        _fingerprint(producer.member) != _fingerprint(member)
+                        or producer.job != job
                         or producer.tool != snapshot["descriptor"]["id"]
                         or producer.result_path_key != name
                         or producer.sha256 != asset.sha256
                         or status != "COMPLETED"
                     ):
                         raise HostError("invalid_result_producer")
+                    if member and producer:
+                        replica = member.get("replica")
+                        if replica is not None and (
+                            not isinstance(replica, str) or not 0 < len(replica) <= 256
+                        ):
+                            raise HostError("invalid_result_member")
+                        if replica is not None:
+                            if (port, replica) in identities:
+                                raise HostError("invalid_result_member")
+                            identities.add((port, replica))
+                        row["member"].update(
+                            replica=_stage(replica),
+                            pair_id=_fingerprint(
+                                [producer.tool, producer.job, producer.attempt, replica]
+                            ),
+                        )
                     row["asset"] = asset
             rows.append(row)
     return rows
@@ -207,6 +382,7 @@ def poll(
     store: LocalArtifactStore,
     *,
     cancel: bool = False,
+    slurm: bool = False,
     remaining_bytes: int,
     log_offsets: list[int] | None = None,
 ) -> Payload:
@@ -220,16 +396,23 @@ def poll(
             cancel_error = exc.code
         else:
             _status(cancellation, job)
-    status = _status(session.request("status", {"job": job}), job)
+    stages = snapshot.get("pipeline", {}).get("graph", {}).get("stages", [])
+    status, monitor = _family(session, job, slurm=slurm, stage_ids={s["id"] for s in stages})
     logs, offsets = _logs(session, job, log_offsets or [], terminal=status in _TERMINAL)
     report: Payload = {
         "status": status,
+        "monitor": monitor,
         "logs": logs,
         "log_offsets": offsets,
         "rows": [],
         "complete": False,
         "error": cancel_error,
     }
+    if "pipeline" in snapshot:
+        if monitor is None:
+            raise HostError("pipeline_monitor_unavailable")
+        report["complete"] = status in _TERMINAL
+        return report
     if status not in _TERMINAL:
         return report
     try:
@@ -259,7 +442,7 @@ def poll(
             row.update(record=asdict(record), suffix=asset.suffix)
             if asset.producer:
                 row["issuance"] = _fingerprint(asset.model_dump())
-            required.discard(row["name"])
+            required.discard(row.get("member", {}).get("port", row["name"]))
         elif row.get("available") is False:
             report["error"] = "result_artifact_unavailable"
         report["rows"].append(row)

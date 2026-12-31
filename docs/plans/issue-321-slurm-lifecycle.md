@@ -33,6 +33,22 @@ See the [program ledger](issue-290-caddforge-host.md). Release checks and closeo
 
 ## Integration status
 
-The [compute checks](issue-295-slurm.md) verify policy and simulated unpack.
-Host submission only supports local work. Do not mark scheduler dispatch,
-outage recovery or child cancellation complete. Live allocation is waived.
+The local checkpoint on `feat/issue-295-slurm` builds on `ea8ef003`.
+The Core 0.28.0 wheel from `040ad69e520467031789d1b629f21405bce3b36b`
+had SHA-256 `7b34d30b2b191c19f42f6eb367be5af282d77e63fc9ebab3770a95fa16a2c8f7`.
+On Linux x86-64 Python 3.12, the upstream scheduler module passed ten
+tests. The Neistra API exercise used a simulated scheduler, a fixture
+installation registry, administrator archive with a forwarding interpreter
+and the installed echo producer. A dropped reply and outage left work
+pending. Reopening the API recovered scheduler ID 10000 with one submission.
+Two workers returned the original five bytes. Cache observations were
+installed then reused. Cancellation of job 10002 reached terminal state.
+The registered pack stayed pinned until each job ended.
+
+Focused tests covered operator denial, stale review, unsupported capability,
+pack identity, journal recovery, paged child state and cancellation races.
+The browser harness used simulated responses at widths 340 and 640,
+including keyboard access, 72 children and cancellation focus return.
+The existing application has no project deletion operation. Switching
+projects or closing a view does not cancel a run. No real allocation,
+production worker pack or published release was verified in this check.

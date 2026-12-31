@@ -8,13 +8,14 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from neistra_core.artifacts import ArtifactRecord, LocalArtifactStore
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
 from . import host_editors, host_poses, host_representatives
+from .environment_api import authorize_operator
 from .environment_policy import Digest
 from .host_adapter import HostError, Payload
 from .host_api import _active
@@ -22,7 +23,7 @@ from .host_artifacts import TransferError, artifact_response
 from .host_comparison import browse_results, compare_tables
 from .host_incorporation import incorporate, is_primary_sdf, pdb_frame, sdf_warning
 from .host_reports import has_report, numeric_report
-from .host_reuse import retained_only, reusable
+from .host_reuse import pair_label, retained_only, reusable
 from .host_review import DraftRequest, review_draft
 from .host_runs import Run, admit, advance, folder, locked, path_for, read, retention_action, save
 from .host_settings import producer_review, public_effective, reviewed_settings
@@ -99,15 +100,22 @@ def error(exc: HostError) -> HTTPException:
 def run_router(settings: Settings, session_dependency: Callable[..., object]) -> APIRouter:
     router = APIRouter(prefix="/api/v1/projects/{project_id}/host")
 
+    def check_target(request: Request, response: Response, draft: DraftRequest | Run) -> None:
+        profile = draft.compute
+        if profile and profile.backend == "slurm":
+            authorize_operator(settings, request, response, "schedule")
+
     @router.post("/editors", status_code=201)
     def start_editor(
         project_id: str,
         draft: DraftRequest,
+        request: Request,
         response: Response,
         session: Session = Depends(session_dependency),
     ) -> Payload:
         response.headers["Cache-Control"] = "no-store"
         try:
+            check_target(request, response, draft)
             env = _active(settings)
             result = review_draft(session, settings, project_id, draft, env, start_editor=True)
             if _active(settings) != env:
@@ -149,9 +157,14 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
 
     @router.post("/reviews", status_code=201)
     def review(
-        project_id: str, draft: DraftRequest, session: Session = Depends(session_dependency)
+        project_id: str,
+        draft: DraftRequest,
+        request: Request,
+        response: Response,
+        session: Session = Depends(session_dependency),
     ) -> Payload:
         try:
+            check_target(request, response, draft)
             env = _active(settings)
             result = review_draft(session, settings, project_id, draft, env)
             if _active(settings) != env:
@@ -190,10 +203,13 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         project_id: str,
         key: str,
         body: Confirmation,
+        request: Request,
+        response: Response,
         session: Session = Depends(session_dependency),
     ) -> Payload:
         try:
             _project(session, project_id)
+            check_target(request, response, read(path_for(settings, project_id, key)))
             return admit(
                 settings, session, path_for(settings, project_id, key), body.fingerprint
             ).summary()
@@ -269,6 +285,7 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
                     files.append(
                         {
                             **binding.model_dump(),
+                            **pair_label(run, index),
                             **({"retained_only": True} if retained_only(run, index) else {}),
                             "tool_id": run.draft["tool_id"],
                             "created": run.created,
@@ -302,11 +319,15 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
     ) -> Payload:
         run = current(project_id, key, session)
         rows = [
-            {k: v for k, v in row.items() if k not in ("record", "issuance")} for row in run.rows
+            {k: v for k, v in row.items() if k not in ("record", "issuance", "member")}
+            for row in run.rows
         ]
         from .host_trajectory_map import has_pair
 
         for index, row in enumerate(rows):
+            if "pipeline" in run.snapshot and run.rows[index].get("record"):
+                row["sha256"] = run.rows[index]["record"]["sha256"]
+                continue
             if has_pair(run, index):
                 row["trajectory_pair"] = True
             if has_report(run, index):
@@ -328,6 +349,9 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
             **run.summary(),
             "rows": rows,
             "logs": run.logs,
+            "monitor": run.monitor,
+            "stages": run.stages,
+            "can_review_recovery": run.can_review_recovery,
             "sources": run.sources,
             "draft": run.draft,
             "effective": run.snapshot["settings"],
@@ -353,12 +377,17 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
 
     @router.post("/runs/{key}/cancel")
     def cancel(
-        project_id: str, key: str, session: Session = Depends(session_dependency)
+        project_id: str,
+        key: str,
+        request: Request,
+        response: Response,
+        session: Session = Depends(session_dependency),
     ) -> Payload:
         current(project_id, key, session)
         path = path_for(settings, project_id, key)
         try:
             with locked(path) as run:
+                check_target(request, response, run)
                 if not run.complete and not run.retention_paused:
                     run.cancel = True
                     save(path, run)
@@ -383,11 +412,20 @@ def run_router(settings: Settings, session_dependency: Callable[..., object]) ->
         offset: int = 0,
         limit: int = 50,
         rank_by: str | None = None,
+        diagnostic: int | None = None,
         session: Session = Depends(session_dependency),
     ) -> Payload:
         run = current(project_id, key, session)
         try:
-            return result_table(settings, run, index, offset=offset, limit=limit, rank_by=rank_by)
+            return result_table(
+                settings,
+                run,
+                index,
+                offset=offset,
+                limit=limit,
+                rank_by=rank_by,
+                diagnostic=diagnostic,
+            )
         except HostError as exc:
             raise error(exc) from None
 

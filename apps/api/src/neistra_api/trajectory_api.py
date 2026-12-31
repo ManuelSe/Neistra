@@ -307,7 +307,7 @@ def trajectory_router(
                     raise HostError("incomplete_trajectory_run")
                 pair = resolve_pair(settings, run, payload.index)
                 for role, name, content in (
-                    ("topology", "topology.pdb", pair.topology),
+                    ("topology", "topology" + pair.topology_suffix, pair.topology),
                     ("segment", "trajectory-" + run.id[:8] + pair.suffix, pair.segment),
                 ):
                     draft.replace(

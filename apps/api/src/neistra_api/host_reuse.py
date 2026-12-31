@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .environment_policy import Digest
 from .host_adapter import HostError, HostSession, Payload
+from .host_artifacts import TransferError, verify_record
 from .host_catalog import _fingerprint
 from .host_incorporation import _content, supported_sdf_coordinates
 from .host_monitor import _results
@@ -29,7 +30,9 @@ def _pair_index(run: Run, index: int) -> int | None:
 
     if run.archived or run.error:
         return None
-    candidates = [i for i in range(len(run.rows)) if has_pair(run, i)]
+    candidates = [
+        i for i in range(len(run.rows)) if "member" not in run.rows[i] and has_pair(run, i)
+    ]
     if len(candidates) != 1:
         return None
     trajectory = candidates[0]
@@ -47,6 +50,18 @@ def _pair_index(run: Run, index: int) -> int | None:
     return None
 
 
+def pair_label(run: Run, index: int) -> Payload:
+    """Public hints only. Review repeats the identity check with the original issuance."""
+    row = run.rows[index]
+    member = row.get("member", {})
+    if not member.get("pair_id") or not row.get("issuance"):
+        return {}
+    return {
+        "pair_id": member["pair_id"],
+        **({"replica": member["replica"]} if member.get("replica") else {}),
+    }
+
+
 def reusable(run: Run, index: int) -> ResultBinding | None:
     if not run.complete or run.status != "COMPLETED" or not 0 <= index < len(run.rows):
         return None
@@ -54,7 +69,8 @@ def reusable(run: Run, index: int) -> ResultBinding | None:
     if row.get("kind") != "artifact" or row.get("available") is not True or not row.get("record"):
         return None
     outputs = run.snapshot.get("descriptor", {}).get("outputs", [])
-    ports = [p for p in outputs if p.get("result_path_key") == row["name"]]
+    member = row.get("member", {})
+    ports = [p for p in outputs if p.get("result_path_key") == member.get("port", row["name"])]
     if len(ports) != 1 or not isinstance(spec := ports[0].get("semantics"), dict):
         return None
     # Opaque files require a producer issuance. Never send their bytes as uploads.
@@ -63,7 +79,22 @@ def reusable(run: Run, index: int) -> ResultBinding | None:
         return None
     if fmt == "sdf" and not supported_sdf_coordinates(spec):
         return None
-    if row.get("suffix") in (".xtc", ".dcd", ".pdb") and _pair_index(run, index) is not None:
+    if member:
+        if (
+            run.archived
+            or not run.job
+            or run.error
+            or not row.get("issuance")
+            or spec.get("reusable") is not True
+            or not member.get("pair_id")
+        ):
+            return None
+        if spec.get("representation") == "trajectory" and row.get("suffix") in (".xtc", ".dcd"):
+            actual = row["suffix"][1:]
+            if actual not in fmt.split(" or ") and fmt != "same as input trajectory":
+                return None
+            fmt = actual
+    elif row.get("suffix") in (".xtc", ".dcd", ".pdb") and _pair_index(run, index) is not None:
         fmt = row["suffix"][1:]
     elif (fmt, spec.get("representation")) not in (
         ("sdf", "structure"),
@@ -103,18 +134,35 @@ def result_bytes(settings: Settings, project: str, item: ResultBinding) -> bytes
 
 
 def retained_only(run: Run, index: int) -> bool:
-    name = run.rows[index]["name"]
+    row = run.rows[index]
+    if row.get("member"):
+        return True
+    name = row["name"]
     return any(
         p["result_path_key"] == name and p["semantics"]["representation"] == "artifact"
         for p in run.snapshot["descriptor"]["outputs"]
     )
 
 
+type RetainedCache = dict[str, tuple[Run, list[Payload] | None]]
+
+
 def resolve_retained(
-    host: HostSession, settings: Settings, project: str, item: ResultBinding, rules: list[Payload]
-) -> Payload:
+    host: HostSession,
+    settings: Settings,
+    project: str,
+    item: ResultBinding,
+    rules: list[Payload] | None,
+    *,
+    cache: RetainedCache | None = None,
+) -> Payload | None:
     """Resolve an issued handle only inside the original installation and project."""
-    run = read(path_for(settings, project, item.run_id))
+    prior = cache.get(item.run_id) if cache is not None else None
+    run, rows = prior or (read(path_for(settings, project, item.run_id)), None)
+    if rules is None and 0 <= item.index < len(run.rows) and not run.rows[item.index].get("member"):
+        # Legacy pairs used independently verified native attachments. Never strip
+        # new member provenance and pass an issued file off as an upload.
+        return None
     if (
         run.archived
         or not run.job
@@ -122,15 +170,24 @@ def resolve_retained(
         or run.project_id != project
         or reusable(run, item.index) != item
         or run.fingerprint != _fingerprint(run.snapshot)
-        or {"tool": run.draft["tool_id"], "result_path_key": item.name} not in rules
+        or (
+            rules is not None
+            and {"tool": run.draft["tool_id"], "result_path_key": item.name} not in rules
+        )
     ):
         raise HostError("incompatible_retained_source")
     row = run.rows[item.index]
     if not row.get("issuance"):
         raise HostError("retained_result_required")
     # Check the application copy independently of the producer's private workspace.
-    _content(settings, ArtifactRecord(**row["record"]))
-    rows = _results(host, run.job, run.status, run.snapshot)
+    try:
+        verify_record(settings.data_dir / "host-results", ArtifactRecord(**row["record"]))
+    except (OSError, TransferError):
+        raise HostError("stale_result") from None
+    if rows is None:
+        rows = _results(host, run.job, run.status, run.snapshot)
+        if cache is not None:
+            cache[item.run_id] = (run, rows)
     if item.index >= len(rows):
         raise HostError("stale_result")
     live = rows[item.index]
@@ -139,6 +196,7 @@ def resolve_retained(
         live.get("name") != item.name
         or not asset
         or not asset.producer
+        or live.get("member") != row.get("member")
         or asset.producer.tool != run.draft["tool_id"]
         or asset.suffix != row["suffix"]
         or asset.size != row["record"]["size"]

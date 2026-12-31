@@ -1,5 +1,6 @@
+import { PipelineLaunch } from "./PipelineRun";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GitBranch, X } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Project } from "../api/types";
@@ -68,7 +69,7 @@ export function PipelineEditor(props: Props) {
             <PanelPlacement name="Pipelines" />
             <Dialog.Close asChild><IconButton label="Close pipelines"><X size={16} /></IconButton></Dialog.Close>
           </div>
-          <Dialog.Description>Design and save ordinary tool stages. Pipeline dispatch is unavailable.</Dialog.Description>
+          <Dialog.Description>Save a pipeline to review and submit linked file stages.</Dialog.Description>
           <Editor key={props.project.id} {...props} />
         </Dialog.Content>
       </Dialog.Portal>
@@ -187,6 +188,7 @@ function Editor({ project, writeBlocked, assertWritable }: Props) {
     },
   });
 
+  const submitting = useIsMutating({ mutationKey: ["submit-pipeline", project.id] });
   if (!saved.data) return <div className="pipeline-body">{saved.error ?
     <div role="alert">{saved.error.message} <button onClick={() => void saved.refetch()}>Retry</button></div>
     : "Loading pipeline…"}</div>;
@@ -217,7 +219,7 @@ function Editor({ project, writeBlocked, assertWritable }: Props) {
   }
 
   const tool = tools.find(item => item.id === adding);
-  const disabled = action.isPending || saved.isFetching;
+  const disabled = action.isPending || saved.isFetching || submitting > 0;
   return <div className="pipeline-body">
     <fieldset disabled={disabled} className="pipeline-work">
       <div className="pipeline-actions">
@@ -250,6 +252,8 @@ function Editor({ project, writeBlocked, assertWritable }: Props) {
       {stale && <div role="status">Project changed. Check each input before saving.</div>}
       {notice && <div role="status">{notice}</div>}
       {(action.error || saved.error) && <div role="alert">{action.error?.message ?? saved.error?.message}</div>}
+      {!draft && saved.data.graph && !stale && <PipelineLaunch key={saved.data.revision}
+        project={project.id} state={saved.data} disabled={writeBlocked || !valid || !!problems.length || catalog.isError || catalog.isFetching} />}
       <PipelineProfile label="Pipeline compute" value={graph.compute} fallback="Instance default"
         onChange={compute => edit({ ...graph, compute })} />
       {graph.compute_placeholder && !graph.compute && <div className="pipeline-actions">

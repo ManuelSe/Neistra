@@ -272,3 +272,71 @@ it("keeps downloads and navigation available after bundle and individual preview
   fireEvent.click(screen.getByRole("button", {name:"Hide representatives for complex"}));
   expect(screen.queryByLabelText("Representative by population")).toBeNull();
 });
+
+it("keeps Slurm cancellation pending while showing uncertain child status, pack use and heartbeat", async () => {
+  const scheduled = {
+    ...running, id: "one", status: "UNCERTAIN",
+    draft: { ...draft, expected_revision: 1, compute: {
+      backend: "slurm", name: "Cluster", partition: "main", account: "lab", cpus: 4,
+      gpus: 1, memory_mb: 8192, time_minutes: 10, pack_digest: "d".repeat(64), cache: true,
+    } },
+    monitor: { status: "UNCERTAIN", job: "parent", scheduler_id: "123", pin: "held", cache: "reused",
+      heartbeat: "2026-12-30T03:40:00.000Z", stage: "Publishing", telemetry: "stale", uncertain: true,
+      children: [{ job: "worker", status: "RUNNING", pipeline_stage: "Step 2", stage: "Calculating",
+        telemetry: "unavailable", uncertain: true, scheduler_id: "456" }] },
+  };
+  const { request, client } = setup(scheduled);
+  expect(await screen.findByText("Slurm ID · 123")).toBeVisible();
+  expect(screen.getByText(/Execution status unconfirmed/)).toBeVisible();
+  expect(screen.queryByText(/Submission unconfirmed/)).toBeNull();
+  expect(screen.getByText(/Heartbeat · stale/)).toBeVisible();
+  expect(screen.getByText("Worker cache · reused")).toBeVisible();
+  expect(screen.getByText("Pack pin · held")).toBeVisible();
+  fireEvent.click(screen.getByText("Child jobs (1)"));
+  expect(await screen.findByText("Step 2 · worker · RUNNING")).toBeVisible();
+  expect(screen.getByText("Slurm ID · 456")).toBeVisible();
+  expect(screen.getByText("Stage · Calculating")).toBeVisible();
+  fireEvent.click(screen.getByText("Cancel"));
+  expect(screen.getByText("Request cancellation")).toBeDisabled();
+  const key = "f".repeat(64);
+  fireEvent.change(screen.getByLabelText(/Operator key/), { target: { value: key } });
+  fireEvent.click(screen.getByText("Keep running"));
+  fireEvent.click(screen.getByText("Cancel"));
+  expect(screen.getByLabelText(/Operator key/)).toHaveValue("");
+  fireEvent.change(screen.getByLabelText(/Operator key/), { target: { value: key } });
+  const requested = { ...scheduled, cancel: true };
+  request.mockResolvedValueOnce(Response.json(requested))
+    .mockImplementation(async url => Promise.resolve(Response.json(url === path ? [requested] : requested)));
+  fireEvent.click(screen.getByText("Request cancellation"));
+  await screen.findByText(/Cancellation requested/);
+  expect(request).toHaveBeenCalledWith(path + "/one/cancel", expect.objectContaining({
+    method: "POST", headers: { "X-Neistra-Management": key },
+  }));
+  expect(client.getMutationCache().getAll()).toHaveLength(0);
+  expect(screen.queryByText("CANCELLED")).toBeNull();
+});
+
+it("reconciles another client's recovery of the same terminal parent after a failed read", async () => {
+  const parent = { ...run, status: "FAILED", can_review_recovery: true, stages: [], rows: [run.rows[2]],
+    draft: { ...run.draft, graph: { name: "Saved", stages: [{id: "a", tool_id: "tool", links: {}}] } } };
+  const { client, request } = setup(parent);
+  await screen.findByText("Review recovery");
+  const queryKey = ["installed-runs", project.id];
+  const resuming = { ...parent, can_review_recovery: false, status: "RESUMING", complete: false, updated: 201 };
+  request.mockResolvedValueOnce(Response.json([resuming])).mockRejectedValueOnce(new Error("offline"));
+  await client.invalidateQueries({ queryKey, exact: true });
+  await screen.findByText("Check status");
+  expect(screen.queryByText("Review recovery")).toBeNull();
+  const live = { ...resuming, status: "RUNNING", updated: 202 };
+  request.mockResolvedValueOnce(Response.json([live])).mockResolvedValueOnce(Response.json(live));
+  await client.invalidateQueries({ queryKey, exact: true });
+  await screen.findByText("Cancel");
+  expect(screen.getByRole("link", { name: "Download Opaque" })).toBeVisible();
+  const done = { ...parent, can_review_recovery: false, status: "COMPLETED", updated: 203,
+    rows: [...parent.rows, { ...run.rows[2], name: "Final" }] };
+  request.mockResolvedValueOnce(Response.json(done));
+  await client.invalidateQueries({ queryKey: [...queryKey, run.id] });
+  await screen.findByRole("link", { name: "Download Final" });
+  expect(screen.getAllByRole("link")).toHaveLength(2);
+  expect(request.mock.calls.every(([, init]) => !init?.method)).toBe(true);
+});

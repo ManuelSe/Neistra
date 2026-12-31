@@ -14306,3 +14306,42 @@ identities for duplicates. Keep selection IDs, wheel rules, staged
 filenames, hashes and installed metadata checks unchanged. This fixes
 the managed installer without changing scientific defaults or project
 formats. A registry using new names needs the corrected reader.
+
+## D-295 — Separate scheduled workspaces and reconcile submitted intents
+
+Keep local Host roots unchanged. Bind Slurm to a private, shared root for
+the installation and environment. Store the root fingerprint with the
+review. Reject a changed root on dispatch or reconnect. Bind the approved
+resource tuple to a content-derived name in the producer profile registry.
+Recheck operator authority at review, submission and cancellation. Retain
+the pack and installation while the family is active or unconfirmed.
+
+Once a scheduled submission may have reached the producer, only look up
+the saved intent. A lost acknowledgement cannot justify a second scheduler
+request. Keep observations separate from completion. Keep opaque identifiers
+private, project the scheduler ID and show child aliases. The optional
+monitor and root fields belong to the installation journal. Portable
+schema 8 stays unchanged. Use matching store backups for rollback.
+
+## D-296 — Bound cross-page diagnostics by the producer table schema
+
+Keep D-290-TABLES for ordinary plots. A diagnostic series or matrix can
+span pages, so allow an explicit view over a verified 13-column table.
+Limit the source to 20,000 rows and 8 MiB, with at most 256 groups.
+Display one group at a time, up to 4,096 series points or a 128 by 128
+matrix. Preserve the protocol, leg, repeat, units, axes, bounds and gaps.
+Keep the paged rows and download available for oversized or ambiguous data.
+
+## D-297 — Keep one reviewed parent and append verified stage outputs
+
+Use the native pipeline capability for a saved, bounded graph. Keep the
+producer fingerprint separate from the local receipt, which also binds
+stage-qualified names and direct input evidence. Preserve output indices
+across out-of-order completion. Verify child ownership before retention.
+The parent has no record-level mapping across stage boundaries. Keep
+downloads and checksums while withholding inferred joins and automatic
+incorporation. Archive the verified files through schema 8.
+
+Journal recovery confirmation before sending it. Cancel a queued recovery
+without dispatch. Reconcile a sent request with the parent attempt before
+retrying its exact key. A changed plan requires new confirmation.

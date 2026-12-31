@@ -2,6 +2,35 @@
 
 ## Current milestone
 
+The integrated [Host lifecycle](plans/issue-290-host-verification.md#integrated-lifecycle-checks)
+passed 511 backend and 116 web tests plus simulated scheduler and
+installed pipeline recovery checks. Next verify the public packages and
+complete specialist review and release qualification for 0.59.0.
+Review corrections protect pack retirement across interruptions, keep
+preparation profiles visible and refresh recovered parents across clients.
+The upstream MD Host suite passed 66 tests with recorded inputs.
+
+[Scientific results #296](plans/issue-296-qualification.md#lifecycle-checkpoint)
+passed recorded trajectory, preparation, pocket mapping and diagnostic
+checks. The Host regression run passed 433 tests. Live engine limits
+and outstanding publication checks are recorded in the plan.
+
+[Pipeline recovery #335](plans/issue-335-pipeline-runs.md#integration-status)
+passed a two-tool local fixture under pinned Core. The parent survived lost
+submission and recovery responses. The first child and file were reused.
+The pipeline suite passed 11 API tests and the Host UI passed 109 tests.
+Public package, integrated review and release checks remain open.
+
+[Scheduled jobs #295](plans/issue-321-slurm-lifecycle.md) are in local
+verification with #312 and #319. A pinned Core 0.28.0 build and simulated
+scheduler recovered a lost acknowledgement after an outage, ran two
+workers with cache reuse and cancelled queued work. The Host UI suite
+passed 108 tests. Public package and release checks remain open.
+Next verify the published packages and the remaining result and pipeline
+contracts under #290. Live allocation is outside the agreed gate.
+
+### Previous release
+
 [Optional engines #304](plans/issue-304-optional-engines.md#release-verification)
 and #292 shipped in [v0.58.1](https://github.com/ManuelSe/Neistra/releases/tag/v0.58.1).
 The installer accepts internal periods and distinguishes native Conda

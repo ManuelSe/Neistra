@@ -286,11 +286,16 @@ def _file(row: Payload, outputs: list[Payload]) -> _File:
         sha256=raw["sha256"],
         size=raw["size"],
     )
-    ports = [p for p in outputs if p.get("result_path_key") == file.name]
+    # Project declared columns for dynamic table members. Never convert a
+    # grouped row into a primary structure or transfer its private issuance.
+    key = row.get("member", {}).get("port", file.name)
+    ports = [p for p in outputs if p.get("result_path_key") == key]
     if len(ports) != 1 or not isinstance(ports[0].get("semantics"), dict):
         return file
     port = ports[0]
     spec = port["semantics"]
+    if key != file.name and spec.get("representation") != "table":
+        return file
     try:
         if (
             spec.get("format") == "pdb"

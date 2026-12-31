@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.types import Receive, Scope, Send
 
 from .environment_policy import Digest
-from .host_adapter import HostSession
+from .host_adapter import HostSession, Payload
 from .import_export import safe_display_filename
 
 CHUNK = 1024 * 1024
@@ -39,6 +39,7 @@ class ResultProducer(BaseModel):
     job: str = Field(min_length=1, max_length=512)
     attempt: str | None = Field(max_length=512)
     result_path_key: str = Field(min_length=1, max_length=256)
+    member: Payload | None = Field(default=None, exclude_if=lambda v: v is None)
     sha256: Digest
 
 
@@ -119,6 +120,14 @@ def _verified(directory: int, record: ArtifactRecord) -> BinaryIO:
     except BaseException:
         stream.close()
         raise
+
+
+def verify_record(root: Path, record: ArtifactRecord) -> None:
+    """Rehash the private retained copy in chunks before reusing an issued handle."""
+    if root.resolve() != root or record != _record(record.size, record.sha256, record.size):
+        raise TransferError("invalid_manifest")
+    with _directory(root, record.relative_path.split("/")[:-1]) as directory:
+        _verified(directory, record).close()
 
 
 def _download(session: HostSession, asset: HostAsset) -> Iterator[bytes]:

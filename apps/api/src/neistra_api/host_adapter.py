@@ -11,11 +11,14 @@ import struct
 import subprocess
 import time
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from selectors import EVENT_READ, EVENT_WRITE, DefaultSelector
-from typing import Any, Literal, Self, get_args
+from typing import TYPE_CHECKING, Any, Literal, Self, get_args
 from uuid import uuid4
+
+if TYPE_CHECKING:
+    from .compute_policy import Site
 
 PROTOCOL = (1, 0)
 MAX_FRAME = 4 * 1024 * 1024
@@ -34,6 +37,10 @@ Method = Literal[
     "cancel",
     "logs",
     "results",
+    "pipeline.capabilities",
+    "pipeline.results",
+    "pipeline.plan_resume",
+    "pipeline.resume",
 ]
 type Payload = dict[str, Any]
 
@@ -59,6 +66,7 @@ class HostEnvironment:
     root: Path
     digest: str
     threads: int | None = None
+    scheduler: Site | None = field(default=None, repr=False, hash=False)
 
     def __post_init__(self) -> None:
         if self.threads is not None and (
@@ -74,7 +82,18 @@ class HostEnvironment:
 def _launch(environment: HostEnvironment) -> subprocess.Popen[bytes]:
     root = environment.root
     try:
-        root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path = [str(environment.python.parent), os.defpath]
+        identity: dict[str, str] = {}
+        if site := environment.scheduler:
+            # A missing shared workspace must never turn into a new empty registry.
+            if root.resolve(strict=True) != root or not root.is_relative_to(site.shared_root):
+                raise HostError("private_workspace_required")
+            for name in ("sbatch", "squeue", "sacct", "scancel"):
+                site.command(name)
+            path.insert(0, str(site.command_directory))
+            identity["USER"] = site.user
+        else:
+            root.mkdir(mode=0o700, parents=True, exist_ok=True)
         info = root.lstat()
         if root.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o077:
             raise HostError("private_workspace_required")
@@ -90,7 +109,8 @@ def _launch(environment: HostEnvironment) -> subprocess.Popen[bytes]:
                 **hints,
                 "CADDFORGE_HOST_ROOT": str(root),
                 "HOME": str(root),
-                "PATH": os.pathsep.join((str(environment.python.parent), os.defpath)),
+                "PATH": os.pathsep.join(path),
+                **identity,
                 "LANG": "C.UTF-8",
             },
             stdin=subprocess.PIPE,

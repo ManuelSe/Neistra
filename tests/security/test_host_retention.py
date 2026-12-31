@@ -232,3 +232,24 @@ def test_confirm_review_cleanup_preserves_admitted_and_pending(
     cleanup(settings, run.project_id, confirm=cleanup(settings, run.project_id)["confirmation"])
     assert not stale.exists() and not second.exists()
     assert all(p.exists() for p in [pending, active, path, file])
+
+
+def test_pipeline_recovery_after_removal(
+    result: tuple[Settings, Run, Path, Path], client: ApiClient
+) -> None:
+    settings, run, path, file = result
+    run.snapshot["pipeline"] = {}
+    run.fingerprint = _fingerprint(run.snapshot)
+    run.status = "FAILED"
+    run.job = "parent"
+    run.rows = run.rows[1:]
+    save(path, run)
+    plan = retention(settings, run.project_id, run.id)
+    retention(settings, run.project_id, run.id, confirm=plan["confirmation"])
+    assert not file.exists()
+    url = f"/api/v1/projects/{run.project_id}/host/pipeline/{run.id}/recovery"
+    for body in ({}, {"fingerprint": "b" * 64}):
+        response = client.post(url, json=body)
+        assert response.status_code == 409
+        assert response.json()["detail"]["code"] == "recovery_unavailable"
+    assert read(path).complete and not path.with_suffix(".pending").exists()

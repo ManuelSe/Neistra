@@ -9,6 +9,7 @@ interface Representative {
   rank: number;
   population: number;
   source_frame: number;
+  original_frame?: number | null;
   time_ns: number;
   step: number;
   member: string;
@@ -49,7 +50,7 @@ export function RepresentativeResults({ url }: { url: string }) {
       <span className="sr-only">Rank {current.rank}. </span>
       <strong>{current.population} {current.population === 1 ? "frame" : "frames"} in cluster</strong>
       {current.rank === 1 && <span> · Primary PDB</span>}
-      <small>Producer-reported · Source frame {current.source_frame} (zero-based) · Time {current.time_ns} ns · Step {current.step}</small>
+      <small>Producer-reported · Source frame {current.source_frame} (zero-based){current.original_frame != null && <> · Original frame {current.original_frame} (zero-based)</>} · Time {current.time_ns} ns · Step {current.step}</small>
     </div>
     <StructurePreview key={current.rank} url={`${url}/${current.rank}`}
       fallback="Download the representative archive for inspection." />

@@ -253,3 +253,25 @@ it("offers an unchanged workspace PDB for a singleton PDB or PDBQT port", async 
     expect(roleIssues([{ ...input, semantics: { ...input.semantics, formats } }], value, active))
       .toContain("Invalid item for protein.");
 });
+
+it("keeps issued replicas paired by position even with identical topology content", () => {
+  function member(role: string, format: string) {
+    const input = port(role, role, "files");
+    return { ...input, required: true, semantics: { ...input.semantics, paired_group: "segment",
+      formats: [format], alternative_group: null } };
+  }
+  const ports = [member("topology", "json"), member("trajectory", "xtc")];
+  const files = [0, 1, 2, 3].map(index => ({
+    run_id: "record", index, sha256: index % 2 ? "frames" : "atoms",
+    format: index % 2 ? "xtc" : "json", name: "file." + index,
+  }));
+  const results = files.map((file, index) => ({
+    ...file, tool_id: "example/record", created: 0, retained_only: true, pair_id: String(Math.floor(index / 2)),
+  }));
+  const [a, first, b, second] = files;
+  const issues = (...trajectory: typeof files) => roleIssues(ports, { topology: [a, b], trajectory }, project, results);
+  expect(issues(first, second)).toEqual([]);
+  expect(issues(second, first)).toContain("Match the replica at position 1 for segment.");
+  expect(issues(first)).toContain("Match the number and order of files for segment.");
+  expect(issues(first, first)).toContain("Choose distinct files for trajectory.");
+});

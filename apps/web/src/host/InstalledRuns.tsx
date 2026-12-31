@@ -1,11 +1,15 @@
+import { PipelineStatus, type PipelineDetails } from "./PipelineRun";
+import type { Graph } from "./pipelineGraph";
 import { request, type Summary, updating, useRunList } from "./runQueries";
 import { NumericReport } from "./ResultPreview";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CopyPlus, Download, RefreshCw } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { ImportResult, Project } from "../api/types";
 import { Modal } from "../components/Modal";
-import type { LocalHint } from "./RunCompute";
+import type { Profile } from "./compute";
+import { SlurmResources } from "./SlurmResources";
+import { RunMonitor, type Monitor } from "./RunMonitor";
 import type { RoleBindings } from "./roleBindings";
 import { PoseBrowser, StructurePreview } from "./PoseBrowser";
 import { RepresentativeResults } from "./RepresentativeResults";
@@ -29,15 +33,16 @@ interface Props extends ProjectActions {
 }
 
 type Result = { name: string; kind: "metric"; value: string | boolean | number }
-  | { name: string; kind: "artifact"; available: boolean; suffix?: string; pdb_frame?: string; representatives?: boolean; incorporable?: boolean; import_warning?: string; trajectory_pair?: boolean; poses?: boolean; table?: boolean; report?: boolean };
+  | { name: string; kind: "artifact"; available: boolean; sha256?: string; suffix?: string; pdb_frame?: string; representatives?: boolean; incorporable?: boolean; import_warning?: string; trajectory_pair?: boolean; poses?: boolean; table?: boolean; report?: boolean };
 
-interface Details extends Summary {
+interface Details extends Summary, PipelineDetails {
   rows: Result[];
-  draft: Draft & { compute?: LocalHint | null };
+  draft: Draft & { compute?: Profile | null; graph?: Graph };
+  monitor?: Monitor | null;
   logs: string[];
   effective: Record<string, unknown>;
   sources: Record<string, unknown>[];
-  warnings: { message: string; role?: string }[];
+  warnings: { message: string; role?: string; stage?: string }[];
 }
 
 function timestamp(seconds: number) {
@@ -97,6 +102,7 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
             <><a download href={`${url}/files/${index}`} aria-label={`Download ${row.name}`}>
               <Download size={13} /> {row.name}{row.suffix}
             </a>
+              {row.sha256 && <details><summary>SHA-256</summary><code style={{ overflowWrap: "anywhere" }}>{row.sha256}</code></details>}
               {row.report && <button type="button" className="secondary-button compact-button run-import"
                 aria-expanded={preview === index} aria-label={`Inspect report ${row.name}`}
                 onClick={() => setPreview(preview === index ? undefined : index)}>
@@ -193,11 +199,38 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
   </>;
 }
 
+function CancelDialog({ run, close, cancel }: {
+  run: Details;
+  close: () => void;
+  cancel: (key?: string) => Promise<void>;
+}) {
+  const [key, setKey] = useState("");
+  const slurm = run.draft.compute?.backend === "slurm";
+  const secure = window.isSecureContext !== false;
+  const canRequest = !slurm || (secure && /^[0-9a-f]{64}$/.test(key));
+  return <Modal title="Cancel run?" description={`${run.tool_id} · ${run.id}`} open onOpenChange={close}>
+    {slurm && <label className="cancel-operator">Operator key
+      <input type="password" autoComplete="off" spellCheck={false} disabled={!secure}
+        value={key} onChange={event => setKey(event.target.value)} />
+      <small>{secure ? "Requires schedule permission. Cancellation includes child jobs." :
+        "Use HTTPS or localhost to cancel scheduled work."}</small>
+    </label>}
+    <div className="dialog-actions">
+      <button type="button" className="secondary-button" onClick={close}>Keep running</button>
+      <button type="button" className="danger-button" disabled={!canRequest}
+        onClick={() => void cancel(slurm ? key : undefined)}>Request cancellation</button>
+    </div>
+  </Modal>;
+}
+
 function RunDetails({ run, actions, url, onReuse }: {
   run: Details; actions: ProjectActions; url: string; onReuse: Props["onReuse"];
 }) {
   const client = useQueryClient();
   const [confirm, setConfirm] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [cancelError, setCancelError] = useState("");
   const [stopping, setStopping] = useState(false);
   const retention = useMutation({
     mutationFn: (action: "retry" | "stop") => request<Summary>(url + "/retention", {
@@ -211,23 +244,37 @@ function RunDetails({ run, actions, url, onReuse }: {
     },
   });
   const [showSources, setShowSources] = useState(false);
-  const cancel = useMutation({
-    mutationFn: () => request<Summary>(url + "/cancel", { method: "POST" }),
-    retry: false,
-    onSettled: () => client.invalidateQueries({ queryKey: ["installed-runs", actions.project.id] }),
-  });
-  const requested = run.cancel || cancel.data?.cancel;
+  // Keep the operator key out of the shared mutation cache.
+  async function cancel(key?: string) {
+    if (cancelling) return;
+    setCancelling(true);
+    setConfirm(false);
+    setCancelError("");
+    try {
+      const receipt = await request<Summary>(url + "/cancel", {
+        method: "POST", ...(key && { headers: { "X-Neistra-Management": key } }),
+      });
+      setAcknowledged(receipt.cancel);
+    } catch (error) {
+      setCancelError(key ? "Cancellation unconfirmed. Check the operator key and refresh status." :
+        error instanceof Error ? error.message : "Cancellation unconfirmed.");
+    } finally {
+      setCancelling(false);
+      void client.invalidateQueries({ queryKey: ["installed-runs", actions.project.id] });
+    }
+  }
+  const requested = run.cancel || acknowledged;
   return <>
     <div className="run-heading">
       <strong>{run.tool_id}</strong>
       <small title={run.id}>{run.id.slice(0, 8)}</small>
       <span className="job-status" role="status">{run.status}</span>
       {canCancel(run) && !requested && <button type="button" className="danger-button compact-button"
-        disabled={cancel.isPending} onClick={() => setConfirm(true)}>
+        disabled={cancelling} onClick={() => setConfirm(true)}>
         <Ban size={14} /> Cancel
       </button>}
       {run.archived && <span>Archived</span>}
-      {run.complete && !run.archived && <button type="button" className="secondary-button compact-button"
+      {run.complete && !run.archived && !run.draft.graph && <button type="button" className="secondary-button compact-button"
         onClick={() => {
           const { tool_id, settings, inputs } = run.draft;
           onReuse({ tool_id, settings, inputs });
@@ -238,7 +285,11 @@ function RunDetails({ run, actions, url, onReuse }: {
       Automatic import · {run.import_state === "review" ? "review required" : run.import_state}
       {run.import_error && " · " + run.import_error.replaceAll("_", " ")}
     </div>}
-    {run.status === "UNCERTAIN" && <div role="alert">Submission unconfirmed. Wait for recovery before starting another run.</div>}
+    {run.draft.compute?.backend === "slurm" && <SlurmResources profile={run.draft.compute} />}
+    {(run.status === "UNCERTAIN" || run.monitor?.uncertain) && <div role="alert">
+      {run.monitor ? "Execution status unconfirmed. Waiting for all jobs to reconnect." :
+        "Submission unconfirmed. Wait for recovery before starting another run."}
+    </div>}
     {run.retention_paused && <section aria-label="Result transfer">
       <p role="status">Result transfer paused. The environment stays pinned until transfer finishes or you stop it.</p>
       {stopping ? <>
@@ -253,15 +304,18 @@ function RunDetails({ run, actions, url, onReuse }: {
     </section>}
     {!run.retention_paused && !run.complete && !canCancel(run) && !run.cancel && <div role="status">Checking results…</div>}
     {requested && !run.retention_paused && !run.complete && <div role="status">Cancellation requested. Waiting for confirmation.</div>}
-    {cancel.isError && !requested && !run.complete && <div role="alert">{cancel.error.message} Retry cancellation.</div>}
+    {cancelError && !requested && !run.complete && <div role="alert">{cancelError} Retry cancellation.</div>}
     {run.error && <div role="alert">{run.error.replaceAll("_", " ")}</div>}
     {run.warnings.map((warning, i) => <div key={i} role="alert">
-      {warning.role && `${warning.role} · `}{warning.message}
+      {warning.stage && warning.stage + " · "}{warning.role && `${warning.role} · `}{warning.message}
     </div>)}
+    {run.draft.graph && <PipelineStatus run={run} graph={run.draft.graph} project={actions.project.id} />}
+    {run.monitor && <RunMonitor monitor={run.monitor} />}
     <Results run={run} url={url} actions={actions} />
     <details><summary>Logs</summary><pre>{run.logs.join("\n") || "No logs available."}</pre></details>
     <details onToggle={e => setShowSources(e.currentTarget.open)}><summary>Inputs and provenance</summary>
       <div>Run · {run.id}</div>
+      {run.monitor && <div>Job reference · {run.monitor.job}</div>}
       <div>Environment · {run.environment}</div>
       <div>Created · {timestamp(run.created)}</div>
       {showSources && <pre>{JSON.stringify(run.sources, null, 2)}</pre>}
@@ -270,16 +324,7 @@ function RunDetails({ run, actions, url, onReuse }: {
       Local · {run.draft.compute.name} · Thread hint {run.draft.compute.cpus}
     </div>}
     <details><summary>Effective settings</summary><pre>{JSON.stringify(run.effective, null, 2)}</pre></details>
-    <Modal title="Cancel run?" description={`${run.tool_id} · ${run.id}`}
-      open={confirm && canCancel(run)} onOpenChange={setConfirm}>
-      <div className="dialog-actions">
-        <button type="button" className="secondary-button" onClick={() => setConfirm(false)}>Keep running</button>
-        <button type="button" className="danger-button" onClick={() => {
-          setConfirm(false);
-          cancel.mutate();
-        }}>Request cancellation</button>
-      </div>
-    </Modal>
+    {confirm && canCancel(run) && <CancelDialog run={run} close={() => setConfirm(false)} cancel={cancel} />}
   </>;
 }
 
@@ -303,6 +348,13 @@ export function InstalledRuns({ selectedId, onSelect, onReuse, ...actions }: Pro
     retry: false,
     refetchInterval: query => query.state.data && !updating(query.state.data) ? false : 3000,
   });
+  // Another client can resume a terminal parent without changing its ID.
+  const latest = list.data?.find(run => run.id === currentId);
+  const stale = !!latest && !!detail.data && !updating(detail.data) && latest.updated > detail.data.updated;
+  const { refetch } = detail;
+  useEffect(() => {
+    if (stale) void refetch({ cancelRefetch: false });
+  }, [stale, list.dataUpdatedAt, refetch]);
   return <div className="jobs-workspace installed-runs">
     <div className="jobs-list-pane">
       <div className="jobs-toolbar">
@@ -329,9 +381,12 @@ export function InstalledRuns({ selectedId, onSelect, onReuse, ...actions }: Pro
       {outside && <p role="status">Showing selected run outside the filtered list.{" "}
         <button type="button" className="secondary-button compact-button" onClick={() => setFilter("")}>Clear search</button>
       </p>}
-      {currentId && detail.isError && <div role="alert">Run details unavailable. Refresh to retry.</div>}
-      {currentId && detail.isPending && <p role="status">Loading details…</p>}
-      {currentId && detail.data && <RunDetails key={project.id + currentId} actions={actions}
+      {currentId && detail.isError && <div role="alert">Run details unavailable. {detail.data && !stale && "Showing last observation. "}
+        <button className="secondary-button compact-button" type="button" disabled={detail.isFetching}
+          onClick={() => void detail.refetch()}>Check status</button>
+      </div>}
+      {currentId && (detail.isPending || (stale && !detail.isError)) && <p role="status">Loading details…</p>}
+      {currentId && detail.data && !stale && <RunDetails key={project.id + currentId + (detail.data.complete ? "-terminal" : "")} actions={actions}
         run={detail.data} url={url} onReuse={onReuse} />}
 
     </div>

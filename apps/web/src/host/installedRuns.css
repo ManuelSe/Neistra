@@ -48,3 +48,26 @@
   margin-block: var(--space-1);
 }
 .installed-run-detail .run-import { margin-inline-start: var(--space-2); }
+.run-monitor small { display: block; }
+.run-monitor details > div {
+  border-block-start: 1px solid var(--border);
+  padding-block: var(--space-1);
+}
+.cancel-operator {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3);
+}
+.cancel-operator input {
+  min-width: 0;
+  padding: var(--space-1);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.installed-runs .jobs-list-pane { container-type: inline-size; }
+@container (max-width: 165px) {
+  .installed-runs .job-list > button { grid-template-columns: minmax(0, 1fr); }
+  .installed-runs .job-list > button small { white-space: normal; overflow-wrap: anywhere; }
+}

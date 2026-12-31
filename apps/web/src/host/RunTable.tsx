@@ -1,3 +1,4 @@
+import { DiagnosticView } from "./DiagnosticView";
 import { SeriesPlot } from "./ResultPreview";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -14,6 +15,7 @@ export interface Evidence {
 }
 
 interface Page {
+  diagnostics?: boolean;
   total: number;
   offset: number;
   warnings: string[];
@@ -129,7 +131,8 @@ export function RunTable({ project, name, url, filesUrl, canImport, disabled, re
         Review selected records ({picked.length})
       </button>}
     </div>}
-    {page && <SeriesPlot columns={page.columns} rows={visible} />}
+    {page?.diagnostics ? <DiagnosticView key={url} url={url} /> :
+      page && <SeriesPlot columns={page.columns} rows={visible} />}
     {page?.warnings.map((message, i) => <div key={i} role="alert">{message}</div>)}
     {page && <div className="run-grid" tabIndex={0} role="region" aria-label={`Scroll ${name}`}>
       <table aria-label={name}>
@@ -137,7 +140,7 @@ export function RunTable({ project, name, url, filesUrl, canImport, disabled, re
           <th scope="col">Row</th>
           {page.columns.map(column => <th scope="col" key={column.name}>
             {column.name}{column.unit && ` (${column.unit})`}
-            <small>{column.role}{column.ranking && ` · Rank ${column.ranking}`}</small>
+            {!page.diagnostics && <small>{column.role}{column.ranking && ` · Rank ${column.ranking}`}</small>}
           </th>)}
           <th scope="col">Provenance</th>
         </tr></thead>

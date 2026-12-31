@@ -78,3 +78,12 @@ Chromium displayed the second rank after restore and preserved it when
 primary import was cancelled. The original trajectory is not a portable
 receipt dependency. Labels report producer metadata. No source navigation,
 verification against missing source bytes or import of secondary ranks.
+
+### Lifecycle checks
+
+Reanalysis of an issued toy GaMD manifest accepted the completed replica
+and returned diagnostics only. It rejected failed, missing, duplicate,
+negative and empty selections and implicit use of the partial ensemble.
+The recorded OpenBPMD trajectory retained original frames 0 and 2 at
+0.4 and 1.2 ps within float32 precision after extraction. The analysis
+table reported 0.0004 and 0.0012 ns within binary64 roundoff.

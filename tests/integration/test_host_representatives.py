@@ -144,3 +144,44 @@ def test_refuse_inconsistent_bundle(tmp_path: Path, fault: str) -> None:
     settings, run = _case(tmp_path, fault)
     with pytest.raises(HostError):
         resolve(settings, run, 0)
+
+
+@pytest.mark.parametrize("fault", ["", "frame", "time", "digest"])
+def test_issued_representative_lineage(tmp_path: Path, fault: str) -> None:
+    settings, run = _case(tmp_path)
+    store = LocalArtifactStore(tmp_path / "host-results")
+    record = run.rows[1]["record"]
+    mapping = json.loads(store.read_bytes(record["relative_path"]))
+    assets = {"trajectory": ["1" * 64]}
+    member = dict(
+        replica="rep0",
+        sampling_semantics="biased",
+        source_frame_map=[[0, 5, 10, 2]],
+        frame_time_segments=[
+            dict(first_frame=0, stop_frame=5, first_time_ps=3000, interval_ps=1000)
+        ],
+    )
+    producer = dict(member=member, job="record", sha256="1" * 64)
+    run.snapshot["inputs"] = {"trajectory": [{"asset": {"sha256": "1" * 64, "producer": producer}}]}
+    run.fingerprint = _fingerprint(run.snapshot)
+    mapping.update(
+        source_assets=assets,
+        source_producers={"trajectory": [producer]},
+        lineage=dict(member, source_atom_map=[[0, 1, 1, 1]], root_job="record", root_inputs=assets),
+    )
+    for row in mapping["representatives"]:
+        row["original_frame"] = 10 + row["source_frame"] * 2
+    first = mapping["representatives"][0]
+    if fault == "frame":
+        first["original_frame"] = 17
+    if fault == "time":
+        first["time_ns"] = 7.5
+    if fault == "digest":
+        assets["trajectory"] = ["0" * 64]
+    run.rows[1]["record"] = asdict(store.put_bytes(json.dumps(mapping).encode()))
+    if fault:
+        with pytest.raises(HostError, match="invalid_representative_bundle"):
+            resolve(settings, run, 0)
+    else:
+        rows, _ = resolve(settings, run, 0)
+        assert [item["original_frame"] for item in rows] == [18, 12]

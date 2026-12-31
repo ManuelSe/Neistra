@@ -103,6 +103,8 @@ def _method(run: Run) -> Payload:
         raise HostError("archived_method_unavailable")
     if not run.complete or run.status != "COMPLETED":
         raise HostError("comparison_requires_completed_runs")
+    if "pipeline" in run.snapshot:
+        raise HostError("compare_individual_tool_runs")
     descriptor = run.snapshot["descriptor"]
     method = {
         "tool_id": descriptor["id"],

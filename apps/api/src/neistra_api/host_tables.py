@@ -10,6 +10,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Literal
+from uuid import UUID
 
 from neistra_core.artifacts import ArtifactRecord
 from pydantic import BaseModel, ConfigDict, Field
@@ -60,7 +61,15 @@ def _output(run: Run, index: int, fmt: str, representation: str) -> Payload | No
     ):
         return None
     outputs: list[Payload] = run.snapshot.get("descriptor", {}).get("outputs", [])
-    ports = [p for p in outputs if p.get("result_path_key") == row.get("name")]
+    key = row.get("name")
+    # Only projected table members share their parent's column declaration.
+    # Keep single-structure import checks bound to the exact manifest key.
+    if representation == "table" and "member" in row:
+        member = row["member"]
+        if not isinstance(member, dict) or not isinstance(member.get("port"), str):
+            return None
+        key = member["port"]
+    ports = [p for p in outputs if p.get("result_path_key") == key]
     if len(ports) != 1:
         return None
     spec = ports[0].get("semantics")
@@ -189,6 +198,84 @@ def _structure(settings: Settings, run: Run, port_name: str) -> tuple[int, int] 
     return None if pending or not count else (index, count)
 
 
+# A complete set of declared roles distinguishes typed long-form diagnostics from
+# unrelated measurement tables. Keep allocation bounded even for a sparse matrix.
+_GROUP = ("protocol", "leg", "repeat_id", "kind", "label", "x_axis", "y_axis", "unit")
+_COORDINATES = ("x", "y", "value", "lower", "upper")
+_UNITS = {"kcal/mol", "kJ/mol", "J/mol", "kilocalorie / mole", "kilojoule / mole"}
+_PRIVATE_VALUE = re.compile(r"[/\\]|[0-9a-fA-F]{32}|[\x00-\x08\x0b-\x1f]")
+
+
+def _decimal_repeat(text: str) -> bool:
+    # Some producers serialize UUIDv4 repeat IDs as unsigned decimal integers.
+    # Keep exact strings for identity, excluding 32-character opaque handles.
+    if not re.fullmatch(r"[1-9][0-9]{32,38}", text):
+        return False
+    value = int(text)
+    return value < 2**128 and UUID(int=value).version == 4
+
+
+def _diagnostic_schema(columns: list[_Column]) -> bool:
+    return {c.name for c in columns} == set(_GROUP + _COORDINATES) and all(
+        c.role == c.name.replace("_", " ") and not c.ranking and not c.unit for c in columns
+    )
+
+
+class _Diagnostic:
+    """Index groups in producer order and retain only one requested diagnostic."""
+
+    def __init__(self, index: int) -> None:
+        self.index = index
+        self.groups: dict[tuple[str, ...], int] = {}
+        self.points: list[Payload] = []
+        self.issue: str | None = None
+
+    def add(self, ordinal: int, row: dict[str, str]) -> None:
+        key = tuple(row[k] for k in _GROUP)
+        for field, text in zip(_GROUP, key, strict=True):
+            if field == "repeat_id" and _decimal_repeat(text):
+                continue
+            if field == "unit" and text in _UNITS:
+                continue
+            if len(text) > 128 or not text.isprintable() or _PRIVATE_VALUE.search(text):
+                raise HostError("invalid_diagnostic_label")
+        position = self.groups.setdefault(key, len(self.groups))
+        if len(self.groups) > 256:
+            raise HostError("diagnostic_group_limit")
+        if position != self.index or self.issue:
+            return
+        kind = row["kind"]
+        if row["label"] == "unavailable":
+            self.issue = "The producer marked this diagnostic unavailable."
+        elif kind not in ("series", "matrices") or not all(
+            row[k].strip() for k in _GROUP if k != "unit"
+        ):
+            self.issue = "Incomplete or unsupported diagnostic."
+        elif len(self.points) >= (4096 if kind == "series" else 128**2):
+            self.issue = "This diagnostic exceeds the preview limit."
+        elif any(
+            row[k]
+            and (
+                not re.fullmatch(r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", row[k])
+                or len(row[k]) > 64
+                or _PRIVATE_VALUE.search(row[k])
+            )
+            for k in _COORDINATES
+        ):
+            self.issue = "Invalid diagnostic value."
+        else:
+            self.points.append({"ordinal": ordinal, **{k: row[k] for k in _COORDINATES}})
+
+    def result(self) -> Payload:
+        if self.index not in range(len(self.groups)):
+            raise HostError("invalid_diagnostic_selection")
+        return {
+            "groups": [dict(zip(_GROUP, k, strict=True)) for k in self.groups],
+            "points": [] if self.issue else self.points,
+            "issue": self.issue,
+        }
+
+
 @dataclass
 class _Page:
     total: int
@@ -214,6 +301,7 @@ def _page(
     rank: _Column | None,
     selected: frozenset[int] | None,
     delimiter: str,
+    view: _Diagnostic | None,
 ) -> _Page:
     # Scan all rows even on the first page. Duplicates on other pages invalidate joins.
     data = data.removeprefix(b"\xef\xbb\xbf")
@@ -246,6 +334,8 @@ def _page(
             if value and column.role.endswith(_RECORD_SUFFIX):
                 result.positions[value] += 1
             values[column.name] = value
+        if view is not None:
+            view.add(ordinal, values)
         if rank:
             score = _decimal(values[rank.name])
             if score is None or (status is not None and values[status] != "succeeded"):
@@ -299,6 +389,7 @@ def result_table(
     limit: int = 50,
     rank_by: str | None = None,
     selected: frozenset[int] | None = None,
+    diagnostic: int | None = None,
 ) -> Payload:
     """Keep serialized precision, producer order and declared one-based record numbering."""
     if offset < 0 or not 1 <= limit <= _MAX_PAGE:
@@ -334,9 +425,30 @@ def result_table(
         if rank_by is not None and not rank:
             raise HostError("invalid_table_rank")
         delimiter = _DELIMITERS[port["semantics"]["format"]]
+        diagnostics = _diagnostic_schema(columns)
+        view = None
+        if diagnostic is not None:
+            if (
+                not diagnostics
+                or selected is not None
+                or offset
+                or type(diagnostic) is not int
+                or not 0 <= diagnostic < 256
+            ):
+                raise HostError("invalid_diagnostic_selection")
+            view = _Diagnostic(diagnostic)
         page = _page(
-            _read(settings, run.rows[index]), columns, offset, limit, rank, selected, delimiter
+            _read(settings, run.rows[index]),
+            columns,
+            offset,
+            limit,
+            rank,
+            selected,
+            delimiter,
+            view,
         )
+        if view is not None:
+            return view.result()
         # A repeated seed ID identifies the reviewed parent, never a generated
         # record. Neither output order nor within-seed rank is a structure index.
         roles = {column.role for column in columns}
@@ -361,7 +473,7 @@ def result_table(
     }
     warnings = []
     positional = _SOURCE_POSITION in identities and "source_id" not in identities
-    if not positional and "source_id" not in identities:
+    if not positional and "source_id" not in identities and not diagnostics:
         warnings.append("No source identity column. Workspace links are unavailable.")
     # A seed can produce multiple conformers. Its position identifies the
     # parent only. The verified SDF position identifies each child separately.
@@ -406,7 +518,15 @@ def result_table(
             value = values[c.name]
             if c.ranking and value and _finite(value):
                 continue
-            if re.search(r"[/\\]|[0-9a-fA-F]{32}|[\x00-\x08\x0b-\x1f]", value):
+            if (
+                c.name == "repeat_id"
+                and (diagnostics or c.role == "native repeat ID")
+                and _decimal_repeat(value)
+            ):
+                continue
+            if diagnostics and c.name == "unit" and value in _UNITS:
+                continue
+            if _PRIVATE_VALUE.search(value):
                 values[c.name] = ""
                 if seed_report and c.role in ("product SMILES", "raw candidate"):
                     omitted_product = True
@@ -513,6 +633,7 @@ def result_table(
             }
         )
     return {
+        **({"diagnostics": True} if diagnostics and page.total else {}),
         "columns": public,
         "rows": rows,
         "offset": offset,

@@ -19,3 +19,10 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
 }
+.slurm-resources {
+  flex: 1 0 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.slurm-resources summary { cursor: pointer; }
+.run-compute label:first-child { flex-basis: 12rem; }

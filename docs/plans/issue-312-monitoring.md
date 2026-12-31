@@ -32,3 +32,10 @@ Integrate project monitor, logs, warnings, provenance, progress and child status
 The Runs page shows the observed status, last refresh, bounded log excerpts, settings and downloads. Workspace changes after admission leave the journal untouched. The pinned producer does not expose heartbeat or child status. Project removal and explicit disconnected recovery need further qualification.
 
 Integrated review, release and closeout are pending.
+
+### Scheduled runs checkpoint
+
+The [integrated checks](issue-321-slurm-lifecycle.md#integration-status)
+cover pack use, operator authorization, monitor updates, restart and
+cancellation on a simulated scheduler. Public package qualification and
+release review remain open.

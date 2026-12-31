@@ -1,7 +1,48 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+type Mapping = { status: "partial" | "unconfirmed" } | {
+  status: "matched";
+  structure: string;
+  ligand: string;
+  count: number;
+  ligand_count: number;
+  frame?: number;
+  radius?: number;
+  retained?: number;
+  added?: number;
+  missing?: number | null;
+  pairs: { serial: number; element: string; source: number | null; ligand: number }[];
+};
+
+function Correspondence({ mapping }: { mapping: Mapping }) {
+  if (mapping.status !== "matched") return <p role="alert">
+    {mapping.status === "partial" ? "Partial producer mapping." : "Atom correspondence could not be confirmed."}
+    {" "}Inspect the files separately.
+  </p>;
+  const pocket = mapping.frame !== undefined;
+  return <section aria-label="Output atom correspondence">
+    <strong>Matched outputs · {mapping.structure} and {mapping.ligand}</strong>
+    <p>{mapping.count} structure atoms · {mapping.ligand_count} mapped ligand atoms</p>
+    <p>{pocket ? <>Source frame {mapping.frame} · Radius {mapping.radius} Å</> :
+      <>Producer input · {mapping.retained} retained · {mapping.added} added · {mapping.missing ?? "Unknown"} missing</>}</p>
+    <small>Indices start at zero. Output matches do not establish a workspace replacement.</small>
+    <details>
+      <summary>Ligand atom pairs{mapping.ligand_count > mapping.pairs.length && " · First 100"}</summary>
+      <div className="run-grid" tabIndex={0} role="region" aria-label="Ligand atom pairs">
+        <table aria-label="Ligand atom pairs">
+          <thead><tr><th>{pocket ? "Source" : "Input"}</th><th>PDB serial</th><th>SDF index</th><th>Element</th></tr></thead>
+          <tbody>{mapping.pairs.map(pair => <tr key={pair.serial}>
+            <td>{pair.source ?? "Added"}</td><td>{pair.serial}</td><td>{pair.ligand}</td><td>{pair.element}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </details>
+  </section>;
+}
+
 interface Report {
+  mapping?: Mapping;
   role: string;
   description: string | null;
   unit: string | null;
@@ -19,18 +60,19 @@ export function NumericReport({ url }: { url: string }) {
     },
     retry: false,
   });
-  if (isError) return <small role="alert">Numeric preview unavailable. Download the report to inspect it.</small>;
+  if (isError) return <small role="alert">Diagnostic preview unavailable. Download the report to inspect it.</small>;
   if (!data) return <small role="status">Loading values…</small>;
   return <div className="run-table">
     <strong>{data.role}{data.unit && " · " + data.unit}</strong>
     {data.description && <p>{data.description}</p>}
+    {data.mapping && <Correspondence mapping={data.mapping} />}
     <small>Fields retain their original units. {data.omitted && "Some fields omitted. See the original report."}</small>
-    <div className="run-grid" tabIndex={0} role="region" aria-label="Numeric fields">
-      <table aria-label="Numeric report"><tbody>{data.values.map(item =>
+    {data.values.length > 0 && <div className="run-grid" tabIndex={0} role="region" aria-label="Report fields">
+      <table aria-label="Diagnostic report"><tbody>{data.values.map(item =>
         <tr key={JSON.stringify(item.field)}>
           <th scope="row">{item.field.join(" › ")}</th><td>{item.value}</td>
         </tr>)}</tbody></table>
-    </div>
+    </div>}
   </div>;
 }
 

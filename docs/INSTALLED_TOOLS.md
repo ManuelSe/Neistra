@@ -94,9 +94,8 @@ closed. Keep previous artifacts while rollback may be needed.
 Installation and repair build separate environments. Restore a prior
 compatible version from history and check the catalog before deleting
 an unused version. Pinned versions remain necessary for in-flight work.
-A local thread setting is a hint and reserves no CPUs. Scheduler execution
-and durable pipeline dispatch are unavailable with the currently qualified
-Host protocol. Pipeline drafts stay on this installation. A template requires
+A local thread setting is a hint and reserves no CPUs.
+Pipeline drafts stay on this installation. A template requires
 rebinding omitted settings, compute choices and project inputs.
 
 Keep sufficient space for staged packages, old installations, private job
@@ -187,3 +186,57 @@ these new spellings. Before using them, preserve the old catalog and
 runtime data together. To return to 0.58.0, use the earlier installation
 and its matching data after jobs have stopped. Rolling back the active
 profile alone leaves version history in the registry.
+
+
+## Scheduled runs
+
+Use a personal Linux login node with the existing scheduler account.
+Grant the operator `schedule` and configure `compute.json` alongside
+`policy.json` using the site schema in `neistra_api.compute_policy.Site`.
+The command directory must contain trusted sbatch, squeue, sacct, scancel
+and sinfo binaries. Give workers access to the private shared root at the
+same absolute path. Keep the root, login identity and commands stable
+until all work finishes. Leave local processing disabled on login nodes
+unless permitted by the site.
+
+In Jobs → Compute, register a verified administrator archive or create
+a managed pack when permitted. Choose a matching environment and pack,
+visible partition, approved account and limits. Save a single-node,
+single-task profile with block distribution. This Host contract cannot
+apply a quality of service, constraint or distributed layout. In tool
+setup select Slurm, authenticate, check the profile, resources and
+digest, then review and submit. Tools needing a separate editor are
+unavailable on this target. Worker checks run on allocation.
+
+In Runs inspect the scheduler ID, stage, heartbeat and any child jobs.
+Stale telemetry says nothing about completion. On disconnect, reconnect
+to the same installation and check the existing run before taking action.
+The monitor reconciles the saved submission and keeps the pack pinned
+during uncertainty. Authenticate again to cancel. Wait for terminal
+confirmation before retiring a pack. Remove references from saved profiles
+first. Retirement removes the registered archive. It leaves private Host
+copies and worker caches in place. Only clean those after confirming no
+pending or recoverable jobs use them. A live site test remains outstanding.
+
+## Pipeline runs
+
+In Jobs → Pipelines, connect compatible file outputs to later inputs.
+Save the draft before choosing **Review pipeline**. Check effective settings,
+links and warnings, then choose **Submit pipeline**. Follow the parent in
+Runs. Select a stage to inspect the incoming connections. Download verified
+intermediate outputs by stage and port. Their checksums are available
+alongside each download.
+
+Use one local compute profile for this workflow. Each stage needs declared
+single-file inputs and at least one required file output. The supported
+graph excludes custom editors, custom publishers, built-ins, scatter and
+reduce. Leave automatic stage import off. A pipeline file does not establish
+which original record produced each row, so the parent offers downloads
+without automatic workspace links or comparison.
+
+Removing retained intermediate files disables recovery for that parent.
+After a failed or cancelled run, restore its original environment if needed
+and choose **Review recovery**. Inspect which stages will be reused or
+retried before confirming. A stale plan requires a new review. During
+an outage allow the existing monitor to reconnect. A new pipeline starts
+a separate run.

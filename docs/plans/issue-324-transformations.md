@@ -79,3 +79,11 @@ Map review now rejects missing fields, duplicate pairs and mismatched
 digests. A nonexistent serial and index still passed provider validation.
 Neistra additionally verifies mapped serials and original template indices
 including explicit hydrogens, and rejects mismatched elements before review.
+
+### Lifecycle scope
+
+For automatic minimization, review the producer's fixed ff14SB, GAFF2
+and TIP3P profile or supply prepared Amber inputs. Repair retains its
+XML choices. Arbitrary automatic minimizer force fields are unavailable.
+The correspondence preview verifies retained outputs. Keep new results
+separate because this evidence cannot authorize in-place replacement.

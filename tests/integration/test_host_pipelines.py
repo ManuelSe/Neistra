@@ -249,3 +249,172 @@ def test_pipeline_regenerated_coordinates_require_manual_review(
     for unit in ("angstrom", "Angstrom", "Å", None):
         sem["unit"] = unit
         assert client.post(url + "/export", json=body).status_code == 200
+
+
+def test_pipeline_execution_requires_the_exact_saved_graph(
+    client: ApiClient, pipeline: tuple[str, Payload, Payload], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from neistra_api import host_pipeline_execution
+
+    url, body, _ = pipeline
+    saved = client.request("PUT", url, json=body).json()
+    changed = {**saved, "graph": {**saved["graph"], "name": "Other"}}
+    result = client.post(url + "/review", json=changed)
+    assert (
+        result.status_code == 409
+        and result.json()["detail"]["code"] == "save_pipeline_before_review"
+    )
+    monkeypatch.setattr(host_pipeline_execution, "review_graph", lambda *args: {"reviewed": True})
+    assert client.post(url + "/review", json=saved).json() == {"reviewed": True}
+
+
+def test_pipeline_retention_rechecks_completed_stage_identity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from typing import cast
+
+    from neistra_api.host_adapter import HostSession
+    from neistra_api.host_catalog import _fingerprint
+    from neistra_api.host_pipeline_execution import retain
+    from neistra_api.host_runs import Run
+    from neistra_core.artifacts import LocalArtifactStore
+
+    from tests.integration.test_host_runs import _ASSET, Registry
+
+    registry = Registry(tmp_path)
+    snapshot = {
+        "pipeline": {
+            "graph": {
+                "stages": [
+                    dict(id="a", links={}, outputs=["out"]),
+                    dict(id="b", links={"doc": "a.out"}, outputs=["result"]),
+                ]
+            }
+        }
+    }
+    run = Run(
+        project_id="example",
+        environment=registry.version.digest,
+        draft={},
+        snapshot=snapshot,
+        fingerprint=_fingerprint(snapshot),
+        review="r",
+        job="parent",
+        sources=[],
+        warnings=[],
+    )
+    rows = [
+        dict(stage="a", links={}, job="child", phase="completed", outputs={"out": dict(_ASSET)}),
+        dict(stage="b", links={"doc": "a.out"}, phase="preparing", outputs={}),
+    ]
+    request = registry.request
+
+    def reply(method: str, params: Payload) -> Payload:
+        if method == "pipeline.results":
+            assert params["job"] == "parent"
+            return dict(job="parent", total=2, rows=rows)
+        return request(method, params)
+
+    monkeypatch.setattr(registry, "request", reply)
+    host = cast(HostSession, registry)
+    store = LocalArtifactStore(tmp_path / "outputs")
+    report: Payload = dict(
+        status="RUNNING",
+        complete=False,
+        monitor=dict(
+            children=[dict(job=_fingerprint("child")[:16], status="COMPLETED", pipeline_stage="a")]
+        ),
+    )
+    retain(host, run, store, 10000, report)
+    run.rows = report["rows"]
+    assert run.rows[0]["name"] == "a.out"
+    assert "error" not in report
+    assert run.stages[1] == dict(stage="b", phase="preparing", child=None)
+    rows[1]["phase"] = "failed"
+    report.update(status="FAILED", complete=True)
+    retain(host, run, store, 10000, report)
+    assert report["complete"] and run.stages[1]["phase"] == "failed"
+    rows[1]["phase"] = "completed"
+    retain(host, run, store, 10000, report)
+    assert not report["complete"] and report.pop("error") == "unconfirmed_stage_owner"
+    rows[1]["phase"] = "preparing"
+    report.update(status="RUNNING", complete=False)
+    retain(host, run, store, 10000, report)
+    assert registry.calls.count("download") == 1
+    report["monitor"]["children"][0]["pipeline_stage"] = "b"
+    retain(host, run, store, 10000, report)
+    assert report["error"] == "unconfirmed_stage_owner"
+    report["monitor"]["children"][0]["pipeline_stage"] = "a"
+    rows[0]["outputs"] = {"out": {**_ASSET, "sha256": "a" * 64}}
+    retain(host, run, store, 10000, report)
+    assert report["error"] == "changed_stage_output" and report["rows"] == run.rows
+
+
+@pytest.mark.parametrize(("sent", "rejected"), [(False, False), (True, False), (True, True)])
+def test_pipeline_cancel_pending_recovery(
+    client: ApiClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sent: bool, rejected: bool
+) -> None:
+    from neistra_api import host_runs
+    from neistra_api.host_runtime import runtime_environment
+
+    from tests.integration.test_host_runs import Registry
+    from tests.integration.test_managed_environments import _manager
+
+    registry = Registry(tmp_path)
+    settings = client.app.state.settings
+    store = _manager(tmp_path)
+    digest = registry.version.digest
+    runtime_environment(settings.data_dir, store.prefix(digest), digest, create=True)
+    monkeypatch.setattr(host_runs, "managed", lambda _: store)
+    monkeypatch.setattr(host_runs, "HostSession", registry.connect)
+    registry.status = "CANCELLED"
+    if rejected:
+
+        def stale(method: str, params: Payload) -> Payload:
+            registry.calls.append(method)
+            if method == "status":
+                return dict(job="registry-id", attempt="first", uncertain=False, status="CANCELLED")
+            assert method == "pipeline.plan_resume"
+            return dict(job="registry-id", fingerprint="a" * 64)
+
+        monkeypatch.setattr(registry, "request", stale)
+    run = host_runs.Run(
+        project_id="example",
+        environment=digest,
+        draft={},
+        snapshot={"pipeline": {}},
+        fingerprint="a" * 64,
+        review="r",
+        job="registry-id",
+        sources=[],
+        warnings=[],
+        status="RESUMING",
+        cancel=True,
+        resume={
+            "previous": "CANCELLED",
+            "sent": sent,
+            "rejected": rejected,
+            "fingerprint": "b" * 64,
+            "job": "registry-id",
+            "attempt": "first",
+        },
+    )
+    path = host_runs.path_for(settings, "example", run.id)
+    host_runs.save(path, run)
+    store.pin(run.id, digest)
+    host_runs.advance(settings, path)
+    current = host_runs.read(path)
+    assert "pipeline.resume" not in registry.calls
+    if rejected:
+        assert registry.calls == ["status", "pipeline.plan_resume"]
+        assert (
+            current.complete and current.resume is None and current.error == "review_recovery_again"
+        )
+        assert not store.pinned(run.id)
+    elif sent:
+        assert registry.calls == ["status", "cancel"]
+        assert not current.complete and current.error == "recovery_unconfirmed"
+        assert store.pinned(run.id)
+    else:
+        assert current.complete and current.status == "CANCELLED" and not registry.calls
+        assert not store.pinned(run.id)

@@ -2,8 +2,11 @@
 
 import io
 import json
+import math
 import zipfile
 import zlib
+from bisect import bisect_right
+from collections.abc import Callable
 from itertools import pairwise
 from typing import Annotated
 
@@ -29,6 +32,7 @@ class _Row(BaseModel):
     rank: int = Field(ge=1, le=1000)
     population: int = Field(ge=1, le=_MAX)
     source_frame: Index
+    original_frame: Index | None = Field(default=None, exclude_if=lambda value: value is None)
     time_ns: FiniteFloat
     step: int = Field(ge=-_MAX, le=_MAX)
     member: str = Field(pattern=r"^[A-Za-z0-9_-]{1,128}\.pdb$")
@@ -43,6 +47,9 @@ class _Mapping(BaseModel):
     representatives: list[_Row] = Field(min_length=1, max_length=1000)
     ligand_source_atoms: Indices
     ligand_source_frame: Index | None
+    source_assets: dict[str, list[str]] | None = None
+    source_producers: dict[str, list[Payload | None]] | None = None
+    lineage: Payload | None = None
 
 
 def _unique(pairs: list[tuple[str, object]]) -> Payload:
@@ -50,6 +57,108 @@ def _unique(pairs: list[tuple[str, object]]) -> Payload:
     if len(result) != len(pairs):
         raise ValueError
     return result
+
+
+def _indices(ranges: object) -> Callable[[int], int]:
+    """Read a bounded zero-based run-length map without expanding a whole simulation."""
+    if ranges is None:
+        return lambda index: index
+    if not isinstance(ranges, list) or not ranges:
+        raise ValueError
+    starts = []
+    end = 0
+    previous = -1
+    for row in ranges:
+        if not isinstance(row, list) or len(row) != 4 or any(type(v) is not int for v in row):
+            raise ValueError
+        start, stop, first, stride = row
+        if start != end or not start < stop <= _MAX or stride <= 0 or first <= previous:
+            raise ValueError
+        starts.append(start)
+        previous = first + (stop - start - 1) * stride
+        if previous > _MAX:
+            raise ValueError
+        end = stop
+
+    def lookup(index: int) -> int:
+        if not 0 <= index < end:
+            raise ValueError
+        start, _, first, stride = ranges[bisect_right(starts, index) - 1]
+        return int(first + (index - start) * stride)
+
+    return lookup
+
+
+def _check_lineage(run: Run, obj: _Mapping) -> None:
+    if not (obj.model_fields_set & {"source_assets", "source_producers", "lineage"}):
+        if any("original_frame" in row.model_fields_set for row in obj.representatives):
+            raise ValueError
+        return
+    inputs = run.snapshot["inputs"]
+    lineage = obj.lineage
+    producers = obj.source_producers
+    if lineage is None or producers is None or not obj.source_assets:
+        raise ValueError
+    assets = {k: [r["asset"]["sha256"] for r in rows] for k, rows in inputs.items()}
+    if assets != obj.source_assets or assets.keys() != producers.keys():
+        raise ValueError
+    # Archive receipts retain the input digests without handles or registry access.
+    if not run.archived and producers != {
+        k: [r["asset"].get("producer") for r in rows] for k, rows in inputs.items()
+    }:
+        raise ValueError
+    for name, items in producers.items():
+        for producer, sha in zip(items, assets[name], strict=True):
+            if producer is not None and producer["sha256"] != sha:
+                raise ValueError
+    (source,) = producers["trajectory"]
+    parent = source or {}
+    member = parent.get("member", {})
+    if (
+        lineage["root_inputs"] != member.get("root_inputs", assets)
+        or lineage["root_job"] != member.get("root_job", parent.get("job"))
+        or any(
+            lineage.get(k) != member.get(k)
+            for k in ("replica", "sampling_semantics", "frame_time_segments", "source_frame_map")
+        )
+    ):
+        raise ValueError
+    atom = _indices(member.get("source_atom_map"))
+    mapped = _indices(lineage["source_atom_map"])
+    if any(mapped(i) != atom(j) for i, j in enumerate(obj.source_atoms)):
+        raise ValueError
+    frame = _indices(lineage.get("source_frame_map"))
+    segments = member.get("frame_time_segments", [])
+    starts = []
+    end = 0
+    for part in segments:
+        if (
+            type(part["first_frame"]) is not int
+            or part["first_frame"] != end
+            or type(part["stop_frame"]) is not int
+            or not end < part["stop_frame"] <= _MAX
+            or any(
+                type(part[k]) not in (float, int) or not math.isfinite(part[k])
+                for k in ("first_time_ps", "interval_ps")
+            )
+            or part["interval_ps"] <= 0
+        ):
+            raise ValueError
+        starts.append(end)
+        end = part["stop_frame"]
+    for row in obj.representatives:
+        if row.original_frame != frame(row.source_frame):
+            raise ValueError
+        if segments:
+            if row.source_frame >= end:
+                raise ValueError
+            segment = segments[bisect_right(starts, row.source_frame) - 1]
+            time = (
+                segment["first_time_ps"]
+                + (row.source_frame - segment["first_frame"]) * segment["interval_ps"]
+            )
+            if not math.isclose(row.time_ns * 1000, time, rel_tol=2e-7, abs_tol=1e-7):
+                raise ValueError
 
 
 def _bindings(run: Run, index: int) -> tuple[Payload, Payload] | None:
@@ -98,6 +207,7 @@ def resolve(settings: Settings, run: Run, index: int) -> tuple[list[Payload], di
         obj = _Mapping.model_validate(
             json.loads(_content(settings, mapping).decode("utf8"), object_pairs_hook=_unique)
         )
+        _check_lineage(run, obj)
         rows = obj.representatives
         ordered = sorted(rows, key=lambda row: row.source_frame)
         digests = {row.member: row.sha256 for row in rows}
@@ -130,6 +240,7 @@ def resolve(settings: Settings, run: Run, index: int) -> tuple[list[Payload], di
                 raise ValueError
         return [row.model_dump() for row in rows], files
     except (
+        AttributeError,
         KeyError,
         IndexError,
         TypeError,

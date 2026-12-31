@@ -48,6 +48,9 @@ reported Core 0.26.1, Descriptors 0.14.0 and GUI 0.11.0. Registration, pinning
 and retirement passed. This exercise tested packaging only. Rebuild with
 corrected scientific distributions for production use.
 
-Saving a Slurm profile does not submit a job. The producer currently supports
-only local Host submission. Keep #321 open for simulated dispatch, scheduler
-outage and recovery, with live allocation separately waived.
+### Scheduled runs checkpoint
+
+The [integrated checks](issue-321-slurm-lifecycle.md#integration-status)
+cover pack use, operator authorization, monitor updates, restart and
+cancellation on a simulated scheduler. Public package qualification and
+release review remain open.

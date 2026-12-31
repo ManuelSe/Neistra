@@ -1,5 +1,23 @@
 # Neistra Release Notes
 
+## 0.59.0 — Schedule jobs and recover pipelines
+
+In Jobs, review a Slurm profile and its environment pack, then track
+scheduler and child status in Runs. For local file pipelines, inspect
+stage outputs and review which stages to retry after interruption.
+Trajectory results now retain replica and source frame information.
+Inspect mapped atoms, diagnostic series and matrices alongside the data.
+
+Use compatible Host capabilities. See [scheduled runs](INSTALLED_TOOLS.md#scheduled-runs)
+for operator setup and [pipeline runs](INSTALLED_TOOLS.md#pipeline-runs)
+for graph limits. Slurm was simulated. Selected scientific checks used
+recorded data. No live cluster, GPU or sampling qualification is implied.
+
+Portable projects remain at schema 8. Before upgrading, finish active
+jobs and back up the installation and runtime data together. To revert,
+stop work and restore the matching earlier pair. Older monitors cannot
+manage new job families.
+
 ## 0.58.1 — Install optional engine dependencies
 
 Managed installations can now load Conda packages with dotted names

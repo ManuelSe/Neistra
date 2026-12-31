@@ -145,7 +145,7 @@ function RoleEditor({ input, spec, sources, items, update, upload, exportPropert
         {properties && <option value="properties">Export entry properties</option>}
         {options.length > 0 && <optgroup label="Prior results">
           {options.map(result => <option key={resultKey(result)} value={resultKey(result)}>
-            {result.name} · {result.format} · {result.tool_id} · {new Date(result.created * 1000).toLocaleString()} · {result.run_id.slice(0, 8)}
+            {result.name}{result.replica && ` · ${result.replica}`} · {result.format} · {result.tool_id} · {new Date(result.created * 1000).toLocaleString()} · {result.run_id.slice(0, 8)}
           </option>)}
         </optgroup>}
       </select>}
@@ -262,7 +262,7 @@ export function RolePicker({ project, inputs, value, onChange, onValidityChange,
   }
   return <div className="role-picker">
     {Array.from(pairs, ([pair, roles]) => <span role="status" key={pair}>
-      {roles.join(" + ")} · Check that both files use the same atom order. Matching counts alone cannot verify it.
+      {roles.join(" + ")} · Pair files in matching order. Check that both files use the same atom order. Matching counts alone cannot verify it.
     </span>)}
     {Array.from(groups, ([id, ports]) => <RoleGroup key={id} inputs={ports} allInputs={inputs}
       {...{ value, onChange, upload, reusable, exportProperties }} {...sources}/>)}

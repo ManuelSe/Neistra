@@ -21,7 +21,7 @@
 }
 .pipeline-actions { display: flex; gap: var(--space-1); flex-wrap: wrap; align-items: center; }
 .pipeline-actions :is(select, input, strong) { flex: 1 1 140px; }
-.pipeline-body :is(input, select, button) {
+.pipeline-body :is(input, select, button), .pipeline-launch button {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border-strong);
@@ -30,10 +30,10 @@
   max-width: 100%;
   padding: 5px;
 }
-.pipeline-body button, .pipeline-body summary { cursor: pointer; }
-.pipeline-body button:disabled { cursor: default; opacity: .5; }
-.pipeline-body button:hover:enabled { background: var(--surface-hover); }
-.pipeline-body [role=alert] { color: var(--danger); }
+:is(.pipeline-body, .pipeline-launch) :is(button, summary) { cursor: pointer; }
+:is(.pipeline-body, .pipeline-launch) button:disabled { cursor: default; opacity: .5; }
+:is(.pipeline-body, .pipeline-launch) button:hover:enabled { background: var(--surface-hover); }
+:is(.pipeline-body, .pipeline-launch) [role=alert] { color: var(--danger); }
 .pipeline-graph {
   display: flex;
   gap: var(--space-2);
@@ -54,3 +54,7 @@
 .pipeline-graph button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); }
 .jobs-toolbar:has([aria-label="Pipelines"]) { padding-inline: var(--space-1); }
 .jobs-toolbar:has([aria-label="Pipelines"]) .compact-button { padding-inline: var(--space-1); }
+
+.installed-run-detail > .pipeline-launch, .pipeline-launch { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.pipeline-launch pre { white-space: pre-wrap; max-height: 10rem; overflow: auto; }
+.pipeline-launch button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }

@@ -66,7 +66,7 @@ imports outside run details. Desktop and mobile tests exercised refresh and undo
 supersedes the original managed installation limitations for #292 and #304.
 The operator fixture qualified Linux x86-64 on Python 3.12.
 
-## Open outcomes
+## Open outcomes after the local release
 
 These issues still require implementation or evidence. The live allocation
 exception applies to real cluster tests. Local simulation remains necessary.
@@ -92,3 +92,30 @@ For #311 the installed cancellation fixture added a same-group Python child
 to the v1 worker. Both were live before cancellation and absent afterward.
 This verifies local process cleanup only. If the dispatch acknowledgement
 is missing, cancellation looks up the recorded intent without starting work.
+
+## Integrated lifecycle checks
+
+The following checks extend the earlier release. They use isolated wheels
+built from [upstream revisions](https://github.com/idorsia/caddforge-core/issues/27)
+on Linux with Python 3.12 and Host API 1.0. Verify published packages separately.
+
+```text
+Package Version Revision Wheel-SHA256
+caddforge-core 0.28.0 040ad69e520467031789d1b629f21405bce3b36b 7b34d30b2b191c19f42f6eb367be5af282d77e63fc9ebab3770a95fa16a2c8f7
+caddforge-md 0.17.0 0ecfcd7c91324e4fa24266fd262b93e893eb5016 3a244ab1f85d55b2baf2ec9ffbc139bb3f7fe6438169ecece899eb4bc2d72063
+caddforge-fep 0.13.0 908e3328e325c34d240aef89035e9276cbdfbf04 3d53dd5be1d0d26f1e6c9e491dff630a0424c8566abb1ac7cce511b6e6bc1631
+```
+
+- [#294, #295, #312, #319 and #321](issue-321-slurm-lifecycle.md#integration-status)
+  cover shared storage, operator checks, scheduler reconciliation and
+  pack reuse. Simulated dispatch and cancellation passed. Site policy
+  and real worker allocation still need site-specific verification.
+- [#296, #324 and #327–330](issue-296-qualification.md#lifecycle-checkpoint)
+  cover producer evidence, atom correspondence, grouped trajectory
+  identity, source frames and diagnostic display. Recorded outputs
+  exercise these interfaces independently of live sampling.
+- [#297, #335 and #336](issue-335-pipeline-runs.md#integration-status)
+  cover reviewed local execution, intermediate files and restart.
+  Chromium exercised review, submit, stage links and recovery controls
+  with simulated responses at 340 and 640 pixels. Installed workers
+  recovered the second stage without replacing the first.

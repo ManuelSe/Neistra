@@ -48,9 +48,9 @@ async function setup(active = tool, local = "ready", reusable: unknown[] = [], c
   vi.stubGlobal("fetch", request);
   const client = new QueryClient();
   const onSubmitted = vi.fn();
-  const form = (next = active, revision = project.revision) =>
+  const form = (next = active, revision = project.revision, hidden = false) =>
     <QueryClientProvider client={client}>
-      <ToolSetup project={{ ...workspace, revision }} tool={next} catalog={catalog} onSubmitted={onSubmitted} disabled={false} />
+      <ToolSetup hidden={hidden} project={{ ...workspace, revision }} tool={next} catalog={catalog} onSubmitted={onSubmitted} disabled={false} />
     </QueryClientProvider>;
   const view = render(form());
   await screen.findByText(/Planning · ready/);
@@ -464,7 +464,7 @@ const providerReply = {
     ...protocolTool.settings[0], version: 1, engine_version: "1", source: "installed",
     fields: [{ path: "duration", label: "Duration", unit: "1 / ps", schema: { type: "number" }, default: "2 1 / ps" }],
   }],
-  producer_review: { description: "<b>Example</b>", charged: false, count: 0, uncertainty: null },
+  producer_review: { "Preparation · components · 2 · charge": -1, description: "<b>Example</b>", charged: false, count: 0, uncertainty: null },
 };
 
 type RequestMock = ReturnType<typeof vi.fn<typeof fetch>>;
@@ -519,6 +519,8 @@ it("pins the defaults for an existing editor and requires an explicit discard be
   expect(latest(request)).toEqual({...opened,...proof});
   expect(screen.getByText("Producer review")).toBeVisible();
   expect(screen.getByText("<b>Example</b>")).toBeVisible();
+  expect(screen.getByText("Input preparation (1)")).toBeVisible();
+  expect(screen.getByText("components · 2 · charge")).toBeVisible();
   expect(screen.getByText("Unavailable")).toBeVisible();
   expect(screen.getByText("false")).toBeVisible();
   expect(screen.getByText("0")).toBeVisible();
@@ -569,4 +571,101 @@ it("preserves deferred overrides and the exact original receipt when reloading a
   await discardScope(third.request);
   expect(await openSaved(third.request)).not.toHaveProperty("settings_review_id");
   await discardScope(third.request);
+});
+
+const cluster = {
+  name: "Cluster", backend: "slurm", partition: "main", account: "lab", pack_digest: "d".repeat(64),
+  cpus: 2, gpus: 1, memory_mb: 4096, time_minutes: 30, distribution: "block", nodes: 1, tasks: 1,
+  qos: null, constraint: null, cache: true,
+};
+const scheduled = {
+  site: { partitions: ["main"], accounts: ["lab"], issue: null },
+  profiles: { revision: 1, profiles: [cluster], default: cluster.name },
+  environment_digest: catalog.environment_digest,
+  packs: [{ digest: cluster.pack_digest, environment_digest: catalog.environment_digest, issue: null }],
+};
+const operator = "c".repeat(64);
+
+it("authorizes a scheduled review and submission on a Slurm-only site without local engine readiness", async () => {
+  const { request, onSubmitted } = await setup(tool, "blocked", [], {
+    ...noProfiles, allow_local: false, allow_slurm: true, unavailable_default: true,
+  });
+  expect(screen.getByText("Review")).toBeDisabled();
+  const field = await screen.findByLabelText("Operator key");
+  fireEvent.change(field, { target: { value: operator } });
+  request.mockResolvedValueOnce(Response.json(scheduled));
+  fireEvent.click(screen.getByText("Connect"));
+  await screen.findByText(/main · lab · 2 CPU/);
+  expect(screen.queryByText(/Local · blocked/)).toBeNull();
+  expect(screen.getByLabelText("Compute profile")).toHaveValue("!slurm:Cluster");
+  expect(screen.getByText("Local · Runtime defaults")).toBeDisabled();
+  fireEvent.click(screen.getByText(/Environment pack · Cache on/));
+  expect(screen.getByText("SHA-256 · " + cluster.pack_digest)).toBeVisible();
+  fireEvent.change(screen.getByLabelText("CPUs for this run"), { target: { value: "5" } });
+  request.mockResolvedValueOnce(Response.json(reviewed)).mockResolvedValueOnce(Response.json({ id: "allocated" }));
+  fireEvent.click(screen.getByText("Review"));
+  fireEvent.click(await screen.findByText("Submit"));
+  await waitFor(() => expect(onSubmitted).toHaveBeenCalledWith("allocated"));
+  const auth = request.mock.calls.filter(([, init]) => new Headers(init?.headers).has("X-Neistra-Management"));
+  expect(auth.map(([path]) => path)).toEqual([
+    "/api/v1/compute/state", `/api/v1/projects/${project.id}/host/reviews`,
+    `/api/v1/projects/${project.id}/host/reviews/review1/submit`,
+  ]);
+  for (const [, init] of auth) {
+    expect(init?.headers).toMatchObject({ "X-Neistra-Management": operator });
+    expect(init?.body).not.toContain(operator);
+    expect(init?.redirect).toBe("error");
+  }
+  expect(auth[1][1]?.body).toContain(JSON.stringify({ ...cluster, cpus: 5 }));
+  expect(JSON.stringify(localStorage)).not.toContain(operator);
+});
+
+it("rejects stale packs and unsupported options, and clears the key on leaving Slurm", async () => {
+  const { request } = await setup(tool, "ready", [], { ...noProfiles, allow_slurm: true, unavailable_default: true });
+  fireEvent.change(await screen.findByLabelText("Operator key"), { target: { value: operator } });
+  request.mockResolvedValueOnce(Response.json({ ...scheduled, packs: [] }));
+  fireEvent.click(screen.getByText("Connect"));
+  await screen.findByText(/Pack unavailable/);
+  expect(screen.getByText("Review")).toBeDisabled();
+  request.mockResolvedValueOnce(Response.json({ ...noProfiles, allow_slurm: true, unavailable_default: true }))
+    .mockResolvedValueOnce(Response.json({ ...scheduled, profiles: {
+      ...scheduled.profiles, profiles: [{ ...cluster, tasks: 2 }],
+    } }));
+  fireEvent.click(screen.getByText("Refresh profiles"));
+  await screen.findByText(/Choose one node and task/);
+  expect(screen.getByText("Review")).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Compute profile"), { target: { value: "" } });
+  await waitFor(() => expect(screen.getByText("Review")).toBeEnabled());
+  request.mockResolvedValueOnce(Response.json(reviewed));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("Submit");
+  expect(request.mock.calls.at(-1)?.[1]?.headers).not.toHaveProperty("X-Neistra-Management");
+  fireEvent.change(screen.getByLabelText("Compute profile"), { target: { value: "!slurm" } });
+  expect(screen.getByLabelText("Operator key")).toHaveValue("");
+  expect(screen.queryByText("Submit")).toBeNull();
+});
+
+it("clears schedule authority on hiding setup and requires a fresh review after reconnecting", async () => {
+  const { request, rerender, form } = await setup(tool, "ready", [], {
+    ...noProfiles, allow_slurm: true, unavailable_default: true,
+  });
+  fireEvent.change(await screen.findByLabelText("Operator key"), { target: { value: operator } });
+  request.mockResolvedValueOnce(Response.json(scheduled));
+  fireEvent.click(screen.getByText("Connect"));
+  await screen.findByText("Disconnect");
+  request.mockResolvedValueOnce(Response.json(reviewed));
+  fireEvent.click(screen.getByText("Review"));
+  await screen.findByText("Submit");
+  rerender(form(tool, project.revision, true));
+  rerender(form());
+  expect(screen.getByLabelText("Operator key")).toHaveValue("");
+  expect(screen.getByText("Review")).toBeDisabled();
+  expect(screen.queryByText("Submit")).toBeNull();
+});
+
+it("blocks editor dispatch on a Slurm default until local execution is explicitly selected", async () => {
+  await setup(protocolTool, "ready", [], { ...noProfiles, allow_slurm: true, unavailable_default: true });
+  expect(await screen.findByText("This editor requires local execution.")).toBeVisible();
+  expect(screen.queryByLabelText("Operator key")).toBeNull();
+  expect(screen.getByText(/Slurm · Dispatch unavailable/)).toBeDisabled();
 });

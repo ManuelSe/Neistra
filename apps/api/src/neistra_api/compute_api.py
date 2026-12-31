@@ -208,7 +208,7 @@ def compute_router(settings: Settings) -> APIRouter:
                 else None,
             },
             "allow_local": site is None or site.allow_local,
-            "allow_slurm": False,
+            "allow_slurm": site is not None,
             "unavailable_default": state.default is not None
             and not any(p.name == state.default for p in profiles),
         }
