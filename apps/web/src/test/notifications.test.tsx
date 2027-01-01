@@ -197,14 +197,16 @@ describe("application notification lifetime", () => {
     const clear = vi.spyOn(window, "clearTimeout");
     render(<Harness />);
     const save = screen.getByText("Save");
-    act(() => save.focus());
     fireEvent.click(save);
+    const origin = screen.getByText("Theme");
+    origin.dataset.state = "closed"; // A closed tooltip still has a usable trigger.
+    act(() => origin.focus());
     const timer = timers.mock.results[timers.mock.calls.findIndex(([, ms]) => ms === 10_000)].value as number;
     const close = screen.getByRole("button", { name: "Dismiss message" });
     act(() => close.focus());
     fireEvent.click(close);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(save).toHaveFocus();
+    expect(origin).toHaveFocus();
     expect(clear).toHaveBeenCalledWith(timer);
     advance(10_000);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
@@ -218,13 +220,14 @@ describe("application notification lifetime", () => {
     expect(screen.getByText("Save")).toHaveFocus();
   });
 
-  it("does not restore focus behind an open modal", () => {
+  it.each(["dialog", "alertdialog", "drawer"])("does not restore focus behind an open %s", role => {
     render(<Harness />);
     act(() => screen.getByText("Save").focus());
     fireEvent.click(screen.getByText("Save"));
     act(() => screen.getByRole("button", { name: "Dismiss message" }).focus());
     const modal = document.createElement("div");
-    modal.setAttribute("role", "dialog"); modal.dataset.state = "open";
+    modal.setAttribute("role", role === "drawer" ? "dialog" : role);
+    if (role !== "drawer") modal.dataset.state = "open";
     modal.setAttribute("aria-modal", "true");
     const input = document.createElement("button"); input.textContent = "Modal action";
     modal.append(input); document.body.append(modal);

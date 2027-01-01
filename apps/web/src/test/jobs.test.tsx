@@ -8,7 +8,7 @@ import { ApiError, jobApi } from "../api/client";
 import type { Job, JobDefinition, JobEvent } from "../api/types";
 import { JobSubmitDialog } from "../components/JobSubmitDialog";
 import { JobsPanel } from "../components/JobsPanel";
-import { molecularProject } from "./molecular-fixtures";
+import { molecularEntry, molecularProject } from "./molecular-fixtures";
 
 const definition: JobDefinition = {
   plugin_name: "molweave.demo",
@@ -434,7 +434,7 @@ describe("jobs", () => {
     expect(onSubmitted).toHaveBeenCalledWith(expect.objectContaining({ id: "job-1" }));
   });
 
-  it("inspects logs, downloads and imports a completed structure result", async () => {
+  it.each([false, true])("inspects logs, downloads and imports a completed structure result (warned=%s)", async warned => {
     const user = userEvent.setup();
     vi.spyOn(jobApi, "list").mockResolvedValue([job()]);
     vi.spyOn(jobApi, "events").mockResolvedValue([
@@ -449,7 +449,11 @@ describe("jobs", () => {
         created_at: "2026-07-31T10:00:00Z",
       },
     ]);
-    const nextProject = { ...molecularProject(), revision: 3 };
+    const entry = molecularEntry("generated-entry", "Result", "ligand");
+    if (warned) entry.warnings.push({ code: "mapping", message: "Review mapping.", severity: "warning",
+      operation: "test", field: null, blocking: false });
+    const nextProject = { ...molecularProject([entry]), revision: 3 };
+    const notice = vi.fn();
     const importResult = vi.spyOn(jobApi, "importResult").mockResolvedValue({
       project: nextProject,
       imported_entry_id: "generated-entry",
@@ -460,7 +464,7 @@ describe("jobs", () => {
         project={molecularProject()}
         onNewJob={vi.fn()}
         onProjectUpdate={onProjectUpdate}
-        onNotice={vi.fn()}
+        onNotice={notice}
       />,
     );
 
@@ -479,6 +483,9 @@ describe("jobs", () => {
     await user.click(screen.getByRole("button", { name: "Import" }));
     await waitFor(() => expect(importResult).toHaveBeenCalled());
     expect(onProjectUpdate).toHaveBeenCalledWith(nextProject);
+    expect(notice).toHaveBeenCalledWith("success",
+      warned ? "Job result imported into the project. Review mapping." : "Job result imported into the project.",
+      warned ? "persistent" : "transient");
   });
 
   it("shows structured failures and confirms running-job cancellation", async () => {

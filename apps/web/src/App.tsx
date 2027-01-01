@@ -1292,7 +1292,9 @@ export default function App() {
       editing.setFocusNewMolecule({ entryId: result.entry_id, atomId: 1, selection: useSelectionStore.getState().selection });
     }
     setEditedThisSession(true); setNewMoleculeOpen(false);
-    setNotice({ kind: "success", text: "Molecule created. Build with Add atom or Fragments in Edit; review scientific warnings.", lifetime: "persistent" });
+    setNotice({ kind: "success",
+      text: "Molecule created. Build with Add atom or Fragments in Edit." + (result.warnings.length ? " Review scientific warnings." : ""),
+      lifetime: result.warnings.length ? "persistent" : "transient" });
   };
 
   const editReviewKey = (value: Project) => JSON.stringify([value.id, value.revision,
@@ -1536,9 +1538,14 @@ export default function App() {
           }
           if (currentResult()) {
             if (result.applied !== false) setEditedThisSession(true);
-            if (currentResult()) setNotice({ kind: "success", text: result.applied === false
-              ? "Hydrogen request made no changes; inspect the completion report."
-              : [`Molecular edit stored. ${result.warnings.length} scientific warnings; see entry Details.`, ...surfacePruningWarnings(project, result.project)].join(" "), lifetime: "persistent" });
+            if (currentResult()) {
+              const pruning = surfacePruningWarnings(project, result.project);
+              const message = result.applied === false ? "Hydrogen request made no changes; inspect the completion report."
+                : result.warnings.length ? `Molecular edit stored. ${result.warnings.length} scientific warnings; see entry Details.`
+                : "Molecular edit stored.";
+              setNotice({ kind: "success", text: [message, ...pruning].join(" "),
+                lifetime: result.applied === false || result.warnings.length || pruning.length ? "persistent" : "transient" });
+            }
           }
         }
         return result;
@@ -1921,7 +1928,7 @@ export default function App() {
                           updateProjectCache(next);
                           setEditedThisSession(true);
                         }}
-                        onNotice={(kind, text) => setNotice({ kind, text })}
+                        onNotice={(kind, text, lifetime) => setNotice({ kind, text, lifetime })}
                       />
                     )}
                   </aside>
@@ -2047,7 +2054,7 @@ export default function App() {
                           updateProjectCache(next);
                           setEditedThisSession(true);
                         }}
-                        onNotice={(kind, text) => setNotice({ kind, text })}
+                        onNotice={(kind, text, lifetime) => setNotice({ kind, text, lifetime })}
                         onCollapse={() => lowerRef.current?.collapse()}
                       />
                     )}

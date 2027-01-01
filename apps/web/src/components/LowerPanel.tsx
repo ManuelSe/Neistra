@@ -1,4 +1,5 @@
 import { DockHeading } from "./WindowFrame";
+import type { Notify } from "./ApplicationNotice";
 import type { RunNavigation } from "../host/InstalledSetup";
 import { basisLabel, displayPoint, usePresentedFrames } from "../trajectory/presented";
 import { useQueries } from "@tanstack/react-query";
@@ -25,7 +26,7 @@ interface LowerPanelProps {
   onNewJob: () => void;
   onInspectMinimization?: (jobId: string) => void;
   onProjectUpdate: (project: Project) => void;
-  onNotice: (kind: "success" | "error", text: string) => void;
+  onNotice: Notify;
   onCollapse?: () => void;
   assertWritable?: (projectId: string) => void;
   writeBlocked?: boolean;

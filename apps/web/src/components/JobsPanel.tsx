@@ -1,3 +1,4 @@
+import type { Notify } from "./ApplicationNotice";
 import { PipelineEditor } from "../host/PipelineEditor";
 import { ComputeButton } from "../host/ComputeDialog";
 import { ResultBrowser } from "../host/ResultBrowser";
@@ -18,7 +19,7 @@ interface JobsPanelProps {
   onNewJob: () => void;
   onInspectMinimization?: (jobId: string) => void;
   onProjectUpdate: (project: Project) => void;
-  onNotice: (kind: "success" | "error", text: string) => void;
+  onNotice: Notify;
   assertWritable?: (projectId: string) => void;
   writeBlocked?: boolean;
 }
@@ -124,7 +125,9 @@ export function JobsPanel({
     onSuccess: (result) => {
       onProjectUpdate(result.project);
       void queryClient.invalidateQueries({ queryKey: ["jobs", project?.id] });
-      onNotice("success", "Job result imported into the project.");
+      const warnings = result.project.entries.find(entry => entry.id === result.imported_entry_id)?.warnings ?? [];
+      onNotice("success", ["Job result imported into the project.", ...warnings.map(item => item.message)].join(" "),
+        warnings.length ? "persistent" : "transient");
     },
     onError: (error) => onNotice("error", displayError(error)),
   });

@@ -131,6 +131,16 @@ test("warning summaries and actionable errors persist with unchanged styling and
     await expect(notice(page)).toHaveClass("notice success");
     expect((await new AxeBuilder({ page }).include(".notice").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
   }
+  const reopen = page.getByRole("button", { name: "Import structures", exact: true }).first();
+  await reopen.click();
+  const cancel = dialog.getByRole("button", { name: "Cancel", exact: true });
+  await cancel.focus();
+  await page.clock.fastForward(10_001);
+  await expect(cancel).toBeFocused();
+  await expect(page.getByRole("button", { name: "Dismiss message" })).toHaveCount(0);
+  await cancel.click();
+  await expect(dialog).toBeHidden();
+  await expect(notice(page)).toContainText("warnings");
   await info.attach("dark warning notice", { body: await page.screenshot(), contentType: "image/png" });
   expect(await readProject(request, project.id)).toEqual(baseline);
   await page.getByRole("button", { name: "Dismiss message" }).click();

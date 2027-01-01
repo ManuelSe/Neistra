@@ -117,7 +117,7 @@ it("reviews only eligible results and incorporates into the current revision wit
     method: "POST", body: JSON.stringify({ expected_revision: project.revision }),
   }));
   expect(screen.getByText("Mapping warning")).toBeVisible();
-  expect(onNotice).toHaveBeenCalledWith("success", expect.stringContaining("Mapping warning"));
+  expect(onNotice).toHaveBeenCalledWith("success", expect.stringContaining("Mapping warning"), "persistent");
   changeRevision(project.revision + 2);
   expect(button).toBeEnabled();
   expect(request).toHaveBeenCalledTimes(3);
@@ -125,6 +125,25 @@ it("reviews only eligible results and incorporates into the current revision wit
   changeRevision(project.revision + 3);
   expect(screen.getByText(/Project changed during review/)).toBeVisible();
   expect(screen.getByText("Import structures")).toBeDisabled();
+});
+
+it.each([false, true])("preserves pose import warnings on an unchanged revision (warned=%s)", async warned => {
+  const pairs = { kind: "artifact", name: "Pairs", suffix: ".sdf", available: true, poses: true };
+  const { request, onNotice } = setup({ ...run, rows: [pairs] });
+  request.mockResolvedValueOnce(Response.json({ total: 1, warnings: [], columns: [], rows: [{
+    ordinal: 91, source: "seed1", pose: "child1", frame: "aligned", rank: 1, policy: "flexible",
+    receptor: "stateA", record: 5, available: true, warnings: [], values: {},
+  }] }));
+  fireEvent.click(await screen.findByRole("button", { name: "Inspect poses Pairs" }));
+  fireEvent.click(await screen.findByLabelText("Select pair from row 91"));
+  fireEvent.click(screen.getByText("Review pairs (1)"));
+  request.mockResolvedValueOnce(Response.json({
+    project, imported_entry_ids: [], warnings: warned ? [{ message: "Mapping warning" }] : [],
+  }));
+  fireEvent.click(screen.getByText("Import pairs"));
+  await waitFor(() => expect(onNotice).toHaveBeenCalledWith("success",
+    warned ? "Selection already present. Mapping warning" : "Selection already present.",
+    warned ? "persistent" : "transient"));
 });
 
 it("keeps downloads available while project writes are blocked", async () => {
