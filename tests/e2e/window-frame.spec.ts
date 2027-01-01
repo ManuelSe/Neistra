@@ -67,6 +67,15 @@ test("title gestures, edge sizing and interrupted moves leave the workflow intac
   const input = panel.getByRole("textbox", { name: "Value", exact: true });
   await input.fill("C");
   const heading = panel.getByRole("heading", { name: "Selection tools", exact: true });
+  const writes = await page.evaluateHandle(() => {
+    const values: string[] = [];
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === localStorage && key === "neistra.panel.v1.Selection tools") values.push(value);
+      original.call(this, key, value);
+    };
+    return values;
+  });
   const before = (await panel.boundingBox())!;
   const start = (await heading.boundingBox())!;
   const x = Math.floor(start.x + start.width / 2), y = Math.floor(start.y + start.height / 2);
@@ -80,10 +89,13 @@ test("title gestures, edge sizing and interrupted moves leave the workflow intac
   } else {
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x + 64, y, { steps: 4 });
+    await page.mouse.move(x + 64, y, { steps: 12 });
+    await expect.poll(async () => (await panel.boundingBox())!.x).toBeCloseTo(before.x + 64, 0);
+    expect(await writes.jsonValue()).toHaveLength(0);
     await page.mouse.up();
   }
   await expect.poll(async () => (await panel.boundingBox())!.x).toBeCloseTo(before.x + 64, 0);
+  expect(await writes.jsonValue()).toHaveLength(1);
   const edge = panel.locator('[data-resize-edge="e"]');
   await edge.hover();
   await page.mouse.down();
@@ -101,6 +113,7 @@ test("title gestures, edge sizing and interrupted moves leave the workflow intac
   await page.mouse.up();
   await expect(panel).toBeVisible();
   expect(await preference()).toEqual(saved);
+  expect(await writes.jsonValue()).toHaveLength(2);
   expect(await panel.boundingBox()).toEqual(resized);
   await heading.dblclick();
   await expect(panel).toHaveAttribute("data-maximized");
@@ -140,4 +153,47 @@ test("moving a small prompt does not submit or release modal focus", async ({ pa
   await page.keyboard.press("Escape");
   await expect(prompt).toBeHidden();
   expect(await (await request.get("/api/v1/projects/" + project.id)).json()).toEqual(project);
+});
+
+test("moving or dismissing the cancellation prompt leaves a run active until explicit confirmation", async ({ page, request }, info) => {
+  const run = {
+    id: "live", tool_id: "example/live", complete: false, status: "RUNNING", revision: 1,
+    created: 1798800000, updated: 1798800001, environment: "example", warnings: [], logs: [], sources: [],
+    draft: { tool_id: "example/live", settings: {}, inputs: {} }, effective: {}, rows: [], cancel: false,
+  };
+  const commands: string[] = [];
+  await page.route(/\/host\/runs/, route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/cancel")) {
+      commands.push(route.request().method());
+      run.cancel = true;
+    }
+    return route.fulfill({ json: path.endsWith("/runs") ? [run] : run });
+  });
+  await prepare(page, request, ["tests/fixtures/editing/ethanol-3d.mol"], "Run confirmation");
+  const button = (name: string) => page.getByRole("button", { name, exact: true }).first();
+  if (await button("Dismiss message").isVisible()) await button("Dismiss message").click();
+  if (info.project.name === "mobile-chromium") await button("History").click();
+  await page.getByRole("tab", { name: "Jobs", exact: true }).click();
+  await button("Runs").click();
+  const launcher = button("Cancel");
+  await launcher.click();
+  const prompt = page.getByRole("dialog", { name: "Cancel run?" });
+  await expect(button("Keep running")).toBeFocused();
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press("Tab");
+    await expect(prompt.locator(":focus")).toHaveCount(1);
+  }
+  await button("Move window").click();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Escape");
+  await expect(prompt).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(prompt).toBeHidden();
+  await expect(launcher).toBeFocused();
+  expect(commands).toEqual([]);
+  await launcher.click();
+  await button("Request cancellation").click();
+  await expect(page.getByText(/Cancellation requested\. Waiting/)).toBeVisible();
+  expect(commands).toEqual(["POST"]);
 });

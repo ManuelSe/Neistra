@@ -1185,3 +1185,33 @@ If any retained state needs the newer reader, keep the newer runtime or
 restore the complete pre-upgrade backup. Clearing a visible role cannot
 remove its retained history. Never relabel a schema 5 manifest for an
 older reader.
+
+## Adding workspace windows
+
+Start with [the route inventory](plans/issue-362-window-inventory.md).
+Record launchers, compact variants, modal behavior, ownership, focus return,
+unsaved work, and before and after evidence. Extend the closest workflow test.
+
+- Use [Modal](../apps/web/src/components/Modal.tsx) for blocking workflows.
+  Put the safe first action first in the body. Choose `kind="prompt"` for a
+  short decision or input. Give nested dialogs a stable return target.
+- For an existing focus scope or nonmodal tool, render
+  [WindowFrame](../apps/web/src/components/WindowFrame.tsx) directly inside
+  its dialog content or `data-floating-panel` host. Supply a stable name,
+  title, kind, task actions and body. Preserve the semantic dialog title,
+  modal flag and owner callbacks. Avoid file names and other user data in
+  preference keys. Pass an explicit close callback outside a dialog context.
+  Use a null close label only where the workflow requires an explicit choice.
+- Keep draft, pick and job state with the owner. A layout operation cannot
+  submit, apply, cancel or clear it. Keep a live operation reachable while
+  dismissal is disabled. Check loss of capture, Escape, return focus and
+  concurrent tools. Keep recovery and scientific warnings accessible.
+- Render DockHeading for an existing dock or drawer. Keep splitters, tabs,
+  collapse, reading position and keyboard behavior with the dock. Use normal
+  menu and tooltip primitives for short-lived anchored interactions.
+- The [adoption test](../apps/web/src/test/window-adoption.test.ts) checks
+  source structure, including common dialog aliases, and the current docks.
+  The compact shell delegates to the same three docks as desktop. The check
+  cannot prove runtime reachability, detect every dynamically constructed
+  role or determine intent from arbitrary CSS. Review rendered routes in both
+  themes, with touch, keyboard, 320 CSS pixels and real browser zoom.

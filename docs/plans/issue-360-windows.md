@@ -25,7 +25,7 @@ edges match the issues. No external prerequisites or cycles were found.
 | [#370](https://github.com/ManuelSe/Neistra/issues/370) | [Compare live focus and visibility across rotation, 320px, touch and browser zoom](issue-370-window-responsive.md) | 365, 366 | Rotation and zoom |
 | [#371](https://github.com/ManuelSe/Neistra/issues/371) | [Test v1, malformed and unavailable storage, offscreen recovery and safe View actions](issue-371-window-layout.md) | 365, 366 | Layout verified |
 | [#372](https://github.com/ManuelSe/Neistra/issues/372) | [Audit producer intent and verify timers, replacement and warning access with a modal open](issue-372-window-notices.md) | 362 | Notice behavior verified |
-| [#373](https://github.com/ManuelSe/Neistra/issues/373) | [Reconcile source and rendered coverage, test guard failures and document authoring](issue-373-window-qualification.md) | 367, 368, 369, 370, 371, 372 | Planned |
+| [#373](https://github.com/ManuelSe/Neistra/issues/373) | [Reconcile source and rendered coverage, test guard failures and document authoring](issue-373-window-qualification.md) | 367, 368, 369, 370, 371, 372 | Guard and gallery verified |
 
 Use one integrated PR and release because the adoption guard and layout commands
 depend on every migrated route. Test and commit the increments separately in table
@@ -97,4 +97,10 @@ Remove only owned branches and worktrees after retention and reachability checks
 
 ## Progress
 
-C0 pushed at af230c2e after correcting child command paths. #362 records the rendered baseline. See 7203a6a2. The #363 and #364 pilot covers Selection, Structure warnings and blocking hosts. Geometry landed in 71198c9d. 60fbb303 protects active work. Scientific hosts share the frame. Management and dock verification continues.
+The branch contains C0 at af230c2e and the baseline at 7203a6a2. Shared
+frames and the design pilot landed in 84702df8. Geometry and activation
+followed in 71198c9d and 60fbb303. Scientific, management and dock hosts
+landed in 4044b9ec, 6d8a811d and b6caef98. Rotation, personal layout and
+notice checks followed in 9762158b, bc15554a and a7f25bb8.
+[Qualification](issue-373-window-qualification.md) records integrated evidence.
+Release qualification, seven specialist assessments and publication remain open.

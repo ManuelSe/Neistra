@@ -7,7 +7,9 @@ across scientific tools, management dialogs, custom prompts and docks.
 Title movement, resizing, pending minimization, draft retention, compact
 touch and rotation passed focused checks. See the
 [rendered pilot](plans/issue-363-window-design.md#rendered-pilot).
-Personal layout passed the ethanol save, reload and Undo checks. Notice tests passed on both profiles. Coverage checks continue. Long workflow tests
+Personal layout passed the ethanol save, reload and Undo checks. Notice checks passed on both profiles.
+The [inventory](plans/issue-362-window-inventory.md) pairs 63 captures.
+All 4,245 web tests and the desktop journey passed. Long workflow tests
 have timed out on the loaded host. Standard release qualification, review
 and publication are pending.
 

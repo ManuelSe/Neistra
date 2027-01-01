@@ -22,4 +22,43 @@ Use `test(windows)` for the checkpoint and record its identity in the program le
 
 ## Progress
 
-C0 scope recorded. Verification pending.
+The inventory pairs 63 before and after images across 62 rows. Collection
+used extra screenshot calls in disposable browser runs. A trajectory capture
+timed out and passed on repeat. Capture runs do not count toward release tests.
+
+## Window checks
+
+The shared frame is documented in [Development](../DEVELOPMENT.md#adding-workspace-windows).
+The [source check](../../apps/web/src/test/window-adoption.test.ts) parses
+production TSX. It exercises both allowed and forbidden samples, checks
+dialog hosts and independent placement controls, and verifies the five docks.
+The compact shell delegates its header to a dock component. Anchored menus,
+tooltips, notices and inline status remain outside the window contract.
+
+The [pilot](issue-363-window-design.md#rendered-pilot) and
+[management review](issue-368-window-management.md) exercise compact touch,
+desktop, both themes, keyboard recovery and file validation. See the
+[inventory](issue-362-window-inventory.md#baseline-route-register) for launchers.
+
+Rows 1–62 use the shared frame directly, through Modal or via the dock
+heading. The Edit inspection strip suspends its heading while the viewer
+owns placement. Its Apply and Cancel remain with Edit. The fallback
+alignment recovery aside in [App](../../apps/web/src/App.tsx) uses a movable
+prompt without Close while publication is uncertain. This fallback received
+source inspection only. The new View windows dropdown is an anchored menu.
+
+The interaction project-switch regression distinguishes the personal fold
+from inspection targets, filters and cached data. The gesture regression
+counts placement writes through a move, resize and Escape rollback.
+PanelPlacement coalesces pointer previews behind one outstanding animation
+frame. Its cleanup cancels the frame, disconnects both observers and removes
+window, viewport, focus, pointer and keyboard listeners.
+
+All 4,245 web tests passed after correcting the prior project-switch
+expectation. The desktop release journey passed. Both profiles recorded
+one placement write per completed gesture and none on Escape. With a
+simulated local run, Keep running received initial focus, Tab stayed inside
+the prompt and two Escapes reverted movement then returned focus without
+cancellation. Explicit confirmation sent one POST on each profile.
+Twelve ligand and entry accessibility checks passed, plus five actual
+zoom cases with one desktop-only route skipped on mobile.
