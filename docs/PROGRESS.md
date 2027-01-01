@@ -6,7 +6,7 @@
 [shared frame pilot](plans/issue-363-window-design.md#rendered-pilot) for
 Selection, Structure warnings and blocking dialogs. Both themes, compact
 touch, keyboard, zoom and nested cancellation passed focused checks.
-Next implement whole-title movement and edge sizing. Remaining migrations
+Whole-title movement and edge sizing passed 12 browser checks. Next verify stacking and focus. Remaining migrations
 and release qualification are pending. No external blocker identified.
 
 ## Previous release

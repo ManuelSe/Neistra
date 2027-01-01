@@ -22,4 +22,4 @@ Use `feat(windows)` for the checkpoint and record its identity in the program le
 
 ## Progress
 
-C0 scope recorded. Verification pending.
+Geometry tests cover all eight resize directions and clamping. Four unit tests, web type checking and targeted lint passed. All 12 desktop and touch cases in window-frame.spec.ts and workspace-panels.spec.ts passed, including interrupted movement, prompt focus, menu rollback, wrapped controls and restoration. Remaining hosts migrate under #367–369.

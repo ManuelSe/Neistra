@@ -73,10 +73,60 @@
 }
 
 [data-movable][data-maximized]:not([data-folded], [data-compact-panel]) {
-  inset: 8px auto auto 8px !important;
+  inset: var(--max-top) auto auto var(--max-left) !important;
   transform: none !important;
-  width: calc(100vw - 16px) !important;
-  height: calc(100dvh - 16px) !important;
+  width: var(--max-width) !important;
+  height: var(--max-height) !important;
   max-width: none !important;
   max-height: none !important;
+}
+
+[data-movable] .window-heading {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+[data-movable] .window-heading button:not(:disabled) { cursor: pointer; }
+[data-movable] .window-heading:active { cursor: grabbing; }
+[data-maximized] .window-heading { cursor: default; }
+[data-movable][data-folded]:not([data-placed]) {
+  top: clamp(8px, var(--fold-top, 8px), calc(100dvh - 72px)) !important;
+  left: clamp(8px, var(--fold-left, 8px), calc(100vw - var(--fold-width, 280px) - 8px)) !important;
+  transform: none !important;
+}
+.window-edge {
+  position: absolute;
+  z-index: 4;
+  touch-action: none;
+  user-select: none;
+  --corner: 12px;
+  --edge: 5px;
+}
+:is([data-maximized], [data-folded], [data-compact-panel]) > .window-edge { display: none; }
+.window-edge:is([data-resize-edge="n"], [data-resize-edge="s"]) {
+  inset-inline: var(--corner);
+  height: var(--edge);
+  cursor: ns-resize;
+}
+.window-edge:is([data-resize-edge="e"], [data-resize-edge="w"]) {
+  inset-block: var(--corner);
+  width: var(--edge);
+  cursor: ew-resize;
+}
+.window-edge:is([data-resize-edge="nw"], [data-resize-edge="se"]) {
+  width: var(--corner);
+  height: var(--corner);
+  cursor: nwse-resize;
+}
+.window-edge:is([data-resize-edge="ne"], [data-resize-edge="sw"]) {
+  width: var(--corner);
+  height: var(--corner);
+  cursor: nesw-resize;
+}
+.window-edge[data-resize-edge^="n"] { top: 0; }
+.window-edge[data-resize-edge^="s"] { bottom: 0; }
+.window-edge[data-resize-edge$="w"] { left: 0; }
+.window-edge[data-resize-edge$="e"] { right: 0; }
+@media (pointer: coarse) {
+  .window-edge { --corner: 18px; --edge: 8px; }
 }

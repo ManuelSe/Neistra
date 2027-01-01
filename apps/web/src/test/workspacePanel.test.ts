@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fitPanel, readPlacement } from "../components/workspacePanel";
+import { fitPanel, readPlacement, resizePanel, resizeEdges } from "../components/workspacePanel";
 
 const view = { left: 40, top: 20, width: 800, height: 600 };
 const panel = { left: 55, top: 95, width: 350, height: 280 };
@@ -25,4 +25,19 @@ it("ignores malformed, nonfinite and unusable preferences", () => {
     expect(readPlacement("test-placement")).toBeNull();
   }
   localStorage.removeItem("test-placement");
+});
+
+it("keeps opposite edges stationary and enforces minimum size and usable viewport", () => {
+  const initial = { left: 100, top: 105, width: 380, height: 350 };
+  for (const edge of resizeEdges) {
+    const rect = resizePanel(initial, edge, -12, -8, view);
+    expect(rect.left).toBe(edge.includes("w") ? 88 : 100);
+    expect(rect.top).toBe(edge.includes("n") ? 97 : 105);
+    expect(rect.left + rect.width).toBe(edge.includes("e") ? 468 : 480);
+    expect(rect.top + rect.height).toBe(edge.includes("s") ? 447 : 455);
+  }
+  expect(resizePanel(initial, "nw", 500, 600, view, 160))
+    .toEqual({ left: 200, top: 295, width: 280, height: 160 });
+  expect(resizePanel(initial, "se", 600, 600, view))
+    .toEqual({ ...initial, width: 732, height: 507 });
 });

@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { PanelPlacement } from "./PanelPlacement";
+import { resizeEdges } from "./workspacePanel";
 import "./window-frame.css";
 
 export type WindowKind = "tool" | "information" | "configuration" | "prompt" | "dock";
@@ -38,5 +39,7 @@ export function WindowFrame({
     </div>
     {children}
     {footer}
+    {kind !== "prompt" && kind !== "dock" && resizeEdges.map(edge =>
+      <span key={edge} aria-hidden="true" className="window-edge" data-resize-edge={edge} />)}
   </>;
 }

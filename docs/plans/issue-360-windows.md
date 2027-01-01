@@ -17,7 +17,7 @@ edges match the issues. No external prerequisites or cycles were found.
 | [#362](https://github.com/ManuelSe/Neistra/issues/362) | [Trace every launcher and variant before presentation changes](issue-362-window-inventory.md) | None | Baseline recorded |
 | [#363](https://github.com/ManuelSe/Neistra/issues/363) | [Compare real content and long titles with active, inactive, hover, disabled and focus examples](issue-363-window-design.md) | 362 | Rendered pilot |
 | [#364](https://github.com/ManuelSe/Neistra/issues/364) | [Pilot the shared frame in Selection and a cancel prompt with nested focus and remount checks](issue-364-window-frame.md) | 363 | Pilot implemented |
-| [#365](https://github.com/ManuelSe/Neistra/issues/365) | [Exercise all resize edges, corners and title targets, lost capture and exact restore](issue-365-window-geometry.md) | 364 | Planned |
+| [#365](https://github.com/ManuelSe/Neistra/issues/365) | [Exercise all resize edges, corners and title targets, lost capture and exact restore](issue-365-window-geometry.md) | 364 | Geometry verified |
 | [#366](https://github.com/ManuelSe/Neistra/issues/366) | [Exercise separate activation and picking, nested cancellation and keyboard return](issue-366-window-focus.md) | 364 | Planned |
 | [#367](https://github.com/ManuelSe/Neistra/issues/367) | [Match every tool route to its prior behavior including inspection, results and alternate launchers](issue-367-window-science.md) | 365, 366 | Planned |
 | [#368](https://github.com/ManuelSe/Neistra/issues/368) | [Retain long lists, selected files, validation and footer access during resize](issue-368-window-management.md) | 365, 366 | Planned |

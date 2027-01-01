@@ -57,3 +57,78 @@ for (const theme of ["light", "dark"]) test(`shared frames preserve drafts and e
   await page.keyboard.press("Escape");
   await expect(prompt).toBeHidden();
 });
+
+test("title gestures, edge sizing and interrupted moves leave the workflow intact", async ({ page, request }, info) => {
+  const project = await prepare(page, request, ["tests/fixtures/editing/ethanol-3d.mol"], "Frame geometry");
+  await page.setViewportSize({ width: 1150, height: 880 });
+  const dismiss = page.getByRole("button", { name: "Dismiss message" });
+  if (await dismiss.isVisible()) await dismiss.click();
+  const panel = await openSelectionTools(page);
+  const input = panel.getByRole("textbox", { name: "Value", exact: true });
+  await input.fill("C");
+  const heading = panel.getByRole("heading", { name: "Selection tools", exact: true });
+  const before = (await panel.boundingBox())!;
+  const start = (await heading.boundingBox())!;
+  const x = Math.floor(start.x + start.width / 2), y = Math.floor(start.y + start.height / 2);
+  if (info.project.name === "mobile-chromium") {
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 64, y }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } finally { await cdp.detach(); }
+  } else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 64, y, { steps: 4 });
+    await page.mouse.up();
+  }
+  await expect.poll(async () => (await panel.boundingBox())!.x).toBeCloseTo(before.x + 64, 0);
+  const edge = panel.locator('[data-resize-edge="e"]');
+  await edge.hover();
+  await page.mouse.down();
+  const middle = (await edge.boundingBox())!;
+  await page.mouse.move(middle.x + middle.width / 2 + 64, middle.y + middle.height / 2);
+  await page.mouse.up();
+  const resized = (await panel.boundingBox())!;
+  expect(resized.width).toBeCloseTo(before.width + 64, 0);
+  const preference = () => page.evaluate(() => localStorage.getItem("neistra.panel.v1.Selection tools"));
+  const saved = await preference();
+  await heading.hover();
+  await page.mouse.down();
+  await page.mouse.move(x + 160, y + 45, { steps: 4 });
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(panel).toBeVisible();
+  expect(await preference()).toEqual(saved);
+  expect(await panel.boundingBox()).toEqual(resized);
+  await heading.dblclick();
+  await expect(panel).toHaveAttribute("data-maximized");
+  await heading.dblclick();
+  await expect(panel).not.toHaveAttribute("data-maximized");
+  expect(await panel.boundingBox()).toEqual(resized);
+  await expect(input).toHaveValue("C");
+  expect(await (await request.get("/api/v1/projects/" + project.id)).json()).toEqual(project);
+});
+
+test("moving a small prompt does not submit or release modal focus", async ({ page, request }) => {
+  const project = await prepare(page, request, ["tests/fixtures/editing/ethanol-3d.mol"], "Prompt movement");
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.getByRole("button", { name: "New molecule", exact: true }).first().click();
+  const prompt = page.getByRole("dialog", { name: "New molecule" });
+  const move = prompt.getByRole("button", { name: "Move window" });
+  await expect(move).toBeVisible();
+  await prompt.getByLabel("Molecule name").fill("Draft");
+  const before = (await prompt.boundingBox())!;
+  await move.click();
+  await move.press("ArrowRight");
+  expect((await prompt.boundingBox())!.x).toBeCloseTo(before.x + 16, 0);
+  await page.keyboard.press("Escape");
+  await expect(move).toBeFocused();
+  await expect.poll(async () => (await prompt.boundingBox())!.x).toBeCloseTo(before.x, 0);
+  await expect(prompt.getByLabel("Molecule name")).toHaveValue("Draft");
+  await expect(prompt.locator("[data-resize-edge]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(prompt).toBeHidden();
+  expect(await (await request.get("/api/v1/projects/" + project.id)).json()).toEqual(project);
+});

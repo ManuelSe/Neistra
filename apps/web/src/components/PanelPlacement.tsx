@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, Ellipsis, Maximize2, Minimize2, RotateCcw } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { fitPanel, panelViewport, readPlacement, type PanelRect } from "./workspacePanel";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { fitPanel, panelViewport, readPlacement, resizeEdges, resizePanel, type ResizeEdge, type PanelRect } from "./workspacePanel";
 import type { WindowKind } from "./WindowFrame";
 import "./panel-placement.css";
 
@@ -10,6 +10,9 @@ const directions = [
 ] as const;
 
 interface Drag {
+  owner: HTMLElement;
+  edge?: ResizeEdge;
+  minimumHeight: number;
   pointer: number;
   x: number;
   y: number;
@@ -24,10 +27,21 @@ function panelHeader(panel: HTMLElement) {
 
 function paint(panel: HTMLElement, preferred: PanelRect | null) {
   panel.toggleAttribute("data-placed", !!preferred);
+  if (panel.hasAttribute("data-maximized")) {
+    const view = panelViewport();
+    const message = panel.matches('[aria-modal="true"]') ? null
+      : document.querySelector("[data-application-notice]")?.getBoundingClientRect();
+    const top = Math.max(view.top, Math.min(message?.bottom ?? view.top, view.top + Math.max(0, view.height - 160)));
+    panel.style.setProperty("--max-left", view.left + 8 + "px");
+    panel.style.setProperty("--max-top", top + 8 + "px");
+    panel.style.setProperty("--max-width", Math.max(1, view.width - 16) + "px");
+    panel.style.setProperty("--max-height", Math.max(1, view.top + view.height - top - 16) + "px");
+    return;
+  }
   const details = panel.matches(":is(.component-details, .entry-details, .viewer-info-dialog):not([aria-modal=true])");
   if (!preferred && !details) return;
   const view = panelViewport();
-  const notice = (details || panel.matches(".selection-tools"))
+  const notice = !panel.matches('[aria-modal="true"]')
     && document.querySelector("[data-application-notice]")?.getBoundingClientRect();
   if (!preferred) {
     // Constrain the reading dialog to the unobscured area until the notice clears.
@@ -70,6 +84,7 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
   const [resize, setResize] = useState(false);
   const ignoreClick = useRef(false);
   const beforeFold = useRef(0);
+  const menuStart = useRef<PanelRect | null>(null);
 
   useLayoutEffect(() => {
     const root = grip.current?.closest<HTMLElement>('[role="dialog"], [data-floating-panel]');
@@ -132,34 +147,17 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
     if (!root) return;
     root.toggleAttribute("data-maximized", maximized);
     root.toggleAttribute("data-folded", folded);
-    if (preferred.current) paint(root, preferred.current);
+    paint(root, preferred.current);
   }, [folded, name, options, maximized]);
 
-  // Radix listens at document capture. Retire a placement gesture first.
-  useLayoutEffect(() => {
-    const cancel = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.isComposing || (!options && !drag.current)
-        || !grip.current?.parentElement?.contains(document.activeElement)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const current = drag.current;
-      drag.current = null;
-      grip.current.removeAttribute("data-dragging");
-      if (current?.frame !== undefined) cancelAnimationFrame(current.frame);
-      if (current && grip.current.hasPointerCapture(current.pointer)) {
-        ignoreClick.current = true;
-        grip.current.releasePointerCapture(current.pointer);
-      }
-      if (panel.current) paint(panel.current, preferred.current);
-      setOptions(false);
-      setResize(false);
-      grip.current.focus({ preventScroll: true });
-    };
-    window.addEventListener("keydown", cancel, true);
-    return () => window.removeEventListener("keydown", cancel, true);
-  }, [options]);
+  const toggleMaximize = () => {
+    if (!kind || !sizable || folded || (!maximized && panel.current?.hasAttribute("data-compact-panel"))) return;
+    setOptions(false);
+    setMaximized(value => !value);
+  };
+  usePanelGestures(panel, grip, drag, ignoreClick, toggleMaximize, expanded, endDrag);
 
-  function settle(rect: PanelRect | null) {
+  const settle = useCallback((rect: PanelRect | null) => {
     if (!panel.current) return;
     preferred.current = rect;
     paint(panel.current, rect);
@@ -167,7 +165,32 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
       if (rect) localStorage.setItem(key, JSON.stringify(rect));
       else localStorage.removeItem(key);
     } catch { /* Keep the current placement usable in a private browser. */ }
-  }
+  }, [key]);
+
+  // Radix listens at document capture. Retire a placement gesture first.
+  useLayoutEffect(() => {
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing || (!options && !drag.current)
+        || !grip.current || (!drag.current && !grip.current.parentElement?.contains(document.activeElement))) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const current = drag.current;
+      drag.current = null;
+      grip.current.removeAttribute("data-dragging");
+      if (current?.frame !== undefined) cancelAnimationFrame(current.frame);
+      if (current && current.owner.hasPointerCapture(current.pointer)) {
+        ignoreClick.current = true;
+        current.owner.releasePointerCapture(current.pointer);
+      }
+      if (options && !current) settle(menuStart.current);
+      else if (panel.current) paint(panel.current, preferred.current);
+      setOptions(false);
+      setResize(false);
+      grip.current.focus({ preventScroll: true });
+    };
+    window.addEventListener("keydown", cancel, true);
+    return () => window.removeEventListener("keydown", cancel, true);
+  }, [options, settle]);
 
   function expanded(height: number) {
     if (!folded && !panel.current?.hasAttribute("data-compact-panel")) return height;
@@ -192,11 +215,11 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
     if (current.frame !== undefined) cancelAnimationFrame(current.frame);
     if (commit && current.pending) settle(current.pending);
     else if (panel.current) paint(panel.current, preferred.current);
-    if (grip.current?.hasPointerCapture(current.pointer)) grip.current.releasePointerCapture(current.pointer);
+    if (current.owner.hasPointerCapture(current.pointer)) current.owner.releasePointerCapture(current.pointer);
   }
 
   return <span className="panel-placement" onKeyDown={event => {
-    if (maximized) return;
+    if (maximized || !(event.target instanceof HTMLElement) || !event.target.closest(".panel-grip, .panel-adjust")) return;
     const direction = directions.find(([key]) => key === event.key);
     if (direction) adjust(direction[1] * 16, direction[2] * 16, sizable && (event.shiftKey || resize));
     else if (event.key === "Home") settle(null);
@@ -208,50 +231,31 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
   }}>
     <button type="button" ref={grip} className="panel-grip" aria-label={`Move ${label}`}
       title={sizable ? "Move or resize window" : "Move window"}
-      aria-expanded={options} onClick={event => {
-        if (ignoreClick.current && event.detail) return;
+      disabled={maximized} aria-expanded={options} onClick={event => {
+        if (ignoreClick.current && event.detail) { ignoreClick.current = false; return; }
+        if (!options) menuStart.current = preferred.current;
         setOptions(!options);
         setResize(false);
-      }}
-      onPointerDown={event => {
-        if (maximized || event.button !== 0 || !event.isPrimary || !panel.current) return;
-        ignoreClick.current = false;
-        event.stopPropagation();
-        event.currentTarget.focus({ preventScroll: true });
-        event.currentTarget.setPointerCapture(event.pointerId);
-        event.currentTarget.setAttribute("data-dragging", "");
-        drag.current = { x: event.clientX, y: event.clientY, pointer: event.pointerId,
-          start: panel.current.getBoundingClientRect() };
-      }}
-      onPointerMove={event => {
-        const active = drag.current;
-        if (!active || active.pointer !== event.pointerId) return;
-        const dx = event.clientX - active.x, dy = event.clientY - active.y;
-        if (!active.pending && Math.hypot(dx, dy) < 3) return;
-        ignoreClick.current = true;
-        const { left, top, width, height } = active.start;
-        active.pending = fitPanel({ left: left + dx, top: top + dy, width,
-          height: expanded(height) }, panelViewport(), true);
-        if (active.frame === undefined) active.frame = requestAnimationFrame(() => {
-          active.frame = undefined;
-          if (panel.current && active.pending) paint(panel.current, active.pending);
-        });
-      }}
-      onPointerUp={event => { if (drag.current?.pointer === event.pointerId) endDrag(true); }}
-      onLostPointerCapture={event => { if (drag.current?.pointer === event.pointerId) endDrag(false); }}>
+      }}>
       <Ellipsis size={16} aria-hidden="true" />
     </button>
     {collapse}
     {collapsible && <button type="button" aria-label={`${folded ? "Expand" : "Collapse"} ${label}`}
       aria-expanded={!folded} onClick={() => {
         if (!folded && panel.current && !panel.current.hasAttribute("data-compact-panel")) beforeFold.current = panel.current.getBoundingClientRect().height;
+        if (!folded && panel.current) {
+          const bounds = panel.current.getBoundingClientRect();
+          panel.current.style.setProperty("--fold-width", bounds.width + "px");
+          panel.current.style.setProperty("--fold-left", bounds.left + "px");
+          panel.current.style.setProperty("--fold-top", bounds.top + "px");
+        }
         setFolded(!folded);
       }}>
       {folded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
     </button>}
     {kind && sizable && <button type="button" aria-label={`${maximized ? "Restore" : "Maximize"} ${label}`}
       title={maximized ? "Restore" : "Maximize"} disabled={folded}
-      onClick={() => setMaximized(!maximized)}>
+      onClick={toggleMaximize}>
       {maximized ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
     </button>}
     {endAction}
@@ -260,7 +264,102 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
       {directions.map(([key, dx, dy, Icon]) => <button type="button" key={key}
         aria-label={`${resize ? "Resize" : "Move"} ${key.slice(5).toLowerCase()}`}
         onClick={() => adjust(dx * 16, dy * 16, resize)}><Icon size={15} /></button>)}
+      <button type="button" onClick={() => {
+        const root = panel.current;
+        if (!root) return;
+        const view = panelViewport();
+        const { width, height } = root.getBoundingClientRect();
+        const fullHeight = expanded(height);
+        settle(fitPanel({ width, height: fullHeight, left: view.left + (view.width - width) / 2,
+          top: view.top + (view.height - fullHeight) / 2 }, view));
+        setOptions(false);
+        grip.current?.focus();
+      }}>Center</button>
+      <button type="button" aria-label="Cancel adjustment" onClick={() => {
+        settle(menuStart.current);
+        setOptions(false);
+        setResize(false);
+        grip.current?.focus();
+      }}>Cancel</button>
       <button type="button" aria-label="Reset position" title="Reset position" onClick={() => { settle(null); setOptions(false); setResize(false); grip.current?.focus(); }}><RotateCcw size={15} /></button>
     </span>}
   </span>;
+}
+
+/** Pointer handling is local to a frame. Only the capture owner can finish a gesture. */
+function usePanelGestures(
+  panel: React.RefObject<HTMLElement | null>, grip: React.RefObject<HTMLButtonElement | null>,
+  drag: React.RefObject<Drag | null>, ignoreClick: React.RefObject<boolean>,
+  maximize: () => void, expanded: (height: number) => number, end: (commit: boolean) => void,
+) {
+  const callbacks = useRef({ maximize, expanded, end });
+  useLayoutEffect(() => { callbacks.current = { maximize, expanded, end }; });
+  useLayoutEffect(() => {
+    const root = panel.current;
+    const control = grip.current;
+    if (!root || !control) return;
+    const title = control.closest(".window-heading");
+    const titleTarget = (target: EventTarget | null) => target instanceof Element && title?.contains(target)
+      && !target.closest("button, a, select, input, textarea, label, summary, [contenteditable], [role=button], .panel-adjust");
+    const toggle = (event: MouseEvent) => {
+      if (titleTarget(event.target)) callbacks.current.maximize();
+    };
+    const start = (event: PointerEvent) => {
+      if (drag.current || !event.isPrimary || event.button !== 0 || root.hasAttribute("data-maximized")) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const border = target.closest<HTMLElement>("[data-resize-edge]");
+      if (!border && !control.contains(target) && !titleTarget(target)) return;
+      const edge = resizeEdges.find(value => value === border?.dataset.resizeEdge);
+      const owner = border ?? (control.contains(target) ? control : title);
+      if (!(owner instanceof HTMLElement)) return;
+      event.stopPropagation();
+      ignoreClick.current = false;
+      event.preventDefault();
+      owner.setPointerCapture(event.pointerId);
+      control.focus({ preventScroll: true });
+      control.setAttribute("data-dragging", "");
+      const rect = root.getBoundingClientRect();
+      drag.current = {
+        pointer: event.pointerId, x: event.clientX, y: event.clientY, owner, edge,
+        minimumHeight: Math.max(144, (title?.getBoundingClientRect().height ?? 0) + 88),
+        start: { left: rect.left, top: rect.top, width: rect.width, height: callbacks.current.expanded(rect.height) },
+      };
+    };
+    const move = (event: PointerEvent) => {
+      const active = drag.current;
+      if (!active || active.pointer !== event.pointerId) return;
+      const dx = event.clientX - active.x, dy = event.clientY - active.y;
+      if (!active.pending && Math.hypot(dx, dy) < 3) return;
+      ignoreClick.current = true;
+      const view = panelViewport();
+      active.pending = active.edge
+        ? resizePanel(active.start, active.edge, dx, dy, view, active.minimumHeight)
+        : fitPanel({ ...active.start, left: active.start.left + dx, top: active.start.top + dy }, view, true);
+      if (active.frame === undefined) active.frame = requestAnimationFrame(() => {
+        active.frame = undefined;
+        if (active.pending && drag.current === active) paint(root, active.pending);
+      });
+    };
+    const finish = (event: PointerEvent) => {
+      if (drag.current?.pointer === event.pointerId) callbacks.current.end(event.type === "pointerup");
+    };
+    const interrupt = () => { if (drag.current) callbacks.current.end(false); };
+    root.addEventListener("dblclick", toggle);
+    root.addEventListener("pointerdown", start);
+    root.addEventListener("pointermove", move);
+    root.addEventListener("pointerup", finish);
+    root.addEventListener("pointercancel", finish);
+    root.addEventListener("lostpointercapture", finish);
+    window.addEventListener("blur", interrupt);
+    return () => {
+      root.removeEventListener("dblclick", toggle);
+      root.removeEventListener("pointerdown", start);
+      root.removeEventListener("pointermove", move);
+      root.removeEventListener("pointerup", finish);
+      root.removeEventListener("pointercancel", finish);
+      root.removeEventListener("lostpointercapture", finish);
+      window.removeEventListener("blur", interrupt);
+    };
+  }, [panel, grip, drag, ignoreClick]);
 }

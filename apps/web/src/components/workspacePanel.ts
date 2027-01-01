@@ -36,3 +36,19 @@ export function panelViewport(): PanelRect {
   return { left: v?.offsetLeft ?? 0, top: v?.offsetTop ?? 0,
     width: v?.width ?? window.innerWidth, height: v?.height ?? window.innerHeight };
 }
+
+export const resizeEdges = ["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const;
+export type ResizeEdge = typeof resizeEdges[number];
+
+/** Keep the opposite border fixed, including when a gesture crosses the minimum size. */
+export function resizePanel(start: PanelRect, edge: ResizeEdge, dx: number, dy: number, view: PanelRect, minimumHeight = 144): PanelRect {
+  const right = start.left + start.width, bottom = start.top + start.height;
+  const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(n, high));
+  const left = edge.includes("w") ? clamp(start.left + dx, view.left + 8, right - 280) : start.left;
+  const top = edge.includes("n") ? clamp(start.top + dy, view.top + 8, bottom - minimumHeight) : start.top;
+  const width = edge.includes("e")
+    ? clamp(start.width + dx, 280, view.left + view.width - 8 - left) : right - left;
+  const height = edge.includes("s")
+    ? clamp(start.height + dy, minimumHeight, view.top + view.height - 8 - top) : bottom - top;
+  return fitPanel({ left, top, width, height }, view);
+}
