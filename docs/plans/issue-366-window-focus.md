@@ -15,7 +15,7 @@ Prerequisites are #364.
 
 ## Evidence required
 
-Run `corepack pnpm exec playwright test s.spec.ts e.spec.ts l.spec.ts e.spec.ts c.spec.ts t.spec.ts i.spec.ts o.spec.ts n.spec.ts -.spec.ts t.spec.ts o.spec.ts o.spec.ts l.spec.ts s.spec.ts -.spec.ts k.spec.ts e.spec.ts y.spec.ts b.spec.ts o.spec.ts a.spec.ts r.spec.ts d.spec.ts  .spec.ts m.spec.ts e.spec.ts a.spec.ts s.spec.ts u.spec.ts r.spec.ts e.spec.ts m.spec.ts e.spec.ts n.spec.ts t.spec.ts -.spec.ts a.spec.ts c.spec.ts c.spec.ts e.spec.ts s.spec.ts s.spec.ts i.spec.ts b.spec.ts i.spec.ts l.spec.ts i.spec.ts t.spec.ts y.spec.ts --workers=1`
+Run `corepack pnpm exec playwright test selection-tools-keyboard.spec.ts measurement-accessibility.spec.ts --workers=1`
 with the isolated environment from the parent. Extend coverage for the criteria
 above and link route evidence and limitations here before accepting this step.
 Use `feat(windows)` for the checkpoint and record its identity in the program ledger.

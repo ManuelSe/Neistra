@@ -15,7 +15,7 @@ Prerequisites are #362.
 
 ## Evidence required
 
-Run `corepack pnpm exec playwright test w.spec.ts o.spec.ts r.spec.ts k.spec.ts s.spec.ts p.spec.ts a.spec.ts c.spec.ts e.spec.ts -.spec.ts p.spec.ts a.spec.ts n.spec.ts e.spec.ts l.spec.ts s.spec.ts  .spec.ts v.spec.ts i.spec.ts e.spec.ts w.spec.ts e.spec.ts r.spec.ts -.spec.ts w.spec.ts a.spec.ts r.spec.ts n.spec.ts i.spec.ts n.spec.ts g.spec.ts -.spec.ts d.spec.ts e.spec.ts t.spec.ts a.spec.ts i.spec.ts l.spec.ts s.spec.ts -.spec.ts z.spec.ts o.spec.ts o.spec.ts m.spec.ts --workers=1`
+Run `corepack pnpm exec playwright test workspace-panels.spec.ts viewer-warning-details-zoom.spec.ts --workers=1`
 with the isolated environment from the parent. Extend coverage for the criteria
 above and link route evidence and limitations here before accepting this step.
 Use `feat(windows)` for the checkpoint and record its identity in the program ledger.

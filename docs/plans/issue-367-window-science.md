@@ -15,7 +15,7 @@ Prerequisites are #365, #366.
 
 ## Evidence required
 
-Run `corepack pnpm exec playwright test c.spec.ts o.spec.ts m.spec.ts p.spec.ts a.spec.ts c.spec.ts t.spec.ts -.spec.ts e.spec.ts d.spec.ts i.spec.ts t.spec.ts -.spec.ts w.spec.ts o.spec.ts r.spec.ts k.spec.ts f.spec.ts l.spec.ts o.spec.ts w.spec.ts s.spec.ts  .spec.ts l.spec.ts i.spec.ts g.spec.ts a.spec.ts n.spec.ts d.spec.ts -.spec.ts a.spec.ts l.spec.ts i.spec.ts g.spec.ts n.spec.ts m.spec.ts e.spec.ts n.spec.ts t.spec.ts  .spec.ts m.spec.ts e.spec.ts a.spec.ts s.spec.ts u.spec.ts r.spec.ts e.spec.ts m.spec.ts e.spec.ts n.spec.ts t.spec.ts s.spec.ts  .spec.ts t.spec.ts r.spec.ts a.spec.ts j.spec.ts e.spec.ts c.spec.ts t.spec.ts o.spec.ts r.spec.ts y.spec.ts / --workers=1`
+Run `corepack pnpm exec playwright test compact-edit-workflows.spec.ts ligand-alignment.spec.ts measurements.spec.ts trajectory/ --workers=1`
 with the isolated environment from the parent. Extend coverage for the criteria
 above and link route evidence and limitations here before accepting this step.
 Use `feat(windows)` for the checkpoint and record its identity in the program ledger.

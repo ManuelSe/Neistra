@@ -15,7 +15,7 @@ Prerequisites are none.
 
 ## Evidence required
 
-Run `corepack pnpm exec playwright test w.spec.ts o.spec.ts r.spec.ts k.spec.ts s.spec.ts p.spec.ts a.spec.ts c.spec.ts e.spec.ts -.spec.ts p.spec.ts a.spec.ts n.spec.ts e.spec.ts l.spec.ts s.spec.ts  .spec.ts p.spec.ts r.spec.ts o.spec.ts j.spec.ts e.spec.ts c.spec.ts t.spec.ts -.spec.ts l.spec.ts i.spec.ts f.spec.ts e.spec.ts c.spec.ts y.spec.ts c.spec.ts l.spec.ts e.spec.ts --workers=1`
+Run `corepack pnpm exec playwright test workspace-panels.spec.ts project-lifecycle.spec.ts --workers=1`
 with the isolated environment from the parent. Extend coverage for the criteria
 above and link route evidence and limitations here before accepting this step.
 Use `docs(windows)` for the checkpoint and record its identity in the program ledger.

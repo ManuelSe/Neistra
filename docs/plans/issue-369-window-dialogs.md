@@ -15,7 +15,7 @@ Prerequisites are #365, #366.
 
 ## Evidence required
 
-Run `corepack pnpm exec playwright test l.spec.ts i.spec.ts g.spec.ts a.spec.ts n.spec.ts d.spec.ts -.spec.ts d.spec.ts e.spec.ts s.spec.ts i.spec.ts g.spec.ts n.spec.ts a.spec.ts t.spec.ts i.spec.ts o.spec.ts n.spec.ts -.spec.ts a.spec.ts c.spec.ts c.spec.ts e.spec.ts s.spec.ts s.spec.ts  .spec.ts e.spec.ts n.spec.ts t.spec.ts r.spec.ts y.spec.ts -.spec.ts m.spec.ts e.spec.ts n.spec.ts u.spec.ts -.spec.ts a.spec.ts c.spec.ts c.spec.ts e.spec.ts s.spec.ts s.spec.ts i.spec.ts b.spec.ts i.spec.ts l.spec.ts i.spec.ts t.spec.ts y.spec.ts --workers=1`
+Run `corepack pnpm exec playwright test ligand-designation-access.spec.ts entry-menu-accessibility.spec.ts --workers=1`
 with the isolated environment from the parent. Extend coverage for the criteria
 above and link route evidence and limitations here before accepting this step.
 Use `feat(windows)` for the checkpoint and record its identity in the program ledger.
