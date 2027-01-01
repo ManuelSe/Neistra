@@ -1,3 +1,4 @@
+import { DockHeading } from "./WindowFrame";
 import type { RunNavigation } from "../host/InstalledSetup";
 import { basisLabel, displayPoint, usePresentedFrames } from "../trajectory/presented";
 import { useQueries } from "@tanstack/react-query";
@@ -69,7 +70,7 @@ export function LowerPanel({
 
   return (
     <section className="panel-content lower-panel" aria-label="Properties and history">
-      <div className="lower-panel-header">
+      <DockHeading className="lower-panel-header">
         <div
           className="lower-tabs"
           role="tablist"
@@ -109,7 +110,7 @@ export function LowerPanel({
             <ChevronDown size={17} />
           </IconButton>
         ) : null}
-      </div>
+      </DockHeading>
       {tab === "jobs" ? (
         <JobsPanel
           project={project}

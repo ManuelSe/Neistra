@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { WindowFrame } from "../components/WindowFrame";
+import { DockHeading, WindowFrame } from "../components/WindowFrame";
 import { ChevronDown, ChevronUp, FolderSearch, Pause, Play, RefreshCw, Settings2, SkipBack, SkipForward, StepBack, StepForward, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { TrajectoryDescriptor } from "../api/types";
@@ -166,7 +166,7 @@ export function PlayerControls(props: Props) {
     if (action) { event.preventDefault(); event.stopPropagation(); action(); }
   }
   return <section className="trajectory-dock" data-entry={props.entryId} aria-label="Trajectory player" onKeyDown={keys} tabIndex={0}>
-    <div className="trajectory-bar">
+    <DockHeading className="trajectory-bar">
       <IconButton label={settings.collapsed ? "Expand player" : "Collapse player"}
         onClick={() => onChange({ ...settings, collapsed: !settings.collapsed })}>
         {settings.collapsed ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -209,7 +209,7 @@ export function PlayerControls(props: Props) {
       </IconButton>
       <IconButton label={titles.settings} aria-haspopup="dialog" aria-expanded={popup?.panel === "settings"}
         disabled={disabled} onClick={event => open("settings", event.currentTarget)}><Settings2 size={16}/></IconButton>
-    </div>
+    </DockHeading>
     {error ? <div className="trajectory-info"><span role="alert">{error}</span>
       <IconButton label={props.points === "failed" ? "Retry full styles" : "Retry frame"} onClick={props.onRetry}><RefreshCw size={16}/></IconButton></div>
       : props.resolving ? <div className="trajectory-buffer">Finding frame…</div>

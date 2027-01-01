@@ -1,3 +1,4 @@
+import { DockHeading } from "./WindowFrame";
 import { AlignmentContext } from "../alignment/reference";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
@@ -619,7 +620,7 @@ export function ProjectBrowser({
   </section>;
   return <section ref={browserRoot} className="panel-content project-browser" aria-label="Project browser"
       style={paneStyle} data-pane-overflow={paneGeometry.outerOverflow || undefined}>
-      <div className="panel-header">
+      <DockHeading className="panel-header">
         <div>
           <span className="panel-eyebrow">Project</span>
           <h2>Structures</h2>
@@ -630,7 +631,7 @@ export function ProjectBrowser({
             <ChevronLeft size={17} />
           </IconButton>
         ) : null}
-      </div>
+      </DockHeading>
     {compact ? <>
       <div className="browser-tabs" role="tablist" aria-label="Project navigation">
         {(["entries", "components"] as const).map(tab => <button key={tab} type="button" role="tab"

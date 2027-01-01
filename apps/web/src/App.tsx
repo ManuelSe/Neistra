@@ -1,3 +1,4 @@
+import { WindowFrame } from "./components/WindowFrame";
 import { useAutomaticImports } from "./host/runQueries";
 import type { RunDraft, RunNavigation } from "./host/InstalledSetup";
 import { SequenceFitContext } from "./alignment/useSequenceFit";
@@ -1818,10 +1819,12 @@ export default function App() {
         <SequenceFitContext value={alignmentWorkflow.sequenceFit}>
         {alignmentWorkflow.panel}
         {editAttempt.identity?.kind === "alignment" && editBlocked && !alignmentWorkflow.panel && !alignmentWorkflow.controls.ligandPanel && (
-          <aside className="alignment-panel" aria-label="Alignment recovery">
-            <strong role="status">{editAttempt.phase === "unknown" ? "Alignment status unknown" : "Confirming alignment…"}</strong>
+          <aside data-floating-panel className="alignment-panel" aria-label="Alignment recovery">
+            <WindowFrame name="Alignment recovery" kind="prompt" closeLabel={null} headingClass="alignment-heading" title={
+            <strong role="status">{editAttempt.phase === "unknown" ? "Alignment status unknown" : "Confirming alignment…"}</strong>}>
             <span>Check the outcome before another edit. Open Edit molecule to review unresolved changes.</span>
             <button disabled={editAttempt.phase === "reconciling"} onClick={() => void checkEdit(editAttempt.identity!.projectId)}>Check alignment status</button>
+            </WindowFrame>
           </aside>
         )}
         <div className="workspace-root"

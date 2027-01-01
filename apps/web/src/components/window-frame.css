@@ -148,3 +148,14 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+
+.window-dock-heading {
+  min-width: 0;
+  color: var(--text);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.window-dock-heading button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}

@@ -1,3 +1,4 @@
+import { DockHeading } from "./WindowFrame";
 import { shallow } from "zustand/shallow";
 import { selectedResidues, selectionIndex } from "../alignment/selectedResidues";
 import { SequenceFitContext } from "../alignment/useSequenceFit";
@@ -82,7 +83,7 @@ export function SequenceViewer({ projectId, rows: supplied, selection, loading, 
   const expanded = display === "expanded";
   return <Tooltip.Provider delayDuration={350}>
     <section className="sequence-viewer" aria-label="Protein sequence viewer" data-display={display}>
-      <div ref={header} className="sequence-header">
+      <DockHeading ref={header} className="sequence-header">
         <IconButton ref={toggle} label={expanded ? "Collapse sequences" : "Expand sequences"}
           aria-expanded={expanded} aria-controls={contentId} tooltipClassName="viewer-toolbar-tooltip"
           onClick={() => setDisplay(expanded ? "collapsed" : "expanded")}>
@@ -152,7 +153,7 @@ export function SequenceViewer({ projectId, rows: supplied, selection, loading, 
           </div>
         </>}
         <IconButton label="Hide sequences" tooltipClassName="viewer-toolbar-tooltip" onClick={onHide}><X size={15} /></IconButton>
-      </div>
+      </DockHeading>
       <div id={contentId} className="sequence-content" hidden={!expanded}>
         {expanded && rows.length ? <ProteinSequence revealRef={reveal} key={aligned ? "alignment" : "sequence"} height={height} rowHeight={rowHeight} projectId={projectId} rows={rows} selection={selection}
           onSelectResidue={onSelectResidue} onFocusFallback={() => toggle.current?.focus({ preventScroll: true })} /> : null}

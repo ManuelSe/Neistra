@@ -45,3 +45,8 @@ export function WindowFrame({
       <span key={edge} aria-hidden="true" className="window-edge" data-resize-edge={edge} />)}
   </>;
 }
+
+/** Docks retain their own splitters, tab order and collapse commands. */
+export function DockHeading({ className, ...props }: React.ComponentPropsWithRef<"div">) {
+  return <div {...props} className={`window-dock-heading ${className ?? ""}`} data-window-kind="dock" />;
+}

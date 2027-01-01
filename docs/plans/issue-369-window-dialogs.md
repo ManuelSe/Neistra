@@ -22,4 +22,17 @@ Use `feat(windows)` for the checkpoint and record its identity in the program le
 
 ## Progress
 
-C0 scope recorded. Verification pending.
+Web type checking and 121 focused ligand designation and property tests passed. Both nested management keyboard routes passed. Final browser accessibility checks continue under #370 and #373.
+
+### Adoption
+
+The compact shell delegates to the same Project browser, Ligand information
+and lower panel dock headers as desktop. Preserve the shell's focus trap and
+existing splitter and rail controls. The sequence and trajectory docks keep
+their own collapse and timeline controls. Both custom ligand dialogs now
+use a configuration frame with their existing close and focus callbacks.
+
+The inventory sweep also found alignment recovery after interrupted publication.
+This nonmodal fallback uses a movable prompt without a close action. The user
+can check status while preserving the unresolved edit. The two trajectory
+jump inputs and the installed run cancellation prompt omit sizing controls.

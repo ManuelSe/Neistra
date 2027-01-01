@@ -208,7 +208,7 @@ function CancelDialog({ run, close, cancel }: {
   const slurm = run.draft.compute?.backend === "slurm";
   const secure = window.isSecureContext !== false;
   const canRequest = !slurm || (secure && /^[0-9a-f]{64}$/.test(key));
-  return <Modal title="Cancel run?" description={`${run.tool_id} · ${run.id}`} open onOpenChange={close}>
+  return <Modal kind="prompt" title="Cancel run?" description={`${run.tool_id} · ${run.id}`} open onOpenChange={close}>
     {slurm && <label className="cancel-operator">Operator key
       <input type="password" autoComplete="off" spellCheck={false} disabled={!secure}
         value={key} onChange={event => setKey(event.target.value)} />
