@@ -2208,3 +2208,31 @@ for package choices and restrictions.
 | [neistra-v0.58.1-qualification-packages.json](https://github.com/ManuelSe/Neistra/releases/download/v0.58.1/neistra-v0.58.1-qualification-packages.json) | `3f56d0b3453d91965c47db392c0c7d2abf1dd364458bf4aabf05913a34ece604` |
 | [neistra-v0.58.1-qualification.zip](https://github.com/ManuelSe/Neistra/releases/download/v0.58.1/neistra-v0.58.1-qualification.zip) | `a52b25b49fbf2580fefa1056c0edf0ed5fdd81191d9f7ac644def3c18626e93f` |
 | [neistra-v0.58.1-qualification.zip.sha256](https://github.com/ManuelSe/Neistra/releases/download/v0.58.1/neistra-v0.58.1-qualification.zip.sha256) | `41be2fac9195ec889a677dbc35791548761f888c16c50f8112b58be35c1e3035` |
+
+## Host lifecycle release
+
+On 2027-01-01 [PR #358](https://github.com/ManuelSe/Neistra/pull/358) was verified at
+`cfa63e8acec5346a992627650f9d6147ceb20b26`. The annotated [v0.59.0](https://github.com/ManuelSe/Neistra/releases/tag/v0.59.0)
+tag resolves to that commit. Candidate and merge passed all 43 steps on Linux x86-64
+with Python 3.12. The merge used Node 22.24.0. Results include 7,109 Python and
+4,225 web tests, 439 desktop and 380 mobile browser cases, two additional cold runs
+and 75 existing exclusions. Build, migration through 0021, downgrade and reapplication,
+and reader compatibility passed. Portable schema 8 is unchanged.
+
+Earlier runs stopped on network changes, a trajectory timeout under load, two
+local module connection resets, an incomplete cold observation and a zoom mismatch
+after resize. The trajectory checks passed within 60 seconds at lower load. Both
+camera scenarios passed twice per browser in isolation. The final uninterrupted
+run passed with unchanged assertions. Only portable performance checks apply.
+
+Public downloads matched the published digests. All 237 qualification members
+were verified. Versioned and latest launcher discovery agreed. Fresh HTTPS startup,
+offline restart and an upgrade from 0.58.1 retaining a saved project passed.
+See the [published package checks](plans/issue-290-host-verification.md#published-package-checks).
+
+| Asset | SHA-256 |
+| --- | --- |
+| neistra-v0.59.0-application.zip | `b9be8e6d2f759dc60e680e0043563b6a094cefedff5bbbfa5e4bc4ba4891c85c` |
+| neistra-v0.59.0-qualification-packages.json | `b57a9ffffd0206ef85a1c8e85d18b9156575950f5b46ab0040255116177d3a27` |
+| neistra-v0.59.0-qualification.zip | `896ad8299c590110eee6a25ef8f0aa50a2333227398d2d48304baad397338992` |
+| neistra-v0.59.0-qualification.zip.sha256 | `f581913d55ecfbe57c7984765c46ebe3ccb1181b21ea6fcfedf247bd1f76ca3e` |

@@ -2,6 +2,16 @@
 
 ## Current milestone
 
+[Issue #290](plans/issue-290-caddforge-host.md#scope-and-delivery-ledger) shipped across
+four releases. All 53 descendants are closed. [v0.59.0](VERIFICATION.md#host-lifecycle-release)
+adds Slurm recovery, mapped results and local pipeline execution. Public CADDForge
+packages, clean installation and upgrade from v0.58.1 passed. No release blockers remain.
+Before production use, verify the [site configuration](INSTALLED_TOOLS.md) on an actual allocation
+and check any optional engines needed locally. [Evidence and limits](plans/issue-290-host-verification.md#published-package-checks)
+distinguish simulated scheduling and recorded scientific outputs from live execution.
+
+## Earlier integration checkpoints
+
 The integrated [Host lifecycle](plans/issue-290-host-verification.md#integrated-lifecycle-checks)
 passed 511 backend and 116 web tests plus simulated scheduler and
 installed pipeline recovery checks. Next verify the public packages and

@@ -97,7 +97,7 @@ is missing, cancellation looks up the recorded intent without starting work.
 
 The following checks extend the earlier release. They use isolated wheels
 built from [upstream revisions](https://github.com/idorsia/caddforge-core/issues/27)
-on Linux with Python 3.12 and Host API 1.0. Verify published packages separately.
+on Linux with Python 3.12 and Host API 1.0. The [published versions](#published-package-checks) supersede these early builds.
 
 ```text
 Package Version Revision Wheel-SHA256
@@ -119,3 +119,33 @@ caddforge-fep 0.13.0 908e3328e325c34d240aef89035e9276cbdfbf04 3d53dd5be1d0d26f1e
   Chromium exercised review, submit, stage links and recovery controls
   with simulated responses at 340 and 640 pixels. Installed workers
   recovered the second stage without replacing the first.
+
+## Published package checks
+
+The [final release](../VERIFICATION.md#host-lifecycle-release) used public PyPI
+packages. Core 0.28.1 superseded 0.28.0 after an upstream resume race. Core,
+MD and FEP matched the revised isolated wheels byte for byte. The bundle pins
+the tested versions. See [upstream delivery](https://github.com/idorsia/caddforge-core/issues/27).
+
+| Wheel | SHA-256 |
+| --- | --- |
+| caddforge-0.31.0-py3-none-any.whl | `059050af1074ffa165ae73fa0e38c4ace505d0f7c37204198e8593237dba2a69` |
+| caddforge_core-0.28.1-py3-none-any.whl | `119be947eebb2c97ef62dba9401cf13b8dfc452fe0ba1a94983230bb4536b1bb` |
+| caddforge_docs-0.10.0-py3-none-any.whl | `e0ebf804c78b4871c0e8350a3c924e072251b102ae6eff7799bde8145df32ea7` |
+| caddforge_fep-0.13.0-py3-none-any.whl | `6e8195ca737d55e9e6e351f5149355f3a430a5aa0550844617641ffa03044908` |
+| caddforge_md-0.17.0-py3-none-any.whl | `74d5c08b6ee71f9faef884605703c28a3dc143c06064111fc29ef8c392b34766` |
+
+The simulated site completed two jobs, cancelled another and reused a pack.
+The installed two-stage pipeline recovered lost replies and retained its first
+child. Preparation, recorded frame reuse, 66 MD tests and three FEP diagnostic
+tests passed. A partial GaMD ensemble supported diagnostics only. No live Slurm
+allocation, production pack, GPU, cofactor minimization, pocket run or sampling
+accuracy was qualified. Slurm supports one task on one node. Local graphs share
+one profile. Missing correspondence prevents automatic cross-stage import.
+
+Scientific theory, scientific implementation, software architecture, performance,
+UI design, UX design and modeling reference specialist agents each returned PASS
+on `eda2ea2f85e8f75e2b9cfa8b7f4d9e218cf6f0fc` against `ea8ef003`. Review
+corrections preserved pack retirement safety, preparation progress before child
+assignment, exact stage identifiers and recovery across clients. Completed results
+still require matching child ownership. All seven reassessed the final corrections.
