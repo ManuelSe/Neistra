@@ -29,7 +29,7 @@ export function ComponentDetails({ details, onClose, onReturnFocus }: {
   return <Dialog.Root modal={inDrawer} open={Boolean(details)} onOpenChange={open => { if (!open) onClose(); }}>
     <Dialog.Portal><Dialog.Content aria-modal={inDrawer} ref={content} className="dialog-content component-details" aria-describedby={undefined}
       onInteractOutside={event => {
-        if (!inDrawer && event.target instanceof Element && event.target.closest("[data-application-notice]")) event.preventDefault();
+        if (!inDrawer && event.target instanceof Element && event.target.closest("[data-application-notice], [data-window-menu]")) event.preventDefault();
       }}
       onOpenAutoFocus={event => { event.preventDefault(); content.current?.focus(); }}
       onCloseAutoFocus={event => {
@@ -39,7 +39,7 @@ export function ComponentDetails({ details, onClose, onReturnFocus }: {
           && !focused.hasAttribute("data-radix-focus-guard") && !content.current?.contains(focused)) return;
         onReturnFocus();
       }}>
-      <WindowFrame kind="information" name="Component details" headingClass="dialog-heading"
+      <WindowFrame kind="information" allowGroupClose name="Component details" headingClass="dialog-heading"
         title={<Dialog.Title>Component details</Dialog.Title>} closeLabel="Close component details">
       {details ? <div className="entry-details-body" role="region" aria-label="Component information" tabIndex={0}>
         <h3>{details.title}</h3><p>Entry: {details.parent}</p>

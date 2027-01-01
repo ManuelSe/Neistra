@@ -14368,3 +14368,17 @@ live calculation or automatic application, block dismissal and keep explicit
 Cancel available where supported. An inspected job has no live ownership.
 Preserve project invalidation and conflicting operation safeguards. Otherwise
 raising an unrelated window could silently cancel work.
+
+## D-360-LAYOUT — Personal placement and safe group commands
+
+Reuse D-290-PANELS rectangles and store explicit folds separately under
+`neistra.panel.folded.v1.` by stable window name. A fold marker is present
+only when the window is collapsed. Ignore corrupt or unavailable preferences.
+Transient picking, maximize, active order and viewport adjustments are local
+to the open presentation. Keep existing dock sizes independent. Resetting
+windows clears only these two key families, including inactive tools.
+
+Show and Arrange act on currently open windows to preserve each launcher's
+target validation. Keep compact picking under its owner. Group Close uses
+explicit opt-in for read-only information and calls each owner's ordinary
+close path. Editable tools, target order, workflows and jobs stay open.

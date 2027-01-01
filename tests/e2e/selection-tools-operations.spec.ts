@@ -372,7 +372,7 @@ test("switches between both compact tools by pointer and gives Escape to the foc
     await pressCanvas();
     await expectViewerInputFocus();
     await page.keyboard.press("Shift+Tab");
-    await expect(selectionTool.getByRole("button", { name: "Close selection tools", exact: true })).toBeFocused();
+    await expect(selectionTool.getByRole("button", { name: "Move Selection tools", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(expandSelection).toBeFocused();
   }
@@ -394,6 +394,11 @@ test("switches between both compact tools by pointer and gives Escape to the foc
   await pointer(showSelection);
   await expect(measurementTool.getByRole("button", { name: "Stop picking", exact: true })).toBeVisible();
   await expect(selectionTool.getByRole("heading", { name: "Selection tools" })).toBeFocused();
+  if (mobile) {
+    // The first visit closed with an explicit fold. Reopening preserves it.
+    await expect(expandSelection).toBeVisible();
+    await pointer(expandSelection);
+  }
   await selectionValue.fill("Second selection draft");
   await pointer(collapseSelection);
   await expect(measurementTool).toBeHidden();

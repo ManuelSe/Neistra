@@ -28,6 +28,8 @@ export function Modal({ kind = "configuration", open, title, description, onOpen
           onOpenAutoFocus={(event) => {
             returnFocusRef.current =
               document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            const expand = contentRef.current?.querySelector<HTMLButtonElement>(".window-heading button[aria-label='Expand window']");
+            if (expand) { event.preventDefault(); expand.focus(); return; }
             const controls = contentRef.current?.querySelectorAll<HTMLElement>(
               'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]',
             );

@@ -16,7 +16,7 @@ export function EntryDetails({ entry, onClose, onReturnFocus, onTrajectoryFiles 
   return <Dialog.Root modal={inDrawer} open={Boolean(entry)} onOpenChange={open => { if (!open) onClose(); }}>
     <Dialog.Portal><Dialog.Content aria-modal={inDrawer} ref={content} className="dialog-content entry-details" aria-describedby={undefined}
       onInteractOutside={event => {
-        if (!inDrawer && event.target instanceof Element && event.target.closest("[data-application-notice]")) event.preventDefault();
+        if (!inDrawer && event.target instanceof Element && event.target.closest("[data-application-notice], [data-window-menu]")) event.preventDefault();
       }}
       onOpenAutoFocus={event => { event.preventDefault(); content.current?.focus(); }}
       onCloseAutoFocus={event => {
@@ -26,7 +26,7 @@ export function EntryDetails({ entry, onClose, onReturnFocus, onTrajectoryFiles 
           && !focused.hasAttribute("data-radix-focus-guard") && !content.current?.contains(focused)) return;
         onReturnFocus();
       }}>
-      <WindowFrame kind="information" name="Entry details" headingClass="dialog-heading"
+      <WindowFrame kind="information" allowGroupClose name="Entry details" headingClass="dialog-heading"
         title={<Dialog.Title>Entry details</Dialog.Title>} closeLabel="Close entry details">
       {entry ? <div className="entry-details-body" role="region" aria-label="Entry information" tabIndex={0}>
         <dl>

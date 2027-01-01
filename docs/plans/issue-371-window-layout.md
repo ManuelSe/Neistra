@@ -22,4 +22,23 @@ Use `feat(windows)` for the checkpoint and record its identity in the program le
 
 ## Progress
 
-C0 scope recorded. Verification pending.
+Layout behavior verified in focused tests. See D-360-LAYOUT.
+
+### Personal layout
+
+The View windows menu lists open windows. Show expands and focuses a window,
+Arrange tiles the available area below the viewer controls, and Collapse
+keeps existing drafts mounted. Only read-only information windows may close
+as a group. Measurement target order, editable tools, jobs and modal prompts
+retain their own close actions. Reset clears the two personal window key
+prefixes, including closed windows. Existing splitters retain their own
+settings. Normal bounds survive temporary fitting, rotation and maximize.
+A transient picking strip never persists as a user fold.
+
+The desktop and touch View regression verified both drafts, order, reopening,
+and reset with unrelated preferences and project data unchanged. Unit checks
+also cover corrupt fold values, v1 bounds and denied storage.
+
+The ethanol regression also retained the ordered first target and camera
+without a renderer remount, saved atoms 1 and 2 once, reopened the 1.51 Å
+distance and removed it with Undo on both Chromium profiles.

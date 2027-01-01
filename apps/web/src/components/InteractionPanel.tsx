@@ -69,7 +69,7 @@ export function InteractionPanel(props: InteractionPanelProps) {
       }}>
       <WindowFrame name="Interactions" kind="tool" headingClass="interaction-header" closeLabel="Close interactions"
         title={<Dialog.Title>Interactions</Dialog.Title>}
-        collapse={<IconButton label={collapsed ? "Expand interactions" : "Collapse interactions"}
+        compact={collapsed} onFoldChange={value => props.onCollapsedChange(value)} collapse={<IconButton label={collapsed ? "Expand interactions" : "Collapse interactions"}
           aria-expanded={!collapsed} aria-controls={bodyId} onClick={() => props.onCollapsedChange(!collapsed)}>
           {collapsed ? <ChevronDown size={17} /> : <ChevronUp size={17} />}
         </IconButton>}

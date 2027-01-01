@@ -139,7 +139,7 @@ export function ViewerInformationStrip({ projectId = "", selection, order, struc
       <Dialog.Portal><Dialog.Content aria-modal="false" ref={attachContent} className="dialog-content viewer-info-dialog"
         onOpenAutoFocus={event => { event.preventDefault(); position(); content.current?.focus(); }}
         onInteractOutside={event => {
-          if (event.target instanceof Element && event.target.closest("[data-application-notice]")) event.preventDefault();
+          if (event.target instanceof Element && event.target.closest("[data-application-notice], [data-window-menu]")) event.preventDefault();
           else outsideInteraction.current = true;
         }}
         onEscapeKeyDown={event => { if (!content.current?.contains(document.activeElement)) event.preventDefault(); }}
@@ -147,7 +147,7 @@ export function ViewerInformationStrip({ projectId = "", selection, order, struc
           event.preventDefault();
           if (!outsideInteraction.current && openContext.current === currentContext.current && returnTarget.current?.isConnected) returnTarget.current.focus({ preventScroll: true });
         }}>
-        <WindowFrame kind="information" name={dialog?.kind === "order" ? "Measurement targets" : "Atom details"} headingClass="viewer-info-dialog-heading"
+        <WindowFrame kind="information" allowGroupClose={dialog?.kind !== "order"} name={dialog?.kind === "order" ? "Measurement targets" : "Atom details"} headingClass="viewer-info-dialog-heading"
           title={<Dialog.Title>{dialog?.kind === "order" ? "Measurement targets" : "Atom details"}</Dialog.Title>} closeLabel="Close viewer information">
         {dialog?.kind === "order" ? <TargetOrder key={contextKey} atoms={selection.atoms} order={order} structures={structures} entryNames={targetNames} paused={paused}
           onUse={targets => {

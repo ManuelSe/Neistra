@@ -235,7 +235,7 @@ function ToolContent(props: MeasurementToolProps) {
       const owner = focused?.ownerDocument;
       if (owner && (owner.activeElement === focused || (owner.activeElement === owner.body && !focused.isConnected))) props.onReturnFocus?.();
     }}>
-    <WindowFrame kind="tool" name="Measurements" headingClass="measurement-tool-heading"
+    <WindowFrame kind="tool" name="Measurements" compact={minimized} headingClass="measurement-tool-heading"
       title={<Dialog.Title ref={heading} tabIndex={-1}><Ruler size={17} aria-hidden="true" />Measurements</Dialog.Title>} closeLabel="Close measurements" onClose={close}
       actions={<div className="measurement-heading-actions">
         {minimized && draft.acquiring ? <button type="button" className="measurement-icon" aria-label="Stop picking" title="Stop picking" onClick={stopPicking}><CircleStop size={18} aria-hidden="true" /></button> : null}

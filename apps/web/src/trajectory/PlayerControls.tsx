@@ -89,7 +89,7 @@ function PlayerPanel({ panel, anchor, close, player }: {
   return <Dialog.Root open modal={false} onOpenChange={open => { if (!open) close(); }}>
     <Dialog.Portal><Dialog.Content aria-modal="false" className="trajectory-popup" ref={setNode} aria-describedby={undefined}
       onOpenAutoFocus={event => { event.preventDefault(); (event.target as HTMLElement).querySelector("input")?.focus(); }}
-      onInteractOutside={event => { if (anchor.contains(event.target as Node)) event.preventDefault(); }}
+      onInteractOutside={event => { if (anchor.contains(event.target as Node) || (event.target instanceof Element && event.target.closest("[data-window-menu]"))) event.preventDefault(); }}
       onCloseAutoFocus={event => {
         event.preventDefault();
         if (document.activeElement !== document.body) return;

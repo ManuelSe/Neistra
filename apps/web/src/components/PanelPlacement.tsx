@@ -1,3 +1,5 @@
+import { readFold, saveFold } from "../store/windowPreferences";
+import { bindCommands } from "./windowLayout";
 import { registerWindow } from "./windowStack";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, Ellipsis, Maximize2, Minimize2, RotateCcw } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -70,8 +72,21 @@ function paint(panel: HTMLElement, preferred: PanelRect | null) {
   }
 }
 
+interface PanelPlacementProps {
+  name: string;
+  kind: WindowKind;
+  collapsible: boolean;
+  compact?: boolean;
+  onFoldChange?: (folded: boolean) => void;
+  allowGroupClose?: boolean;
+  collapse?: ReactNode;
+  endAction: ReactNode;
+}
+
 /** Keep the tool's existing dialog, focus lifecycle and default anchor. */
-export function PanelPlacement({ name, collapsible = true, kind, collapse, endAction }: { name: string; collapsible?: boolean; kind?: WindowKind; collapse?: ReactNode; endAction?: ReactNode }) {
+export function PanelPlacement({
+  name, collapsible, kind, compact, onFoldChange, allowGroupClose, collapse, endAction,
+}: PanelPlacementProps) {
   const sizable = kind !== "prompt";
   const label = kind === "configuration" || kind === "prompt" ? "window" : name;
   const [maximized, setMaximized] = useState(false);
@@ -80,7 +95,7 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
   const panel = useRef<HTMLElement | null>(null);
   const preferred = useRef<PanelRect | null>(null);
   const drag = useRef<Drag | null>(null);
-  const [folded, setFolded] = useState(false);
+  const [folded, setFolded] = useState(() => collapsible && readFold(name));
   const [options, setOptions] = useState(false);
   const [resize, setResize] = useState(false);
   const ignoreClick = useRef(false);
@@ -143,7 +158,7 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
   }, [folded, name, options, maximized]);
 
   const toggleMaximize = () => {
-    if (!kind || !sizable || folded || (!maximized && panel.current?.hasAttribute("data-compact-panel"))) return;
+    if (!sizable || folded || (!maximized && panel.current?.hasAttribute("data-compact-panel"))) return;
     setOptions(false);
     setMaximized(value => !value);
   };
@@ -158,6 +173,49 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
       else localStorage.removeItem(key);
     } catch { /* Keep the current placement usable in a private browser. */ }
   }, [key]);
+
+  function fold(value: boolean) {
+    const root = panel.current;
+    if (!root) return;
+    if (collapse) {
+      if (!!compact !== value) onFoldChange?.(value);
+      return;
+    }
+    if (!collapsible || folded === value) return;
+    if (value) {
+      const bounds = root.getBoundingClientRect();
+      if (!compact) beforeFold.current = bounds.height;
+      root.style.setProperty("--fold-width", bounds.width + "px");
+      root.style.setProperty("--fold-left", bounds.left + "px");
+      root.style.setProperty("--fold-top", bounds.top + "px");
+    }
+    saveFold(name, value);
+    setFolded(value);
+  }
+
+  const reset = () => {
+    setMaximized(false);
+    fold(false);
+    settle(null);
+    setOptions(false);
+    setResize(false);
+  };
+
+  useLayoutEffect(() => {
+    const root = panel.current;
+    if (!root || kind === "prompt") return;
+    return bindCommands(root, {
+      name, reset,
+      reveal: () => {
+        fold(false);
+        root.querySelector<HTMLElement>(".window-heading .panel-placement button:not(:disabled)")?.focus({ preventScroll: true });
+      },
+      arrange: rect => { setMaximized(false); fold(false); settle(rect); },
+      collapse: () => { if (!compact) fold(true); },
+      closeSafe: allowGroupClose
+        ? () => root.querySelector<HTMLButtonElement>(".window-close")?.click() : undefined,
+    });
+  });
 
   // Radix listens at document capture. Retire a placement gesture first.
   useLayoutEffect(() => {
@@ -214,7 +272,7 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
     if (maximized || !(event.target instanceof HTMLElement) || !event.target.closest(".panel-grip, .panel-adjust")) return;
     const direction = directions.find(([key]) => key === event.key);
     if (direction) adjust(direction[1] * 16, direction[2] * 16, sizable && (event.shiftKey || resize));
-    else if (event.key === "Home") settle(null);
+    else if (event.key === "Home") reset();
     else return;
     event.preventDefault();
     event.stopPropagation();
@@ -233,20 +291,11 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
     </button>
     {collapse}
     {collapsible && <button type="button" aria-label={`${folded ? "Expand" : "Collapse"} ${label}`}
-      aria-expanded={!folded} onClick={() => {
-        if (!folded && panel.current && !panel.current.hasAttribute("data-compact-panel")) beforeFold.current = panel.current.getBoundingClientRect().height;
-        if (!folded && panel.current) {
-          const bounds = panel.current.getBoundingClientRect();
-          panel.current.style.setProperty("--fold-width", bounds.width + "px");
-          panel.current.style.setProperty("--fold-left", bounds.left + "px");
-          panel.current.style.setProperty("--fold-top", bounds.top + "px");
-        }
-        setFolded(!folded);
-      }}>
+      aria-expanded={!folded} onClick={() => fold(!folded)}>
       {folded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
     </button>}
-    {kind && sizable && <button type="button" aria-label={`${maximized ? "Restore" : "Maximize"} ${label}`}
-      title={maximized ? "Restore" : "Maximize"} disabled={folded}
+    {sizable && <button type="button" aria-label={`${maximized ? "Restore" : "Maximize"} ${label}`}
+      title={maximized ? "Restore" : "Maximize"} disabled={folded || (!!compact && !maximized)}
       onClick={toggleMaximize}>
       {maximized ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
     </button>}
@@ -273,7 +322,7 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
         setResize(false);
         grip.current?.focus();
       }}>Cancel</button>
-      <button type="button" aria-label="Reset position" title="Reset position" onClick={() => { settle(null); setOptions(false); setResize(false); grip.current?.focus(); }}><RotateCcw size={15} /></button>
+      <button type="button" aria-label="Reset position" title="Reset position" onClick={() => { reset(); grip.current?.focus(); }}><RotateCcw size={15} /></button>
     </span>}
   </span>;
 }

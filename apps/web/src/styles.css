@@ -3360,7 +3360,7 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
   }
 
   .project-switcher {
-    max-width: calc(100vw - 315px);
+    max-width: calc(100vw - 345px);
     padding: 0 7px;
   }
 
@@ -3427,9 +3427,9 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
     padding-block: 4px;
   }
 
-  /* Eleven compact actions share the space beside the 32px logo and gutters. */
+  /* Twelve compact actions share the space beside the 32px logo and gutters. */
   .topbar-actions .icon-button {
-    width: clamp(24px, (100vw - 42px) / 11, 30px);
+    width: clamp(24px, (100vw - 42px) / 12, 30px);
   }
 
   /* The logo still opens Projects; avoid a duplicate cramped name control. */

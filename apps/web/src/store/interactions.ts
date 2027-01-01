@@ -1,3 +1,4 @@
+import { readFold, saveFold } from "./windowPreferences";
 import { create } from "zustand";
 import type { InteractionAppearance, InteractionChoices, InteractionKind, InteractionResult } from "../interactions/types";
 import { DEFAULT_BINDING_SITE_RADIUS, validBindingSiteRadius, type InteractionSelectionTarget, type InteractionTarget } from "../interactions/target";
@@ -34,20 +35,21 @@ interface InteractionState {
   resetAppearance: (kind?: InteractionKind) => void;
   publish: (projectId: string, key: string, result: InteractionResult) => void;
 }
-/** Session state survives disposable renderer remounts; never persisted. */
+
+/** Scientific state is session-only. The personal fold preference survives visits. */
 export const useInteractionStore = create<InteractionState>((set) => ({
   projectId: null, choices: defaults(), cache: null,
-  show: true, collapsed: false, targetMode: "all", selectionTarget: null, selectionExcluded: false, excludedEntries: new Set(), bindingInspectedEntryId: null, bindingRadius: DEFAULT_BINDING_SITE_RADIUS,
+  show: true, collapsed: readFold("Interactions"), targetMode: "all", selectionTarget: null, selectionExcluded: false, excludedEntries: new Set(), bindingInspectedEntryId: null, bindingRadius: DEFAULT_BINDING_SITE_RADIUS,
   appearance: defaultInteractionAppearance(), inspectedKey: null, inspectedResultKey: null,
   setProject: (projectId) => set(state => state.projectId === projectId ? state : {
-    projectId, choices: defaults(), cache: null, show: true, collapsed: false,
+    projectId, choices: defaults(), cache: null, show: true, collapsed: readFold("Interactions"),
     targetMode: "all", selectionTarget: null, selectionExcluded: false, excludedEntries: new Set(), bindingInspectedEntryId: null, bindingRadius: DEFAULT_BINDING_SITE_RADIUS,
     appearance: defaultInteractionAppearance(), inspectedKey: null, inspectedResultKey: null,
   }),
   toggleType: (type) => set(state => ({ choices: { ...state.choices, types: state.choices.types.includes(type) ? state.choices.types.filter(item => item !== type) : [...state.choices.types, type] } })),
   toggleScope: (scope) => set(state => ({ choices: { ...state.choices, [scope]: !state.choices[scope] } })),
   setShow: (show) => set({ show }),
-  setCollapsed: (collapsed) => set({ collapsed }),
+  setCollapsed: (collapsed) => { saveFold("Interactions", collapsed); set({ collapsed }); },
   setTargetMode: (targetMode, bindingInspectedEntryId = null) => set(state => state.targetMode === targetMode ? state : {
     targetMode, bindingInspectedEntryId, inspectedKey: null, inspectedResultKey: null,
     selectionTarget: null, selectionExcluded: false,

@@ -51,4 +51,7 @@ it("removes a folded host cleanly and does not duplicate controls on remount", a
   expect(dialog).not.toHaveAttribute("data-movable");
   render(<Nested cancel={vi.fn()} />);
   expect(screen.getAllByRole("button", { name: "Close dialog" })).toHaveLength(1);
+  await vi.waitFor(() => expect(screen.getByRole("button", { name: "Expand window" })).toHaveFocus());
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("button", { name: "Collapse window" })).toBeInTheDocument();
 });

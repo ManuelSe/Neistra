@@ -74,7 +74,10 @@ export function ViewerWarningDetails({ entries, returnFocus }: {
         position();
         content.current?.focus();
       }}
-      onInteractOutside={() => { outsideInteraction.current = true; }}
+      onInteractOutside={event => {
+        if (event.target instanceof Element && event.target.closest("[data-window-menu]")) event.preventDefault();
+        else outsideInteraction.current = true;
+      }}
       onEscapeKeyDown={event => {
         if (!content.current?.contains(document.activeElement)) event.preventDefault();
       }}
@@ -84,7 +87,7 @@ export function ViewerWarningDetails({ entries, returnFocus }: {
         const destination = trigger.current ?? returnFocus();
         if (destination?.isConnected) destination.focus({ preventScroll: true });
       }}>
-      <WindowFrame name="Structure warnings" kind="information" closeLabel="Close structure warnings"
+      <WindowFrame name="Structure warnings" kind="information" allowGroupClose closeLabel="Close structure warnings"
         title={<Dialog.Title>Structure warnings</Dialog.Title>}>
       <div className="viewer-warning-details-body" tabIndex={0} role="region" aria-label="Structure warning list">
         {groups.length ? groups.map(entry => <div key={entry.id} role="group" aria-label={entry.name}

@@ -1,3 +1,4 @@
+import { readFold, saveFold } from "../store/windowPreferences";
 import { WindowFrame } from "./WindowFrame";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, ChevronUp, CircleStop, LoaderCircle, MousePointer2, Ruler } from "lucide-react";
@@ -80,10 +81,15 @@ function SelectionToolsContent(props: SelectionToolsProps) {
   const operationControl = useRef<{ visit: object; generation: number | undefined; button: HTMLButtonElement | null } | null>(null);
   const cancelButton = useRef<HTMLButtonElement | null>(null);
   const retiredCancel = useRef<{ visit: object; button: HTMLButtonElement; origin: HTMLButtonElement | null } | null>(null);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => readFold("Selection tools"));
   const controlsId = useId();
   const expandedScroll = useRef(0);
   const { draft, counts, busy, onShowMeasurements } = props;
+  const changeFold = (next: boolean) => {
+    if (next && body.current) expandedScroll.current = body.current.scrollTop;
+    saveFold("Selection tools", next);
+    setCollapsed(next);
+  };
   const collapseLabel = collapsed ? "Expand selection tools" : "Collapse selection tools";
   useLayoutEffect(() => {
     if (!collapsed && body.current) body.current.scrollTop = expandedScroll.current;
@@ -221,11 +227,8 @@ function SelectionToolsContent(props: SelectionToolsProps) {
       onClose={close} closeLabel="Close selection tools"
       actions={onShowMeasurements ? <button type="button" className="selection-tools-icon workspace-tool-companion" aria-label="Show Measurements" title="Show Measurements"
         onClick={event => onShowMeasurements(event.currentTarget)}><Ruler size={18} aria-hidden="true" /></button> : null}
-      collapse={<button type="button" className="selection-tools-icon" aria-expanded={!collapsed} aria-controls={controlsId}
-        aria-label={collapseLabel} title={collapseLabel} onClick={() => {
-          if (!collapsed && body.current) expandedScroll.current = body.current.scrollTop;
-          setCollapsed(!collapsed);
-        }}>{collapsed ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronUp size={18} aria-hidden="true" />}</button>}>
+      compact={collapsed} onFoldChange={changeFold} collapse={<button type="button" className="selection-tools-icon" aria-expanded={!collapsed} aria-controls={controlsId}
+        aria-label={collapseLabel} title={collapseLabel} onClick={() => changeFold(!collapsed)}>{collapsed ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronUp size={18} aria-hidden="true" />}</button>}>
     <div ref={body} className="selection-tools-body" id={controlsId} hidden={collapsed}>
       <Dialog.Description className="selection-tools-scope">Included workspace entries, including filtered and locked entries.</Dialog.Description>
       <dl className="selection-tools-counts" aria-label="Current selection summary">

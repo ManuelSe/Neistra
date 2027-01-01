@@ -104,3 +104,76 @@ test("recover wrapped placement controls after minimum sizing and reopening", as
   await activate("Reset position");
   await expect(page.getByRole("dialog", { name: "Run job" })).not.toHaveAttribute("data-placed");
 });
+
+test("View arranges live tools, protects drafts and resets closed preferences", async ({ page, request }) => {
+  const project = await prepare(page, request, ["tests/fixtures/editing/ethanol-3d.mol"], "Personal windows");
+  await page.setViewportSize({ width: 1200, height: 800 });
+  const tools = await openSelectionTools(page);
+  const value = tools.getByRole("textbox", { name: "Value", exact: true });
+  await value.fill("C");
+  const view = page.getByRole("button", { name: "View windows", exact: true });
+  async function command(name: string) {
+    await view.click();
+    await page.getByRole("menuitem", { name, exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Measurements", exact: true }).click();
+  const measurements = page.getByRole("dialog", { name: "Measurements", exact: true });
+  const draft = measurements.getByLabel("Measurement name", { exact: true });
+  await draft.fill("First distance");
+  const pick = async (id: number) => {
+    await measurements.getByRole("button", { name: `Choose atom for target ${id}` }).click();
+    const chooser = measurements.getByRole("region", { name: "Choose measurement atom" });
+    await chooser.getByRole("button", { name: project.entries[0].name, exact: true }).click();
+    await chooser.getByRole("button", { name: new RegExp(`atom ${id}$`) }).click();
+  };
+  await pick(1);
+  const scene = () => page.evaluate(() => ({
+    camera: window.interactionEngines.at(-1)?.getCamera(), mounts: window.interactionEngines.length,
+  }));
+  const initialScene = await scene();
+  expect(initialScene.camera).toBeTruthy();
+  await measurements.getByRole("button", { name: "Maximize Measurements" }).click();
+  await measurements.getByRole("button", { name: "Restore Measurements" }).click();
+  await command("Arrange windows");
+  const a = (await tools.boundingBox())!, b = (await measurements.boundingBox())!;
+  expect(a.x + a.width <= b.x || b.x + b.width <= a.x).toBe(true);
+  await command("Collapse windows");
+  await expect(value).toBeHidden();
+  await expect(draft).toBeHidden();
+  await command("Show Selection tools");
+  await expect(value).toHaveValue("C");
+  await expect(tools).toHaveAttribute("data-raised", "");
+  await command("Show Measurements");
+  await expect(draft).toHaveValue("First distance");
+  await expect(measurements).toHaveAttribute("data-raised", "");
+  await tools.getByRole("button", { name: "Collapse selection tools" }).click();
+  await closeSelectionTools(page);
+  await openSelectionTools(page);
+  await expect(tools.getByRole("button", { name: "Expand selection tools" })).toBeVisible();
+  await closeSelectionTools(page);
+  await page.evaluate(() => localStorage.setItem("other.preference", "preserved"));
+  await command("Reset window layout");
+  await expect(draft).toHaveValue("First distance");
+  await openSelectionTools(page);
+  await expect(value).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("other.preference"))).toBe("preserved");
+  expect(await (await request.get(`/api/v1/projects/${project.id}`)).json()).toEqual(project);
+  expect(await scene()).toEqual(initialScene);
+  await expect(measurements.getByRole("button", { name: "Pick target 1", exact: true }))
+    .toHaveAttribute("aria-description", /atom 1$/);
+  await pick(2);
+  await measurements.getByRole("button", { name: "Save measurement" }).click();
+  await expect(draft).toHaveValue("");
+  const read = async () => (await request.get(`/api/v1/projects/${project.id}`)).json();
+  expect((await read()).measurements).toEqual([expect.objectContaining({
+    name: "First distance",
+    atom_references: [1, 2].map(atom_id => ({ structure_id: project.entries[0].id, atom_id })),
+  })]);
+  await page.reload();
+  await expect(page.locator(".viewer-status")).toContainText("1 visible / 1 loaded");
+  await page.getByRole("button", { name: "Measurements", exact: true }).click();
+  await measurements.getByRole("button", { name: /^Saved measurements/ }).click();
+  await expect(measurements.getByRole("list", { name: "Saved measurements" })).toContainText("1.51 Å");
+  await page.getByRole("button", { name: /^Undo:/ }).click();
+  await expect.poll(async () => (await read()).measurements).toEqual([]);
+});

@@ -41,3 +41,39 @@ it("keeps opposite edges stationary and enforces minimum size and usable viewpor
   expect(resizePanel(initial, "se", 600, 600, view))
     .toEqual({ ...initial, width: 732, height: 507 });
 });
+
+it("keeps layout commands usable when browser storage is denied", async () => {
+  const { vi } = await import("vitest");
+  const { readFold, saveFold } = await import("../store/windowPreferences");
+  const { resetWindows, bindCommands } = await import("../components/windowLayout");
+  const root = document.createElement("section");
+  document.body.append(root);
+  const reset = vi.fn();
+  const unbind = bindCommands(root, { name: "Example", reset, arrange: vi.fn(), reveal: vi.fn(), collapse: vi.fn() });
+  const unavailable = vi.spyOn(window, "localStorage", "get").mockImplementation(() => { throw new DOMException("Denied"); });
+  try {
+    expect(readPlacement("example")).toBeNull();
+    expect(readFold("Example")).toBe(false);
+    saveFold("Example", true);
+    resetWindows(document);
+    expect(reset).toHaveBeenCalledOnce();
+  } finally {
+    unavailable.mockRestore();
+    unbind();
+    root.remove();
+  }
+});
+
+it("reads a v1 rectangle and rejects corrupt fold markers independently", async () => {
+  const { readFold, saveFold } = await import("../store/windowPreferences");
+  const key = "neistra.panel.v1.Example";
+  localStorage.setItem(key, JSON.stringify(panel));
+  localStorage.setItem("neistra.panel.folded.v1.Example", "false-ish");
+  expect(readPlacement(key)).toEqual(panel);
+  expect(readFold("Example")).toBe(false);
+  saveFold("Example", true);
+  expect(readFold("Example")).toBe(true);
+  saveFold("Example", false);
+  expect(readPlacement(key)).toEqual(panel);
+  localStorage.removeItem(key);
+});

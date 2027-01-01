@@ -18,6 +18,9 @@ interface WindowFrameProps {
   closeLabel?: string | null;
   headingProps?: Pick<React.HTMLAttributes<HTMLDivElement>, "onBlur" | "onKeyDown">;
   suspended?: boolean;
+  compact?: boolean;
+  onFoldChange?: (folded: boolean) => void;
+  allowGroupClose?: boolean;
   onClose?: () => void;
   closeDisabled?: boolean;
   collapse?: ReactNode;
@@ -26,7 +29,7 @@ interface WindowFrameProps {
 /** The host retains its portal and dialog semantics. Keep bodies mounted through layout changes. */
 export function WindowFrame({
   name, kind, title, headingClass = "dialog-heading", actions, children, footer,
-  closeLabel = "Close dialog", onClose, closeDisabled, collapse, headingProps, suspended,
+  closeLabel = "Close dialog", onClose, closeDisabled, collapse, headingProps, suspended, compact, onFoldChange, allowGroupClose,
 }: WindowFrameProps) {
   const close = closeLabel && <button type="button" aria-label={closeLabel} title={closeLabel}
     className="window-close" disabled={closeDisabled} onClick={onClose}>
@@ -37,7 +40,8 @@ export function WindowFrame({
       {title}
       {actions}
       {kind !== "dock" && <PanelPlacement key={name} name={name} collapsible={!collapse && kind !== "prompt"}
-        kind={kind} collapse={collapse} endAction={!close || onClose ? close : <Dialog.Close asChild>{close}</Dialog.Close>} />}
+        kind={kind} compact={compact} collapse={collapse} onFoldChange={onFoldChange}
+        allowGroupClose={allowGroupClose} endAction={!close || onClose ? close : <Dialog.Close asChild>{close}</Dialog.Close>} />}
     </div>}
     {children}
     {footer}

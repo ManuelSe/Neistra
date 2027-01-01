@@ -1,3 +1,4 @@
+import { readFold } from "../store/windowPreferences";
 import { useContext } from "react";
 import { AlignmentContext } from "../alignment/reference";
 import { LigandPanel } from "../alignment/LigandPanel";
@@ -1024,7 +1025,14 @@ export function StructureViewer({
             interactionsDescription={interactions.launcherDescription}
             interactionsStatus={interactions.panel.status}
             onInteractionVisibilityChange={interactions.panel.onShowChange}
-            onInteractions={() => { measurementSession?.cancelAcquisition("Atom picking stopped for interactions."); useEditingStore.getState().setOpen(false); setInteractionProjectId(interactionProjectId === project.id ? null : project.id); }}
+            onInteractions={() => {
+              measurementSession?.cancelAcquisition("Atom picking stopped for interactions.");
+              useEditingStore.getState().setOpen(false);
+              // A layout reset can happen while this project-owned session is closed.
+              const opening = interactionProjectId !== project.id;
+              if (opening) interactions.panel.onCollapsedChange(readFold("Interactions"));
+              setInteractionProjectId(opening ? project.id : null);
+            }}
             pickingUnavailableReason={movementActive ? "Finish movement before changing selection" : null}
             pickingGranularity={pickingGranularity}
             onPickingGranularity={changePicking}
