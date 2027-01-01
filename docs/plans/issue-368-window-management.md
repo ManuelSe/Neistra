@@ -22,4 +22,34 @@ Use `feat(windows)` for the checkpoint and record its identity in the program le
 
 ## Progress
 
-C0 scope recorded. Verification pending.
+The [route register](issue-362-window-inventory.md#baseline-route-register)
+covers Projects and creation, imports, exports, archives, Settings,
+trajectory pairing and file browsers, plugin management and Compute
+(rows 1–2, 8–15 and 22–23). These flows use the shared blocking host.
+Project creation retains its smaller prompt controls. The docked project
+browser and compact drawer use the dock header under #369.
+
+The [import regression](../../tests/e2e/window-management.spec.ts) passed
+on both [desktop](../assets/windows/management/import-desktop.png) and
+[compact touch](../assets/windows/management/import-compact.png) Chromium.
+Before the scroll correction a 360 × 700 window with 12 files scrolled
+the complete header out of view when the footer received focus. Now the
+body scrolls independently. The test exercises a real malformed PDB,
+12 further files, a changed inference option, keyboard resize and movement,
+collapse, maximize and exact restoration. The error and Restore remain
+visible with Try again focused. Removing the invalid file and cancelling
+returns focus to the launcher with no entries or revision change.
+
+All four new management cases passed. From Jobs on desktop and in the
+compact drawer, keyboard activation of Manage plugins and Compute focuses
+the empty key field. Connect stays disabled after maximize. Escape returns
+focus to the correct launcher. Neither flow used operator credentials or
+changed the installation.
+
+The three existing suites above passed 12 cases with five existing platform
+skips. Nested Settings, the folder browser and retained trajectory choices
+passed on both devices. The remaining desktop export case reached the
+60-second timeout at different steps on the loaded host.
+An isolated rerun with a diagnostic 180-second timeout passed in 55.5
+seconds. The next standard run timed out again during entry visibility
+changes. Standard release qualification remains outstanding.

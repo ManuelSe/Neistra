@@ -24,7 +24,7 @@ export function Modal({ kind = "configuration", open, title, description, onOpen
           aria-modal="true"
           {...(!description ? { "aria-describedby": undefined } : {})}
           ref={contentRef}
-          className="dialog-content"
+          className="dialog-content window-modal"
           onOpenAutoFocus={(event) => {
             returnFocusRef.current =
               document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -50,7 +50,7 @@ export function Modal({ kind = "configuration", open, title, description, onOpen
             <Dialog.Title>{title}</Dialog.Title>
             {description ? <Dialog.Description>{description}</Dialog.Description> : null}
           </div>}>
-            {children}
+            <div className="window-body">{children}</div>
           </WindowFrame>
         </Dialog.Content>
       </Dialog.Portal>

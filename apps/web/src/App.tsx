@@ -2096,6 +2096,7 @@ export default function App() {
       </div>
 
       <Modal
+        kind={createMode ? "prompt" : "configuration"}
         open={projectDialogOpen}
         onOpenChange={(open) => {
           setProjectDialogOpen(open);
