@@ -22,7 +22,7 @@ edges match the issues. No external prerequisites or cycles were found.
 | [#367](https://github.com/ManuelSe/Neistra/issues/367) | [Match every tool route to its prior behavior including inspection, results and alternate launchers](issue-367-window-science.md) | 365, 366 | Hosts migrated |
 | [#368](https://github.com/ManuelSe/Neistra/issues/368) | [Retain long lists, selected files, validation and footer access during resize](issue-368-window-management.md) | 365, 366 | Management scroll and focus |
 | [#369](https://github.com/ManuelSe/Neistra/issues/369) | [Retain explicit choices, compact drawers and resizable dock regions](issue-369-window-dialogs.md) | 365, 366 | Docks and specialized dialogs |
-| [#370](https://github.com/ManuelSe/Neistra/issues/370) | [Compare live focus and visibility across rotation, 320px, touch and browser zoom](issue-370-window-responsive.md) | 365, 366 | Planned |
+| [#370](https://github.com/ManuelSe/Neistra/issues/370) | [Compare live focus and visibility across rotation, 320px, touch and browser zoom](issue-370-window-responsive.md) | 365, 366 | Rotation and zoom |
 | [#371](https://github.com/ManuelSe/Neistra/issues/371) | [Test v1, malformed and unavailable storage, offscreen recovery and safe View actions](issue-371-window-layout.md) | 365, 366 | Planned |
 | [#372](https://github.com/ManuelSe/Neistra/issues/372) | [Audit producer intent and verify timers, replacement and warning access with a modal open](issue-372-window-notices.md) | 362 | Planned |
 | [#373](https://github.com/ManuelSe/Neistra/issues/373) | [Reconcile source and rendered coverage, test guard failures and document authoring](issue-373-window-qualification.md) | 367, 368, 369, 370, 371, 372 | Planned |
@@ -50,7 +50,7 @@ read validated v1 bounds, and keep transient fit, maximize and stacking separate
 from saved normal bounds and explicit collapse. Keep bodies mounted and folded
 content out of focus. Reset only personal layout. Owners retain drafts, job,
 picking, close and cancellation semantics. No changes to molecular methods,
-uploaded sources, API, history, archive schema 8 or database head 0021.
+uploaded sources, API, history, archive schemas through 8 or database head 0021.
 Roll back code with compatible preferences and retain a matched backup of the
 store and artifacts. Never test downgrade on live data.
 

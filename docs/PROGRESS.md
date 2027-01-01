@@ -2,12 +2,14 @@
 
 ## Current milestone
 
-[Workspace windows #360](plans/issue-360-windows.md) now uses the
-[shared frame pilot](plans/issue-363-window-design.md#rendered-pilot) for
-Selection, Structure warnings and blocking dialogs. Both themes, compact
-touch, keyboard, zoom and nested cancellation passed focused checks.
-Whole-title movement and edge sizing passed 12 browser checks. Activation preserves peer order and guards active minimizations. Scientific windows migrated. Management upload, error recovery and login focus checks passed. Dock and custom dialog adoption passed focused checks. Next verify responsive controls and personal layout. Remaining migrations
-and release qualification are pending. No external blocker identified.
+[Workspace windows #360](plans/issue-360-windows.md) shares the frame
+across scientific tools, management dialogs, custom prompts and docks.
+Title movement, resizing, pending minimization, draft retention, compact
+touch and rotation passed focused checks. See the
+[rendered pilot](plans/issue-363-window-design.md#rendered-pilot).
+Personal layout, notice and coverage checks continue. Long workflow tests
+have timed out on the loaded host. Standard release qualification, review
+and publication are pending.
 
 ## Previous release
 

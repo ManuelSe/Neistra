@@ -128,6 +128,15 @@ test("moving a small prompt does not submit or release modal focus", async ({ pa
   await expect.poll(async () => (await prompt.boundingBox())!.x).toBeCloseTo(before.x, 0);
   await expect(prompt.getByLabel("Molecule name")).toHaveValue("Draft");
   await expect(prompt.locator("[data-resize-edge]")).toHaveCount(0);
+  await prompt.evaluate(async node => { await Promise.all(node.getAnimations().map(animation => animation.finished)); });
+  const normal = await prompt.boundingBox();
+  for (const size of [{ width: 320, height: 700 }, { width: 700, height: 320 }, { width: 1100, height: 800 }]) {
+    await page.setViewportSize(size);
+    await expect(move).toBeFocused();
+    await expect(move).toBeInViewport({ ratio: 1 });
+    await expect(prompt.getByLabel("Molecule name")).toHaveValue("Draft");
+  }
+  await expect.poll(() => prompt.boundingBox()).toEqual(normal);
   await page.keyboard.press("Escape");
   await expect(prompt).toBeHidden();
   expect(await (await request.get("/api/v1/projects/" + project.id)).json()).toEqual(project);

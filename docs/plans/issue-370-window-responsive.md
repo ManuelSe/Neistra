@@ -22,4 +22,4 @@ Use `test(windows)` for the checkpoint and record its identity in the program le
 
 ## Progress
 
-C0 scope recorded. Verification pending.
+The [frame regression](../../tests/e2e/window-frame.spec.ts) passed the 320 × 700 to 700 × 320 to 1100 × 800 transition on desktop and touch. It checks prompt focus, draft retention and exact bounds after opening animations settle. The [pilot](issue-363-window-design.md#rendered-pilot) documents both themes. The [management regression](issue-368-window-management.md) covers long file names and independently scrolling validation. Both device profiles passed compact editing, ligand alignment and surface controls, including zoom and touch. See also the notice checks under #372.
