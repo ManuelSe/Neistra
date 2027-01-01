@@ -541,15 +541,16 @@ select:focus-visible,
 .molecular-edit-panel .dialog-heading { display: flex; justify-content: space-between; align-items: center; }
 .molecular-edit-panel .dialog-heading { position: sticky; top: -10px; background: var(--surface); z-index: 1; padding: 4px 0; }
 .molecular-edit-panel:not(.is-inspecting) { display: flex; flex-direction: column; overflow: hidden; }
-.molecular-edit-panel .edit-persistent-heading { flex: none; background: var(--surface); }
 .molecular-edit-panel .edit-tool-body {
   min-height: 0; overflow: auto; overscroll-behavior: contain; scroll-padding-block: 8px;
   margin: 0 -6px -6px; padding: 4px 6px 6px;
 }
-.molecular-edit-panel .edit-persistent-heading .dialog-heading { position: static; gap: 2px; flex-wrap: wrap; }
-.molecular-edit-panel .edit-persistent-heading .dialog-heading > span:not(.panel-placement) { flex: 1; min-width: 0; color: var(--text-soft); overflow-wrap: anywhere; }
-.molecular-edit-panel .edit-persistent-heading .edit-target { overflow-wrap: anywhere; }
-.molecular-edit-panel .edit-persistent-heading .icon-button { min-width: 44px; min-height: 44px; }
+.molecular-edit-panel .edit-persistent-heading.dialog-heading { position: static; gap: 2px; flex-wrap: wrap; }
+.molecular-edit-panel .edit-persistent-heading.dialog-heading > span:not(.panel-placement) { flex: 1; min-width: 0; color: var(--text-soft); overflow-wrap: anywhere; }
+.molecular-edit-panel .edit-persistent-heading .edit-target { order: 1; flex: 0 0 100%; min-width: 0; overflow-wrap: anywhere; }
+.molecular-edit-panel[data-folded] .edit-target { display: none; }
+.molecular-edit-panel .edit-persistent-heading .panel-placement { max-width: 100%; flex-wrap: wrap; }
+.molecular-edit-panel[data-movable] .edit-persistent-heading .window-close { min-width: 44px; min-height: 44px; }
 .molecular-edit-panel .edit-more-tools { width: 100%; min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .molecular-edit-panel.is-inspecting { padding: 6px; overflow: auto; }
 .edit-placement-inspection { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
@@ -3559,7 +3560,6 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
   overflow: hidden;
 }
 .surface-manager-header { align-items: center; padding: 8px 10px; }
-.surface-manager-header > div { display: flex; gap: 4px; }
 .surface-object-list { min-height: 0; overflow: auto; padding: 0 8px 6px; border-bottom: 1px solid var(--border); }
 .surface-parent-name { position: sticky; top: 0; z-index: 1; background: var(--surface); margin: 0; padding: 6px 0 4px; overflow-wrap: anywhere; font-size: 12px; }
 .surface-parent-name span { font-weight: normal; }

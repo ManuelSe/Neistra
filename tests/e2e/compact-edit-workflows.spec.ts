@@ -197,7 +197,17 @@ M  END
     }
   }
   await panel.getByRole("combobox", { name: "Moving side", exact: true }).selectOption("3");
-  await panel.getByRole("spinbutton", { name: "Rotation (degrees)", exact: true }).fill("90");
+  const angle = panel.getByRole("spinbutton", { name: "Rotation (degrees)", exact: true });
+  await angle.fill("90");
+  await panel.getByRole("button", { name: "Collapse Edit molecule" }).click();
+  await expect(angle).toBeHidden();
+  await panel.getByRole("button", { name: "Expand Edit molecule" }).click();
+  await panel.getByRole("button", { name: "Maximize Edit molecule" }).click();
+  await expect(angle).toHaveValue("90");
+  await panel.getByRole("button", { name: "Restore Edit molecule" }).click();
+  await expect(panel.getByRole("combobox", { name: "Moving side", exact: true })).toHaveValue("3");
+  await expect(angle).toHaveValue("90");
+  expect(applies).toBe(0);
   await observe(page);
   const nativeBefore = await previewState(page), cyanBefore = await cyanPixels(page);
   expect(nativeBefore.preview).toBeNull();

@@ -22,4 +22,4 @@ Use `feat(windows)` for the checkpoint and record its identity in the program le
 
 ## Progress
 
-C0 scope recorded. Verification pending.
+All previous placement hosts now use WindowFrame. The dedicated Edit inspection strip keeps its own pending, Apply and Cancel controls while the frame suspends its header. Frame and time jumps use the prompt category. Actions retain their existing controllers. Focused lint, types and 68 editor tests passed, including the surface draft. Desktop compact editing checks passed through the held Apply, recovery and exact torsion Undo paths. Full cross-route browser qualification and visual reconciliation continue under #373.

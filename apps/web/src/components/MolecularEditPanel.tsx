@@ -1,4 +1,4 @@
-import { PanelPlacement } from "./PanelPlacement";
+import { WindowFrame } from "./WindowFrame";
 import { ChemistryDetails, type ChemistryAction } from "./ChemistryDetails";
 import { useChemistry } from "./useChemistry";
 import { viewerReturnTarget } from "./workspaceToolFocus";
@@ -6,7 +6,7 @@ import { workspaceEntries } from "../structures/workspace";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { placementContext, placementHydrogenPolicy, type PlacementAction } from "../editing/placement";
 import { useQuery } from "@tanstack/react-query";
-import { Pencil, X, Trash2, Plus, Minus, ChevronRight, RotateCw, Link, Unlink, Hexagon, Move3D, LoaderCircle, CircleHelp } from "lucide-react";
+import { Pencil, Trash2, Plus, Minus, ChevronRight, RotateCw, Link, Unlink, Hexagon, Move3D, LoaderCircle, CircleHelp } from "lucide-react";
 import { useImperativeHandle, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { projectApi } from "../api/client";
@@ -357,15 +357,16 @@ export function MolecularEditPanel({ chemistryAction, onSelectSite, onLocateSite
       onKeyDown={event => { if (event.key === "Escape" && event.target instanceof Element && event.target.closest('[role="dialog"]') === event.currentTarget) { event.stopPropagation(); close(true); } }}
       onChangeCapture={() => advancedEditing?.onIntent()}
       onClickCapture={event => { if (event.target instanceof Element && event.target.closest('button[data-edit-intent="draft"]') && !event.target.closest('fieldset[disabled]')) advancedEditing?.onIntent(); }}>
-      <div className="edit-persistent-heading" hidden={inspecting}>
-        <div className="dialog-heading">
-          <strong>Edit</strong>
+      <WindowFrame name="Edit molecule" kind="tool" suspended={inspecting}
+        headingClass="dialog-heading edit-persistent-heading" title={<strong>Edit</strong>}
+        closeLabel="Close molecular editor" onClose={() => close(true)}
+        actions={<>
           {applying ? <span>Applying edit</span> : unresolved ? <span>Status unknown</span> : null}
-          <IconButton label="Close molecular editor" onClick={() => close(true)}><X size={16} /></IconButton>
-          {!inspecting && <PanelPlacement name="Edit molecule" />}
-        </div>
-        <div className="edit-target"><strong>{advancedEditing?.open ? advancedEditing.targetLabel : entry ? editEntryName(entry, project.entries) : "Select a molecular target"}</strong><span aria-label="Current target chemistry">{advancedEditing?.open ? advancedEditing.targetDescription : targetLabel}</span></div>
-      </div>
+          <div className="edit-target">
+            <strong>{advancedEditing?.open ? advancedEditing.targetLabel : entry ? editEntryName(entry, project.entries) : "Select a molecular target"}</strong>
+            <span aria-label="Current target chemistry">{advancedEditing?.open ? advancedEditing.targetDescription : targetLabel}</span>
+          </div>
+        </>}>
       <div className="edit-tool-body" hidden={inspecting}>
       {attempt && showAttempt ? <EditAttemptStatus attempt={attempt} onCheck={onCheckEdit} onReview={onReviewEdit} onContinue={onContinueEdit} reviewCurrent={editReviewCurrent} /> : null}
       {advancedEditing?.status}
@@ -507,6 +508,7 @@ export function MolecularEditPanel({ chemistryAction, onSelectSite, onLocateSite
         {pending ? <button type="button" aria-label="Close molecular editor" onClick={() => close(true)}>Close</button>
           : <button type="button" aria-label="Cancel placement" onClick={() => { panel.current?.focus(); editing.setPlacement(null); }}>Cancel</button>}
       </div> : null}
+      </WindowFrame>
     </section>, document.body) : null}
   </div></Tooltip.Provider>;
 }

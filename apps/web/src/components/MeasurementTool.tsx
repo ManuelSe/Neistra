@@ -1,4 +1,4 @@
-import { PanelPlacement } from "./PanelPlacement";
+import { WindowFrame } from "./WindowFrame";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Check, ChevronLeft, ChevronRight, CircleStop, Eye, EyeOff, Focus, ListOrdered, MousePointer2, RotateCcw, Ruler, Save, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -235,16 +235,13 @@ function ToolContent(props: MeasurementToolProps) {
       const owner = focused?.ownerDocument;
       if (owner && (owner.activeElement === focused || (owner.activeElement === owner.body && !focused.isConnected))) props.onReturnFocus?.();
     }}>
-    <div className="measurement-tool-heading">
-      <Dialog.Title ref={heading} tabIndex={-1}><Ruler size={17} aria-hidden="true" />Measurements</Dialog.Title>
-      <div className="measurement-heading-actions">
+    <WindowFrame kind="tool" name="Measurements" headingClass="measurement-tool-heading"
+      title={<Dialog.Title ref={heading} tabIndex={-1}><Ruler size={17} aria-hidden="true" />Measurements</Dialog.Title>} closeLabel="Close measurements" onClose={close}
+      actions={<div className="measurement-heading-actions">
         {minimized && draft.acquiring ? <button type="button" className="measurement-icon" aria-label="Stop picking" title="Stop picking" onClick={stopPicking}><CircleStop size={18} aria-hidden="true" /></button> : null}
-        <button type="button" className="measurement-icon" aria-label="Close measurements" title="Close measurements" onClick={close}><X size={18} aria-hidden="true" /></button>
         {onShowSelectionTools ? <button type="button" className="workspace-tool-companion" aria-label="Show Selection tools"
           onClick={event => onShowSelectionTools(event.currentTarget)}>Selection tools</button> : null}
-      </div>
-      <PanelPlacement name="Measurements" />
-    </div>
+      </div>}>
     {minimized ? <>
       <Dialog.Description className="measurement-compact-progress"><strong>{kind.label}</strong><span>{progress}</span></Dialog.Description>
       <button ref={reviewTargets} type="button" className="measurement-review-targets" disabled={!props.onReviewTargets} onClick={props.onReviewTargets}><ListOrdered size={16} aria-hidden="true" />Review targets</button>
@@ -306,7 +303,8 @@ function ToolContent(props: MeasurementToolProps) {
       {props.contactsOpen ? <div className="measurement-contact-content">{props.contactsContent}</div> : null}
     </section>
     </> : null}
-  </Dialog.Content>;
+  </WindowFrame>
+    </Dialog.Content>;
 }
 
 function Pagination({ page, total, label, onPage }: { page: number; total: number; label: string; onPage: (page: number) => void }) {

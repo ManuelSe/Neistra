@@ -1,7 +1,6 @@
-import { PanelPlacement } from "../components/PanelPlacement";
+import { WindowFrame } from "../components/WindowFrame";
 import { useSequenceFit } from "./useSequenceFit";
 import { createContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
 import { definitelyUnapplied, type EditAttemptController } from "../editing/attempt";
 import { apiRequest } from "../api/client";
 import type { CoordinatePatch, Entry, Project, Selection } from "../api/types";
@@ -208,14 +207,12 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
           if (reference?.getClientRects().length) { e.preventDefault(); reference.focus(); }
         }
       }}>
-      <header>
-        <strong role="status">{phase === "apply" ? "Applying alignment…" : phase ? "Aligning…" :
+      <WindowFrame name="Protein Alignment" kind="tool" headingClass="alignment-heading"
+        closeLabel={!phase && !state.advanced ? "Dismiss alignment" : null} onClose={close}
+        title={<strong role="status">{phase === "apply" ? "Applying alignment…" : phase ? "Aligning…" :
           finished ? state.revision === state.committed ? "Already aligned" :
           `Aligned ${state.draft.mobile_ids.length} to ${state.labels.get(state.draft.reference_id)}` :
-          failed ? "No changes" : "Protein Alignment"}</strong>
-        {!phase && !state.advanced && <button aria-label="Dismiss alignment" onClick={close}><X size={15}/></button>}
-        <PanelPlacement name="Protein Alignment" />
-      </header>
+          failed ? "No changes" : "Protein Alignment"}</strong>}>
       {state.advanced && <Advanced value={state.draft} controls={controls} disabled={!!phase}
         onChange={draft => set({ ...state, draft, message: undefined, result: undefined })}/>}
       {(state.message || state.result) && <div className="alignment-feedback" ref={feedback} tabIndex={-1}>
@@ -240,6 +237,7 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
         </>}
         {(state.advanced || phase) && <button disabled={phase === "apply"} onClick={close}>Cancel</button>}
       </footer>
+      </WindowFrame>
     </aside>,
   };
 }

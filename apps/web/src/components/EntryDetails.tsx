@@ -1,9 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { PanelPlacement } from "./PanelPlacement";
-import { X } from "lucide-react";
+import { WindowFrame } from "./WindowFrame";
 import { useRef } from "react";
 import type { Entry } from "../api/types";
-import { IconButton } from "./IconButton";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import "./browser-details.css";
 
@@ -28,10 +26,8 @@ export function EntryDetails({ entry, onClose, onReturnFocus, onTrajectoryFiles 
           && !focused.hasAttribute("data-radix-focus-guard") && !content.current?.contains(focused)) return;
         onReturnFocus();
       }}>
-      <div className="dialog-heading"><Dialog.Title>Entry details</Dialog.Title>
-        <PanelPlacement collapsible={!inDrawer} name="Entry details" />
-        <Dialog.Close asChild><IconButton label="Close entry details"><X size={18} /></IconButton></Dialog.Close>
-      </div>
+      <WindowFrame kind="information" name="Entry details" headingClass="dialog-heading"
+        title={<Dialog.Title>Entry details</Dialog.Title>} closeLabel="Close entry details">
       {entry ? <div className="entry-details-body" role="region" aria-label="Entry information" tabIndex={0}>
         <dl>
           <dt>Name</dt><dd>{entry.name}</dd>
@@ -56,6 +52,7 @@ export function EntryDetails({ entry, onClose, onReturnFocus, onTrajectoryFiles 
         {entry.warnings.length ? <ul>{entry.warnings.map((warning, index) =>
           <li key={`${warning.code}:${index}`}>{warning.message}</li>)}</ul> : <p>No entry warnings.</p>}
       </div> : null}
-    </Dialog.Content></Dialog.Portal>
+    </WindowFrame>
+      </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
 }

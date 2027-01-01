@@ -1,13 +1,11 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ApiError, jobApi } from "../api/client";
 import type { Job, JobDefinition, Project } from "../api/types";
-import { IconButton } from "./IconButton";
 import { InstalledSetup, type RunDraft } from "../host/InstalledSetup";
 import { PluginManagerButton } from "./PluginManager";
-import { PanelPlacement } from "./PanelPlacement";
+import { WindowFrame } from "./WindowFrame";
 import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape } from "./workspaceToolFocus";
 import "./job-submit-panel.css";
 
@@ -356,18 +354,14 @@ function JobPanel({ panel, onOpenChange, children }: {
             if (!trigger?.closest('[hidden], [inert], [aria-hidden="true"]')) trigger?.focus();
           }}
         >
-          <div className="dialog-heading">
-            <Dialog.Title tabIndex={-1}>Run job</Dialog.Title>
-            <PanelPlacement name="Run job" />
-            <Dialog.Close asChild>
-              <IconButton label="Close dialog"><X size={18} /></IconButton>
-            </Dialog.Close>
-          </div>
+          <WindowFrame kind="tool" name="Run job" headingClass="dialog-heading"
+            title={<Dialog.Title tabIndex={-1}>Run job</Dialog.Title>} closeLabel="Close dialog">
           <Dialog.Description className="sr-only">
             Choose an installed job definition, immutable structure inputs, and parameters.
           </Dialog.Description>
           <div className="job-panel-body">{children}</div>
-        </Dialog.Content>
+        </WindowFrame>
+          </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
   );

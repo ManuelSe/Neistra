@@ -290,7 +290,7 @@ it("restores launcher focus on scoped Escape and preserves outside canvas intera
   await waitFor(() => expect(launcher).toHaveFocus());
 });
 
-it("closes on one scoped Escape when the focused Close control has an open tooltip", async () => {
+it.each(["Interaction help", "Close interactions"])("closes on one scoped Escape when %s has focus", async name => {
   const props = fixture(), user = userEvent.setup();
   function Harness() {
     const [open, setOpen] = useState(false);
@@ -299,8 +299,8 @@ it("closes on one scoped Escape when the focused Close control has an open toolt
   render(<Harness />);
   const launcher = screen.getByRole("button", { name: "Open interactions" });
   await user.click(launcher);
-  act(() => screen.getByRole("button", { name: "Close interactions" }).focus());
-  expect(await screen.findByRole("tooltip", { name: "Close interactions" })).toBeVisible();
+  act(() => screen.getByRole("button", { name }).focus());
+  if (name === "Interaction help") expect(await screen.findByRole("tooltip", { name })).toBeVisible();
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Interactions" })).not.toBeInTheDocument());
   await waitFor(() => expect(launcher).toHaveFocus());

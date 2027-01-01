@@ -220,9 +220,11 @@ export function SurfaceEditor(props: Props) {
   };
   // Temporarily moving focus to layout controls must leave the preview intact.
   const previewInput = useRef<EventTarget | null>(null);
+  const isPlacementControl = (target: EventTarget | null) => target instanceof Element
+    && target.closest(".surface-manager-header .panel-placement") && !target.closest(".window-close");
   const finishOnBlur = (event: FocusEvent, invalid = false) => {
     const target = event.relatedTarget;
-    if (target instanceof Element && target.closest(".surface-manager-header .panel-placement")) {
+    if (isPlacementControl(target)) {
       previewInput.current = event.currentTarget;
       return;
     }
@@ -232,8 +234,7 @@ export function SurfaceEditor(props: Props) {
   useImperativeHandle(props.placementGesture, () => ({
     escape: escapeGesture,
     leavePlacement(event) {
-      if (!previewInput.current || event.relatedTarget instanceof Element
-        && event.relatedTarget.closest(".surface-manager-header .panel-placement")) return;
+      if (!previewInput.current || isPlacementControl(event.relatedTarget)) return;
       const input = previewInput.current;
       previewInput.current = null;
       if (event.relatedTarget !== input) finishOnBlur(event, input === opacityInput.current && Boolean(inputError));

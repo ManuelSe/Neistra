@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { PanelPlacement } from "../components/PanelPlacement";
+import { WindowFrame } from "../components/WindowFrame";
 import { ChevronDown, ChevronUp, FolderSearch, Pause, Play, RefreshCw, Settings2, SkipBack, SkipForward, StepBack, StepForward, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { TrajectoryDescriptor } from "../api/types";
@@ -96,10 +96,8 @@ function PlayerPanel({ panel, anchor, close, player }: {
         (fallback.current ?? anchor).focus();
         if (document.activeElement === document.body) anchor.closest<HTMLElement>(".trajectory-dock")?.focus();
       }}>
-      <header><Dialog.Title>{titles[panel]}</Dialog.Title>
-        <PanelPlacement name={titles[panel]} />
-        <IconButton label="Close" onClick={close}><X size={16} /></IconButton>
-      </header>
+      <WindowFrame kind={panel === "settings" ? "tool" : "prompt"} name={titles[panel]} headingClass="trajectory-popup-heading"
+        title={<Dialog.Title>{titles[panel]}</Dialog.Title>} closeLabel="Close" onClose={close}>
       <form onSubmit={event => { event.preventDefault(); submit(new FormData(event.currentTarget)); }}>
         {panel === "settings" ? <>
           <label>Start frame<input name="start" type="number" min={1} max={source.frame_count} required defaultValue={settings.start + 1} /></label>
@@ -135,7 +133,8 @@ function PlayerPanel({ panel, anchor, close, player }: {
         {problem && <span role="alert" className="trajectory-wide">{problem}</span>}
         <button className="primary-button trajectory-wide" disabled={player.disabled} type="submit">{panel === "settings" ? "Apply" : "Go"}</button>
       </form>
-    </Dialog.Content></Dialog.Portal>
+    </WindowFrame>
+      </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
 }
 

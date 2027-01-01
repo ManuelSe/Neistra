@@ -252,7 +252,9 @@ test("keeps native Tab traversal and the prior seed while cancelling a genuinely
       { projectId: project.id, entryId: hidden.id, artifactId: hidden.current_artifact_id })).toBe("fetching");
     const cancel = tools.getByRole("button", { name: "Cancel", exact: true });
     await expect(tools.locator("button:visible:enabled, input:visible:enabled, select:visible:enabled").last()).toHaveText("Cancel");
-    await tools.getByRole("button", { name: "Close selection tools", exact: true }).focus();
+    const companion = tools.getByRole("button", { name: "Show Measurements", exact: true });
+    const first = await companion.isVisible() ? companion : tools.getByRole("button", { name: "Move Selection tools", exact: true });
+    await first.focus();
     await page.keyboard.press("Shift+Tab");
     await expect.poll(() => usableExternalFocus(page)).toBe(true);
     await cancel.focus(); await page.keyboard.press("Tab");

@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { PanelPlacement } from "./PanelPlacement";
+import { WindowFrame } from "./WindowFrame";
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Eye, EyeOff, Focus, HelpCircle, MousePointer2, RotateCcw, X } from "lucide-react";
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import type { InteractionPanelProps } from "../interactions/panelModel";
@@ -67,20 +67,18 @@ export function InteractionPanel(props: InteractionPanelProps) {
           (restore ?? returnFocus.current).focus();
         }
       }}>
-      <div className="interaction-header">
-        <Dialog.Title>Interactions</Dialog.Title>
-        <div className="interaction-header-actions">
+      <WindowFrame name="Interactions" kind="tool" headingClass="interaction-header" closeLabel="Close interactions"
+        title={<Dialog.Title>Interactions</Dialog.Title>}
+        collapse={<IconButton label={collapsed ? "Expand interactions" : "Collapse interactions"}
+          aria-expanded={!collapsed} aria-controls={bodyId} onClick={() => props.onCollapsedChange(!collapsed)}>
+          {collapsed ? <ChevronDown size={17} /> : <ChevronUp size={17} />}
+        </IconButton>}
+        actions={<div className="interaction-header-actions">
           <IconButton label="Show interactions" tooltip={show ? "Hide interactions; retain display choices" : "Show interactions with retained choices"} aria-pressed={show} onClick={() => props.onShowChange(!show)}>
             {show ? <Eye size={17} /> : <EyeOff size={17} />}
           </IconButton>
-          <IconButton label={collapsed ? "Expand interactions" : "Collapse interactions"} aria-expanded={!collapsed} aria-controls={bodyId} onClick={() => props.onCollapsedChange(!collapsed)}>
-            {collapsed ? <ChevronDown size={17} /> : <ChevronUp size={17} />}
-          </IconButton>
           <IconButton label="Interaction help" aria-expanded={help && !collapsed} aria-controls={helpId} onClick={() => { setHelp(collapsed || !help); if (collapsed) props.onCollapsedChange(false); }}><HelpCircle size={17} /></IconButton>
-          <Dialog.Close asChild><IconButton label="Close interactions"><X size={17} /></IconButton></Dialog.Close>
-        </div>
-        <PanelPlacement name="Interactions" collapsible={false} />
-      </div>
+        </div>}>
       {collapsed && target.mode !== "all" ? <p className="interaction-collapsed-target" title={`Target: ${target.label}`} aria-label={`Target: ${target.label}`}>{target.label}</p> : null}
       <div className="interaction-feedback" data-phase={status.phase}>
         {status.partial ? <AlertTriangle size={14} aria-hidden="true" /> : null}
@@ -188,6 +186,7 @@ export function InteractionPanel(props: InteractionPanelProps) {
           </details>
         </div>
       </div>
+      </WindowFrame>
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
 }

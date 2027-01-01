@@ -16,8 +16,8 @@
   box-shadow: var(--shadow-small);
   overflow-wrap: anywhere;
 }
-.alignment-panel > header, .alignment-panel > footer { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
-.alignment-panel > header { position: sticky; top: -12px; z-index: 1; background: var(--surface); }
+.alignment-panel > .alignment-heading, .alignment-panel > footer { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.alignment-panel > .alignment-heading { position: sticky; top: -12px; z-index: 1; background: var(--surface); }
 .alignment-panel > footer { justify-content: flex-end; position: sticky; bottom: 0; background: var(--surface); }
 .alignment-panel > footer:empty { display: none; }
 .alignment-panel button { padding: 4px 8px; }

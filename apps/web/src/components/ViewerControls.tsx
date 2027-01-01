@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { PanelPlacement } from "./PanelPlacement";
+import { WindowFrame } from "./WindowFrame";
 import {
   Frame,
   Layers3,
@@ -116,11 +116,8 @@ export function ViewerControls(props: ViewerControlsProps) {
             event.preventDefault();
             if (document.activeElement === document.body && !launcher.current?.closest('[data-tools-collapsed="true"]')) launcher.current?.focus();
           }}>
-          <div className="viewer-control-heading viewer-controls-title">
-            <Dialog.Title>Viewer controls</Dialog.Title>
-            <PanelPlacement name="Viewer controls" />
-            <Dialog.Close asChild><IconButton label="Close display panel"><X size={17} /></IconButton></Dialog.Close>
-          </div>
+          <WindowFrame kind="tool" name="Viewer controls" headingClass="viewer-control-heading viewer-controls-title"
+            title={<Dialog.Title>Viewer controls</Dialog.Title>} closeLabel="Close display panel">
           {active && settings ? <>
           <div className="viewer-control-heading">
             <strong>Display</strong>
@@ -409,7 +406,8 @@ export function ViewerControls(props: ViewerControlsProps) {
               ) : null}
             </div>
           </form>
-        </Dialog.Content></Dialog.Portal>
+        </WindowFrame>
+          </Dialog.Content></Dialog.Portal>
       </Dialog.Root>
     </div>
   );

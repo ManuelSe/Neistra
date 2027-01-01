@@ -1,11 +1,11 @@
-import { PanelPlacement } from "./PanelPlacement";
+import { WindowFrame } from "./WindowFrame";
 import { viewerReturnTarget } from "./workspaceToolFocus";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { IconButton } from "./IconButton";
 import type { QuickMinimizationReport } from "../api/types";
 import type { MinimizationPreviewPresentation } from "../minimization/useMinimizationPreview";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Zap, X } from "lucide-react";
+import { Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { canCloseMinimization, type MinimizationWorkflow } from "../minimization/useMinimization";
 import { fieldOmissionLabels, quickMethodName } from "../minimization/presentation";
@@ -77,11 +77,8 @@ export function MinimizationPanel({ workflow: w, unavailable, onOpen }: {
           const target = returnFocus.current;
           viewerReturnTarget(target?.isConnected && target !== document.body ? target : launcher.current)?.focus();
         }}>
-        <div className="minimization-heading">
-          <Dialog.Title>Minimize selection</Dialog.Title>
-          <button type="button" aria-label="Close minimization" disabled={!canClose} onClick={close}><X size={17} /></button>
-          <PanelPlacement name="Minimization" />
-        </div>
+        <WindowFrame kind="tool" name="Minimization" headingClass="minimization-heading"
+          title={<Dialog.Title>Minimize selection</Dialog.Title>} closeLabel="Close minimization" onClose={close} closeDisabled={!canClose}>
         <Dialog.Description>{recovery ? "Check the recorded coordinate application. Closing this panel keeps recovery available." : w.isQuick ? !expandHydrogens ? "Only captured selected atoms move. Unselected atoms stay fixed." : "Selected atoms and attached terminal hydrogens move. Unselected binding-site atoms stay fixed." : "Only captured selected atoms move. Every included unselected atom, including H, stays fixed."}</Dialog.Description>
         {recovery ? <PublicationRecovery workflow={w} /> : draft && w.isQuick ? <QuickSetup workflow={w} working={working} /> : draft ? <>
           <p className="minimization-capture">Captured selection: <strong>{selectedCount} atoms</strong>. Later selection changes do not retarget this calculation.</p>
@@ -143,7 +140,8 @@ export function MinimizationPanel({ workflow: w, unavailable, onOpen }: {
           <p>Local convergence does not certify a native conformation or binding pose. Unsupported ions, metals, cofactors, crosslinks and covalent protein–ligand adducts refuse. Only improving, validated iteration-limit results may be accepted with an explicit warning; require convergence in settings for stricter acceptance. Abnormal or cancelled calculations cannot Apply.</p>
           <p>Environment uses a nonperiodic 12 Å cutoff, 10 Å LJ switch and reaction-field dielectric 78.3. Isolated molecules use NoCutoff. Complete chosen chains remain intact.</p>
           <p>Resolve prerequisites with separate preparation actions. Native model installation: <a href="https://github.com/ManuelSe/Neistra/blob/master/tools/README.md" target="_blank" rel="noreferrer">setup guide</a>.</p></div> : null}
-      </Dialog.Content></Dialog.Portal>
+      </WindowFrame>
+        </Dialog.Content></Dialog.Portal>
     </Dialog.Root>
   </div></Tooltip.Provider>;
 }

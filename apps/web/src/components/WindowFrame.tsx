@@ -15,7 +15,9 @@ interface WindowFrameProps {
   actions?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
-  closeLabel?: string;
+  closeLabel?: string | null;
+  headingProps?: Pick<React.HTMLAttributes<HTMLDivElement>, "onBlur" | "onKeyDown">;
+  suspended?: boolean;
   onClose?: () => void;
   closeDisabled?: boolean;
   collapse?: ReactNode;
@@ -24,22 +26,22 @@ interface WindowFrameProps {
 /** The host retains its portal and dialog semantics. Keep bodies mounted through layout changes. */
 export function WindowFrame({
   name, kind, title, headingClass = "dialog-heading", actions, children, footer,
-  closeLabel = "Close dialog", onClose, closeDisabled, collapse,
+  closeLabel = "Close dialog", onClose, closeDisabled, collapse, headingProps, suspended,
 }: WindowFrameProps) {
-  const close = <button type="button" aria-label={closeLabel} title={closeLabel}
+  const close = closeLabel && <button type="button" aria-label={closeLabel} title={closeLabel}
     className="window-close" disabled={closeDisabled} onClick={onClose}>
     <X size={17} aria-hidden="true" />
   </button>;
   return <>
-    <div className={`window-heading ${headingClass}`} data-window-kind={kind}>
+    {!suspended && <div {...headingProps} className={`window-heading ${headingClass}`} data-window-kind={kind}>
       {title}
       {actions}
       {kind !== "dock" && <PanelPlacement key={name} name={name} collapsible={!collapse && kind !== "prompt"}
-        kind={kind} collapse={collapse} endAction={onClose ? close : <Dialog.Close asChild>{close}</Dialog.Close>} />}
-    </div>
+        kind={kind} collapse={collapse} endAction={!close || onClose ? close : <Dialog.Close asChild>{close}</Dialog.Close>} />}
+    </div>}
     {children}
     {footer}
-    {kind !== "prompt" && kind !== "dock" && resizeEdges.map(edge =>
+    {!suspended && kind !== "prompt" && kind !== "dock" && resizeEdges.map(edge =>
       <span key={edge} aria-hidden="true" className="window-edge" data-resize-edge={edge} />)}
   </>;
 }

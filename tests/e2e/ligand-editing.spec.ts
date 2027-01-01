@@ -229,11 +229,13 @@ test("edits draft chemistry with warnings, retains helper refusals, and round-tr
   await page.keyboard.press("Enter");
   await expect(editor).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(editor.getByRole("button", { name: "Close molecular editor" })).toBeFocused();
-  await page.keyboard.press("Tab");
   await expect(editor.getByRole("button", { name: "Move Edit molecule", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(editor.getByRole("button", { name: "Collapse Edit molecule", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(editor.getByRole("button", { name: "Maximize Edit molecule", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(editor.getByRole("button", { name: "Close molecular editor" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(more).toBeFocused();
   await page.keyboard.press("Space");
