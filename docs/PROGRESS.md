@@ -2,10 +2,11 @@
 
 ## Current milestone
 
-[Workspace windows #360](plans/issue-360-windows.md) starts with the route
-inventory. The twelve child contracts and dependencies are recorded. Both
-existing Chromium workspace placement cases passed on the baseline. Rendered
-coverage and implementation remain pending. No external blocker identified.
+[Workspace windows #360](plans/issue-360-windows.md) has a rendered
+[route inventory](plans/issue-362-window-inventory.md). Nine focused browser
+cases passed with one desktop-only exclusion. Installed result dialogs used
+synthetic records. Next validate header designs across themes and sizes.
+No external blocker identified.
 
 ## Previous release
 

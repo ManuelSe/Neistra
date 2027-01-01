@@ -14,7 +14,7 @@ edges match the issues. No external prerequisites or cycles were found.
 
 | Issue | Checkpoint and child contract | Requires | Stage |
 | --- | --- | --- | --- |
-| [#362](https://github.com/ManuelSe/Neistra/issues/362) | [Trace every launcher and variant before presentation changes](issue-362-window-inventory.md) | None | Planned |
+| [#362](https://github.com/ManuelSe/Neistra/issues/362) | [Trace every launcher and variant before presentation changes](issue-362-window-inventory.md) | None | Baseline recorded |
 | [#363](https://github.com/ManuelSe/Neistra/issues/363) | [Compare real content and long titles with active, inactive, hover, disabled and focus examples](issue-363-window-design.md) | 362 | Planned |
 | [#364](https://github.com/ManuelSe/Neistra/issues/364) | [Pilot the shared frame in Selection and a cancel prompt with nested focus and remount checks](issue-364-window-frame.md) | 363 | Planned |
 | [#365](https://github.com/ManuelSe/Neistra/issues/365) | [Exercise all resize edges, corners and title targets, lost capture and exact restore](issue-365-window-geometry.md) | 364 | Planned |
@@ -97,4 +97,4 @@ Remove only owned branches and worktrees after retention and reachability checks
 
 ## Progress
 
-C0 established the scope and dependency order. Next capture the #362 baseline.
+C0 pushed at af230c2e after correcting child command paths. #362 records the rendered baseline. Next validate the #363 design.
