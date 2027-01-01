@@ -14,6 +14,15 @@ import { assertSelectionTargetCurrent, captureSelectionTarget, type SelectionTar
 
 const quickReviewNotice = "Quick minimization needs review. See Jobs → Inspect minimization.";
 
+function activeJob(job?: Job) {
+  return !job || job.status === "queued" || job.status === "running";
+}
+
+export function canCloseMinimization(state: ReturnType<typeof useMinimizationStore.getState>, job: Job | undefined, publicationPending: boolean) {
+  return !state.loading && !state.autoApply && (!state.applying || publicationPending) &&
+    !(state.live && state.jobId && activeJob(job));
+}
+
 export function quickRequest(snapshot: Project, draft: MinimizationDraft): QuickMinimizationRequest {
     if (snapshot.id !== draft.project.id || snapshot.revision !== draft.project.revision) throw new Error("Project changed. Use current selection to refresh this setup.");
     const selectionError = quickSelectionError(snapshot, draft.selection);
@@ -45,13 +54,14 @@ export function useMinimization(project: Project | undefined, selection: Selecti
   const assertToolWritable = (id: string) => { publication?.assertWritable(id); guardRef.current?.(id); };
   const owner = (id: string, generation: number) => useWorkspaceStore.getState().activeProjectId === id &&
     useMinimizationStore.getState().projectId === id && useMinimizationStore.getState().generation === generation;
-  // Tool/project ownership is presentation state. Leaving it cancels computation,
-  // while retained Jobs/report inspection never resumes a live session.
+  // Only deliberate session retirement (Cancel, invalidation, conflicting work)
+  // should reach the worker. A retained report never owns a calculation.
   useEffect(() => {
     const unsubscribe = useMinimizationStore.subscribe((next, previous) => {
-    if (previous.live && previous.jobId && (next.generation !== previous.generation || next.jobId !== previous.jobId || next.projectId !== previous.projectId)) {
+      if (!previous.live || !previous.jobId) return;
+      if (next.generation === previous.generation && next.jobId === previous.jobId && next.projectId === previous.projectId) return;
+      if (!activeJob(query.getQueryData<Job>(["job", previous.jobId]))) return;
       void jobApi.cancel(previous.jobId).then(result => query.setQueryData(["job", result.id], result)).catch(() => { /* Jobs retains terminal/running status. */ });
-    }
     });
     return () => {
       const current = useMinimizationStore.getState();
@@ -189,7 +199,7 @@ export function useMinimization(project: Project | undefined, selection: Selecti
       void query.invalidateQueries({ queryKey: ["jobs", project.id] });
       if (owner(project.id, generation)) { query.setQueryData(["job", job.id], job); state.patch(generation, { jobId: job.id, loading: false, draft: null }); }
       else { void jobApi.cancel(job.id).catch(() => {}); }
-    } catch (error) { if (owner(project.id, generation)) state.patch(generation, { loading: false, error: message(error) }); }
+    } catch (error) { if (owner(project.id, generation)) state.patch(generation, { loading: false, autoApply: false, error: message(error) }); }
   };
   const apply = async () => {
     const state = useMinimizationStore.getState();
@@ -239,6 +249,23 @@ export function useMinimization(project: Project | undefined, selection: Selecti
       }
     }
   };
+  // Recheck synchronously in case submission began after the panel rendered.
+  const canClose = (current: typeof state) => canCloseMinimization(current, query.getQueryData<Job>(["job", current.jobId]),
+    !!project && !!publication && publication.snapshot(project.id).phase !== "idle");
+  const closePanel = (generation: number) => {
+    const current = useMinimizationStore.getState();
+    if (project && owner(project.id, generation) && canClose(current)) current.dismiss();
+  };
+  const inspect = (jobId: string) => {
+    const current = useMinimizationStore.getState();
+    if (!project || !owner(project.id, current.generation)) return;
+    if (!canClose(current)) {
+      current.patch(current.generation, { open: true });
+      if (current.jobId !== jobId) onNotice?.({ kind: "error", text: "Finish or cancel the current minimization before inspecting another result." });
+      return;
+    }
+    current.inspect(project.id, jobId);
+  };
   const cancel = async () => {
     const state = useMinimizationStore.getState();
     const job = query.getQueryData<Job>(["job", state.jobId]);
@@ -246,6 +273,7 @@ export function useMinimization(project: Project | undefined, selection: Selecti
     if (!job) { state.dismiss(); return; }
     const generation = state.generation;
     state.patch(generation, { preview: false, live: false, autoApply: false });
+    if (!activeJob(job)) return;
     try { const result = await jobApi.cancel(job.id); query.setQueryData<Job>(["job", job.id], result); }
     catch (error) { if (owner(project.id, generation)) state.patch(generation, { error: message(error) }); }
   };
@@ -337,7 +365,7 @@ export function useMinimization(project: Project | undefined, selection: Selecti
     strict: (strict: boolean) => updateDraft({ strict }),
     iterations: (iterations: number) => updateDraft({ iterations }),
     preview: (preview: boolean) => { const current = useMinimizationStore.getState(); current.patch(current.generation, { preview, live: false }); },
-    dismiss: state.dismiss,
+    closePanel, inspect, dismiss: state.dismiss,
   };
 }
 export type MinimizationWorkflow = ReturnType<typeof useMinimization>;

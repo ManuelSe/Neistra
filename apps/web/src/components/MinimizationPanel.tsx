@@ -7,7 +7,7 @@ import type { MinimizationPreviewPresentation } from "../minimization/useMinimiz
 import * as Dialog from "@radix-ui/react-dialog";
 import { Zap, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { MinimizationWorkflow } from "../minimization/useMinimization";
+import { canCloseMinimization, type MinimizationWorkflow } from "../minimization/useMinimization";
 import { fieldOmissionLabels, quickMethodName } from "../minimization/presentation";
 
 const number = (value: number | null | undefined) => value == null ? "—" : value.toLocaleString(undefined, { maximumFractionDigits: 3 });
@@ -24,9 +24,9 @@ export function MinimizationPanel({ workflow: w, unavailable, onOpen }: {
   const report = w.proposal?.report;
   const expandHydrogens = draft?.expandHydrogens ?? (report && "method" in report
     ? report.parameters.expand_hydrogens : typeof w.job?.parameters.expand_hydrogens === "boolean" ? w.job.parameters.expand_hydrogens : true);
-  const working = w.state.loading || w.job?.status === "queued" || w.job?.status === "running" || w.publicationPending;
+  const working = w.state.loading || w.state.autoApply || w.job?.status === "queued" || w.job?.status === "running" || w.publicationPending;
   const recovery = w.state.recovery || w.publicationPending;
-  const canClose = !w.state.applying || w.publicationPending;
+  const canClose = canCloseMinimization(w.state, w.job, w.publicationPending);
   const position = useCallback(() => {
     const target = panel.current, button = launcher.current;
     if (!target) return;
@@ -53,7 +53,7 @@ export function MinimizationPanel({ workflow: w, unavailable, onOpen }: {
     window.addEventListener("resize", schedule); position();
     return () => { if (frame !== null) cancelAnimationFrame(frame); resize.disconnect(); mutation.disconnect(); window.removeEventListener("resize", schedule); };
   }, [w.open, position]);
-  const close = () => { if (canClose) w.dismiss(); };
+  const close = () => { if (canClose) w.closePanel(w.state.generation); };
   const chosenCount = w.chosen.reduce((sum, c) => sum + c.atomIds.length, 0);
   const selectedCount = draft?.selection.atoms.length ?? report?.movable_count ?? 0;
   const canReveal = w.state.live || w.state.loading || w.state.applying || w.publicationPending;
@@ -113,7 +113,7 @@ export function MinimizationPanel({ workflow: w, unavailable, onOpen }: {
           <p role="status">{report ? report.outcome.replace("_", " ") : w.job.status === "completed" ? "Loading scientific report" : w.job.status} · {w.job.status_message}</p>
           {working && w.previewUnavailable ? <p role="status">{w.previewUnavailable}</p> : null}
           {w.liveIteration ? <p>Live accepted iteration {w.liveIteration}; temporary, not a validated final result.</p> : null}
-          {working ? <><progress aria-label="Minimization progress" max={100} value={w.job.progress} /><button type="button" disabled={w.job.cancellation_requested} onClick={() => void w.cancel()}>{w.job.cancellation_requested ? "Cancellation requested" : "Cancel calculation"}</button><p>Closing this panel discards preview and requests cancellation. The report remains in Jobs.</p></> : null}
+          {working ? <><progress aria-label="Minimization progress" max={100} value={w.job.progress} /><button type="button" disabled={w.job.cancellation_requested} onClick={() => void w.cancel()}>{w.job.cancellation_requested ? "Cancellation requested" : "Cancel calculation"}</button><p>Cancel to stop calculation and clear the preview. The report remains in Jobs.</p></> : null}
           {w.job.error ? <p role="alert">{String(w.job.error.message ?? "The calculation failed.")}</p> : null}
         </div> : null}
         {!recovery && report && "method" in report ? <QuickResult report={report} workflow={w} /> : !recovery && report ? <>
@@ -139,7 +139,7 @@ export function MinimizationPanel({ workflow: w, unavailable, onOpen }: {
         {w.state.loading ? <p role="status">{draft ? "Capturing complete context…" : "Submitting calculation…"}</p> : null}
         {!recovery && w.error ? <p role="alert">{w.error}</p> : null}
         <button type="button" aria-expanded={help} onClick={() => setHelp(!help)}>Model and prerequisites</button>
-        {help && w.isQuick ? <div className="minimization-help"><p>Ctrl+M quickly relaxes selected atoms and attached terminal H inside visible surroundings. Display-hidden atoms still contribute. A usable result is applied once as a single Undo/Redo edit. Cancel or closing the panel stops calculation. An application already sent remains available for recovery.</p><p>Temporary interpretation, protein states, hydrogens and boundary caps do not change saved chemistry. Unsupported drafts may use explicitly approximate repair. Local improvement does not certify a binding pose. Reports remain in Jobs.</p></div> : help ? <div className="minimization-help"><p>Advanced AMBER calculates a prepared environment for the exact selection. Watch temporary relaxation, then explicitly accept or discard the result. Isolation and manual environment controls are retained.</p><p>Complete existing topology, explicit H, supported standard protein states and assigned ligand charges/orders are required. No atoms, bonds or protonation are repaired.</p>
+        {help && w.isQuick ? <div className="minimization-help"><p>Ctrl+M quickly relaxes selected atoms and attached terminal H inside visible surroundings. Display-hidden atoms still contribute. A usable result is applied once as a single Undo/Redo edit. Use Cancel to stop calculation. An application already sent remains available for recovery.</p><p>Temporary interpretation, protein states, hydrogens and boundary caps do not change saved chemistry. Unsupported drafts may use explicitly approximate repair. Local improvement does not certify a binding pose. Reports remain in Jobs.</p></div> : help ? <div className="minimization-help"><p>Advanced AMBER calculates a prepared environment for the exact selection. Watch temporary relaxation, then explicitly accept or discard the result. Isolation and manual environment controls are retained.</p><p>Complete existing topology, explicit H, supported standard protein states and assigned ligand charges/orders are required. No atoms, bonds or protonation are repaired.</p>
           <p>Local convergence does not certify a native conformation or binding pose. Unsupported ions, metals, cofactors, crosslinks and covalent protein–ligand adducts refuse. Only improving, validated iteration-limit results may be accepted with an explicit warning; require convergence in settings for stricter acceptance. Abnormal or cancelled calculations cannot Apply.</p>
           <p>Environment uses a nonperiodic 12 Å cutoff, 10 Å LJ switch and reaction-field dielectric 78.3. Isolated molecules use NoCutoff. Complete chosen chains remain intact.</p>
           <p>Resolve prerequisites with separate preparation actions. Native model installation: <a href="https://github.com/ManuelSe/Neistra/blob/master/tools/README.md" target="_blank" rel="noreferrer">setup guide</a>.</p></div> : null}

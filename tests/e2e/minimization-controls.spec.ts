@@ -148,7 +148,27 @@ test("explicitly recaptures current revision and selection while retaining choic
       mode: "environment", context_entry_ids: [second.id], expand_hydrogens: false, allow_repair: false, max_iterations: 37 });
     expect(job?.parameters.requested_selection).toMatchObject({ atoms: replacement });
     expect(writes).toBe(1);
-    await panel(page).getByRole("button", { name: "Close minimization", exact: true }).click();
+    const cancellations: string[] = [];
+    page.on("request", req => {
+      if (req.method() === "POST" && new URL(req.url()).pathname.endsWith(`/jobs/${job?.id}/cancel`)) cancellations.push(req.url());
+    });
+    const cancel = panel(page).getByRole("button", { name: "Cancel calculation", exact: true });
+    await expect(panel(page).getByRole("button", { name: "Close minimization", exact: true })).toBeDisabled();
+    await cancel.press("Escape");
+    await expect(cancel).toBeVisible();
+    await page.getByRole("button", { name: "Minimize selection", exact: true }).press("Enter");
+    await expect(cancel).toBeVisible();
+    await page.getByRole("button", { name: "Projects", exact: true }).press("Enter");
+    const projects = page.getByRole("dialog", { name: "Projects", exact: true });
+    await expect(projects).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(projects).toBeHidden();
+    await expect(cancel).toBeVisible();
+    expect(cancellations).toHaveLength(0);
+    await cancel.click();
+    await expect(panel(page)).toBeHidden();
+    held.resolve();
+    await expect.poll(() => cancellations.length).toBe(1);
   } finally {
     held.resolve();
     await page.unrouteAll({ behavior: "wait" });

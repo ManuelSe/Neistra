@@ -267,7 +267,6 @@ export function StructureViewer({
     measurementSession?.cancelAcquisition("Atom picking stopped for surfaces.");
     if (useEditingStore.getState().projectId === project.id) useEditingStore.getState().setOpen(false);
     setSurfaceCreation(undefined);
-    useMinimizationStore.getState().dismiss();
     setStyleProjectId(null); setSurfaceProjectId(project.id);
   };
   const openSurfaceCreation = (kind?: SurfaceCreationRequest["kind"], entryId?: string) => {
@@ -305,7 +304,6 @@ export function StructureViewer({
     }
     measurementLauncher.current = launcher ?? null;
     useEditingStore.getState().setOpen(false);
-    useMinimizationStore.getState().dismiss();
     setStyleProjectId(null);
     setSurfaceProjectId(null);
     setInteractionProjectId(null);
@@ -821,7 +819,6 @@ export function StructureViewer({
     if (styleDialogOpen) { setStyleDialogOpen(false); return; }
     if (selectionStyleUnavailableReason) return;
     useEditingStore.getState().setOpen(false);
-    useMinimizationStore.getState().dismiss();
     setSurfaceProjectId(null); setStyleDialogOpen(true);
     const visible = new Map(
       structureQueries.flatMap((query, index) =>
@@ -1027,7 +1024,7 @@ export function StructureViewer({
             interactionsDescription={interactions.launcherDescription}
             interactionsStatus={interactions.panel.status}
             onInteractionVisibilityChange={interactions.panel.onShowChange}
-            onInteractions={() => { measurementSession?.cancelAcquisition("Atom picking stopped for interactions."); useMinimizationStore.getState().dismiss(); useEditingStore.getState().setOpen(false); setInteractionProjectId(interactionProjectId === project.id ? null : project.id); }}
+            onInteractions={() => { measurementSession?.cancelAcquisition("Atom picking stopped for interactions."); useEditingStore.getState().setOpen(false); setInteractionProjectId(interactionProjectId === project.id ? null : project.id); }}
             pickingUnavailableReason={movementActive ? "Finish movement before changing selection" : null}
             pickingGranularity={pickingGranularity}
             onPickingGranularity={changePicking}

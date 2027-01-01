@@ -1,3 +1,4 @@
+import { registerWindow } from "./windowStack";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, Ellipsis, Maximize2, Minimize2, RotateCcw } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { fitPanel, panelViewport, readPlacement, resizeEdges, resizePanel, type ResizeEdge, type PanelRect } from "./workspacePanel";
@@ -98,16 +99,8 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
       if (root.matches(".selection-tools") && !document.querySelector("[data-application-notice]")) return;
       refit();
     };
-    const raise = (event: Event) => {
-      if (!(event.target instanceof Element) || event.target.closest('[role="dialog"], [data-floating-panel]') !== root) return;
-      for (const other of document.querySelectorAll("[data-movable][data-raised]")) {
-        if (other !== root) other.removeAttribute("data-raised");
-      }
-      root.setAttribute("data-raised", "");
-    };
+    const unregister = registerWindow(root);
     refit();
-    root.addEventListener("pointerdown", raise, true);
-    root.addEventListener("focusin", raise);
     const rememberHeight = () => {
       if (!root.matches("[data-folded], [data-compact-panel]")) {
         beforeFold.current = root.getBoundingClientRect().height;
@@ -129,8 +122,7 @@ export function PanelPlacement({ name, collapsible = true, kind, collapse, endAc
     return () => {
       if (drag.current?.frame !== undefined) cancelAnimationFrame(drag.current.frame);
       drag.current = null;
-      root.removeEventListener("pointerdown", raise, true);
-      root.removeEventListener("focusin", raise);
+      unregister();
       observer?.disconnect();
       headerObserver?.disconnect();
       window.removeEventListener("neistra:notice-layout", onNotice);

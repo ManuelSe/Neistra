@@ -1141,9 +1141,11 @@ export default function App() {
       return publication.start(attempt);
     },
     clearCoordinatePreview, setNotice, publication, selectionTargetContext, assertPublicationWritable);
-  useEffect(() => {
-    if (projectDialogOpen || createMode || newMoleculeOpen || importDialogOpen || pairing || archiveImportDialogOpen || exportDialogOpen || entryDialog || groupDialog) useMinimizationStore.getState().dismiss();
-  }, [projectDialogOpen, createMode, newMoleculeOpen, importDialogOpen, pairing, archiveImportDialogOpen, exportDialogOpen, entryDialog, groupDialog]);
+  const inspectMinimization = (jobId: string) => {
+    if (!project) return;
+    setMobilePanel(null);
+    minimization.inspect(jobId);
+  };
 
   const selectEntries = useCallback((entries: Entry[], mode: SelectionMode) => {
     if (!project) return;
@@ -1911,7 +1913,7 @@ export default function App() {
                         onTabChange={setLowerTab}
                         runs={runs}
                         onNewJob={() => { setMobilePanel(null); setJobDialogOpen(true); }}
-                        onInspectMinimization={jobId => { if (project) { setMobilePanel(null); useMinimizationStore.getState().inspect(project.id, jobId); } }}
+                        onInspectMinimization={inspectMinimization}
                         onProjectUpdate={(next) => {
                           updateProjectCache(next);
                           setEditedThisSession(true);
@@ -2037,7 +2039,7 @@ export default function App() {
                         onTabChange={setLowerTab}
                         runs={runs}
                         onNewJob={() => setJobDialogOpen(true)}
-                        onInspectMinimization={jobId => { if (project) { setMobilePanel(null); useMinimizationStore.getState().inspect(project.id, jobId); } }}
+                        onInspectMinimization={inspectMinimization}
                         onProjectUpdate={(next) => {
                           updateProjectCache(next);
                           setEditedThisSession(true);

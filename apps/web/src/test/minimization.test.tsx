@@ -355,9 +355,9 @@ it("applies quietly without stealing focus and retains scientific warnings witho
   w.client.clear(); button.remove();
 });
 
-it("reveals a submitting shortcut without recapture, cancellation or duplicate starts", async () => {
+it.each(["queued", "running"] as const)("protects a submitting and %s shortcut until explicit Cancel", async status => {
   let resolve!: (job: Job) => void;
-  vi.spyOn(quickMinimizationApi, "capabilities").mockResolvedValue({ model: "quick-local-v1", available: true, unavailable_reason: null, prerequisites: [], scientific_limits: [], limits: {} });
+  const job: Job = { ...completedQuick(), id: "revealed", status, parameters: {} };
   const submit = vi.spyOn(quickMinimizationApi, "submit").mockImplementation(() => new Promise(done => { resolve = done; }));
   const cancel = vi.spyOn(jobApi, "cancel"); const w = workflow();
   let pending!: Promise<void>;
@@ -368,12 +368,65 @@ it("reveals a submitting shortcut without recapture, cancellation or duplicate s
   await act(async () => { await w.result.current.show(); await w.result.current.quick(); });
   expect(w.result.current.open).toBe(true); expect(w.result.current.state.generation).toBe(generation);
   expect(submit).toHaveBeenCalledOnce(); expect(cancel).not.toHaveBeenCalled();
-  const job = { id: "revealed", job_type: "coordinates.quick_minimize", status: "running" } as Job;
+  const panel = () => <MinimizationPanel workflow={w.result.current} unavailable={null} onOpen={() => {}} />;
+  const view = render(panel(), { wrapper: w.wrapper });
+  const tryDismiss = () => {
+    const close = view.getByRole("button", { name: "Close minimization" });
+    expect(close).toBeDisabled();
+    fireEvent.click(close);
+    fireEvent.click(view.getByRole("button", { name: "Minimize selection" }));
+    const button = view.getByRole("button", { name: "Cancel calculation" });
+    button.focus();
+    fireEvent.keyDown(button, { key: "Escape", code: "Escape" });
+    act(() => {
+      w.result.current.closePanel(generation);
+      w.result.current.inspect("another-job");
+    });
+    expect(w.result.current.state).toMatchObject({ generation, open: true, autoApply: true, live: true, preview: true });
+    expect(cancel).not.toHaveBeenCalled();
+  };
+  tryDismiss();
   vi.spyOn(jobApi, "get").mockResolvedValue(job);
   vi.spyOn(quickMinimizationApi, "live").mockResolvedValue({ schema_version: 1, job_id: job.id, status: "running", capture_sha256: null, selection: null, sources: [], frame: null, unavailable_reason: null });
   await act(async () => { resolve(job); await pending; });
   await act(async () => { await w.result.current.quick(); });
   expect(w.result.current.state.jobId).toBe(job.id); expect(submit).toHaveBeenCalledOnce(); expect(cancel).not.toHaveBeenCalled();
+  view.rerender(panel());
+  tryDismiss();
+  act(() => w.result.current.inspect(job.id));
+  expect(w.result.current.state.generation).toBe(generation);
+  expect(cancel).not.toHaveBeenCalled();
+  cancel.mockResolvedValue({ ...job, status: "cancelled" });
+  fireEvent.click(view.getByRole("button", { name: "Cancel calculation" }));
+  expect(cancel).toHaveBeenCalledExactlyOnceWith(job.id);
+  expect(w.result.current.state).toMatchObject({ autoApply: false, live: false, preview: false });
+  act(() => w.result.current.closePanel(generation));
+  expect(w.result.current.open).toBe(false);
+  expect(cancel).toHaveBeenCalledOnce();
+  w.client.clear();
+});
+
+it("guards owned AMBER work but releases terminal and inspected jobs without cancellation", () => {
+  const cancel = vi.spyOn(jobApi, "cancel");
+  const w = workflow();
+  const current = useMinimizationStore.getState();
+  const job = { id: "amber", status: "running" } as Job;
+  act(() => {
+    const generation = current.begin(w.p, selection, "amber");
+    current.patch(generation, { jobId: job.id, draft: null, loading: false });
+    w.client.setQueryData(["job", job.id], job);
+    w.result.current.closePanel(generation);
+    expect(useMinimizationStore.getState().open).toBe(true);
+    w.client.setQueryData(["job", job.id], { ...job, status: "completed" });
+    w.result.current.closePanel(generation);
+    expect(useMinimizationStore.getState().open).toBe(false);
+    w.client.setQueryData(["job", "other"], { ...job, id: "other" });
+    w.result.current.inspect("other");
+    expect(useMinimizationStore.getState()).toMatchObject({ open: true, live: false, jobId: "other" });
+    w.result.current.closePanel(useMinimizationStore.getState().generation);
+  });
+  expect(w.result.current.open).toBe(false);
+  expect(cancel).not.toHaveBeenCalled();
   w.client.clear();
 });
 

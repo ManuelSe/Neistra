@@ -14357,3 +14357,14 @@ A compact pick or inspection mode remains distinct from personal collapse.
 Use generic control names inside a blocking dialog so a movement button cannot
 be mistaken for the destructive command named in its title. Nonmodal tools
 include the tool name to distinguish simultaneous controls.
+
+## D-360-ACTIVATION — Window activation and live work (#366)
+
+A document orders nonmodal frames by activation. Bringing a frame forward
+does not change the owner of a pick, preview or job. Modal layers retain their
+own focus scopes. This supersedes D-117 only for ordinary panel dismissal
+and opening independent windows. While a panel owns a pending submission,
+live calculation or automatic application, block dismissal and keep explicit
+Cancel available where supported. An inspected job has no live ownership.
+Preserve project invalidation and conflicting operation safeguards. Otherwise
+raising an unrelated window could silently cancel work.

@@ -22,4 +22,4 @@ Use `feat(windows)` for the checkpoint and record its identity in the program le
 
 ## Progress
 
-C0 scope recorded. Verification pending.
+The stack regression checks three peers and a modal. Fifty focused minimization tests passed. The held-submission browser test passed on desktop and touch. Measurement at 320 pixels and actual browser zoom and keyboard traversal passed on desktop. Full cross-tool checks continue during migration. See D-360-ACTIVATION.

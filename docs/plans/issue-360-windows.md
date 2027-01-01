@@ -18,7 +18,7 @@ edges match the issues. No external prerequisites or cycles were found.
 | [#363](https://github.com/ManuelSe/Neistra/issues/363) | [Compare real content and long titles with active, inactive, hover, disabled and focus examples](issue-363-window-design.md) | 362 | Rendered pilot |
 | [#364](https://github.com/ManuelSe/Neistra/issues/364) | [Pilot the shared frame in Selection and a cancel prompt with nested focus and remount checks](issue-364-window-frame.md) | 363 | Pilot implemented |
 | [#365](https://github.com/ManuelSe/Neistra/issues/365) | [Exercise all resize edges, corners and title targets, lost capture and exact restore](issue-365-window-geometry.md) | 364 | Geometry verified |
-| [#366](https://github.com/ManuelSe/Neistra/issues/366) | [Exercise separate activation and picking, nested cancellation and keyboard return](issue-366-window-focus.md) | 364 | Planned |
+| [#366](https://github.com/ManuelSe/Neistra/issues/366) | [Exercise separate activation and picking, nested cancellation and keyboard return](issue-366-window-focus.md) | 364 | Stack and job guards |
 | [#367](https://github.com/ManuelSe/Neistra/issues/367) | [Match every tool route to its prior behavior including inspection, results and alternate launchers](issue-367-window-science.md) | 365, 366 | Planned |
 | [#368](https://github.com/ManuelSe/Neistra/issues/368) | [Retain long lists, selected files, validation and footer access during resize](issue-368-window-management.md) | 365, 366 | Planned |
 | [#369](https://github.com/ManuelSe/Neistra/issues/369) | [Retain explicit choices, compact drawers and resizable dock regions](issue-369-window-dialogs.md) | 365, 366 | Planned |
@@ -97,4 +97,4 @@ Remove only owned branches and worktrees after retention and reachability checks
 
 ## Progress
 
-C0 pushed at af230c2e after correcting child command paths. #362 records the rendered baseline. See 7203a6a2. The #363 and #364 pilot covers Selection, Structure warnings and blocking hosts. Next exercise full title and edge gestures.
+C0 pushed at af230c2e after correcting child command paths. #362 records the rendered baseline. See 7203a6a2. The #363 and #364 pilot covers Selection, Structure warnings and blocking hosts. Geometry landed in 71198c9d. Next migrate remaining scientific windows.

@@ -167,9 +167,11 @@ its own keyboard-accessible area while Close remains visible. Notices never
 steal focus; persistent errors and focus-aware transient expiration retain their
 existing behavior.
 
-Before coordinate application is dispatched, **Cancel**, closing an explicitly
-opened panel, changing tools/projects or leaving that client disarms automatic
-publication and clears preview. Viewer remounts preserve the calculation session.
+Before coordinate application is dispatched, **Cancel**, source invalidation,
+switching projects or leaving that client disarms automatic publication and
+clears preview. Viewer remounts and opening unrelated windows preserve the
+calculation session. Close, the launcher toggle and Escape cannot dismiss
+a calculation during submission, execution or automatic result processing.
 An application already sent to the server may still complete; closing its panel
 cannot recall that write. Reload and **Inspect minimization** never automatically
 send another application. Saved chemistry and
@@ -250,9 +252,11 @@ not a binding-energy estimate, global search, native-pose certificate or solvent
 simulation. Inspect residual contacts and scientific warnings independently.
 
 Jobs run in the background. Cancel immediately clears temporary coordinates and
-requests worker termination. Closing/discarding the panel or changing tools/projects
-also ends preview and requests cancellation. The job remains in **Jobs**, where
-**Inspect minimization** opens the retained report without restoring a live session.
+requests worker termination. If submission is still pending, the client requests
+cancellation when the job ID arrives. The job remains in **Jobs**, where
+**Inspect minimization** reveals the active calculation. Finish or cancel it
+before inspecting a different result. Retained reports open without restoring
+a live session.
 Changing selection cannot retarget submitted work. Drafts and previews survive
 responsive viewer remounts but are transient across reloads. The persisted job and
 its immutable input/model/report artifacts remain inspectable after reload.
