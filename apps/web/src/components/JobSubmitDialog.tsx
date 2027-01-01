@@ -5,8 +5,8 @@ import { ApiError, jobApi } from "../api/client";
 import type { Job, JobDefinition, Project } from "../api/types";
 import { InstalledSetup, type RunDraft } from "../host/InstalledSetup";
 import { PluginManagerButton } from "./PluginManager";
-import { focusFoldedWindow, WindowFrame } from "./WindowFrame";
-import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape } from "./workspaceToolFocus";
+import { WindowFrame } from "./WindowFrame";
+import { focusFoldedWindow, deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape } from "./workspaceToolFocus";
 import "./job-submit-panel.css";
 
 interface JobSubmitDialogProps {

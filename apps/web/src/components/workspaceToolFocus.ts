@@ -61,3 +61,13 @@ export function workspaceToolTop(panel: HTMLElement, left: number, width: number
   const clearance = toggle && toggle.right > left && toggle.left < left + width ? toggle.bottom - top + 6 : 0;
   return Math.min(Math.max(72, clearance), Math.max(8, height - 180));
 }
+
+/** A restored fold hides the normal autofocus target before Radix opens. */
+export function focusFoldedWindow(event: Event) {
+  const expand = event.target instanceof HTMLElement && event.target.matches("[data-folded]")
+    ? event.target.querySelector<HTMLButtonElement>(".window-heading [data-expand-window]") : null;
+  if (!expand) return false;
+  event.preventDefault();
+  expand.focus({ preventScroll: true });
+  return true;
+}

@@ -1,4 +1,5 @@
-import { focusFoldedWindow, WindowFrame } from "./WindowFrame";
+import { focusFoldedWindow } from "./workspaceToolFocus";
+import { WindowFrame } from "./WindowFrame";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, LoaderCircle, RotateCw, SlidersHorizontal } from "lucide-react";

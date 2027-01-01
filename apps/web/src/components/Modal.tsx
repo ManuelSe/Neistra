@@ -1,5 +1,6 @@
+import { focusFoldedWindow } from "./workspaceToolFocus";
 import * as Dialog from "@radix-ui/react-dialog";
-import { focusFoldedWindow, WindowFrame, type WindowKind } from "./WindowFrame";
+import { WindowFrame, type WindowKind } from "./WindowFrame";
 import { useRef, type ReactNode } from "react";
 
 interface ModalProps {

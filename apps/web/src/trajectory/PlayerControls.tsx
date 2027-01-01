@@ -1,5 +1,6 @@
+import { focusFoldedWindow } from "../components/workspaceToolFocus";
 import * as Dialog from "@radix-ui/react-dialog";
-import { DockHeading, focusFoldedWindow, WindowFrame } from "../components/WindowFrame";
+import { DockHeading, WindowFrame } from "../components/WindowFrame";
 import { ChevronDown, ChevronUp, FolderSearch, Pause, Play, RefreshCw, Settings2, SkipBack, SkipForward, StepBack, StepForward, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { TrajectoryDescriptor } from "../api/types";

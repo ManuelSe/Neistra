@@ -1,6 +1,6 @@
-import { viewerReturnTarget } from "./workspaceToolFocus";
+import { focusFoldedWindow, viewerReturnTarget } from "./workspaceToolFocus";
 import * as Dialog from "@radix-ui/react-dialog";
-import { focusFoldedWindow, WindowFrame } from "./WindowFrame";
+import { WindowFrame } from "./WindowFrame";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 /** Non-modal workspace tool: outside interactions belong to the workspace. */
