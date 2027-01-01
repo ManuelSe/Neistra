@@ -139,12 +139,12 @@
   flex-direction: column;
   overflow: hidden;
 }
-.window-modal > .window-heading {
+:is(.window-modal, .minimization-panel) > .window-heading {
   max-height: max(72px, min(45dvh, calc(var(--panel-height, 100dvh) - 72px)));
   overflow: auto;
   overscroll-behavior: contain;
 }
-.window-modal > .window-body {
+:is(.window-modal, .minimization-panel) > .window-body {
   min-height: 0;
   min-width: 0;
   overflow: auto;

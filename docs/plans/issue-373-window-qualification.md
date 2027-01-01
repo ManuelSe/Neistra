@@ -85,3 +85,14 @@ use compact touch targets. The toolbar fit at widths 320, 390, 401 and
 431 px. At 320 × 320 a [swipe](../assets/windows/after/short-settings.png)
 in the expanded controls scrolls to Reset. The test uses native touch input.
 These later captures supersede the initial compact toolbar appearance.
+
+### Scroll and keyboard regressions
+
+The candidate browser campaign exposed a stale Shift+Tab starting control
+in the compact drawer check. It now starts at the first visible Selection
+command and still requires usable focus outside the tool. The minimization
+handoff checks Move, Collapse, Maximize and Close in order. A separate
+desktop recapture test exposed a moving bottom resize edge over More settings.
+Minimization now scrolls its body inside the fixed frame. The recapture
+test passed unchanged in 8.9 seconds. Focused checks passed 48 unit and
+17 browser cases with three existing platform skips.

@@ -79,6 +79,7 @@ export function MinimizationPanel({ workflow: w, unavailable, onOpen }: {
         }}>
         <WindowFrame kind="tool" name="Minimization" headingClass="minimization-heading"
           title={<Dialog.Title>Minimize selection</Dialog.Title>} closeLabel="Close minimization" onClose={close} closeDisabled={!canClose}>
+        <div className="window-body">
         <Dialog.Description>{recovery ? "Check the recorded coordinate application. Closing this panel keeps recovery available." : w.isQuick ? !expandHydrogens ? "Only captured selected atoms move. Unselected atoms stay fixed." : "Selected atoms and attached terminal hydrogens move. Unselected binding-site atoms stay fixed." : "Only captured selected atoms move. Every included unselected atom, including H, stays fixed."}</Dialog.Description>
         {recovery ? <PublicationRecovery workflow={w} /> : draft && w.isQuick ? <QuickSetup workflow={w} working={working} /> : draft ? <>
           <p className="minimization-capture">Captured selection: <strong>{selectedCount} atoms</strong>. Later selection changes do not retarget this calculation.</p>
@@ -140,6 +141,7 @@ export function MinimizationPanel({ workflow: w, unavailable, onOpen }: {
           <p>Local convergence does not certify a native conformation or binding pose. Unsupported ions, metals, cofactors, crosslinks and covalent protein–ligand adducts refuse. Only improving, validated iteration-limit results may be accepted with an explicit warning; require convergence in settings for stricter acceptance. Abnormal or cancelled calculations cannot Apply.</p>
           <p>Environment uses a nonperiodic 12 Å cutoff, 10 Å LJ switch and reaction-field dielectric 78.3. Isolated molecules use NoCutoff. Complete chosen chains remain intact.</p>
           <p>Resolve prerequisites with separate preparation actions. Native model installation: <a href="https://github.com/ManuelSe/Neistra/blob/master/tools/README.md" target="_blank" rel="noreferrer">setup guide</a>.</p></div> : null}
+        </div>
       </WindowFrame>
         </Dialog.Content></Dialog.Portal>
     </Dialog.Root>
