@@ -2,6 +2,13 @@
 
 ## Current milestone
 
+[Workspace windows #360](plans/issue-360-windows.md) starts with the route
+inventory. The twelve child contracts and dependencies are recorded. Both
+existing Chromium workspace placement cases passed on the baseline. Rendered
+coverage and implementation remain pending. No external blocker identified.
+
+## Previous release
+
 [Issue #290](plans/issue-290-caddforge-host.md#scope-and-delivery-ledger) shipped across
 four releases. All 53 descendants are closed. [v0.59.0](VERIFICATION.md#host-lifecycle-release)
 adds Slurm recovery, mapped results and local pipeline execution. Public CADDForge
