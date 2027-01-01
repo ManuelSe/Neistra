@@ -96,3 +96,12 @@ desktop recapture test exposed a moving bottom resize edge over More settings.
 Minimization now scrolls its body inside the fixed frame. The recapture
 test passed unchanged in 8.9 seconds. Focused checks passed 48 unit and
 17 browser cases with three existing platform skips.
+
+The broader workflow sweep passed 53 cases with five platform skips
+and four failures. All four passed on focused repeat after corrections.
+Movement retains 44 px controls and the toolbar drops its gaps through
+600 px to keep the theme button visible at 521 px. The breakpoint test
+also checks Projects has returned focus before moving to the separator.
+On the phone the modeling toolbar covered the third atom. The acquisition
+test now collapses the toolbar with its ordinary button and still uses
+real canvas taps, target order, original files and revision checks.

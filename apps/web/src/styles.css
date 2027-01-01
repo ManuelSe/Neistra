@@ -3358,6 +3358,10 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
   }
 }
 
+@media (max-width: 600px) {
+  .topbar-actions { gap: 0; }
+}
+
 @media (max-width: 520px) {
   .tooltip {
     display: none;
@@ -3370,10 +3374,6 @@ div[data-radix-popper-content-wrapper]:has(.tooltip) {
   .project-switcher {
     max-width: calc(100vw - 345px);
     padding: 0 7px;
-  }
-
-  .topbar-actions {
-    gap: 0;
   }
 
   .toolbar-separator {

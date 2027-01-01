@@ -72,6 +72,12 @@ for (const theme of ["light", "dark"] as const) test(`deliberate native targets 
   await tool.getByLabel("Measurement name", { exact: true }).fill("Ordered torsion");
   await tool.getByRole("button", { name: "Pick in viewer", exact: true }).click();
   await expect(tool.getByRole("button", { name: "Review targets", exact: true })).toBeVisible();
+  // On the phone the modeling toolbar covers atom 3. Use the viewer's
+  // collapse action to expose the native target without altering the camera.
+  const toggleTools = async (action: "Collapse" | "Restore") => {
+    if (touch) await page.getByRole("button", { name: action + " viewer tools", exact: true }).tap();
+  };
+  await toggleTools("Collapse");
   const order = [4, 2, 3, 1];
   for (const [index, id] of order.entries()) {
     await activate(source, id);
@@ -102,6 +108,7 @@ for (const theme of ["light", "dark"] as const) test(`deliberate native targets 
   expect(first.revision).toBe(initial.revision + 1);
   await tool.getByRole("button", { name: "Close measurements", exact: true }).click();
 
+  await toggleTools("Restore");
   await pickingMode(page, "residue");
   await activate(proteinSource, proteinSource.structure.atoms[0].id);
   await expect.poll(async () => (await selectionState(page)).rangeAnchor).not.toBeNull();
@@ -109,6 +116,7 @@ for (const theme of ["light", "dark"] as const) test(`deliberate native targets 
   await page.getByRole("button", { name: "Measurements", exact: true }).click();
   await tool.getByLabel("Measurement name", { exact: true }).fill("Anchored distance");
   await tool.getByRole("button", { name: "Pick in viewer", exact: true }).click();
+  await toggleTools("Collapse");
   for (const [index, id] of [3, 1].entries()) {
     await activate(source, id);
     await expect.poll(async () => (await installedTargets(page)).installed.length).toBe(index + 1);
