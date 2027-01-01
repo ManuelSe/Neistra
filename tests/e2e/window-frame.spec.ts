@@ -44,6 +44,25 @@ for (const theme of ["light", "dark"]) test(`shared frames preserve drafts and e
   await expect(settings).toHaveAttribute("aria-modal", "true");
   await button("Maximize window").hover();
   await page.screenshot({ path: info.outputPath("settings.png") });
+  if (touch && theme === "light") {
+    await page.setViewportSize({ width: 320, height: 320 });
+    await button("Move window").tap();
+    const header = settings.locator(".window-heading");
+    const box = (await header.boundingBox())!;
+    const x = Math.round(box.x + box.width / 2);
+    const y = Math.round(box.y + box.height - 14);
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let dy = 10; dy <= 110; dy += 10) {
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - dy }] });
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } finally { await cdp.detach(); }
+    await expect(button("Reset position")).toBeInViewport({ ratio: 1 });
+    await button("Reset position").tap();
+    await page.setViewportSize({ width: 320, height: 700 });
+  }
   await page.keyboard.press("Escape");
   await expect(button("Settings")).toBeFocused();
 

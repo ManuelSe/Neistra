@@ -62,3 +62,26 @@ the prompt and two Escapes reverted movement then returned focus without
 cancellation. Explicit confirmation sent one POST on each profile.
 Twelve ligand and entry accessibility checks passed, plus five actual
 zoom cases with one desktop-only route skipped on mobile.
+
+### Review corrections
+
+The first integrated review found that a persisted fold could leave focus
+on a hidden control. Property options now reopens focused on Expand and
+contains Tab on both profiles in light and dark. The same check precedes
+custom autofocus for Style selection, Run job and Playback settings.
+At 320 px a folded Selection could hide Measurements before focus moved.
+Both companion activation and View now raise it first. The compact tool
+tests passed on desktop and touch, including Escape and focus return.
+
+Switching from 1200 to 390 px while waiting for atom 2 exposed a race.
+The replacement viewer acquired a pick lease before its first scene sync.
+It now waits for that sync. The ethanol test reproduced the failure and
+then passed in both profiles across both transitions, retaining target 1
+and active target 2. The original source invalidation checks still apply.
+
+The [View menu](../assets/windows/after/compact-view-menu.png) now distinguishes
+disabled actions and the [adjustment controls](../assets/windows/after/compact-move-menu.png)
+use compact touch targets. The toolbar fit at widths 320, 390, 401 and
+431 px. At 320 × 320 a [swipe](../assets/windows/after/short-settings.png)
+in the expanded controls scrolls to Reset. The test uses native touch input.
+These later captures supersede the initial compact toolbar appearance.

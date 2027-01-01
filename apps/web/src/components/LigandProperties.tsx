@@ -1,4 +1,4 @@
-import { WindowFrame } from "./WindowFrame";
+import { focusFoldedWindow, WindowFrame } from "./WindowFrame";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, LoaderCircle, RotateCw, SlidersHorizontal } from "lucide-react";
@@ -213,6 +213,7 @@ function PropertyOptions({ registry, preferences }: { registry: DescriptorRegist
     <Dialog.Trigger asChild><IconButton ref={trigger} label="Property options"><SlidersHorizontal size={15} aria-hidden="true" /></IconButton></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" />
       <Dialog.Content aria-modal="true" ref={content} className="dialog-content ligand-property-options" onOpenAutoFocus={event => {
+        if (focusFoldedWindow(event)) return;
         const first = content.current?.querySelector<HTMLInputElement>('input[type="checkbox"]');
         if (first) { event.preventDefault(); first.focus(); }
       }} onCloseAutoFocus={event => {

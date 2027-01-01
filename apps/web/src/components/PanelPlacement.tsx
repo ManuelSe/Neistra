@@ -1,3 +1,4 @@
+import { raiseWorkspaceTool } from "./workspaceToolFocus";
 import { readFold, saveFold } from "../store/windowPreferences";
 import { bindCommands } from "./windowLayout";
 import { registerWindow } from "./windowStack";
@@ -208,6 +209,7 @@ export function PanelPlacement({
       name, reset,
       reveal: () => {
         fold(false);
+        if (root.hasAttribute("data-workspace-tool")) raiseWorkspaceTool(root, root);
         root.querySelector<HTMLElement>(".window-heading .panel-placement button:not(:disabled)")?.focus({ preventScroll: true });
       },
       arrange: rect => { setMaximized(false); fold(false); settle(rect); },
@@ -271,7 +273,7 @@ export function PanelPlacement({
   return <span className="panel-placement" onKeyDown={event => {
     if (maximized || !(event.target instanceof HTMLElement) || !event.target.closest(".panel-grip, .panel-adjust")) return;
     const direction = directions.find(([key]) => key === event.key);
-    if (direction) adjust(direction[1] * 16, direction[2] * 16, sizable && (event.shiftKey || resize));
+    if (direction) adjust(direction[1] * 16, direction[2] * 16, sizable && (event.shiftKey || (options && resize)));
     else if (event.key === "Home") reset();
     else return;
     event.preventDefault();
@@ -291,7 +293,7 @@ export function PanelPlacement({
     </button>
     {collapse}
     {collapsible && <button type="button" aria-label={`${folded ? "Expand" : "Collapse"} ${label}`}
-      aria-expanded={!folded} onClick={() => fold(!folded)}>
+      data-expand-window={folded || undefined} aria-expanded={!folded} onClick={() => fold(!folded)}>
       {folded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
     </button>}
     {sizable && <button type="button" aria-label={`${maximized ? "Restore" : "Maximize"} ${label}`}
@@ -314,6 +316,7 @@ export function PanelPlacement({
         settle(fitPanel({ width, height: fullHeight, left: view.left + (view.width - width) / 2,
           top: view.top + (view.height - fullHeight) / 2 }, view));
         setOptions(false);
+        setResize(false);
         grip.current?.focus();
       }}>Center</button>
       <button type="button" aria-label="Cancel adjustment" onClick={() => {
@@ -350,7 +353,8 @@ function usePanelGestures(
       const target = event.target;
       if (!(target instanceof Element)) return;
       const border = target.closest<HTMLElement>("[data-resize-edge]");
-      if (!border && !control.contains(target) && !titleTarget(target)) return;
+      if (!border && !control.contains(target) && (!titleTarget(target)
+        || (event.pointerType === "touch" && title?.querySelector(".panel-adjust")))) return;
       const edge = resizeEdges.find(value => value === border?.dataset.resizeEdge);
       const owner = border ?? (control.contains(target) ? control : title);
       if (!(owner instanceof HTMLElement)) return;

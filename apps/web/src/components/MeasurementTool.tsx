@@ -220,7 +220,12 @@ function ToolContent(props: MeasurementToolProps) {
       event.stopPropagation();
       escape();
     }}
-    onOpenAutoFocus={event => { event.preventDefault(); position(); (minimized && props.onReviewTargets ? reviewTargets.current : heading.current)?.focus({ preventScroll: true }); }}
+    onOpenAutoFocus={event => {
+      event.preventDefault();
+      position();
+      if (content.current) raiseWorkspaceTool(content.current, content.current);
+      (minimized && props.onReviewTargets ? reviewTargets.current : heading.current)?.focus({ preventScroll: true });
+    }}
     onInteractOutside={event => { event.preventDefault(); }}
     onEscapeKeyDown={event => {
       const dialog = eventDialog(event, content.current);

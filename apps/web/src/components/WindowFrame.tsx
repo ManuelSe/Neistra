@@ -7,6 +7,16 @@ import "./window-frame.css";
 
 export type WindowKind = "tool" | "information" | "configuration" | "prompt" | "dock";
 
+/** A restored fold hides the normal autofocus target before Radix opens. */
+export function focusFoldedWindow(event: Event) {
+  const expand = event.target instanceof HTMLElement && event.target.matches("[data-folded]")
+    ? event.target.querySelector<HTMLButtonElement>(".window-heading [data-expand-window]") : null;
+  if (!expand) return false;
+  event.preventDefault();
+  expand.focus({ preventScroll: true });
+  return true;
+}
+
 interface WindowFrameProps {
   name: string;
   kind: WindowKind;

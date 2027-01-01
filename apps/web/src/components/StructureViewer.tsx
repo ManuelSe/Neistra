@@ -276,7 +276,9 @@ export function StructureViewer({
       selection: selection.atoms.map(atom => ({ ...atom })) });
   };
   const [viewerReady, setViewerReady] = useState(false);
-  const [sceneLoading, setSceneLoading] = useState(false);
+  // A freshly mounted renderer still needs its first structure sync. Binding
+  // the workspace pick lease earlier would retire it as a source change.
+  const [sceneLoading, setSceneLoading] = useState(true);
   const [viewerError, setViewerError] = useState<string | null>(null);
   const [presentationError, setPresentationError] = useState<string | null>(null);
   const [activeEntryId, setActiveEntryId] = useState("");
@@ -768,7 +770,7 @@ export function StructureViewer({
   }, [normalizedStructures, project.measurements, syncKey, viewerReady, inspectionPaused, visibleEntries]);
 
   const loading =
-    (!viewerReady && !viewerError) || structuresPending || sceneLoading;
+    (viewerReady ? sceneLoading : !viewerError) || structuresPending;
   const failedQueries = projectedFailures;
   useEffect(() => {
     if (viewerRef.current) presentation?.update(viewerRef.current,

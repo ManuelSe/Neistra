@@ -127,6 +127,19 @@ test("View arranges live tools, protects drafts and resets closed preferences", 
     await chooser.getByRole("button", { name: new RegExp(`atom ${id}$`) }).click();
   };
   await pick(1);
+  // Crossing the compact breakpoint replaces the renderer. The draft and the
+  // next target belong to the workspace, independently of the native lease.
+  for (const width of [390, 1200]) {
+    const mounts = await page.evaluate(() => window.interactionEngines.length);
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => page.evaluate(() => window.interactionEngines.length)).toBeGreaterThan(mounts);
+    await expect(page.locator(".viewer-loading")).toBeHidden();
+    await expect(measurements.getByRole("button", { name: "Pick target 2", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(measurements.getByRole("button", { name: "Stop picking" })).toBeVisible();
+    await expect(measurements).not.toContainText("Atom picking stopped");
+    await expect(draft).toHaveValue("First distance");
+    await expect(value).toHaveValue("C");
+  }
   const scene = () => page.evaluate(() => ({
     camera: window.interactionEngines.at(-1)?.getCamera(), mounts: window.interactionEngines.length,
   }));

@@ -5,7 +5,7 @@ import { ApiError, jobApi } from "../api/client";
 import type { Job, JobDefinition, Project } from "../api/types";
 import { InstalledSetup, type RunDraft } from "../host/InstalledSetup";
 import { PluginManagerButton } from "./PluginManager";
-import { WindowFrame } from "./WindowFrame";
+import { focusFoldedWindow, WindowFrame } from "./WindowFrame";
 import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape } from "./workspaceToolFocus";
 import "./job-submit-panel.css";
 
@@ -343,6 +343,7 @@ function JobPanel({ panel, onOpenChange, children }: {
             event.preventDefault();
             const trigger = document.activeElement;
             launcher.current = trigger instanceof HTMLButtonElement ? trigger : null;
+            if (focusFoldedWindow(event)) return;
             const root = panel.current;
             (root?.querySelector("select") ?? root?.querySelector("h2"))?.focus({ preventScroll: true });
           }}

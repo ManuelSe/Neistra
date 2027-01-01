@@ -1,6 +1,6 @@
 import { viewerReturnTarget } from "./workspaceToolFocus";
 import * as Dialog from "@radix-ui/react-dialog";
-import { WindowFrame } from "./WindowFrame";
+import { focusFoldedWindow, WindowFrame } from "./WindowFrame";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 /** Non-modal workspace tool: outside interactions belong to the workspace. */
@@ -58,6 +58,7 @@ export function SelectionPalette({ open, onOpenChange, children, count, restoreF
         setAnchorNode(anchor.current);
         position();
         event.preventDefault();
+        if (focusFoldedWindow(event)) return;
         const first = content.current?.querySelector<HTMLElement>(
           '.selection-style-option:not(:disabled), .selection-style-dialog input:not(:disabled)',
         );

@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { DockHeading, WindowFrame } from "../components/WindowFrame";
+import { DockHeading, focusFoldedWindow, WindowFrame } from "../components/WindowFrame";
 import { ChevronDown, ChevronUp, FolderSearch, Pause, Play, RefreshCw, Settings2, SkipBack, SkipForward, StepBack, StepForward, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { TrajectoryDescriptor } from "../api/types";
@@ -88,7 +88,7 @@ function PlayerPanel({ panel, anchor, close, player }: {
 
   return <Dialog.Root open modal={false} onOpenChange={open => { if (!open) close(); }}>
     <Dialog.Portal><Dialog.Content aria-modal="false" className="trajectory-popup" ref={setNode} aria-describedby={undefined}
-      onOpenAutoFocus={event => { event.preventDefault(); (event.target as HTMLElement).querySelector("input")?.focus(); }}
+      onOpenAutoFocus={event => { event.preventDefault(); if (!focusFoldedWindow(event)) (event.target as HTMLElement).querySelector("input")?.focus(); }}
       onInteractOutside={event => { if (anchor.contains(event.target as Node) || (event.target instanceof Element && event.target.closest("[data-window-menu]"))) event.preventDefault(); }}
       onCloseAutoFocus={event => {
         event.preventDefault();

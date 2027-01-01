@@ -38,7 +38,7 @@
   max-width: 100%; flex-wrap: wrap; gap: 2px;
 }
 
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 840px) {
   [data-movable] .panel-placement button { min-width: 44px; min-height: 44px; }
 }
 .movement-panel[data-movable] .panel-placement button { min-width: 44px; min-height: 44px; }

@@ -53,3 +53,6 @@ passed on both devices. The remaining desktop export case reached the
 An isolated rerun with a diagnostic 180-second timeout passed in 55.5
 seconds. The next standard run timed out again during entry visibility
 changes. Standard release qualification remains outstanding.
+
+The integrated desktop export rerun passed under the standard 60-second
+deadline in 16.7 seconds. The full release campaign has separate evidence.

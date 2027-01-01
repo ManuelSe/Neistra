@@ -392,13 +392,13 @@ test("switches between both compact tools by pointer and gives Escape to the foc
   const retainedTarget = measurementTool.getByRole("button", { name: "Pick target 1", exact: true });
   await expect(retainedTarget).toHaveAttribute("aria-description", new RegExp(`atom ${entry.atom_ids[0]}$`));
   await pointer(showSelection);
-  await expect(measurementTool.getByRole("button", { name: "Stop picking", exact: true })).toBeVisible();
   await expect(selectionTool.getByRole("heading", { name: "Selection tools" })).toBeFocused();
   if (mobile) {
     // The first visit closed with an explicit fold. Reopening preserves it.
     await expect(expandSelection).toBeVisible();
     await pointer(expandSelection);
   }
+  await expect(measurementTool.getByRole("button", { name: "Stop picking", exact: true })).toBeVisible();
   await selectionValue.fill("Second selection draft");
   await pointer(collapseSelection);
   await expect(measurementTool).toBeHidden();
@@ -460,6 +460,15 @@ test("switches between both compact tools by pointer and gives Escape to the foc
   ]) {
     await launcher.click();
     await pointer(companion);
+    await expect(peer.getByRole("heading").first()).toBeFocused();
+    if (peer === measurementTool) {
+      await pointer(showSelection);
+      await expect(expandSelection).toBeVisible();
+      await expect(measurementTool).toBeHidden();
+      await page.getByRole("button", { name: "View windows", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Show Measurements", exact: true }).click();
+      await expect(measurementTool.getByRole("button", { name: "Move Measurements" })).toBeFocused();
+    }
     await page.keyboard.press("Alt+Shift+v");
     await expect(restore).toBeFocused();
     const stop = peer.getByRole("button", { name: "Stop picking", exact: true });

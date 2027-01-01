@@ -9,8 +9,10 @@ touch and rotation passed focused checks. See the
 [rendered pilot](plans/issue-363-window-design.md#rendered-pilot).
 Personal layout passed the ethanol save, reload and Undo checks. Notice checks passed on both profiles.
 The [inventory](plans/issue-362-window-inventory.md) pairs 63 captures.
-All 4,245 web tests and the desktop journey passed. Long workflow tests
-have timed out on the loaded host. Standard release qualification, review
+All 4,245 web tests and the desktop journey passed. The desktop export retry
+passed under its standard timeout. Folded focus, touch scrolling and
+measurement picking across breakpoints passed after review fixes.
+Standard release qualification, review
 and publication are pending.
 
 ## Previous release
