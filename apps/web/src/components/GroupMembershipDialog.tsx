@@ -28,7 +28,7 @@ export function GroupMembershipDialog({
   const stale = request.scope.projectId !== project.id || request.scope.revision !== project.revision;
   const valid = isCreate ? !!name.trim() : project.groups.some((group) => group.id === groupId);
   return (
-    <Modal
+    <Modal kind="prompt"
       open
       title={isCreate ? "Create group" : "Move to group"}
       description={groupScopeSummary(request.scope)}

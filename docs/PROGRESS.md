@@ -2,11 +2,12 @@
 
 ## Current milestone
 
-[Workspace windows #360](plans/issue-360-windows.md) has a rendered
-[route inventory](plans/issue-362-window-inventory.md). Nine focused browser
-cases passed with one desktop-only exclusion. Installed result dialogs used
-synthetic records. Next validate header designs across themes and sizes.
-No external blocker identified.
+[Workspace windows #360](plans/issue-360-windows.md) now uses the
+[shared frame pilot](plans/issue-363-window-design.md#rendered-pilot) for
+Selection, Structure warnings and blocking dialogs. Both themes, compact
+touch, keyboard, zoom and nested cancellation passed focused checks.
+Next implement whole-title movement and edge sizing. Remaining migrations
+and release qualification are pending. No external blocker identified.
 
 ## Previous release
 

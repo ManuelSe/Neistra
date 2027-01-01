@@ -10,8 +10,8 @@
 }
 [data-movable][data-placed]:not([data-compact-panel], [data-folded]) { height: var(--panel-height) !important; }
 [data-movable][data-compact-panel] { height: auto !important; }
-[data-movable]:not([data-raised]) { z-index: 40 !important; }
-[data-movable][data-raised] { z-index: 43 !important; }
+[data-movable]:not([aria-modal="true"], [data-raised]) { z-index: 40 !important; }
+[data-movable][data-raised]:not([aria-modal="true"]) { z-index: 43 !important; }
 [data-movable][data-folded] { grid-template-rows: auto !important; height: auto !important; min-height: 0 !important; overflow: hidden !important; }
 [data-movable][data-folded] > :not(:has(.panel-placement)) { display: none !important; }
 [data-movable] .panel-placement { display: inline-flex; flex: none; align-items: center; gap: 1px; }

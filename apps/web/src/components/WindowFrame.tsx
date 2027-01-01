@@ -1,0 +1,42 @@
+import * as Dialog from "@radix-ui/react-dialog";
+import { X } from "lucide-react";
+import type { ReactNode } from "react";
+import { PanelPlacement } from "./PanelPlacement";
+import "./window-frame.css";
+
+export type WindowKind = "tool" | "information" | "configuration" | "prompt" | "dock";
+
+interface WindowFrameProps {
+  name: string;
+  kind: WindowKind;
+  title: ReactNode;
+  headingClass?: string;
+  actions?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+  closeLabel?: string;
+  onClose?: () => void;
+  closeDisabled?: boolean;
+  collapse?: ReactNode;
+}
+
+/** The host retains its portal and dialog semantics. Keep bodies mounted through layout changes. */
+export function WindowFrame({
+  name, kind, title, headingClass = "dialog-heading", actions, children, footer,
+  closeLabel = "Close dialog", onClose, closeDisabled, collapse,
+}: WindowFrameProps) {
+  const close = <button type="button" aria-label={closeLabel} title={closeLabel}
+    className="window-close" disabled={closeDisabled} onClick={onClose}>
+    <X size={17} aria-hidden="true" />
+  </button>;
+  return <>
+    <div className={`window-heading ${headingClass}`} data-window-kind={kind}>
+      {title}
+      {actions}
+      {kind !== "dock" && <PanelPlacement key={name} name={name} collapsible={!collapse && kind !== "prompt"}
+        kind={kind} collapse={collapse} endAction={onClose ? close : <Dialog.Close asChild>{close}</Dialog.Close>} />}
+    </div>
+    {children}
+    {footer}
+  </>;
+}

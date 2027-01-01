@@ -1,0 +1,82 @@
+.window-heading[data-window-kind] {
+  display: flex;
+  align-items: center;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-width: 0;
+  padding: 5px 7px 5px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.window-heading .panel-placement { margin-inline-start: auto; }
+
+.window-heading[data-window-kind] > :first-child {
+  flex: 1 1 6rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.window-heading[data-window-kind] h2 {
+  font-size: var(--text-md);
+  line-height: 1.35;
+  margin: 0;
+}
+
+[data-raised] .window-heading,
+[aria-modal=true] .window-heading {
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  border-bottom-color: color-mix(in srgb, var(--accent) 26%, var(--border));
+}
+
+[data-movable] .window-heading :is(.panel-placement > button, .window-close) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  min-width: 32px;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-soft);
+  padding: 0;
+}
+
+[data-movable] .window-heading button:not(:disabled):hover {
+  background: var(--surface-hover);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+[data-movable] .window-heading .window-close:not(:disabled):hover {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+}
+
+[data-movable] .window-heading button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse), (max-width: 840px) {
+  [data-movable] .window-heading :is(.panel-placement > button, .window-close) {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+[data-movable][data-maximized]:not([data-folded], [data-compact-panel]) {
+  inset: 8px auto auto 8px !important;
+  transform: none !important;
+  width: calc(100vw - 16px) !important;
+  height: calc(100dvh - 16px) !important;
+  max-width: none !important;
+  max-height: none !important;
+}

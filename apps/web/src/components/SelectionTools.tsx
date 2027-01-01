@@ -1,6 +1,6 @@
-import { PanelPlacement } from "./PanelPlacement";
+import { WindowFrame } from "./WindowFrame";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ChevronDown, ChevronUp, CircleStop, LoaderCircle, MousePointer2, Ruler, X } from "lucide-react";
+import { ChevronDown, ChevronUp, CircleStop, LoaderCircle, MousePointer2, Ruler } from "lucide-react";
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import type { SelectionGranularity, SelectionMode } from "../api/types";
 import type { PredicateField } from "../selection/selection";
@@ -216,18 +216,16 @@ function SelectionToolsContent(props: SelectionToolsProps) {
       if (active !== request.focused && !(active === document.body && !request.focused?.isConnected)) return;
       latest.current.onReturnFocus?.(request.visit);
     }}>
-    <div className="selection-tools-heading">
-      <Dialog.Title ref={heading} tabIndex={-1}><MousePointer2 size={17} aria-hidden="true" />Selection tools</Dialog.Title>
-      <button type="button" className="selection-tools-icon" aria-label="Close selection tools" title="Close selection tools" onClick={close}><X size={18} aria-hidden="true" /></button>
-      <button type="button" className="selection-tools-icon" aria-expanded={!collapsed} aria-controls={controlsId}
+    <WindowFrame name="Selection tools" kind="tool" headingClass="selection-tools-heading"
+      title={<Dialog.Title ref={heading} tabIndex={-1}><MousePointer2 size={17} aria-hidden="true" />Selection tools</Dialog.Title>}
+      onClose={close} closeLabel="Close selection tools"
+      actions={onShowMeasurements ? <button type="button" className="selection-tools-icon workspace-tool-companion" aria-label="Show Measurements" title="Show Measurements"
+        onClick={event => onShowMeasurements(event.currentTarget)}><Ruler size={18} aria-hidden="true" /></button> : null}
+      collapse={<button type="button" className="selection-tools-icon" aria-expanded={!collapsed} aria-controls={controlsId}
         aria-label={collapseLabel} title={collapseLabel} onClick={() => {
           if (!collapsed && body.current) expandedScroll.current = body.current.scrollTop;
           setCollapsed(!collapsed);
-        }}>{collapsed ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronUp size={18} aria-hidden="true" />}</button>
-      {onShowMeasurements ? <button type="button" className="selection-tools-icon workspace-tool-companion" aria-label="Show Measurements" title="Show Measurements"
-        onClick={event => onShowMeasurements(event.currentTarget)}><Ruler size={18} aria-hidden="true" /></button> : null}
-      <PanelPlacement name="Selection tools" collapsible={false} />
-    </div>
+        }}>{collapsed ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronUp size={18} aria-hidden="true" />}</button>}>
     <div ref={body} className="selection-tools-body" id={controlsId} hidden={collapsed}>
       <Dialog.Description className="selection-tools-scope">Included workspace entries, including filtered and locked entries.</Dialog.Description>
       <dl className="selection-tools-counts" aria-label="Current selection summary">
@@ -278,5 +276,6 @@ function SelectionToolsContent(props: SelectionToolsProps) {
       {props.error ? <p role="alert">{props.error}</p> : null}
       {busy ? <button ref={setCancelButton} type="button" onClick={props.onCancel}><CircleStop size={16} aria-hidden="true" />Cancel</button> : null}
     </div>
+    </WindowFrame>
   </Dialog.Content>;
 }

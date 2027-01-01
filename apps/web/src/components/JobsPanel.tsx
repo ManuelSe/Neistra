@@ -287,7 +287,7 @@ export function JobsPanel({
           </>
         )}
       </div>
-      <Modal
+      <Modal kind="prompt"
         open={cancelJob !== null}
         onOpenChange={(open) => !open && setCancelJob(null)}
         title="Cancel job"

@@ -167,7 +167,7 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
     </table>
     {incorporate.data?.warnings.map((warning, index) =>
       <div key={index} role="alert">{warning.message}</div>)}
-    <Modal open={!!selection} title={selection?.primary ? "Import primary PDB?" : "Import structures?"} description={selection?.file}
+    <Modal kind="prompt" open={!!selection} title={selection?.primary ? "Import primary PDB?" : "Import structures?"} description={selection?.file}
       onOpenChange={open => { if (!open && !incorporate.isPending) setSelection(undefined); }}>
       <p>Add structures from {run.tool_id} to {project.name} as an undoable group.</p>
       {selection?.primary && <p role="note">The primary PDB is fixed. Browsing other ranks leaves this file unchanged.</p>}

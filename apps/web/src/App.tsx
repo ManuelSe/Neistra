@@ -2284,6 +2284,7 @@ export default function App() {
         />
       ) : null}
       <Modal
+        kind="prompt"
         key={entryDialogTicket?.id ?? "entry-dialog"}
         open={entryDialog !== null}
         onOpenChange={(open) => {

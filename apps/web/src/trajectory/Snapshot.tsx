@@ -37,7 +37,7 @@ export function Snapshot({ source, state: { frame, pending }, basis, disabled, p
       setError("");
       setOpen(true);
     }}><Camera size={16}/></IconButton>
-    {open && frame && <Modal open title="Extract frame" description="Create an independent editable structure."
+    {open && frame && <Modal kind="prompt" open title="Extract frame" description="Create an independent editable structure."
       onOpenChange={value => { if (!busy) setOpen(value); }}>
       <div className="trajectory-transform">
         <strong>Recorded frame {frame.index + 1} · {frame.time_ps === null ? "Time unknown" :

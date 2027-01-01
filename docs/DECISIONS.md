@@ -14345,3 +14345,15 @@ incorporation. Archive the verified files through schema 8.
 Journal recovery confirmation before sending it. Cancel a queued recovery
 without dispatch. Reconcile a sent request with the parent attempt before
 retrying its exact key. A changed plan requires new confirmation.
+
+## D-360 — Share the window frame across presentation hosts
+
+Extend D-290-PANELS. One frame renders the title, window controls, optional
+workflow actions, content and footer inside the existing portal or dock.
+Size category and modality are independent. Preserve the existing dialog
+primitive for containment and nested focus. The workflow keeps its meaningful
+initial focus, return target, close guards, drafts and scientific state.
+A compact pick or inspection mode remains distinct from personal collapse.
+Use generic control names inside a blocking dialog so a movement button cannot
+be mistaken for the destructive command named in its title. Nonmodal tools
+include the tool name to distinguish simultaneous controls.

@@ -1,6 +1,7 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, GripVertical, RotateCcw } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, Ellipsis, Maximize2, Minimize2, RotateCcw } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { fitPanel, panelViewport, readPlacement, type PanelRect } from "./workspacePanel";
+import type { WindowKind } from "./WindowFrame";
 import "./panel-placement.css";
 
 const directions = [
@@ -55,7 +56,10 @@ function paint(panel: HTMLElement, preferred: PanelRect | null) {
 }
 
 /** Keep the tool's existing dialog, focus lifecycle and default anchor. */
-export function PanelPlacement({ name, collapsible = true }: { name: string; collapsible?: boolean }) {
+export function PanelPlacement({ name, collapsible = true, kind, collapse, endAction }: { name: string; collapsible?: boolean; kind?: WindowKind; collapse?: ReactNode; endAction?: ReactNode }) {
+  const sizable = kind !== "prompt";
+  const label = kind === "configuration" || kind === "prompt" ? "window" : name;
+  const [maximized, setMaximized] = useState(false);
   const key = `neistra.panel.v1.${name}`;
   const grip = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement | null>(null);
@@ -118,7 +122,7 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
       window.removeEventListener("resize", refit);
       viewport?.removeEventListener("scroll", refit);
       viewport?.removeEventListener("resize", refit);
-      for (const attr of ["data-movable", "data-raised", "data-folded", "data-placed"]) root.removeAttribute(attr);
+      for (const attr of ["data-movable", "data-raised", "data-folded", "data-placed", "data-maximized"]) root.removeAttribute(attr);
       panel.current = null;
     };
   }, [key, name]);
@@ -126,9 +130,10 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
   useLayoutEffect(() => {
     const root = panel.current;
     if (!root) return;
+    root.toggleAttribute("data-maximized", maximized);
     root.toggleAttribute("data-folded", folded);
     if (preferred.current) paint(root, preferred.current);
-  }, [folded, name, options]);
+  }, [folded, name, options, maximized]);
 
   // Radix listens at document capture. Retire a placement gesture first.
   useLayoutEffect(() => {
@@ -191,8 +196,9 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
   }
 
   return <span className="panel-placement" onKeyDown={event => {
+    if (maximized) return;
     const direction = directions.find(([key]) => key === event.key);
-    if (direction) adjust(direction[1] * 16, direction[2] * 16, event.shiftKey || resize);
+    if (direction) adjust(direction[1] * 16, direction[2] * 16, sizable && (event.shiftKey || resize));
     else if (event.key === "Home") settle(null);
     else return;
     event.preventDefault();
@@ -200,15 +206,15 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
   }} onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget)) { setOptions(false); setResize(false); }
   }}>
-    <button type="button" ref={grip} className="panel-grip" aria-label={`Move ${name}`}
-      title="Drag or use arrows to move · Shift + arrows to resize · Home to reset"
+    <button type="button" ref={grip} className="panel-grip" aria-label={`Move ${label}`}
+      title={sizable ? "Move or resize window" : "Move window"}
       aria-expanded={options} onClick={event => {
         if (ignoreClick.current && event.detail) return;
         setOptions(!options);
         setResize(false);
       }}
       onPointerDown={event => {
-        if (event.button !== 0 || !event.isPrimary || !panel.current) return;
+        if (maximized || event.button !== 0 || !event.isPrimary || !panel.current) return;
         ignoreClick.current = false;
         event.stopPropagation();
         event.currentTarget.focus({ preventScroll: true });
@@ -233,21 +239,28 @@ export function PanelPlacement({ name, collapsible = true }: { name: string; col
       }}
       onPointerUp={event => { if (drag.current?.pointer === event.pointerId) endDrag(true); }}
       onLostPointerCapture={event => { if (drag.current?.pointer === event.pointerId) endDrag(false); }}>
-      <GripVertical size={16} aria-hidden="true" />
+      <Ellipsis size={16} aria-hidden="true" />
     </button>
-    {collapsible && <button type="button" aria-label={`${folded ? "Expand" : "Collapse"} ${name}`}
+    {collapse}
+    {collapsible && <button type="button" aria-label={`${folded ? "Expand" : "Collapse"} ${label}`}
       aria-expanded={!folded} onClick={() => {
         if (!folded && panel.current && !panel.current.hasAttribute("data-compact-panel")) beforeFold.current = panel.current.getBoundingClientRect().height;
         setFolded(!folded);
       }}>
       {folded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
     </button>}
-    {options && <span className="panel-adjust" role="group" aria-label={`Position ${name}`}>
-      <button type="button" aria-pressed={resize} onClick={() => setResize(!resize)}>Resize</button>
+    {kind && sizable && <button type="button" aria-label={`${maximized ? "Restore" : "Maximize"} ${label}`}
+      title={maximized ? "Restore" : "Maximize"} disabled={folded}
+      onClick={() => setMaximized(!maximized)}>
+      {maximized ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
+    </button>}
+    {endAction}
+    {options && <span className="panel-adjust" role="group" aria-label={`Position ${label}`}>
+      {sizable && <button type="button" aria-pressed={resize} onClick={() => setResize(!resize)}>Resize</button>}
       {directions.map(([key, dx, dy, Icon]) => <button type="button" key={key}
         aria-label={`${resize ? "Resize" : "Move"} ${key.slice(5).toLowerCase()}`}
         onClick={() => adjust(dx * 16, dy * 16, resize)}><Icon size={15} /></button>)}
-      <button type="button" aria-label="Reset position" title="Reset position" onClick={() => settle(null)}><RotateCcw size={15} /></button>
+      <button type="button" aria-label="Reset position" title="Reset position" onClick={() => { settle(null); setOptions(false); setResize(false); grip.current?.focus(); }}><RotateCcw size={15} /></button>
     </span>}
   </span>;
 }

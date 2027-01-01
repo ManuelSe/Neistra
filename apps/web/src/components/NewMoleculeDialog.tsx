@@ -28,7 +28,7 @@ export function NewMoleculeDialog({ open, onOpenChange, onCreate }: Props) {
     catch (failure) { if (ownsResponse()) setError(failure instanceof Error ? failure.message : "Molecule creation failed."); }
     finally { if (ownsResponse()) setPending(false); }
   };
-  return <Modal open={open} onOpenChange={close} title="New molecule" description="Start with one atom at the origin, then build in Edit. Chemistry can remain incomplete.">
+  return <Modal kind="prompt" open={open} onOpenChange={close} title="New molecule" description="Start with one atom at the origin, then build in Edit. Chemistry can remain incomplete.">
     <form className="new-molecule-form" aria-busy={pending} onSubmit={event => { event.preventDefault(); void submit(); }}>
       <fieldset disabled={pending}>
         <label>Molecule name<input value={name} maxLength={160} onChange={event => setName(event.target.value)} /></label>
