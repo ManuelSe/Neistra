@@ -24,6 +24,10 @@
 .alignment-panel summary { cursor: pointer; color: var(--accent-strong); }
 .alignment-panel section { margin-top: 8px; line-height: 1.5; }
 
+.protein-panel > .window-body { display: grid; gap: inherit; padding: 2px; }
+.protein-panel > .window-body:empty { display: none; }
+.protein-panel > footer { flex: none; flex-wrap: wrap; }
+
 .alignment-expand { display: none; }
 @media (max-width: 760px), (max-height: 560px) {
   .alignment-panel[data-preview] .alignment-expand { display: inline-block; margin-right: auto; }

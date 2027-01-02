@@ -105,3 +105,9 @@ also checks Projects has returned focus before moving to the separator.
 On the phone the modeling toolbar covered the third atom. The acquisition
 test now collapses the toolbar with its ordinary button and still uses
 real canvas taps, target order, original files and revision checks.
+
+The desktop protein-alignment copy check exposed the same scrolling
+edge issue over Create aligned copies. Protein alignment now uses the
+shared scrolling body, with its feedback and settings inside the frame.
+The existing ten browser cases passed on both profiles in total, including
+the copy and recovery paths. Fifteen focused unit checks passed.

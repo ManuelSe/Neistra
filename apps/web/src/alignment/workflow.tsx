@@ -51,6 +51,7 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
   const [expanded, setExpanded] = useState(false);
   const pending = useRef<AbortController | null>(null);
   const feedback = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const active = session?.visit === visit ? session : null;
   const stale = active && active.revision !== project?.revision && active.committed === undefined;
@@ -198,7 +199,7 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
       onQuick: () => start(false), onAdvanced: () => start(true) },
     preview,
     sequenceFit: sequenceFit.display,
-    panel: state?.kind === "protein" && <aside data-floating-panel className="alignment-panel" data-preview={preview ? expanded ? "expanded" : "compact" : undefined} aria-label="Protein alignment results"
+    panel: state?.kind === "protein" && <aside data-floating-panel className="alignment-panel protein-panel" data-preview={preview ? expanded ? "expanded" : "compact" : undefined} aria-label="Protein alignment results"
       tabIndex={-1} ref={panel} onKeyDown={e => {
         if (e.key === "Escape") { e.stopPropagation(); close(); }
         // Enter the form directly. Shift+Tab from Reference still reaches placement.
@@ -213,6 +214,7 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
           finished ? state.revision === state.committed ? "Already aligned" :
           `Aligned ${state.draft.mobile_ids.length} to ${state.labels.get(state.draft.reference_id)}` :
           failed ? "No changes" : "Protein Alignment"}</strong>}>
+      <div className="window-body" ref={body}>
       {state.advanced && <Advanced value={state.draft} controls={controls} disabled={!!phase}
         onChange={draft => set({ ...state, draft, message: undefined, result: undefined })}/>}
       {(state.message || state.result) && <div className="alignment-feedback" ref={feedback} tabIndex={-1}>
@@ -223,13 +225,14 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
         {renderDetails({ result: state.result, labels: state.labels })}
       </>}
       </div>}
+      </div>
       <footer>
         {finished && state.committed === project?.revision && state.revision !== state.committed &&
           <button disabled={blocked} onClick={() => { close(); undo(); }}>Undo</button>}
         {!!failed && !state.advanced && <button onClick={() => set({ ...state, advanced: true })}>Review</button>}
         {state.advanced && <>
           {preview && <button className="alignment-expand" disabled={!!phase} aria-expanded={expanded}
-            onClick={() => { setExpanded(!expanded); if (panel.current) panel.current.scrollTop = 0; }}>
+            onClick={() => { setExpanded(!expanded); if (body.current) body.current.scrollTop = 0; }}>
             {expanded ? "Show fit" : "Fit settings"}
           </button>}
           <button className="alignment-refresh" disabled={!!phase || blocked || !state.draft.mobile_ids.length} onClick={() => void run(state)}>Preview</button>
