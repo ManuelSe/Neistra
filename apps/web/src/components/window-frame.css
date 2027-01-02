@@ -134,17 +134,17 @@
 }
 
 /* Keep the frame stationary while users inspect long file lists and validation. */
-.dialog-content.window-modal, .alignment-panel.protein-panel {
+.dialog-content.window-modal, .dialog-content.selection-palette, .alignment-panel.protein-panel {
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
-:is(.window-modal, .minimization-panel, .protein-panel) > .window-heading {
+:is(.window-modal, .minimization-panel, .selection-palette, .protein-panel) > .window-heading {
   max-height: max(72px, min(45dvh, calc(var(--panel-height, 100dvh) - 72px)));
   overflow: auto;
   overscroll-behavior: contain;
 }
-:is(.window-modal, .minimization-panel, .protein-panel) > .window-body {
+:is(.window-modal, .minimization-panel, .selection-palette, .protein-panel) > .window-body {
   min-height: 0;
   min-width: 0;
   overflow: auto;

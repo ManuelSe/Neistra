@@ -111,3 +111,11 @@ edge issue over Create aligned copies. Protein alignment now uses the
 shared scrolling body, with its feedback and settings inside the frame.
 The existing ten browser cases passed on both profiles in total, including
 the copy and recovery paths. Fifteen focused unit checks passed.
+
+The mobile surface preview recovery case exposed the scrolling edge
+over Manage surfaces on a touch device at desktop width. Style selection
+now scrolls inside its frame. The keyboard movement check dismisses the
+save notice before measuring the same 16 px step outside its reserved area.
+Both surface workflows passed on both profiles. The focused selection
+and surface run passed 22 browser cases with two existing exclusions
+and 430 unit tests.

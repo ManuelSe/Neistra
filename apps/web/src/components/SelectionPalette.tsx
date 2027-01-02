@@ -73,7 +73,7 @@ export function SelectionPalette({ open, onOpenChange, children, count, restoreF
       <WindowFrame kind="tool" name="Style selection" headingClass="dialog-heading"
         title={<div><Dialog.Title>Style selection</Dialog.Title>
           <span className="selection-style-summary">{count} {count === 1 ? "atom" : "atoms"}</span></div>} closeLabel="Close dialog">
-      {children}
+      <div className="window-body">{children}</div>
     </WindowFrame>
       </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
