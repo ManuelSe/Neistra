@@ -138,8 +138,10 @@ for (const outgoing of ["Style selection", "Interactions"]) test(`hands ${outgoi
   await minimize.focus(); await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog", { name: outgoing, exact: true })).toBeHidden();
   await expect(panel(page)).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(panel(page).getByRole("button", { name: "Close minimization", exact: true })).toBeFocused();
+  for (const name of ["Move Minimization", "Collapse Minimization", "Maximize Minimization", "Close minimization"]) {
+    await page.keyboard.press("Tab");
+    await expect(panel(page).getByRole("button", { name, exact: true })).toBeFocused();
+  }
   expect((await current(request, p.id)).revision).toBe(p.revision);
 });
 

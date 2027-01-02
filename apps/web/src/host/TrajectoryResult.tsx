@@ -80,7 +80,7 @@ export function TrajectoryResult({ project, run, index, disabled, assertWritable
         commit.reset(); setConfirmed(false); stage.mutate(project.revision);
       }}>{stage.isPending ? "Checking pair…" : "Review trajectory"}</button>
     {stage.isError && <div role="alert">{stage.error.message}</div>}
-    <Modal open={!!review} title="Add trajectory?" description="One linked entry for all frames"
+    <Modal kind="prompt" open={!!review} title="Add trajectory?" description="One linked entry for all frames"
       onOpenChange={open => { if (!open) close(); }}>
       {preview && <>
         <p>{preview.atom_count} atoms · {preview.frame_count} frames · {preview.timing} timing

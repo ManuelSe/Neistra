@@ -14345,3 +14345,40 @@ incorporation. Archive the verified files through schema 8.
 Journal recovery confirmation before sending it. Cancel a queued recovery
 without dispatch. Reconcile a sent request with the parent attempt before
 retrying its exact key. A changed plan requires new confirmation.
+
+## D-360 — Share the window frame across presentation hosts
+
+Extend D-290-PANELS. One frame renders the title, window controls, optional
+workflow actions, content and footer inside the existing portal or dock.
+Size category and modality are independent. Preserve the existing dialog
+primitive for containment and nested focus. The workflow keeps its meaningful
+initial focus, return target, close guards, drafts and scientific state.
+A compact pick or inspection mode remains distinct from personal collapse.
+Use generic control names inside a blocking dialog so a movement button cannot
+be mistaken for the destructive command named in its title. Nonmodal tools
+include the tool name to distinguish simultaneous controls.
+
+## D-360-ACTIVATION — Window activation and live work (#366)
+
+A document orders nonmodal frames by activation. Bringing a frame forward
+does not change the owner of a pick, preview or job. Modal layers retain their
+own focus scopes. This supersedes D-117 only for ordinary panel dismissal
+and opening independent windows. While a panel owns a pending submission,
+live calculation or automatic application, block dismissal and keep explicit
+Cancel available where supported. An inspected job has no live ownership.
+Preserve project invalidation and conflicting operation safeguards. Otherwise
+raising an unrelated window could silently cancel work.
+
+## D-360-LAYOUT — Personal placement and safe group commands
+
+Reuse D-290-PANELS rectangles and store explicit folds separately under
+`neistra.panel.folded.v1.` by stable window name. A fold marker is present
+only when the window is collapsed. Ignore corrupt or unavailable preferences.
+Transient picking, maximize, active order and viewport adjustments are local
+to the open presentation. Keep existing dock sizes independent. Resetting
+windows clears only these two key families, including inactive tools.
+
+Show and Arrange act on currently open windows to preserve each launcher's
+target validation. Keep compact picking under its owner. Group Close uses
+explicit opt-in for read-only information and calls each owner's ordinary
+close path. Editable tools, target order, workflows and jobs stay open.

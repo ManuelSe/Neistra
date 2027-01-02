@@ -20,7 +20,9 @@ test("leaves Selection tools in both Tab directions without closing or changing 
   const value = tools.getByRole("textbox", { name: "Value", exact: true });
   await value.fill("C");
   const close = tools.getByRole("button", { name: "Close selection tools", exact: true });
-  await close.focus();
+  const companion = tools.getByRole("button", { name: "Show Measurements", exact: true });
+  const first = await companion.isVisible() ? companion : tools.getByRole("button", { name: "Move Selection tools", exact: true });
+  await first.focus();
   await page.keyboard.press("Shift+Tab");
   await expect.poll(() => usableWorkspaceFocus(page)).toBe(true);
   await expect(tools).toBeVisible();

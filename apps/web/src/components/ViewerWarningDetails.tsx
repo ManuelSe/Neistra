@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { PanelPlacement } from "./PanelPlacement";
-import { AlertCircle, AlertTriangle, Info, X } from "lucide-react";
+import { WindowFrame } from "./WindowFrame";
+import { AlertCircle, AlertTriangle, Info } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { Entry, MolecularWarning } from "../api/types";
 
@@ -74,7 +74,10 @@ export function ViewerWarningDetails({ entries, returnFocus }: {
         position();
         content.current?.focus();
       }}
-      onInteractOutside={() => { outsideInteraction.current = true; }}
+      onInteractOutside={event => {
+        if (event.target instanceof Element && event.target.closest("[data-window-menu]")) event.preventDefault();
+        else outsideInteraction.current = true;
+      }}
       onEscapeKeyDown={event => {
         if (!content.current?.contains(document.activeElement)) event.preventDefault();
       }}
@@ -84,13 +87,8 @@ export function ViewerWarningDetails({ entries, returnFocus }: {
         const destination = trigger.current ?? returnFocus();
         if (destination?.isConnected) destination.focus({ preventScroll: true });
       }}>
-      <div className="dialog-heading">
-        <Dialog.Title>Structure warnings</Dialog.Title>
-        <PanelPlacement name="Structure warnings" />
-        <Dialog.Close asChild><button type="button" className="icon-button" aria-label="Close structure warnings">
-          <X size={18} aria-hidden="true" />
-        </button></Dialog.Close>
-      </div>
+      <WindowFrame name="Structure warnings" kind="information" allowGroupClose closeLabel="Close structure warnings"
+        title={<Dialog.Title>Structure warnings</Dialog.Title>}>
       <div className="viewer-warning-details-body" tabIndex={0} role="region" aria-label="Structure warning list">
         {groups.length ? groups.map(entry => <div key={entry.id} role="group" aria-label={entry.name}
           className="viewer-warning-group" data-warning-entry-id={entry.id}>
@@ -106,6 +104,7 @@ export function ViewerWarningDetails({ entries, returnFocus }: {
           })}</ul>
         </div>) : <p className="viewer-warning-empty">No warnings for visible structures</p>}
       </div>
+      </WindowFrame>
     </Dialog.Content></Dialog.Portal> : null}
   </Dialog.Root>;
 }

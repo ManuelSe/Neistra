@@ -17,6 +17,7 @@ import { StorageSettingsDialog } from "../trajectory/StorageSettingsDialog";
 import type { Project } from "../api/types";
 import type { Theme } from "../store/workspace";
 import { IconButton } from "./IconButton";
+import { WindowMenu } from "./WindowMenu";
 import { Brand } from "./Brand";
 
 interface TopBarProps {
@@ -120,6 +121,7 @@ export function TopBar({
           <Save size={18} />
         </IconButton>
         <span className="toolbar-separator" />
+        <WindowMenu />
         <IconButton ref={gear} label="Settings" onClick={() => setSettings(true)}>
           <Settings size={18} />
         </IconButton>

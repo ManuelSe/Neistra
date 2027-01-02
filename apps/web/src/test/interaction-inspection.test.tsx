@@ -346,14 +346,14 @@ it("does not expose stale Focus/Select actions during previews and independent s
   expect(h.result.current.panel.inspected).toBeNull();
 });
 
-it("resets all transient controls on project change while same-project remount retains intent", () => {
+it("keeps personal folds across projects and resets project-specific interaction controls", () => {
   const h = fixture();
   act(() => { h.store.captureTarget(captureSelectionTarget([ref("a", 1)])!); h.store.setShow(false); h.store.setCollapsed(true); h.store.changeAppearance("clash", { width: 6 }); });
   h.unmount();
   h.store.setProject(h.props.project.id);
   expect(useInteractionStore.getState()).toMatchObject({ show: false, collapsed: true, targetMode: "selection" });
   h.store.setProject("another-project");
-  expect(useInteractionStore.getState()).toMatchObject({ show: true, collapsed: false, targetMode: "all", inspectedKey: null, inspectedResultKey: null, selectionTarget: null, bindingInspectedEntryId: null, bindingRadius: 5, cache: null, choices: { types: [], inter: true, intra: false } });
+  expect(useInteractionStore.getState()).toMatchObject({ show: true, collapsed: true, targetMode: "all", inspectedKey: null, inspectedResultKey: null, selectionTarget: null, bindingInspectedEntryId: null, bindingRadius: 5, cache: null, choices: { types: [], inter: true, intra: false } });
   expect(useInteractionStore.getState().appearance.clash.width).toBe(2.5);
 });
 

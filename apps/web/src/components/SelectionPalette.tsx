@@ -1,9 +1,7 @@
-import { viewerReturnTarget } from "./workspaceToolFocus";
+import { focusFoldedWindow, viewerReturnTarget } from "./workspaceToolFocus";
 import * as Dialog from "@radix-ui/react-dialog";
-import { PanelPlacement } from "./PanelPlacement";
-import { X } from "lucide-react";
+import { WindowFrame } from "./WindowFrame";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { IconButton } from "./IconButton";
 
 /** Non-modal workspace tool: outside interactions belong to the workspace. */
 export function SelectionPalette({ open, onOpenChange, children, count, restoreFocus = true }: {
@@ -60,6 +58,7 @@ export function SelectionPalette({ open, onOpenChange, children, count, restoreF
         setAnchorNode(anchor.current);
         position();
         event.preventDefault();
+        if (focusFoldedWindow(event)) return;
         const first = content.current?.querySelector<HTMLElement>(
           '.selection-style-option:not(:disabled), .selection-style-dialog input:not(:disabled)',
         );
@@ -71,13 +70,11 @@ export function SelectionPalette({ open, onOpenChange, children, count, restoreF
           viewerReturnTarget(returnFocus.current)?.focus();
         }
       }}>
-      <div className="dialog-heading">
-        <div><Dialog.Title>Style selection</Dialog.Title>
-          <span className="selection-style-summary">{count} {count === 1 ? "atom" : "atoms"}</span></div>
-        <PanelPlacement name="Style selection" />
-        <Dialog.Close asChild><IconButton label="Close dialog"><X size={18} /></IconButton></Dialog.Close>
-      </div>
-      {children}
-    </Dialog.Content></Dialog.Portal>
+      <WindowFrame kind="tool" name="Style selection" headingClass="dialog-heading"
+        title={<div><Dialog.Title>Style selection</Dialog.Title>
+          <span className="selection-style-summary">{count} {count === 1 ? "atom" : "atoms"}</span></div>} closeLabel="Close dialog">
+      <div className="window-body">{children}</div>
+    </WindowFrame>
+      </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
 }

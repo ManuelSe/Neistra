@@ -10,8 +10,7 @@
 }
 [data-movable][data-placed]:not([data-compact-panel], [data-folded]) { height: var(--panel-height) !important; }
 [data-movable][data-compact-panel] { height: auto !important; }
-[data-movable]:not([data-raised]) { z-index: 40 !important; }
-[data-movable][data-raised] { z-index: 43 !important; }
+[data-movable]:not([aria-modal="true"]) { z-index: var(--window-layer, 40) !important; }
 [data-movable][data-folded] { grid-template-rows: auto !important; height: auto !important; min-height: 0 !important; overflow: hidden !important; }
 [data-movable][data-folded] > :not(:has(.panel-placement)) { display: none !important; }
 [data-movable] .panel-placement { display: inline-flex; flex: none; align-items: center; gap: 1px; }
@@ -39,10 +38,10 @@
   max-width: 100%; flex-wrap: wrap; gap: 2px;
 }
 
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 840px) {
   [data-movable] .panel-placement button { min-width: 44px; min-height: 44px; }
 }
-.movement-panel[data-movable] .panel-placement button { min-width: 44px; min-height: 44px; }
+.movement-panel[data-movable] .window-heading .panel-placement button { min-width: 44px; min-height: 44px; }
 
 /* On very short displays even the expanded placement header can exceed
    the viewport. Keep all of its buttons reachable by touch and keyboard. */

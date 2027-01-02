@@ -310,7 +310,7 @@ function Browser({url, project, disabled, onImported}: Props) {
         })}</tbody>
       </table>
     </div>}
-    <Modal open={!!review} title="Import selected pairs?" description={project.name}
+    <Modal kind="prompt" open={!!review} title="Import selected pairs?" description={project.name}
       onOpenChange={open => {if (!open && !mutation.isPending) setReview(undefined);}}>
       <p>Import these poses with their matched receptor states in one undoable step.</p>
       <ul className="pose-review">{review?.poses.map(row => <li key={row.ordinal}>

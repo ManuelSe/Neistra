@@ -98,7 +98,9 @@ for (const theme of ["light", "dark"] as const) test(`keeps compact drawer input
     const draft = selection.getByRole("textbox", { name: "Value", exact: true });
     await draft.fill(entry.id); await draft.focus();
     const draftHandle = await draft.elementHandle();
-    await selection.getByRole("button", { name: "Close selection tools", exact: true }).focus();
+    const companion = selection.getByRole("button", { name: "Show Measurements", exact: true });
+    const first = await companion.isVisible() ? companion : selection.getByRole("button", { name: "Move Selection tools", exact: true });
+    await first.focus();
     await page.keyboard.press("Shift+Tab");
     expect(await selection.evaluate(node => {
       const active = document.activeElement;

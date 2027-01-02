@@ -1,9 +1,10 @@
+import { focusFoldedWindow } from "./workspaceToolFocus";
 import * as Dialog from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
+import { WindowFrame, type WindowKind } from "./WindowFrame";
 import { useRef, type ReactNode } from "react";
-import { IconButton } from "./IconButton";
 
 interface ModalProps {
+  kind?: Extract<WindowKind, "configuration" | "prompt">;
   open: boolean;
   title: string;
   description?: string;
@@ -12,7 +13,7 @@ interface ModalProps {
   returnFocus?: () => HTMLElement | null;
 }
 
-export function Modal({ open, title, description, onOpenChange, children, returnFocus }: ModalProps) {
+export function Modal({ kind = "configuration", open, title, description, onOpenChange, children, returnFocus }: ModalProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
@@ -21,16 +22,19 @@ export function Modal({ open, title, description, onOpenChange, children, return
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content
+          aria-modal="true"
+          {...(!description ? { "aria-describedby": undefined } : {})}
           ref={contentRef}
-          className="dialog-content"
+          className="dialog-content window-modal"
           onOpenAutoFocus={(event) => {
             returnFocusRef.current =
               document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            if (focusFoldedWindow(event)) return;
             const controls = contentRef.current?.querySelectorAll<HTMLElement>(
               'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]',
             );
             const firstWorkflowControl = Array.from(controls ?? []).find(
-              (control) => control.getAttribute("aria-label") !== "Close dialog",
+              (control) => !control.closest(".window-heading"),
             );
             if (!firstWorkflowControl) return;
             event.preventDefault();
@@ -44,18 +48,12 @@ export function Modal({ open, title, description, onOpenChange, children, return
             returnFocusRef.current = null;
           }}
         >
-          <div className="dialog-heading">
-            <div>
-              <Dialog.Title>{title}</Dialog.Title>
-              {description ? <Dialog.Description>{description}</Dialog.Description> : null}
-            </div>
-            <Dialog.Close asChild>
-              <IconButton label="Close dialog">
-                <X size={18} />
-              </IconButton>
-            </Dialog.Close>
-          </div>
-          {children}
+          <WindowFrame name={title} kind={kind} title={<div>
+            <Dialog.Title>{title}</Dialog.Title>
+            {description ? <Dialog.Description>{description}</Dialog.Description> : null}
+          </div>}>
+            <div className="window-body">{children}</div>
+          </WindowFrame>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

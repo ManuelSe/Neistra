@@ -2,6 +2,21 @@
 
 ## Current milestone
 
+[Workspace windows #360](plans/issue-360-windows.md) shares the frame
+across scientific tools, management dialogs, custom prompts and docks.
+Title movement, resizing, pending minimization, draft retention, compact
+touch and rotation passed focused checks. See the
+[rendered pilot](plans/issue-363-window-design.md#rendered-pilot).
+Personal layout passed the ethanol save, reload and Undo checks. Notice checks passed on both profiles.
+The [inventory](plans/issue-362-window-inventory.md) pairs 63 captures.
+All 4,245 web tests and the desktop journey passed. The desktop export retry
+passed under its standard timeout. Folded focus, touch scrolling and
+measurement picking across breakpoints passed after review fixes.
+Standard release qualification, review
+and publication are pending.
+
+## Previous release
+
 [Issue #290](plans/issue-290-caddforge-host.md#scope-and-delivery-ledger) shipped across
 four releases. All 53 descendants are closed. [v0.59.0](VERIFICATION.md#host-lifecycle-release)
 adds Slurm recovery, mapped results and local pipeline execution. Public CADDForge

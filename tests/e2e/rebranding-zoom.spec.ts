@@ -464,6 +464,7 @@ test("keeps shell and inspector controls bounded around both responsive breakpoi
       await expect(page.getByRole("dialog", { name: "Projects" })).toBeVisible();
       await page.getByRole("dialog", { name: "Projects" }).focus();
       await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: "Projects", exact: true })).toBeFocused();
       await expectInformationLayout(page);
       await openLigandInformation(page);
       await page.screenshot({ path: info.outputPath(`${theme}-${width}-ligand-information.png`) });

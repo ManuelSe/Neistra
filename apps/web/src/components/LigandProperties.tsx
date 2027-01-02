@@ -1,6 +1,8 @@
+import { focusFoldedWindow } from "./workspaceToolFocus";
+import { WindowFrame } from "./WindowFrame";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, LoaderCircle, RotateCw, SlidersHorizontal, X } from "lucide-react";
+import { AlertTriangle, LoaderCircle, RotateCw, SlidersHorizontal } from "lucide-react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { ApiError } from "../api/client";
 import { ligandPropertyApi } from "../ligandProperties/api";
@@ -211,15 +213,16 @@ function PropertyOptions({ registry, preferences }: { registry: DescriptorRegist
   return <Dialog.Root open={open} onOpenChange={changeOpen}>
     <Dialog.Trigger asChild><IconButton ref={trigger} label="Property options"><SlidersHorizontal size={15} aria-hidden="true" /></IconButton></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" />
-      <Dialog.Content ref={content} className="dialog-content ligand-property-options" onOpenAutoFocus={event => {
+      <Dialog.Content aria-modal="true" ref={content} className="dialog-content ligand-property-options" onOpenAutoFocus={event => {
+        if (focusFoldedWindow(event)) return;
         const first = content.current?.querySelector<HTMLInputElement>('input[type="checkbox"]');
         if (first) { event.preventDefault(); first.focus(); }
       }} onCloseAutoFocus={event => {
         if (trigger.current?.isConnected) { event.preventDefault(); trigger.current.focus(); }
       }}>
-        <div className="ligand-property-options-header"><div><Dialog.Title>Property options</Dialog.Title>
-          <Dialog.Description>Applies to all projects on this installation.</Dialog.Description></div>
-          <Dialog.Close asChild><IconButton label="Close property options"><X size={17} aria-hidden="true" /></IconButton></Dialog.Close></div>
+        <WindowFrame name="Property options" kind="configuration" headingClass="ligand-property-options-header" closeLabel="Close property options"
+        title={<div><Dialog.Title>Property options</Dialog.Title>
+          <Dialog.Description>Applies to all projects on this installation.</Dialog.Description></div>}>
         <div className="ligand-property-options-body">{categories.map(category => <fieldset key={category.id}>
           <legend><label><input type="checkbox" checked={draft.includes(category.id)} disabled={saving}
             onChange={event => setDraft(value => event.target.checked ? [...value, category.id] : value.filter(id => id !== category.id))} />{category.name}</label></legend>
@@ -237,7 +240,8 @@ function PropertyOptions({ registry, preferences }: { registry: DescriptorRegist
           <div><button type="button" className="secondary-button" onClick={() => changeOpen(false)}>{submittedHere ? "Close" : "Cancel"}</button>
             <button type="button" className="primary-button" disabled={saving || (failure?.visit === visit.current && failure.conflict)} onClick={() => { void save(); }}>{saving ? "Saving…" : "Save options"}</button></div>
         </div>
-      </Dialog.Content>
+      </WindowFrame>
+    </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>;
 }

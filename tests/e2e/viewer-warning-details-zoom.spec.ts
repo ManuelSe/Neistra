@@ -1,3 +1,4 @@
+import { writeFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, expect, test } from "@playwright/test";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -60,6 +61,7 @@ test("keeps warning details reachable at actual 100% and 200% browser zoom", asy
         const cdp = await context.newCDPSession(page);
         try {
           const { data } = await cdp.send("Page.captureScreenshot", { format: "png", fromSurface: true });
+          await writeFile(info.outputPath(`${theme}-${factor * 100}-window.png`), Buffer.from(data, "base64"));
           await info.attach(`${theme}-${factor * 100}-warning-zoom`, { body: Buffer.from(data, "base64"), contentType: "image/png" });
         } finally { await cdp.detach(); }
         await warningDialog(page).getByRole("button", { name: "Close structure warnings", exact: true }).focus();

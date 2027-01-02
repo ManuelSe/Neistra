@@ -1,3 +1,4 @@
+import type { Notify } from "../components/ApplicationNotice";
 import { PipelineStatus, type PipelineDetails } from "./PipelineRun";
 import type { Graph } from "./pipelineGraph";
 import { request, type Summary, updating, useRunList } from "./runQueries";
@@ -23,7 +24,12 @@ interface ProjectActions {
   writeBlocked: boolean;
   assertWritable?: (projectId: string) => void;
   onProjectUpdate: (project: Project) => void;
-  onNotice: (kind: "success" | "error", text: string) => void;
+  onNotice: Notify;
+}
+
+function reportImport(onNotice: Notify, message: string, warnings: ImportResult["warnings"]) {
+  onNotice("success", [message, ...warnings.map(item => item.message)].join(" "),
+    warnings.length ? "persistent" : "transient");
 }
 
 interface Props extends ProjectActions {
@@ -82,7 +88,7 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
       const count = result.imported_entry_ids.length;
       const message = request.ordinals ? (result.project.revision === request.revision
         ? "Selected records already present." : "Added missing records to the result group.") : count ? `Imported ${count} ${count === 1 ? "entry" : "entries"}.` : "No new entries added.";
-      onNotice("success", [message, ...result.warnings.map(item => item.message)].join(" "));
+      reportImport(onNotice, message, result.warnings);
       setSelection(undefined);
     },
     onError: error => onNotice("error", error.message),
@@ -145,8 +151,8 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
             disabled={writeBlocked || incorporate.isPending || !run.complete || !!run.error || run.status !== "COMPLETED"}
             onImported={result => {
               onProjectUpdate(result.project);
-              onNotice("success", result.project.revision === project.revision ? "Selection already present." :
-                `Imported ${result.imported_entry_ids.length} structures. ${result.warnings.map(w => w.message).join(" ")}`);
+              reportImport(onNotice, result.project.revision === project.revision ? "Selection already present." :
+                `Imported ${result.imported_entry_ids.length} structures.`, result.warnings);
             }} /></td></tr>}
         {row.kind === "artifact" && row.available && row.table === true && preview === index &&
           <tr><td colSpan={2}><RunTable project={project} url={`${url}/files/${index}/table`}
@@ -167,7 +173,7 @@ function Results({ run, url, actions }: { run: Details; url: string; actions: Pr
     </table>
     {incorporate.data?.warnings.map((warning, index) =>
       <div key={index} role="alert">{warning.message}</div>)}
-    <Modal open={!!selection} title={selection?.primary ? "Import primary PDB?" : "Import structures?"} description={selection?.file}
+    <Modal kind="prompt" open={!!selection} title={selection?.primary ? "Import primary PDB?" : "Import structures?"} description={selection?.file}
       onOpenChange={open => { if (!open && !incorporate.isPending) setSelection(undefined); }}>
       <p>Add structures from {run.tool_id} to {project.name} as an undoable group.</p>
       {selection?.primary && <p role="note">The primary PDB is fixed. Browsing other ranks leaves this file unchanged.</p>}
@@ -208,7 +214,7 @@ function CancelDialog({ run, close, cancel }: {
   const slurm = run.draft.compute?.backend === "slurm";
   const secure = window.isSecureContext !== false;
   const canRequest = !slurm || (secure && /^[0-9a-f]{64}$/.test(key));
-  return <Modal title="Cancel run?" description={`${run.tool_id} · ${run.id}`} open onOpenChange={close}>
+  return <Modal kind="prompt" title="Cancel run?" description={`${run.tool_id} · ${run.id}`} open onOpenChange={close}>
     {slurm && <label className="cancel-operator">Operator key
       <input type="password" autoComplete="off" spellCheck={false} disabled={!secure}
         value={key} onChange={event => setKey(event.target.value)} />

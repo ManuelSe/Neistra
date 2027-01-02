@@ -7,6 +7,8 @@ export interface ApplicationNoticeValue {
   lifetime?: NoticeLifetime;
 }
 
+export type Notify = (kind: ApplicationNoticeValue["kind"], text: string, lifetime?: NoticeLifetime) => void;
+
 /** One application-owned notice; molecular and vendor status displays stay separate. */
 export function ApplicationNotice({ notice, setNotice, reserveSelectionSpace = false }: {
   notice: ApplicationNoticeValue | null;
@@ -125,8 +127,11 @@ export function ApplicationNotice({ notice, setNotice, reserveSelectionSpace = f
       if (root.current?.contains(document.activeElement)) {
         const previous = returnFocus.current;
         // A modal owns focus while open. Never restore focus behind it.
-        const dialog = document.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"][data-state="open"]');
-        const usable = previous?.isConnected && previous !== document.body && !previous.closest('[inert], [hidden], [aria-hidden="true"]')
+        const hidden = '[inert], [hidden], [aria-hidden="true"]';
+        const dialog = Array.from(document.querySelectorAll<HTMLElement>(
+          ':is([role="dialog"], [role="alertdialog"])[aria-modal="true"]:not([data-state="closed"])',
+        )).reverse().find(element => !element.closest(hidden));
+        const usable = previous?.isConnected && previous !== document.body && !previous.closest(hidden)
           && !previous.matches(":disabled") && (!dialog || dialog.contains(previous));
         const fallback = (dialog ?? document.querySelector(".topbar"))
           ?.querySelector<HTMLElement>('button:not(:disabled):not([aria-disabled="true"])');

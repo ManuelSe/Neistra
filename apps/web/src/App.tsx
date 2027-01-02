@@ -1,3 +1,4 @@
+import { WindowFrame } from "./components/WindowFrame";
 import { useAutomaticImports } from "./host/runQueries";
 import type { RunDraft, RunNavigation } from "./host/InstalledSetup";
 import { SequenceFitContext } from "./alignment/useSequenceFit";
@@ -1141,9 +1142,11 @@ export default function App() {
       return publication.start(attempt);
     },
     clearCoordinatePreview, setNotice, publication, selectionTargetContext, assertPublicationWritable);
-  useEffect(() => {
-    if (projectDialogOpen || createMode || newMoleculeOpen || importDialogOpen || pairing || archiveImportDialogOpen || exportDialogOpen || entryDialog || groupDialog) useMinimizationStore.getState().dismiss();
-  }, [projectDialogOpen, createMode, newMoleculeOpen, importDialogOpen, pairing, archiveImportDialogOpen, exportDialogOpen, entryDialog, groupDialog]);
+  const inspectMinimization = (jobId: string) => {
+    if (!project) return;
+    setMobilePanel(null);
+    minimization.inspect(jobId);
+  };
 
   const selectEntries = useCallback((entries: Entry[], mode: SelectionMode) => {
     if (!project) return;
@@ -1289,7 +1292,9 @@ export default function App() {
       editing.setFocusNewMolecule({ entryId: result.entry_id, atomId: 1, selection: useSelectionStore.getState().selection });
     }
     setEditedThisSession(true); setNewMoleculeOpen(false);
-    setNotice({ kind: "success", text: "Molecule created. Build with Add atom or Fragments in Edit; review scientific warnings.", lifetime: "persistent" });
+    setNotice({ kind: "success",
+      text: "Molecule created. Build with Add atom or Fragments in Edit." + (result.warnings.length ? " Review scientific warnings." : ""),
+      lifetime: result.warnings.length ? "persistent" : "transient" });
   };
 
   const editReviewKey = (value: Project) => JSON.stringify([value.id, value.revision,
@@ -1533,9 +1538,14 @@ export default function App() {
           }
           if (currentResult()) {
             if (result.applied !== false) setEditedThisSession(true);
-            if (currentResult()) setNotice({ kind: "success", text: result.applied === false
-              ? "Hydrogen request made no changes; inspect the completion report."
-              : [`Molecular edit stored. ${result.warnings.length} scientific warnings; see entry Details.`, ...surfacePruningWarnings(project, result.project)].join(" "), lifetime: "persistent" });
+            if (currentResult()) {
+              const pruning = surfacePruningWarnings(project, result.project);
+              const message = result.applied === false ? "Hydrogen request made no changes; inspect the completion report."
+                : result.warnings.length ? `Molecular edit stored. ${result.warnings.length} scientific warnings; see entry Details.`
+                : "Molecular edit stored.";
+              setNotice({ kind: "success", text: [message, ...pruning].join(" "),
+                lifetime: result.applied === false || result.warnings.length || pruning.length ? "persistent" : "transient" });
+            }
           }
         }
         return result;
@@ -1816,10 +1826,12 @@ export default function App() {
         <SequenceFitContext value={alignmentWorkflow.sequenceFit}>
         {alignmentWorkflow.panel}
         {editAttempt.identity?.kind === "alignment" && editBlocked && !alignmentWorkflow.panel && !alignmentWorkflow.controls.ligandPanel && (
-          <aside className="alignment-panel" aria-label="Alignment recovery">
-            <strong role="status">{editAttempt.phase === "unknown" ? "Alignment status unknown" : "Confirming alignment…"}</strong>
+          <aside data-floating-panel className="alignment-panel" aria-label="Alignment recovery">
+            <WindowFrame name="Alignment recovery" kind="prompt" closeLabel={null} headingClass="alignment-heading" title={
+            <strong role="status">{editAttempt.phase === "unknown" ? "Alignment status unknown" : "Confirming alignment…"}</strong>}>
             <span>Check the outcome before another edit. Open Edit molecule to review unresolved changes.</span>
             <button disabled={editAttempt.phase === "reconciling"} onClick={() => void checkEdit(editAttempt.identity!.projectId)}>Check alignment status</button>
+            </WindowFrame>
           </aside>
         )}
         <div className="workspace-root"
@@ -1911,12 +1923,12 @@ export default function App() {
                         onTabChange={setLowerTab}
                         runs={runs}
                         onNewJob={() => { setMobilePanel(null); setJobDialogOpen(true); }}
-                        onInspectMinimization={jobId => { if (project) { setMobilePanel(null); useMinimizationStore.getState().inspect(project.id, jobId); } }}
+                        onInspectMinimization={inspectMinimization}
                         onProjectUpdate={(next) => {
                           updateProjectCache(next);
                           setEditedThisSession(true);
                         }}
-                        onNotice={(kind, text) => setNotice({ kind, text })}
+                        onNotice={(kind, text, lifetime) => setNotice({ kind, text, lifetime })}
                       />
                     )}
                   </aside>
@@ -2037,12 +2049,12 @@ export default function App() {
                         onTabChange={setLowerTab}
                         runs={runs}
                         onNewJob={() => setJobDialogOpen(true)}
-                        onInspectMinimization={jobId => { if (project) { setMobilePanel(null); useMinimizationStore.getState().inspect(project.id, jobId); } }}
+                        onInspectMinimization={inspectMinimization}
                         onProjectUpdate={(next) => {
                           updateProjectCache(next);
                           setEditedThisSession(true);
                         }}
-                        onNotice={(kind, text) => setNotice({ kind, text })}
+                        onNotice={(kind, text, lifetime) => setNotice({ kind, text, lifetime })}
                         onCollapse={() => lowerRef.current?.collapse()}
                       />
                     )}
@@ -2094,6 +2106,7 @@ export default function App() {
       </div>
 
       <Modal
+        kind={createMode ? "prompt" : "configuration"}
         open={projectDialogOpen}
         onOpenChange={(open) => {
           setProjectDialogOpen(open);
@@ -2284,6 +2297,7 @@ export default function App() {
         />
       ) : null}
       <Modal
+        kind="prompt"
         key={entryDialogTicket?.id ?? "entry-dialog"}
         open={entryDialog !== null}
         onOpenChange={(open) => {

@@ -1,9 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { PanelPlacement } from "./PanelPlacement";
-import { X } from "lucide-react";
+import { WindowFrame } from "./WindowFrame";
 import { useRef } from "react";
 import type { MolecularComponent, MolecularWarning } from "../api/types";
-import { IconButton } from "./IconButton";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import "./browser-details.css";
 
@@ -31,7 +29,7 @@ export function ComponentDetails({ details, onClose, onReturnFocus }: {
   return <Dialog.Root modal={inDrawer} open={Boolean(details)} onOpenChange={open => { if (!open) onClose(); }}>
     <Dialog.Portal><Dialog.Content aria-modal={inDrawer} ref={content} className="dialog-content component-details" aria-describedby={undefined}
       onInteractOutside={event => {
-        if (!inDrawer && event.target instanceof Element && event.target.closest("[data-application-notice]")) event.preventDefault();
+        if (!inDrawer && event.target instanceof Element && event.target.closest("[data-application-notice], [data-window-menu]")) event.preventDefault();
       }}
       onOpenAutoFocus={event => { event.preventDefault(); content.current?.focus(); }}
       onCloseAutoFocus={event => {
@@ -41,10 +39,8 @@ export function ComponentDetails({ details, onClose, onReturnFocus }: {
           && !focused.hasAttribute("data-radix-focus-guard") && !content.current?.contains(focused)) return;
         onReturnFocus();
       }}>
-      <div className="dialog-heading"><Dialog.Title>Component details</Dialog.Title>
-        <PanelPlacement collapsible={!inDrawer} name="Component details" />
-        <Dialog.Close asChild><IconButton label="Close component details"><X size={18} /></IconButton></Dialog.Close>
-      </div>
+      <WindowFrame kind="information" allowGroupClose name="Component details" headingClass="dialog-heading"
+        title={<Dialog.Title>Component details</Dialog.Title>} closeLabel="Close component details">
       {details ? <div className="entry-details-body" role="region" aria-label="Component information" tabIndex={0}>
         <h3>{details.title}</h3><p>Entry: {details.parent}</p>
         <p>{details.components.length} components / {details.atomCount} atoms</p>
@@ -60,6 +56,7 @@ export function ComponentDetails({ details, onClose, onReturnFocus }: {
         {details.warnings.length ? <ul>{details.warnings.map((warning, index) => <li key={`${warning.code}:${index}`}>{warning.message}</li>)}</ul> : <p>No component warnings.</p>}
         <p>Classification does not establish biological function or binding significance.</p>
       </div> : null}
-    </Dialog.Content></Dialog.Portal>
+    </WindowFrame>
+      </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
 }

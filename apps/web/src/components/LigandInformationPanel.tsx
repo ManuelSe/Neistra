@@ -1,3 +1,4 @@
+import { DockHeading } from "./WindowFrame";
 import { ChevronRight, Hexagon, X } from "lucide-react";
 import { useRef, useState, type ReactNode, type Ref } from "react";
 import type { Project } from "../api/types";
@@ -20,11 +21,11 @@ export function LigandInformationPanel({ project, readingPosition, children, col
   const [presentationVisit, changePresentationVisit] = useState(0);
   useInspectorReadingPosition(scrollOwner, readingPosition);
   return <section className="panel-content ligand-information-panel" aria-label="Ligand information panel">
-    <div className="panel-header information-header">
+    <DockHeading className="panel-header information-header">
       <div className="information-heading"><Hexagon size={17} aria-hidden="true" /><h2 tabIndex={-1}>Ligand information</h2></div>
       {onClose ? <button type="button" className="information-collapse" aria-label="Close ligand information" title="Close ligand information" onClick={onClose}><X size={18} aria-hidden="true" /></button>
         : onCollapse ? <button ref={collapseRef} type="button" className="information-collapse" aria-label="Collapse ligand information" title="Collapse ligand information" onClick={onCollapse}><ChevronRight size={18} aria-hidden="true" /></button> : null}
-    </div>
+    </DockHeading>
     <div className="information-scroll" ref={scrollOwner} data-information-visit={JSON.stringify([project?.id ?? "", presentationVisit])}>
       <InspectorReadingBoundary owner={scrollOwner} context={readingPosition}>
         <div className="information-body"

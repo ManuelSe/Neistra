@@ -1,3 +1,4 @@
+import { readFold } from "../store/windowPreferences";
 import { useContext } from "react";
 import { AlignmentContext } from "../alignment/reference";
 import { LigandPanel } from "../alignment/LigandPanel";
@@ -267,7 +268,6 @@ export function StructureViewer({
     measurementSession?.cancelAcquisition("Atom picking stopped for surfaces.");
     if (useEditingStore.getState().projectId === project.id) useEditingStore.getState().setOpen(false);
     setSurfaceCreation(undefined);
-    useMinimizationStore.getState().dismiss();
     setStyleProjectId(null); setSurfaceProjectId(project.id);
   };
   const openSurfaceCreation = (kind?: SurfaceCreationRequest["kind"], entryId?: string) => {
@@ -276,7 +276,9 @@ export function StructureViewer({
       selection: selection.atoms.map(atom => ({ ...atom })) });
   };
   const [viewerReady, setViewerReady] = useState(false);
-  const [sceneLoading, setSceneLoading] = useState(false);
+  // A freshly mounted renderer still needs its first structure sync. Binding
+  // the workspace pick lease earlier would retire it as a source change.
+  const [sceneLoading, setSceneLoading] = useState(true);
   const [viewerError, setViewerError] = useState<string | null>(null);
   const [presentationError, setPresentationError] = useState<string | null>(null);
   const [activeEntryId, setActiveEntryId] = useState("");
@@ -305,7 +307,6 @@ export function StructureViewer({
     }
     measurementLauncher.current = launcher ?? null;
     useEditingStore.getState().setOpen(false);
-    useMinimizationStore.getState().dismiss();
     setStyleProjectId(null);
     setSurfaceProjectId(null);
     setInteractionProjectId(null);
@@ -769,7 +770,7 @@ export function StructureViewer({
   }, [normalizedStructures, project.measurements, syncKey, viewerReady, inspectionPaused, visibleEntries]);
 
   const loading =
-    (!viewerReady && !viewerError) || structuresPending || sceneLoading;
+    (viewerReady ? sceneLoading : !viewerError) || structuresPending;
   const failedQueries = projectedFailures;
   useEffect(() => {
     if (viewerRef.current) presentation?.update(viewerRef.current,
@@ -821,7 +822,6 @@ export function StructureViewer({
     if (styleDialogOpen) { setStyleDialogOpen(false); return; }
     if (selectionStyleUnavailableReason) return;
     useEditingStore.getState().setOpen(false);
-    useMinimizationStore.getState().dismiss();
     setSurfaceProjectId(null); setStyleDialogOpen(true);
     const visible = new Map(
       structureQueries.flatMap((query, index) =>
@@ -1027,7 +1027,14 @@ export function StructureViewer({
             interactionsDescription={interactions.launcherDescription}
             interactionsStatus={interactions.panel.status}
             onInteractionVisibilityChange={interactions.panel.onShowChange}
-            onInteractions={() => { measurementSession?.cancelAcquisition("Atom picking stopped for interactions."); useMinimizationStore.getState().dismiss(); useEditingStore.getState().setOpen(false); setInteractionProjectId(interactionProjectId === project.id ? null : project.id); }}
+            onInteractions={() => {
+              measurementSession?.cancelAcquisition("Atom picking stopped for interactions.");
+              useEditingStore.getState().setOpen(false);
+              // A layout reset can happen while this project-owned session is closed.
+              const opening = interactionProjectId !== project.id;
+              if (opening) interactions.panel.onCollapsedChange(readFold("Interactions"));
+              setInteractionProjectId(opening ? project.id : null);
+            }}
             pickingUnavailableReason={movementActive ? "Finish movement before changing selection" : null}
             pickingGranularity={pickingGranularity}
             onPickingGranularity={changePicking}

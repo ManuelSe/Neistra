@@ -1,3 +1,5 @@
+import { DockHeading } from "./WindowFrame";
+import type { Notify } from "./ApplicationNotice";
 import type { RunNavigation } from "../host/InstalledSetup";
 import { basisLabel, displayPoint, usePresentedFrames } from "../trajectory/presented";
 import { useQueries } from "@tanstack/react-query";
@@ -24,7 +26,7 @@ interface LowerPanelProps {
   onNewJob: () => void;
   onInspectMinimization?: (jobId: string) => void;
   onProjectUpdate: (project: Project) => void;
-  onNotice: (kind: "success" | "error", text: string) => void;
+  onNotice: Notify;
   onCollapse?: () => void;
   assertWritable?: (projectId: string) => void;
   writeBlocked?: boolean;
@@ -69,7 +71,7 @@ export function LowerPanel({
 
   return (
     <section className="panel-content lower-panel" aria-label="Properties and history">
-      <div className="lower-panel-header">
+      <DockHeading className="lower-panel-header">
         <div
           className="lower-tabs"
           role="tablist"
@@ -109,7 +111,7 @@ export function LowerPanel({
             <ChevronDown size={17} />
           </IconButton>
         ) : null}
-      </div>
+      </DockHeading>
       {tab === "jobs" ? (
         <JobsPanel
           project={project}

@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { isValidElement, type ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "../App";
 import { molecularApi, projectApi } from "../api/client";
 import type { ImportResult, MolecularWarning, Project, StructureProjection } from "../api/types";
+import type { JobsPanel } from "../components/JobsPanel";
 import type { MoreEditingToolsProps } from "../components/MoreEditingTools";
 import type { LigandInformationPanel } from "../components/LigandInformationPanel";
 import type { WorkspaceCanvas } from "../components/WorkspaceCanvas";
@@ -19,6 +20,7 @@ import { componentHierarchy, molecularEntry, molecularProject, proteinStructure 
 const callbacks = vi.hoisted(() => ({
   information: null as Parameters<typeof LigandInformationPanel>[0] | null,
   canvas: null as ComponentProps<typeof WorkspaceCanvas> | null,
+  jobNotice: null as ComponentProps<typeof JobsPanel>["onNotice"] | null,
   imported: null as ((result: ImportResult) => void) | null,
 }));
 vi.mock("../components/WorkspaceCanvas", () => ({
@@ -27,6 +29,9 @@ vi.mock("../components/WorkspaceCanvas", () => ({
 vi.mock("../components/LigandInformationPanel", () => ({
   LigandInformationPanel: (props: Parameters<typeof LigandInformationPanel>[0]) => { callbacks.information = props; return null; },
 }));
+vi.mock("../components/JobsPanel", () => ({
+  JobsPanel: (props: ComponentProps<typeof JobsPanel>) => { callbacks.jobNotice = props.onNotice; return null; },
+}));
 vi.mock("../components/ImportDialog", () => ({
   ImportDialog: (props: { onImported: (result: ImportResult) => void }) => { callbacks.imported = props.onImported; return null; },
 }));
@@ -34,14 +39,14 @@ vi.mock("../components/ImportDialog", () => ({
 const clients: QueryClient[] = [];
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); vi.restoreAllMocks();
-  callbacks.information = null; callbacks.canvas = null; callbacks.imported = null;
+  callbacks.information = null; callbacks.canvas = null; callbacks.imported = null; callbacks.jobNotice = null;
   useWorkspaceStore.setState({ activeProjectId: null, mobilePanel: null });
   useEditingStore.getState().setProject(null, true);
   useSelectionStore.setState({ projectId: null, projectEpoch: 0, selection: emptySelection(), rangeAnchor: null, inspectionOrder: null });
 });
 afterEach(() => { cleanup(); clients.splice(0).forEach(client => { client.clear(); }); vi.useRealTimers(); sessionStorage.clear(); });
 
-it.each(["import", "ligand", "protein"] as const)("classifies %s results from structured warnings, independently of success styling", async kind => {
+it.each(["import", "ligand", "protein", "compact", "create", "job"] as const)("classifies %s results from structured warnings, independently of success styling", async kind => {
   const entry = molecularEntry("entry", "Captured target", kind === "protein" ? "protein" : "ligand");
   const source = proteinStructure();
   if (kind !== "protein") {
@@ -81,7 +86,9 @@ it.each(["import", "ligand", "protein"] as const)("classifies %s results from st
   render(<QueryClientProvider client={client}><App /></QueryClientProvider>);
   await waitFor(() => expect(callbacks.information?.project?.id).toBe(project.id));
   await waitFor(() => expect(useSelectionStore.getState().projectId).toBe(project.id));
-  if (kind !== "import") {
+  if (kind === "job") {
+    fireEvent.click(screen.getByRole("tab", { name: "Jobs" }));
+  } else if (kind !== "import" && kind !== "create") {
     act(() => {
       useSelectionStore.getState().replace(canonicalSelection([{ structure_id: entry.id, atom_id: 1 }], "atom", "viewer"));
       useEditingStore.getState().setOpen(true);
@@ -93,6 +100,10 @@ it.each(["import", "ligand", "protein"] as const)("classifies %s results from st
   vi.useFakeTimers();
 
   const emit = async (warnings: MolecularWarning[]) => {
+    if (kind === "create") act(() => callbacks.canvas!.onNewMolecule!());
+    await act(async () => publish(warnings));
+  };
+  const publish = async (warnings: MolecularWarning[]) => {
     const removedHydrogen = kind === "ligand"
       ? source.atoms.find(atom => atom.element === "H" && current.entries[0].atom_ids.includes(atom.id))
       : undefined;
@@ -104,6 +115,27 @@ it.each(["import", "ligand", "protein"] as const)("classifies %s results from st
       }) };
     if (kind === "import") {
       register(next); callbacks.imported!({ project: next, warnings, imported_entry_ids: ["entry"] });
+    } else if (kind === "job") {
+      callbacks.jobNotice!("success", warnings.length ? "Job result warning" : "Job result imported.",
+        warnings.length ? "persistent" : "transient");
+    } else if (kind === "create") {
+      vi.spyOn(projectApi, "createMolecule").mockImplementation(() => {
+        register(next);
+        return Promise.resolve({ project: next, entry_id: entry.id, warnings,
+          selection_after: canonicalSelection([{ structure_id: entry.id, atom_id: 1 }], "atom", "viewer") });
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Create molecule" }));
+    } else if (kind === "compact") {
+      const selection = useSelectionStore.getState().selection;
+      vi.spyOn(projectApi, "selectionEdit").mockImplementation(() => {
+        register(next);
+        return Promise.resolve({ project: next, warnings, selection_after: selection, replacements: {}, report: {
+          operation: "atom.charge", created_atom_ids: [], created_bond_ids: [], deleted_atom_ids: [],
+          deleted_bond_ids: [], changed_atom_ids: [1], force_field: null, converged: null,
+        } });
+      });
+      await callbacks.canvas!.onEdit!(entry.id, current.entries[0].current_artifact_id!, selection,
+        { operation: "atom.charge", delta: 1 });
     } else if (kind === "ligand") {
       if (!removedHydrogen) throw new Error("Expected a remaining explicit hydrogen in the notification fixture");
       const edit = { operation: "hydrogen.remove", atom_ids: [removedHydrogen.id] } as const;
@@ -135,12 +167,12 @@ it.each(["import", "ligand", "protein"] as const)("classifies %s results from st
       await content.props.onProteinEdit("entry", { operation: "protein.hydrogen.remove", residue_ids: null });
     }
   };
-  await act(async () => { await emit([{ code: "uncertain_chemistry", message: "Check chemistry.", severity: "warning", operation: "test", field: null, blocking: false }]); });
+  await emit([{ code: "uncertain_chemistry", message: "Check chemistry.", severity: "warning", operation: "test", field: null, blocking: false }]);
   const noticeStatus = () => screen.queryAllByRole("status").find(node => node.classList.contains("notice")) ?? null;
   expect(noticeStatus()).toHaveTextContent(/warning/);
   await act(() => vi.advanceTimersByTime(60_000));
   expect(noticeStatus()).toBeInTheDocument();
-  await act(async () => { await emit([]); });
+  await emit([]);
   await act(() => vi.advanceTimersByTime(9_999));
   expect(noticeStatus()).toBeInTheDocument();
   await act(() => vi.advanceTimersByTime(1));

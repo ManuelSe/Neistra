@@ -1,0 +1,163 @@
+.window-heading[data-window-kind] {
+  display: flex;
+  align-items: center;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-width: 0;
+  padding: 5px 7px 5px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.window-heading .panel-placement { margin-inline-start: auto; }
+
+.window-heading[data-window-kind] > :first-child {
+  flex: 1 1 6rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.window-heading[data-window-kind] h2 {
+  font-size: var(--text-md);
+  line-height: 1.35;
+  margin: 0;
+}
+
+[data-raised] .window-heading,
+[aria-modal=true] .window-heading {
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  border-bottom-color: color-mix(in srgb, var(--accent) 26%, var(--border));
+}
+
+[data-movable] .window-heading :is(.panel-placement > button, .window-close) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  min-width: 32px;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-soft);
+  padding: 0;
+}
+
+[data-movable] .window-heading button:not(:disabled):hover {
+  background: var(--surface-hover);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+[data-movable] .window-heading .window-close:not(:disabled):hover {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+}
+
+[data-movable] .window-heading button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse), (max-width: 840px) {
+  [data-movable] .window-heading :is(.panel-placement > button, .window-close) {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+[data-movable][data-maximized]:not([data-folded], [data-compact-panel]) {
+  inset: var(--max-top) auto auto var(--max-left) !important;
+  transform: none !important;
+  width: var(--max-width) !important;
+  height: var(--max-height) !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+[data-movable] .window-heading {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+/* While adjustment controls are expanded a swipe scrolls the commands. */
+[data-movable] .window-heading:has(.panel-adjust) { touch-action: pan-y; cursor: default; }
+[data-movable] .window-heading button:not(:disabled) { cursor: pointer; }
+[data-movable] .window-heading:active { cursor: grabbing; }
+[data-maximized] .window-heading { cursor: default; }
+[data-movable][data-folded]:not([data-placed]) {
+  top: clamp(8px, var(--fold-top, 8px), calc(100dvh - 72px)) !important;
+  left: clamp(8px, var(--fold-left, 8px), calc(100vw - var(--fold-width, 280px) - 8px)) !important;
+  transform: none !important;
+}
+.window-edge {
+  position: absolute;
+  z-index: 4;
+  touch-action: none;
+  user-select: none;
+  --corner: 12px;
+  --edge: 5px;
+}
+:is([data-maximized], [data-folded], [data-compact-panel]) > .window-edge { display: none; }
+.window-edge:is([data-resize-edge="n"], [data-resize-edge="s"]) {
+  inset-inline: var(--corner);
+  height: var(--edge);
+  cursor: ns-resize;
+}
+.window-edge:is([data-resize-edge="e"], [data-resize-edge="w"]) {
+  inset-block: var(--corner);
+  width: var(--edge);
+  cursor: ew-resize;
+}
+.window-edge:is([data-resize-edge="nw"], [data-resize-edge="se"]) {
+  width: var(--corner);
+  height: var(--corner);
+  cursor: nwse-resize;
+}
+.window-edge:is([data-resize-edge="ne"], [data-resize-edge="sw"]) {
+  width: var(--corner);
+  height: var(--corner);
+  cursor: nesw-resize;
+}
+.window-edge[data-resize-edge^="n"] { top: 0; }
+.window-edge[data-resize-edge^="s"] { bottom: 0; }
+.window-edge[data-resize-edge$="w"] { left: 0; }
+.window-edge[data-resize-edge$="e"] { right: 0; }
+@media (pointer: coarse) {
+  .window-edge { --corner: 18px; --edge: 8px; }
+}
+
+/* Keep the frame stationary while users inspect long file lists and validation. */
+.dialog-content.window-modal, .dialog-content.selection-palette, .alignment-panel.protein-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+:is(.window-modal, .minimization-panel, .selection-palette, .protein-panel) > .window-heading {
+  max-height: max(72px, min(45dvh, calc(var(--panel-height, 100dvh) - 72px)));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+:is(.window-modal, .minimization-panel, .selection-palette, .protein-panel) > .window-body {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.window-dock-heading {
+  min-width: 0;
+  color: var(--text);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.window-dock-heading button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}

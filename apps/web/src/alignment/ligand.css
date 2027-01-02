@@ -34,7 +34,7 @@
 .ligand-panel .ligand-content { min-height: 0; overflow: auto; padding: 3px; }
 .ligand-panel .ligand-content:focus-visible { outline-offset: -2px; }
 .ligand-panel .ligand-content [role="alert"] { margin-bottom: 4px; }
-.ligand-panel > :is(header, footer) { flex: none; }
+.ligand-panel > :is(.alignment-heading, footer) { flex: none; }
 .ligand-panel .alignment-feedback section { border-top: 1px solid var(--border); padding-top: 6px; }
 .ligand-panel [role="alert"], .ligand-panel .ligand-warning {
   display: block;

@@ -135,6 +135,9 @@ test("creates exact multi-entry objects and retains captured source drafts throu
   await manager.getByRole("button", { name: "Create fragment", exact: true }).click();
   await expect(manager.getByText("2 surfaces created.", { exact: true })).toBeVisible();
   await expect(manager.locator(".surface-object[data-created=true]")).toHaveCount(2);
+  // Clear the reserved notice area before measuring unconstrained keyboard movement.
+  const dismiss = page.getByRole("button", { name: "Dismiss message" });
+  if (await dismiss.isVisible()) await dismiss.click();
   const saved = await (await request.get(`/api/v1/projects/${project.id}`)).json() as Project;
   expect(creates).toHaveLength(1); expect(creates[0]).toHaveLength(2);
   const first = saved.entries.find(entry => entry.id === creates[0][0].entry_id)!;

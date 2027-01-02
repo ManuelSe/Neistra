@@ -1,11 +1,11 @@
 import { PipelineLaunch } from "./PipelineRun";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { GitBranch, X } from "lucide-react";
+import { GitBranch } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Project } from "../api/types";
 import { IconButton } from "../components/IconButton";
-import { PanelPlacement } from "../components/PanelPlacement";
+import { WindowFrame } from "../components/WindowFrame";
 import { deferWorkspaceToolEscape, eventDialog, ownsWorkspaceToolEscape } from "../components/workspaceToolFocus";
 import { PipelineProfile, PipelineStage } from "./PipelineStage";
 import { pipelineIssues, stageFor, type Pipeline, type Stage, type State, type Template } from "./pipelineGraph";
@@ -64,14 +64,12 @@ export function PipelineEditor(props: Props) {
             event.preventDefault();
             if (document.activeElement === document.body) trigger.current?.focus();
           }}>
-          <div className="dialog-heading">
-            <Dialog.Title tabIndex={-1}>Pipelines</Dialog.Title>
-            <PanelPlacement name="Pipelines" />
-            <Dialog.Close asChild><IconButton label="Close pipelines"><X size={16} /></IconButton></Dialog.Close>
-          </div>
+          <WindowFrame kind="tool" name="Pipelines" headingClass="dialog-heading"
+            title={<Dialog.Title tabIndex={-1}>Pipelines</Dialog.Title>} closeLabel="Close pipelines">
           <Dialog.Description>Save a pipeline to review and submit linked file stages.</Dialog.Description>
           <Editor key={props.project.id} {...props} />
-        </Dialog.Content>
+        </WindowFrame>
+          </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
   </>;

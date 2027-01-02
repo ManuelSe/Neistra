@@ -1,7 +1,6 @@
-import { PanelPlacement } from "../components/PanelPlacement";
+import { WindowFrame } from "../components/WindowFrame";
 import { useSequenceFit } from "./useSequenceFit";
 import { createContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
 import { definitelyUnapplied, type EditAttemptController } from "../editing/attempt";
 import { apiRequest } from "../api/client";
 import type { CoordinatePatch, Entry, Project, Selection } from "../api/types";
@@ -52,6 +51,7 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
   const [expanded, setExpanded] = useState(false);
   const pending = useRef<AbortController | null>(null);
   const feedback = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const active = session?.visit === visit ? session : null;
   const stale = active && active.revision !== project?.revision && active.committed === undefined;
@@ -199,7 +199,7 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
       onQuick: () => start(false), onAdvanced: () => start(true) },
     preview,
     sequenceFit: sequenceFit.display,
-    panel: state?.kind === "protein" && <aside data-floating-panel className="alignment-panel" data-preview={preview ? expanded ? "expanded" : "compact" : undefined} aria-label="Protein alignment results"
+    panel: state?.kind === "protein" && <aside data-floating-panel className="alignment-panel protein-panel" data-preview={preview ? expanded ? "expanded" : "compact" : undefined} aria-label="Protein alignment results"
       tabIndex={-1} ref={panel} onKeyDown={e => {
         if (e.key === "Escape") { e.stopPropagation(); close(); }
         // Enter the form directly. Shift+Tab from Reference still reaches placement.
@@ -208,14 +208,13 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
           if (reference?.getClientRects().length) { e.preventDefault(); reference.focus(); }
         }
       }}>
-      <header>
-        <strong role="status">{phase === "apply" ? "Applying alignment…" : phase ? "Aligning…" :
+      <WindowFrame name="Protein Alignment" kind="tool" headingClass="alignment-heading"
+        closeLabel={!phase && !state.advanced ? "Dismiss alignment" : null} onClose={close}
+        title={<strong role="status">{phase === "apply" ? "Applying alignment…" : phase ? "Aligning…" :
           finished ? state.revision === state.committed ? "Already aligned" :
           `Aligned ${state.draft.mobile_ids.length} to ${state.labels.get(state.draft.reference_id)}` :
-          failed ? "No changes" : "Protein Alignment"}</strong>
-        {!phase && !state.advanced && <button aria-label="Dismiss alignment" onClick={close}><X size={15}/></button>}
-        <PanelPlacement name="Protein Alignment" />
-      </header>
+          failed ? "No changes" : "Protein Alignment"}</strong>}>
+      <div className="window-body" ref={body}>
       {state.advanced && <Advanced value={state.draft} controls={controls} disabled={!!phase}
         onChange={draft => set({ ...state, draft, message: undefined, result: undefined })}/>}
       {(state.message || state.result) && <div className="alignment-feedback" ref={feedback} tabIndex={-1}>
@@ -226,13 +225,14 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
         {renderDetails({ result: state.result, labels: state.labels })}
       </>}
       </div>}
+      </div>
       <footer>
         {finished && state.committed === project?.revision && state.revision !== state.committed &&
           <button disabled={blocked} onClick={() => { close(); undo(); }}>Undo</button>}
         {!!failed && !state.advanced && <button onClick={() => set({ ...state, advanced: true })}>Review</button>}
         {state.advanced && <>
           {preview && <button className="alignment-expand" disabled={!!phase} aria-expanded={expanded}
-            onClick={() => { setExpanded(!expanded); if (panel.current) panel.current.scrollTop = 0; }}>
+            onClick={() => { setExpanded(!expanded); if (body.current) body.current.scrollTop = 0; }}>
             {expanded ? "Show fit" : "Fit settings"}
           </button>}
           <button className="alignment-refresh" disabled={!!phase || blocked || !state.draft.mobile_ids.length} onClick={() => void run(state)}>Preview</button>
@@ -240,6 +240,7 @@ export function useAlignment(project: Project | undefined, visit: WorkspaceProje
         </>}
         {(state.advanced || phase) && <button disabled={phase === "apply"} onClick={close}>Cancel</button>}
       </footer>
+      </WindowFrame>
     </aside>,
   };
 }

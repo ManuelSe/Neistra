@@ -1,4 +1,4 @@
-import { PanelPlacement } from "./PanelPlacement";
+import { WindowFrame } from "./WindowFrame";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -238,17 +238,17 @@ function MovementPanel({ panel, bar, onClose, children }: {
         event.preventDefault();
         returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         position();
-        (content.current?.querySelector<HTMLElement>("button:not(:disabled)") ?? content.current)?.focus();
+        (content.current?.querySelector<HTMLElement>(".window-close") ?? content.current)?.focus();
       }}
       onCloseAutoFocus={event => {
         event.preventDefault();
         if (returnFocus.current?.isConnected && (document.activeElement === document.body || content.current?.contains(document.activeElement))) returnFocus.current.focus();
       }}>
-      <div className="dialog-heading"><Dialog.Title>{panel === "help" ? "Movement help and scientific limits" : "More movement tools"}</Dialog.Title>
-        <Dialog.Close asChild><button type="button" className="icon-button movement-action" aria-label="Close movement panel"><X size={16} aria-hidden="true" /></button></Dialog.Close>
-        <PanelPlacement name={panel === "help" ? "Movement help" : "Movement tools"} />
-      </div>
+      <WindowFrame name={panel === "help" ? "Movement help" : "Movement tools"}
+        kind={panel === "help" ? "information" : "tool"} closeLabel="Close movement panel"
+        title={<Dialog.Title>{panel === "help" ? "Movement help and scientific limits" : "More movement tools"}</Dialog.Title>}>
       <div className="movement-panel-body">{children}</div>
+      </WindowFrame>
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
 }

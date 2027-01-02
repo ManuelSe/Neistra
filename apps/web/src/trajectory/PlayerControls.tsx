@@ -1,5 +1,6 @@
+import { focusFoldedWindow } from "../components/workspaceToolFocus";
 import * as Dialog from "@radix-ui/react-dialog";
-import { PanelPlacement } from "../components/PanelPlacement";
+import { DockHeading, WindowFrame } from "../components/WindowFrame";
 import { ChevronDown, ChevronUp, FolderSearch, Pause, Play, RefreshCw, Settings2, SkipBack, SkipForward, StepBack, StepForward, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { TrajectoryDescriptor } from "../api/types";
@@ -88,18 +89,16 @@ function PlayerPanel({ panel, anchor, close, player }: {
 
   return <Dialog.Root open modal={false} onOpenChange={open => { if (!open) close(); }}>
     <Dialog.Portal><Dialog.Content aria-modal="false" className="trajectory-popup" ref={setNode} aria-describedby={undefined}
-      onOpenAutoFocus={event => { event.preventDefault(); (event.target as HTMLElement).querySelector("input")?.focus(); }}
-      onInteractOutside={event => { if (anchor.contains(event.target as Node)) event.preventDefault(); }}
+      onOpenAutoFocus={event => { event.preventDefault(); if (!focusFoldedWindow(event)) (event.target as HTMLElement).querySelector("input")?.focus(); }}
+      onInteractOutside={event => { if (anchor.contains(event.target as Node) || (event.target instanceof Element && event.target.closest("[data-window-menu]"))) event.preventDefault(); }}
       onCloseAutoFocus={event => {
         event.preventDefault();
         if (document.activeElement !== document.body) return;
         (fallback.current ?? anchor).focus();
         if (document.activeElement === document.body) anchor.closest<HTMLElement>(".trajectory-dock")?.focus();
       }}>
-      <header><Dialog.Title>{titles[panel]}</Dialog.Title>
-        <PanelPlacement name={titles[panel]} />
-        <IconButton label="Close" onClick={close}><X size={16} /></IconButton>
-      </header>
+      <WindowFrame kind={panel === "settings" ? "tool" : "prompt"} name={titles[panel]} headingClass="trajectory-popup-heading"
+        title={<Dialog.Title>{titles[panel]}</Dialog.Title>} closeLabel="Close" onClose={close}>
       <form onSubmit={event => { event.preventDefault(); submit(new FormData(event.currentTarget)); }}>
         {panel === "settings" ? <>
           <label>Start frame<input name="start" type="number" min={1} max={source.frame_count} required defaultValue={settings.start + 1} /></label>
@@ -135,7 +134,8 @@ function PlayerPanel({ panel, anchor, close, player }: {
         {problem && <span role="alert" className="trajectory-wide">{problem}</span>}
         <button className="primary-button trajectory-wide" disabled={player.disabled} type="submit">{panel === "settings" ? "Apply" : "Go"}</button>
       </form>
-    </Dialog.Content></Dialog.Portal>
+    </WindowFrame>
+      </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
 }
 
@@ -167,7 +167,7 @@ export function PlayerControls(props: Props) {
     if (action) { event.preventDefault(); event.stopPropagation(); action(); }
   }
   return <section className="trajectory-dock" data-entry={props.entryId} aria-label="Trajectory player" onKeyDown={keys} tabIndex={0}>
-    <div className="trajectory-bar">
+    <DockHeading className="trajectory-bar">
       <IconButton label={settings.collapsed ? "Expand player" : "Collapse player"}
         onClick={() => onChange({ ...settings, collapsed: !settings.collapsed })}>
         {settings.collapsed ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -210,7 +210,7 @@ export function PlayerControls(props: Props) {
       </IconButton>
       <IconButton label={titles.settings} aria-haspopup="dialog" aria-expanded={popup?.panel === "settings"}
         disabled={disabled} onClick={event => open("settings", event.currentTarget)}><Settings2 size={16}/></IconButton>
-    </div>
+    </DockHeading>
     {error ? <div className="trajectory-info"><span role="alert">{error}</span>
       <IconButton label={props.points === "failed" ? "Retry full styles" : "Retry frame"} onClick={props.onRetry}><RefreshCw size={16}/></IconButton></div>
       : props.resolving ? <div className="trajectory-buffer">Finding frame…</div>

@@ -1,5 +1,5 @@
-import { PanelPlacement } from "../components/PanelPlacement";
-import { CircleHelp, Crosshair, LockKeyhole, X } from "lucide-react";
+import { WindowFrame } from "../components/WindowFrame";
+import { CircleHelp, Crosshair, LockKeyhole } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Project } from "../api/types";
 import { IconButton } from "../components/IconButton";
@@ -100,11 +100,9 @@ export function LigandPanel({ project, state, scene }: Props) {
       else if (phase === "preview") stop();
       else close();
     }}>
-    <header>
-      <strong role="status">{title}</strong>
-      {finished && <IconButton label="Dismiss alignment" onClick={close}><X size={16}/></IconButton>}
-      <PanelPlacement name="Ligand Superposition" />
-    </header>
+    <WindowFrame name="Ligand Superposition" kind="tool" headingClass="alignment-heading"
+      closeLabel={finished ? "Dismiss alignment" : null} onClose={close}
+      title={<strong role="status">{title}</strong>}>
     <div ref={feedback} tabIndex={-1} className="ligand-content">
     {editing && state.message && !picking && !pairPicking && <div role="alert">{state.message}</div>}
     {picking && <div role="status" className="ligand-row">
@@ -195,5 +193,6 @@ export function LigandPanel({ project, state, scene }: Props) {
         <button disabled={phase === "apply"} onClick={phase === "preview" ? stop : close}>Cancel</button>
       </>}
     </footer>}
+    </WindowFrame>
   </aside>;
 }

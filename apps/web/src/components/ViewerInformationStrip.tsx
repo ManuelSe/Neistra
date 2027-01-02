@@ -1,7 +1,7 @@
 import { usePresentedFrames, basisLabel, type PresentedFrames } from "../trajectory/presented";
 import * as Dialog from "@radix-ui/react-dialog";
-import { PanelPlacement } from "./PanelPlacement";
-import { ArrowDownUp, ChevronLeft, ChevronRight, Info, ListOrdered, X } from "lucide-react";
+import { WindowFrame } from "./WindowFrame";
+import { ArrowDownUp, ChevronLeft, ChevronRight, Info, ListOrdered } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AtomReference, Entry, MeasurementKind, NormalizedStructure, Selection } from "../api/types";
 import { formatMeasurement } from "../measurements/geometry";
@@ -139,7 +139,7 @@ export function ViewerInformationStrip({ projectId = "", selection, order, struc
       <Dialog.Portal><Dialog.Content aria-modal="false" ref={attachContent} className="dialog-content viewer-info-dialog"
         onOpenAutoFocus={event => { event.preventDefault(); position(); content.current?.focus(); }}
         onInteractOutside={event => {
-          if (event.target instanceof Element && event.target.closest("[data-application-notice]")) event.preventDefault();
+          if (event.target instanceof Element && event.target.closest("[data-application-notice], [data-window-menu]")) event.preventDefault();
           else outsideInteraction.current = true;
         }}
         onEscapeKeyDown={event => { if (!content.current?.contains(document.activeElement)) event.preventDefault(); }}
@@ -147,18 +147,16 @@ export function ViewerInformationStrip({ projectId = "", selection, order, struc
           event.preventDefault();
           if (!outsideInteraction.current && openContext.current === currentContext.current && returnTarget.current?.isConnected) returnTarget.current.focus({ preventScroll: true });
         }}>
-        <div className="viewer-info-dialog-heading">
-          <Dialog.Title>{dialog?.kind === "order" ? "Measurement targets" : "Atom details"}</Dialog.Title>
-          <PanelPlacement name={dialog?.kind === "order" ? "Measurement targets" : "Atom details"} />
-          <Dialog.Close asChild><button type="button" className="viewer-info-action" aria-label="Close viewer information"><X size={17} aria-hidden="true" /></button></Dialog.Close>
-        </div>
+        <WindowFrame kind="information" allowGroupClose={dialog?.kind !== "order"} name={dialog?.kind === "order" ? "Measurement targets" : "Atom details"} headingClass="viewer-info-dialog-heading"
+          title={<Dialog.Title>{dialog?.kind === "order" ? "Measurement targets" : "Atom details"}</Dialog.Title>} closeLabel="Close viewer information">
         {dialog?.kind === "order" ? <TargetOrder key={contextKey} atoms={selection.atoms} order={order} structures={structures} entryNames={targetNames} paused={paused}
           onUse={targets => {
             if (currentContext.current !== contextKey) return;
             onOrder(targets);
             setDialog(null);
           }} /> : <AtomDetails display={display} key={subjectKey} atoms={selection.atoms} structures={structures} entryNames={targetNames} paused={paused} active={open && dialog?.kind === "details"} onLoadEntry={onLoadEntry} onInspectEntry={onInspectEntry} />}
-      </Dialog.Content></Dialog.Portal>
+      </WindowFrame>
+        </Dialog.Content></Dialog.Portal>
     </Dialog.Root>
   </div>;
 }

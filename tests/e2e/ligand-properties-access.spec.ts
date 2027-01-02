@@ -164,6 +164,17 @@ for (const theme of ["light", "dark"] as const) test(`keeps property options acc
   const dialog = page.getByRole("dialog", { name: "Property options", exact: true });
   try {
     await trigger.focus(); await page.keyboard.press("Enter");
+    await dialog.getByRole("button", { name: "Collapse window" }).click();
+    await dialog.getByRole("button", { name: "Close property options" }).click();
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press("Enter");
+    const expand = dialog.getByRole("button", { name: "Expand window" });
+    await expect(expand).toBeFocused();
+    for (let index = 0; index < 4; index++) {
+      await page.keyboard.press("Tab");
+      await expect(dialog.locator(":focus")).toHaveCount(1);
+    }
+    await expand.click();
     await expect(dialog).toContainText("Applies to all projects on this installation.");
     await expect(dialog.getByRole("checkbox")).toHaveCount(4);
     const composition = dialog.getByRole("checkbox", { name: "Composition", exact: true });

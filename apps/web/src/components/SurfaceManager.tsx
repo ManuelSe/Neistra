@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { PanelPlacement } from "./PanelPlacement";
-import { Check, Eye, EyeOff, Pencil, Plus, Trash2, X } from "lucide-react";
+import { WindowFrame } from "./WindowFrame";
+import { Check, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AtomReference, Entry, StructureProjection, SurfaceActions, SurfaceAppearance, SurfaceObject } from "../api/types";
 import type { SurfaceIdentity } from "../viewer/surface/objects";
@@ -129,14 +129,13 @@ export function SurfaceManager(props: Props) {
       onBlurCapture={event => {
         if (event.relatedTarget instanceof HTMLElement && !content.current?.contains(event.relatedTarget)) restoreFocus.current = false;
       }}>
-      <div className="dialog-heading surface-manager-header"
-        onBlur={event => placementGesture.current?.leavePlacement(event)}
-        onKeyDown={event => placementGesture.current?.escape(event)}>
-        <Dialog.Title>Surfaces</Dialog.Title>
-        <PanelPlacement name="Surfaces" />
-        <div><IconButton label="Create surface" aria-disabled={busy} onClick={() => { if (!busy) beginCreation(); }}><Plus size={18} /></IconButton>
-          <Dialog.Close asChild><IconButton label="Close surfaces"><X size={18} /></IconButton></Dialog.Close></div>
-      </div>
+      <WindowFrame name="Surfaces" kind="tool" closeLabel="Close surfaces"
+        headingClass="dialog-heading surface-manager-header" title={<Dialog.Title>Surfaces</Dialog.Title>}
+        headingProps={{
+          onBlur: event => placementGesture.current?.leavePlacement(event),
+          onKeyDown: event => placementGesture.current?.escape(event),
+        }}
+        actions={<IconButton label="Create surface" aria-disabled={busy} onClick={() => { if (!busy) beginCreation(); }}><Plus size={18} /></IconButton>}>
       <div ref={list} className="surface-object-list" aria-label="Saved surface objects" aria-busy={busy}>
         {entries.filter(item => item.viewer_settings.surface_objects.length).map(owner => <section key={owner.id} aria-label={`Surfaces for ${owner.name}`}>
           <h3 className="surface-parent-name">{owner.name}</h3>
@@ -228,6 +227,7 @@ export function SurfaceManager(props: Props) {
         </div> : null}
         <details className="selection-help"><summary>Surface help</summary><SurfaceHelp /></details>
       </div>
+      </WindowFrame>
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
 }

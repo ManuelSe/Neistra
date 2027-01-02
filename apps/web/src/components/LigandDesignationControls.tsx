@@ -1,3 +1,4 @@
+import { WindowFrame } from "./WindowFrame";
 import { ChemistryDetails, type ChemistryAction } from "./ChemistryDetails";
 import { useChemistry } from "./useChemistry";
 import { drawingChemistryLabel } from "./ligandChemistryLabel";
@@ -450,7 +451,7 @@ function CandidateDialog({ intent, project, entry, pausedReason, busy, pending, 
       if (ownsVisit(owner, ownsContext)) heading.current?.focus({ preventScroll: true });
     });
   };
-  return <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content ligand-candidate-dialog"
+  return <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content aria-modal="true" className="dialog-content ligand-candidate-dialog"
     onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus(); }}
     onCloseAutoFocus={event => {
       event.preventDefault();
@@ -459,11 +460,10 @@ function CandidateDialog({ intent, project, entry, pausedReason, busy, pending, 
         && !focused.hasAttribute("data-radix-focus-guard") && !focused.closest(".ligand-candidate-dialog")) return;
       returnFocus();
     }}>
-    <header className="ligand-candidate-header"><div><Dialog.Title ref={heading} tabIndex={-1}>Choose ligand of interest</Dialog.Title>
+    <WindowFrame name="Choose ligand of interest" kind="configuration" headingClass="ligand-candidate-header" closeLabel="Close ligand choices"
+        title={<div><Dialog.Title ref={heading} tabIndex={-1}>Choose ligand of interest</Dialog.Title>
       <Dialog.Description>{entry.name} · {intent.component ? `${intent.component.label} · ` : ""}
-        {intent.target ? `Replace ${intent.target}.` : intent.action ? "Assign and activate one complete molecule." : "Choose one exact instance."}</Dialog.Description></div>
-      <Dialog.Close asChild><IconButton label="Close ligand choices"><X size={18} aria-hidden="true" /></IconButton></Dialog.Close>
-    </header>
+        {intent.target ? `Replace ${intent.target}.` : intent.action ? "Assign and activate one complete molecule." : "Choose one exact instance."}</Dialog.Description></div>}>
     <div className="ligand-candidate-filter">
       <label><input type="checkbox" checked={view === "all"} disabled={busy || !!intent.component}
         onChange={event => changePage(0, event.target.checked ? "all" : "likely")} /> Show all</label>
@@ -573,7 +573,8 @@ function CandidateDialog({ intent, project, entry, pausedReason, busy, pending, 
       <div className="ligand-candidate-actions"><Dialog.Close asChild><button type="button" className="secondary-button">{pending ? "Close" : "Cancel"}</button></Dialog.Close>
         <button type="button" className="primary-button" disabled={!currentChosen || query.isPlaceholderData || busy || Boolean(pausedReason)} onClick={() => { void use(); }}>Use ligand</button></div>
     </footer>
-  </Dialog.Content></Dialog.Portal>;
+  </WindowFrame>
+    </Dialog.Content></Dialog.Portal>;
 }
 
 interface ImageRecovery {

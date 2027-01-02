@@ -283,3 +283,23 @@ it("keeps an appearance preview through placement, then lets Escape cancel or En
   expect(props.actions.update).toHaveBeenCalledExactlyOnceWith("protein", "first",
     { appearance: { ...props.entries[0].viewer_settings.surface_objects[0].appearance, opacity: 0.6 } });
 });
+
+it("retains an appearance draft through frame changes and cancels it on explicit Close", async () => {
+  const { props } = fixture(), user = userEvent.setup();
+  props.active = { entryId: "protein", surfaceId: "first" };
+  render(panel(props));
+  const input = screen.getByLabelText("Surface opacity");
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: "0.7" } });
+  const draft = props.session.getSnapshot().previews;
+  expect(Object.keys(draft)).toHaveLength(1);
+  for (const name of ["Maximize Surfaces", "Restore Surfaces", "Collapse Surfaces", "Expand Surfaces"]) {
+    await user.click(screen.getByRole("button", { name }));
+    expect(props.session.getSnapshot().previews).toEqual(draft);
+    expect(props.actions.update).not.toHaveBeenCalled();
+  }
+  await user.click(screen.getByRole("button", { name: "Close surfaces" }));
+  expect(props.onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+  expect(props.session.getSnapshot().previews).toEqual({});
+  expect(props.actions.update).not.toHaveBeenCalled();
+});
